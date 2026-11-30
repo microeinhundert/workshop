@@ -140,6 +140,7 @@ describe('Finding a scene and attaching it from the chat', () => {
         licence: {
           kind: 'cc-by-sa',
         },
+        originKey: SnapshotIdSchema.make('commons:3'),
         place: {
           evidence: 'unknown',
         },

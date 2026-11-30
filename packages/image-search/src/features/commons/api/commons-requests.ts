@@ -1,6 +1,7 @@
 import { Array, Function, Option, pipe, String, Struct } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
+import { COMMONS_PAGE_SIZE } from '#src/features/commons/model/commons-page-size.ts';
 import type { SnapshotId } from '#src/shared/model/snapshot-id.ts';
 import type { ProviderSearch } from '#src/shared/model/snapshot-provider.ts';
 
@@ -8,11 +9,6 @@ import type { ProviderSearch } from '#src/shared/model/snapshot-provider.ts';
  * The Commons API endpoint.
  */
 const COMMONS_API = 'https://commons.wikimedia.org/w/api.php';
-
-/**
- * How many files one search asks for: the most a page of the gallery needs before its filters.
- */
-export const COMMONS_PAGE_SIZE = 50;
 
 /**
  * The width in pixels Commons renders each file's preview at.

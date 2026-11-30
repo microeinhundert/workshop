@@ -69,7 +69,9 @@ export type ProviderScan = typeof ProviderScanSchema.Type;
 /**
  * What a search looked at to make its page: how many candidates it judged, how many each rule dropped (every rule,
  * with zeros), whether it stopped on its request budget while a provider had more, how many requests it made (all
- * providers together) and how each provider answered.
+ * providers together), whether it stalled (the round the cursor resumes could not be asked, because a provider that formed
+ * it was unavailable or rate-limited, so the page took nothing and carries the cursor it was given) and how each provider
+ * answered.
  */
 export const SnapshotScanSchema = Schema.Struct({
   candidates: Schema.Int,
@@ -77,6 +79,7 @@ export const SnapshotScanSchema = Schema.Struct({
   isBudgetSpent: Schema.Boolean,
   providers: Schema.Array(ProviderScanSchema),
   requests: Schema.Int,
+  stalled: Schema.Boolean,
 });
 
 /**

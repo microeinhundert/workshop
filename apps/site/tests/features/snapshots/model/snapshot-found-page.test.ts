@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { SnapshotCursorSchema } from '@studio/image-search/shared/model/snapshot-cursor.ts';
-import { ProviderRateLimited } from '@studio/image-search/shared/model/snapshot-failures.ts';
+import { ProviderRateLimited, ProviderUnavailable } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { ProviderStatusSchema, type SnapshotPage } from '@studio/image-search/shared/model/snapshot-page.ts';
 import { Array } from 'effect';
 
@@ -42,6 +42,56 @@ describe('A search page as a model reads it', () => {
     );
 
     assert.strictEqual(found.nextCursor, nextCursor);
+  });
+
+  it('says a stalled page stopped early, naming the provider that did not answer and its wait', () => {
+    const found = foundPage(
+      {
+        ...pageOf(0),
+        scan: {
+          ...CLEAN_SCAN,
+          providers: [
+            {
+              provider: 'openverse',
+              status: ProviderStatusSchema.cases.Failed.make({
+                message: 'Openverse asked to slow down',
+                reason: ProviderRateLimited.make({
+                  retryAfter: 30,
+                }),
+              }),
+            },
+          ],
+          stalled: true,
+        },
+      },
+      'commercial',
+    );
+
+    assert.deepStrictEqual(found.warnings, ['Openverse asked to slow down', 'Stopped early: openverse did not answer; call again later with nextCursor (after 30 s).']);
+  });
+
+  it('says a stalled page stopped early without a wait when the provider named none', () => {
+    const found = foundPage(
+      {
+        ...pageOf(0),
+        scan: {
+          ...CLEAN_SCAN,
+          providers: [
+            {
+              provider: 'flickr',
+              status: ProviderStatusSchema.cases.Failed.make({
+                message: 'Flickr could not be reached',
+                reason: ProviderUnavailable.make(),
+              }),
+            },
+          ],
+          stalled: true,
+        },
+      },
+      'commercial',
+    );
+
+    assert.deepStrictEqual(found.warnings, ['Flickr could not be reached', 'Stopped early: flickr did not answer; call again later with nextCursor.']);
   });
 
   it('warns of a provider that could not answer and of a search that stopped at its budget', () => {

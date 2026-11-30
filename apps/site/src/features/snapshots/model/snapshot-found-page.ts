@@ -1,9 +1,9 @@
 import { LicenceModeSchema } from '@studio/image-search/shared/model/licence.ts';
 import { SnapshotCursorSchema } from '@studio/image-search/shared/model/snapshot-cursor.ts';
 import type { SnapshotPage } from '@studio/image-search/shared/model/snapshot-page.ts';
-import { Array, Schema, Struct } from 'effect';
+import { Array, Function, Option, Schema, Struct } from 'effect';
 
-import { coverageOf } from '#src/features/snapshots/model/snapshot-scan.ts';
+import { coverageOf, type SnapshotCoverage } from '#src/features/snapshots/model/snapshot-scan.ts';
 import { snapshotSummary, SnapshotSummarySchema } from '#src/features/snapshots/model/snapshot-summary.ts';
 
 /**
@@ -36,6 +36,28 @@ const warningWhen = (condition: boolean, warning: string): readonly string[] => 
 };
 
 /**
+ * The warning that a stalled page stopped before the round the provider belongs to, for each provider that did not answer,
+ * with when it may, as the provider asked; none for a page that did not stall. The page keeps what the rounds before it took,
+ * and its cursor is the one to ask again with.
+ */
+const stalledWarnings = (coverage: SnapshotCoverage): readonly string[] => {
+  if (!coverage.isStalled) {
+    return [];
+  }
+
+  return Array.map(coverage.issues, (issue) => {
+    const after = Option.match(issue.retryAfter, {
+      onNone: Function.constant(''),
+      onSome: (seconds) => {
+        return ` (after ${seconds} s)`;
+      },
+    });
+
+    return `Stopped early: ${issue.provider} did not answer; call again later with nextCursor${after}.`;
+  });
+};
+
+/**
  * What a model must know about how the page was found: the providers that could not answer and a search that stopped at
  * its request budget.
  */
@@ -46,6 +68,7 @@ const warningsOf = (page: SnapshotPage): readonly string[] => {
     ...Array.map(coverage.issues, (issue) => {
       return issue.message;
     }),
+    ...stalledWarnings(coverage),
     ...warningWhen(coverage.isBudgetSpent, 'The search stopped at its request budget while a provider had more; continue with nextCursor for more.'),
   ];
 };

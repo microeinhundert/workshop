@@ -41,12 +41,14 @@ export interface ProviderIssue {
 /**
  * What the gallery's search has scanned so far, over every page it loaded: how many candidates it judged, in how many
  * requests, whether it stopped at its request budget, and what each rule dropped; and of the last page, which providers
- * answered and which could not.
+ * answered and which could not, and whether it stalled: it took nothing, since a provider the cursor's round needs was
+ * unavailable or rate-limited.
  */
 export interface SnapshotCoverage {
   readonly candidates: number;
   readonly drops: readonly SnapshotDrop[];
   readonly isBudgetSpent: boolean;
+  readonly isStalled: boolean;
   readonly issues: readonly ProviderIssue[];
   readonly providers: readonly SnapshotProviderName[];
   readonly requests: number;
@@ -148,6 +150,9 @@ export const coverageOf = (pages: readonly Pick<SnapshotPage, 'scan'>[]): Snapsh
     drops: dropsOf(scans),
     isBudgetSpent: Array.some(scans, (scan) => {
       return scan.isBudgetSpent;
+    }),
+    isStalled: Option.exists(Array.last(scans), (scan) => {
+      return scan.stalled;
     }),
     issues: Option.match(Array.last(scans), {
       onNone: Function.constant(Array.empty<ProviderIssue>()),

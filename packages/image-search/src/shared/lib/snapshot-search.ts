@@ -3,7 +3,7 @@ import { Array, DateTime, Effect, Option, Predicate, Tuple } from 'effect';
 import { answeredTracks, applyBlocks, rememberBlocks } from '#src/shared/lib/provider-blocking.ts';
 import { nextCursorField, positionAfter, requireContinuationFits } from '#src/shared/lib/search-position.ts';
 import { takeAnswers } from '#src/shared/lib/snapshot-round.ts';
-import { type Answer, firstScan, isAsked, isBudgetSpent, isScanDone, providerScanOf, type Scan, type ScanScope, type Track } from '#src/shared/lib/snapshot-scan.ts';
+import { type Answer, cursorPositionOf, firstScan, isAsked, isBudgetSpent, isScanDone, providerScanOf, type Scan, type ScanScope, type Track } from '#src/shared/lib/snapshot-scan.ts';
 import { captureWindowAt } from '#src/shared/model/capture-window.ts';
 import { rankSnapshots } from '#src/shared/model/eligibility.ts';
 import { searchQueryOf } from '#src/shared/model/search-query.ts';
@@ -66,11 +66,11 @@ const scanProviders: (scope: ScanScope, scan: Scan) => Effect.Effect<Scan> = Eff
 const pageOf = Effect.fnUntraced(function* (scan: Scan) {
   const cursor = yield* nextCursorField(
     Array.map(scan.tracks, (track) => {
-      return Tuple.make(track.port.name, track.position);
+      return Tuple.make(track.port.name, cursorPositionOf(track));
     }),
     {
       providers: scan.round,
-      skipped: scan.skip,
+      shown: scan.shown,
     },
   );
 
@@ -82,6 +82,7 @@ const pageOf = Effect.fnUntraced(function* (scan: Scan) {
       isBudgetSpent: isBudgetSpent(scan),
       providers: Array.map(scan.tracks, providerScanOf),
       requests: scan.requests,
+      stalled: scan.stalled,
     },
     snapshots: rankSnapshots(scan.kept),
   });
@@ -118,14 +119,19 @@ const scanUnderBlocks = Effect.fnUntraced(function* (start: SnapshotSearchStart,
 
 /**
  * One page of the gallery's search: every provider asked for its next bounded page at once, round after round, until the
- * page holds the start's `pageSize` snapshots ({@link PAGE_TARGET} unless it names fewer) that pass the filters, every provider's results end or fail, or
- * {@link REQUEST_BUDGET} rounds are made; the passing snapshots ranked, each photograph once with every origin known,
- * what the scan judged and dropped, how each provider answered, and one cursor with the position of each provider's
- * results; a page that ends inside a round leaves the providers at the positions that round asked and the cursor says how
- * many of its merged candidates were shown, so the next page continues right after the last snapshot. A provider that fails or is rate-limited leaves the others' results standing and is asked again by the next
- * page, from where it was; a provider that asked to wait (`Retry-After`) is not asked again until its wait ends, in this search
- * or any later one (`ProviderBlocks`), and is listed as rate-limited meanwhile; the search fails only when every provider failed. The capture date always passes the strict
- * rule for the rolling five-year window on today's date in Berlin.
+ * page holds the start's `pageSize` snapshots ({@link PAGE_TARGET} unless it names fewer) that pass the filters, every
+ * provider's results end or fail, or {@link REQUEST_BUDGET} rounds are made; the passing snapshots ranked, each photograph
+ * once with every origin known, what the scan judged and dropped, how each provider answered, and one cursor with the
+ * position of each provider's results. A page that ends inside a round leaves the providers at the positions that round
+ * asked, and the cursor names them and the photographs of the round shown, so the next page continues right after the
+ * last snapshot. A round in which a provider is unavailable or rate-limited (or held to an earlier wait, which is
+ * rate-limited too) is not taken: the page keeps the snapshots of the rounds it finished before, lists the provider as
+ * failed and is `stalled`, and its cursor stands where those rounds left it, so a later page asks the round again. A
+ * provider that fails for another reason (`ProviderNotConfigured`, `ProviderResponseInvalid`) is left out of the round and
+ * counts as ended in the cursor, so the search can reach its end without it. A provider that asked to wait (`Retry-After`)
+ * is not asked again until its wait ends, in this search or any later one (`ProviderBlocks`); the search fails only when
+ * every provider failed. The capture date always passes the strict rule for the rolling five-year window on today's date
+ * in Berlin.
  */
 export const searchSnapshots = Effect.fn('SnapshotSearch.searchSnapshots')(function* (start: SnapshotSearchStart) {
   const snapshotProviders = yield* SnapshotProviders;
@@ -138,7 +144,7 @@ export const searchSnapshots = Effect.fn('SnapshotSearch.searchSnapshots')(funct
       pageSize: start.pageSize ?? PAGE_TARGET,
       resumed: position.resumed ?? {
         providers: [],
-        skipped: 0,
+        shown: [],
       },
     }),
     now,

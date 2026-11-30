@@ -82,7 +82,7 @@ layer(NodeServices.layer)('Snapshot search with the Flickr provider', (it) => {
     });
   });
 
-  it.effect('keeps the other providers’ results when Flickr is down', () => {
+  it.effect('stalls the page, taking nothing, and names Flickr when it is down', () => {
     return Effect.gen(function* () {
       yield* onTestDay;
       const flickr = yield* flickrProviderOn(scriptedFetch(answer('', 503)));
@@ -90,7 +90,7 @@ layer(NodeServices.layer)('Snapshot search with the Flickr provider', (it) => {
 
       const page = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(commons.provider, flickr), Effect.provideService(ConfigProvider.ConfigProvider, FLICKR_ON));
 
-      assert.strictEqual(page.snapshots.length, 3);
+      assert.deepStrictEqual([page.snapshots.length, page.scan.stalled], [0, true]);
 
       assert.deepStrictEqual(
         flickrStatusOf(page),

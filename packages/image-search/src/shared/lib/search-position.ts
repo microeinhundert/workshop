@@ -82,10 +82,11 @@ const isEveryEnded = (positions: readonly ProviderPositionEntry[]) => {
 };
 
 /**
- * The cursor's entry of the round a page ended inside, or no entry when it ended between rounds.
+ * The cursor's entry of the round a page ended inside, or no entry when it ended between rounds, or inside a round that
+ * showed nothing of it yet.
  */
 const resumedEntries = (resumed: ResumedRound): readonly (readonly [string, ResumedRound])[] => {
-  if (resumed.skipped === 0) {
+  if (Array.isReadonlyArrayEmpty(resumed.shown)) {
     return [];
   }
 
@@ -94,8 +95,8 @@ const resumedEntries = (resumed: ResumedRound): readonly (readonly [string, Resu
 
 /**
  * The cursor of the page after a scan, as a field of the page, or no field once every provider's results end: the
- * positions of all providers in one cursor, and the round the scan ended inside with how many of its merged candidates
- * were shown, so the next page asks the same providers and continues right after the last snapshot of this one. A provider's position that
+ * positions of all providers in one cursor, and the round the scan ended inside with the origin keys of the photographs
+ * of it shown, so the next page asks the same providers and continues right after the last snapshot of this one. A provider's position that
  * failed stays where it was, so the next page asks it again.
  */
 export const nextCursorField = (positions: readonly ProviderPositionEntry[], resumed: ResumedRound) => {

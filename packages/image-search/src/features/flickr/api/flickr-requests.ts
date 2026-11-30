@@ -1,6 +1,7 @@
 import { Array, Function, Option, Redacted } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
+import { FLICKR_PAGE_SIZE } from '#src/features/flickr/model/flickr-page-size.ts';
 import type { FlickrPhotoId } from '#src/features/flickr/model/flickr-responses.ts';
 import type { FlickrWords } from '#src/features/flickr/model/flickr-words.ts';
 import type { CaptureWindow } from '#src/shared/model/capture-window.ts';
@@ -10,11 +11,6 @@ import type { ProviderContinuation } from '#src/shared/model/snapshot-provider.t
  * Flickr's REST endpoint.
  */
 const FLICKR_REST = 'https://api.flickr.com/services/rest/';
-
-/**
- * How many photographs one search asks for.
- */
-export const FLICKR_PAGE_SIZE = 50;
 
 /**
  * The page a search asks for when it has no continuation.

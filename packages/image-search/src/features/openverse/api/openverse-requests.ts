@@ -1,6 +1,7 @@
 import { Function, Option, pipe, Record, Redacted, String } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
+import { OPENVERSE_PAGE_SIZE } from '#src/features/openverse/model/openverse-page-size.ts';
 import type { ProviderSearch } from '#src/shared/model/snapshot-provider.ts';
 
 /**
@@ -12,12 +13,6 @@ const OPENVERSE_IMAGES = 'https://api.openverse.org/v1/images/';
  * The Openverse API's OAuth2 token endpoint.
  */
 const OPENVERSE_TOKEN = 'https://api.openverse.org/v1/auth_tokens/token/';
-
-/**
- * How many images one search asks for: the most an anonymous client may ask for, so every search is the same size
- * whether the client is registered or not.
- */
-export const OPENVERSE_PAGE_SIZE = 20;
 
 /**
  * The licences the finder can ever pass (`cc0`, `pdm`, `by`, `by-sa`, and the noncommercial `by-nc` and `by-nc-sa`),

@@ -1,8 +1,9 @@
 import { Array, Function, Option, pipe, Result, Tuple } from 'effect';
 
 import { positionAfterPage } from '#src/shared/lib/search-position.ts';
-import { type Answer, isFull, type Scan, type ScanScope, takeInto, type Track } from '#src/shared/lib/snapshot-scan.ts';
-import { dedupeSnapshots } from '#src/shared/model/snapshot-origins.ts';
+import { type Answer, isFull, isTransientFailure, type Scan, type ScanScope, takeInto, type Track } from '#src/shared/lib/snapshot-scan.ts';
+import type { SnapshotId } from '#src/shared/model/snapshot-id.ts';
+import { dedupeSnapshots, originKeyOf } from '#src/shared/model/snapshot-origins.ts';
 import type { ProviderPage, SnapshotProviderPort } from '#src/shared/model/snapshot-provider.ts';
 import type { Snapshot } from '#src/shared/model/snapshot.ts';
 
@@ -93,7 +94,7 @@ const finishRound = (scan: Scan, pages: AnsweredPages): Scan => {
       unreadable: scan.dropped.unreadable + unreadable,
     },
     round: [],
-    skip: 0,
+    shown: [],
     tracks: Array.map(scan.tracks, (track) => {
       return advanceTrack(track, pages);
     }),
@@ -116,48 +117,77 @@ const roundOf = (scan: Scan, answers: readonly Answer[]): Scan => {
 };
 
 /**
- * Whether every provider that formed the resumed round answered with a page; a scan that resumes no round has none to
- * wait for.
+ * Whether a provider is unavailable or rate-limited, and has more to give: it failed in the round or is held to an earlier
+ * wait, and its results do not end.
  */
-const hasEveryAnswered = (scan: Scan, pages: AnsweredPages) => {
-  return Array.every(scan.round, (name) => {
-    return Array.some(pages, ([answered]) => {
-      return answered === name;
-    });
+const isWaitedFor = (track: Track) => {
+  return track.position !== 'ended' && Option.exists(track.failure, isTransientFailure);
+};
+
+/**
+ * Whether a provider forms the round: the scan resumes a round it is one of the providers of, or starts a new one, which
+ * every provider forms.
+ */
+const formsRound = (before: Scan, track: Track) => {
+  return Array.isReadonlyArrayEmpty(before.round) || Array.contains(before.round, track.port.name);
+};
+
+/**
+ * Whether the round cannot be taken as it is: a provider that forms it is waited for. A round that resumes one is formed by
+ * the providers the cursor names; a new one by every provider, those held to an earlier wait included. The photographs
+ * such a provider lists too would otherwise be shown now and again when it answers.
+ */
+const isStalling = (before: Scan, settled: Scan) => {
+  return Array.some(settled.tracks, (track) => {
+    return formsRound(before, track) && isWaitedFor(track);
   });
 };
 
 /**
- * Takes a round's answers into the scan. A round the scan resumes is rebuilt from exactly the providers that formed it: when
- * one of them did not answer, nothing of the round is taken and the scan stalls, so its page holds nothing, names the
- * provider that failed and carries the cursor it was given. Otherwise the pages of every provider are merged first, each photograph once, led by the
- * most trusted provider's record with every origin kept, and the merged candidates are judged in order after the
- * `skip` the scan resumes past, until the scan holds its page size. A round the scan ends inside leaves every provider
- * at the position it asked, and `skip` counts the merged candidates taken, so the next search asks the same pages and
- * passes them over; a round taken whole is finished by {@link finishRound}.
+ * The origin keys of the photographs the scan shows of the round after it took the candidates: those it showed before and
+ * those among the taken that it kept. A candidate it dropped is judged again, and dropped again, by the next page.
  */
-export const takeAnswers = (scope: ScanScope, scan: Scan, answers: readonly Answer[]): Scan => {
-  const pages: AnsweredPages = Array.filterMap(answers, (answer) => {
-    return Result.map(answer.outcome, (page) => {
-      return Tuple.make(answer.port.name, page);
-    });
+const shownAfter = (shown: readonly SnapshotId[], judged: Scan, taken: readonly Snapshot[]) => {
+  const keptKeys = Array.map(judged.kept, originKeyOf);
+
+  const newlyShown = Array.filterMap(taken, (snapshot) => {
+    const key = originKeyOf(snapshot);
+
+    if (!Array.contains(keptKeys, key)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(key);
   });
 
+  return Array.dedupe([...shown, ...newlyShown]);
+};
+
+/**
+ * What a round's answers leave: the scan with the round counted and the failures held, and the pages that answered.
+ */
+interface RoundAnswers {
+  readonly pages: AnsweredPages;
+  readonly settled: Scan;
+}
+
+/**
+ * Takes the merged candidates of a round into the scan, those the scan showed of the round already left out. A round the
+ * scan ends inside leaves every provider at the position it asked, and `shown` holds the photographs of it shown so far, so
+ * the next search asks the same pages and leaves them out; a round taken whole is finished by {@link finishRound}.
+ */
+const takeRound = (scope: ScanScope, before: Scan, { pages, settled }: RoundAnswers): Scan => {
   const merged = dedupeSnapshots(
     Array.flatMap(pages, ([, page]) => {
       return page.candidates;
     }),
   );
 
-  if (!hasEveryAnswered(scan, pages)) {
-    return {
-      ...roundOf(scan, answers),
-      stalled: true,
-    };
-  }
+  const candidates = Array.filter(merged, (snapshot) => {
+    return !Array.contains(before.shown, originKeyOf(snapshot));
+  });
 
-  const candidates = Array.drop(merged, scan.skip);
-  const [judged, taken] = takeCandidates(scope, roundOf(scan, answers), candidates);
+  const [judged, taken] = takeCandidates(scope, settled, candidates);
 
   if (taken < candidates.length) {
     return {
@@ -165,9 +195,39 @@ export const takeAnswers = (scope: ScanScope, scan: Scan, answers: readonly Answ
       round: Array.map(pages, ([name]) => {
         return name;
       }),
-      skip: scan.skip + taken,
+      shown: shownAfter(before.shown, judged, Array.take(candidates, taken)),
     };
   }
 
   return finishRound(judged, pages);
+};
+
+/**
+ * Takes a round's answers into the scan. A round that a provider is waited for in (one that is unavailable or rate-limited,
+ * or held to an earlier wait; a provider that failed for another reason, such as one turned off, is not waited for) is not
+ * taken: the scan stalls and keeps the snapshots of the rounds it finished before, with the cursor as it stood after them.
+ * Otherwise the pages of the providers that answered are merged, each photograph once, led by the most trusted provider's
+ * record with every origin kept, and taken by {@link takeRound}; a provider that failed for a reason that does not pass
+ * is left out of the merge, and a round that resumes shrinks by it without moving the photographs it shows.
+ */
+export const takeAnswers = (scope: ScanScope, scan: Scan, answers: readonly Answer[]): Scan => {
+  const settled = roundOf(scan, answers);
+
+  if (isStalling(scan, settled)) {
+    return {
+      ...settled,
+      stalled: true,
+    };
+  }
+
+  const pages: AnsweredPages = Array.filterMap(answers, (answer) => {
+    return Result.map(answer.outcome, (page) => {
+      return Tuple.make(answer.port.name, page);
+    });
+  });
+
+  return takeRound(scope, scan, {
+    pages,
+    settled,
+  });
 };

@@ -3,21 +3,20 @@ import { Array, Effect, Option, Schema } from 'effect';
 
 import { searchSnapshots } from '#src/shared/lib/snapshot-search.ts';
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
-import { SnapshotCursorSchema } from '#src/shared/model/snapshot-cursor.ts';
+import { MAX_ROUND_CANDIDATES, SnapshotCursorSchema } from '#src/shared/model/snapshot-cursor.ts';
 import { originOf } from '#src/shared/model/snapshot-origins.ts';
 import { eligible, FIRST_PAGE, idsOf, onTestDay, providerAnswering, withProviders } from '#tests/helpers/snapshot-providers.ts';
 import { openverseSnapshotWith, snapshotWith } from '#tests/helpers/snapshots.ts';
 
 /**
- * The cursor whose position is the given JSON text.
+ * The cursor whose position is the given JSON value.
  */
-const cursorOf = (json: string) => {
-  return Schema.encodeEffect(Schema.StringFromBase64Url)(json).pipe(
-    Effect.map((text) => {
-      return SnapshotCursorSchema.make(text);
-    }),
-  );
-};
+const cursorOf = Effect.fnUntraced(function* (position: Schema.Json) {
+  const json = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Json))(position);
+  const text = yield* Schema.encodeEffect(Schema.StringFromBase64Url)(json);
+
+  return SnapshotCursorSchema.make(text);
+});
 
 describe('Snapshot search over rounds of several providers', () => {
   it.effect('shows a photograph two providers list once across pages, with both origins', () => {
@@ -92,40 +91,88 @@ describe('Snapshot search over rounds of several providers', () => {
     });
   });
 
-  it.effect('ends the round when a cursor claims as many candidates as the bound allows and the round holds fewer', () => {
+  it.effect('leaves out of a resumed round the photographs its cursor says were shown, and ends it when nothing else is left', () => {
     return Effect.gen(function* () {
       yield* onTestDay;
       const commons = yield* providerAnswering(eligible(1, 5), Option.none());
-      const cursor = yield* cursorOf('{"resumed":{"providers":["commons"],"skipped":120}}');
+
+      const cursor = yield* cursorOf({
+        resumed: {
+          providers: ['commons'],
+          shown: ['commons:1', 'commons:2'],
+        },
+      });
 
       const page = yield* searchSnapshots({
         ...FIRST_PAGE,
         cursor,
       }).pipe(withProviders(commons.provider));
 
-      assert.deepStrictEqual([page.snapshots.length, page.nextCursor], [0, undefined]);
+      assert.deepStrictEqual([idsOf(page.snapshots).length, page.nextCursor], [3, undefined]);
     });
   });
 
-  it.effect('refuses a cursor that claims more candidates than a round holds', () => {
+  it.effect('refuses a cursor that claims more photographs shown than a round holds, or a key that is no snapshot ID', () => {
     return Effect.gen(function* () {
       const commons = yield* providerAnswering([], Option.none());
-      const cursor = yield* cursorOf('{"resumed":{"providers":["commons"],"skipped":999999999}}');
 
-      const failure = yield* searchSnapshots({
-        ...FIRST_PAGE,
-        cursor,
-      }).pipe(withProviders(commons.provider), Effect.flip);
+      const keys = Array.makeBy(MAX_ROUND_CANDIDATES + 1, (index) => {
+        return `commons:${index + 1}`;
+      });
 
-      assert.strictEqual(failure._tag, 'SnapshotCursorError');
+      const tooMany = yield* cursorOf({
+        resumed: {
+          providers: ['commons'],
+          shown: keys,
+        },
+      });
+
+      const forged = yield* cursorOf({
+        resumed: {
+          providers: ['commons'],
+          shown: ['not an id'],
+        },
+      });
+
+      const failures = yield* Effect.forEach(
+        [tooMany, forged],
+        (cursor) => {
+          return searchSnapshots({
+            ...FIRST_PAGE,
+            cursor,
+          }).pipe(withProviders(commons.provider), Effect.flip);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(
+        Array.map(failures, (failure) => {
+          return failure._tag;
+        }),
+        ['SnapshotCursorError', 'SnapshotCursorError'],
+      );
     });
   });
 
   it.effect('refuses a cursor that names more providers than a round holds, or none', () => {
     return Effect.gen(function* () {
       const commons = yield* providerAnswering([], Option.none());
-      const tooMany = yield* cursorOf('{"resumed":{"providers":["commons","flickr","openverse","commons"],"skipped":1}}');
-      const none = yield* cursorOf('{"resumed":{"providers":[],"skipped":1}}');
+
+      const tooMany = yield* cursorOf({
+        resumed: {
+          providers: ['commons', 'flickr', 'openverse', 'commons'],
+          shown: ['commons:1'],
+        },
+      });
+
+      const none = yield* cursorOf({
+        resumed: {
+          providers: [],
+          shown: ['commons:1'],
+        },
+      });
 
       const failures = yield* Effect.forEach(
         [tooMany, none],

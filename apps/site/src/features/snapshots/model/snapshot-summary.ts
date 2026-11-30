@@ -4,13 +4,15 @@ import { isLicenceAllowed, LicenceKindSchema, type LicenceMode } from '@studio/i
 import { SettingStatusSchema } from '@studio/image-search/shared/model/setting.ts';
 import { SnapshotIdSchema, SnapshotProviderNameSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { SnapshotLocationSchema } from '@studio/image-search/shared/model/snapshot-location.ts';
+import { originKeyOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
 import { PixelSizeSchema, type Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { Schema, Struct } from 'effect';
 
 /**
  * What a model needs of a snapshot to choose one: its id, title and provider, where it was taken and the evidence for
  * that, when it was taken and the evidence for that, its original's size, the class of its licence, whether it can be
- * taken as unprocessed (never a verified camera original) and the page that describes it. It holds no coordinate, no
+ * taken as unprocessed (never a verified camera original), the page that describes it and its origin key: summaries that
+ * share one are the same photograph, which two providers list under their own IDs. It holds no coordinate, no
  * serial number and no bytes.
  */
 export const SnapshotSummarySchema = Schema.Struct({
@@ -22,6 +24,7 @@ export const SnapshotSummarySchema = Schema.Struct({
     kind: LicenceKindSchema,
     name: Schema.optionalKey(Schema.String),
   }),
+  originKey: SnapshotIdSchema,
   place: SnapshotLocationSchema.mapFields(Struct.omit(['point'])),
   provider: SnapshotProviderNameSchema,
   setting: SettingStatusSchema,
@@ -45,6 +48,7 @@ export const snapshotSummary = (snapshot: Snapshot): SnapshotSummary => {
     ...Struct.pick(snapshot, ['captureDate', 'creator', 'id', 'provider', 'sourceUrl', 'title']),
     authenticity: snapshot.authenticity.status,
     licence: Struct.pick(snapshot.licence, ['kind', 'name']),
+    originKey: originKeyOf(snapshot),
     place: Struct.omit(snapshot.location, ['point']),
     setting: snapshot.setting.status,
     size: Struct.pick(snapshot.original, ['height', 'width']),

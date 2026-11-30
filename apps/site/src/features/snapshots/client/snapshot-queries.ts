@@ -12,7 +12,8 @@ import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
 
 /**
  * The Snapshot Finder's gallery for a set of filters as one growing list: each page of the search appends to the snapshots shown, a
- * photograph that a later page repeats, or that another provider lists too, is shown once (keyed by its origin), and the list ends when a page has no next cursor. The pages stay
+ * photograph that a later page repeats, or that another provider lists too, is shown once (keyed by its origin), and the list ends when a page has no next cursor or stalled: a stalled page carries the cursor it was given, which the list never asks twice, so it
+ * ends there until the walk restarts. The pages stay
  * fresh while the list lives, as every Studio listing's do, since a refetch would search the provider again for every
  * page it holds.
  */
@@ -27,6 +28,10 @@ export class SearchSnapshots extends Query.InfiniteService<SearchSnapshots>()('@
     return originKeyOf(snapshot);
   },
   next: (lastPage) => {
+    if (lastPage.scan.stalled) {
+      return Option.none();
+    }
+
     return Option.fromUndefinedOr(lastPage.nextCursor);
   },
   page: SnapshotPageSchema,

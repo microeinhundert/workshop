@@ -1,5 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-date.ts';
+import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { originOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
+import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 
 import { snapshotSummary } from '#src/features/snapshots/model/snapshot-summary.ts';
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
@@ -43,5 +46,20 @@ describe('The summary of a snapshot', () => {
       name: 'CC BY-SA 4.0',
     });
     assert.strictEqual(summary.authenticity, 'no-guarantee');
+  });
+
+  it('gives the listings of one photograph by two providers the same origin key, so a model can tell they are one', () => {
+    const commons = commonsSnapshotTakenOn(5, '2025-02-03');
+
+    const openverse: Snapshot = {
+      ...commonsSnapshotTakenOn(6, '2025-02-03'),
+      alsoFrom: [originOf(commons)],
+      id: SnapshotIdSchema.make('openverse:00000000-0000-4000-8000-000000000006'),
+      provider: 'openverse',
+    };
+
+    assert.strictEqual(snapshotSummary(openverse).originKey, snapshotSummary(commons).originKey);
+    assert.notStrictEqual(snapshotSummary(openverse).id, snapshotSummary(commons).id);
+    assert.strictEqual(snapshotSummary(commons).originKey, commons.id);
   });
 });

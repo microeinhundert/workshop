@@ -6,7 +6,7 @@ import { type FilterRule, requireEligibleSnapshot } from '#src/shared/model/elig
 import type { ResumedRound, SearchPosition } from '#src/shared/model/snapshot-cursor.ts';
 import type { SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotFilters } from '#src/shared/model/snapshot-filters.ts';
-import type { SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
+import type { SnapshotId, SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
 import { originKeyOf, withOriginsOf } from '#src/shared/model/snapshot-origins.ts';
 import { type ProviderScan, ProviderStatusSchema } from '#src/shared/model/snapshot-page.ts';
 import type { ProviderPage, SnapshotProviderPort } from '#src/shared/model/snapshot-provider.ts';
@@ -30,7 +30,7 @@ export interface Track {
 /**
  * What a search holds between two rounds: the eligible snapshots so far and how many a page holds at most, the candidates
  * judged, the drops per rule, the rounds and the requests made, the round a resumed scan asks again (`round`, the providers
- * whose pages formed it, none when the scan starts a new one) with how many of its merged candidates to pass over (`skip`),
+ * whose pages formed it, none when the scan starts a new one) with the origin keys of the photographs of it already shown (`shown`),
  * whether that round could not be asked as it was (`stalled`: a provider of it did not answer, so nothing of it is taken) and
  * every provider's track.
  */
@@ -42,7 +42,7 @@ export interface Scan {
   readonly requests: number;
   readonly round: readonly SnapshotProviderName[];
   readonly rounds: number;
-  readonly skip: number;
+  readonly shown: readonly SnapshotId[];
   readonly stalled: boolean;
   readonly tracks: readonly Track[];
 }
@@ -94,10 +94,32 @@ const isOutOfBudget = (scan: Scan) => {
 };
 
 /**
- * Whether the scan could not take the round it resumes, because a provider that formed it did not answer.
+ * Whether the scan could not take a round, because a provider that formed it was unavailable or rate-limited, so the scan
+ * ends with the snapshots of the rounds it finished before.
  */
 const isStalled = (scan: Scan) => {
   return scan.stalled;
+};
+
+/**
+ * Whether a failure passes with time: the provider is unavailable or asked to slow down (a provider held to an earlier
+ * wait is rate-limited too). Any other, such as a provider turned off or one whose answer cannot be read, does not.
+ */
+export const isTransientFailure = (failure: SnapshotProviderError) => {
+  return Predicate.isTagged(failure.reason, 'ProviderUnavailable') || Predicate.isTagged(failure.reason, 'ProviderRateLimited');
+};
+
+/**
+ * Where a provider's results continue as the cursor holds them: a provider that failed for a reason that does not pass is
+ * ended, so a search that goes on without it can reach its end; any other stays where its track is, so the next page asks it
+ * again from there.
+ */
+export const cursorPositionOf = (track: Track): ProviderPosition => {
+  if (Option.exists(track.failure, Predicate.not(isTransientFailure))) {
+    return 'ended';
+  }
+
+  return track.position;
 };
 
 /**
@@ -113,7 +135,8 @@ export const isAsked = (scan: Scan, track: Track) => {
 };
 
 /**
- * Whether the scan stops after a round: it holds a page's worth, no provider is left to ask or the budget is spent.
+ * Whether the scan stops after a round: it holds a page's worth, no provider is left to ask, the budget is spent or the
+ * round stalled.
  */
 const isStopping = pipe(isFull, Predicate.or(isExhausted), Predicate.or(isOutOfBudget), Predicate.or(isStalled));
 
@@ -247,7 +270,7 @@ export const firstScan = (providers: readonly SnapshotProviderPort[], position: 
     requests: 0,
     round: sizes.resumed.providers,
     rounds: 0,
-    skip: sizes.resumed.skipped,
+    shown: sizes.resumed.shown,
     stalled: false,
     tracks: Array.map(providers, (port) => {
       return {

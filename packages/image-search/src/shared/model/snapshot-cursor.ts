@@ -1,12 +1,12 @@
 import { Schema } from 'effect';
 
-import { COMMONS_PAGE_SIZE } from '#src/features/commons/api/commons-requests.ts';
 import { CommonsContinuationSchema } from '#src/features/commons/model/commons-continuation.ts';
-import { FLICKR_PAGE_SIZE } from '#src/features/flickr/api/flickr-requests.ts';
+import { COMMONS_PAGE_SIZE } from '#src/features/commons/model/commons-page-size.ts';
 import { FlickrContinuationSchema } from '#src/features/flickr/model/flickr-continuation.ts';
-import { OPENVERSE_PAGE_SIZE } from '#src/features/openverse/api/openverse-requests.ts';
+import { FLICKR_PAGE_SIZE } from '#src/features/flickr/model/flickr-page-size.ts';
 import { OpenverseContinuationSchema } from '#src/features/openverse/model/openverse-continuation.ts';
-import { SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
+import { OPENVERSE_PAGE_SIZE } from '#src/features/openverse/model/openverse-page-size.ts';
+import { SnapshotIdSchema, SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
 
 /**
  * The most providers one round holds: Commons, Openverse and Flickr.
@@ -16,7 +16,7 @@ const MAX_ROUND_PROVIDERS = 3;
 /**
  * Longest search cursor accepted, rejecting oversized values before they are decoded.
  */
-const MAX_CURSOR_LENGTH = 4096;
+const MAX_CURSOR_LENGTH = 12_288;
 
 /**
  * The cursor of a page of snapshots: opaque text a client passes back to continue the search after the page that
@@ -46,18 +46,14 @@ export const MAX_ROUND_CANDIDATES = COMMONS_PAGE_SIZE + OPENVERSE_PAGE_SIZE + FL
 
 /**
  * The round a page ended inside: the providers whose pages formed it, which the next search asks again at the positions of
- * the cursor and merges the same way, and how many of the round's merged candidates the page showed, at most
- * {@link MAX_ROUND_CANDIDATES}, which the next search passes over. A round is rebuilt from exactly these providers, so a
- * provider that failed or recovered since cannot move the candidates.
+ * the cursor and merges the same way, and the origin keys of the photographs the page and the pages before it showed of
+ * the round (at most {@link MAX_ROUND_CANDIDATES}), which the next search leaves out of the round's merged candidates. A
+ * round is rebuilt from exactly these providers, so a provider that failed or recovered since cannot move the candidates, and
+ * shown by their keys, so a round that shrank cannot skip one.
  */
 export const ResumedRoundSchema = Schema.Struct({
   providers: Schema.Array(SnapshotProviderNameSchema).check(Schema.isMinLength(1), Schema.isMaxLength(MAX_ROUND_PROVIDERS)),
-  skipped: Schema.Int.check(
-    Schema.isBetween({
-      maximum: MAX_ROUND_CANDIDATES,
-      minimum: 1,
-    }),
-  ),
+  shown: Schema.Array(SnapshotIdSchema).check(Schema.isMinLength(1), Schema.isMaxLength(MAX_ROUND_CANDIDATES)),
 });
 
 /**

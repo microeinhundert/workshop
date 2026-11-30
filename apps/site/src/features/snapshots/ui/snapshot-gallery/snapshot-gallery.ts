@@ -45,6 +45,45 @@ export const hasMoreToLoad = (result: GalleryResult) => {
 };
 
 /**
+ * Whether the gallery's last page stalled: it took nothing, since a provider that the page's cursor needs was unavailable
+ * or rate-limited, so the search ends there until it is tried again.
+ */
+export const isStalled = (result: GalleryResult) => {
+  return pipe(
+    AsyncResult.value(result),
+    Option.exists((data) => {
+      return coverageOf(data.pages).isStalled;
+    }),
+  );
+};
+
+/**
+ * What a press for more of the search asks of the page's context `$`: its Model, which a press that asks for nothing leaves,
+ * and the steps that load the next page and restart the search from its first page.
+ */
+interface MoreAsks<Model, Step> {
+  readonly loadMore: (name: 'snapshots') => Step;
+  readonly model: Model;
+  readonly reset: (name: 'snapshots') => Step;
+}
+
+/**
+ * What a press for more of the search does: a search whose last page stalled starts again from its first page, since the
+ * stalled page carries a cursor it already used; a search with a next page loads it; any other press changes nothing.
+ */
+export const askedForMore = <Model, Step>(search: GalleryResult, ask: MoreAsks<Model, Step>): Model | Step => {
+  if (isStalled(search)) {
+    return ask.reset('snapshots');
+  }
+
+  if (hasMoreToLoad(search)) {
+    return ask.loadMore('snapshots');
+  }
+
+  return ask.model;
+};
+
+/**
  * The snapshots the gallery's pages hold so far, in the order they are shown; none while it has no page.
  */
 export const galleryItems = (result: GalleryResult): readonly Snapshot[] => {
@@ -127,8 +166,27 @@ const SnapshotGalleryMoreButton = <Msg>(h: Html.H<Msg>, options: SnapshotGallery
 };
 
 /**
+ * What closes a gallery whose search has no next page: a notice that a provider did not answer, with a control to ask the
+ * search again, when its last page stalled, or the end of the gallery.
+ */
+const SnapshotGalleryEnd = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOptions<Msg>) => {
+  if (coverageOf(options.props.pages).isStalled) {
+    return [
+      h.p.attr('role', 'status').children('Nothing more could be loaded now: a provider did not answer.'),
+      SnapshotGalleryMoreButton(h, {
+        onRequestMore: options.onRequestMore,
+        props: RETRY,
+      }),
+    ];
+  }
+
+  return [h.p.children('That is every snapshot for this search.')];
+};
+
+/**
  * What follows the rows: a control that loads the next page while there is one, a notice while it loads or once it
- * failed, with a control to try again, or the end of the gallery.
+ * failed, with a control to try again, a notice that a provider did not answer, with a control to try again, or the end of
+ * the gallery.
  */
 const SnapshotGalleryMore = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOptions<Msg>) => {
   return Match.value(options.props.more).pipe(
@@ -142,7 +200,7 @@ const SnapshotGalleryMore = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
         ];
       },
       End: () => {
-        return [h.p.children('That is every snapshot for this search.')];
+        return SnapshotGalleryEnd(h, options);
       },
       Failed: ({ error }) => {
         return [

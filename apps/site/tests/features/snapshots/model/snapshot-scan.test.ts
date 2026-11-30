@@ -31,6 +31,7 @@ const BUDGETED_SCAN: SnapshotScan = {
     },
   ],
   requests: 4,
+  stalled: false,
 };
 
 /**
@@ -67,6 +68,7 @@ const LAST_SCAN: SnapshotScan = {
     },
   ],
   requests: 1,
+  stalled: false,
 };
 
 describe('Snapshot scan', () => {
@@ -105,6 +107,7 @@ describe('Snapshot scan', () => {
         },
       ],
       isBudgetSpent: true,
+      isStalled: false,
       issues: [
         {
           message: 'Openverse asked to slow down; try again shortly',
