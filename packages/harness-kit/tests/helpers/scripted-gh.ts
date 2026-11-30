@@ -63,7 +63,7 @@ const stdinText = (command: ChildProcess.StandardCommand) => {
 /**
  * The handle of a process that has already written the given reply and exited with its code.
  */
-const finishedHandle = (reply: GhReply) => {
+export const finishedHandle = (reply: GhReply) => {
   const stdout = Stream.encodeText(Stream.make(reply.stdout));
   const stderr = Stream.encodeText(Stream.make(reply.stderr));
 

@@ -2,7 +2,7 @@ import { Array, type Duration, type FileSystem, Option, type Path, Predicate, Re
 import type { ChildProcessSpawner } from 'effect/process';
 
 import type { PolicyConstructorName } from '#src/features/config/model/harness-config.ts';
-import type { FailMode, Policy, PolicyId } from '#src/features/hook/model/policy.ts';
+import type { FailMode, Policy, PolicyId, PolicyOverride } from '#src/features/hook/model/policy.ts';
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import type { SessionState } from '#src/features/session/api/session-state.ts';
 
@@ -33,7 +33,7 @@ type WrittenOptions = Schema.Json;
  * - `defaultId`: the id of the entry with its default options that every configuration holds, added to the root of its
  *   `extend` chain when no entry of that file uses the constructor; none for a constructor that runs only where an entry
  *   names it.
- * - `requireRule`: decodes the entry's options and builds the Policy's rule from them.
+ * - `requireRule`: decodes the entry's options and builds the Policy's rule from them and the entry's `override`.
  * - `requireLoosenings`: decodes the options of an extended configuration's entry and of the entry that overrides it,
  *   and names each way the second loosens the first; none when it only tightens it.
  *
@@ -44,7 +44,7 @@ export interface PolicyConstructor {
   readonly failMode: FailMode;
   readonly name: PolicyConstructorName;
   readonly requireLoosenings: (central: WrittenOptions, local: WrittenOptions) => Result.Result<readonly string[], Schema.SchemaError>;
-  readonly requireRule: (options: WrittenOptions) => Result.Result<PolicyRule, Schema.SchemaError>;
+  readonly requireRule: (options: WrittenOptions, override?: PolicyOverride) => Result.Result<PolicyRule, Schema.SchemaError>;
   readonly timeout: Duration.Duration;
 }
 
@@ -53,7 +53,8 @@ export interface PolicyConstructor {
  *
  * - `options`: the Schema of its options, whose defaults an entry without options gets.
  * - `defaultId`: makes the Policy on by default under this id (see {@link PolicyConstructor}).
- * - `make`: builds the Policy's rule from decoded options.
+ * - `make`: builds the Policy's rule from decoded options and the entry's `override`, which a rule reads only to word
+ *   or widen what the override already lets through (the command Policy's allow items in its allow file).
  * - `loosenings`: names each way the local options loosen the central ones (narrower allows are fine, wider ones are
  *   not). Without it, a local entry must keep the central options unchanged, since nothing can tell a change that
  *   tightens from one that loosens.
@@ -62,7 +63,7 @@ export interface PolicyConstructorDefinition<Options> {
   readonly defaultId?: PolicyId;
   readonly failMode: FailMode;
   readonly loosenings?: (central: Options, local: Options) => readonly string[];
-  readonly make: (options: Options) => PolicyRule;
+  readonly make: (options: Options, override: Option.Option<PolicyOverride>) => PolicyRule;
   readonly name: PolicyConstructorName;
   readonly options: Schema.Decoder<Options>;
   readonly timeout: Duration.Duration;
@@ -109,8 +110,10 @@ export const policyConstructor = <Options>(definition: PolicyConstructorDefiniti
         return loosenings(centralOptions, localOptions);
       });
     },
-    requireRule: (options) => {
-      return Result.map(decodeOptions(options), definition.make);
+    requireRule: (options, override) => {
+      return Result.map(decodeOptions(options), (decoded) => {
+        return definition.make(decoded, Option.fromUndefinedOr(override));
+      });
     },
     timeout: definition.timeout,
   };
