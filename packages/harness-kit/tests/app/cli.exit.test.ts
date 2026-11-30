@@ -3,9 +3,9 @@ import { assert, layer } from '@effect/vitest';
 import { Duration, Effect } from 'effect';
 
 import { CONFIG_LOAD_DEADLINE } from '#src/features/config/lib/policy-source.ts';
+import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
-import { hookPayload, hookPayloadOf, preToolUse } from '#tests/helpers/hook-inputs.ts';
 
 /**
  * How long the bin may take beyond the configuration's load deadline before it has ended.

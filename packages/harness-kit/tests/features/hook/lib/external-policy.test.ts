@@ -7,9 +7,9 @@ import { externalPolicy } from '#src/features/hook/lib/external-policy.ts';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type FailMode, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 import { fixtureExecutable, fixtureJsonRecord, fixtureRecord, RECORD_CALL } from '#tests/helpers/fixture-executables.ts';
-import { preToolUse } from '#tests/helpers/hook-inputs.ts';
 
 /**
  * The call every case decides.

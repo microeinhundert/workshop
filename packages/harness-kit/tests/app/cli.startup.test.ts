@@ -2,10 +2,10 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Duration, Effect, Function, Tuple } from 'effect';
 
+import { hookPayload } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
-import { hookPayload } from '#tests/helpers/hook-inputs.ts';
 
 /**
  * The longest a warm `PreToolUse` hook may take, from starting Node to its exit; Claude Code waits for it before every

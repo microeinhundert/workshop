@@ -11,7 +11,7 @@ export const CONFIG_FILE_NAMES = ['harness.config.ts', 'harness.config.json'];
  * The repository root, where the configuration is looked for without `--config`: the project directory Claude Code
  * gives its hooks (`CLAUDE_PROJECT_DIR`), else the working directory.
  */
-const repositoryRoot = Effect.gen(function* () {
+export const repositoryRoot = Effect.gen(function* () {
   const path = yield* Path.Path;
 
   const projectDirectory = yield* Config.option(Config.String('CLAUDE_PROJECT_DIR')).pipe(
@@ -70,11 +70,10 @@ const requireOneConfig = (root: string) => {
 };
 
 /**
- * The one configuration at the repository root.
+ * The one configuration in the given folder.
  */
-const rootConfig = Effect.gen(function* () {
+const rootConfig = Effect.fn('rootConfig')(function* (root: string) {
   const path = yield* Path.Path;
-  const root = yield* repositoryRoot;
 
   const candidates = Array.map(CONFIG_FILE_NAMES, (name) => {
     return path.join(root, name);
@@ -97,13 +96,25 @@ const rootConfig = Effect.gen(function* () {
 });
 
 /**
+ * The path of the configuration of the given folder, a repository root or a plugin's: the one `--config` names when it
+ * is given, else the one `harness.config.ts` or `harness.config.json` in the folder.
+ */
+export const configPathIn = (root: string, flag: Option.Option<string>) => {
+  return Option.match(flag, {
+    onNone: () => {
+      return rootConfig(root);
+    },
+    onSome: flaggedConfig,
+  });
+};
+
+/**
  * The path of the configuration to load: the one `--config` names when it is given (a plugin's hooks pass
  * `${CLAUDE_PLUGIN_ROOT}/harness.config.ts`), else the one `harness.config.ts` or `harness.config.json` at the
  * repository root.
  */
 export const configPath = (flag: Option.Option<string>) => {
-  return Option.match(flag, {
-    onNone: Function.constant(rootConfig),
-    onSome: flaggedConfig,
+  return Effect.flatMap(repositoryRoot, (root) => {
+    return configPathIn(root, flag);
   });
 };
