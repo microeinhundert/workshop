@@ -43,6 +43,58 @@ ruleTester.run('studio/no-byte-arithmetic', noByteArithmetic, {
         },
       ],
     },
+    {
+      code: 'const megabyte = 1024 ** 2;',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
+    {
+      code: 'const gibibyte = 1 << 30;',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
+    {
+      code: 'const label = `${(size / mebibyte).toFixed(1)} MB`;',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
+    {
+      code: 'const label = `${kilobytes} KB`;',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
+    {
+      code: 'const label = `about ${gigabytes}GB`;',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
   ],
-  valid: ['const limit = ByteSize.mebibytes(9);', 'const bytes = ByteSize.toNumberUnsafe(ByteSize.kibibytes(256));', 'const viewport = { height: 768, width: 1024 };', 'const area = width * 1000;', 'const next = size + 1024;', "const label = '1024 KiB';"],
+  valid: [
+    'const limit = ByteSize.mebibytes(9);',
+    'const bytes = ByteSize.toNumberUnsafe(ByteSize.kibibytes(256));',
+    'const viewport = { height: 768, width: 1024 };',
+    'const area = width * 1000;',
+    'const next = size + 1024;',
+    "const label = '1024 KiB';",
+    'const flags = mask << 4;',
+    'const square = 1000 ** 2;',
+    'const label = `${size} KiB`;',
+    "const unit = 'MB';",
+    'const label = `${count} MBs of text`;',
+  ],
 });
