@@ -1,6 +1,8 @@
-import { assert, describe, it } from '@effect/vitest';
+import { assert, layer } from '@effect/vitest';
+import { Effect } from 'effect';
+import { Digest } from 'effect/crypto';
 
-import { inventoryEntries } from '#tooling/coverage-matrix/inventory-cases.ts';
+import { fingerprintOf, inventoryEntries } from '#tooling/coverage-matrix/inventory-cases.ts';
 
 /**
  * An inventory file with a title, a part heading and three entries: one with a nested list of edge cases, one whose
@@ -31,7 +33,7 @@ const INVENTORY = `# Section: stand-in plugin
 - **Behavior:** never blocks.
 `;
 
-describe('Inventory cases', () => {
+layer(Digest.layerWebCrypto)('Inventory cases', (it) => {
   it('read every ### section as an entry and its leaf edge cases as paths of list items', () => {
     assert.deepStrictEqual(inventoryEntries('01-stand-in.md', INVENTORY), [
       {
@@ -50,5 +52,16 @@ describe('Inventory cases', () => {
         inventory: '01-stand-in.md',
       },
     ]);
+  });
+
+  it.effect('fingerprint a text by the first 12 digits of the SHA-256 digest of its text with whitespace runs read as one space', () => {
+    return Effect.gen(function* () {
+      const digest = yield* fingerprintOf('abc');
+      const spaced = yield* fingerprintOf('  A shared\n    branch   blocks. ');
+      const plain = yield* fingerprintOf('A shared branch blocks.');
+
+      assert.strictEqual(digest, 'ba7816bf8f01');
+      assert.strictEqual(spaced, plain);
+    });
   });
 });

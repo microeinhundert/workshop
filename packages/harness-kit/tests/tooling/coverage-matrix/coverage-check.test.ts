@@ -1,6 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Path } from 'effect';
+import { Array, Effect, Layer, Path } from 'effect';
+import { Digest } from 'effect/crypto';
 
 import { coverageProblems } from '#tooling/coverage-matrix/coverage-check.ts';
 import { type IssueState, IssueStates } from '#tooling/coverage-matrix/issue-states.ts';
@@ -32,7 +33,7 @@ const problemsWithClosed = Effect.fn('problemsWithClosed')(function* (closed: re
   return yield* Effect.provideService(coverageProblems(path.join(import.meta.dirname, ...PACKAGE_ROOT)), IssueStates, fixedIssueStates(closed));
 });
 
-layer(NodeServices.layer)('Coverage check', (it) => {
+layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Coverage check', (it) => {
   it.effect('give every inventory entry and edge case of the reference harness a test, a waiver or an open ticket', () => {
     return Effect.gen(function* () {
       const problems = yield* problemsWithClosed([]);

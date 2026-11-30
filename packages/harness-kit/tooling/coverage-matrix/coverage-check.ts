@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Order, Path, pipe, Record, Result, Schema, String, Tuple } from 'effect';
 
 import { type CoverageMatrix, decodeCoverageMatrix, PlannedCoverageSchema, TestsCoverageSchema } from './coverage-matrix.ts';
-import { inventoryEntries } from './inventory-cases.ts';
+import { fingerprintEntry, inventoryEntries } from './inventory-cases.ts';
 import { IssueStates } from './issue-states.ts';
 import { declaredTestTitles, matrixProblems, matrixRows, testFileOf } from './matrix-problems.ts';
 
@@ -41,7 +41,9 @@ const readInventory = Effect.fn('readInventory')(function* (directory: string) {
     },
   );
 
-  return Array.flatten(entries);
+  return yield* Effect.forEach(Array.flatten(entries), fingerprintEntry, {
+    concurrency: 'unbounded',
+  });
 });
 
 /**

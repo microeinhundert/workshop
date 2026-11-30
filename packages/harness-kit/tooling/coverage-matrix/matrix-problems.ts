@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate, Result, Schema, String } from 'effect';
 
 import { type CaseRow, type Coverage, type CoverageMatrix, type EntryRow, PlannedCoverageSchema, type TestId, TestsCoverageSchema } from './coverage-matrix.ts';
-import type { InventoryEntry } from './inventory-cases.ts';
+import type { FingerprintedEntry } from './inventory-cases.ts';
 
 /**
  * The titles of the tests each test file of the package declares, by the file's path relative to the package. A file
@@ -58,60 +58,77 @@ export const testFileOf = (test: TestId) => {
 /**
  * How the problems name an inventory entry.
  */
-const entryName = (entry: Pick<InventoryEntry, 'heading' | 'inventory'>) => {
-  return `${entry.inventory} "### ${entry.heading}"`;
+const entryName = (entry: FingerprintedEntry) => {
+  return `${entry.inventory} "### ${entry.heading}" (fingerprint ${entry.fingerprint})`;
 };
 
 /**
- * Whether an inventory entry and a row of the matrix name the same entry.
+ * Whether an inventory entry and a row of the matrix name the same entry: the same file and the fingerprint of the same
+ * heading.
  */
-const sameEntry = (entry: Pick<InventoryEntry, 'heading' | 'inventory'>) => {
-  return (other: Pick<InventoryEntry, 'heading' | 'inventory'>) => {
-    return other.inventory === entry.inventory && other.heading === entry.heading;
-  };
+const isSameEntry = (entry: FingerprintedEntry, row: EntryRow) => {
+  return row.inventory === entry.inventory && row.fingerprint === entry.fingerprint;
 };
 
 /**
  * The inventory entries and edge cases no row of the matrix gives an id.
  */
-const unmappedInventory = (inventory: readonly InventoryEntry[], matrix: CoverageMatrix) => {
+const unmappedInventory = (inventory: readonly FingerprintedEntry[], matrix: CoverageMatrix) => {
   return Array.flatMap(inventory, (entry) => {
-    return Option.match(Array.findFirst(matrix.entries, sameEntry(entry)), {
-      onNone: () => {
-        return [`The inventory entry ${entryName(entry)} has no id.`];
-      },
-      onSome: (row) => {
-        const known = Array.map(row.cases, (caseRow) => {
-          return caseRow.case;
-        });
+    return Option.match(
+      Array.findFirst(matrix.entries, (row) => {
+        return isSameEntry(entry, row);
+      }),
+      {
+        onNone: () => {
+          return [`The inventory entry ${entryName(entry)} has no id.`];
+        },
+        onSome: (row) => {
+          const known = Array.map(row.cases, (caseRow) => {
+            return caseRow.fingerprint;
+          });
 
-        return Array.map(Array.difference(entry.cases, known), (edgeCase) => {
-          return `The edge case "${edgeCase}" of ${entryName(entry)} has no id.`;
-        });
+          return Array.filterMap(entry.cases, (edgeCase) => {
+            if (Array.contains(known, edgeCase.fingerprint)) {
+              return Result.failVoid;
+            }
+
+            return Result.succeed(`The edge case "${edgeCase.text}" (fingerprint ${edgeCase.fingerprint}) of ${entryName(entry)} has no id.`);
+          });
+        },
       },
-    });
+    );
   });
 };
 
 /**
  * The rows of the matrix that name no inventory entry or no edge case of their entry.
  */
-const staleRows = (inventory: readonly InventoryEntry[], matrix: CoverageMatrix) => {
+const staleRows = (inventory: readonly FingerprintedEntry[], matrix: CoverageMatrix) => {
   return Array.flatMap(matrix.entries, (row) => {
-    return Option.match(Array.findFirst(inventory, sameEntry(row)), {
-      onNone: () => {
-        return [`The id ${row.id} names ${entryName(row)}, which is no inventory entry.`];
-      },
-      onSome: (entry) => {
-        return Array.filterMap(row.cases, (caseRow) => {
-          if (Array.contains(entry.cases, caseRow.case)) {
-            return Result.failVoid;
-          }
+    return Option.match(
+      Array.findFirst(inventory, (entry) => {
+        return isSameEntry(entry, row);
+      }),
+      {
+        onNone: () => {
+          return [`The id ${row.id} names the fingerprint ${row.fingerprint} in ${row.inventory}, which is no inventory entry.`];
+        },
+        onSome: (entry) => {
+          const known = Array.map(entry.cases, (edgeCase) => {
+            return edgeCase.fingerprint;
+          });
 
-          return Result.succeed(`The id ${caseRow.id} names "${caseRow.case}", which is no edge case of ${entryName(entry)}.`);
-        });
+          return Array.filterMap(row.cases, (caseRow) => {
+            if (Array.contains(known, caseRow.fingerprint)) {
+              return Result.failVoid;
+            }
+
+            return Result.succeed(`The id ${caseRow.id} names the fingerprint ${caseRow.fingerprint}, which is no edge case of ${entryName(entry)}.`);
+          });
+        },
       },
-    });
+    );
   });
 };
 
@@ -192,7 +209,7 @@ const coverageProblems = (row: MatrixRow, declaredTests: DeclaredTests): readonl
  * case with no id, a row that names none, an id used twice, and an id that maps to nothing, to a test that does not
  * exist or to an issue that is no ticket of the spec. No problem means the matrix is complete.
  */
-export const matrixProblems = (inventory: readonly InventoryEntry[], matrix: CoverageMatrix, declaredTests: DeclaredTests): readonly string[] => {
+export const matrixProblems = (inventory: readonly FingerprintedEntry[], matrix: CoverageMatrix, declaredTests: DeclaredTests): readonly string[] => {
   return [
     ...unmappedInventory(inventory, matrix),
     ...staleRows(inventory, matrix),

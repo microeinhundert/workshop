@@ -1,8 +1,9 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Array, Console, Effect, Layer, Path, Schema } from 'effect';
+import { Digest } from 'effect/crypto';
 
 import { coverageProblems } from './coverage-check.ts';
-import { githubIssueStates } from './issue-states.ts';
+import { IssueStates } from './issue-states.ts';
 
 /**
  * The coverage matrix leaves an inventory entry or edge case unproven, or is planned on an issue that has closed.
@@ -32,4 +33,4 @@ const checkCoverageMatrix = Effect.gen(function* () {
   });
 });
 
-NodeRuntime.runMain(Effect.provide(checkCoverageMatrix, Layer.provideMerge(githubIssueStates, NodeServices.layer)));
+NodeRuntime.runMain(Effect.provide(checkCoverageMatrix, Layer.provideMerge(IssueStates.layerNoDeps, Layer.merge(NodeServices.layer, Digest.layerWebCrypto))));

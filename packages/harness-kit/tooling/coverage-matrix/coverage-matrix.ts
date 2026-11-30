@@ -39,9 +39,12 @@ export const PlannedCoverageSchema = Schema.Struct({
 });
 
 /**
- * What proves a row: the tests that cover it, the reason it is waived, or the open issue of spec #643 that will cover it.
+ * What proves a row: the tests that cover it, the reason it is waived, or the open issue of spec #643 that will cover it;
+ * exactly one of them, so a row that is both tested and planned fails to decode.
  */
-export const CoverageSchema = Schema.Union([TestsCoverageSchema, WaivedCoverageSchema, PlannedCoverageSchema]);
+export const CoverageSchema = Schema.Union([TestsCoverageSchema, WaivedCoverageSchema, PlannedCoverageSchema], {
+  mode: 'oneOf',
+});
 
 /**
  * What proves a row of the matrix.
@@ -49,12 +52,17 @@ export const CoverageSchema = Schema.Union([TestsCoverageSchema, WaivedCoverageS
 export type Coverage = typeof CoverageSchema.Type;
 
 /**
- * A row of the matrix for one edge case of an inventory entry: the case's text is the path of list items that leads to
- * it, as `inventoryEntries` reads it.
+ * The fingerprint of an inventory heading or edge case, as `fingerprintOf` computes it.
+ */
+const FingerprintSchema = Schema.String.check(Schema.isPattern(/^[0-9a-f]{12}$/u));
+
+/**
+ * A row of the matrix for one edge case of an inventory entry, named by the fingerprint of the path of list items that
+ * leads to it, as `inventoryEntries` reads it.
  */
 const CaseRowSchema = Schema.Struct({
-  case: Schema.String,
   coverage: Schema.optionalKey(CoverageSchema),
+  fingerprint: FingerprintSchema,
   id: CoverageIdSchema,
 });
 
@@ -64,12 +72,13 @@ const CaseRowSchema = Schema.Struct({
 export type CaseRow = typeof CaseRowSchema.Type;
 
 /**
- * A row of the matrix for one inventory entry, named by its file and its heading, with the rows of its edge cases.
+ * A row of the matrix for one inventory entry, named by its file and the fingerprint of its heading, with the rows of
+ * its edge cases.
  */
 const EntryRowSchema = Schema.Struct({
   cases: Schema.Array(CaseRowSchema),
   coverage: Schema.optionalKey(CoverageSchema),
-  heading: Schema.String,
+  fingerprint: FingerprintSchema,
   id: CoverageIdSchema,
   inventory: Schema.String,
 });

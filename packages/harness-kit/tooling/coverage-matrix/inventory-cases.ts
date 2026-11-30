@@ -1,4 +1,5 @@
-import { Array, Function, Option, pipe, Predicate, Result, String } from 'effect';
+import { Array, Effect, Function, Option, pipe, Predicate, Result, String } from 'effect';
+import { Digest } from 'effect/crypto';
 
 /**
  * An entry of the reference harness's inventory (a `###` section of one of its files): the file, the heading and the
@@ -47,6 +48,78 @@ const INLINE_LEAD = /^[\s:]+/u;
  * Joins the list items on the path to an edge case.
  */
 export const CASE_PATH_SEPARATOR = ' > ';
+
+/**
+ * The runs of whitespace a fingerprint ignores.
+ */
+const WHITESPACE = /\s+/gu;
+
+/**
+ * How many hexadecimal digits of the digest a fingerprint keeps.
+ */
+const FINGERPRINT_LENGTH = 12;
+
+/**
+ * The fingerprint of an inventory heading or edge case: the first hexadecimal digits of the SHA-256 digest of its text
+ * with each run of whitespace read as one space. The matrix names entries and cases by fingerprint, so it quotes none of
+ * the reference harness's text, and a case whose text changes no longer matches its row.
+ */
+export const fingerprintOf = Effect.fn('fingerprintOf')(function* (text: string) {
+  const digest = yield* Digest.Digest;
+  const normalised = pipe(text, String.trim, String.replaceAll(WHITESPACE, ' '));
+  const hex = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(normalised));
+
+  return pipe(hex, String.slice(0, FINGERPRINT_LENGTH));
+});
+
+/**
+ * An edge case of an inventory entry with its fingerprint.
+ */
+export interface FingerprintedCase {
+  readonly fingerprint: string;
+  readonly text: string;
+}
+
+/**
+ * An inventory entry with the fingerprints of its heading and of its edge cases, as the matrix names them.
+ */
+export interface FingerprintedEntry {
+  readonly cases: readonly FingerprintedCase[];
+  readonly fingerprint: string;
+  readonly heading: string;
+  readonly inventory: string;
+}
+
+/**
+ * An inventory entry with the fingerprints the matrix names it and its edge cases by.
+ */
+export const fingerprintEntry = Effect.fn('fingerprintEntry')(function* (entry: InventoryEntry) {
+  const fingerprint = yield* fingerprintOf(entry.heading);
+
+  const cases = yield* Effect.forEach(
+    entry.cases,
+    (text) => {
+      return Effect.map(fingerprintOf(text), (caseFingerprint): FingerprintedCase => {
+        return {
+          fingerprint: caseFingerprint,
+          text,
+        };
+      });
+    },
+    {
+      concurrency: 'unbounded',
+    },
+  );
+
+  const fingerprinted: FingerprintedEntry = {
+    cases,
+    fingerprint,
+    heading: entry.heading,
+    inventory: entry.inventory,
+  };
+
+  return fingerprinted;
+});
 
 /**
  * Whether a line still belongs to the field above it: a blank line or an indented one.
