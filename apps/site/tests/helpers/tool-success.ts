@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { type Effect, Record, Schema } from 'effect';
+import { Array, type Effect, Schema, Tuple } from 'effect';
 import type { McpSchema } from 'effect/ai';
 
 import { ComposeAttachSnapshot, SnapshotInspect, SnapshotSaved, SnapshotSearch } from '#src/app/mcp/snapshot-tool-definitions.ts';
@@ -63,11 +63,6 @@ const TOOLS = {
   snapshot_saved: SnapshotSaved,
   snapshot_search: SnapshotSearch,
 };
-
-/**
- * The names of every public tool, in alphabetical order: the keys of the one registry above.
- */
-export const TOOL_NAMES: readonly string[] = Record.keys(TOOLS);
 
 /**
  * The name of a public tool.
@@ -143,3 +138,8 @@ export const decodeToolSuccess = <Name extends ToolName>(name: Name, result: Mcp
 
   return decode(result);
 };
+
+/**
+ * The names of every public tool, in alphabetical order: the keys of the one decoder table above.
+ */
+export const TOOL_NAMES: readonly string[] = Array.map(SUCCESS_DECODERS.toEntries(), Tuple.get(0));

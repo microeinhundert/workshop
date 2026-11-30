@@ -8,7 +8,8 @@ import { MAX_PREVIEW_SIDE } from '#src/features/drafts/model/reference-preview.t
 import { keysUnder } from '#tests/helpers/bucket.ts';
 import { forwardImages } from '#tests/helpers/image-forwarding.ts';
 import { dimensionsOf, storedFormOf } from '#tests/helpers/image-inspection.ts';
-import { NOISY_PHOTO, NOISY_PHOTO_TIMEOUT } from '#tests/helpers/noisy-photo.ts';
+import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
+import { NOISY_PHOTO } from '#tests/helpers/noisy-photo.ts';
 import { prepared } from '#tests/helpers/reference-scenarios.ts';
 import { imagePreviewPrefix } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
@@ -111,7 +112,7 @@ layer(NodeServices.layer)('Saved reference image delivery', (it) => {
         assert.deepStrictEqual([read.images.scene?.width, read.images.scene?.height], [1700, 1700]);
       });
     },
-    NOISY_PHOTO_TIMEOUT,
+    IMAGE_WORK_TIMEOUT,
   );
 
   it.effect('caches the preview of each saved reference beside its image', () => {

@@ -5,7 +5,7 @@ import { Effect } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { DownloadHttpFailure, DownloadMediaTypeRefused, DownloadTooLarge, DownloadTransportFailed, SnapshotDownloadFailedError, SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';
-import { bytesOf, fetchOriginal, jpeg, ORIGINAL_URL, redirectTo } from '#tests/helpers/snapshot-file-fetching.ts';
+import { bytesOf, fetchOriginal, jpeg, ORIGINAL_URL, redirectTo, streamedJpeg } from '#tests/helpers/snapshot-file-fetching.ts';
 import { originalBytes, sha256Hex } from '#tests/helpers/snapshot-file-source.ts';
 
 layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
@@ -196,7 +196,7 @@ layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
     return Effect.gen(function* () {
       const file = yield* fetchOriginal(
         respondWith(() => {
-          return jpeg(new Uint8Array(MAX_ORIGINAL_BYTES + 1));
+          return streamedJpeg(new Uint8Array(MAX_ORIGINAL_BYTES + 1));
         }),
       );
 
