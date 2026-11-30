@@ -34,6 +34,14 @@ ruleTester.run('studio/no-effect-number-globals', noEffectNumberGlobals, {
     },
   ],
   valid: [
+    {
+      code: "import { Number } from 'effect'; const safe = globalThis.Number.MAX_SAFE_INTEGER;",
+      name: 'the global read through globalThis beside the import',
+    },
+    {
+      code: "import { Number } from 'effect'; const widest = Number.Number.POSITIVE_INFINITY;",
+      name: 'the global read through the module constructor',
+    },
     "import { Number } from 'effect'; const total = Number.sum(left, right);",
     "import { Number } from 'effect'; const parsed = Number.parse(text);",
     'const widest = Number.POSITIVE_INFINITY;',

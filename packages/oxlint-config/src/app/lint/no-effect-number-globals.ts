@@ -43,7 +43,7 @@ export const noEffectNumberGlobals = defineRule({
     },
     messages: {
       effectNumberGlobal:
-        "Effect's `Number` module shadows the global `Number` and has no `{{member}}`. Write `Infinity` or `-Infinity` for the infinities, or import the module under another name (`import { Number as Num } from 'effect'`) to read the global `Number.{{member}}` beside it.",
+        "Effect's `Number` module shadows the global `Number` and has no `{{member}}`. Write `Infinity` or `-Infinity` for the infinities, or read the global through `globalThis` (`globalThis.Number.{{member}}`), as the codebase does beside an Effect `Number` import.",
     },
     type: 'problem',
   },
