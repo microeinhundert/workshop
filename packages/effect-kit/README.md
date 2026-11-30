@@ -44,6 +44,14 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (`signal`, such as `'SIGKILL'`, with the platform's error as `cause`) and carries what the process wrote, when a signal ended it. Any other failure of the exit (a lost child, a failed input stream) stays the platform's error.
 - It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `Effect.timeout`.
 
+## ServerOnlyCause
+
+The schema of the `cause` field of a failure class (`Schema.TaggedError`): the underlying error, kept for diagnostics only. It never encodes, so the message of a foreign error a failure wraps cannot reach a client over RPC or MCP, and a decoded failure carries none. The Site's `FAILURE_FIELDS`, the finder's failures and the failures of `@studio/ui` share this one codec.
+
+```ts
+class ClipboardRefused extends Schema.TaggedError<ClipboardRefused>()('ClipboardRefused', { cause: ServerOnlyCause }) {}
+```
+
 ## Adding a module
 
 1. Write it in `src/shared/lib/<module>.ts`, exporting what the module is named for: a namespace-like value (`LookupTable`) or the function and the types it takes and returns (`runProcess`, `ProcessRun`); its failure classes go in a `<concern>-failures.ts` module beside it (`ProcessSignalled` in `process-failures.ts`).
