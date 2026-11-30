@@ -2,7 +2,7 @@ import { Array, Function, Match, Option, pipe, Result } from 'effect';
 import { defineRule, type ESTree, type Reference, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
-import { containsNode } from '../../shared/lib/node-types.ts';
+import { containsNode, listContainsNode } from '../../shared/lib/node-types.ts';
 import { isPipeFunction, isPipeMethod } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { isStableConst } from '../../shared/lib/stable-const.ts';
@@ -24,7 +24,7 @@ const BESIDE: readonly string[] = ['Layer.merge', 'Layer.mergeAll', 'Layer.provi
 const combinesBeside = (references: References, node: ESTree.Node, host: ESTree.Node): boolean => {
   return Match.value(node).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
-      return Array.contains(call.arguments, host) && isReferenceTo(references, call.callee, BESIDE);
+      return listContainsNode(call.arguments, host) && isReferenceTo(references, call.callee, BESIDE);
     }),
     Match.orElse(Function.constFalse),
   );

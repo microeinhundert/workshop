@@ -76,6 +76,25 @@ export const soleParameter = (arrow: ESTree.ArrowFunctionExpression): Option.Opt
 };
 
 /**
+ * Whether an arrow function takes one parameter and is not `async`, whatever return type it declares.
+ */
+const isSynchronousSoleParameter: Predicate.Predicate<ESTree.ArrowFunctionExpression> = pipe(takesOneParameter, Predicate.and(isSynchronous));
+
+/**
+ * The parameter an arrow function takes alone, when it is a plain identifier and the function is not `async`; a declared
+ * return type is allowed.
+ */
+export const typedSoleParameter = (arrow: ESTree.ArrowFunctionExpression): Option.Option<string> => {
+  return pipe(
+    Array.head(arrow.params),
+    Option.filter(() => {
+      return isSynchronousSoleParameter(arrow);
+    }),
+    Option.flatMap(identifierName),
+  );
+};
+
+/**
  * The expression an arrow function returns: its expression body, or the argument of the one `return` of its block.
  */
 export const returnedExpression = (arrow: ESTree.ArrowFunctionExpression): Option.Option<ESTree.Expression> => {

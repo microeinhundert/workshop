@@ -1,7 +1,7 @@
-import { Array, Match, Option, pipe, Predicate } from 'effect';
+import { Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isNodeOfType, isRuntimeFunction } from '../../shared/lib/node-types.ts';
+import { isNodeOfType, isRuntimeFunction, listContainsNode } from '../../shared/lib/node-types.ts';
 import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
@@ -90,7 +90,7 @@ const isStepArgument = (references: References, call: ESTree.CallExpression): bo
   return pipe(
     Option.liftPredicate(call.parent, isNodeOfType('CallExpression')),
     Option.exists((runner) => {
-      return Array.contains(runner.arguments, call) && isStepRunner(references, runner);
+      return listContainsNode(runner.arguments, call) && isStepRunner(references, runner);
     }),
   );
 };

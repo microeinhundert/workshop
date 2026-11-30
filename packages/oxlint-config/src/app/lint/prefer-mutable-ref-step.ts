@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Record } from 'effect';
+import { Array, Option, pipe, Predicate, Record } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
@@ -19,10 +19,18 @@ const STEP_FUNCTIONS = {
 };
 
 /**
- * The function a call of `MutableRef.update`, `updateAndGet` or `getAndUpdate` with a `Number` step is replaced by, when
- * it is such a call.
+ * The method a call is of and the function that replaces it.
  */
-const replacementOf = (references: References, call: ESTree.CallExpression): Option.Option<string> => {
+interface Replacement {
+  readonly method: string;
+  readonly replacement: string;
+}
+
+/**
+ * The function a call of `MutableRef.update`, `updateAndGet` or `getAndUpdate` with a `Number` step is replaced by, with
+ * the method it calls; none for any other call.
+ */
+const replacementOf = (references: References, call: ESTree.CallExpression): Option.Option<Replacement> => {
   return Option.flatMap(referencePath(references, call.callee), (method) => {
     return pipe(
       Array.last(call.arguments),
@@ -31,6 +39,12 @@ const replacementOf = (references: References, call: ESTree.CallExpression): Opt
       }),
       Option.flatMap((path) => {
         return Record.get<string, string>(STEP_FUNCTIONS, `${method} ${path}`);
+      }),
+      Option.map((replacement) => {
+        return {
+          method,
+          replacement,
+        };
       }),
     );
   });
@@ -53,9 +67,10 @@ export const preferMutableRefStep = defineRule({
         if (Option.isSome(replacement)) {
           context.report({
             data: {
-              replacement: replacement.value,
+              method: replacement.value.method,
+              replacement: replacement.value.replacement,
             },
-            messageId: 'preferStep',
+            messageId: Predicate.isTupleOf(node.arguments, 1) ? 'preferPipedCallStep' : 'preferCallStep',
             node,
           });
         }
@@ -64,10 +79,11 @@ export const preferMutableRefStep = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require MutableRef.increment and MutableRef.decrement over MutableRef.update with Number.increment or Number.decrement.',
+      description: 'Require the MutableRef steps over MutableRef.update, updateAndGet or getAndUpdate with Number.increment or Number.decrement.',
     },
     messages: {
-      preferStep: 'Use `{{replacement}}` instead of `MutableRef.update` with the matching `Number` step.',
+      preferCallStep: 'Replace the whole `{{method}}` call with `{{replacement}}(ref)`, which takes the ref.',
+      preferPipedCallStep: 'Replace the whole `{{method}}` call with the bare `{{replacement}}`, which takes the ref as the pipeline passes it.',
     },
     type: 'suggestion',
   },

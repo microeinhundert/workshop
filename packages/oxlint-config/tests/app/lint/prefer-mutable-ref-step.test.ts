@@ -8,9 +8,10 @@ ruleTester.run('studio/prefer-mutable-ref-step', preferMutableRefStep, {
       errors: [
         {
           data: {
+            method: 'MutableRef.updateAndGet',
             replacement: 'MutableRef.incrementAndGet',
           },
-          messageId: 'preferStep',
+          messageId: 'preferCallStep',
         },
       ],
       name: 'updateAndGet with an increment',
@@ -20,9 +21,10 @@ ruleTester.run('studio/prefer-mutable-ref-step', preferMutableRefStep, {
       errors: [
         {
           data: {
+            method: 'MutableRef.updateAndGet',
             replacement: 'MutableRef.decrementAndGet',
           },
-          messageId: 'preferStep',
+          messageId: 'preferCallStep',
         },
       ],
       name: 'updateAndGet with a decrement',
@@ -32,9 +34,10 @@ ruleTester.run('studio/prefer-mutable-ref-step', preferMutableRefStep, {
       errors: [
         {
           data: {
+            method: 'MutableRef.getAndUpdate',
             replacement: 'MutableRef.getAndIncrement',
           },
-          messageId: 'preferStep',
+          messageId: 'preferCallStep',
         },
       ],
       name: 'getAndUpdate with an increment',
@@ -44,9 +47,10 @@ ruleTester.run('studio/prefer-mutable-ref-step', preferMutableRefStep, {
       errors: [
         {
           data: {
+            method: 'MutableRef.getAndUpdate',
             replacement: 'MutableRef.getAndDecrement',
           },
-          messageId: 'preferStep',
+          messageId: 'preferCallStep',
         },
       ],
       name: 'getAndUpdate with a decrement',
@@ -56,9 +60,10 @@ ruleTester.run('studio/prefer-mutable-ref-step', preferMutableRefStep, {
       errors: [
         {
           data: {
+            method: 'MutableRef.update',
             replacement: 'MutableRef.increment',
           },
-          messageId: 'preferStep',
+          messageId: 'preferCallStep',
         },
       ],
     },
@@ -67,9 +72,10 @@ ruleTester.run('studio/prefer-mutable-ref-step', preferMutableRefStep, {
       errors: [
         {
           data: {
+            method: 'MutableRef.update',
             replacement: 'MutableRef.decrement',
           },
-          messageId: 'preferStep',
+          messageId: 'preferCallStep',
         },
       ],
     },
@@ -77,7 +83,11 @@ ruleTester.run('studio/prefer-mutable-ref-step', preferMutableRefStep, {
       code: "import { MutableRef as Cell, Number as Num } from 'effect'; Cell.update(cancels, Num.increment);",
       errors: [
         {
-          messageId: 'preferStep',
+          data: {
+            method: 'MutableRef.update',
+            replacement: 'MutableRef.increment',
+          },
+          messageId: 'preferCallStep',
         },
       ],
       name: 'aliased imports',
@@ -86,7 +96,11 @@ ruleTester.run('studio/prefer-mutable-ref-step', preferMutableRefStep, {
       code: "import { MutableRef, Number, pipe } from 'effect'; pipe(cancels, MutableRef.update(Number.increment));",
       errors: [
         {
-          messageId: 'preferStep',
+          data: {
+            method: 'MutableRef.update',
+            replacement: 'MutableRef.increment',
+          },
+          messageId: 'preferPipedCallStep',
         },
       ],
       name: 'the data-last form of a pipeline',
@@ -95,10 +109,27 @@ ruleTester.run('studio/prefer-mutable-ref-step', preferMutableRefStep, {
       code: 'MutableRef.update(cancels, Number.increment);',
       errors: [
         {
-          messageId: 'preferStep',
+          data: {
+            method: 'MutableRef.update',
+            replacement: 'MutableRef.increment',
+          },
+          messageId: 'preferCallStep',
         },
       ],
       name: 'the globals of a snippet',
+    },
+    {
+      code: "import { MutableRef, Number } from 'effect'; cancels.pipe(MutableRef.updateAndGet(Number.increment));",
+      errors: [
+        {
+          data: {
+            method: 'MutableRef.updateAndGet',
+            replacement: 'MutableRef.incrementAndGet',
+          },
+          messageId: 'preferPipedCallStep',
+        },
+      ],
+      name: 'the data-last form of a pipe method',
     },
   ],
   valid: [

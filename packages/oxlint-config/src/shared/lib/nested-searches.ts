@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { listContainsNode } from './node-types.ts';
 import { returnedExpression } from './predicate-lambdas.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { unwrapParentheses } from './typed-wrappers.ts';
@@ -42,7 +43,7 @@ const isSearch = (references: References, expression: ESTree.Node): boolean => {
 const isPredicateCallback = (references: References, lambda: ESTree.ArrowFunctionExpression): boolean => {
   return Match.value(lambda.parent).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
-      return isReferenceTo(references, call.callee, PREDICATE_TAKERS) && Array.contains(call.arguments, lambda);
+      return isReferenceTo(references, call.callee, PREDICATE_TAKERS) && listContainsNode(call.arguments, lambda);
     }),
     Match.orElse(Function.constFalse),
   );

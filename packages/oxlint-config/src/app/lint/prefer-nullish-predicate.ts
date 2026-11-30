@@ -3,7 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { containsNode, isNodeOfType } from '../../shared/lib/node-types.ts';
 import { type PipeCall, pipeCall } from '../../shared/lib/pipe-calls.ts';
-import { returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
+import { returnedExpression, typedSoleParameter } from '../../shared/lib/predicate-lambdas.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
 
@@ -29,9 +29,10 @@ const FLOW_FUNCTIONS: readonly string[] = ['Function.flow', 'flow'];
 
 /**
  * What a reported call is replaced as: the whole call by the guard applied to the value (`call`), the whole call by the
- * bare guard (`bare`), or only the two steps of a longer `pipe` or `flow` by the guard (`steps`).
+ * bare guard (`bare`), the two steps of a longer `pipe` or `flow` by the guard (`steps`), or the constructor call that a
+ * `.pipe` is called on by the guard applied to its argument (`receiver`).
  */
-type ReplacementKind = 'bare' | 'call' | 'steps';
+type ReplacementKind = 'bare' | 'call' | 'receiver' | 'steps';
 
 /**
  * The guard a test and a constructor are replaced by, how, and the value they test when the call tests one value and
@@ -44,11 +45,20 @@ interface Replacement {
 }
 
 /**
+ * How many steps the guard replaces, the kind when the steps are as many, and the kind when there are more.
+ */
+interface KindRule {
+  readonly count: number;
+  readonly longer: ReplacementKind;
+  readonly whole: ReplacementKind;
+}
+
+/**
  * The kind of a replacement that covers the whole call when the steps are as many as the guard replaces.
  */
-const kindFor = (steps: readonly ESTree.Node[], count: number, whole: ReplacementKind): ReplacementKind => {
+const kindFor = (steps: readonly ESTree.Node[], { count, longer, whole }: KindRule): ReplacementKind => {
   if (!Predicate.isTupleOf(steps, count)) {
-    return 'steps';
+    return longer;
   }
 
   return whole;
@@ -144,7 +154,11 @@ const constructorCallReplacement = (references: References, { steps, value }: Pi
     return Option.map(guardOfTest(references, path, test), (guard) => {
       return {
         guard,
-        kind: kindFor(steps, 1, 'call'),
+        kind: kindFor(steps, {
+          count: 1,
+          longer: 'receiver',
+          whole: 'call',
+        }),
         subject: Option.liftPredicate<ESTree.Node>(argument, () => {
           return Predicate.isTupleOf(steps, 1);
         }),
@@ -161,7 +175,11 @@ const stepsReplacement = (references: References, { steps, value }: PipeCall): O
   return Option.map(guardOfPair(references, steps), (guard) => {
     return {
       guard,
-      kind: kindFor(steps, 2, 'call'),
+      kind: kindFor(steps, {
+        count: 2,
+        longer: 'steps',
+        whole: 'call',
+      }),
       subject: Option.liftPredicate(value, () => {
         return Predicate.isTupleOf(steps, 2);
       }),
@@ -192,7 +210,11 @@ const flowReplacement = (references: References, call: ESTree.CallExpression): O
       return Option.map(guardOfPair(references, steps), (guard) => {
         return {
           guard,
-          kind: kindFor(steps, 2, 'bare'),
+          kind: kindFor(steps, {
+            count: 2,
+            longer: 'steps',
+            whole: 'bare',
+          }),
           subject: Option.none<ESTree.Node>(),
         };
       });
@@ -247,7 +269,7 @@ const isWholeArrow = (call: ESTree.CallExpression, subject: Option.Option<ESTree
     Option.filter((arrow) => {
       return containsNode(returnedExpression(arrow), call);
     }),
-    Option.flatMap(soleParameter),
+    Option.flatMap(typedSoleParameter),
     Option.exists((name) => {
       return Option.exists(subject, (value) => {
         return value.type === 'Identifier' && value.name === name;
@@ -273,6 +295,7 @@ const wholeArrowKind = (call: ESTree.CallExpression, { kind, subject }: Replacem
 const MESSAGE_IDS = {
   bare: 'preferBareGuard',
   call: 'preferGuard',
+  receiver: 'preferGuardOnReceiver',
   steps: 'preferGuardSteps',
 } satisfies {
   readonly [kind in ReplacementKind]: string;
@@ -314,6 +337,7 @@ export const preferNullishPredicate = defineRule({
     messages: {
       preferBareGuard: 'Pass `{{guard}}` itself instead of an arrow function that tests an `Option` made of its parameter.',
       preferGuard: 'Use `{{guard}}(value)` instead of testing an `Option` made of the value.',
+      preferGuardOnReceiver: 'Apply `{{guard}}` to the value and pipe the rest, as `pipe(value, {{guard}}, …)`, instead of testing an `Option` made of it.',
       preferGuardSteps: 'Replace the `Option` constructor and test steps with `{{guard}}`.',
     },
     type: 'suggestion',
