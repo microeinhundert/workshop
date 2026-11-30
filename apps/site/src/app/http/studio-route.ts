@@ -141,6 +141,10 @@ export const studioEndpoints = {
     home: endpoint('GET', StudioRoute.routes.Home, PAGE_OPTIONS),
     library: endpoint('GET', StudioRoute.routes.Library, PAGE_OPTIONS),
     result: endpoint('GET', StudioRoute.routes.Result, PAGE_OPTIONS),
+    snapshotCollection: endpoint('GET', StudioRoute.routes.SnapshotCollection, PAGE_OPTIONS),
+    snapshotCollections: endpoint('GET', StudioRoute.routes.SnapshotCollections, PAGE_OPTIONS),
+    snapshotFavorites: endpoint('GET', StudioRoute.routes.SnapshotFavorites, PAGE_OPTIONS),
+    snapshots: endpoint('GET', StudioRoute.routes.Snapshots, PAGE_OPTIONS),
   },
   platform: {
     mcp: endpoint('POST', PlatformRoute.routes.Mcp),

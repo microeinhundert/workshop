@@ -80,10 +80,12 @@
 }
 
 /**
- * The facts: where the snapshot comes from, when it was taken and how large its original is, one per line.
+ * The facts: where the snapshot comes from, when it was taken and how large its original is, one per line. They lie
+ * over the Open button outside it and let a press through to it.
  */
 .facts {
   position: absolute;
+  pointer-events: none;
   inset: auto 0 0;
   display: grid;
   gap: var(--space-hairline);

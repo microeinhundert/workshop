@@ -27,6 +27,11 @@ const PROPS = {
 const THUMBNAIL = Locator.tag('img');
 
 /**
+ * The crossed-out picture a thumbnail that could not be loaded leaves, without a label of its own.
+ */
+const FALLBACK = Locator.attr('data-fallback', 'icon');
+
+/**
  * How many times a tile's thumbnail is tried again before its fallback shows.
  */
 const RETRIES = 8;
@@ -44,7 +49,7 @@ layer(TestHost.layer(), {
       const play = yield* HtmlPlay.make(SnapshotTileHost, PROPS);
 
       yield* play.expect(THUMBNAIL).toHaveAttribute('src', SNAPSHOT.thumbnail.url);
-      yield* play.expect(Locator.text('Preview unavailable')).toBeAbsent();
+      yield* play.expect(FALLBACK).toBeAbsent();
     });
   });
 
@@ -55,11 +60,11 @@ layer(TestHost.layer(), {
       yield* play.fire(THUMBNAIL, 'error');
 
       yield* play.expect(THUMBNAIL).toBeAbsent();
-      yield* play.expect(Locator.text('Preview unavailable')).toBeAbsent();
+      yield* play.expect(FALLBACK).toBeAbsent();
     });
   });
 
-  it.effect('shows the crossed-out picture labelled "Preview unavailable" once the thumbnail could not be loaded', () => {
+  it.effect('shows the unlabelled crossed-out picture once the thumbnail could not be loaded', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(SnapshotTileHost, PROPS);
 
@@ -74,7 +79,7 @@ layer(TestHost.layer(), {
       );
 
       yield* play.expect(THUMBNAIL).toBeAbsent();
-      yield* play.expect(Locator.text('Preview unavailable')).toExist();
+      yield* play.expect(FALLBACK).toExist();
     });
   });
 });

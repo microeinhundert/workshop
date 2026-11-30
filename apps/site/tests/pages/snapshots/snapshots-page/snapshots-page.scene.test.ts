@@ -11,6 +11,7 @@ import { Effect } from 'effect';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { SnapshotSearchError } from '#src/shared/model/snapshot-search-failures.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
+import { tileFactsOf } from '#tests/helpers/snapshot-tile-facts.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
@@ -62,11 +63,11 @@ describe('Snapshots page scene', () => {
     });
   });
 
-  it.effect('shows each snapshot with its source, capture date, original size, licence and authenticity as a button that opens it', () => {
+  it.effect('shows each snapshot with its source, capture date, original size, licence and authenticity on its tile', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsScene;
 
-      scene.loaded('snapshots', [FIRST_PAGE]).expect(tileOf('Photo 1')).toHaveText('Wikimedia CommonsTaken Nov 28, 2021 · 4000 × 3000 · 12 MPLocation unknownCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee');
+      scene.loaded('snapshots', [FIRST_PAGE]).expect(tileFactsOf('Photo 1')).toHaveText('Wikimedia CommonsTaken Nov 28, 2021 · 4000 × 3000 · 12 MPLocation unknownCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee');
     });
   });
 

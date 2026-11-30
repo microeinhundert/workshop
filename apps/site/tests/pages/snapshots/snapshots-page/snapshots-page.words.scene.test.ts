@@ -9,6 +9,7 @@ import { Effect } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
+import { tileFactsOf } from '#tests/helpers/snapshot-tile-facts.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
@@ -139,11 +140,7 @@ describe('Snapshots page words', () => {
 
       scene
         .loaded('snapshots', [OUTDOOR_PAGE])
-        .expect(
-          HtmlLocator.role('button', {
-            name: 'Open Photo 1',
-          }),
-        )
+        .expect(tileFactsOf('Photo 1'))
         .toHaveText('Wikimedia CommonsTaken Jun 2, 2024 · 4000 × 3000 · 12 MPLocation unknownCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guaranteeOutdoors · Category: Beer gardens in Bavaria');
     });
   });
