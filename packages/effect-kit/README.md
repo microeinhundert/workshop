@@ -44,6 +44,25 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (`signal`, such as `'SIGKILL'`, with the platform's error as `cause`) and carries what the process wrote, when a signal ended it. Any other failure of the exit (a lost child, a failed input stream) stays the platform's error.
 - It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `Effect.timeout`.
 
+## unindent
+
+Removes the indentation an inline code snippet takes from the code around it, so a multi-line template literal is indented with that code instead of continuing at column 0.
+
+```ts
+const script = unindent`
+  #!/bin/sh
+  cd '${folder}'
+  echo done
+`; // "#!/bin/sh\ncd '…'\necho done"
+```
+
+- It drops the first line when it is empty and the last line when it holds only spaces and tabs, then removes the indentation the other lines share. Blank lines do not count, nor does a first line with text, which stays as it is. The result has no trailing line break.
+- Interpolated values (`UnindentValue`: strings, numbers, booleans, big integers) keep their own lines as they are; a line that opens with a value counts with the indentation before it.
+- It reads the template's escapes as a template literal does: `\\n` is a backslash and an `n`, `\`` a backtick.
+- `unindent(text)` unindents a text in the same way.
+
+`studio/require-unindent` reports a multi-line template literal with a line at column 0 that is not tagged `unindent`; `@studio/oxlint-config`, which this package lints with and so cannot depend on, indents its snippets where the indentation does not matter.
+
 ## Adding a module
 
 1. Write it in `src/shared/lib/<module>.ts`, exporting what the module is named for: a namespace-like value (`LookupTable`) or the function and the types it takes and returns (`runProcess`, `ProcessRun`, `ProcessSignalled`).

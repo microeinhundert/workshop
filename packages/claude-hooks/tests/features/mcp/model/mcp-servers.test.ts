@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { Effect, FileSystem, Path, Record } from 'effect';
 
 import { claudeServers, codexServers } from '#src/features/mcp/model/mcp-servers.ts';
@@ -12,15 +13,16 @@ const REPOSITORY_ROOT = ['..', '..', '..', '..', '..', '..'];
 /**
  * A Codex configuration with a remote and a local server, comments and blank lines.
  */
-const CODEX_CONFIG = `# Servers.
+const CODEX_CONFIG = unindent`
+  # Servers.
 
-[mcp_servers.docs]
-url = "https://docs.example/mcp"
+  [mcp_servers.docs]
+  url = "https://docs.example/mcp"
 
-# Local.
-[mcp_servers.local]
-command = "sh"
-args = ["-c", "exec \\"$(git rev-parse --show-toplevel)/bin/serve\\""]
+  # Local.
+  [mcp_servers.local]
+  command = "sh"
+  args = ["-c", "exec \\"$(git rev-parse --show-toplevel)/bin/serve\\""]
 `;
 
 layer(NodeServices.layer)('MCP server configurations', (it) => {
