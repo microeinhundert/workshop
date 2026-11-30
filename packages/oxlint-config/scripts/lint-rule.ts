@@ -1,21 +1,9 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Duration, Effect, FileSystem, Option, Path, pipe, Stdio, Stream, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Array, Console, Effect, Option, Path, pipe, Stdio, String } from 'effect';
 
-import { LintRunFailed } from '../src/shared/lib/lint-report-failures.ts';
 import { readHits } from '../src/shared/lib/lint-report.ts';
 import { RuleNotNamed } from './lint-rule-failures.ts';
-
-/**
- * How long a lint run gets to stop when this script is interrupted before it is killed.
- */
-const SHUTDOWN_GRACE = Duration.seconds(5);
-
-/**
- * How many packages are linted at once: Oxlint spreads one package over the cores already, so a few runs overlap the
- * time each spends starting the type-aware tool and reading its report.
- */
-const PACKAGE_CONCURRENCY = 3;
+import { lintedPackages, PACKAGE_CONCURRENCY, runFailed, runLint } from './lint-run.ts';
 
 /**
  * The diagnostic code of the rule the command line names, as the report reads it (`studio(no-throw)`): `no-throw` and
@@ -24,110 +12,6 @@ const PACKAGE_CONCURRENCY = 3;
 const diagnosticCode = (name: string): string => {
   return `studio(${pipe(name, String.replace('studio/', ''))})`;
 };
-
-/**
- * The paths of the entries of a directory of the workspace, in name order.
- */
-const entriesOf = Effect.fn('entriesOf')(function* (root: string, group: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const names = yield* fileSystem.readDirectory(path.join(root, group));
-
-  return Array.map(Array.sort(names, String.Order), (name) => {
-    return path.join(root, group, name);
-  });
-});
-
-/**
- * The directories of the workspace's applications and packages that lint with their own configuration: the children of
- * `apps` and `packages` that hold a `vite.config.ts`.
- */
-const lintedPackages = Effect.fn('lintedPackages')(function* (root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const candidates = yield* Effect.forEach(
-    ['apps', 'packages'],
-    (group) => {
-      return entriesOf(root, group);
-    },
-    {
-      concurrency: 1,
-    },
-  );
-
-  return yield* Effect.filter(
-    Array.flatten(candidates),
-    (directory) => {
-      return fileSystem.exists(path.join(directory, 'vite.config.ts'));
-    },
-    {
-      concurrency: 1,
-    },
-  );
-});
-
-/**
- * Everything a stream of process output carried, as text.
- */
-const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
-  return stream.pipe(Stream.decodeText, Stream.mkString);
-};
-
-/**
- * The failure of a lint run of a package, with what went wrong in its message: `runMain` prints the message, and a
- * field of the failure would stay out of the report. The tool's standard error is printed before any failure, so the
- * message points to it rather than repeating it.
- */
-const runFailed = (name: string, detail: string, cause: unknown) => {
-  return LintRunFailed.make({
-    cause,
-    message: `The lint run of ${name} failed: ${detail}`,
-  });
-};
-
-/**
- * Runs the lint of one package, named in its failure, prints its standard error and returns its standard output and exit code. The process is scoped to this call, which stops it when
- * the call is interrupted, and both outputs are read to their end at once, so a tool that writes more than a pipe holds to
- * either is never blocked, and the exit code is read after them. A command that cannot be run, or whose exit cannot be
- * observed (a signal ended it), fails with the lint run's failure.
- */
-const runLint = Effect.fn('runLint')(
-  function* (directory: string, name: string) {
-    const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-
-    const handle = yield* childProcessSpawner.spawn(
-      ChildProcess.make('npx', ['effect-tsgo', '--tsrs-lint', 'vp', 'lint', '--format', 'json'], {
-        cwd: directory,
-        forceKillAfter: SHUTDOWN_GRACE,
-        stdin: 'ignore',
-      }),
-    );
-
-    const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
-      concurrency: 'unbounded',
-    });
-
-    // Printed whole in one call, so the runs that overlap never mix their lines, and before the exit is read, so a run a
-    // signal ended still shows what it wrote.
-    if (stderr !== '') {
-      yield* Console.error(`--- standard error of ${name} ---\n${stderr}`);
-    }
-
-    const exitCode = yield* handle.exitCode;
-
-    return {
-      exitCode,
-      stdout,
-    };
-  },
-  Effect.scoped,
-  (effect, _directory, name) => {
-    return Effect.mapError(effect, (cause) => {
-      return runFailed(name, 'the tool could not be started, or its output or exit could not be read', cause);
-    });
-  },
-);
 
 /**
  * Lints one package with its own configuration and returns what the rule reported, one line each. The package's
@@ -144,7 +28,7 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
 
   yield* Console.error(`linting ${name}...`);
 
-  const { exitCode, stdout: output } = yield* runLint(directory, name);
+  const { exitCode, stdout: output } = yield* runLint(directory, name, ['--format', 'json']);
 
   if (exitCode !== 0 && exitCode !== 1) {
     return yield* runFailed(name, `the tool exited with code ${exitCode} (its standard error is above)`, `exit code ${exitCode}`);
