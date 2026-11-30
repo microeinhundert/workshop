@@ -1,27 +1,139 @@
-import { Array, Console, Effect, Option, pipe, Result } from 'effect';
+import { Array, Console, Context, Effect, Function, Layer, Match, Option, pipe, Result } from 'effect';
 
 import { ConfigCheckFailed } from '#src/features/check/model/check-failures.ts';
-import type { ConfiguredAdapter } from '#src/features/config/model/config-adapters.ts';
+import { adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
+import { type BuiltInAdapter, type ConfiguredAdapter, type ExternalAdapter, FORGE_ADAPTER, TRACKER_ADAPTER } from '#src/features/config/model/config-adapters.ts';
+import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
 import { driftMessage, settingsOf, type SettingsScope } from '#src/features/settings/lib/settings-sync.ts';
 import { hookDrift } from '#src/features/settings/model/hook-settings.ts';
+import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { callExternal } from '#src/shared/api/external-call.ts';
 import { CAPABILITIES_OPERATION } from '#src/shared/model/protocol-message.ts';
 
 /**
- * Asks an adapter for its `capabilities`: prints the operations it supports, or gives the problem when it does not
- * answer.
+ * What checking an adapter reads: its `capabilities` and the account it is signed in as.
  */
-const askCapabilities = Effect.fn('askCapabilities')(function* (adapter: ConfiguredAdapter) {
-  const answered = yield* Effect.result(callExternal(adapter, CAPABILITIES_OPERATION, {}));
+type ProbedPort = Pick<ForgePort, 'capabilities' | 'whoami'>;
+
+/**
+ * The ports the configured `forge` and `tracker` adapters answer.
+ */
+interface AdapterPorts {
+  readonly forge: ProbedPort;
+  readonly tracker: ProbedPort;
+}
+
+/**
+ * The port the adapter of the given name answers, when it is the forge's or the tracker's.
+ */
+const portNamed = (ports: AdapterPorts, name: string) => {
+  return Match.value(name).pipe(
+    Match.when(FORGE_ADAPTER, () => {
+      return Option.some(ports.forge);
+    }),
+    Match.when(TRACKER_ADAPTER, () => {
+      return Option.some(ports.tracker);
+    }),
+    Match.orElse(() => {
+      return Option.none<ProbedPort>();
+    }),
+  );
+};
+
+/**
+ * What an adapter's capabilities say it supports.
+ */
+const supports = (capabilities: { readonly operations: readonly string[] }) => {
+  return `supports ${Array.join(capabilities.operations, ', ')}`;
+};
+
+/**
+ * What an executable adapter answers when it is checked: the operations its `capabilities` list, read as the forge's
+ * or the tracker's when it is one of them.
+ */
+const probeExternal = (adapter: ExternalAdapter, port: Option.Option<ProbedPort>) => {
+  return Option.match(port, {
+    onNone: () => {
+      return Effect.map(callExternal(adapter, CAPABILITIES_OPERATION, {}), supports);
+    },
+    onSome: (named) => {
+      return Effect.map(named.capabilities({}), supports);
+    },
+  });
+};
+
+/**
+ * What one of the kit's own adapters answers when it is checked: the operations its `capabilities` list and, since it
+ * runs no executable that could be missing, the account it is signed in as (`whoami`), which proves its credentials.
+ */
+const probeBuiltIn = (adapter: BuiltInAdapter, port: ProbedPort) => {
+  return Effect.map(
+    Effect.all([port.capabilities({}), port.whoami({})], {
+      concurrency: 1,
+    }),
+    ([capabilities, person]) => {
+      return `(${adapter.use}) ${supports(capabilities)}, signed in as ${person.name}`;
+    },
+  );
+};
+
+/**
+ * What an adapter answers when it is checked.
+ */
+const probeAdapter = (adapter: ConfiguredAdapter, ports: AdapterPorts) => {
+  const port = portNamed(ports, adapter.name);
+
+  return Match.value(adapter).pipe(
+    Match.tag('External', (external) => {
+      return probeExternal(external, port);
+    }),
+    Match.tag('BuiltIn', (builtIn) => {
+      return probeBuiltIn(builtIn, Option.getOrElse(port, Function.constant(ports.tracker)));
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * Asks an adapter for its `capabilities` (and one of the kit's own for its account too): prints what it answered, or
+ * gives the problem when it does not answer.
+ */
+const askCapabilities = Effect.fn('askCapabilities')(function* (adapter: ConfiguredAdapter, ports: AdapterPorts) {
+  const answered = yield* Effect.result(probeAdapter(adapter, ports));
 
   if (Result.isFailure(answered)) {
-    return Option.some(`The adapter ${adapter.name} does not answer capabilities: ${answered.failure.message}`);
+    return Option.some(`The adapter ${adapter.name} does not answer: ${answered.failure.message}`);
   }
 
-  yield* Console.log(`The adapter ${adapter.name} supports ${Array.join(answered.success.operations, ', ')}.`);
+  yield* Console.log(`The adapter ${adapter.name} ${answered.success}.`);
 
   return Option.none<string>();
 });
+
+/**
+ * Checks every configured adapter, the forge and the tracker through the ports the configuration's Policies read:
+ * gives the problem of each one that does not answer.
+ */
+const adapterProblems = Effect.fn('adapterProblems')(function* (adapters: readonly ConfiguredAdapter[]) {
+  const context = yield* Layer.build(adapterLayer(adapters));
+
+  const ports: AdapterPorts = {
+    forge: Context.get(context, Forge),
+    tracker: Context.get(context, Tracker),
+  };
+
+  const problems = yield* Effect.forEach(
+    adapters,
+    (adapter) => {
+      return askCapabilities(adapter, ports);
+    },
+    {
+      concurrency: 'unbounded',
+    },
+  );
+
+  return Array.getSomes(problems);
+}, Effect.scoped);
 
 /**
  * Checks the configuration `--config` names, or the one of the scope: that it loads and decodes, that each of its
@@ -42,9 +154,7 @@ export const checkConfig = Effect.fn('checkConfig')(function* (scope: SettingsSc
 
   yield* Console.log(`${place.configFile} loads, with ${config.policies.length} Policies.`);
 
-  const adapterProblems = yield* Effect.forEach(config.adapters, askCapabilities, {
-    concurrency: 'unbounded',
-  });
+  const unanswered = yield* adapterProblems(config.adapters);
 
   const drift = hookDrift(current, synced);
 
@@ -54,7 +164,7 @@ export const checkConfig = Effect.fn('checkConfig')(function* (scope: SettingsSc
     }),
   );
 
-  const problems = pipe(Array.getSomes(adapterProblems), Array.appendAll(Option.toArray(settingsProblem)));
+  const problems = pipe(unanswered, Array.appendAll(Option.toArray(settingsProblem)));
 
   if (Array.isReadonlyArrayNonEmpty(problems)) {
     return yield* ConfigCheckFailed.make({

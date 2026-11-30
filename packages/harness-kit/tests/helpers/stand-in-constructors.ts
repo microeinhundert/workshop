@@ -8,6 +8,7 @@ import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import type { Project } from '#src/features/project/model/project-catalog.ts';
 import type { NotListed, ProjectUnresolved } from '#src/features/project/model/project-failures.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
+import { Tracker } from '#src/features/tracker/model/tracker.ts';
 
 /**
  * The options of the stand-in command guard: the command prefixes it denies.
@@ -172,6 +173,67 @@ export const PROJECT_NOTICE = policyConstructor({
 });
 
 /**
+ * A stand-in Policy that reads the tracker, `tracker-account`: gives the account the configured tracker is signed in as
+ * as context at a session start.
+ */
+export const TRACKER_ACCOUNT = policyConstructor({
+  failMode: 'open',
+  make: () => {
+    return {
+      events: ['SessionStart'],
+      run: () => {
+        return Tracker.use((tracker) => {
+          return tracker.whoami({});
+        }).pipe(
+          Effect.map((person) => {
+            return DecisionSchema.cases.Context.make({
+              text: `The tracker knows you as ${person.name}.`,
+            });
+          }),
+        );
+      },
+    };
+  },
+  name: PolicyConstructorNameSchema.make('tracker-account'),
+  options: Schema.Struct({}),
+  timeout: Duration.seconds(5),
+});
+
+/**
+ * A stand-in Policy that writes to the tracker, `tracker-writer`: creates an issue at a session start and gives its key
+ * as context.
+ */
+export const TRACKER_WRITER = policyConstructor({
+  failMode: 'open',
+  make: () => {
+    return {
+      events: ['SessionStart'],
+      run: () => {
+        return Tracker.use((tracker) => {
+          return tracker.createIssue({
+            descriptionMd: '',
+            fields: {},
+            parent: Option.none(),
+            project: 'T',
+            title: 'Written by a Policy',
+            type: 'Task',
+          });
+        }).pipe(
+          Effect.map((created) => {
+            return DecisionSchema.cases.Context.make({
+              text: `Created ${created.key}.`,
+            });
+          }),
+        );
+      },
+    };
+  },
+  name: PolicyConstructorNameSchema.make('tracker-writer'),
+  options: Schema.Struct({}),
+  timeout: Duration.seconds(5),
+});
+
+/**
  * Every stand-in constructor.
  */
-export const STAND_IN_CONSTRUCTORS = [DENY_COMMANDS, NOTICE, THROWING, WORKING_FOLDER, PROJECT_NOTICE];
+export const STAND_IN_CONSTRUCTORS = [DENY_COMMANDS, NOTICE, THROWING, WORKING_FOLDER, PROJECT_NOTICE, TRACKER_ACCOUNT, TRACKER_WRITER];

@@ -1,9 +1,11 @@
 import { assert, describe, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Function, Option, Ref, String } from 'effect';
 
 import { AccountIdSchema, type IssueDetails, LinkIdSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { callFailureFields, ExternalNotFound, ExternalRefused, ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
 import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
+import { inProject } from '#tests/helpers/config-files.ts';
 import { FAKE_TRACKER, recordingTracker } from '#tests/helpers/fake-tracker.ts';
 import { runHarnessKit, runHarnessKitOnTrackerFrom } from '#tests/helpers/harness-kit-run.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -244,14 +246,20 @@ layer(SESSION_STATE_LAYER, {
       });
     });
 
-    it.effect('without a tracker the configuration can name, a command exits 2 and says so, before anything runs', () => {
+    it.effect('with a configuration that names no tracker, a command exits 2 and says how to name one, before anything runs', () => {
       return Effect.gen(function* () {
-        const failure = yield* Effect.flip(runHarnessKit(['tracker', 'count', 'is:open'], Effect.succeed('')));
+        const root = yield* temporaryDirectory({
+          'harness.config.json': {
+            policies: [],
+          },
+        });
+
+        const failure = yield* runHarnessKit(['tracker', 'count', 'is:open'], Effect.succeed('')).pipe(inProject(root), Effect.flip);
 
         assert.deepInclude(failure, {
           exitCode: 2,
         });
-        assert.include(failure.message, 'harness-kit tracker needs a configured tracker');
+        assert.include(failure.message, 'harness-kit tracker needs a configured tracker: name one as `adapters.tracker`');
       });
     });
   });

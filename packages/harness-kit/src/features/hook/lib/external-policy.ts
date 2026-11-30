@@ -1,6 +1,7 @@
 import { Duration, Effect } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
+import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DECIDE_OPERATION } from '#src/features/hook/model/decide-operation.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
 import { callExternal, SHUTDOWN_GRACE } from '#src/shared/api/external-call.ts';
@@ -11,6 +12,23 @@ import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
  * `ExternalTimedOut` always answers a slow executable, never the dispatcher's timeout.
  */
 const DISPATCH_MARGIN = Duration.seconds(1);
+
+/**
+ * The timeout of a Policy whose executable may take the given time for one call: the call's with room for the call to
+ * stop the executable, so a slow executable always fails the call with `ExternalTimedOut` first.
+ */
+export const externalPolicyTimeout = (callTimeout: Duration.Duration) => {
+  return Duration.sum(callTimeout, Duration.sum(SHUTDOWN_GRACE, DISPATCH_MARGIN));
+};
+
+/**
+ * The Decision an external executable makes for a hook call: `<executable> decide` with the call on its standard input.
+ */
+export const externalDecision = (external: ExternalExecutable, input: HookInput) => {
+  return Effect.map(callExternal(external, DECIDE_OPERATION, input), (output) => {
+    return output.decision;
+  });
+};
 
 /**
  * A Policy run by an executable in any language: the matchers and fail mode of a Policy, and the executable that decides,
@@ -33,10 +51,8 @@ export const externalPolicy = (definition: ExternalPolicyDefinition): Policy<Chi
   return {
     ...matchers,
     run: (input) => {
-      return Effect.map(callExternal(external, DECIDE_OPERATION, input), (output) => {
-        return output.decision;
-      });
+      return externalDecision(external, input);
     },
-    timeout: Duration.sum(external.timeout, Duration.sum(SHUTDOWN_GRACE, DISPATCH_MARGIN)),
+    timeout: externalPolicyTimeout(external.timeout),
   };
 };
