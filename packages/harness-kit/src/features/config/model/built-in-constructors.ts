@@ -8,6 +8,8 @@ import { PROTECTED_PATHS } from '#src/features/paths/lib/protected-paths-policy.
 import { KEEP_AWAKE_CONSTRUCTOR } from '#src/features/power/lib/keep-awake-constructor.ts';
 import { HOOK_BYPASS } from '#src/features/protection/lib/hook-bypass-policy.ts';
 import { SELF_PROTECTION } from '#src/features/protection/lib/self-protection-policy.ts';
+import { RULES_CONSTRUCTOR } from '#src/features/rules/lib/rules-sync.ts';
+import { TOOLCHAIN_CONSTRUCTOR } from '#src/features/toolchain/lib/toolchain-constructor.ts';
 import { WORKSPACE_LINKS_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-links.ts';
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health.ts';
 
@@ -26,4 +28,6 @@ export const BUILT_IN_CONSTRUCTORS: readonly PolicyConstructor[] = [
   GENERATED_PATHS,
   ALLOWED_PATHS,
   NEW_FILE,
+  TOOLCHAIN_CONSTRUCTOR,
+  RULES_CONSTRUCTOR,
 ];

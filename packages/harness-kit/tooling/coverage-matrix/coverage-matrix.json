@@ -267,21 +267,27 @@
           "id": "core-hooks/lib-sh/33",
           "fingerprint": "43a72b9cdcfc",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.test.ts > names another version of a pinned tool at the session start"]
           }
         },
         {
           "id": "core-hooks/lib-sh/34",
           "fingerprint": "ce695fbb49ab",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > refuses every prompt of a session started on another version, naming the mismatch and the override",
+              "tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > refuses only the session that recorded the mismatch, and only for its own pins"
+            ]
           }
         },
         {
           "id": "core-hooks/lib-sh/35",
           "fingerprint": "9ad09e6de63b",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > a later start on the pinned version lifts the refusal",
+              "tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > with the override variable set, names the mismatch, records nothing and lets prompts through"
+            ]
           }
         },
         {
@@ -308,70 +314,74 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "f136b8111eb3",
       "coverage": {
-        "planned": 659
+        "tests": [
+          "tests/features/rules/lib/rules-sync.test.ts > a working copy receives every always-on rule, byte-identical and silently",
+          "tests/features/rules/lib/rules-sync.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked",
+          "tests/features/rules/lib/rules-sync.places.test.ts > a session in the home folder, the config folder or below it writes no rules and says why"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/write-rules/1",
           "fingerprint": "4cd156fe8ff5",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
           }
         },
         {
           "id": "core-hooks/write-rules/2",
           "fingerprint": "b9cb5b38dfc4",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
           }
         },
         {
           "id": "core-hooks/write-rules/3",
           "fingerprint": "bea8e1c7613c",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.test.ts > a hand edit is overwritten, a dropped rule is gone, and files beside the target stay"]
           }
         },
         {
           "id": "core-hooks/write-rules/4",
           "fingerprint": "06e680078575",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked"]
           }
         },
         {
           "id": "core-hooks/write-rules/5",
           "fingerprint": "0edf3376cdab",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.exclude.test.ts > an exclude file that cannot be written still warns"]
           }
         },
         {
           "id": "core-hooks/write-rules/6",
           "fingerprint": "17551c0295cc",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.exclude.test.ts > an exclude file with no final newline keeps its last pattern whole"]
           }
         },
         {
           "id": "core-hooks/write-rules/7",
           "fingerprint": "47e466191d20",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.places.test.ts > a session in the home folder, the config folder or below it writes no rules and says why"]
           }
         },
         {
           "id": "core-hooks/write-rules/8",
           "fingerprint": "ebf1e872e4d5",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.test.ts > names a missing rules folder, and finds a relative one beside the loaded configuration"]
           }
         },
         {
           "id": "core-hooks/write-rules/9",
           "fingerprint": "3dc40e68bddc",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.test.ts > writes the rules into the session folder and nothing at the repository root"]
           }
         }
       ]
@@ -381,14 +391,14 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "3bef501640df",
       "coverage": {
-        "planned": 659
+        "tests": ["tests/features/toolchain/lib/toolchain-constructor.test.ts > names each missing required tool with its install hint, and nothing when all are installed"]
       },
       "cases": [
         {
           "id": "core-hooks/check-environment/1",
           "fingerprint": "6771e9563e10",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.test.ts > names each missing required tool with its install hint, and nothing when all are installed"]
           }
         }
       ]
@@ -3739,28 +3749,28 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "ac9bc3e7b893",
       "coverage": {
-        "planned": 659
+        "tests": ["tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > refuses every prompt of a session started on another version, naming the mismatch and the override"]
       },
       "cases": [
         {
           "id": "tracker-jira/block-env-skew/1",
           "fingerprint": "bda307f9c467",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > refuses every prompt of a session started on another version, naming the mismatch and the override"]
           }
         },
         {
           "id": "tracker-jira/block-env-skew/2",
           "fingerprint": "3274a94b483b",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > a later start on the pinned version lifts the refusal"]
           }
         },
         {
           "id": "tracker-jira/block-env-skew/3",
           "fingerprint": "eb16a05f504d",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > with the override variable set, names the mismatch, records nothing and lets prompts through"]
           }
         }
       ]
@@ -3770,42 +3780,42 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "fe68d4beed7a",
       "coverage": {
-        "planned": 659
+        "tests": ["tests/features/toolchain/lib/toolchain-constructor.test.ts > names another version of a pinned tool at the session start"]
       },
       "cases": [
         {
           "id": "tracker-jira/check-environment/1",
           "fingerprint": "3d87de5685fd",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.test.ts > a tool on the pinned version adds nothing"]
           }
         },
         {
           "id": "tracker-jira/check-environment/2",
           "fingerprint": "04f536f7c682",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.test.ts > names another version of a pinned tool at the session start"]
           }
         },
         {
           "id": "tracker-jira/check-environment/3",
           "fingerprint": "7a8168c0403e",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > with the override variable set, names the mismatch, records nothing and lets prompts through"]
           }
         },
         {
           "id": "tracker-jira/check-environment/4",
           "fingerprint": "4183f9b3276a",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.test.ts > a tool that prints no version is skipped with a line saying so"]
           }
         },
         {
           "id": "tracker-jira/check-environment/5",
           "fingerprint": "7c0e99633250",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.test.ts > a pinned tool that is not installed adds nothing"]
           }
         }
       ]
@@ -3815,56 +3825,59 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "644c3d715fa0",
       "coverage": {
-        "planned": 659
+        "tests": ["tests/features/rules/lib/rules-sync.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
       },
       "cases": [
         {
           "id": "tracker-jira/write-rules/1",
           "fingerprint": "8e296b19286d",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
           }
         },
         {
           "id": "tracker-jira/write-rules/2",
           "fingerprint": "59e1c5aad7c2",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked"]
           }
         },
         {
           "id": "tracker-jira/write-rules/3",
           "fingerprint": "e1ac390004bf",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/rules/lib/rules-sync.exclude.test.ts > a second start keeps an excluded target silent and adds no second line",
+              "tests/features/rules/lib/rules-sync.test.ts > a hand edit is overwritten, a dropped rule is gone, and files beside the target stay"
+            ]
           }
         },
         {
           "id": "tracker-jira/write-rules/4",
           "fingerprint": "d04b1eaed032",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
           }
         },
         {
           "id": "tracker-jira/write-rules/5",
           "fingerprint": "29ec8a5c4f45",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.places.test.ts > a session in the home folder, the config folder or below it writes no rules and says why"]
           }
         },
         {
           "id": "tracker-jira/write-rules/6",
           "fingerprint": "5f871877cb25",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.places.test.ts > a config folder reached through a link, and ~/.claude without CLAUDE_CONFIG_DIR, count as the config folder"]
           }
         },
         {
           "id": "tracker-jira/write-rules/7",
           "fingerprint": "0f7e439b5f87",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.places.test.ts > a working copy below the home folder still receives the rules"]
           }
         }
       ]
@@ -6018,126 +6031,138 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "adae88f3117b",
       "coverage": {
-        "planned": 659
+        "tests": ["tests/features/rules/lib/rules-sync.stacks.test.ts > a working copy of a stack receives its stack rules in their subfolder and nothing of another stack"]
       },
       "cases": [
         {
           "id": "stacks/write-rules/1",
           "fingerprint": "29dbb14a5822",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.stacks.test.ts > a working copy of a stack receives its stack rules in their subfolder and nothing of another stack"]
           }
         },
         {
           "id": "stacks/write-rules/2",
           "fingerprint": "ab4e79d32a80",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.stacks.test.ts > a working copy of a stack receives its stack rules in their subfolder and nothing of another stack"]
           }
         },
         {
           "id": "stacks/write-rules/3",
           "fingerprint": "be97393d826a",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
           }
         },
         {
           "id": "stacks/write-rules/4",
           "fingerprint": "69c877b2cbbf",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/rules/lib/rules-sync.test.ts > a hand edit is overwritten, a dropped rule is gone, and files beside the target stay",
+              "tests/features/rules/lib/rules-sync.stacks.test.ts > removes the rules it wrote for a stack the repository no longer has"
+            ]
           }
         },
         {
           "id": "stacks/write-rules/5",
           "fingerprint": "978a795b3359",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.test.ts > a hand edit is overwritten, a dropped rule is gone, and files beside the target stay"]
           }
         },
         {
           "id": "stacks/write-rules/6",
           "fingerprint": "ce01860cb171",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/rules/lib/rules-sync.stacks.test.ts > a working copy of a stack receives its stack rules in their subfolder and nothing of another stack",
+              "tests/features/rules/lib/rules-sync.stacks.test.ts > removes the rules it wrote for a stack the repository no longer has"
+            ]
           }
         },
         {
           "id": "stacks/write-rules/7",
           "fingerprint": "49f2a1603965",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.stacks.test.ts > the catalog's stack outranks the files, in both directions"]
           }
         },
         {
           "id": "stacks/write-rules/8",
           "fingerprint": "8bd78f43af54",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/rules/lib/rules-sync.stacks.test.ts > a group variant replaces the stack rule of its name and adds its own",
+              "tests/features/rules/lib/rules-sync.stacks.test.ts > another group, or an unlisted repository, gets the stack-wide rules only"
+            ]
           }
         },
         {
           "id": "stacks/write-rules/9",
           "fingerprint": "08dbd08d6072",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked"]
           }
         },
         {
           "id": "stacks/write-rules/10",
           "fingerprint": "201845de8477",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.exclude.test.ts > an ignore on the parent .claude folder counts, and nothing is added"]
           }
         },
         {
           "id": "stacks/write-rules/11",
           "fingerprint": "bae162c0136d",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
           }
         },
         {
           "id": "stacks/write-rules/12",
           "fingerprint": "271e920dfcc3",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
           }
         },
         {
           "id": "stacks/write-rules/13",
           "fingerprint": "eb720a1fac17",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.places.test.ts > a session folder that does not exist gets one line and nothing is written"]
           }
         },
         {
           "id": "stacks/write-rules/14",
           "fingerprint": "de60f647435c",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/rules/lib/rules-sync.places.test.ts > a session in the home folder, the config folder or below it writes no rules and says why",
+              "tests/features/rules/lib/rules-sync.places.test.ts > a config folder reached through a link, and ~/.claude without CLAUDE_CONFIG_DIR, count as the config folder"
+            ]
           }
         },
         {
           "id": "stacks/write-rules/15",
           "fingerprint": "dbf457899606",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.places.test.ts > a working copy below the home folder still receives the rules"]
           }
         },
         {
           "id": "stacks/write-rules/16",
           "fingerprint": "78b7d1692c68",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.stacks.test.ts > another group, or an unlisted repository, gets the stack-wide rules only"]
           }
         },
         {
           "id": "stacks/write-rules/17",
           "fingerprint": "f211f6ef6f1a",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.stacks.test.ts > a working copy of a stack receives its stack rules in their subfolder and nothing of another stack"]
           }
         }
       ]
@@ -6147,42 +6172,69 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "526e00cf3c3b",
       "coverage": {
-        "planned": 659
+        "tests": ["tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > refuses every prompt of a session started on another version, naming the mismatch and the override"]
       },
       "cases": [
         {
           "id": "stacks/check-environment/1",
           "fingerprint": "1c52c00c9e6e",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/toolchain/lib/toolchain-constructor.test.ts > a tool on the pinned version adds nothing",
+              "tests/features/toolchain/lib/toolchain-constructor.test.ts > names another version of a pinned tool at the session start",
+              "tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > with the override variable set, names the mismatch, records nothing and lets prompts through",
+              "tests/features/toolchain/lib/toolchain-constructor.test.ts > a tool that prints no version is skipped with a line saying so",
+              "tests/features/toolchain/lib/toolchain-constructor.test.ts > a pinned tool that is not installed adds nothing"
+            ]
           }
         },
         {
           "id": "stacks/check-environment/2",
           "fingerprint": "91992730151c",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/toolchain/lib/toolchain-constructor.pin-files.test.ts > a pin file with a v or ruby- prefix that the installed tools match adds nothing",
+              "tests/features/toolchain/lib/toolchain-constructor.pin-files.test.ts > compares a prefix pin from .ruby-version and a major pin from .nvmrc",
+              "tests/features/toolchain/lib/toolchain-constructor.pin-files.test.ts > reads the pin from the nearest file up to the repository root, so a session in a subfolder reads the root pin",
+              "tests/features/toolchain/lib/toolchain-constructor.pin-files.test.ts > a pin file that names no version, or no pin file, adds nothing",
+              "tests/features/toolchain/lib/toolchain-constructor.pin-files.test.ts > a pinned tool missing from PATH adds nothing even where a pin file names a version",
+              "tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > with the override variable set, names the mismatch, records nothing and lets prompts through"
+            ]
           }
         },
         {
           "id": "stacks/check-environment/3",
           "fingerprint": "bfb6286fff49",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > refuses every prompt of a session started on another version, naming the mismatch and the override",
+              "tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > a later start on the pinned version lifts the refusal"
+            ]
           }
         },
         {
           "id": "stacks/check-environment/4",
           "fingerprint": "a7766209a866",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/toolchain/lib/toolchain-constructor.pin-files.test.ts > a pin file with a v or ruby- prefix that the installed tools match adds nothing",
+              "tests/features/toolchain/lib/toolchain-constructor.pin-files.test.ts > compares a prefix pin from .ruby-version and a major pin from .nvmrc",
+              "tests/features/toolchain/lib/toolchain-constructor.pin-files.test.ts > reads the pin from the nearest file up to the repository root, so a session in a subfolder reads the root pin",
+              "tests/features/toolchain/lib/toolchain-constructor.pin-files.test.ts > a pin file that names no version, or no pin file, adds nothing",
+              "tests/features/toolchain/lib/toolchain-constructor.pin-files.test.ts > a pinned tool missing from PATH adds nothing even where a pin file names a version",
+              "tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > with the override variable set, names the mismatch, records nothing and lets prompts through"
+            ]
           }
         },
         {
           "id": "stacks/check-environment/5",
           "fingerprint": "cd090c9e31e3",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > refuses every prompt of a session started on another version, naming the mismatch and the override",
+              "tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > refuses only the session that recorded the mismatch, and only for its own pins",
+              "tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > a later start on the pinned version lifts the refusal"
+            ]
           }
         }
       ]
@@ -6744,112 +6796,118 @@
       "inventory": "05-ops.md",
       "fingerprint": "9f8b0e539c58",
       "coverage": {
-        "planned": 659
+        "tests": ["tests/features/rules/lib/rules-sync.stacks.test.ts > a working copy of a stack receives its stack rules in their subfolder and nothing of another stack"]
       },
       "cases": [
         {
           "id": "ops/write-rules/1",
           "fingerprint": "fd64170c3990",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.test.ts > a working copy receives every always-on rule, byte-identical and silently"]
           }
         },
         {
           "id": "ops/write-rules/2",
           "fingerprint": "6b6c895267a0",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.test.ts > a hand edit is overwritten, a dropped rule is gone, and files beside the target stay"]
           }
         },
         {
           "id": "ops/write-rules/3",
           "fingerprint": "10e15841d172",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.test.ts > a hand edit is overwritten, a dropped rule is gone, and files beside the target stay"]
           }
         },
         {
           "id": "ops/write-rules/4",
           "fingerprint": "bcbeda922153",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/rules/lib/rules-sync.stacks.test.ts > a working copy of a stack receives its stack rules in their subfolder and nothing of another stack",
+              "tests/features/rules/lib/rules-sync.stacks.test.ts > removes the rules it wrote for a stack the repository no longer has"
+            ]
           }
         },
         {
           "id": "ops/write-rules/5",
           "fingerprint": "b1dfb6d515c2",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.stacks.test.ts > the catalog's stack outranks the files, in both directions"]
           }
         },
         {
           "id": "ops/write-rules/6",
           "fingerprint": "c1ca5a6a7a28",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.stacks.test.ts > a group variant replaces the stack rule of its name and adds its own"]
           }
         },
         {
           "id": "ops/write-rules/7",
           "fingerprint": "55bf10710bdb",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.stacks.test.ts > another group, or an unlisted repository, gets the stack-wide rules only"]
           }
         },
         {
           "id": "ops/write-rules/8",
           "fingerprint": "3fd5dbad3af9",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked"]
           }
         },
         {
           "id": "ops/write-rules/9",
           "fingerprint": "b06c404d887b",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.exclude.test.ts > an ignore on the parent .claude folder counts, and nothing is added"]
           }
         },
         {
           "id": "ops/write-rules/10",
           "fingerprint": "0791f1de94c2",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
           }
         },
         {
           "id": "ops/write-rules/11",
           "fingerprint": "ad7892ea0abf",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.places.test.ts > without CLAUDE_PROJECT_DIR the payload cwd is the session folder, and a folder outside git gets the rules without a warning"]
           }
         },
         {
           "id": "ops/write-rules/12",
           "fingerprint": "64af75030848",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.places.test.ts > a session folder that does not exist gets one line and nothing is written"]
           }
         },
         {
           "id": "ops/write-rules/13",
           "fingerprint": "c6284df58ef8",
           "coverage": {
-            "planned": 659
+            "tests": [
+              "tests/features/rules/lib/rules-sync.places.test.ts > a session in the home folder, the config folder or below it writes no rules and says why",
+              "tests/features/rules/lib/rules-sync.places.test.ts > a config folder reached through a link, and ~/.claude without CLAUDE_CONFIG_DIR, count as the config folder"
+            ]
           }
         },
         {
           "id": "ops/write-rules/14",
           "fingerprint": "66742f8214d6",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.places.test.ts > a working copy below the home folder still receives the rules"]
           }
         },
         {
           "id": "ops/write-rules/15",
           "fingerprint": "da5d18cc43d8",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/rules/lib/rules-sync.stacks.test.ts > another group, or an unlisted repository, gets the stack-wide rules only"]
           }
         }
       ]
@@ -6859,49 +6917,49 @@
       "inventory": "05-ops.md",
       "fingerprint": "0d05496bb572",
       "coverage": {
-        "planned": 659
+        "tests": ["tests/features/toolchain/lib/toolchain-constructor.test.ts > names another version of a pinned tool at the session start"]
       },
       "cases": [
         {
           "id": "ops/check-environment/1",
           "fingerprint": "1090d36ab6e7",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.test.ts > a tool on the pinned version adds nothing"]
           }
         },
         {
           "id": "ops/check-environment/2",
           "fingerprint": "8373bc0ba64a",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.test.ts > names another version of a pinned tool at the session start"]
           }
         },
         {
           "id": "ops/check-environment/3",
           "fingerprint": "d9ef9ef90e69",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > with the override variable set, names the mismatch, records nothing and lets prompts through"]
           }
         },
         {
           "id": "ops/check-environment/4",
           "fingerprint": "d17208028f42",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.test.ts > a tool that prints no version is skipped with a line saying so"]
           }
         },
         {
           "id": "ops/check-environment/5",
           "fingerprint": "946b68e1f7f4",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.test.ts > a pinned tool that is not installed adds nothing"]
           }
         },
         {
           "id": "ops/check-environment/6",
           "fingerprint": "31cd11e3f34c",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > a later start on the pinned version lifts the refusal"]
           }
         }
       ]
@@ -6911,14 +6969,14 @@
       "inventory": "05-ops.md",
       "fingerprint": "2eb0741f943b",
       "coverage": {
-        "planned": 659
+        "tests": ["tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > refuses every prompt of a session started on another version, naming the mismatch and the override"]
       },
       "cases": [
         {
           "id": "ops/block-env-skew/1",
           "fingerprint": "e7d21e8e0f7f",
           "coverage": {
-            "planned": 659
+            "tests": ["tests/features/toolchain/lib/toolchain-constructor.gate.test.ts > a later start on the pinned version lifts the refusal"]
           }
         }
       ]

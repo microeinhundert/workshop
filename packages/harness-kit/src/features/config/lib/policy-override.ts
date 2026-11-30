@@ -37,7 +37,7 @@ const refusalReason = (decision: Decision) => {
 /**
  * The override an environment variable gives: on when it is set to anything but nothing or `0`.
  */
-const variableSource = (name: string) => {
+export const variableSource = (name: string) => {
   return Effect.map(sessionVariable(name), (value) => {
     return pipe(
       value,
