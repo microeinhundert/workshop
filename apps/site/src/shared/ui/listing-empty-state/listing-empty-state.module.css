@@ -3,18 +3,17 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  padding-top: var(--size-topbar);
+  padding-top: var(--space-8);
+  padding-bottom: var(--size-dock);
   text-align: center;
 }
 
 /**
- * Below a form or tools the placeholder needs no room for the heading: it keeps a step of space above and clears the dock
- * beneath, takes the height of its content and draws its ghost tiles smaller, so it fits the screen with what is above.
+ * Below a form or tools the placeholder needs no room for the heading: it keeps a step of space above, takes the height of its content and draws its ghost tiles smaller, so it fits the screen with what is above.
  */
 .below {
   min-height: auto;
   padding-top: var(--space-8);
-  padding-bottom: var(--size-dock);
 }
 
 .below .art {
@@ -22,7 +21,7 @@
 }
 
 .below .ghosts {
-  width: calc(var(--size-empty-ghosts) * 0.75);
+  width: var(--size-empty-ghosts-compact);
 }
 
 /**
