@@ -103,6 +103,16 @@ describe('Snapshots page of a collection', () => {
     });
   });
 
+  it.effect('counts a collection of one snapshot in the singular', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsPageScene({
+        route: SUMMER_PAGE,
+      });
+
+      scene.loaded('collectionMembers', RENAMED_MEMBERS).expect(Locator.text('1 snapshot, newest first')).toExist();
+    });
+  });
+
   it.effect('says how to fill a collection while it is empty', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsPageScene({

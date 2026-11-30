@@ -1,10 +1,13 @@
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
+import type { SnapshotPage } from '@studio/image-search/shared/model/snapshot-page.ts';
 import { Function, Option, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { statusOfRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { type CollectionMark, collectionMarks } from '#src/features/snapshots/model/snapshot-collection-marks.ts';
 import { favoritesOf } from '#src/features/snapshots/model/snapshot-query-values.ts';
+import { coverageOf } from '#src/features/snapshots/model/snapshot-scan.ts';
+import { NO_SEARCH_NOTICES, searchNoticesOf } from '#src/features/snapshots/model/snapshot-search-notices.ts';
 import { favoriteOf } from '#src/features/snapshots/model/snapshot-visible.ts';
 import type { SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { placeOf, shownQuery, type SnapshotsPageResults, type SnapshotsPageUpdate } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
@@ -46,6 +49,25 @@ export const lightboxProps = (props: typeof SnapshotsPageProps.Type, model: type
     licenceMode: shownQuery(props, model, results).licenceMode,
     path: StudioRoute.printPath(props.route),
   };
+};
+
+/**
+ * The pages a search holds, as far as their notices read them: their scans.
+ */
+interface ScannedPages {
+  readonly pages: readonly Pick<SnapshotPage, 'scan'>[];
+}
+
+/**
+ * What the gallery's search says about itself over the pages it holds; nothing while it has no page.
+ */
+export const galleryNotices = (result: AsyncResult.AsyncResult<ScannedPages, unknown>) => {
+  return Option.match(AsyncResult.value(result), {
+    onNone: Function.constant(NO_SEARCH_NOTICES),
+    onSome: (data) => {
+      return searchNoticesOf(coverageOf(data.pages));
+    },
+  });
 };
 
 /**

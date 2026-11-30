@@ -1,12 +1,11 @@
 import type { Html } from '@effect/ui/html';
 
-import { galleryNotices } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { SnapshotsPageBody } from '#src/pages/snapshots/snapshots-page/snapshots-page-body.ts';
 import { SnapshotsPageHeading } from '#src/pages/snapshots/snapshots-page/snapshots-page-heading.ts';
 import { SnapshotsPageLightbox } from '#src/pages/snapshots/snapshots-page/snapshots-page-lightbox.ts';
 import type { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { SnapshotsPageNotice } from '#src/pages/snapshots/snapshots-page/snapshots-page-notice.ts';
-import { bodyProps, lightboxProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-props.ts';
+import { bodyProps, galleryNotices, lightboxProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-props.ts';
 import { isSavedAsDefaults, shownQuery, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
