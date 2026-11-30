@@ -221,7 +221,7 @@ export const preferPredicateCombinators = defineRule({
       nested:
         'This nests `Predicate.and`/`or` in the first argument of another. Chain them with `pipe(first, Predicate.or(second), Predicate.or(third))`, each step keeping its own combinator (`pipe(a, Predicate.or(b), Predicate.and(c))` for `Predicate.and(Predicate.or(a, b), c)`).',
       nestedSearch:
-        'This predicate joins checks with another `some`/`every`/`exists` nested in a logical expression. Name each check as a small predicate and join them with `pipe(first, Predicate.and(second))` or `Predicate.or`, or flatten the collection and search it once.',
+        'This predicate joins checks with another `some`/`every`/`exists` nested in a logical expression. Name each check as a small predicate and join them with `pipe(first, Predicate.and(second))` or `Predicate.or`, or flatten the collection and search it once. A short guard that returns needs no helper: write an early-return `if` per check, or `Array.some([first, second, third], Predicate.isTruthy)` when each check is a plain boolean (it evaluates every one).',
     },
     type: 'suggestion',
   },
