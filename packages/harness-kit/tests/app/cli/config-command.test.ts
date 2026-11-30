@@ -160,6 +160,26 @@ layer(SESSION_STATE_LAYER, {
     });
   });
 
+  it.effect('fails a yarn-only project before checking anything, naming the package manager and the fix', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        'harness.config.json': {
+          policies: [],
+        },
+        'package.json': {
+          name: 'fixture',
+        },
+        'yarn.lock': '# yarn lockfile v1\n',
+      });
+
+      const message = yield* failureMessage(harnessKitIn(root, ['config', 'check']));
+      const printed = yield* TestConsole.logLines;
+
+      assert.include(message, `The lockfile of ${root} names the package manager yarn, which harness-kit does not run under.\nFix: Use npm, pnpm or bun`);
+      assert.deepStrictEqual(printed, []);
+    });
+  });
+
   it.effect('names a configuration that does not decode, with its fix', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({
