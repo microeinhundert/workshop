@@ -131,7 +131,7 @@ const isRouteMatch = (call: CallExpression) => {
  */
 const routeCase = (property: ObjectExpression['properties'][number]): readonly (readonly [string, Expression])[] => {
   if (property.type !== 'Property' || property.key.type !== 'Identifier') {
-    return [];
+    return assert.fail(`StudioRoute.match in ${APP_SHELL} must list its routes as plain \`Route: expression\` properties: this test reads no spread or computed key`);
   }
 
   return [Tuple.make(property.key.name, property.value)];

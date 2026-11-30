@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Predicate, Record, Schema } from 'effect';
+import { Array, Effect, Predicate, Record, Schema, String } from 'effect';
 
 import { publishedTools, toolContract } from '#tests/helpers/tool-contracts.ts';
 import type { ToolName } from '#tests/helpers/tool-success.ts';
 
 /**
- * Decodes a published JSON schema down to the shapes it defines once and references by name.
+ * Decodes a published JSON schema down to the excerpts it defines once and references by name.
  */
 const decodeDefinitions = Schema.decodeUnknownEffect(
   Schema.Struct({
@@ -26,6 +26,11 @@ const decodeOptionalProperties = Schema.decodeUnknownEffect(
  * Shortest JSON text of an object schema that counts as written out twice; a smaller one costs less than a name.
  */
 const NAMEABLE_LENGTH = 200;
+
+/**
+ * How many characters of a repeated schema's JSON text the failure message quotes, enough to find the schema.
+ */
+const EXCERPT_LENGTH = 120;
 
 /**
  * Decodes published JSON schemas as plain JSON.
@@ -115,7 +120,7 @@ const contractOf = (name: ToolName) => {
   return Effect.flatMap(toolContract(name), Effect.fromOption);
 };
 
-describe('Shared shapes of the public tool contracts', () => {
+describe('Shared excerpts of the public tool contracts', () => {
   it.effect('defines the stage option once on the update tool and references it from a plain choice stage', () => {
     return Effect.gen(function* () {
       const update = yield* contractOf('compose_update');
@@ -144,11 +149,13 @@ describe('Shared shapes of the public tool contracts', () => {
         concurrency: 1,
       });
 
-      assert.deepStrictEqual(Array.flatten(repeated), []);
+      const excerpts = Array.map(Array.flatten(repeated), String.slice(0, EXCERPT_LENGTH));
+
+      assert.isEmpty(excerpts, `An object schema of a tool is written out more than once, so it has no identifier: add .annotate({ identifier: 'Name' }) to the schema that starts with each of these (${Array.join(excerpts, ' | ')})`);
     });
   });
 
-  it.effect('defines the shapes the read tool references in its output schema', () => {
+  it.effect('defines the excerpts the read tool references in its output schema', () => {
     return Effect.gen(function* () {
       const read = yield* contractOf('compose_read');
 
