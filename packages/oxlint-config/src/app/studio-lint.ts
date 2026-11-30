@@ -211,6 +211,15 @@ export const STUDIO_LINT: OxlintConfig = {
     'typescript/explicit-function-return-type': 'off',
     'typescript/explicit-member-accessibility': 'off',
     'typescript/explicit-module-boundary-types': 'off',
+    // A defaulted parameter of an `Effect.fn` generator is typed `any` inside the body unless it is annotated, which
+    // `typescript/no-unsafe-assignment` and `typescript/no-unsafe-return` report; the annotation (`unreadable: number = 0`)
+    // is the one lint-clean form, so a parameter's trivially inferrable type is allowed.
+    'typescript/no-inferrable-types': [
+      'error',
+      {
+        ignoreParameters: true,
+      },
+    ],
     'typescript/no-invalid-void-type': 'off',
     // Demands deeply read-only parameter types, including types the project cannot change (`Uint8Array`, `Request`, Effect
     // data types, ESTree nodes); `studio/readonly-types` checks the declarations the project owns instead.
