@@ -3,9 +3,9 @@
  */
 export { displayCommand, requireCommandLine } from '#src/features/invocation/model/command-rendering.ts';
 
-export { type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
+export { type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
 
-export { invocations } from '#src/features/invocation/model/invocations.ts';
+export { fileRedirections, invocations } from '#src/features/invocation/model/invocations.ts';
 
 export { liveText } from '#src/features/invocation/model/live-text.ts';
 

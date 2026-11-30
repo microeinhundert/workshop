@@ -1292,98 +1292,104 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "8a83a67c5261",
       "coverage": {
-        "planned": 653
+        "tests": [
+          "tests/features/protection/lib/hook-bypass-policy.test.ts > refuses --no-verify, -n, -nm, -an, --amend --no-verify and -C ., also after git add &&",
+          "tests/features/protection/lib/hook-bypass-policy.test.ts > a configuration switches a route off, and an extending one may not"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-commit-hooks/1",
           "fingerprint": "94f2c59e7571",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > refuses --no-verify, -n, -nm, -an, --amend --no-verify and -C ., also after git add &&"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/2",
           "fingerprint": "9b691f562e88",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > refuses a hooks path with any value or case: -c core.hooksPath=.husky, -ccore…, a quoted value with spaces and --config-env"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/3",
           "fingerprint": "20d8db938ce1",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > refuses the config route in a line that commits, git config set --global core.hooksPath included"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/4",
           "fingerprint": "0cb8f3fec0ee",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > refuses a bypass inside zsh -ic, sh -c and bash -lc"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/5",
           "fingerprint": "ed3d2d8d73df",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > refuses -m 'wip' '--no-verify'"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/6",
           "fingerprint": "a9fb08eaeaf4",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > refuses a heredoc commit followed by --amend --no-verify, and a here-string followed by --no-verify"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/7",
           "fingerprint": "64aa74068ac4",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > matches --no-verify and the -c hooks path in the raw text of a command it cannot parse, saying so"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/8",
           "fingerprint": "f89510baccaf",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > lets -c user.name, -c core.pager on log, a hooks path on status or log, and one on a command before && git commit through"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/9",
           "fingerprint": "3e6478cbbf89",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > lets config --get, --unset, get, unset, config user.name and a hooks-path config without a commit through"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/10",
           "fingerprint": "ee3234750eb7",
           "coverage": {
-            "planned": 653
+            "tests": [
+              "tests/features/protection/lib/hook-bypass-policy.test.ts > refuses HUSKY=0 before a commit, an exported HUSKY=0 and one the session started with, in a husky repository",
+              "tests/features/protection/lib/hook-bypass-policy.test.ts > lets HUSKY=0 in a repository without husky, before another command than the commit, and HUSKY=1 in the environment through"
+            ]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/11",
           "fingerprint": "c577b35964de",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > lets messages that quote a route through: single, double, -am, --amend -m, -m attached, --message=, escaped, multi-line, ANSI-C and spliced"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/12",
           "fingerprint": "709e5886b5ca",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > lets backticked prose, grep, rg and echo mentions and a heredoc message through"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/13",
           "fingerprint": "6057d93d82c2",
           "coverage": {
-            "planned": 653
+            "waived": "No sourced shell library: the parser is a bundled dependency of the bin, and a Policy that fails or dies is answered by its declared fail mode (tests/features/hook/lib/hook-dispatch.test.ts); hook-bypass fails closed by default, where the reference failed open."
           }
         }
       ]
@@ -1393,98 +1399,101 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "53dbfddada75",
       "coverage": {
-        "planned": 653
+        "tests": [
+          "tests/features/protection/lib/self-protection-policy.test.ts > refuses a redirect onto the settings: >, >>, >|, &> and 1>",
+          "tests/features/protection/lib/self-protection-policy.areas.test.ts > refuses every write form onto each protected area: the edit tools, redirections, tee, sed -i, cp, mv, dd and rm"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-settings-write/1",
           "fingerprint": "11011cb4720c",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > refuses a redirect onto the settings: >, >>, >|, &> and 1>"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/2",
           "fingerprint": "c1815c651ef2",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > refuses tee and tee -a onto the settings"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/3",
           "fingerprint": "93935b1fe0e0",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > refuses in-place edits of the settings: sed -i, sed -i.bak, gsed -i, perl -pi -e and ruby -i -pe"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/4",
           "fingerprint": "9cc9f3541f6b",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > refuses cp, mv, install -m, rsync and dd of= onto the settings"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/5",
           "fingerprint": "6ffd18431a66",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > refuses the settings named as ./.claude/settings.json and through $CLAUDE_PROJECT_DIR, quoted or not"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/6",
           "fingerprint": "573e639126dd",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > lets reads of the settings through: cat, grep -i, grep -n and jq"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/7",
           "fingerprint": "c55a16713229",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > lets the settings be the source of a copy, also before && cat, and diff them"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/8",
           "fingerprint": "c75311da28ee",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > lets git checkout -- and git restore of the settings through"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/9",
           "fingerprint": "0ae760196974",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > lets an echo that mentions the settings without a redirect through"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/10",
           "fingerprint": "035334d8d11c",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > lets writes to a .bak or .orig copy and reads of settings.local.json through"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/11",
           "fingerprint": "6065e87f0d3e",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > lets the reference harness's documented over-matches through: a quoted sed -i or > mention and a grep for one"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/12",
           "fingerprint": "53cc360cc590",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > keeps a heredoc commit message quoting the settings inert, refuses a write after a heredoc, and names the file and the way out"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/13",
           "fingerprint": "b0d7321e7c78",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > matches the raw text of a command it cannot parse, saying so, and lets an unparseable read through"]
           }
         }
       ]
@@ -7242,35 +7251,39 @@
       "inventory": "05-ops.md",
       "fingerprint": "a7f8802e77eb",
       "coverage": {
-        "planned": 653
+        "tests": [
+          "tests/features/config/lib/policy-override.test.ts > a user-level allow file that lists the Policy's id lets it through, in the home folder named by ~/",
+          "tests/features/config/lib/policy-override.test.ts > an override loosens only its own Policy",
+          "tests/features/config/lib/policy-override.test.ts > an allow file inside the project is never read"
+        ]
       },
       "cases": [
         {
           "id": "ops/guard-kubectl-user-override/1",
           "fingerprint": "49b330922b29",
           "coverage": {
-            "planned": 653
+            "planned": 654
           }
         },
         {
           "id": "ops/guard-kubectl-user-override/2",
           "fingerprint": "9f63724161fa",
           "coverage": {
-            "planned": 653
+            "planned": 654
           }
         },
         {
           "id": "ops/guard-kubectl-user-override/3",
           "fingerprint": "cb0c0fb6ec3f",
           "coverage": {
-            "planned": 653
+            "planned": 654
           }
         },
         {
           "id": "ops/guard-kubectl-user-override/4",
           "fingerprint": "0a52989af08b",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/config/lib/policy-override.test.ts > a junk line in the allow file changes nothing"]
           }
         }
       ]

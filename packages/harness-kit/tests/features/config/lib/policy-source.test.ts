@@ -136,7 +136,7 @@ layer(SESSION_STATE_LAYER)('Policy source', (it) => {
 
         const list = yield* policySource.policiesFor(Option.none()).pipe(inProject(root));
 
-        assert.deepStrictEqual(idsOf(list), ['touches']);
+        assert.deepStrictEqual(idsOf(list), ['self-protection', 'hook-bypass', 'touches']);
       });
     });
   });

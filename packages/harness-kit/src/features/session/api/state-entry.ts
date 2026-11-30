@@ -37,7 +37,7 @@ export interface EntryPlace {
 /**
  * The folder the kit keeps its state in, inside a git dir or the temporary folder.
  */
-const STATE_FOLDER = 'harness-kit';
+export const STATE_FOLDER = 'harness-kit';
 
 /**
  * How many hexadecimal digits of the SHA-256 digest of the session's folder name its state in the temporary folder.
@@ -203,6 +203,16 @@ export const foldersTrusted = (place: EntryPlace) => {
 };
 
 /**
+ * The kit's folder in the temporary folder, which holds the state of every session outside a repository.
+ */
+export const temporaryStateRoot = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const temporary = yield* temporaryFolder;
+
+  return path.join(temporary, TEMPORARY_STATE_FOLDER);
+});
+
+/**
  * The kit's folder in the temporary folder and the folders below it down to the session's own, under a hash of the
  * session's folder.
  */
@@ -211,8 +221,7 @@ const temporaryFolders = Effect.fnUntraced(function* (folder: string, session: s
   const digest = yield* Digest.Digest;
   const hex = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(folder));
   const hash = pipe(hex, String.slice(0, ROOT_HASH_LENGTH));
-  const temporary = yield* temporaryFolder;
-  const base = path.join(temporary, TEMPORARY_STATE_FOLDER);
+  const base = yield* temporaryStateRoot;
 
   return Array.make(base, path.join(base, hash), path.join(base, hash, session));
 });

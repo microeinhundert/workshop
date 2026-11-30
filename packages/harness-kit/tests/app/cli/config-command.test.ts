@@ -75,7 +75,7 @@ layer(SESSION_STATE_LAYER, {
 
       const lines = yield* TestConsole.logLines;
       const printed = String(lines);
-      assert.include(printed, 'harness.config.json loads, with 1 Policies.');
+      assert.include(printed, 'harness.config.json loads, with 3 Policies.');
       assert.include(printed, 'The adapter tracker supports count, search.');
       assert.include(printed, 'holds the hook entries the configuration needs.');
     });
