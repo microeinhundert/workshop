@@ -57,7 +57,20 @@ const SnapshotLightboxStagePicture = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
         srcset: '',
       },
     }),
-  }).key(`snapshot-zoom-${src}`);
+  });
+};
+
+/**
+ * The key of the zoom frame: the snapshot it shows, so moving to another snapshot starts its zoom afresh while the
+ * larger preview replacing the card's keeps it.
+ */
+const zoomKeyOf = (card: Option.Option<Snapshot>) => {
+  return Option.match(card, {
+    onNone: Function.constant('snapshot-zoom'),
+    onSome: (snapshot) => {
+      return `snapshot-zoom-${snapshot.id}`;
+    },
+  });
 };
 
 /**
@@ -76,7 +89,7 @@ export const SnapshotLightboxStage = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
         return [
           SnapshotLightboxStagePicture(h, {
             props: shown,
-          }),
+          }).key(zoomKeyOf(options.props.card)),
         ];
       },
     },
