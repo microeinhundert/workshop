@@ -1,7 +1,9 @@
-import { Array, DateTime, Effect, Option, Ref, Tuple } from 'effect';
+import { Array, DateTime, Effect, flow, Option, Ref, Tuple } from 'effect';
 import { TestClock } from 'effect/testing';
 
+import { memoryProviderBlocks } from '#src/shared/lib/memory-provider-blocks.ts';
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
+import { ProviderBlocks } from '#src/shared/model/provider-blocks.ts';
 import { SnapshotProviderError, type SnapshotProviderFailureReason } from '#src/shared/model/snapshot-failures.ts';
 import { DEFAULT_SNAPSHOT_FILTERS } from '#src/shared/model/snapshot-filters.ts';
 import type { SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
@@ -164,14 +166,18 @@ export const providerFailure = (provider: SnapshotProviderName, reason: Snapshot
 };
 
 /**
- * Provides the providers a search asks, in the order their results lead.
+ * Provides the providers a search asks, in the order their results lead, and provider blocks of their own that start
+ * empty.
  */
 export const withProviders = (...providers: readonly SnapshotProviderPort[]) => {
-  return Effect.provideService(
-    SnapshotProviders,
-    SnapshotProviders.of({
-      providers,
-    }),
+  return flow(
+    Effect.provideService(
+      SnapshotProviders,
+      SnapshotProviders.of({
+        providers,
+      }),
+    ),
+    Effect.provideServiceEffect(ProviderBlocks, memoryProviderBlocks),
   );
 };
 

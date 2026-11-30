@@ -1,5 +1,6 @@
 import { CommonsProvider } from '@studio/image-search/features/commons/api/commons-provider.ts';
 import { OpenverseProvider } from '@studio/image-search/features/openverse/api/openverse-provider.ts';
+import { MemoryProviderBlocks } from '@studio/image-search/shared/lib/memory-provider-blocks.ts';
 import { SnapshotProviders } from '@studio/image-search/shared/model/snapshot-provider.ts';
 import { Effect, Layer } from 'effect';
 import { Aead } from 'effect/crypto';
@@ -73,9 +74,9 @@ const SNAPSHOT_PROVIDERS = Layer.effect(
 ).pipe(Layer.provide(PROVIDER_CLIENT));
 
 /**
- * The application-wide adapters: the BFL provider, the image adapters and the Snapshot Finder's providers.
+ * The application-wide adapters: the BFL provider, the image adapters the Snapshot Finder's providers and the blocks of the providers that asked it to wait.
  */
-const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, IMAGE_ADAPTERS, SNAPSHOT_PROVIDERS);
+const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, IMAGE_ADAPTERS, SNAPSHOT_PROVIDERS, MemoryProviderBlocks.layer);
 
 /**
  * The event buses of the slices that announce domain events; each logs the events it publishes.

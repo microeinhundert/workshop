@@ -1,7 +1,8 @@
 import { assert, layer } from '@effect/vitest';
 import { SnapshotCursorSchema } from '@studio/image-search/shared/model/snapshot-cursor.ts';
+import { ProviderRateLimited, SnapshotProviderError } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { DEFAULT_SNAPSHOT_FILTERS } from '@studio/image-search/shared/model/snapshot-filters.ts';
-import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Option } from 'effect';
 import { RpcTest } from 'effect/rpc';
 
@@ -9,6 +10,13 @@ import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 import { ApplicationFixture } from '#tests/helpers/application-fixture.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
 import { commonsSnapshotTakenOn, onSnapshotTestDay } from '#tests/helpers/snapshot-fixtures.ts';
+
+/**
+ * A search under the default filters.
+ */
+const UNFILTERED = {
+  filters: DEFAULT_SNAPSHOT_FILTERS,
+};
 
 layer(handlersLayer, {
   buildPerTest: true,
@@ -52,6 +60,32 @@ layer(handlersLayer, {
         .pipe(Effect.flip);
 
       assert.strictEqual(failure._tag, 'ValidationError');
+    });
+  });
+
+  it.effect('does not ask a provider again, in a later search, until the wait it asked for ends', () => {
+    return Effect.gen(function* () {
+      yield* onSnapshotTestDay;
+      const { ports } = yield* ApplicationFixture;
+
+      answerAlways(ports.snapshotSearch, () => {
+        return Effect.fail(
+          SnapshotProviderError.make({
+            message: 'Wikimedia Commons asked to slow down; try again shortly',
+            provider: 'commons',
+            reason: ProviderRateLimited.make({
+              retryAfter: 60,
+            }),
+          }),
+        );
+      });
+
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+
+      yield* client.SearchSnapshots(UNFILTERED).pipe(Effect.flip);
+      const failure = yield* client.SearchSnapshots(UNFILTERED).pipe(Effect.flip);
+
+      assert.deepStrictEqual([recordedCalls(ports.snapshotSearch).length, failure._tag], [1, 'SnapshotSearchError']);
     });
   });
 });

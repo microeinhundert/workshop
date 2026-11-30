@@ -1,4 +1,5 @@
 import { searchSnapshots } from '@studio/image-search/shared/lib/snapshot-search.ts';
+import { ProviderBlocks } from '@studio/image-search/shared/model/provider-blocks.ts';
 import type { SnapshotSearchStart } from '@studio/image-search/shared/model/snapshot-page.ts';
 import { SnapshotProviders } from '@studio/image-search/shared/model/snapshot-provider.ts';
 import { Context, Effect, Layer } from 'effect';
@@ -11,6 +12,7 @@ import { ValidationError } from '#src/shared/model/studio-failures.ts';
  */
 const make = Effect.gen(function* () {
   const snapshotProviders = yield* SnapshotProviders;
+  const providerBlocks = yield* ProviderBlocks;
 
   /**
    * One page of the gallery's search from its start: a foreign cursor fails validation, and a provider that could not
@@ -19,6 +21,7 @@ const make = Effect.gen(function* () {
   const search = Effect.fn('Snapshots.search')(function* (start: SnapshotSearchStart) {
     return yield* searchSnapshots(start).pipe(
       Effect.provideService(SnapshotProviders, snapshotProviders),
+      Effect.provideService(ProviderBlocks, providerBlocks),
       Effect.catchTags({
         SnapshotCursorError: (failure) => {
           return ValidationError.make({

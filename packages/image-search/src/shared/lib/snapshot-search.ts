@@ -1,5 +1,6 @@
 import { Array, DateTime, Effect, Option, Predicate, Tuple } from 'effect';
 
+import { applyBlocks, rememberBlocks } from '#src/shared/lib/provider-blocking.ts';
 import { nextCursorField, positionAfter, requireContinuationFits } from '#src/shared/lib/search-position.ts';
 import { type Answer, firstScan, isActive, isBudgetSpent, isScanDone, providerScanOf, type Scan, type Scope, takeAnswers, type Track } from '#src/shared/lib/snapshot-scan.ts';
 import { captureWindowAt } from '#src/shared/model/capture-window.ts';
@@ -92,12 +93,29 @@ const scopeOf = (start: SnapshotSearchStart, now: DateTime.DateTime): Scope => {
 };
 
 /**
+ * Scans the providers that are not under a wait they asked for, and remembers the waits the scan was told of.
+ */
+const scanUnderBlocks = Effect.fnUntraced(function* (start: SnapshotSearchStart, first: Scan, now: DateTime.Utc) {
+  const tracks = yield* applyBlocks(first.tracks, now);
+
+  const scan = yield* scanProviders(scopeOf(start, now), {
+    ...first,
+    tracks,
+  });
+
+  yield* rememberBlocks(scan.tracks, now);
+
+  return scan;
+});
+
+/**
  * One page of the gallery's search: every provider asked for its next bounded page at once, round after round, until the
  * page holds {@link PAGE_TARGET} snapshots that pass the filters, every provider's results end or fail, or
  * {@link REQUEST_BUDGET} rounds are made; the passing snapshots ranked, each photograph once with every origin known,
  * what the scan judged and dropped, how each provider answered, and one cursor with the position of each provider's
  * results. A provider that fails or is rate-limited leaves the others' results standing and is asked again by the next
- * page, from where it was; the search fails only when every provider failed. The capture date always passes the strict
+ * page, from where it was; a provider that asked to wait (`Retry-After`) is not asked again until its wait ends, in this search
+ * or any later one (`ProviderBlocks`), and is listed as rate-limited meanwhile; the search fails only when every provider failed. The capture date always passes the strict
  * rule for the rolling five-year window on today's date in Berlin.
  */
 export const searchSnapshots = Effect.fn('SnapshotSearch.searchSnapshots')(function* (start: SnapshotSearchStart) {
@@ -105,7 +123,7 @@ export const searchSnapshots = Effect.fn('SnapshotSearch.searchSnapshots')(funct
   const position = yield* positionAfter(start);
   const now = yield* DateTime.now;
 
-  const scan = yield* scanProviders(scopeOf(start, now), firstScan(snapshotProviders.providers, position));
+  const scan = yield* scanUnderBlocks(start, firstScan(snapshotProviders.providers, position), now);
 
   const failures = Array.getSomes(
     Array.map(scan.tracks, (track) => {
