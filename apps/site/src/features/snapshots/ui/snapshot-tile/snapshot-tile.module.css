@@ -11,6 +11,12 @@
   background: var(--color-tile);
   color: var(--color-ink);
   text-decoration: none;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .picture {

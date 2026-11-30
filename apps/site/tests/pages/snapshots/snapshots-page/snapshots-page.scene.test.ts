@@ -41,8 +41,8 @@ const SHOW_MORE = HtmlLocator.role('button', {
  * The tile of a snapshot, by its title.
  */
 const tileOf = (title: string) => {
-  return HtmlLocator.role('link', {
-    name: title,
+  return HtmlLocator.role('button', {
+    name: `Open ${title}`,
   });
 };
 
@@ -62,16 +62,11 @@ describe('Snapshots page scene', () => {
     });
   });
 
-  it.effect('shows each snapshot with its source, capture date and original size, linking to its page at the source', () => {
+  it.effect('shows each snapshot with its source, capture date, original size, licence and authenticity as a button that opens it', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsScene;
 
-      scene
-        .loaded('snapshots', [FIRST_PAGE])
-        .expect(tileOf('Photo 1'))
-        .toHaveText('Wikimedia CommonsTaken Nov 28, 2021 · 4000 × 3000 · 12 MPCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee')
-        .expect(tileOf('Photo 1'))
-        .toHaveAttribute('href', 'https://commons.wikimedia.org/wiki/File:Photo_1.jpg');
+      scene.loaded('snapshots', [FIRST_PAGE]).expect(tileOf('Photo 1')).toHaveText('Wikimedia CommonsTaken Nov 28, 2021 · 4000 × 3000 · 12 MPCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee');
     });
   });
 

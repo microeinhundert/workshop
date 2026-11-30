@@ -1,0 +1,216 @@
+@value tablet, from-tablet from '#breakpoints';
+
+/**
+ * The lightbox's layers on the kit dialog: the backdrop covers the page in the viewer's ground, and the popup fills the
+ * screen. The popup grows and fades in as it opens and back out as it closes, without motion under reduced motion; the
+ * dialog stays shown until the close has played out.
+ */
+.backdrop,
+.popup {
+  position: fixed;
+  inset: 0;
+  background: var(--color-viewer);
+  transition:
+    opacity var(--spring-smooth),
+    transform var(--spring-smooth);
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style],
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  transform: scale(var(--scale-enter));
+}
+
+.backdrop[data-ending-style],
+.popup[data-ending-style] {
+  transition:
+    opacity var(--motion-leave),
+    transform var(--motion-leave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .popup,
+  .backdrop[data-ending-style],
+  .popup[data-ending-style] {
+    transition: none;
+  }
+}
+
+/**
+ * The photograph's frame fills the screen, fitted; while the details sheet is docked beside it on a wide screen the
+ * frame stops short of the sheet, and on a phone the sheet is a drawer over its lower part.
+ */
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+@media from-tablet {
+  .docked {
+    right: calc(var(--size-sheet) + 2 * var(--space-gutter-right));
+  }
+}
+
+.picture {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/**
+ * The controls float over the photograph: the close button top left, the arrows at the vertical middle on either side.
+ */
+.controls {
+  position: absolute;
+  inset: 0;
+  z-index: var(--layer-label);
+  pointer-events: none;
+}
+
+.controls > * {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.controls > :first-child {
+  top: var(--space-gutter-top);
+  left: var(--space-gutter-left);
+}
+
+.previous,
+.next {
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.previous {
+  left: var(--space-gutter-left);
+}
+
+.next {
+  left: var(--space-gutter-left);
+  translate: 0 -50%;
+  margin-left: var(--size-touch);
+}
+
+@media tablet {
+  .next {
+    margin-left: 0;
+    left: auto;
+    right: var(--space-gutter-right);
+  }
+}
+
+/**
+ * The round trigger that reopens the details sheet, at the top right.
+ */
+.details {
+  position: absolute;
+  z-index: var(--layer-label);
+  top: var(--space-gutter-top);
+  right: var(--space-gutter-right);
+  display: grid;
+  place-items: center;
+  min-width: var(--size-round);
+  min-height: var(--size-round);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+}
+
+.details svg {
+  width: var(--size-icon-large);
+  height: var(--size-icon-large);
+}
+
+.details[data-popup-open] {
+  visibility: hidden;
+}
+
+/**
+ * The details panel: a column of titled groups of facts.
+ */
+.panel {
+  display: grid;
+  gap: var(--space-5);
+  color: var(--color-ink);
+}
+
+.title {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-heading);
+  overflow-wrap: anywhere;
+}
+
+.description {
+  color: var(--color-muted);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+}
+
+.section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sectionTitle {
+  color: var(--color-muted);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--font-size-body);
+}
+
+.facts dt {
+  color: var(--color-muted);
+}
+
+.facts dd {
+  overflow-wrap: anywhere;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.shortcuts {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--font-size-caption);
+  list-style: none;
+}
+
+.shortcuts kbd {
+  display: inline-block;
+  min-width: var(--space-6);
+  padding: 0 var(--space-1);
+  text-align: center;
+  border: var(--glass-border);
+  border-radius: var(--radius-small);
+  font-family: inherit;
+}

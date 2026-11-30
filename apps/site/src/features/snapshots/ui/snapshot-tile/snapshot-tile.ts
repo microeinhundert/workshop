@@ -14,9 +14,17 @@ import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.modul
 const TILE_SIZES = '(min-width: 64rem) 25vw, 50vw';
 
 /**
- * Options of {@link SnapshotTile}: the snapshot it shows, as its `props`.
+ * Options of {@link SnapshotTile}: the snapshot it shows, as its `props`, and the message a press sends (`onOpen`).
  */
-export interface SnapshotTileOptions {
+export interface SnapshotTileOptions<Msg> {
+  readonly onOpen: Msg;
+  readonly props: Snapshot;
+}
+
+/**
+ * Options of {@link SnapshotTileFacts}: the snapshot it describes, as its `props`.
+ */
+interface SnapshotTileFactsOptions {
   readonly props: Snapshot;
 }
 
@@ -24,7 +32,7 @@ export interface SnapshotTileOptions {
  * A snapshot's facts along its tile's foot, one per line: its source; its capture date and original size; its licence
  * with what it asks of a reuser; and its authenticity status.
  */
-const SnapshotTileFacts = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions) => {
+const SnapshotTileFacts = <Msg>(h: Html.H<Msg>, options: SnapshotTileFactsOptions) => {
   const snapshot = options.props;
 
   return h.span
@@ -40,19 +48,18 @@ const SnapshotTileFacts = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions) =>
 /**
  * One snapshot of the gallery: its preview, with the loading sweep while it loads and a crossed-out picture once it
  * could not be loaded, and along its foot its source, its capture date and original size, its licence with what it
- * asks of a reuser, and its authenticity status. It links to the photograph's page at its provider, which opens in a
- * new tab and names it by its title.
+ * asks of a reuser, and its authenticity status. It is a button named "Open" and its title, which opens the snapshot's
+ * lightbox; the grid loads only the thumbnail.
  */
-export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions) => {
+export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
   const snapshot = options.props;
 
-  return h.a
+  return h.button
     .attrs({
-      'aria-label': snapshot.title,
-      href: snapshot.sourceUrl,
-      rel: 'noopener noreferrer',
-      target: '_blank',
+      'aria-label': `Open ${snapshot.title}`,
+      type: 'button',
     })
+    .on('click', options.onOpen)
     .class(styles.tile, IMAGE_SHEEN)
     .children(
       PreviewImage(h, {
