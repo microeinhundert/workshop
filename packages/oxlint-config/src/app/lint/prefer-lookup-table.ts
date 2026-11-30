@@ -1,18 +1,12 @@
-import { Array, Function, Match, Option, Predicate } from 'effect';
-import { type Context, defineRule, type ESTree, type Reference, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
+import { Array, Function, Match, Option } from 'effect';
+import { type Context, defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
-import { memberName } from '../../shared/lib/member-name.ts';
+import { isKeyedUse } from '../../shared/lib/keyed-reads.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { isReferenceTo, packageAndGlobalReferences, packageReferences, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { isConstAssertion } from '../../shared/lib/type-assertions.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
-
-/**
- * The functions that read a table by a key it is passed as the first argument: Effect's `Record` lookups and the
- * native own-property test.
- */
-const KEYED_READERS = ['Record.get', 'Record.has', 'Object.hasOwn'];
 
 /**
  * Whether an expression is an object literal, bare or under `as const`, `satisfies` and other type wrappers.
@@ -22,64 +16,11 @@ const isObjectLiteral = (expression: ESTree.Expression): boolean => {
 };
 
 /**
- * Whether a use of a table is a computed member access with a key that is not a literal: `TABLE[key]`.
- */
-const isComputedRead = (use: ESTree.Node): boolean => {
-  const { parent } = use;
-
-  if (parent?.type !== 'MemberExpression' || parent.object !== use) {
-    return false;
-  }
-
-  return parent.computed && Option.isNone(memberName(parent));
-};
-
-/**
- * Whether a use of a table is its first argument to a keyed reader: `Record.get(TABLE, key)`.
- */
-const isKeyedReaderArgument = (sourceCode: SourceCode, use: ESTree.Node): boolean => {
-  const { parent } = use;
-
-  if (parent?.type !== 'CallExpression' || parent.arguments[0] !== use) {
-    return false;
-  }
-
-  return isReferenceTo(packageAndGlobalReferences(sourceCode, 'effect'), parent.callee, KEYED_READERS);
-};
-
-/**
- * Whether a use of a table is the right side of an `in` test: `key in TABLE`.
- */
-const isInTest = (use: ESTree.Node): boolean => {
-  return Match.value(use.parent).pipe(
-    Match.when(
-      {
-        operator: 'in',
-        type: 'BinaryExpression',
-      },
-      ({ right }) => {
-        return right === use;
-      },
-    ),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * Whether a reference reads a table by a key that is not a literal, in any of the three forms.
- */
-const isKeyedRead = (sourceCode: SourceCode, reference: Reference): boolean => {
-  const use = reference.identifier;
-
-  return Array.some([isComputedRead(use), isKeyedReaderArgument(sourceCode, use), isInTest(use)], Predicate.isTruthy);
-};
-
-/**
  * Whether a variable is read by a key that is not a literal.
  */
 const isKeyedTable = (sourceCode: SourceCode, variable: Variable): boolean => {
   return Array.some(variable.references, (reference) => {
-    return isKeyedRead(sourceCode, reference);
+    return isKeyedUse(sourceCode, reference.identifier);
   });
 };
 
@@ -204,7 +145,7 @@ const reportMakeEntries = (context: Context, effectKit: References, call: ESTree
 
 /**
  * Requires a static lookup table to be a `LookupTable`: a `const` object literal that is read by a computed key that is
- * not a literal, passed to `Record.get`, `Record.has` or `Object.hasOwn`, or tested with `in`. An object read only by
+ * not a literal, passed to a keyed reader (`Record.get`, `Record.has`, `Struct.get`, `Predicate.hasProperty`, `Object.hasOwn`, data-first or data-last), tested with `in` or destructured by a computed key. A computed write is not a read. An object read only by
  * property name stays a plain object. It also rejects a `satisfies` or `as` on the entries passed to
  * `LookupTable.make`, directly or on the `const` they are read from, which take type arguments to make the entries
  * exhaustive, and `as const`, which `make` does by itself.

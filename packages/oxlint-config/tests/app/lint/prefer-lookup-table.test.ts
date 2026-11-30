@@ -67,6 +67,31 @@ ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
       name: 'tested with in',
     },
     {
+      code: "import { Record, pipe } from 'effect'; const TONES = { error: 1 }; const read = (key) => pipe(TONES, Record.get(key));",
+      errors: [ERROR],
+      name: 'piped to Record.get',
+    },
+    {
+      code: "import { Record } from 'effect'; const TONES = { error: 1 }; const read = (key) => Record.get(key)(TONES);",
+      errors: [ERROR],
+      name: 'passed to the function Record.get(key) returns',
+    },
+    {
+      code: "import { Struct, pipe } from 'effect'; const TONES = { error: 1 }; const read = (key) => pipe(TONES, Struct.get(key));",
+      errors: [ERROR],
+      name: 'piped to Struct.get',
+    },
+    {
+      code: "import { Predicate } from 'effect'; const TONES = { error: 1 }; const read = (key) => Predicate.hasProperty(TONES, key);",
+      errors: [ERROR],
+      name: 'passed to Predicate.hasProperty',
+    },
+    {
+      code: 'const TONES = { error: 1 }; const read = (key) => { const { [key]: tone } = TONES; return tone; };',
+      errors: [ERROR],
+      name: 'destructured by a computed key',
+    },
+    {
       code: "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 } satisfies { readonly [Key in 'error']: number });",
       errors: [MAKE_ERROR],
       name: 'a satisfies on the entries of LookupTable.make',
@@ -108,6 +133,11 @@ ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
     },
   ],
   valid: [
+    'const SEEN = {}; const mark = (key) => { SEEN[key] = true; };',
+    'const COUNTS = { error: 0 }; const bump = (key) => { COUNTS[key] += 1; COUNTS[key]++; delete COUNTS[key]; };',
+    "const TONES = { error: 1 }; const has = () => 'error' in TONES;",
+    "const TONES = { error: 1 }; const read = () => { const { error: tone } = TONES; const { ['error']: other } = TONES; return [tone, other]; };",
+    "import { Record, pipe } from 'effect'; const TONES = { error: 1 }; const read = (key) => pipe(other, Record.get(key)) ?? TONES.error;",
     "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 } satisfies { readonly error: number }; const OTHER = other(ENTRIES);",
     "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make<'error', number>({ error: 1 });",
     'const TONES = LookupTable.make({ error: 1 } satisfies { readonly error: number });',
