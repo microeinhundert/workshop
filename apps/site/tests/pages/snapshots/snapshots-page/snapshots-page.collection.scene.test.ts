@@ -7,14 +7,12 @@ import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { choiceFailureToast, copyToast } from '#src/features/snapshots/client/snapshot-choice-toasts.ts';
+import { choiceFailureToast } from '#src/features/snapshots/client/snapshot-choice-toasts.ts';
 import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
 import { SnapshotCollectionToolsEvents } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools-messages.ts';
 import { SnapshotCollectionTools } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools.ts';
 import { SnapshotLightboxEvents } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightbox } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
-import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { CopySnapshotId } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { ADA, ADA_FAVORITE, BEN, failedSaving, saved, saving } from '#tests/helpers/snapshot-choice-fixtures.ts';
 import { ADA_IN_SUMMER, ADA_OUT_OF_SUMMER, DELETE_SUMMER, RENAME_SUMMER, SUMMER, SUMMER_ID, SUMMER_MEMBERS, SUMMER_PAGE, SUMMER_PATH, summerAt } from '#tests/helpers/snapshot-collection-fixtures.ts';
@@ -148,29 +146,6 @@ describe('Snapshots page of a collection', () => {
       });
 
       scene.loaded('collectionMembers', SUMMER_MEMBERS).childEmit(SnapshotLightbox, SUMMER_PATH, SnapshotLightboxEvents.RequestedNext()).expectNone();
-    });
-  });
-
-  it.effect('copies the ID of the tile whose Copy ID button is pressed, as the gallery does', () => {
-    return Effect.gen(function* () {
-      const scene = yield* snapshotsPageScene({
-        route: SUMMER_PAGE,
-      });
-
-      scene
-        .loaded('collectionMembers', SUMMER_MEMBERS)
-        .click(
-          HtmlLocator.role('button', {
-            name: 'Copy ID of Photo 1',
-          }),
-        )
-        .resolve(
-          CopySnapshotId.make({
-            id: ADA.id,
-          }),
-          SnapshotsPageMessage.SucceededCopySnapshotId(),
-        )
-        .sent(ToastProvider, copyToast(true));
     });
   });
 

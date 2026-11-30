@@ -9,6 +9,7 @@ import { TestClock } from 'effect/testing';
 
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 import { SnapshotTileHost } from '#tests/helpers/snapshot-tile-host.ts';
+import { tileOf } from '#tests/helpers/snapshot-tile-locator.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.module.css';
 
@@ -96,21 +97,22 @@ layer(TestHost.layer(), {
     });
   });
 
-  it.effect('takes no press on the Copy ID and Collections buttons until they are shown', () => {
+  it.effect('names the source in a badge over the photograph, which takes no press', () => {
     return Effect.gen(function* () {
-      yield* HtmlPlay.make(SnapshotTileHost, PROPS);
+      const play = yield* HtmlPlay.make(SnapshotTileHost, PROPS);
 
-      assert.include(stylesheetCss(), `.${styles.copyId}:not(:focus-visible),\n  .${styles.collect}:not(:focus-visible) { opacity: 0; pointer-events: none; }`);
-      assert.include(stylesheetCss(), `.${styles.tile}:focus-within .${styles.collect} { opacity: 1; pointer-events: auto; }`);
+      yield* play.expect(Locator.attr('class', styles.source)).toHaveText('Wikimedia Commons');
+      assert.include(stylesheetCss(), `.${styles.source} {`);
+      assert.include(stylesheetCss(), 'pointer-events: none;');
     });
   });
 
-  it.effect('gives its facts and its Collections button way on a short tile, so its crossed-out picture stays recognisable', () => {
+  it.effect('is one button, named after the snapshot alone, which holds the photograph and no text', () => {
     return Effect.gen(function* () {
-      yield* HtmlPlay.make(SnapshotTileHost, PROPS);
+      const play = yield* HtmlPlay.make(SnapshotTileHost, PROPS);
 
-      assert.include(stylesheetCss(), `@container (max-height: 12rem) {\n  .${styles.facts} > :nth-child(n + 3) { display: none; }\n  .${styles.collect} { display: none; }\n}`);
-      assert.include(stylesheetCss(), `@container (max-height: 7rem) {\n  .${styles.facts} { display: none; }\n}`);
+      yield* play.expect(Locator.tag('button')).toHaveCount(1);
+      yield* play.expect(tileOf(SNAPSHOT.title)).toHaveText('');
     });
   });
 });

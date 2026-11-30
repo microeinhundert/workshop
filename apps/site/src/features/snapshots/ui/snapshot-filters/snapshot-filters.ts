@@ -5,12 +5,14 @@ import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { ChipGroup, type ChipGroupItem } from '@studio/ui/shared/ui/chip-group/chip-group.ts';
 import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/form-field.ts';
 import { Form } from '@studio/ui/shared/ui/form/form.ts';
+import { Select } from '@studio/ui/shared/ui/select/select.ts';
 import { Array, Option, pipe } from 'effect';
 
 import type { SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choice.ts';
 import { choiceValue } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
 import { SNAPSHOT_FILTER_CHOICES } from '#src/features/snapshots/model/snapshot-filter-table.ts';
 import { sceneLabel } from '#src/features/snapshots/model/snapshot-words.ts';
+import { SNAPSHOT_FILTER_ICONS } from '#src/features/snapshots/ui/snapshot-filters/snapshot-filter-icons.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import type { SnapshotFilterName, SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
@@ -25,60 +27,59 @@ export interface SnapshotFilterChange {
 }
 
 /**
- * Options of {@link SnapshotFilters}: the message a changed filter sends (`onChange`), the message that saves the
- * filters as the person's defaults (`onSaveDefaults`), and the query the filters show and whether it is what the person
- * saved as their defaults already, as its `props`.
+ * Options of {@link SnapshotFilters}: the message a changed filter sends (`onChange`), the messages that ask for the
+ * popup of a filter's select to close (`onCloseChoice`) and to open (`onOpenChoice`), the message that saves the
+ * filters as the person's defaults (`onSaveDefaults`), the message that asks to show the results (`onSubmit`), and the
+ * query the filters show, whether it is what the person saved as their defaults already and which select's popup is
+ * open, as its `props`.
  */
 export interface SnapshotFiltersOptions<Msg> {
   readonly onChange: (change: SnapshotFilterChange) => Msg;
+  readonly onCloseChoice: (name: SnapshotFilterName) => Msg;
+  readonly onOpenChoice: (name: SnapshotFilterName) => Msg;
   readonly onSaveDefaults: Msg;
+  readonly onSubmit: Msg;
   readonly props: {
     readonly isSavedAsDefaults: boolean;
+    readonly openChoice: Option.Option<SnapshotFilterName>;
     readonly query: SnapshotQuery;
   };
 }
 
 /**
- * Options of {@link SnapshotFiltersChoice}: the filters' message, and the query with the choice it draws, as its
+ * Options of {@link SnapshotFiltersChoice}: the filters' options, and the choice it draws with the filters' props, as its
  * `props`.
  */
-interface SnapshotFiltersChoiceOptions<Msg> {
-  readonly onChange: (change: SnapshotFilterChange) => Msg;
-  readonly props: {
+interface SnapshotFiltersChoiceOptions<Msg> extends Omit<SnapshotFiltersOptions<Msg>, 'props'> {
+  readonly props: SnapshotFiltersOptions<Msg>['props'] & {
     readonly choice: SnapshotFilterChoice;
-    readonly query: SnapshotQuery;
   };
 }
 
 /**
- * One filter as a {@link FormField} with the list of its choices, its current one selected.
+ * One filter as a {@link Select} with the list of its choices, its current one chosen and its own icon in front.
  */
 const SnapshotFiltersChoice = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersChoiceOptions<Msg>) => {
-  const { choice, query } = options.props;
-  const current = choiceValue(query, choice.name);
+  const { choice, openChoice, query } = options.props;
+  const { name } = choice;
 
-  return FormField(h, {
-    control: (field) => {
-      return field
-        .control(h.select)
-        .attr('name', choice.name)
-        .value(current)
-        .class(FORM_FIELD_CONTROL)
-        .on('change', ({ value }) => {
-          return options.onChange({
-            name: choice.name,
-            value,
-          });
-        })
-        .children(
-          ...Array.map(choice.options, (option) => {
-            return h.option.key(option.value).attr('value', option.value).children(option.label);
-          }),
-        );
+  return Select(h, {
+    icon: SNAPSHOT_FILTER_ICONS.get(name)(h),
+    key: name,
+    onClose: options.onCloseChoice(name),
+    onOpen: options.onOpenChoice(name),
+    onPick: (value) => {
+      return options.onChange({
+        name,
+        value,
+      });
     },
-    key: choice.name,
     props: {
+      items: choice.options,
       label: choice.label,
+      name,
+      open: Option.contains(openChoice, name),
+      value: choiceValue(query, name),
     },
   });
 };
@@ -107,6 +108,7 @@ const SnapshotFiltersModel = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptio
           });
         });
     },
+    icon: SNAPSHOT_FILTER_ICONS.get('cameraModel')(h),
     key: 'cameraModel',
     props: {
       label: 'Camera model',
@@ -115,8 +117,8 @@ const SnapshotFiltersModel = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptio
 };
 
 /**
- * The text box of the free text a person types, in German or English, passed to the providers as typed: each keystroke
- * writes the address, and the page's query waits for the typing to pause before it searches.
+ * The text box of the free text a person types, in German or English, passed to the providers as typed, which takes the
+ * focus as the dialog opens: each keystroke writes the address, and the page's query waits for the typing to pause before it searches.
  */
 const SnapshotFiltersText = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
   return FormField(h, {
@@ -125,6 +127,7 @@ const SnapshotFiltersText = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOption
         .control(h.input)
         .attrs({
           autocomplete: 'off',
+          autofocus: '',
           maxlength: `${MAX_TEXT_LENGTH}`,
           name: 'text',
           placeholder: 'German or English, such as Biergarten',
@@ -139,6 +142,7 @@ const SnapshotFiltersText = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOption
           });
         });
     },
+    icon: SNAPSHOT_FILTER_ICONS.get('text')(h),
     key: 'text',
     props: {
       label: 'Search',
@@ -184,7 +188,7 @@ const SnapshotFiltersSceneClear = <Msg>(h: Html.H<Msg>, options: SnapshotFilters
  * combines with the free text. The chosen scene is a form value named `scene`, so a native submit of the form keeps it.
  */
 const SnapshotFiltersScenes = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
-  return h.div.children(
+  return h.div.class(styles.scenes).children(
     ChipGroup(h, {
       onPick: (value) => {
         return options.onChange({
@@ -215,37 +219,64 @@ const defaultsLabel = (isSavedAsDefaults: boolean) => {
 };
 
 /**
- * The button that keeps the filters, the licence mode among them, as the defaults of every search whose address names no
- * filter; it rests while they are the defaults already.
+ * The foot of the form: the note that only recent photographs are shown, the button that keeps the filters, the licence
+ * mode among them, as the defaults of every search whose address names no filter, which rests while they are the
+ * defaults already, and the button that closes the dialog on the results the filters already show.
  */
-const SnapshotFiltersDefaults = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
+const SnapshotFiltersActions = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
   const { isSavedAsDefaults } = options.props;
 
-  return Button(h, {
-    onPress: options.onSaveDefaults,
-    props: {
-      disabled: isSavedAsDefaults,
-      variant: 'secondary',
-    },
-  }).children(defaultsLabel(isSavedAsDefaults));
+  return h.div.class(styles.foot).children(
+    h.p.class(styles.note).children('Only photographs taken in the last five years, by their capture date, are shown.'),
+    h.div.class(styles.actions).children(
+      Button(h, {
+        onPress: options.onSaveDefaults,
+        props: {
+          disabled: isSavedAsDefaults,
+          type: 'button',
+          variant: 'secondary',
+        },
+      }).children(defaultsLabel(isSavedAsDefaults)),
+      Button(h, {
+        props: {
+          type: 'submit',
+          variant: 'primary',
+        },
+      }).children('Show results'),
+    ),
+  );
 };
 
 /**
- * The search field and the scene chips under it. The two combine, and clearing either leaves the other's results.
+ * The choices of the filters in two columns, each a select, and the camera model after them.
  */
-const SnapshotFiltersSearch = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
-  return h.div.class(styles.search).children(SnapshotFiltersText(h, options), SnapshotFiltersScenes(h, options));
+const SnapshotFiltersFields = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
+  return h.div.class(styles.fields).children(
+    ...Array.map(SNAPSHOT_FILTER_CHOICES, (choice) => {
+      return SnapshotFiltersChoice(h, {
+        ...options,
+        props: {
+          ...options.props,
+          choice,
+        },
+      });
+    }),
+    SnapshotFiltersModel(h, options),
+  );
 };
 
 /**
- * The Snapshot Finder's filters, a search form on the Studio's {@link Form}: a search field with the scene chips
- * and each filter a labelled choice, which apply as soon as they change, and the search words and the camera model,
- * which apply as they are typed, so its submit sends nothing; without JavaScript, Enter in a text box submits every
- * filter, the chosen scene included, to the Snapshot Finder's address. Every filter is judged from the
- * snapshot's evidence; the five-year capture window always holds.
+ * The Snapshot Finder's filters, a search form on the Studio's {@link Form}: a search field with the scene chips, then
+ * each filter a labelled select with an icon of its own, which apply as soon as they change, and the search words and the
+ * camera model, which apply as they are typed, so submitting the form only asks to show the results; without JavaScript,
+ * Enter in a text box submits every filter, the chosen scene included, to the Snapshot Finder's address. Every filter is
+ * judged from the snapshot's evidence; the five-year capture window always holds.
  */
 export const SnapshotFilters = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
   return Form(h, {
+    onSubmit: () => {
+      return options.onSubmit;
+    },
     view: (form) => {
       return form
         .root(h.form)
@@ -256,21 +287,7 @@ export const SnapshotFilters = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOpt
           role: 'search',
         })
         .class(styles.filters)
-        .children(
-          SnapshotFiltersSearch(h, options),
-          ...Array.map(SNAPSHOT_FILTER_CHOICES, (choice) => {
-            return SnapshotFiltersChoice(h, {
-              onChange: options.onChange,
-              props: {
-                choice,
-                query: options.props.query,
-              },
-            });
-          }),
-          SnapshotFiltersModel(h, options),
-          SnapshotFiltersDefaults(h, options),
-          h.p.class(styles.note).children('Only photographs taken in the last five years, by their capture date, are shown.'),
-        );
+        .children(h.div.class(styles.search).children(SnapshotFiltersText(h, options), SnapshotFiltersScenes(h, options)), SnapshotFiltersFields(h, options), SnapshotFiltersActions(h, options));
     },
   });
 };

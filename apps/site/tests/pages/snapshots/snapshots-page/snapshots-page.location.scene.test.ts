@@ -1,14 +1,12 @@
 // @vitest-environment happy-dom
 
 import { HtmlLocator } from '@effect/ui/html/testing';
-import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY } from '#src/shared/model/snapshot-query.ts';
-import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
-import { tileFactsOf } from '#tests/helpers/snapshot-tile-facts.ts';
+import { CLEAN_SCAN } from '#tests/helpers/snapshot-fixtures.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
@@ -18,39 +16,16 @@ const snapshotsScene = snapshotsPageScene({
   route: StudioRoute.Snapshots(),
 });
 
-describe('Snapshots page scene, by location', () => {
-  it.effect('shows where each snapshot was taken with the evidence class of its location', () => {
-    return Effect.gen(function* () {
-      const scene = yield* snapshotsScene;
-
-      scene
-        .loaded('snapshots', [
-          {
-            scan: CLEAN_SCAN,
-            snapshots: [
-              commonsSnapshotTakenOn(1, '2024-06-02', {
-                country: 'ES',
-                evidence: 'gps',
-                point: {
-                  lat: 28.29,
-                  lon: -16.63,
-                },
-              }),
-              commonsSnapshotTakenOn(2, '2024-06-02', {
-                country: 'DE',
-                evidence: 'inferred',
-                place: 'hamburg',
-              }),
-            ],
-          },
-        ])
-        .expect(tileFactsOf('Photo 1'))
-        .toHaveText('Wikimedia CommonsTaken Jun 2, 2024 · 4000 × 3000 · 12 MPSpain · GPS-supportedCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee')
-        .expect(tileFactsOf('Photo 2'))
-        .toHaveText('Wikimedia CommonsTaken Jun 2, 2024 · 4000 × 3000 · 12 MPHamburg, Germany · InferredCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee');
-    });
+/**
+ * The chip that takes the filter that reads `label` off.
+ */
+const removeChipOf = (label: string) => {
+  return HtmlLocator.role('button', {
+    name: `Remove ${label}`,
   });
+};
 
+describe('Snapshots page scene, by location', () => {
   it.effect('keeps a strict location filter in the address and offers to include inferred locations when nothing passes', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsPageScene({
@@ -85,7 +60,7 @@ describe('Snapshots page scene, by location', () => {
     });
   });
 
-  it.effect('names the place the filters ask for in its heading, Germany until one is chosen', () => {
+  it.effect('names the country the filters ask for in a chip under the title, and none for the default search', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsScene;
 
@@ -98,8 +73,8 @@ describe('Snapshots page scene, by location', () => {
         }),
       });
 
-      scene.keepPending('snapshots').expect(Locator.text('Recent photographs from Germany, taken in the last five years, from Wikimedia Commons')).toExist();
-      inSpain.keepPending('snapshots').expect(Locator.text('Recent photographs from Spain, taken in the last five years, from Wikimedia Commons')).toExist();
+      scene.keepPending('snapshots').expect(removeChipOf('Spain')).toBeAbsent();
+      inSpain.keepPending('snapshots').expect(removeChipOf('Spain')).toExist();
     });
   });
 });

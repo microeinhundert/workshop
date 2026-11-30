@@ -8,11 +8,13 @@ import { SnapshotCursorSchema } from '@studio/image-search/shared/model/snapshot
 import { ProviderNotConfigured } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { Effect } from 'effect';
 
+import { SnapshotFilterDialogEvents } from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-filter-dialog-messages.ts';
+import { SnapshotFilterDialog } from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-filter-dialog.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { SnapshotSearchError } from '#src/shared/model/snapshot-search-failures.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
-import { tileFactsOf } from '#tests/helpers/snapshot-tile-facts.ts';
 import { tileOf } from '#tests/helpers/snapshot-tile-locator.ts';
+import { tileSourceOf } from '#tests/helpers/snapshot-tile-source.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
@@ -55,11 +57,11 @@ describe('Snapshots page scene', () => {
     });
   });
 
-  it.effect('shows each snapshot with its source, capture date, original size, licence and authenticity on its tile', () => {
+  it.effect('shows each snapshot as one tile, with its source in a badge over its photograph', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsScene;
 
-      scene.loaded('snapshots', [FIRST_PAGE]).expect(tileFactsOf('Photo 1')).toHaveText('Wikimedia CommonsTaken Nov 28, 2021 · 4000 × 3000 · 12 MPLocation unknownCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee');
+      scene.loaded('snapshots', [FIRST_PAGE]).expect(tileSourceOf('Photo 1')).toHaveText('Wikimedia Commons').expect(tileOf('Photo 1')).toHaveText('');
     });
   });
 
@@ -108,17 +110,18 @@ describe('Snapshots page scene', () => {
     });
   });
 
-  it.effect('writes only the chosen filter into the address', () => {
+  it.effect('writes only the filter the dialog asks for into the address', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsScene;
 
       scene
         .loaded('snapshots', [FIRST_PAGE])
-        .change(
-          HtmlLocator.role('combobox', {
-            name: 'Original size',
+        .childEmit(
+          SnapshotFilterDialog,
+          SnapshotFilterDialogEvents.RequestedFilter({
+            name: 'minMegapixels',
+            value: '6',
           }),
-          '6',
         )
         .resolve(
           Router.PatchSearch.make({
@@ -134,30 +137,18 @@ describe('Snapshots page scene', () => {
     });
   });
 
-  it.effect('draws the filters as a search form that, without JavaScript, submits them to its address', () => {
-    return Effect.gen(function* () {
-      const scene = yield* snapshotsScene;
-
-      scene.keepPending('snapshots').expect(HtmlLocator.role('search')).toHaveAttributes({
-        action: '/snapshots',
-        'aria-label': 'Snapshot filters',
-        method: 'get',
-        novalidate: '',
-      });
-    });
-  });
-
-  it.effect('writes a camera model into the address as it is typed', () => {
+  it.effect('writes a camera model the dialog asks for into the address', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsScene;
 
       scene
         .loaded('snapshots', [FIRST_PAGE])
-        .type(
-          HtmlLocator.role('searchbox', {
-            name: 'Camera model',
+        .childEmit(
+          SnapshotFilterDialog,
+          SnapshotFilterDialogEvents.RequestedFilter({
+            name: 'cameraModel',
+            value: 'X100V',
           }),
-          'X100V',
         )
         .resolve(
           Router.PatchSearch.make({

@@ -11,7 +11,7 @@ import { Effect } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
-import { tileFactsOf } from '#tests/helpers/snapshot-tile-facts.ts';
+import { tileSourceOf } from '#tests/helpers/snapshot-tile-source.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
@@ -66,8 +66,8 @@ describe('Snapshots page scene with several providers', () => {
             snapshots: [LISTED_BY_BOTH],
           },
         ])
-        .expect(tileFactsOf('Photo 1'))
-        .toHaveText('Wikimedia Commons · OpenverseTaken Jun 2, 2024 · 4000 × 3000 · 12 MPLocation unknownCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee');
+        .expect(tileSourceOf('Photo 1'))
+        .toHaveText('Wikimedia Commons · Openverse');
     });
   });
 

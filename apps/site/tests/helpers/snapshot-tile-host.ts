@@ -36,7 +36,6 @@ export const SnapshotTileHost = Html.component({
   },
   view: (h) => {
     return SnapshotTile(h, {
-      onCopyId: SnapshotTileHostMessage.Pressed(),
       onFavorite: SnapshotTileHostMessage.Pressed(),
       onOpen: SnapshotTileHostMessage.Pressed(),
       onReject: SnapshotTileHostMessage.Pressed(),

@@ -1,13 +1,10 @@
 import { type Html, HtmlKeyboard } from '@effect/ui/html';
 import { StarIcon } from '@studio/icons/shared/ui/star.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
-import { Array, Option } from 'effect';
 
-import { authenticityLabel, captureLabel, licenceLabel, obligationsLabel, originsLabel, resolutionLabel, settingLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
-import { locationLabel } from '#src/features/snapshots/model/snapshot-location-label.ts';
+import { originsLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.module.css';
 
@@ -26,12 +23,10 @@ export interface SnapshotTileProps {
 }
 
 /**
- * Options of {@link SnapshotTile}: what it shows, as its `props`, the message a press on it sends (`onOpen`), the
- * message a press on its Copy ID button sends (`onCopyId`), and the messages the keys F (`onFavorite`) and R
- * (`onReject`) send while the tile has focus.
+ * Options of {@link SnapshotTile}: what it shows, as its `props`, the message a press on it sends (`onOpen`), and the
+ * messages the keys F (`onFavorite`) and R (`onReject`) send while the tile has focus.
  */
 export interface SnapshotTileOptions<Msg> {
-  readonly onCopyId: Msg;
   readonly onFavorite: Msg;
   readonly onOpen: Msg;
   readonly onReject: Msg;
@@ -39,30 +34,18 @@ export interface SnapshotTileOptions<Msg> {
 }
 
 /**
- * Options of {@link SnapshotTileFacts}: the snapshot it describes, as its `props`.
+ * Options of {@link SnapshotTileSource}: the snapshot whose source it names, as its `props`.
  */
-interface SnapshotTileFactsOptions {
+interface SnapshotTileSourceOptions {
   readonly props: Snapshot;
 }
 
 /**
- * A snapshot's facts along its tile's foot, one per line: its source; its capture date and original size; where it was
- * taken with its evidence class; its licence with what it asks of a reuser; its authenticity status; and, while its
- * categories tell, whether it was taken indoors or outdoors, with the category that says so.
+ * The badge over the tile's foot that names where the snapshot comes from, every origin known, the provider that listed
+ * it first leading. It lies over the Open button outside it and lets a press through to it.
  */
-const SnapshotTileFacts = <Msg>(h: Html.H<Msg>, options: SnapshotTileFactsOptions) => {
-  const snapshot = options.props;
-
-  return h.span.class(styles.facts).children(
-    h.span.class(styles.source).children(originsLabel(snapshot)),
-    h.span.children(`${captureLabel(snapshot.captureDate)} · ${resolutionLabel(snapshot.original)}`),
-    h.span.children(locationLabel(snapshot.location)),
-    h.span.children(`${licenceLabel(snapshot.licence)} · ${obligationsLabel(snapshot.licence.kind)}`),
-    h.span.children(authenticityLabel(snapshot.authenticity.status)),
-    ...Array.map(Option.toArray(settingLabel(snapshot.setting)), (setting) => {
-      return h.span.children(setting);
-    }),
-  );
+const SnapshotTileSource = <Msg>(h: Html.H<Msg>, options: SnapshotTileSourceOptions) => {
+  return h.span.class(styles.source).children(originsLabel(options.props));
 };
 
 /**
@@ -82,7 +65,8 @@ const tileKeys = <Msg>(options: SnapshotTileOptions<Msg>) => {
 };
 
 /**
- * The star on the corner of a favorite's tile, which only marks it: the tile's Open button is the control.
+ * The star badge on the corner of a favorite's tile, the only cue in the gallery that the snapshot is a favorite, which
+ * only marks it: the tile's Open button is the control.
  */
 const SnapshotTileStar = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
   if (!options.props.isFavorite) {
@@ -129,7 +113,7 @@ const SnapshotTilePicture = <Msg>(h: Html.H<Msg>, options: SnapshotTilePictureOp
 
 /**
  * The button that opens the snapshot's lightbox: it covers the tile with the preview, named "Open" and the snapshot's
- * title only, since its facts lie over it outside it.
+ * title only, since the badges lie over it outside it.
  */
 const SnapshotTileOpen = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
   const { snapshot } = options.props;
@@ -149,52 +133,16 @@ const SnapshotTileOpen = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>
       SnapshotTilePicture(h, {
         props: snapshot,
       }),
-      ...SnapshotTileStar(h, options),
     );
 };
 
 /**
- * The button over the tile's corner that copies the snapshot's ID.
- */
-const SnapshotTileCopyId = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
-  return Button(h, {
-    onPress: options.onCopyId,
-    props: {
-      type: 'button',
-      variant: 'secondary',
-    },
-  })
-    .attr('aria-label', `Copy ID of ${options.props.snapshot.title}`)
-    .class(styles.copyId)
-    .children('Copy ID');
-};
-
-/**
- * The button over the tile's corner that opens the snapshot's details, where its collections are: it sends the message
- * the Open button sends.
- */
-const SnapshotTileCollect = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
-  return Button(h, {
-    onPress: options.onOpen,
-    props: {
-      type: 'button',
-      variant: 'secondary',
-    },
-  })
-    .attr('aria-label', `Collections of ${options.props.snapshot.title}`)
-    .class(styles.collect)
-    .children('Collections');
-};
-
-/**
- * One snapshot of the gallery: its preview, with the loading sweep while it loads and a crossed-out picture once it
- * could not be loaded, and along its foot its source, its capture date and original size, its licence with what it
- * asks of a reuser, and its authenticity status. It holds three sibling buttons, never one in the other: one named
- * "Open" and its title, which fills the tile and opens the snapshot's lightbox, "Copy ID", which copies the snapshot's
- * ID, and "Collections", which opens the lightbox, whose panel lists the collections to put it in; the last two show over the
- * tile's corner; the grid loads only the thumbnail. The facts lie over the Open button's foot outside it, so the
- * button's name holds the text it shows, and a press on them reaches the button; the tile is a group named after the
- * snapshot's title, which holds its facts and its buttons together.
+ * One snapshot of the gallery: its preview, uncovered but for a small badge naming its source and, on a favorite, a
+ * star badge, with the loading sweep while it loads and a crossed-out picture once it could not be loaded. The tile is
+ * one button, named "Open" and its title, which fills it and opens the snapshot's lightbox, where the snapshot's facts,
+ * its ID to copy and its collections are; the grid loads only the thumbnail. The badges lie over the button outside it,
+ * so the button's name holds the text it shows, and a press on them reaches the button; the tile is a group named after
+ * the snapshot's title, which holds the badges and the button together.
  */
 export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
   return h.div
@@ -205,10 +153,9 @@ export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<M
     .class(styles.tile, IMAGE_SHEEN)
     .children(
       SnapshotTileOpen(h, options),
-      SnapshotTileFacts(h, {
+      SnapshotTileSource(h, {
         props: options.props.snapshot,
       }),
-      SnapshotTileCopyId(h, options),
-      SnapshotTileCollect(h, options),
+      ...SnapshotTileStar(h, options),
     );
 };

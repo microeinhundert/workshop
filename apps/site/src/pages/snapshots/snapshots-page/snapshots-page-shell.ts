@@ -6,7 +6,7 @@ import { SnapshotsPageLightbox } from '#src/pages/snapshots/snapshots-page/snaps
 import type { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { SnapshotsPageNotice } from '#src/pages/snapshots/snapshots-page/snapshots-page-notice.ts';
 import { bodyProps, lightboxProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-props.ts';
-import { shownQuery, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { isSavedAsDefaults, shownQuery, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**
@@ -43,6 +43,7 @@ export const SnapshotsPageShell = (h: Html.H<typeof SnapshotsPageMessage.Type>, 
     heading: SnapshotsPageHeading(h, {
       props: {
         collection: queries.collectionMembers,
+        isSavedAsDefaults: isSavedAsDefaults(query, queries),
         query,
         route: props.route,
       },

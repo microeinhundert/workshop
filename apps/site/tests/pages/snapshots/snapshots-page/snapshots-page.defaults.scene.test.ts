@@ -3,13 +3,14 @@
 import { Router } from '@effect/ui';
 import { ToastProvider } from '@effect/ui-kit';
 import { HtmlLocator } from '@effect/ui/html/testing';
-import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { choiceFailureToast } from '#src/features/snapshots/client/snapshot-choice-toasts.ts';
 import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { SnapshotFilterDialogEvents } from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-filter-dialog-messages.ts';
+import { SnapshotFilterDialog } from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-filter-dialog.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY } from '#src/shared/model/snapshot-query.ts';
 import { failedSaving, saved, saving } from '#tests/helpers/snapshot-choice-fixtures.ts';
@@ -32,11 +33,18 @@ const PHONE_DEFAULTS = SnapshotChoiceSchema.cases.Defaults.make({
 });
 
 /**
- * The control that saves the filters as the person's defaults.
+ * The chip that takes the filter that reads `label` off.
  */
-const SAVE_DEFAULTS = HtmlLocator.role('button', {
-  name: 'Save as my defaults',
-});
+const removeChipOf = (label: string) => {
+  return HtmlLocator.role('button', {
+    name: `Remove ${label}`,
+  });
+};
+
+/**
+ * What the filter dialog sends to ask for the filters to be saved as the person's defaults.
+ */
+const SAVE_DEFAULTS = SnapshotFilterDialogEvents.RequestedSaveDefaults();
 
 describe('Snapshots page saved search defaults', () => {
   it.effect('searches with the saved defaults, the licence mode among them, while its address names no filter', () => {
@@ -50,7 +58,7 @@ describe('Snapshots page saved search defaults', () => {
         },
       );
 
-      scene.keepPending('snapshots').expect(Locator.text('Saved as your defaults')).toExist();
+      scene.keepPending('snapshots').expect(removeChipOf('Licence: Noncommercial too (adds CC BY-NC, CC BY-NC-SA)')).toExist();
     });
   });
 
@@ -70,7 +78,7 @@ describe('Snapshots page saved search defaults', () => {
         },
       );
 
-      scene.keepPending('snapshots').expect(SAVE_DEFAULTS).toExist();
+      scene.keepPending('snapshots').expect(removeChipOf('A phone')).toExist().expect(removeChipOf('Licence: Noncommercial too (adds CC BY-NC, CC BY-NC-SA)')).toBeAbsent();
     });
   });
 
@@ -87,11 +95,12 @@ describe('Snapshots page saved search defaults', () => {
 
       scene
         .keepPending('snapshots')
-        .change(
-          HtmlLocator.role('combobox', {
-            name: 'Original size',
+        .childEmit(
+          SnapshotFilterDialog,
+          SnapshotFilterDialogEvents.RequestedFilter({
+            name: 'minMegapixels',
+            value: '6',
           }),
-          '6',
         )
         .resolve(
           Router.PatchSearch.make({
@@ -122,7 +131,7 @@ describe('Snapshots page saved search defaults', () => {
         }),
       });
 
-      scene.keepPending('snapshots').click(SAVE_DEFAULTS).resolve(saving(PHONE_DEFAULTS), saved(PHONE_DEFAULTS));
+      scene.keepPending('snapshots').childEmit(SnapshotFilterDialog, SAVE_DEFAULTS).resolve(saving(PHONE_DEFAULTS), saved(PHONE_DEFAULTS));
     });
   });
 
@@ -137,7 +146,11 @@ describe('Snapshots page saved search defaults', () => {
         }),
       });
 
-      scene.keepPending('snapshots').click(SAVE_DEFAULTS).resolve(saving(PHONE_DEFAULTS), failedSaving(PHONE_DEFAULTS, 'Studio could not save your defaults')).sent(ToastProvider, choiceFailureToast('Studio could not save your defaults'));
+      scene
+        .keepPending('snapshots')
+        .childEmit(SnapshotFilterDialog, SAVE_DEFAULTS)
+        .resolve(saving(PHONE_DEFAULTS), failedSaving(PHONE_DEFAULTS, 'Studio could not save your defaults'))
+        .sent(ToastProvider, choiceFailureToast('Studio could not save your defaults'));
     });
   });
 });

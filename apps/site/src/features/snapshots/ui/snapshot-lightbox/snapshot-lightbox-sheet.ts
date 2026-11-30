@@ -51,7 +51,7 @@ const SnapshotLightboxSheetPanel = (h: Html.H<typeof SnapshotLightboxMessage.Typ
 
 /**
  * The details panel as a sheet: docked beside the photograph on a wide screen and a drawer along the bottom on a phone,
- * with the round trigger that reopens it.
+ * with the round trigger that reopens it. Escape closes the lightbox, not only the sheet, so one press leaves it.
  */
 export const SnapshotLightboxSheet = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxSheetOptions) => {
   const { isOpen, ...panel } = options.props;
@@ -59,6 +59,7 @@ export const SnapshotLightboxSheet = (h: Html.H<typeof SnapshotLightboxMessage.T
   return Sheet(h, {
     key: LIGHTBOX_SHEET_KEY,
     onClose: SnapshotLightboxMessage.RequestedClosePanel(),
+    onEscape: SnapshotLightboxMessage.RequestedCloseSnapshot(),
     onOpen: SnapshotLightboxMessage.OpenedPanel(),
     props: {
       open: isOpen,

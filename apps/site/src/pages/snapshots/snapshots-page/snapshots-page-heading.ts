@@ -1,36 +1,38 @@
 import type { Html } from '@effect/ui/html';
 import { StarIcon } from '@studio/icons/shared/ui/star.ts';
-import { placeNameOf } from '@studio/image-search/shared/model/search-query.ts';
 import { ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
 import { IconButtonLink } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
 import { Function, Option, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import type { SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
+import { activeFiltersOf } from '#src/features/snapshots/model/snapshot-active-filters.ts';
+import { SnapshotActiveFilters } from '#src/features/snapshots/ui/snapshot-active-filters/snapshot-active-filters.ts';
+import { SnapshotFilterDialog } from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-filter-dialog.ts';
+import { SnapshotsPageMessage, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { isCollectionRoute, isFavoritesRoute, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 
 /**
- * Options of {@link SnapshotsPageHeading}: the filters the search runs with, the page's route and the collection a
- * collection page lists, as its `props`.
+ * Options of {@link SnapshotsPageHeading}: the filters the search runs with and whether they are the person's saved
+ * defaults, the page's route and the collection a collection page lists, as its `props`.
  */
 export interface SnapshotsPageHeadingOptions {
   readonly props: {
     readonly collection: SnapshotsPageResults['collectionMembers'];
+    readonly isSavedAsDefaults: boolean;
     readonly query: SnapshotQuery;
     readonly route: typeof SnapshotsPageProps.Type.route;
   };
 }
 
 /**
- * The heading of the favorites page: its title, a button back to the search and what it lists.
+ * The heading of the favorites page: its title and a button back to the search.
  */
 const SnapshotsPageFavoritesHeading = <Msg>(h: Html.H<Msg>) => {
   return [
     PageHeader(h, {
-      facts: [h.span.children('The snapshots you saved, newest first')],
       props: {
         back: StudioRoute.print(StudioRoute.Snapshots()),
         sticky: true,
@@ -41,12 +43,11 @@ const SnapshotsPageFavoritesHeading = <Msg>(h: Html.H<Msg>) => {
 };
 
 /**
- * The heading of the list of the collections: its title, a button back to the search and what it lists.
+ * The heading of the list of the collections: its title and a button back to the search.
  */
 const SnapshotsPageCollectionsHeading = <Msg>(h: Html.H<Msg>) => {
   return [
     PageHeader(h, {
-      facts: [h.span.children('Keep snapshots together, newest collection first')],
       props: {
         back: StudioRoute.print(StudioRoute.Snapshots()),
         sticky: true,
@@ -87,27 +88,77 @@ const SnapshotsPageCollectionHeading = <Msg>(h: Html.H<Msg>, options: SnapshotsP
 };
 
 /**
- * The heading of the search page: its title, buttons to the favorites and the collections and the place and the years
- * it searches.
+ * The search's filter dialog, which asks the page to write a changed filter to its address and to save the filters as the
+ * person's defaults.
  */
-const SnapshotsPageSearchHeading = <Msg>(h: Html.H<Msg>, options: SnapshotsPageHeadingOptions) => {
+const SnapshotsPageFilters = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageHeadingOptions) => {
+  return SnapshotFilterDialog(h, {
+    onEmit: {
+      RequestedFilter: ({ name, value }) => {
+        return SnapshotsPageMessage.RequestedFilterSnapshots({
+          name,
+          value,
+        });
+      },
+      RequestedSaveDefaults: () => {
+        return SnapshotsPageMessage.RequestedSaveDefaultsSnapshots();
+      },
+    },
+    props: {
+      isSavedAsDefaults: options.props.isSavedAsDefaults,
+      query: options.props.query,
+    },
+  });
+};
+
+/**
+ * The chips under the search's title, one for each filter that narrows the search, each taking its filter off.
+ */
+const SnapshotsPageActiveFilters = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageHeadingOptions) => {
+  return SnapshotActiveFilters(h, {
+    onRemove: (name) => {
+      return SnapshotsPageMessage.RequestedFilterSnapshots({
+        name,
+        value: '',
+      });
+    },
+    props: {
+      filters: activeFiltersOf(options.props.query),
+    },
+  });
+};
+
+/**
+ * The search's controls: the button that opens the search and filter dialog, and the buttons to the collections and the
+ * favorites.
+ */
+const SnapshotsPageSearchControls = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageHeadingOptions) => {
+  return [
+    SnapshotsPageFilters(h, options),
+    ButtonLink(h, {
+      props: {
+        href: StudioRoute.print(StudioRoute.SnapshotCollections()),
+        variant: 'secondary',
+      },
+    }).children('Collections'),
+    IconButtonLink(h, {
+      props: {
+        href: StudioRoute.print(StudioRoute.SnapshotFavorites()),
+        label: 'Favorites',
+      },
+    }).children(StarIcon(h)),
+  ];
+};
+
+/**
+ * The heading of the search page: its title, its controls, and a chip for each filter that narrows the search under the
+ * title.
+ */
+const SnapshotsPageSearchHeading = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageHeadingOptions) => {
   return [
     PageHeader(h, {
-      controls: [
-        ButtonLink(h, {
-          props: {
-            href: StudioRoute.print(StudioRoute.SnapshotCollections()),
-            variant: 'secondary',
-          },
-        }).children('Collections'),
-        IconButtonLink(h, {
-          props: {
-            href: StudioRoute.print(StudioRoute.SnapshotFavorites()),
-            label: 'Favorites',
-          },
-        }).children(StarIcon(h)),
-      ],
-      facts: [h.span.children(`Recent photographs from ${placeNameOf(options.props.query)}, taken in the last five years, from Wikimedia Commons and Openverse`)],
+      controls: SnapshotsPageSearchControls(h, options),
+      facts: SnapshotsPageActiveFilters(h, options),
       props: {
         sticky: true,
         title: 'Snapshots',
@@ -120,7 +171,7 @@ const SnapshotsPageSearchHeading = <Msg>(h: Html.H<Msg>, options: SnapshotsPageH
  * The page's heading: the favorites', the collections', one collection's or the search's. Each sticks, so it takes its
  * own room and the page's content starts below it however its facts wrap.
  */
-export const SnapshotsPageHeading = <Msg>(h: Html.H<Msg>, options: SnapshotsPageHeadingOptions) => {
+export const SnapshotsPageHeading = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageHeadingOptions) => {
   const { route } = options.props;
 
   if (isFavoritesRoute(route)) {

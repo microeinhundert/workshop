@@ -128,21 +128,8 @@ export const SnapshotsPageNoDeps = Html.component({
     return [snapshotsPathChange($.props.route)];
   },
   update: {
-    ChangedSnapshotFilter: ($, change) => {
-      return Option.match(filterWrite($, change), {
-        onNone: Function.constant($.model),
-        onSome: (write) => {
-          return $.evolve({
-            isTouched: true,
-          }).run(write);
-        },
-      });
-    },
     ChangedSnapshotsPath: ($, { path }) => {
       return $.evolve(pathChange($.model, path));
-    },
-    ClickedSaveDefaults: ($) => {
-      return $.run(saving(SnapshotChoiceSchema.cases.Defaults.make(Struct.omit(shownQuery($.props, $.model, $.queries), ['text']))));
     },
     ClosedSnapshot: ($) => {
       return $.evolve({
@@ -224,6 +211,16 @@ export const SnapshotsPageNoDeps = Html.component({
         }),
       );
     },
+    RequestedFilterSnapshots: ($, change) => {
+      return Option.match(filterWrite($, change), {
+        onNone: Function.constant($.model),
+        onSome: (write) => {
+          return $.evolve({
+            isTouched: true,
+          }).run(write);
+        },
+      });
+    },
     RequestedMoreSnapshots: ($) => {
       if (!hasMoreToLoad($.queries.snapshots)) {
         return $.model;
@@ -277,6 +274,9 @@ export const SnapshotsPageNoDeps = Html.component({
           return startedRun(runs, assessment.id);
         },
       }).run(saving(SnapshotChoiceSchema.cases.Assessment.make(Struct.omit(assessment, ['_tag']))));
+    },
+    RequestedSaveDefaultsSnapshots: ($) => {
+      return $.run(saving(SnapshotChoiceSchema.cases.Defaults.make(Struct.omit(shownQuery($.props, $.model, $.queries), ['text']))));
     },
     RequestedToggleFavoriteSnapshot: ($, { id }) => {
       return Option.match(favoriteChoiceOf(id, $), {
