@@ -83,6 +83,13 @@ const NUMBERED_TABLES: readonly NumberedTable[] = [
  */
 const FLAT_TABLES: readonly FlatTable[] = [
   {
+    documentation: ['The helpers that take their configuration first and return a `dual`, by module: `Option.containsWith(equivalence)` returns a', 'function that takes its data first or last.'],
+    keep: (helper) => {
+      return helper.configured;
+    },
+    name: 'CONFIGURED_DUALS',
+  },
+  {
     documentation: ['The helpers whose data-first form takes the data first and whose data-last form never takes a `pipe` there, by module: a', 'call with a `pipe` as its first argument is data-first.'],
     keep: (helper) => {
       return helper.firstArgument;

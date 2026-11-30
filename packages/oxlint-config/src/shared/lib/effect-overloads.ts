@@ -23,6 +23,11 @@ export interface Overload {
   readonly curried: boolean;
   readonly first: Option.Option<TSType>;
   readonly parameters: readonly Parameter[];
+  /**
+   * Whether the overload returns a type literal with two call signatures: a `dual` that takes its data first or last, as
+   * `Option.containsWith(equivalence)` returns.
+   */
+  readonly returnsDual: boolean;
   readonly typeParameters: readonly string[];
 }
 
@@ -114,6 +119,21 @@ const constraintsOf = (typeParameters: readonly TSTypeParameter[]): Overload['co
 };
 
 /**
+ * Whether a type is a type literal with two call signatures.
+ */
+const isDualType = (type: TSType): boolean => {
+  return (
+    type.type === 'TSTypeLiteral' &&
+    Predicate.isTupleOf(
+      Array.filter(type.members, ({ type: memberType }) => {
+        return memberType === 'TSCallSignatureDeclaration';
+      }),
+      2,
+    )
+  );
+};
+
+/**
  * The overload a signature declares.
  */
 const overloadOf = (signature: Signature): Overload => {
@@ -126,6 +146,7 @@ const overloadOf = (signature: Signature): Overload => {
     }),
     first: Option.flatMap(Array.head(signature.params), typeOfParameter),
     parameters: Array.map(signature.params, parameterOf),
+    returnsDual: Option.exists(Option.fromNullishOr(signature.returnType?.typeAnnotation), isDualType),
     typeParameters: Array.map(typeParameters, ({ name }) => {
       return name.name;
     }),

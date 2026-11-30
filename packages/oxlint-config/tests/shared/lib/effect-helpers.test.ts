@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Context, Duration, Effect, Filter, Function, HashMap, Layer, Option, Order, pipe, Predicate, Record, Result, Tuple } from 'effect';
+import { Array, Context, Duration, Effect, Filter, Function, HashMap, HashSet, Layer, Option, Order, pipe, Predicate, Record, Result, Tuple } from 'effect';
 
-import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '#src/shared/lib/effect-helpers.ts';
+import { CONFIGURED_DUALS, DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '#src/shared/lib/effect-helpers.ts';
 import { installedHelpers } from '#src/shared/lib/effect-installed-helpers.ts';
 import type { Classification } from '#src/shared/lib/effect-signatures.ts';
 import { countedDuals, type Numbered, returnsFunction, runtimeExport, runtimeModules } from '#tests/helpers/effect-runtime-probe.ts';
@@ -140,6 +140,20 @@ layer(Layer.provideMerge(Layer.effect(HelperClassifications, installedHelpers), 
 
       assert.deepStrictEqual(Array.sort(Array.fromIterable(FIRST_ARGUMENTS), Order.String), firstArguments);
       assert.deepStrictEqual(Array.sort(Array.fromIterable(UNARY_STEPS), Order.String), unary);
+    });
+  });
+
+  it.effect('lists the helpers that take their configuration first and return a dual', () => {
+    return Effect.gen(function* () {
+      const helperClassifications = yield* HelperClassifications;
+
+      const configured = namesWhere(helperClassifications, (helper) => {
+        return helper.configured;
+      });
+
+      assert.deepStrictEqual(Array.sort(Array.fromIterable(CONFIGURED_DUALS), Order.String), configured);
+      assert.isTrue(HashSet.has(CONFIGURED_DUALS, 'Option.containsWith'));
+      assert.isTrue(HashSet.has(CONFIGURED_DUALS, 'Order.min'));
     });
   });
 

@@ -1023,6 +1023,52 @@ export const NUMBER_ARGUMENTS: { readonly [key: string]: { readonly [key: string
 };
 
 /**
+ * The helpers that take their configuration first and return a `dual`, by module: `Option.containsWith(equivalence)` returns a
+ * function that takes its data first or last.
+ */
+export const CONFIGURED_DUALS: { readonly [key: string]: string } = {
+  Array: `
+      containsWith differenceWith intersectionWith
+  `,
+  Chunk: `
+      containsWith differenceWith
+  `,
+  Effect: `
+      provideService
+  `,
+  Iterable: `
+      containsWith
+  `,
+  Option: `
+      containsWith lift2
+  `,
+  Order: `
+      clamp isBetween isGreaterThan isGreaterThanOrEqualTo isLessThan isLessThanOrEqualTo max min
+  `,
+  Record: `
+      isSubrecordBy
+  `,
+  Runtime: `
+      makeRunMain
+  `,
+  Schema: `
+      Class Error TaggedClass TaggedError
+  `,
+  'http-api.HttpApiEndpoint': `
+      make
+  `,
+  'http.HttpClientRequest': `
+      schemaBodyJson
+  `,
+  'http.Multipart': `
+      schemaJson
+  `,
+  'reactivity.Atom': `
+      fnSync
+  `,
+};
+
+/**
  * The helpers whose data-first form takes the data first and whose data-last form never takes a `pipe` there, by module: a
  * call with a `pipe` as its first argument is data-first.
  */

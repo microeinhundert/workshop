@@ -1,7 +1,7 @@
 import { Array, Function, HashMap, HashSet, Option, pipe, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { DUAL_THRESHOLDS } from '../../shared/lib/effect-helpers.ts';
+import { CONFIGURED_DUALS, DUAL_THRESHOLDS } from '../../shared/lib/effect-helpers.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -47,13 +47,6 @@ export const FUNCTION_CONSTRUCTORS: HashSet.HashSet<string> = HashSet.make(
 );
 
 /**
- * The helpers that take their configuration first and return a `dual`, which accepts its data first or last:
- * `Option.containsWith(equivalence)(self, a)` and `pipe(self, Option.containsWith(equivalence)(a))` both type-check, so
- * applying the helper to its configuration and then to its data is how they are written.
- */
-export const CONFIGURED_DUALS: HashSet.HashSet<string> = HashSet.make('Array.containsWith', 'Chunk.containsWith', 'Iterable.containsWith', 'Option.containsWith');
-
-/**
  * The diagnostic for the helper a call applies on the spot.
  */
 const messageIdFor = (helper: string): string => {
@@ -88,11 +81,23 @@ const passesData = (path: string, argumentCount: number): boolean => {
 };
 
 /**
- * Whether a helper of an Effect data module is data-last, so applying it on the spot is a mistake: not a helper that
- * takes its configuration first and returns a `dual`.
+ * Whether a call is itself the callee of another call, as `Option.containsWith(equivalence)(a)` is of
+ * `Option.containsWith(equivalence)(a)(self)`.
  */
-const isDataLast = (path: string): boolean => {
-  return HashSet.has(DATA_MODULES, moduleOf(path)) && !HashSet.has(CONFIGURED_DUALS, path);
+const isCalled = (node: ESTree.CallExpression): boolean => {
+  return node.parent.type === 'CallExpression' && node.parent.callee === node;
+};
+
+/**
+ * Whether applying a helper on the spot is a mistake: it is a helper of an Effect data module, and not one that takes its
+ * configuration first and returns a `dual` (`CONFIGURED_DUALS`) whose result the call passes its data to.
+ */
+const isDataLast = (path: string, node: ESTree.CallExpression): boolean => {
+  if (HashSet.has(CONFIGURED_DUALS, path) && !isCalled(node)) {
+    return false;
+  }
+
+  return HashSet.has(DATA_MODULES, moduleOf(path));
 };
 
 /**
@@ -114,7 +119,7 @@ const appliedHelper = (node: ESTree.CallExpression, references: References): Opt
       });
     }),
     Option.filter(({ argumentCount, path }) => {
-      return isDataLast(path) && !passesData(path, argumentCount);
+      return isDataLast(path, node) && !passesData(path, argumentCount);
     }),
     Option.map(({ path }) => {
       return path;
@@ -125,7 +130,7 @@ const appliedHelper = (node: ESTree.CallExpression, references: References): Opt
 /**
  * Rejects a data-last helper of an Effect data module applied on the spot, such as `String.endsWith('.ts')(file)`: the
  * helper builds a function only to call it once; write `pipe(file, String.endsWith('.ts'))`. A `dual` called with its data
- * (`Option.getOrElse(maybe, f)(…)`) is not applied on the spot, whatever function it returns, and neither is a helper that takes its configuration first and returns a `dual` (`CONFIGURED_DUALS`, such as `Option.containsWith(equivalence)(self, a)`). The data-last form stays where a function value is needed (an argument,
+ * (`Option.getOrElse(maybe, f)(…)`) is not applied on the spot, whatever function it returns, and neither is a helper that takes its configuration first and returns a `dual` (`CONFIGURED_DUALS`, such as `Option.containsWith(equivalence)(self, a)`), unless the call is itself called again (`Option.containsWith(equivalence)(a)(self)`). The data-last form stays where a function value is needed (an argument,
  * a `pipe` step, a variable). Builders of other modules (`Effect.fn('name')(…)`, `Context.Service<…>()(…)`) are not data
  * helpers and pass.
  */

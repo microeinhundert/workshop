@@ -1,6 +1,7 @@
 import { Array, Function, HashMap, HashSet, Number, Option, pipe, Record, String, Tuple } from 'effect';
 
 import {
+  CONFIGURED_DUALS as CONFIGURED_NAMES,
   FIRST_ARGUMENTS as FIRST_ARGUMENT_NAMES,
   FUNCTION_ARGUMENTS as FUNCTION_ARGUMENT_NAMES,
   NUMBER_ARGUMENTS as NUMBER_ARGUMENT_NAMES,
@@ -91,3 +92,9 @@ export const FIRST_ARGUMENTS: HashSet.HashSet<string> = HashSet.fromIterable(qua
  * The unary helpers that are a `pipe` step, by `Module.helper`.
  */
 export const UNARY_STEPS: HashSet.HashSet<string> = HashSet.fromIterable(qualified(UNARY_NAMES));
+
+/**
+ * The helpers that take their configuration first and return a `dual` that takes its data first or last, by
+ * `Module.helper`.
+ */
+export const CONFIGURED_DUALS: HashSet.HashSet<string> = HashSet.fromIterable(qualified(CONFIGURED_NAMES));
