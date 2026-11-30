@@ -1,4 +1,4 @@
-import { assert, describe, it } from '@effect/vitest';
+import { assert, layer } from '@effect/vitest';
 import { Duration, Effect, Fiber, Function, PlatformError, Sink, Stdio, Stream } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
@@ -7,9 +7,10 @@ import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { inMemorySessionState } from '#src/features/testing/api/in-memory-session-state.ts';
+import { hookPayload } from '#src/features/testing/lib/hook-payloads.ts';
 import { HOOK_INPUT_DEADLINE } from '#src/shared/lib/hook-input.ts';
 import { hookStdio } from '#src/shared/lib/hook-stdio.ts';
-import { hookPayload } from '#tests/helpers/hook-inputs.ts';
 
 /**
  * The standard I/O of a hook process whose standard input cannot be read.
@@ -80,7 +81,10 @@ const answerWith = (policies: readonly Policy[], event: HookEvent, payload: stri
   );
 };
 
-describe('Hook answer', () => {
+// The hook writes its debug log, when it is on, to the session state; a test console per case.
+layer(inMemorySessionState([]), {
+  buildPerTest: true,
+})('Hook answer', (it) => {
   it.effect('fails closed when its standard input is still open at the deadline', () => {
     return Effect.gen(function* () {
       const answer = yield* answerHook('PreToolUse').pipe(Effect.provideService(Stdio.Stdio, openStdio), Effect.provideService(HookPolicies, NO_POLICIES), Effect.flip, Effect.forkChild);

@@ -7,8 +7,8 @@ import { TestClock } from 'effect/testing';
 import { CONFIG_LOAD_DEADLINE, configuredPolicies, PolicySource } from '#src/features/config/lib/policy-source.ts';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import type { HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
+import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { inProject } from '#tests/helpers/config-files.ts';
-import { preToolUse } from '#tests/helpers/hook-inputs.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { STAND_IN_CONSTRUCTORS } from '#tests/helpers/stand-in-constructors.ts';
 

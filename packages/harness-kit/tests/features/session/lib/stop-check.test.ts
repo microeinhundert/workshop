@@ -10,7 +10,7 @@ import { SessionState } from '#src/features/session/api/session-state.ts';
 import { stopCheck } from '#src/features/session/lib/stop-check.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { LaunchSchema, NoticeSchema } from '#src/features/session/model/background-agents.ts';
-import { hookInputOf } from '#tests/helpers/hook-inputs.ts';
+import { hookInputOf } from '#src/features/testing/lib/hook-payloads.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**

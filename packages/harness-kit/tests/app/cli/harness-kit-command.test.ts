@@ -1,12 +1,12 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, describe, layer } from '@effect/vitest';
 import { Duration, Effect, Function, Option } from 'effect';
 
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { hookPayload } from '#src/features/testing/lib/hook-payloads.ts';
 import { runHarnessKit, runHarnessKitFrom, runHarnessKitWith } from '#tests/helpers/harness-kit-run.ts';
-import { hookPayload } from '#tests/helpers/hook-inputs.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
  * A Policy source whose configuration named by `--config` denies every tool call, naming the configuration, and whose
@@ -39,7 +39,7 @@ const CONFIGURED_SOURCE = {
   },
 };
 
-layer(NodeServices.layer)('Harness kit command', (it) => {
+layer(SESSION_STATE_LAYER)('Harness kit command', (it) => {
   describe('hook', () => {
     it.effect('answers the event it is named for', () => {
       return runHarnessKit(['hook', 'PreToolUse'], hookPayload('PreToolUse'));

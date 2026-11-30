@@ -5,7 +5,7 @@ import { TestClock } from 'effect/testing';
 import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type FailMode, type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
-import { preToolUse } from '#tests/helpers/hook-inputs.ts';
+import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 
 /**
  * How long each stand-in Policy may take.
