@@ -35,6 +35,19 @@ const isConfigRead = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
+ * Whether a call is `Effect.catchTag('ConfigError', …)`.
+ */
+const isCatchTagOfConfigError = (references: References, call: ESTree.CallExpression): boolean => {
+  if (!isReferenceTo(references, call.callee, ['Effect.catchTag'])) {
+    return false;
+  }
+
+  return Option.exists(Array.head(call.arguments), (tag) => {
+    return isStringLiteral(tag) && tag.value === CONFIG_ERROR_TAG;
+  });
+};
+
+/**
  * Whether a node is a handler that swallows a failure: `Effect.orElseSucceed(…)`, `Effect.ignore`, `Effect.catch(…)`, or
  * `Effect.catchTag('ConfigError', …)`, called or passed as it is.
  */
@@ -45,14 +58,11 @@ const isSwallowingStep = (references: References, node: ESTree.Node): boolean =>
     return true;
   }
 
-  return (
-    step.type === 'CallExpression' &&
-    (isReferenceTo(references, step.callee, SWALLOWING_HANDLERS) ||
-      (isReferenceTo(references, step.callee, ['Effect.catchTag']) &&
-        Option.exists(Array.head(step.arguments), (tag) => {
-          return isStringLiteral(tag) && tag.value === CONFIG_ERROR_TAG;
-        })))
-  );
+  if (step.type !== 'CallExpression') {
+    return false;
+  }
+
+  return isReferenceTo(references, step.callee, SWALLOWING_HANDLERS) || isCatchTagOfConfigError(references, step);
 };
 
 /**
@@ -61,12 +71,13 @@ const isSwallowingStep = (references: References, node: ESTree.Node): boolean =>
  */
 const swallowsConfigError = (references: References, call: ESTree.CallExpression): boolean => {
   const piped = Option.exists(pipeCall(references, call), ({ steps, value }) => {
-    return (
-      isConfigRead(references, value) &&
-      Array.some(steps, (step) => {
-        return isSwallowingStep(references, step);
-      })
-    );
+    if (!isConfigRead(references, value)) {
+      return false;
+    }
+
+    return Array.some(steps, (step) => {
+      return isSwallowingStep(references, step);
+    });
   });
 
   const dataFirst = pipe(

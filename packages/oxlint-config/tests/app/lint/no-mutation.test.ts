@@ -4,6 +4,41 @@ import { noMutation } from '#src/app/lint/no-mutation.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 describe('studio/no-mutation', () => {
+  describe('points a browser global at the layer seam', () => {
+    ruleTester.run('studio/no-mutation', noMutation, {
+      invalid: [
+        {
+          code: "Object.defineProperty(navigator, 'clipboard', { value: stub });",
+          errors: [
+            {
+              messageId: 'browserGlobal',
+            },
+          ],
+          name: 'defining a property of navigator',
+        },
+        {
+          code: "Object.defineProperty(window.navigator, 'clipboard', { value: stub });",
+          errors: [
+            {
+              messageId: 'browserGlobal',
+            },
+          ],
+          name: 'defining a property of a member of window',
+        },
+        {
+          code: "Object.defineProperty(target, 'key', { value: 1 });",
+          errors: [
+            {
+              messageId: 'mutatingFunction',
+            },
+          ],
+          name: 'defining a property of another object keeps the plain advice',
+        },
+      ],
+      valid: [],
+    });
+  });
+
   describe('accepts derived values and Effect containers', () => {
     ruleTester.run('studio/no-mutation', noMutation, {
       invalid: [],

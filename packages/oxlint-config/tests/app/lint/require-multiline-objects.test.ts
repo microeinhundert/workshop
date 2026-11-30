@@ -13,8 +13,8 @@ ruleTester.run('studio/require-multiline-objects', requireMultilineObjects, {
     {
       code: 'const rows = [{ name: label, size: 1 }];',
       errors: [ERROR],
-      output: 'const rows = [{\n  name: label, size: 1 }];',
       name: 'a row of an array with a value that is no literal',
+      output: 'const rows = [{\n  name: label, size: 1 }];',
     },
     {
       code: 'const a = { b: 1, c: 2 };',

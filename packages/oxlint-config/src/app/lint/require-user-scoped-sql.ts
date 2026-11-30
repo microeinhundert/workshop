@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { memberName } from '../../shared/lib/member-name.ts';
@@ -63,7 +63,7 @@ const statementOf = (node: ESTree.Node): ESTree.Node => {
  */
 const isAllowed = (sourceCode: SourceCode, node: ESTree.Node): boolean => {
   return Array.some(sourceCode.getCommentsBefore(statementOf(node)), ({ value }) => {
-    return value.includes(ALLOW_COMMENT);
+    return pipe(value, String.includes(ALLOW_COMMENT));
   });
 };
 
@@ -76,7 +76,7 @@ const isAllowed = (sourceCode: SourceCode, node: ESTree.Node): boolean => {
  */
 export const requireUserScopedSql = defineRule({
   create: (context) => {
-    const isUserAdapter = USER_ADAPTER.test(context.filename.replaceAll('\\', '/')) && context.sourceCode.text.includes('this.userId');
+    const isUserAdapter = USER_ADAPTER.test(pipe(context.filename, String.replaceAll('\\', '/'))) && pipe(context.sourceCode.text, String.includes('this.userId'));
 
     if (!isUserAdapter) {
       return {};
@@ -110,7 +110,7 @@ export const requireUserScopedSql = defineRule({
     },
     messages: {
       unscopedSql:
-        'A statement of a per-user adapter is scoped to the signed-in user: name `user_id` (`WHERE user_id = ${this.userId}`, or insert `${this.userId}`). A statement whose scope lies elsewhere (a row built with the user id, a global statement) carries the comment `studio-allow-unscoped-sql: <reason>` before its statement.',
+        "A statement of a per-user adapter is scoped to the signed-in user: name `user_id` (a `WHERE user_id = …` condition on the adapter's `userId`, or an insert of it). A statement whose scope lies elsewhere (a row built with the user id, a global statement) carries the comment `studio-allow-unscoped-sql: <reason>` before its statement.",
     },
     type: 'problem',
   },

@@ -173,34 +173,49 @@ const isKeyedReaderArgument = (references: References, use: ESTree.Node): boolea
 };
 
 /**
+ * Whether a use of a value is the value a `pipe` passes to one of the iterators.
+ */
+const isPipedToIterator = (references: References, call: ESTree.CallExpression, use: ESTree.Node): boolean => {
+  return Option.exists(pipeCall(references, call), ({ steps, value }) => {
+    if (value !== use) {
+      return false;
+    }
+
+    return Array.some(steps, (step) => {
+      return isReferenceTo(references, step, ITERATORS);
+    });
+  });
+};
+
+/**
  * Whether a use of a value is listed: the argument of an iterator (`Record.toEntries(TABLE)`, `Object.keys(TABLE)`) or
  * the value a `pipe` passes to one (`pipe(TABLE, Record.keys)`).
  */
-const isIteratedUse = (references: References, use: ESTree.Node): boolean => {
+const isListed = (references: References, use: ESTree.Node): boolean => {
   return Option.exists(parentOfType(use, 'CallExpression'), (call) => {
-    const isArgument = call.arguments[0] === use && isReferenceTo(references, call.callee, ITERATORS);
+    if (call.arguments[0] === use && isReferenceTo(references, call.callee, ITERATORS)) {
+      return true;
+    }
 
-    const isPiped = Option.exists(pipeCall(references, call), ({ steps, value }) => {
-      return (
-        value === use &&
-        Array.some(steps, (step) => {
-          return isReferenceTo(references, step, ITERATORS);
-        })
-      );
-    });
-
-    return isArgument || isPiped;
+    return isPipedToIterator(references, call, use);
   });
 };
 
 /**
  * Whether a use of a value reads it by a key that is not a literal: a computed member (`TABLE[key]`), a keyed reader
  * (`Record.get(TABLE, key)`, `pipe(TABLE, Record.get(key))`), an `in` test (`key in TABLE`) or a computed destructuring
- * (`const { [key]: value } = TABLE`), or lists it (`Record.toEntries(TABLE)`, `Record.keys`, `Record.values`,
- * `Struct.keys`, `Object.keys`, `Object.values`, `Object.entries`).
+ * (`const { [key]: value } = TABLE`).
  */
 export const isKeyedUse = (sourceCode: SourceCode, use: ESTree.Node): boolean => {
   const references = packageAndGlobalReferences(sourceCode, 'effect');
 
-  return Boolean.some([isComputedRead(use), isInTest(use), isComputedDestructuring(use), isKeyedReaderArgument(references, use), isIteratedUse(references, use)]);
+  return Boolean.some([isComputedRead(use), isInTest(use), isComputedDestructuring(use), isKeyedReaderArgument(references, use)]);
+};
+
+/**
+ * Whether a use of a value lists it: the argument of `Record.toEntries`, `Record.keys`, `Record.values`, `Struct.keys`,
+ * `Object.keys`, `Object.values` or `Object.entries`, or the value a `pipe` passes to one.
+ */
+export const isListedUse = (sourceCode: SourceCode, use: ESTree.Node): boolean => {
+  return isListed(packageAndGlobalReferences(sourceCode, 'effect'), use);
 };

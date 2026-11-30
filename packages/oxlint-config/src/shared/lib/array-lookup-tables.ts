@@ -63,7 +63,22 @@ const isKeyRead = (node: ESTree.Node): boolean => {
  * Whether one side of an equality reads a field of the entry and the other reads the key.
  */
 const comparesFieldWithKey = (field: ESTree.Node, key: ESTree.Node, parameter: string): boolean => {
-  return isFieldOf(field, parameter) && isKeyRead(key) && !isFieldOf(key, parameter);
+  if (!isFieldOf(field, parameter) || isFieldOf(key, parameter)) {
+    return false;
+  }
+
+  return isKeyRead(key);
+};
+
+/**
+ * Whether an expression is an equality of a field of the entry with a key, written in either order.
+ */
+const isKeyEquality = (value: ESTree.Node, parameter: string): boolean => {
+  if (value.type !== 'BinaryExpression' || (value.operator !== '===' && value.operator !== '==')) {
+    return false;
+  }
+
+  return comparesFieldWithKey(value.left, value.right, parameter) || comparesFieldWithKey(value.right, value.left, parameter);
 };
 
 /**
@@ -79,9 +94,33 @@ const isKeyedPredicate = (predicate: ESTree.Node): boolean => {
     Option.filter(isNodeOfType('Identifier')),
     Option.exists(({ name }) => {
       return Option.exists(returnedValue(predicate), (value) => {
-        return value.type === 'BinaryExpression' && (value.operator === '===' || value.operator === '==') && (comparesFieldWithKey(value.left, value.right, name) || comparesFieldWithKey(value.right, value.left, name));
+        return isKeyEquality(value, name);
       });
     }),
+  );
+};
+
+/**
+ * Whether a declaration sits at the top of the module, exported or not.
+ */
+const isAtModuleScope = (declaration: ESTree.Node): boolean => {
+  return Match.value(declaration.parent).pipe(
+    Match.withReturnType<boolean>(),
+    Match.when(
+      {
+        type: 'ExportNamedDeclaration',
+      },
+      ({ parent }) => {
+        return parent?.type === 'Program';
+      },
+    ),
+    Match.when(
+      {
+        type: 'Program',
+      },
+      Function.constTrue,
+    ),
+    Match.orElse(Function.constFalse),
   );
 };
 
@@ -95,14 +134,13 @@ const isModuleArrayDeclarator = (declarator: ESTree.VariableDeclarator): boolean
     return false;
   }
 
-  const holder = declaration.parent;
+  if (!isAtModuleScope(declaration)) {
+    return false;
+  }
 
-  return (
-    (holder.type === 'Program' || (holder.type === 'ExportNamedDeclaration' && holder.parent.type === 'Program')) &&
-    Option.exists(Option.fromNullishOr(declarator.init), (initializer) => {
-      return unwrapTypedExpression(initializer).type === 'ArrayExpression';
-    })
-  );
+  return Option.exists(Option.fromNullishOr(declarator.init), (initializer) => {
+    return unwrapTypedExpression(initializer).type === 'ArrayExpression';
+  });
 };
 
 /**
@@ -129,13 +167,11 @@ const isModuleArray = (sourceCode: SourceCode, node: ESTree.Node): boolean => {
  * Whether a step of a pipe is `Array.findFirst(predicate)` with a keyed predicate.
  */
 const isKeyedSearchStep = (references: References, step: ESTree.Node): boolean => {
-  return (
-    step.type === 'CallExpression' &&
-    isReferenceTo(references, step.callee, ARRAY_SEARCHES) &&
-    Option.exists(Array.head(step.arguments), (predicate) => {
-      return Predicate.isTupleOf(step.arguments, 1) && isKeyedPredicate(predicate);
-    })
-  );
+  if (step.type !== 'CallExpression' || !isReferenceTo(references, step.callee, ARRAY_SEARCHES)) {
+    return false;
+  }
+
+  return Predicate.isTupleOf(step.arguments, 1) && isKeyedPredicate(step.arguments[0]);
 };
 
 /**
@@ -144,15 +180,20 @@ const isKeyedSearchStep = (references: References, step: ESTree.Node): boolean =
  */
 export const isKeyedArraySearch = (references: References, call: ESTree.CallExpression): boolean => {
   if (isReferenceTo(references, call.callee, ARRAY_SEARCHES)) {
-    return Predicate.isTupleOf(call.arguments, 2) && isModuleArray(references.sourceCode, call.arguments[0]) && isKeyedPredicate(call.arguments[1]);
+    if (!Predicate.isTupleOf(call.arguments, 2)) {
+      return false;
+    }
+
+    return isModuleArray(references.sourceCode, call.arguments[0]) && isKeyedPredicate(call.arguments[1]);
   }
 
   return Option.exists(pipeCall(references, call), ({ steps, value }) => {
-    return (
-      isModuleArray(references.sourceCode, value) &&
-      Array.some(steps, (step) => {
-        return isKeyedSearchStep(references, step);
-      })
-    );
+    if (!isModuleArray(references.sourceCode, value)) {
+      return false;
+    }
+
+    return Array.some(steps, (step) => {
+      return isKeyedSearchStep(references, step);
+    });
   });
 };

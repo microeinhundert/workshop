@@ -201,7 +201,11 @@ const leavesAndContinues: Predicate.Predicate<ESTree.IfStatement> = pipe(({ cons
  * early-return form of a two-way return and passes.
  */
 const isLiteralDispatch = (sourceCode: SourceCode, node: ESTree.IfStatement): boolean => {
-  return (Option.isSome(equalledValue(sourceCode, node.test)) || isChainedLiteralDispatch(sourceCode, node.test)) && leavesAndContinues(node);
+  if (!leavesAndContinues(node)) {
+    return false;
+  }
+
+  return Option.isSome(equalledValue(sourceCode, node.test)) || isChainedLiteralDispatch(sourceCode, node.test);
 };
 
 /**

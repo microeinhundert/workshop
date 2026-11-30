@@ -32,16 +32,23 @@ const firstParameter = (fn: ESTree.ArrowFunctionExpression | ESTree.Function): O
 };
 
 /**
+ * Whether a node is the function that is the value of an `init` property.
+ */
+const isInitFunction = (node: ESTree.Node): boolean => {
+  if (!isFunction(node)) {
+    return false;
+  }
+
+  return Option.exists(parentOfType(node, 'Property'), (property) => {
+    return Option.contains(staticKeyName(property), 'init');
+  });
+};
+
+/**
  * The function that is the value of an `init` property and encloses a node, when there is one.
  */
 const enclosingInit = (node: ESTree.Node): Option.Option<ESTree.ArrowFunctionExpression | ESTree.Function> => {
-  return pipe(
-    ancestorsBelowProgram(node),
-    Array.findFirst((ancestor) => {
-      return isFunction(ancestor) && Option.exists(parentOfType(ancestor, 'Property'), (property) => Option.contains(staticKeyName(property), 'init'));
-    }),
-    Option.filter(isFunction),
-  );
+  return pipe(ancestorsBelowProgram(node), Array.findFirst(isInitFunction), Option.filter(isFunction));
 };
 
 /**
@@ -72,7 +79,7 @@ export const noPropCopyInInit = defineRule({
         const reported = Option.exists(enclosingInit(node), (init) => {
           return Option.exists(firstParameter(init), (parameter) => {
             return Option.exists(readProp(node, parameter), (prop) => {
-              return !String.startsWith(SEED_PREFIX)(prop);
+              return !pipe(prop, String.startsWith(SEED_PREFIX));
             });
           });
         });

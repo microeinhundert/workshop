@@ -1,4 +1,4 @@
-import type { Predicate } from 'effect';
+import { Array, type Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isDestructuredReferenceTo, isReferenceTo, packageAndGlobalReferences } from './references.ts';
@@ -18,39 +18,45 @@ interface BannedMembers {
 }
 
 /**
- * The package the banned members are exported from, whose imports a rule resolves, with each of its submodule entry
- * points (`effect/http`, `effect/sql`): `import { HttpEffect } from 'effect/http'` reads as `HttpEffect.x`, so a rule
- * lists each member once, as `Owner.member`, whichever entry point the code imports it from.
+ * The submodule entry points of the package the banned members are exported from (`effect/http`, `effect/sql`): `import { HttpEffect } from 'effect/http'` reads as
+ * `HttpEffect.x`, so a rule lists each member once, as `Owner.member`, whichever entry point the code imports it from.
+ */
+const SUBMODULES = [
+  'ai',
+  'chat',
+  'cli',
+  'cluster',
+  'crypto',
+  'devtools',
+  'encoding',
+  'eventlog',
+  'graphql',
+  'http',
+  'http-api',
+  'jose',
+  'net',
+  'observability',
+  'persistence',
+  'process',
+  'protobuf',
+  'reactivity',
+  'rpc',
+  'schema',
+  'socket',
+  'sql',
+  'testing',
+  'workers',
+  'workflow',
+];
+
+/**
+ * The package and its submodule entry points, as the references resolve imports against them.
  */
 const PACKAGES = [
   'effect',
-  ...[
-    'ai',
-    'chat',
-    'cli',
-    'cluster',
-    'crypto',
-    'devtools',
-    'encoding',
-    'eventlog',
-    'graphql',
-    'http',
-    'http-api',
-    'jose',
-    'net',
-    'observability',
-    'persistence',
-    'process',
-    'protobuf',
-    'reactivity',
-    'rpc',
-    'schema',
-    'socket',
-    'sql',
-    'testing',
-    'workers',
-    'workflow',
-  ].map((name) => `effect/${name}`),
+  ...Array.map(SUBMODULES, (name) => {
+    return `effect/${name}`;
+  }),
 ];
 
 /**

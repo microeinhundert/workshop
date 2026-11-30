@@ -107,18 +107,22 @@ const writtenAttributes = (node: ESTree.CallExpression, names: readonly string[]
 };
 
 /**
- * Whether a written attribute only seeds a field the form reads on submit: `value` on an `input` or `textarea` whose
- * chain has no `.on('input', …)` handler, so that the Model never holds the typed text and `.value(…)` would need one.
- */
-const isInitialOnlyValue = (call: ESTree.CallExpression, name: string): boolean => {
-  return name === 'value' && Option.exists(chainTag(call.callee), isTypedTag) && !Array.some(chainCalls(chainEnd(call)), isInputHandler);
-};
-
-/**
  * Whether a builder tag is a text box, whose typed text a form reads on submit.
  */
 const isTypedTag = (tag: string): boolean => {
   return tag === 'input' || tag === 'textarea';
+};
+
+/**
+ * Whether a written attribute only seeds a field the form reads on submit: `value` on an `input` or `textarea` whose
+ * chain has no `.on('input', …)` handler, so that the Model never holds the typed text and `.value(…)` would need one.
+ */
+const isInitialOnlyValue = (call: ESTree.CallExpression, name: string): boolean => {
+  if (name !== 'value' || !Option.exists(chainTag(call.callee), isTypedTag)) {
+    return false;
+  }
+
+  return !Array.some(chainCalls(chainEnd(call)), isInputHandler);
 };
 
 /**

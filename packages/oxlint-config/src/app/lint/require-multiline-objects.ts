@@ -2,6 +2,7 @@ import { Array, Function, HashSet, Match, Option, pipe, Record, String, type Typ
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
+import { hasOnlyLiteralValues, isOneLineObject } from '../../shared/lib/literal-values.ts';
 
 /**
  * A node whose members sit between braces: an object literal, an object type or an interface body.
@@ -80,14 +81,11 @@ const annotatesParameter = (node: BracedNode) => {
  * a table of hundreds of them stays readable as a table.
  */
 const isDataRow = (node: BracedNode): boolean => {
-  return (
-    node.type === 'ObjectExpression' &&
-    node.parent.type === 'ArrayExpression' &&
-    node.loc.start.line === node.loc.end.line &&
-    Array.every(node.properties, (property) => {
-      return property.type === 'Property' && !property.computed && (property.value.type === 'Literal' || (property.value.type === 'TemplateLiteral' && Array.isReadonlyArrayEmpty(property.value.expressions)));
-    })
-  );
+  if (!isOneLineObject(node) || node.parent.type !== 'ArrayExpression') {
+    return false;
+  }
+
+  return hasOnlyLiteralValues(node);
 };
 
 /**
