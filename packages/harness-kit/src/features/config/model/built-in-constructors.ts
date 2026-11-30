@@ -1,5 +1,6 @@
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-session-start.ts';
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit.ts';
 import { EXTERNAL_POLICY_CONSTRUCTOR } from '#src/features/hook/lib/external-policy-constructor.ts';
 import { ALLOWED_PATHS } from '#src/features/paths/lib/allowed-paths-policy.ts';
 import { GENERATED_PATHS } from '#src/features/paths/lib/generated-paths-policy.ts';
@@ -26,4 +27,5 @@ export const BUILT_IN_CONSTRUCTORS: readonly PolicyConstructor[] = [
   GENERATED_PATHS,
   ALLOWED_PATHS,
   NEW_FILE,
+  FORMAT_ON_EDIT,
 ];

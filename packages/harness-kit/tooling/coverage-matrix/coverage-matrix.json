@@ -6192,28 +6192,54 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "4608d730985d",
       "coverage": {
-        "planned": 660
+        "tests": [
+          "tests/features/format/lib/format-on-edit.ruby.test.ts > a Standard repository with a Gemfile.lock runs bundle exec standardrb --fix on the edited file",
+          "tests/features/format/lib/format-on-edit.node.test.ts > Prettier runs from the repository's node_modules with exactly --write --ignore-unknown --log-level warn and the file",
+          "tests/features/format/lib/format-on-edit.test.ts > the first formatter that takes the file runs and no other",
+          "tests/features/format/lib/format-on-edit.test.ts > a formatter that fails is ignored: the call is allowed and nothing is written",
+          "tests/features/format/lib/format-on-edit.test.ts > a formatter that outlasts its deadline is stopped and noted",
+          "tests/features/format/lib/format-on-edit.test.ts > a configuration refuses a formatter whose command has no {file}, so it never formats the whole repository",
+          "tests/features/format/lib/format-on-edit.presets.test.ts > the Biome, gofmt and Ruff presets run their formatters on the one file"
+        ]
       },
       "cases": [
         {
           "id": "stacks/format-file/1",
           "fingerprint": "815d45c66b63",
           "coverage": {
-            "planned": 660
+            "tests": [
+              "tests/features/format/lib/format-on-edit.ruby.test.ts > a Standard repository with a Gemfile.lock runs bundle exec standardrb --fix on the edited file",
+              "tests/features/format/lib/format-on-edit.ruby.test.ts > a RuboCop repository without a lockfile runs rubocop --autocorrect, and standardrb never runs",
+              "tests/features/format/lib/format-on-edit.ruby.test.ts > a repository with neither formatter configured runs nothing and writes nothing",
+              "tests/features/format/lib/format-on-edit.ruby.test.ts > a file no formatter glob takes, such as README.md in a Ruby repository, is left alone",
+              "tests/features/format/lib/format-on-edit.test.ts > a file outside the repository is left alone without a word",
+              "tests/features/format/lib/format-on-edit.test.ts > an absent path, an empty one or a folder is left alone without a word",
+              "tests/features/format/lib/format-on-edit.ruby.test.ts > a Gemfile.lock without bundle on PATH notes that bundle is not on PATH and runs nothing",
+              "tests/features/format/lib/format-on-edit.ruby.test.ts > no lockfile and no standardrb on PATH notes that standardrb is not on PATH"
+            ]
           }
         },
         {
           "id": "stacks/format-file/2",
           "fingerprint": "b7766023742c",
           "coverage": {
-            "planned": 660
+            "tests": [
+              "tests/features/format/lib/format-on-edit.node.test.ts > Prettier runs from the repository's node_modules with exactly --write --ignore-unknown --log-level warn and the file",
+              "tests/features/format/lib/format-on-edit.test.ts > a file outside the repository is left alone without a word",
+              "tests/features/format/lib/format-on-edit.test.ts > a link inside the repository to a file outside it is left alone",
+              "tests/features/format/lib/format-on-edit.test.ts > an absent path, an empty one or a folder is left alone without a word",
+              "tests/features/format/lib/format-on-edit.node.test.ts > a repository without node_modules notes that Prettier is missing and names the install command, and leaves the file"
+            ]
           }
         },
         {
           "id": "stacks/format-file/3",
           "fingerprint": "07167fca293a",
           "coverage": {
-            "planned": 660
+            "tests": [
+              "tests/features/format/lib/format-on-edit.node.test.ts > a Prettier entry scoped to the node stack stays silent in a Rails repository, and notes a missing Prettier in a Node one",
+              "tests/features/format/lib/format-on-edit.node.test.ts > a stack-scoped entry of a session in a package formats in the package folder, the program and the whenFile read from there"
+            ]
           }
         }
       ]
