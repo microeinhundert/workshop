@@ -17,9 +17,9 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // Each published entry names the modules of its subpath once, so that a consumer imports them from
-    // `@studio/harness-kit`, `@studio/harness-kit/testing` or `@studio/harness-kit/effect` (and its subpaths) instead of from deep paths;
+    // `@studio/harness-kit`, `@studio/harness-kit/testing`, `@studio/harness-kit/effect` (and its subpaths) or an adapter's subpath such as `@studio/harness-kit/jira` instead of from deep paths;
     // the same exemption as the entry of `@studio/effect-kit`.
-    files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts', 'src/app/github-adapter.ts', 'src/app/harness-kit.ts', 'src/app/testing.ts'],
+    files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts', 'src/app/github-adapter.ts', 'src/app/harness-kit.ts', 'src/app/jira-adapter.ts', 'src/app/testing.ts'],
     rules: {
       'studio/no-re-export': 'off',
     },
