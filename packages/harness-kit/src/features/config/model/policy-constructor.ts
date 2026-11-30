@@ -2,11 +2,13 @@ import { Array, type Duration, Predicate, Result, Schema } from 'effect';
 
 import type { PolicyConstructorName } from '#src/features/config/model/harness-config.ts';
 import type { FailMode, Policy } from '#src/features/hook/model/policy.ts';
+import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 
 /**
- * What a constructor builds from its options: the parts of a Policy that do not come from the entry itself.
+ * What a constructor builds from its options: the parts of a Policy that do not come from the entry itself. Its `run`
+ * may read the folder it works in (`PolicyRoot`) and the repository's project (`ProjectResolver`).
  */
-export type PolicyRule = Omit<Policy, 'failMode' | 'id' | 'timeout'>;
+export type PolicyRule = Omit<Policy<PolicyServices>, 'failMode' | 'id' | 'timeout'>;
 
 /**
  * Configuration options as they are written: JSON, which the constructor decodes.

@@ -1,11 +1,12 @@
 import { Array, Duration, Effect, Function, Option, pipe, Predicate, Result } from 'effect';
 
-import { mergeEntries, overriddenEntries, type PolicySettings, requireUniqueIds, settingLoosenings } from '#src/features/config/model/config-extension.ts';
+import { mergeEntries, overriddenEntries, type PolicySettings, requireUniqueIds, scopeLoosenings, settingLoosenings } from '#src/features/config/model/config-extension.ts';
 import { ConfigLoosened } from '#src/features/config/model/config-failures.ts';
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
 import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
-import type { Policy } from '#src/features/hook/model/policy.ts';
+import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
+import { requireScope, type Stacks } from '#src/features/project/model/stacks.ts';
 
 /**
  * The constructor an entry names, or why there is none.
@@ -64,7 +65,7 @@ const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: re
     }),
   );
 
-  return Array.map(Array.appendAll(settingLoosenings(entrySettings(constructor, central), entrySettings(constructor, local)), options), (loosening) => {
+  return Array.map([...settingLoosenings(entrySettings(constructor, central), entrySettings(constructor, local)), ...scopeLoosenings(central, local), ...options], (loosening) => {
     return `Policy ${central.id} ${loosening}`;
   });
 });
@@ -107,11 +108,39 @@ export const uniqueEntries = (file: ConfigFile, entries: readonly ConfigEntry[])
 };
 
 /**
- * The Policy an entry configures: a Policy written in code as it is, an entry built by its constructor.
+ * Where an entry's Policy runs, from its `stack` or `whenFile` and the configuration's stacks, or the configuration's
+ * failure.
  */
-const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, entry: ConfigEntry) {
+const entryScope = (file: ConfigFile, stacks: Stacks, entry: ConfigEntry) => {
+  return Effect.fromResult(requireScope(stacks, entry)).pipe(
+    Effect.mapError((problem) => {
+      return invalidConfig(file, `the entry ${entry.id} cannot run anywhere: ${problem}`);
+    }),
+  );
+};
+
+/**
+ * A configuration file being loaded, with the stacks its entries' `stack` may name.
+ */
+interface ScopedConfigFile extends ConfigFile {
+  readonly stacks: Stacks;
+}
+
+/**
+ * The Policy an entry configures, with where it runs: a Policy written in code as it is, an entry built by its
+ * constructor.
+ */
+const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly PolicyConstructor[], file: ScopedConfigFile, entry: ConfigEntry) {
+  const { stacks } = file;
+  const scope = yield* entryScope(file, stacks, entry);
+
   if (!isPolicyEntry(entry)) {
-    return entry satisfies Policy;
+    const { stack: _stack, whenFile: _whenFile, ...policy } = entry;
+
+    return {
+      ...policy,
+      scope,
+    } satisfies ConfiguredPolicy;
   }
 
   const constructor = yield* entryConstructor(constructors, file, entry);
@@ -126,20 +155,30 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
     ...rule,
     ...entrySettings(constructor, entry),
     id: entry.id,
-  } satisfies Policy;
+    scope,
+  } satisfies ConfiguredPolicy;
 });
 
 /**
- * The Policies a configuration's entries configure, in their order.
+ * The Policies a configuration's entries configure, in their order, against the configuration's stacks.
  */
-export const entryPolicies = (constructors: readonly PolicyConstructor[], file: ConfigFile, entries: readonly ConfigEntry[]) => {
-  return Effect.forEach(
-    entries,
-    (entry) => {
-      return entryPolicy(constructors, file, entry);
-    },
-    {
-      concurrency: 1,
-    },
-  );
+export const entryPolicies = (constructors: readonly PolicyConstructor[], file: ConfigFile, stacks: Stacks) => {
+  return (entries: readonly ConfigEntry[]) => {
+    return Effect.forEach(
+      entries,
+      (entry) => {
+        return entryPolicy(
+          constructors,
+          {
+            ...file,
+            stacks,
+          },
+          entry,
+        );
+      },
+      {
+        concurrency: 1,
+      },
+    );
+  };
 };

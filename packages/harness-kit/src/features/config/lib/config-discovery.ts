@@ -1,27 +1,12 @@
-import { Array, Config, Effect, FileSystem, Function, Option, Path } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path } from 'effect';
 
 import { ConfigInvalid, ConfigNotFound } from '#src/features/config/model/config-failures.ts';
+import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 
 /**
  * The names a configuration has at the repository root, in the order they are looked for.
  */
 export const CONFIG_FILE_NAMES = ['harness.config.ts', 'harness.config.json'];
-
-/**
- * The repository root, where the configuration is looked for without `--config`: the project directory Claude Code
- * gives its hooks (`CLAUDE_PROJECT_DIR`), else the working directory.
- */
-const repositoryRoot = Effect.gen(function* () {
-  const path = yield* Path.Path;
-
-  const projectDirectory = yield* Config.option(Config.String('CLAUDE_PROJECT_DIR')).pipe(
-    Effect.catchTag('ConfigError', () => {
-      return Effect.succeedNone;
-    }),
-  );
-
-  return path.resolve(Option.getOrElse(projectDirectory, Function.constant('.')));
-});
 
 /**
  * Whether a file exists; one that cannot be looked at counts as missing, and its loading says why.
@@ -70,11 +55,12 @@ const requireOneConfig = (root: string) => {
 };
 
 /**
- * The one configuration at the repository root.
+ * The one configuration at the repository root: the git toplevel of `CLAUDE_PROJECT_DIR`, else of the working
+ * directory (that folder itself outside a repository or in one rooted at `$HOME`).
  */
 const rootConfig = Effect.gen(function* () {
   const path = yield* Path.Path;
-  const root = yield* repositoryRoot;
+  const root = yield* repositoryRoot(Option.none());
 
   const candidates = Array.map(CONFIG_FILE_NAMES, (name) => {
     return path.join(root, name);
@@ -99,7 +85,7 @@ const rootConfig = Effect.gen(function* () {
 /**
  * The path of the configuration to load: the one `--config` names when it is given (a plugin's hooks pass
  * `${CLAUDE_PLUGIN_ROOT}/harness.config.ts`), else the one `harness.config.ts` or `harness.config.json` at the
- * repository root.
+ * repository root (the git toplevel of `CLAUDE_PROJECT_DIR`, else of the working directory).
  */
 export const configPath = (flag: Option.Option<string>) => {
   return Option.match(flag, {

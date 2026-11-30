@@ -1,24 +1,56 @@
-import { Array, Effect, type FileSystem, Option, Path } from 'effect';
+import { Array, Effect, type FileSystem, Function, Option, Path } from 'effect';
 
 import { configModule } from '#src/features/config/api/config-module.ts';
 import { entryPolicies, extendEntries, uniqueEntries } from '#src/features/config/lib/config-entries.ts';
 import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
-import type { ConfigEntry } from '#src/features/config/model/harness-config.ts';
+import type { ConfigEntry, HarnessConfig } from '#src/features/config/model/harness-config.ts';
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
+import { type ProjectLookup, projectLookup, type ProjectSettings, projectSettings } from '#src/features/project/model/project-settings.ts';
+import type { Stacks } from '#src/features/project/model/stacks.ts';
 
 /**
- * A loaded configuration: its entries once every `extend` is applied, and the files of its `extend` chain.
+ * A loaded configuration: its entries once every `extend` is applied, the files of its `extend` chain, and the project
+ * lookup and stacks of the nearest file of the chain that sets them.
  */
 interface LoadedConfig {
   readonly entries: readonly ConfigEntry[];
   readonly files: readonly string[];
+  readonly lookup: Option.Option<ProjectLookup>;
+  readonly stacks: Option.Option<Stacks>;
 }
+
+/**
+ * What one configuration file sets itself: its entries, and its project lookup and stacks where it sets them.
+ */
+type FileConfig = Omit<LoadedConfig, 'files'>;
+
+/**
+ * What a configuration file sets itself, its entries each with its own id and its paths made absolute against its
+ * folder.
+ */
+const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) => {
+  return Effect.map(uniqueEntries(file, written.policies), (entries): FileConfig => {
+    return {
+      entries,
+      lookup: Option.map(Option.fromUndefinedOr(written.projects), (projects) => {
+        return projectLookup(projects, {
+          configFile: file.path,
+          resolvePath: (relative) => {
+            return path.resolve(path.dirname(file.path), relative);
+          },
+        });
+      }),
+      stacks: Option.fromUndefinedOr(written.stacks),
+    };
+  });
+};
 
 /**
  * Applies a file's own entries to the configuration it extends, once that one is loaded.
  */
-const applyExtension = Effect.fnUntraced(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, configs: { readonly central: LoadedConfig; readonly local: readonly ConfigEntry[] }) {
+const applyExtension = Effect.fnUntraced(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, configs: { readonly central: LoadedConfig; readonly local: FileConfig }) {
   const { central, local } = configs;
 
   const entries = yield* extendEntries(
@@ -29,13 +61,15 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
     },
     {
       central: central.entries,
-      local,
+      local: local.entries,
     },
   );
 
   return {
     entries,
     files: central.files,
+    lookup: Option.orElse(local.lookup, Function.constant(central.lookup)),
+    stacks: Option.orElse(local.stacks, Function.constant(central.stacks)),
   };
 });
 
@@ -57,12 +91,12 @@ const loadConfigFile = Effect.fnUntraced(function* (constructors: readonly Polic
 
   const config = yield* configModule(file);
 
-  const local = yield* uniqueEntries(file, config.policies);
+  const local = yield* fileConfig(path, file, config);
 
   return yield* Option.match(Option.fromUndefinedOr(config.extend), {
     onNone: () => {
       return Effect.succeed({
-        entries: local,
+        ...local,
         files: file.files,
       });
     },
@@ -78,18 +112,43 @@ const loadConfigFile = Effect.fnUntraced(function* (constructors: readonly Polic
 });
 
 /**
- * The Policies of the configuration at the given path, built with the given constructors: fails with the
- * configuration's failure when it cannot be loaded, is invalid or loosens the configuration it extends.
+ * A configuration as a hook uses it: its Policies, each with where it runs, and the settings its project resolver is
+ * built with.
  */
-export const configPolicies = Effect.fn('configPolicies')(function* (constructors: readonly PolicyConstructor[], configFile: string) {
-  const loaded = yield* loadConfigFile(constructors, [], configFile);
+export interface UsableConfig {
+  readonly policies: readonly ConfiguredPolicy[];
+  readonly projects: ProjectSettings;
+}
 
-  return yield* entryPolicies(
+/**
+ * The configuration at the given path, built with the given constructors: fails with the configuration's failure when
+ * it cannot be loaded, is invalid or loosens the configuration it extends.
+ */
+export const loadConfig = Effect.fn('loadConfig')(function* (constructors: readonly PolicyConstructor[], configFile: string) {
+  const loaded = yield* loadConfigFile(constructors, [], configFile);
+  const projects = projectSettings(loaded.lookup, loaded.stacks);
+
+  const policies = yield* entryPolicies(
     constructors,
     {
       files: loaded.files,
       path: configFile,
     },
-    loaded.entries,
-  );
+    projects.stacks,
+  )(loaded.entries);
+
+  return {
+    policies,
+    projects,
+  } satisfies UsableConfig;
 });
+
+/**
+ * The Policies of the configuration at the given path, built with the given constructors, before they are placed: fails
+ * with the configuration's failure when it cannot be loaded, is invalid or loosens the configuration it extends.
+ */
+export const configPolicies = (constructors: readonly PolicyConstructor[], configFile: string) => {
+  return Effect.map(loadConfig(constructors, configFile), (config) => {
+    return config.policies;
+  });
+};

@@ -201,49 +201,66 @@
           "id": "core-hooks/lib-sh/26",
           "fingerprint": "6f8b31425a74",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/configured-resolver.test.ts > the kind default answers, and an entry’s stack beats the files"]
           }
         },
         {
           "id": "core-hooks/lib-sh/27",
           "fingerprint": "2f14d8e28c7b",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/project/api/stack-detection.test.ts > a Gemfile beside a package.json is the first default stack, and a pnpm lockfile alone the second",
+              "tests/features/project/api/stack-detection.test.ts > a kustomization.yaml two levels down is the third default stack, three levels down none",
+              "tests/features/project/api/stack-detection.test.ts > a folder with no marker has no stack"
+            ]
           }
         },
         {
           "id": "core-hooks/lib-sh/28",
           "fingerprint": "970fb7935ca7",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/configured-resolver.test.ts > a listed repository gives its group, an unlisted one none, and an escaping name matches no project"]
           }
         },
         {
           "id": "core-hooks/lib-sh/29",
           "fingerprint": "63ce79b27ceb",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/project/api/repository-root.test.ts > climbs from a subfolder to the repository root",
+              "tests/features/project/api/repository-root.test.ts > keeps a folder outside any repository",
+              "tests/features/project/api/repository-root.test.ts > ignores a repository rooted at $HOME"
+            ]
           }
         },
         {
           "id": "core-hooks/lib-sh/30",
           "fingerprint": "6a617dcd7de9",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/project/api/repository-root.test.ts > resolves CLAUDE_PROJECT_DIR to its repository root before the payload cwd",
+              "tests/features/project/api/repository-root.test.ts > resolves the payload cwd to its repository root without CLAUDE_PROJECT_DIR"
+            ]
           }
         },
         {
           "id": "core-hooks/lib-sh/31",
           "fingerprint": "1df6a61f116f",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/session/api/session-state.test.ts > places the state by CLAUDE_PROJECT_DIR before the call’s folder",
+              "tests/features/project/lib/configured-resolver.sources.test.ts > roots a scope from CLAUDE_PROJECT_DIR before the payload cwd, and the repository root likewise"
+            ]
           }
         },
         {
           "id": "core-hooks/lib-sh/32",
           "fingerprint": "6d2c6ffcd29e",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/project/api/stack-detection.test.ts > a session subfolder that holds the marker keeps that folder as the root",
+              "tests/features/project/api/stack-detection.test.ts > a scope found at the repository root is rooted there when the session works in a subfolder"
+            ]
           }
         },
         {
@@ -6581,35 +6598,42 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "25ff6ae430e2",
       "coverage": {
-        "planned": 652
+        "tests": [
+          "tests/features/project/lib/placed-policy.test.ts > a scoped Policy runs from a subfolder with the scope’s root as the folder it works in",
+          "tests/features/project/lib/placed-policy.test.ts > a scoped Policy whose marker no folder holds allows without running",
+          "tests/features/project/lib/placed-policy.test.ts > a closed scoped Policy stays closed when the dispatcher degrades, and an open one allows"
+        ]
       },
       "cases": [
         {
           "id": "stacks/in-pnpm-copy/1",
           "fingerprint": "326253e7923f",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/placed-policy.test.ts > a scoped Policy runs from a subfolder with the scope’s root as the folder it works in"]
           }
         },
         {
           "id": "stacks/in-pnpm-copy/2",
           "fingerprint": "748ed341583c",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/placed-policy.test.ts > a session subfolder that holds the marker is the scoped Policy’s root"]
           }
         },
         {
           "id": "stacks/in-pnpm-copy/3",
           "fingerprint": "00d81f876c92",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/project/lib/placed-policy.test.ts > a scoped Policy whose marker no folder holds allows without running",
+              "tests/features/project/lib/placed-policy.test.ts > an entry naming a stack the configuration does not have, or both a stack and a file, is a named configuration error"
+            ]
           }
         },
         {
           "id": "stacks/in-pnpm-copy/4",
           "fingerprint": "05261cf63bd7",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/placed-policy.test.ts > a closed scoped Policy stays closed when the dispatcher degrades, and an open one allows"]
           }
         }
       ]
@@ -8370,70 +8394,70 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "fc807293c30b",
       "coverage": {
-        "planned": 652
+        "tests": ["tests/features/project/model/catalog-rules.test.ts > passes a valid catalog", "tests/features/project/lib/configured-resolver.sources.test.ts > a catalog with problems fails every resolve with all of them"]
       },
       "cases": [
         {
           "id": "bin-tooling/manifest-validate/1",
           "fingerprint": "9e6c60fc8033",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.test.ts > names a duplicate name, also one listed both in projects and excluded"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/2",
           "fingerprint": "cc84ea94c1a2",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.test.ts > names a group the catalog does not declare and a group key it does not know"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/3",
           "fingerprint": "04a90f6bb84a",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.test.ts > names a kind the catalog does not declare, and a deprecated that is not a boolean"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/4",
           "fingerprint": "0c993a8116c2",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.fields.test.ts > names a gates override or default that is not a list or is empty, each kind holding its own defaults"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/5",
           "fingerprint": "6f6bc4abe128",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.fields.test.ts > names deploy branches that are not a list or empty, and passes a project override"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/6",
           "fingerprint": "4aceaad2aab3",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.test.ts > names every stack problem and passes a stack override from the configured stacks"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/7",
           "fingerprint": "5613d1d95fdc",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.fields.test.ts > names an error tracker field without a project, one that is not an object, and an unknown key"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/8",
           "fingerprint": "ed6922107c91",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.fields.test.ts > names a notify field without a channel, a channel that is not a text, one that is not an object, and an unknown key"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/9",
           "fingerprint": "91c36bcc020b",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/configured-resolver.sources.test.ts > a catalog file that does not parse is named, and so is a missing one"]
           }
         }
       ]
@@ -8443,14 +8467,14 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "11cdf80b35a7",
       "coverage": {
-        "planned": 652
+        "waived": "Out of v1 scope: the flat listing feeds the maintenance commands `harness projects diff` and `harness clone` (spec.md §6); the catalog it reads is checked by ProjectResolver, whose parse failure is proven under manifest-tsv/1."
       },
       "cases": [
         {
           "id": "bin-tooling/manifest-tsv/1",
           "fingerprint": "0ee243aa910c",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/configured-resolver.sources.test.ts > a catalog file that does not parse is named, and so is a missing one"]
           }
         }
       ]
@@ -8460,14 +8484,18 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "4cfbea383b9f",
       "coverage": {
-        "planned": 652
+        "tests": ["tests/features/project/lib/configured-resolver.test.ts > resolves a listed project with its kind’s defaults and its group’s fields filled in"]
       },
       "cases": [
         {
           "id": "bin-tooling/manifest-repo/1",
           "fingerprint": "fb82fa623871",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/project/lib/configured-resolver.test.ts > an unlisted repository fails with NotListed, carrying the stack detected at its root",
+              "tests/features/project/lib/configured-resolver.test.ts > a project of a stackless kind has no stack, and a deprecated project says so",
+              "tests/features/project/lib/configured-resolver.test.ts > resolves a listed project with its kind’s defaults and its group’s fields filled in"
+            ]
           }
         }
       ]
@@ -8477,14 +8505,17 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "f2b274a8ca60",
       "coverage": {
-        "planned": 652
+        "tests": [
+          "tests/features/project/lib/configured-resolver.test.ts > names a repository by its origin remote, not by its folder",
+          "tests/features/project/lib/configured-resolver.test.ts > names a repository by its folder, by its remote URL, or by an explicit name, and by its folder without an origin"
+        ]
       },
       "cases": [
         {
           "id": "bin-tooling/repository-name/1",
           "fingerprint": "b88f990ee6d4",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/configured-resolver.test.ts > names a repository by its origin remote, not by its folder"]
           }
         }
       ]
@@ -8494,14 +8525,19 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "7376488216af",
       "coverage": {
-        "planned": 652
+        "tests": [
+          "tests/features/project/api/stack-detection.test.ts > a Gemfile beside a package.json is the first default stack, and a pnpm lockfile alone the second",
+          "tests/features/project/api/stack-detection.test.ts > a kustomization.yaml two levels down is the third default stack, three levels down none",
+          "tests/features/project/api/stack-detection.test.ts > a folder with no marker has no stack",
+          "tests/features/project/api/stack-detection.test.ts > configured stacks replace the defaults and are detected in the order they are written"
+        ]
       },
       "cases": [
         {
           "id": "bin-tooling/detected-stack/1",
           "fingerprint": "0fa9e156e502",
           "coverage": {
-            "planned": 652
+            "waived": "Out of v1 scope: kind detection (a gemspec with an engine.rb) and the interactive stack prompt belong to `harness scaffold` (spec.md §6); stack detection itself is proven under bin-tooling/detected-stack."
           }
         }
       ]

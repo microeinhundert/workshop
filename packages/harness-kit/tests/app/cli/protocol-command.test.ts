@@ -61,7 +61,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const schemas = yield* printedSchemas;
 
-      assert.deepStrictEqual(Record.keys(schemas.operations), ['capabilities', 'decide', 'count', 'search']);
+      assert.deepStrictEqual(Record.keys(schemas.operations), ['capabilities', 'decide', 'count', 'search', 'resolve_project']);
     });
   });
 
