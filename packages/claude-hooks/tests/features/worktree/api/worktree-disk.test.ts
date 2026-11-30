@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Option } from 'effect';
+import { Array, Effect, Option, Path } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { freeKilobytes, installedModules } from '#src/features/worktree/api/worktree-disk.ts';
-import { installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
+import { git, installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { printingSpawner } from '#tests/helpers/scripted-spawner.ts';
 
 layer(NodeServices.layer, {
@@ -31,7 +31,7 @@ layer(NodeServices.layer, {
       const { main, worktree } = yield* repositoryWithWorktree(false);
       yield* installModules(worktree, 1);
 
-      const modules = yield* installedModules(main).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner(`\t${worktree}/node_modules\n`)));
+      const modules = yield* installedModules(main, main).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner(`\t${worktree}/node_modules\n`)));
 
       assert.deepStrictEqual(modules, [
         {
@@ -39,6 +39,37 @@ layer(NodeServices.layer, {
           path: `${worktree}/node_modules`,
         },
       ]);
+    });
+  });
+
+  it.effect('leaves out the install of the worktree the session runs in', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithWorktree(false);
+      yield* installModules(worktree, 1);
+
+      const modules = yield* installedModules(main, worktree).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner('')));
+
+      assert.deepStrictEqual(modules, []);
+    });
+  });
+
+  it.effect('lists each worktree git registers once, wherever it is, beside those below .claude/worktrees', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const { main, worktree } = yield* repositoryWithWorktree(false);
+      const outside = path.join(main, 'elsewhere');
+      yield* git(main, ['worktree', 'add', '--quiet', '--detach', outside]);
+      yield* installModules(worktree, 1);
+      yield* installModules(outside, 1);
+
+      const modules = yield* installedModules(main, main);
+
+      assert.deepStrictEqual(
+        Array.map(modules, (module) => {
+          return module.path;
+        }),
+        [path.join(worktree, 'node_modules'), path.join(outside, 'node_modules')],
+      );
     });
   });
 });

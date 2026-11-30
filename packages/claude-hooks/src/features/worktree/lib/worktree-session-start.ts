@@ -16,7 +16,7 @@ const diskContext = Effect.fnUntraced(function* (root: string, mainRoot: string,
     return Option.none<string>();
   }
 
-  const modules = yield* installedModules(mainRoot);
+  const modules = yield* installedModules(mainRoot, root);
 
   return Option.some(lowDiskContext(root, free.value, modules));
 });

@@ -1,5 +1,5 @@
 import { runProcess } from '@studio/effect-kit';
-import { Array, Duration, Effect, FileSystem, Number, Option, Path, pipe, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Number, Option, Path, pipe, Result, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -48,7 +48,7 @@ export const freeKilobytes = Effect.fn('freeKilobytes')(function* (directory: st
 
 /**
  * The folders of the worktrees `git worktree list --porcelain` registers for the checkout at `mainRoot`, the main
- * checkout itself left out; none when git cannot list them.
+ * checkout among them; none when git cannot list them.
  */
 const registeredWorktrees = Effect.fnUntraced(function* (mainRoot: string) {
   const path = yield* Path.Path;
@@ -64,26 +64,21 @@ const registeredWorktrees = Effect.fnUntraced(function* (mainRoot: string) {
     return Array.empty<string>();
   }
 
-  return pipe(
-    String.split(stdout, '\n'),
-    Array.flatMap((line) => {
-      const folder = pipe(line, String.slice('worktree '.length));
-      const other = pipe(line, String.startsWith('worktree ')) && path.resolve(folder) !== path.resolve(mainRoot);
+  return Array.filterMap(String.split(stdout, '\n'), (line) => {
+    if (!pipe(line, String.startsWith('worktree '))) {
+      return Result.failVoid;
+    }
 
-      if (!other) {
-        return Array.empty<string>();
-      }
-
-      return [folder];
-    }),
-  );
+    return Result.succeed(path.resolve(pipe(line, String.slice('worktree '.length))));
+  });
 });
 
 /**
- * The `node_modules` folders of the checkout's other worktrees: those git registers, wherever they are, and those
- * below `<mainRoot>/.claude/worktrees`, which also covers one git no longer lists; none for a checkout without any.
+ * The `node_modules` folders of the checkout's worktrees other than the main checkout and the one at `root`: those git
+ * registers, wherever they are, and those below `<mainRoot>/.claude/worktrees`, which also covers one git no longer
+ * lists; each folder once, however its path was spelled, and none for a checkout without any.
  */
-const worktreeModules = Effect.fnUntraced(function* (mainRoot: string) {
+const worktreeModules = Effect.fnUntraced(function* (mainRoot: string, root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const worktrees = path.join(mainRoot, '.claude', 'worktrees');
@@ -93,10 +88,11 @@ const worktreeModules = Effect.fnUntraced(function* (mainRoot: string) {
   const modules = pipe(
     names,
     Array.map((name) => {
-      return path.join(worktrees, name);
+      return path.resolve(worktrees, name);
     }),
     Array.appendAll(registered),
     Array.dedupe,
+    Array.difference([path.resolve(mainRoot), path.resolve(root)]),
     Array.sort(String.Order),
     Array.map((folder) => {
       return path.join(folder, 'node_modules');
@@ -145,8 +141,8 @@ const measured = Effect.fnUntraced(function* (folders: readonly string[]) {
  * The `node_modules` folders of the checkout's other worktrees (see {@link worktreeModules}) with their sizes; without sizes when
  * measuring them fails or takes longer than {@link MEASURE_TIMEOUT}.
  */
-export const installedModules = Effect.fn('installedModules')(function* (mainRoot: string) {
-  const folders = yield* worktreeModules(mainRoot);
+export const installedModules = Effect.fn('installedModules')(function* (mainRoot: string, root: string) {
+  const folders = yield* worktreeModules(mainRoot, root);
 
   if (!Array.isReadonlyArrayNonEmpty(folders)) {
     return Array.empty<InstalledModules>();
