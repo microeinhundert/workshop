@@ -7,7 +7,7 @@ ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import { Equivalence, Option } from 'effect';\nconst same = Option.containsWith(Equivalence.strictEqual<string>())('a')(maybe);",
       errors: [
         {
-          messageId: 'pipe',
+          messageId: 'configured',
         },
       ],
       name: 'a configured dual applied to its configuration, a value and then its data',

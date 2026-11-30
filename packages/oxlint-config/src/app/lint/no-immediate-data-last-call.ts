@@ -47,9 +47,21 @@ export const FUNCTION_CONSTRUCTORS: HashSet.HashSet<string> = HashSet.make(
 );
 
 /**
+ * Whether a call is itself the callee of another call, as `Option.containsWith(equivalence)(a)` is of
+ * `Option.containsWith(equivalence)(a)(self)`.
+ */
+const isCalled = (node: ESTree.CallExpression): boolean => {
+  return node.parent.type === 'CallExpression' && node.parent.callee === node;
+};
+
+/**
  * The diagnostic for the helper a call applies on the spot.
  */
-const messageIdFor = (helper: string): string => {
+const messageIdFor = (helper: string, node: ESTree.CallExpression): string => {
+  if (HashSet.has(CONFIGURED_DUALS, helper) && isCalled(node)) {
+    return 'configured';
+  }
+
   if (HashMap.has(DUAL_THRESHOLDS, helper)) {
     return 'dataFirst';
   }
@@ -78,14 +90,6 @@ const passesData = (path: string, argumentCount: number): boolean => {
       return argumentCount >= arity;
     }),
   );
-};
-
-/**
- * Whether a call is itself the callee of another call, as `Option.containsWith(equivalence)(a)` is of
- * `Option.containsWith(equivalence)(a)(self)`.
- */
-const isCalled = (node: ESTree.CallExpression): boolean => {
-  return node.parent.type === 'CallExpression' && node.parent.callee === node;
 };
 
 /**
@@ -147,7 +151,7 @@ export const noImmediateDataLastCall = defineRule({
               data: {
                 helper,
               },
-              messageId: messageIdFor(helper),
+              messageId: messageIdFor(helper, node),
               node,
             });
           },
@@ -160,6 +164,7 @@ export const noImmediateDataLastCall = defineRule({
       description: 'Disallow applying a data-last helper of an Effect data module on the spot.',
     },
     messages: {
+      configured: '`{{helper}}` takes its configuration first and returns a dual, which is applied again on the spot; write `pipe(self, {{helper}}(config)(value))` or call the dual with its data first, such as `{{helper}}(config)(self, value)`.',
       dataFirst: '`{{helper}}` is applied on the spot; write `pipe(value, {{helper}}(…))` or call it with the data first, such as `{{helper}}(value, …)`.',
       hoist: '`{{helper}}` builds a function that is applied on the spot; hoist the built function to a module-level constant and call that.',
       pipe: '`{{helper}}` is applied on the spot; write `pipe(value, {{helper}}(…))`.',

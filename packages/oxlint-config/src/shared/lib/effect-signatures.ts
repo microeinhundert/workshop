@@ -2,7 +2,7 @@ import { Array, Number, Option, pipe, Record, Tuple } from 'effect';
 
 import { proofOfName } from './effect-dual-call.ts';
 import type { DualProof } from './effect-dual-predicate.ts';
-import { isUnary, type Overload, overloadsOfName, requiredCount, signatureThreshold } from './effect-overloads.ts';
+import { isUnary, type Overload, overloadsOfName, requiredCount, returnsDual, signatureThreshold } from './effect-overloads.ts';
 import { hasPlainDataLast } from './effect-plain-types.ts';
 import { type ModuleFile, type Resolve, scopeOf } from './effect-source-scope.ts';
 
@@ -165,9 +165,7 @@ const classify = (overloads: readonly Overload[], proof: DualProof, name: string
   const firstArgument = reviewedFirst || isProvenFirstArgument(proof, overloads);
 
   return {
-    configured: Array.some(overloads, ({ returnsDual }) => {
-      return returnsDual;
-    }),
+    configured: Array.some(overloads, returnsDual),
     firstArgument,
     functionAt: proof.functionAt,
     numberAt: Option.flatMapNullishOr(review, ({ numberAt }) => {

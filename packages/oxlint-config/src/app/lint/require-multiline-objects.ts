@@ -95,8 +95,8 @@ const braceOnMemberLine = (node: BracedNode, sourceCode: SourceCode) => {
 };
 
 /**
- * The line break a fix inserts after an opening brace: a new line indented one level (two spaces) deeper than the line the
- * brace is on, where the formatter keeps the first member, then prints the rest one per line.
+ * The line break a fix inserts after an opening brace: a new line indented one level (two spaces) deeper than the line
+ * the brace is on, where the formatter keeps the first member, then prints the rest one per line.
  */
 const lineBreakAfter = (brace: ESTree.Token, sourceCode: SourceCode): string => {
   const line = Option.getOrElse(Array.get(sourceCode.lines, brace.loc.start.line - 1), Function.constant(''));
@@ -130,9 +130,9 @@ const spaceAfter = (brace: ESTree.Token, sourceCode: SourceCode): Types.Mutable<
 /**
  * Requires a line break after the opening brace of every non-empty object literal, object type and interface body,
  * so that the formatter, which keeps such objects expanded, prints one member per line. Object types that annotate a
- * function parameter are exempt: the formatter collapses them onto the parameter's line. The fix replaces the white space after the
- * brace with a line break and the indentation of the brace's line plus two spaces; it relies on the formatter to indent
- * the members of nested braces and to print one member per line.
+ * function parameter are exempt: the formatter collapses them onto the parameter's line. The fix replaces the white
+ * space after the brace with a line break and the indentation of the brace's line plus two spaces; it relies on the
+ * formatter to indent the members of nested braces and to print one member per line.
  */
 export const requireMultilineObjects = defineRule({
   create: (context) => {

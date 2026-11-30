@@ -24,10 +24,9 @@ export interface Overload {
   readonly first: Option.Option<TSType>;
   readonly parameters: readonly Parameter[];
   /**
-   * Whether the overload returns a type literal with two call signatures: a `dual` that takes its data first or last, as
-   * `Option.containsWith(equivalence)` returns.
+   * The annotated return type of the overload, which `returnsDual` reads once the overloads of a type can be told apart.
    */
-  readonly returnsDual: boolean;
+  readonly returned: Option.Option<TSType>;
   readonly typeParameters: readonly string[];
 }
 
@@ -119,21 +118,6 @@ const constraintsOf = (typeParameters: readonly TSTypeParameter[]): Overload['co
 };
 
 /**
- * Whether a type is a type literal with two call signatures.
- */
-const isDualType = (type: TSType): boolean => {
-  return (
-    type.type === 'TSTypeLiteral' &&
-    Predicate.isTupleOf(
-      Array.filter(type.members, ({ type: memberType }) => {
-        return memberType === 'TSCallSignatureDeclaration';
-      }),
-      2,
-    )
-  );
-};
-
-/**
  * The overload a signature declares.
  */
 const overloadOf = (signature: Signature): Overload => {
@@ -146,7 +130,7 @@ const overloadOf = (signature: Signature): Overload => {
     }),
     first: Option.flatMap(Array.head(signature.params), typeOfParameter),
     parameters: Array.map(signature.params, parameterOf),
-    returnsDual: Option.exists(Option.fromNullishOr(signature.returnType?.typeAnnotation), isDualType),
+    returned: Option.fromNullishOr(signature.returnType?.typeAnnotation),
     typeParameters: Array.map(typeParameters, ({ name }) => {
       return name.name;
     }),
@@ -370,4 +354,37 @@ const isUnaryOverload: Predicate.Predicate<Overload> = pipe(Predicate.not(isCurr
  */
 export const isUnary = (overloads: readonly Overload[]): boolean => {
   return Predicate.isTupleOf(overloads, 1) && isUnaryOverload(overloads[0]);
+};
+
+/**
+ * Whether the overloads pair up as a `dual`: a data-last one that returns a function takes one required argument fewer
+ * than a data-first one that returns none. Unlike {@link signatureThreshold} the data-last one may take no required
+ * argument (`Runtime.makeRunMain(options?)`) or a rest parameter, since the pairing alone tells a `dual` from the
+ * overloads of one call (`Schema.Class`), which return no function.
+ */
+const pairsUpAsDual = (overloads: readonly Overload[]): boolean => {
+  const dataFirstCounts = Array.flatMap(overloads, (overload) => {
+    return Array.filter([requiredCount(overload)], () => {
+      return !isCurried(overload);
+    });
+  });
+
+  return pipe(
+    overloads,
+    Array.filter(isCurried),
+    Array.some((last) => {
+      return Array.contains(dataFirstCounts, requiredCount(last) + 1);
+    }),
+  );
+};
+
+/**
+ * Whether an overload returns a type literal whose call signatures pair up as a `dual` that takes its data first or last,
+ * as `Option.containsWith(equivalence)` returns. A type literal of call signatures that only overload one call
+ * (`Schema.Class`) is none.
+ */
+export const returnsDual = (overload: Overload): boolean => {
+  return Option.exists(overload.returned, (type) => {
+    return type.type === 'TSTypeLiteral' && pairsUpAsDual(overloadsOfType(type));
+  });
 };

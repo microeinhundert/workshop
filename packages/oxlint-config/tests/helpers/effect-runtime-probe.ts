@@ -90,6 +90,38 @@ export const returnsFunction = (helper: Callable | undefined, count: number): Op
 };
 
 /**
+ * The most sentinels a configured helper takes as its configuration: `Effect.provideService(tag, service)` takes two.
+ */
+const MAX_CONFIGURATION = 2;
+
+/**
+ * Whether a helper that takes its configuration first returns a dual at runtime: called with its configuration (one or two
+ * sentinels) it returns a function, and that function called with one argument fewer than its data-first form, the
+ * sentinel, returns a function again.
+ */
+export const returnsConfiguredDual = (helper: Callable | undefined): boolean => {
+  /**
+   * The probe of one helper with a number of sentinels as its configuration, none when it throws.
+   */
+  const attempt = (count: number) => {
+    return Option.liftThrowable((callable: Callable) => {
+      const configured = callable(...Array.replicate(SENTINEL, count));
+
+      return Predicate.isFunction(configured) && Predicate.isFunction(configured(SENTINEL));
+    });
+  };
+
+  const callable = Option.fromNullishOr(helper);
+
+  return pipe(
+    Array.range(1, MAX_CONFIGURATION),
+    Array.some((count) => {
+      return Option.exists(Option.flatMap(callable, attempt(count)), Function.identity);
+    }),
+  );
+};
+
+/**
  * The fewest sentinels that make a helper run its data-first form: the count from which the call no longer returns a
  * function, or none when it never stops returning one.
  */

@@ -1051,20 +1051,11 @@ export const CONFIGURED_DUALS: { readonly [key: string]: string } = {
   Runtime: `
       makeRunMain
   `,
-  Schema: `
-      Class Error TaggedClass TaggedError
-  `,
-  'http-api.HttpApiEndpoint': `
-      make
-  `,
   'http.HttpClientRequest': `
       schemaBodyJson
   `,
   'http.Multipart': `
       schemaJson
-  `,
-  'reactivity.Atom': `
-      fnSync
   `,
 };
 
