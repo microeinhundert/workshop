@@ -2,67 +2,12 @@ import { LookupTable } from '@studio/effect-kit';
 import { Array, type Effect, Schema, Tuple } from 'effect';
 import type { McpSchema } from 'effect/ai';
 
-import { ComposeAttachSnapshot, SnapshotInspect, SnapshotSaved, SnapshotSearch } from '#src/app/mcp/snapshot-tool-definitions.ts';
-import {
-  ComposeAttachImage,
-  ComposeAttachImageUrl,
-  ComposeCreate,
-  ComposeDeleteGeneration,
-  ComposeDeleteGroup,
-  ComposeDraftState,
-  ComposeEdit,
-  ComposeGenerate,
-  ComposeGenerateGroup,
-  ComposeGenerations,
-  ComposeGroupStatus,
-  ComposeHistory,
-  ComposeInspectImage,
-  ComposeOpen,
-  ComposePoll,
-  ComposePollGroup,
-  ComposeRead,
-  ComposeRemoveReference,
-  ComposeRepeat,
-  ComposeResult,
-  ComposeResultChunk,
-  ComposeStageCatalog,
-  ComposeStatus,
-  ComposeUpdate,
-} from '#src/app/mcp/tool-definitions.ts';
+import { STUDIO_TOOLS } from '#src/app/mcp/tool-registry.ts';
 
 /**
- * Every public tool by the name a test calls it with.
+ * Every public tool by the name a test calls it with: the registry of the MCP server.
  */
-const TOOLS = {
-  compose_attach_image: ComposeAttachImage,
-  compose_attach_image_url: ComposeAttachImageUrl,
-  compose_attach_snapshot: ComposeAttachSnapshot,
-  compose_create: ComposeCreate,
-  compose_delete_generation: ComposeDeleteGeneration,
-  compose_delete_group: ComposeDeleteGroup,
-  compose_draft_state: ComposeDraftState,
-  compose_edit: ComposeEdit,
-  compose_generate: ComposeGenerate,
-  compose_generate_group: ComposeGenerateGroup,
-  compose_generations: ComposeGenerations,
-  compose_group_status: ComposeGroupStatus,
-  compose_history: ComposeHistory,
-  compose_inspect_image: ComposeInspectImage,
-  compose_open: ComposeOpen,
-  compose_poll: ComposePoll,
-  compose_poll_group: ComposePollGroup,
-  compose_read: ComposeRead,
-  compose_remove_reference: ComposeRemoveReference,
-  compose_repeat: ComposeRepeat,
-  compose_result: ComposeResult,
-  compose_result_chunk: ComposeResultChunk,
-  compose_stage_catalog: ComposeStageCatalog,
-  compose_status: ComposeStatus,
-  compose_update: ComposeUpdate,
-  snapshot_inspect: SnapshotInspect,
-  snapshot_saved: SnapshotSaved,
-  snapshot_search: SnapshotSearch,
-};
+const TOOLS = STUDIO_TOOLS;
 
 /**
  * The name of a public tool.
