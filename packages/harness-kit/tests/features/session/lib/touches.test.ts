@@ -17,6 +17,7 @@ const toolInputOf = (toolName: string, file: string) => {
       return {
         command: Option.none(),
         filePath: Option.none(),
+        issueIdOrKey: Option.none(),
         notebookPath: Option.some(file),
       };
     }),
@@ -24,6 +25,7 @@ const toolInputOf = (toolName: string, file: string) => {
       return {
         command: Option.none(),
         filePath: Option.some(file),
+        issueIdOrKey: Option.none(),
         notebookPath: Option.none(),
       };
     }),
@@ -42,6 +44,7 @@ const edited = (cwd: string, toolName: string, file: string) => {
     sessionId: SessionIdSchema.make('session-1'),
     toolInput: toolInputOf(toolName, file),
     toolName,
+    toolResponse: Option.none(),
     transcriptPath: `${cwd}/transcript.jsonl`,
   });
 };
@@ -59,9 +62,11 @@ const ran = (cwd: string, command: string) => {
     toolInput: {
       command: Option.some(command),
       filePath: Option.none(),
+      issueIdOrKey: Option.none(),
       notebookPath: Option.none(),
     },
     toolName: 'Bash',
+    toolResponse: Option.none(),
     transcriptPath: `${cwd}/transcript.jsonl`,
   });
 };

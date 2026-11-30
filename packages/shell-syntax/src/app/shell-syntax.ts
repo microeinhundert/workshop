@@ -9,6 +9,8 @@ export { fileRedirections, invocations } from '#src/features/invocation/model/in
 
 export { liveText } from '#src/features/invocation/model/live-text.ts';
 
+export { programName } from '#src/features/invocation/model/word-value.ts';
+
 export { parse, type ParseOptions } from '#src/features/parser/model/parse.ts';
 
 export { Parsed, ParseResult, Partial, SyntaxFailure } from '#src/features/syntax/model/parse-result.ts';

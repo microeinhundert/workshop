@@ -3,8 +3,10 @@
 node_modules
 .turbo/
 
-# Coverage reports of `npm run test:coverage`.
-coverage/
+# Coverage reports of `npm run test:coverage`, which each package writes to its own `coverage/` folder; a source folder
+# named `coverage` deeper in a package stays tracked.
+/apps/*/coverage/
+/packages/*/coverage/
 
 # Local specs and notes, not committed.
 .scratch/

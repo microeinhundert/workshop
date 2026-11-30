@@ -1,12 +1,5 @@
-import { Array, pipe, Predicate, String } from 'effect';
+import { Array, Predicate } from 'effect';
 import { ChildProcess } from 'effect/process';
-
-/**
- * The name of a program, without the folder it is named in: `bash` for `/bin/bash`.
- */
-export const programName = (program: string) => {
-  return pipe(program, String.split('/'), Array.lastNonEmpty);
-};
 
 /**
  * The words of a command as text, the program first; a redacted word, which only code builds, counts as no word.
