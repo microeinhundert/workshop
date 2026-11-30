@@ -1,6 +1,6 @@
 import type { LicenceKind } from '@studio/image-search/shared/model/licence.ts';
 import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
-import { SnapshotNotFoundError, type SnapshotProviderError } from '@studio/image-search/shared/model/snapshot-failures.ts';
+import type { SnapshotProviderError } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { type ProviderPage, type ProviderSearch, SnapshotProviders } from '@studio/image-search/shared/model/snapshot-provider.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
@@ -9,6 +9,7 @@ import { Array, DateTime, Effect, Layer, Option, pipe, String } from 'effect';
 
 import { DEFAULT_SNAPSHOT_PREFERENCES } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
+import { noPhotograph } from '#tests/helpers/scripted-snapshot-provider.ts';
 import { commonsSnapshotDetail, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -31,10 +32,7 @@ const detailOf = (details: readonly SnapshotDetail[], id: SnapshotDetail['id']) 
     }),
   ).pipe(
     Effect.mapError(() => {
-      return SnapshotNotFoundError.make({
-        id,
-        message: `The provider holds no photograph ${id}`,
-      });
+      return noPhotograph(id);
     }),
   );
 };

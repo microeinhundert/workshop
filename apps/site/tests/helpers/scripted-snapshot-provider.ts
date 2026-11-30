@@ -40,17 +40,23 @@ export const scriptedSnapshotSearch = (): ScriptedSnapshotSearch => {
 export type ScriptedSnapshotDetail = ScriptedOperation<readonly [SnapshotId], Effect.Effect<SnapshotDetail, SnapshotNotFoundError | SnapshotProviderError>>;
 
 /**
+ * The failure of a scripted provider that holds no photograph under an id. Real providers word it each their own way;
+ * what every one guarantees, and what Site tests may assert, is that the message names the id.
+ */
+export const noPhotograph = (id: SnapshotId) => {
+  return SnapshotNotFoundError.make({
+    id,
+    message: `The provider holds no photograph ${id}`,
+  });
+};
+
+/**
  * A scripted snapshot provider detail: by default the provider holds no photograph under any id; its calls record the
  * ids it got.
  */
 export const scriptedSnapshotDetail = (): ScriptedSnapshotDetail => {
   return scriptedOperation<readonly [SnapshotId], Effect.Effect<SnapshotDetail, SnapshotNotFoundError | SnapshotProviderError>>((id) => {
-    return Effect.fail(
-      SnapshotNotFoundError.make({
-        id,
-        message: `The provider holds no photograph ${id}`,
-      }),
-    );
+    return Effect.fail(noPhotograph(id));
   });
 };
 
