@@ -1,6 +1,7 @@
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Option } from 'effect';
+import { Array, Effect, Option, pipe, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -16,70 +17,72 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
  * A configuration with two Policies on Bash before a tool call, one that denies `git push` and one that adds context,
  * and one on every stop.
  */
-const EXPLAINED_CONFIG = `import { DecisionSchema, defineConfig, type HookInput } from '@studio/harness-kit';
-import { Duration, Effect, Option } from '@studio/harness-kit/effect';
+const EXPLAINED_CONFIG = unindent`
+  import { DecisionSchema, defineConfig, type HookInput } from '@studio/harness-kit';
+  import { Duration, Effect, Option } from '@studio/harness-kit/effect';
 
-const pushes = (input: HookInput): boolean => {
-  return input.event === 'PreToolUse' && Option.exists(input.toolInput.command, (command) => command.startsWith('git push'));
-};
+  const pushes = (input: HookInput): boolean => {
+    return input.event === 'PreToolUse' && Option.exists(input.toolInput.command, (command) => command.startsWith('git push'));
+  };
 
-export default defineConfig({
-  policies: [
-    {
-      events: ['PreToolUse'],
-      failMode: 'closed',
-      id: 'no-push',
-      run: (input: HookInput) => {
-        if (pushes(input)) {
-          return Effect.succeed(DecisionSchema.cases.Deny.make({ fix: 'Open a pull request instead.', reason: 'Pushing is not allowed here.' }));
-        }
+  export default defineConfig({
+    policies: [
+      {
+        events: ['PreToolUse'],
+        failMode: 'closed',
+        id: 'no-push',
+        run: (input: HookInput) => {
+          if (pushes(input)) {
+            return Effect.succeed(DecisionSchema.cases.Deny.make({ fix: 'Open a pull request instead.', reason: 'Pushing is not allowed here.' }));
+          }
 
-        return Effect.succeed(DecisionSchema.cases.Allow.make({}));
+          return Effect.succeed(DecisionSchema.cases.Allow.make({}));
+        },
+        timeout: Duration.seconds(1),
+        tools: ['Bash'],
       },
-      timeout: Duration.seconds(1),
-      tools: ['Bash'],
-    },
-    {
-      events: ['PreToolUse'],
-      failMode: 'open',
-      id: 'release-notes',
-      run: () => Effect.succeed(DecisionSchema.cases.Context.make({ text: 'Mind the release freeze.' })),
-      timeout: Duration.seconds(1),
-    },
-    {
-      events: ['Stop'],
-      failMode: 'open',
-      id: 'stop-check',
-      run: () => Effect.succeed(DecisionSchema.cases.Allow.make({})),
-      timeout: Duration.seconds(1),
-    },
-  ],
-});
+      {
+        events: ['PreToolUse'],
+        failMode: 'open',
+        id: 'release-notes',
+        run: () => Effect.succeed(DecisionSchema.cases.Context.make({ text: 'Mind the release freeze.' })),
+        timeout: Duration.seconds(1),
+      },
+      {
+        events: ['Stop'],
+        failMode: 'open',
+        id: 'stop-check',
+        run: () => Effect.succeed(DecisionSchema.cases.Allow.make({})),
+        timeout: Duration.seconds(1),
+      },
+    ],
+  });
 `;
 
 /**
  * A configuration whose one Policy writes the state entry `probe` from the session state of its context.
  */
-const STATE_WRITING_CONFIG = `import { DecisionSchema, defineConfig, type HookInput, SessionState } from '@studio/harness-kit';
-import { Duration, Effect } from '@studio/harness-kit/effect';
+const STATE_WRITING_CONFIG = unindent`
+  import { DecisionSchema, defineConfig, type HookInput, SessionState } from '@studio/harness-kit';
+  import { Duration, Effect } from '@studio/harness-kit/effect';
 
-export default defineConfig({
-  policies: [
-    {
-      events: ['PreToolUse'],
-      failMode: 'closed',
-      id: 'probe',
-      run: (input: HookInput) =>
-        Effect.gen(function* () {
-          const sessionState = yield* SessionState;
-          yield* sessionState.write(input, 'probe', 'written');
+  export default defineConfig({
+    policies: [
+      {
+        events: ['PreToolUse'],
+        failMode: 'closed',
+        id: 'probe',
+        run: (input: HookInput) =>
+          Effect.gen(function* () {
+            const sessionState = yield* SessionState;
+            yield* sessionState.write(input, 'probe', 'written');
 
-          return DecisionSchema.cases.Allow.make({});
-        }),
-      timeout: Duration.seconds(1),
-    },
-  ],
-});
+            return DecisionSchema.cases.Allow.make({});
+          }),
+        timeout: Duration.seconds(1),
+      },
+    ],
+  });
 `;
 
 /**
@@ -103,11 +106,19 @@ layer(SESSION_STATE_LAYER, {
 
       yield* runHarnessKit(['explain'], hookPayloadOf(preToolUse('git push origin main'))).pipe(inProject(root));
 
-      const printed = yield* TestConsole.logLines;
+      const lines = yield* TestConsole.logLines;
+
+      // The Policies on by default look at the file system, so their timings vary.
+      const printed = Array.map(lines, (line) => {
+        return pipe(globalThis.String(line), String.replace(/\(\d+ ms\)/u, '(n ms)'));
+      });
+
       assert.deepStrictEqual(printed, [
         'PreToolUse of Bash in session session-1',
-        '- no-push denies (0 ms): Pushing is not allowed here.\nFix: Open a pull request instead.',
-        '- release-notes adds context (0 ms): Mind the release freeze.',
+        '- no-push denies (n ms): Pushing is not allowed here.\nFix: Open a pull request instead.',
+        '- release-notes adds context (n ms): Mind the release freeze.',
+        '- self-protection allows (n ms)',
+        '- hook-bypass allows (n ms)',
         'Not run: stop-check, touches',
         'The hook exits with 2 and writes to standard error:\nPushing is not allowed here.\nFix: Open a pull request instead.',
       ]);
@@ -124,7 +135,7 @@ layer(SESSION_STATE_LAYER, {
 
       const lines = yield* TestConsole.logLines;
       assert.include(lines, '- no-push allows (0 ms)');
-      assert.include(String(lines), 'The hook exits with 0 and writes to standard output:\n{"hookSpecificOutput"');
+      assert.include(globalThis.String(lines), 'The hook exits with 0 and writes to standard output:\n{"hookSpecificOutput"');
     });
   });
 
@@ -147,7 +158,7 @@ layer(SESSION_STATE_LAYER, {
 
       const touches = yield* sessionTouches(edit).pipe(inProject(root));
       const printed = yield* TestConsole.logLines;
-      assert.include(String(printed), '- touches allows');
+      assert.include(globalThis.String(printed), '- touches allows');
       assert.deepStrictEqual(touches, []);
     });
   });
@@ -161,7 +172,7 @@ layer(SESSION_STATE_LAYER, {
       yield* runHarnessKit(['explain'], Effect.succeed('not json')).pipe(inProject(root), Effect.flip);
 
       const errors = yield* TestConsole.errorLines;
-      assert.include(String(errors), 'not JSON with a known hook_event_name');
+      assert.include(globalThis.String(errors), 'not JSON with a known hook_event_name');
     });
   });
 

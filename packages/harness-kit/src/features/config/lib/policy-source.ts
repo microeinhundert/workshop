@@ -1,10 +1,12 @@
-import { Array, Context, Duration, Effect, FileSystem, Layer, type Option, Path } from 'effect';
+import { Array, Context, Duration, Effect, FileSystem, Layer, Option, Path, pipe } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
 import { loadConfig } from '#src/features/config/lib/config-loading.ts';
+import { allowFilePath, withOverride } from '#src/features/config/lib/policy-override.ts';
 import { brokenConfigPolicies } from '#src/features/config/model/broken-config-policy.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
+import { ConfigChain, type ConfigChainFiles } from '#src/features/config/model/config-chain.ts';
 import { ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
@@ -50,9 +52,51 @@ const loadedConfig = (constructors: readonly PolicyConstructor[], configFile: st
 };
 
 /**
+ * A loaded configuration: its Policies and the files of its `extend` chain.
+ */
+interface LoadedPolicies {
+  readonly files: readonly string[];
+  readonly policies: readonly Policy<ConstructorServices>[];
+}
+
+/**
  * The services a constructor's Policy may use, from the context.
  */
 const constructorServices = Effect.map(Effect.context<ConstructorServices>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path, SessionState));
+
+/**
+ * The services the configured Policies get: the shared ones, and the loaded configuration's files with the allow files
+ * of its overrides. The environment is not captured: a Policy reads the one its hook call runs in.
+ */
+const loadedServices = Effect.fnUntraced(function* (loaded: LoadedPolicies, services: Context.Context<ConstructorServices>) {
+  const allowFiles = yield* Effect.forEach(
+    Array.flatMap(loaded.policies, (policy) => {
+      return Option.toArray(Option.fromUndefinedOr(policy.override?.allowFile));
+    }),
+    allowFilePath,
+    {
+      concurrency: 1,
+    },
+  );
+
+  const chain: ConfigChainFiles = {
+    allowFiles: Array.dedupe(allowFiles),
+    files: loaded.files,
+  };
+
+  return pipe(services, Context.add(ConfigChain, chain));
+});
+
+/**
+ * The configured Policies ready to run: each with its override applied and the services it may use provided.
+ */
+const readyPolicies = Effect.fnUntraced(function* (loaded: LoadedPolicies, services: Context.Context<ConstructorServices>) {
+  const context = yield* loadedServices(loaded, services);
+
+  return Array.map(loaded.policies, (policy) => {
+    return providePolicy<ConstructorServices>(withOverride(policy), context);
+  });
+});
 
 /**
  * The Policies a hook runs for the configuration `--config` names, or the one at the repository root: its configured
@@ -69,21 +113,29 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
     const config = yield* loadedConfig(constructors, configFile);
     const resolver = yield* projectResolverFor(config.projects);
 
-    return Array.map(config.policies, placePolicy(resolver));
+    return yield* readyPolicies(
+      {
+        files: config.files,
+        policies: Array.map(config.policies, placePolicy(resolver)),
+      },
+      services,
+    );
   }).pipe(
     Effect.catch((error) => {
+      const broken = brokenConfigPolicies(error, (cwd, file) => {
+        return path.resolve(cwd, file);
+      });
+
       return Effect.succeed(
-        brokenConfigPolicies(error, (cwd, file) => {
-          return path.resolve(cwd, file);
+        Array.map(broken, (policy) => {
+          return providePolicy(policy, services);
         }),
       );
     }),
   );
 
   return HookPolicies.of({
-    policies: Array.map(policies, (policy: Policy<ConstructorServices>) => {
-      return providePolicy(policy, services);
-    }),
+    policies,
   }) satisfies HookPolicyList;
 });
 
