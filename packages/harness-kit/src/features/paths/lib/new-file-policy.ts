@@ -6,10 +6,10 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { knownToGit } from '#src/features/paths/api/git-known-name.ts';
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
 import { formatTimestamp, parseTimestamp, timestampText, withinWindow } from '#src/features/paths/model/file-timestamp.ts';
-import { matchesAnyGlob } from '#src/features/paths/model/path-glob.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
+import { GlobSchema, matchesGlob } from '#src/shared/model/glob-match.ts';
 
 /**
  * A regular expression as a configuration writes it; one that does not compile is refused.
@@ -37,7 +37,7 @@ const RegExpTextSchema = Schema.NonEmptyString.check(
  */
 const NewFileOptionsSchema = Schema.Struct({
   exemptTrackedByGit: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
-  glob: Schema.NonEmptyString,
+  glob: GlobSchema,
   hint: Schema.optionalKey(Schema.NonEmptyString),
   nameRegex: RegExpTextSchema,
   timestampWithinMinutes: Schema.Int.check(Schema.isGreaterThan(0)).pipe(Schema.withDecodingDefaultKey(Effect.succeed(15))),
@@ -57,9 +57,7 @@ const createsCheckedFile = Effect.fnUntraced(function* (options: NewFileOptions,
   const { root } = yield* PolicyRoot;
   const relative = yield* rootRelative(root, write.path);
 
-  const checked = Option.exists(relative, (inside) => {
-    return matchesAnyGlob([options.glob], inside);
-  });
+  const checked = Option.exists(relative, matchesGlob(options.glob));
 
   if (!checked || write.removal) {
     return false;

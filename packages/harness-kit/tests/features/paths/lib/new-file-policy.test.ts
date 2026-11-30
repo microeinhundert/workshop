@@ -177,6 +177,20 @@ layer(SESSION_STATE_LAYER)('new-file', (it) => {
     });
   });
 
+  it.effect('fails open when git cannot read the repository, instead of refusing a migration it cannot judge', () => {
+    return Effect.gen(function* () {
+      const { list, root } = yield* railsProject;
+
+      yield* writeFiles(root, {
+        '.git/index': 'not an index',
+      });
+
+      const refused = yield* writeRefusals(list, root, ['db/migrate/20200303000000_other.rb']);
+
+      assert.deepStrictEqual(refused, [false]);
+    });
+  });
+
   it.effect('lets files through that are no migration: the schema, a README, a name without a timestamp, and timestamped files elsewhere', () => {
     return Effect.gen(function* () {
       const { list, root } = yield* railsProject;

@@ -5,10 +5,10 @@ import { policyConstructor } from '#src/features/config/model/policy-constructor
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { physicalPath } from '#src/features/paths/api/physical-path.ts';
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
-import { matchesAnyGlob } from '#src/features/paths/model/path-glob.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, editedTarget, EDITING_TOOLS, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
+import { GlobSchema, matchesAnyGlob } from '#src/shared/model/glob-match.ts';
 
 /**
  * The options of `allowed-paths`:
@@ -20,7 +20,7 @@ import type { FileWrite } from '#src/features/protection/model/protected-areas.t
  * - `hint`: the step that clears a refusal, in place of the kit's own.
  */
 const AllowedPathsOptionsSchema = Schema.Struct({
-  allowOnly: Schema.NonEmptyArray(Schema.NonEmptyString),
+  allowOnly: Schema.NonEmptyArray(GlobSchema),
   hint: Schema.optionalKey(Schema.NonEmptyString),
   outsideRoot: Schema.Literals(['allow', 'deny']).pipe(Schema.withDecodingDefaultKey(Effect.succeed<'allow'>('allow'))),
   resolveSymlinks: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
@@ -47,12 +47,14 @@ const callChanges = Effect.fnUntraced(function* (call: ToolCall) {
   const edited = editedTarget(call);
 
   if (Option.isSome(edited)) {
-    return [
+    const edits: readonly Change[] = [
       {
         file: edited.value,
         form: `the ${call.toolName} tool`,
       },
-    ] satisfies readonly Change[];
+    ];
+
+    return edits;
   }
 
   const found = yield* callWrites(call);
@@ -119,7 +121,7 @@ const outsideRefusal = (options: AllowedPathsOptions, change: Change, judged: Ju
  * The refusal of a change inside the folder the Policy works in, if no allowed glob matches it.
  */
 const insideRefusal = (options: AllowedPathsOptions, change: Change, place: { readonly folder: string; readonly inside: string }) => {
-  if (matchesAnyGlob(options.allowOnly, place.inside)) {
+  if (matchesAnyGlob(options.allowOnly)(place.inside)) {
     return Option.none();
   }
 
@@ -140,11 +142,13 @@ const judgeChange = Effect.fnUntraced(function* (options: AllowedPathsOptions, c
   const file = yield* judgedPath(options, call.cwd, change.file);
   const relative = yield* rootRelative(folder, file);
 
-  return {
+  const judged: JudgedChange = {
     file,
     folder,
     relative,
-  } satisfies JudgedChange;
+  };
+
+  return judged;
 });
 
 /**

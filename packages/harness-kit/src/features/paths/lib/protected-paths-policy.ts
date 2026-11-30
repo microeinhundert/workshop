@@ -4,10 +4,10 @@ import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-
 import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
-import { matchesAnyGlob } from '#src/features/paths/model/path-glob.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, type ToolCall, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
+import { GlobSchema, matchesAnyGlob } from '#src/shared/model/glob-match.ts';
 
 /**
  * The options of `protected-paths`: `paths`, globs relative to the folder the Policy works in, and `hint`, the step
@@ -15,7 +15,7 @@ import type { FileWrite } from '#src/features/protection/model/protected-areas.t
  */
 const ProtectedPathsOptionsSchema = Schema.Struct({
   hint: Schema.optionalKey(Schema.NonEmptyString),
-  paths: Schema.NonEmptyArray(Schema.NonEmptyString),
+  paths: Schema.NonEmptyArray(GlobSchema),
 });
 
 /**
@@ -55,13 +55,10 @@ const refusalFix = (options: ProtectedPathsOptions) => {
  * Whether a write lands in a protected path inside the folder the Policy works in.
  */
 const isProtected = (options: ProtectedPathsOptions, root: string) => {
+  const protectedPath = matchesAnyGlob(options.paths);
+
   return (write: FileWrite) => {
-    return Effect.map(
-      rootRelative(root, write.path),
-      Option.exists((inside) => {
-        return matchesAnyGlob(options.paths, inside);
-      }),
-    );
+    return Effect.map(rootRelative(root, write.path), Option.exists(protectedPath));
   };
 };
 

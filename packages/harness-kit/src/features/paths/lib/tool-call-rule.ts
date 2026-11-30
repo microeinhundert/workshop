@@ -9,7 +9,7 @@ import type { ToolCall } from '#src/features/protection/lib/tool-call-writes.ts'
 /**
  * The rule of a Policy that decides the `PreToolUse` calls of the given tools; every other call is allowed.
  */
-export const toolCallRule = (tools: readonly string[], decide: (call: ToolCall) => Effect.Effect<Decision, Error, ConstructorServices | PolicyServices>) => {
+export const toolCallRule = (tools: readonly string[], decide: (call: ToolCall) => Effect.Effect<Decision, Error, ConstructorServices | PolicyServices>): PolicyRule => {
   return {
     events: ['PreToolUse'],
     run: (input) => {
@@ -21,7 +21,7 @@ export const toolCallRule = (tools: readonly string[], decide: (call: ToolCall) 
       });
     },
     tools,
-  } satisfies PolicyRule;
+  };
 };
 
 /**

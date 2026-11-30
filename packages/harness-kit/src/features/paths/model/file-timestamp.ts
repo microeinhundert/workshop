@@ -47,9 +47,7 @@ export const formatTimestamp = (time: DateTime.DateTime) => {
  * Whether a time lies within the given window of now, either side.
  */
 export const withinWindow = (time: DateTime.DateTime, now: DateTime.DateTime, window: Duration.Duration) => {
-  const distance = Math.abs(DateTime.toEpochMillis(time) - DateTime.toEpochMillis(now));
-
-  return Duration.isLessThanOrEqualTo(Duration.millis(distance), window);
+  return Duration.isLessThanOrEqualTo(Duration.abs(DateTime.distance(now, time)), window);
 };
 
 /**

@@ -143,4 +143,26 @@ layer(SESSION_STATE_LAYER)('protected-paths', (it) => {
       assert.deepStrictEqual(refused, [true, true, false]);
     });
   });
+
+  it.effect('refuses a configuration whose glob would match no relative path', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject({
+        policies: [
+          {
+            id: 'secret-writes',
+            options: {
+              paths: ['/etc/master.key'],
+            },
+            use: 'protected-paths',
+          },
+        ],
+      });
+
+      const list = yield* projectPolicies(project);
+
+      const answer = yield* answerTo(list, bashIn(project.root, 'touch notes.txt'));
+
+      assert.include(answer, 'is not a glob relative to the folder it is matched in');
+    });
+  });
 });
