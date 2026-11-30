@@ -9,6 +9,7 @@ import type { ChatImages } from '#src/features/drafts/model/chat-images.ts';
 import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
 import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
 import { SqlCorrectionBudgets } from '#src/features/generations/api/sql-correction-budgets.ts';
+import { SqlSnapshotChoices } from '#src/features/snapshots/api/sql-snapshot-choices.ts';
 import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
 import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
 import type { ImageGenerator } from '#src/features/generations/model/image-generator.ts';
@@ -128,6 +129,7 @@ export interface Ports {
   readonly previewRenderer: ScriptedPreviewRenderer;
   readonly random: SecureRandom.SecureRandom['Service'];
   readonly results: R2Results;
+  readonly snapshotChoices: SqlSnapshotChoices;
   readonly snapshotDetail: ScriptedSnapshotDetail;
   readonly snapshotSearch: ScriptedSnapshotSearch;
 }
@@ -288,6 +290,7 @@ export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports 
     previewRenderer: createPreviewRenderer(),
     random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
     results: new R2Results(storage, new SqlPreviewDimensions(records)),
+    snapshotChoices: new SqlSnapshotChoices(records),
     snapshotDetail: scriptedSnapshotDetail(),
     snapshotSearch: scriptedSnapshotSearch(),
   };

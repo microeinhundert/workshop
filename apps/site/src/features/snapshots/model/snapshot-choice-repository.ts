@@ -1,0 +1,35 @@
+import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
+import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import { Context, type DateTime, type Option } from 'effect';
+
+import type { SnapshotAssessment, SnapshotFavorite, SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
+import type { Operation } from '#src/shared/model/operation.ts';
+
+/**
+ * Port that keeps what the signed-in user chose of the Snapshot Finder's snapshots, never their bytes:
+ * - a favorite is saved with the finder's record of the snapshot and the time its licence was checked; saving it again
+ *   refreshes the record and the check, and keeps its first save time, its rating and its notes;
+ * - a rating and notes are saved on a favorite, answering the favorite, or none for a snapshot that is none;
+ * - a rejection is saved, and undone, by snapshot id;
+ * - the search defaults are saved whole.
+ * Every write is one idempotent statement, so a repeated or interrupted save leaves one consistent state.
+ */
+export interface SnapshotChoiceRepository {
+  readonly assess: (assessment: SnapshotAssessment) => Operation<Option.Option<SnapshotFavorite>>;
+  readonly favorite: (snapshot: Snapshot, now: DateTime.Utc) => Operation<void>;
+  readonly favorites: Operation<readonly SnapshotFavorite[]>;
+  readonly preferences: Operation<SnapshotPreferences>;
+  readonly reject: (id: SnapshotId, now: DateTime.Utc) => Operation<void>;
+  readonly rejections: Operation<readonly SnapshotId[]>;
+  readonly savePreferences: (preferences: SnapshotPreferences, now: DateTime.Utc) => Operation<void>;
+  readonly undoRejection: (id: SnapshotId) => Operation<void>;
+  readonly unfavorite: (id: SnapshotId) => Operation<void>;
+}
+
+/**
+ * The signed-in user's snapshot choices. Request-scoped: each request provides the one bound to its own user, so use
+ * cases resolve it per call instead of capturing it when they are built.
+ *
+ * @effect-leakable-service
+ */
+export class SnapshotChoices extends Context.Service<SnapshotChoices, SnapshotChoiceRepository>()('@studio/site/features/snapshots/model/snapshot-choice-repository/SnapshotChoices') {}

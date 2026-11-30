@@ -23,6 +23,7 @@ import { Generations } from '#src/features/generations/model/generation-reposito
 import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
+import { SnapshotChoices } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
 import { PreviewImages } from '#src/features/results/model/preview-renderer.ts';
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
@@ -43,6 +44,7 @@ const userContext = (ports: Ports) => {
     Context.add(GroupMemberships, ports.groupMemberships),
     Context.add(Images, ports.images),
     Context.add(Results, ports.results),
+    Context.add(SnapshotChoices, ports.snapshotChoices),
     Context.add(Credentials, ports.credentials),
   );
 };

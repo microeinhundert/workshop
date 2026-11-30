@@ -61,6 +61,33 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   SnapshotDetail: (request) => {
     return asViewer(view(SNAPSHOT_VIEWS.snapshotDetail, request));
   },
+  AssessSnapshot: (input) => {
+    return asViewer(view(SNAPSHOT_VIEWS.assessSnapshot, input));
+  },
+  FavoriteSnapshot: (input) => {
+    return asViewer(view(SNAPSHOT_VIEWS.favoriteSnapshot, input));
+  },
+  ListSnapshotFavorites: (payload) => {
+    return asViewer(view(SNAPSHOT_VIEWS.listSnapshotFavorites, payload));
+  },
+  ListSnapshotRejections: (payload) => {
+    return asViewer(view(SNAPSHOT_VIEWS.listSnapshotRejections, payload));
+  },
+  RejectSnapshot: (input) => {
+    return asViewer(view(SNAPSHOT_VIEWS.rejectSnapshot, input));
+  },
+  SaveSnapshotPreferences: (input) => {
+    return asViewer(view(SNAPSHOT_VIEWS.saveSnapshotPreferences, input));
+  },
+  SnapshotPreferences: (payload) => {
+    return asViewer(view(SNAPSHOT_VIEWS.snapshotPreferences, payload));
+  },
+  UndoSnapshotRejection: (input) => {
+    return asViewer(view(SNAPSHOT_VIEWS.undoSnapshotRejection, input));
+  },
+  UnfavoriteSnapshot: (input) => {
+    return asViewer(view(SNAPSHOT_VIEWS.unfavoriteSnapshot, input));
+  },
   Unfavorite: (address) => {
     return asViewer(view(LINKED_VIEWS.unfavorite, address));
   },

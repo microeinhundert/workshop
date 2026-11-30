@@ -10,6 +10,7 @@ import { GenerationDeletionSchema, PollOutcomeSchema, RepeatRequestSchema, Submi
 import { GroupAdditionRequestSchema, GroupDeletionSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
 import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import { SnapshotAssessmentSchema, SnapshotChoiceRequestSchema, SnapshotFavoriteRequestSchema, SnapshotFavoriteSchema, SnapshotFavoritesSchema, SnapshotPreferencesSchema, SnapshotRejectionsSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { SnapshotDetailRequestSchema } from '#src/features/snapshots/model/snapshot-detail-request.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
@@ -203,6 +204,86 @@ export const SnapshotDetail = Rpc.make('SnapshotDetail', {
 });
 
 /**
+ * The snapshots the signed-in user saved as favorites, newest first, each with the finder's record of it, the time its
+ * licence was checked, its rating and its notes.
+ */
+export const ListSnapshotFavorites = Rpc.make('ListSnapshotFavorites', {
+  ...STUDIO_FAILURES,
+  success: SnapshotFavoritesSchema,
+});
+
+/**
+ * Saves a snapshot as a favorite, storing the finder's record of it and never its bytes; saving it again refreshes the
+ * record and its licence check and keeps its rating and notes.
+ */
+export const FavoriteSnapshot = Rpc.make('FavoriteSnapshot', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotFavoriteRequestSchema,
+  success: SnapshotChoiceRequestSchema,
+});
+
+/**
+ * Removes a snapshot from the favorites with its rating and notes.
+ */
+export const UnfavoriteSnapshot = Rpc.make('UnfavoriteSnapshot', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotChoiceRequestSchema,
+  success: SnapshotChoiceRequestSchema,
+});
+
+/**
+ * Saves the rating and notes of a favorite snapshot; it fails not found for a snapshot that is no favorite.
+ */
+export const AssessSnapshot = Rpc.make('AssessSnapshot', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotAssessmentSchema,
+  success: SnapshotFavoriteSchema,
+});
+
+/**
+ * The ids of the snapshots the signed-in user rejected.
+ */
+export const ListSnapshotRejections = Rpc.make('ListSnapshotRejections', {
+  ...STUDIO_FAILURES,
+  success: SnapshotRejectionsSchema,
+});
+
+/**
+ * Rejects a snapshot, which the gallery then leaves out.
+ */
+export const RejectSnapshot = Rpc.make('RejectSnapshot', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotChoiceRequestSchema,
+  success: SnapshotChoiceRequestSchema,
+});
+
+/**
+ * Takes the rejection of a snapshot back.
+ */
+export const UndoSnapshotRejection = Rpc.make('UndoSnapshotRejection', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotChoiceRequestSchema,
+  success: SnapshotChoiceRequestSchema,
+});
+
+/**
+ * The search defaults the signed-in user saved, or the filters' own defaults while none are saved.
+ */
+export const SnapshotPreferences = Rpc.make('SnapshotPreferences', {
+  ...STUDIO_FAILURES,
+  success: SnapshotPreferencesSchema,
+});
+
+/**
+ * Saves the search defaults, licence mode included, which apply to a search whose address names no filter.
+ */
+export const SaveSnapshotPreferences = Rpc.make('SaveSnapshotPreferences', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotPreferencesSchema,
+  success: SnapshotPreferencesSchema,
+});
+
+/**
  * The calls Studio pages make to the Worker, each answered for the signed-in user. Successes are the view
  * schemas the pages render; failures are Studio's tagged errors.
  */
@@ -225,4 +306,13 @@ export class StudioRpcs extends RpcGroup.make(
   Disconnect,
   SearchSnapshots,
   SnapshotDetail,
+  ListSnapshotFavorites,
+  FavoriteSnapshot,
+  UnfavoriteSnapshot,
+  AssessSnapshot,
+  ListSnapshotRejections,
+  RejectSnapshot,
+  UndoSnapshotRejection,
+  SnapshotPreferences,
+  SaveSnapshotPreferences,
 ) {}

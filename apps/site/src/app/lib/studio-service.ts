@@ -8,6 +8,7 @@ import { InspectionService } from '#src/features/results/lib/inspection-service.
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
+import { snapshotChoiceOperations } from '#src/features/snapshots/lib/snapshot-choice-operations.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 
 /**
@@ -94,14 +95,24 @@ const makeResultOperations = Effect.gen(function* () {
 });
 
 /**
- * The Snapshot Finder's operations.
+ * The Snapshot Finder's operations: search and detail, and what the person chose of the snapshots (favorites with
+ * their rating and notes, rejections and search defaults), whose writes run to their end.
  */
 const makeSnapshotOperations = Effect.gen(function* () {
   const snapshot = yield* SnapshotService;
 
   return {
+    assessSnapshot: committed(snapshotChoiceOperations.assessSnapshot),
+    favoriteSnapshot: committed(snapshotChoiceOperations.favoriteSnapshot),
+    listFavoriteSnapshots: snapshotChoiceOperations.listFavoriteSnapshots,
+    listSnapshotRejections: snapshotChoiceOperations.listSnapshotRejections,
+    readSnapshotPreferences: snapshotChoiceOperations.readSnapshotPreferences,
+    rejectSnapshot: committed(snapshotChoiceOperations.rejectSnapshot),
+    saveSnapshotPreferences: committed(snapshotChoiceOperations.saveSnapshotPreferences),
     searchSnapshots: snapshot.search,
     snapshotDetail: snapshot.detail,
+    undoSnapshotRejection: committed(snapshotChoiceOperations.undoSnapshotRejection),
+    unfavoriteSnapshot: committed(snapshotChoiceOperations.unfavoriteSnapshot),
   };
 });
 

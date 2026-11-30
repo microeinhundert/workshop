@@ -1,0 +1,113 @@
+import { assert, layer } from '@effect/vitest';
+import { Effect, Schema } from 'effect';
+import { RpcTest } from 'effect/rpc';
+
+import { SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
+import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
+import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
+
+/**
+ * The snapshot the tests save.
+ */
+const ADA = commonsSnapshotTakenOn(1, '2026-05-01');
+
+/**
+ * Search defaults that are noncommercial and phone-only.
+ */
+const NONCOMMERCIAL = Schema.decodeSync(SnapshotPreferencesSchema)({
+  camera: 'phone',
+  licenceMode: 'noncommercial',
+});
+
+layer(handlersLayer, {
+  buildPerTest: true,
+})('Studio RPC handlers for snapshot choices', (it) => {
+  it.effect('lists a favorite with its attribution record and keeps its rating and notes', () => {
+    return Effect.gen(function* () {
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+
+      yield* client.FavoriteSnapshot({
+        snapshot: ADA,
+      });
+
+      yield* client.AssessSnapshot({
+        id: ADA.id,
+        notes: 'Quiet street',
+        rating: 5,
+      });
+
+      const { favorites } = yield* client.ListSnapshotFavorites();
+
+      assert.deepStrictEqual(
+        favorites.map((favorite) => [favorite.snapshot.id, favorite.snapshot.creator, favorite.rating, favorite.notes]),
+        [[ADA.id, 'Ada Example', 5, 'Quiet street']],
+      );
+    });
+  });
+
+  it.effect('refuses to rate a snapshot that is no favorite', () => {
+    return Effect.gen(function* () {
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+
+      const failure = yield* client
+        .AssessSnapshot({
+          id: ADA.id,
+          notes: '',
+          rating: 2,
+        })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'NotFoundError');
+    });
+  });
+
+  it.effect('removes a favorite on unfavorite', () => {
+    return Effect.gen(function* () {
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+
+      yield* client.FavoriteSnapshot({
+        snapshot: ADA,
+      });
+
+      yield* client.UnfavoriteSnapshot({
+        id: ADA.id,
+      });
+
+      assert.lengthOf((yield* client.ListSnapshotFavorites()).favorites, 0);
+    });
+  });
+
+  it.effect('lists a rejection until it is undone', () => {
+    return Effect.gen(function* () {
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+
+      yield* client.RejectSnapshot({
+        id: ADA.id,
+      });
+
+      const rejected = yield* client.ListSnapshotRejections();
+
+      yield* client.UndoSnapshotRejection({
+        id: ADA.id,
+      });
+
+      const undone = yield* client.ListSnapshotRejections();
+
+      assert.deepStrictEqual([rejected.ids, undone.ids], [[ADA.id], []]);
+    });
+  });
+
+  it.effect('answers the saved search defaults, the licence mode included', () => {
+    return Effect.gen(function* () {
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+      const before = yield* client.SnapshotPreferences();
+
+      yield* client.SaveSnapshotPreferences(NONCOMMERCIAL);
+
+      const after = yield* client.SnapshotPreferences();
+
+      assert.deepStrictEqual([before.licenceMode, after.licenceMode, after.camera], ['commercial', 'noncommercial', 'phone']);
+    });
+  });
+});
