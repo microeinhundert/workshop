@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, Function, Tuple } from 'effect';
+import { Array, Console, Duration, Effect, Function, Tuple } from 'effect';
 
 import { hookPayload } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
@@ -18,6 +18,22 @@ const STARTUP_BUDGET = Duration.millis(200);
  * the budget. The package's other suites do not compete: this one runs alone after them (`TIMING_SUITES` in vite.config.ts).
  */
 const MEASURED_RUNS = 5;
+
+/**
+ * The median of the given durations, the slower middle one for an even count.
+ */
+const median = (durations: readonly Duration.Duration[]) => {
+  const sorted = Array.sort(durations, Duration.Order);
+
+  return sorted[Math.floor(sorted.length / 2)] ?? Duration.infinity;
+};
+
+/**
+ * A run's duration as the suite prints it: in milliseconds, to one decimal.
+ */
+const inMillis = (duration: Duration.Duration) => {
+  return `${Duration.toMillis(duration).toFixed(1)} ms`;
+};
 
 /**
  * One `PreToolUse` run of the bundled bin in the given project, with how long it took: it loads the project's
@@ -43,9 +59,14 @@ layer(NodeServices.layer, {
         concurrency: 1,
       });
 
-      const fastest = Array.reduce(Array.map(runs, Tuple.get(0)), Duration.infinity, Duration.min);
+      const durations = Array.map(runs, Tuple.get(0));
+      const fastest = Array.reduce(durations, Duration.infinity, Duration.min);
+      const measured = `warm PreToolUse: fastest ${inMillis(fastest)}, median ${inMillis(median(durations))} of ${MEASURED_RUNS} runs, budget ${inMillis(STARTUP_BUDGET)}`;
       const processRuns = Array.map(runs, Tuple.get(1));
-      assert.isTrue(Duration.isLessThanOrEqualTo(fastest, STARTUP_BUDGET), `the fastest warm run took ${Duration.format(fastest)}`);
+
+      // Printed on every run, so a passing run can be compared with a failing one.
+      yield* Console.log(measured);
+      assert.isTrue(Duration.isLessThanOrEqualTo(fastest, STARTUP_BUDGET), measured);
       assert.deepStrictEqual(
         Array.map(processRuns, (run) => {
           return run.exitCode;
