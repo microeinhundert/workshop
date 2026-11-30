@@ -6,7 +6,7 @@ import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { Eyebrow } from '@studio/ui/shared/ui/eyebrow/eyebrow.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
 import { Modal, ModalIdSchema, ModalPanel } from '@studio/ui/shared/ui/modal/modal.ts';
-import { Array, Number, Option, pipe } from 'effect';
+import { Array, Function, Number, Option, pipe } from 'effect';
 
 import { activeFiltersOf } from '#src/features/snapshots/model/snapshot-active-filters.ts';
 import { SnapshotFilterDialogEvents, SnapshotFilterDialogMessage, SnapshotFilterDialogModel, SnapshotFilterDialogProps } from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-filter-dialog-messages.ts';
@@ -112,12 +112,18 @@ interface SnapshotFilterDialogCountOptions {
 }
 
 /**
+ * The number of filters that narrow the search; none while none does.
+ */
+const activeCount = (options: SnapshotFilterDialogCountOptions) => {
+  return pipe(activeFiltersOf(options.props.query).length, Option.liftPredicate(Number.isGreaterThan(0)));
+};
+
+/**
  * The number of filters that narrow the search, beside the button's name; nothing while none does.
  */
 const SnapshotFilterDialogCount = (h: Html.H<typeof SnapshotFilterDialogMessage.Type>, options: SnapshotFilterDialogCountOptions) => {
   return pipe(
-    activeFiltersOf(options.props.query).length,
-    Option.liftPredicate(Number.isGreaterThan(0)),
+    activeCount(options),
     Option.toArray,
     Array.map((count) => {
       return h.span.class(styles.count).children(`${count}`);
@@ -126,7 +132,20 @@ const SnapshotFilterDialogCount = (h: Html.H<typeof SnapshotFilterDialogMessage.
 };
 
 /**
- * The button named "Filters" that opens the dialog, with the count of the filters that narrow the search.
+ * The button's accessible name, which a browser and a scene read alike: "Filters", and "Filters, 2 active" while two
+ * filters narrow the search, since the count is a badge beside the name, not a word of it.
+ */
+const filtersLabel = (options: SnapshotFilterDialogCountOptions) => {
+  return Option.match(activeCount(options), {
+    onNone: Function.constant('Filters'),
+    onSome: (count) => {
+      return `Filters, ${count} active`;
+    },
+  });
+};
+
+/**
+ * The button named "Filters", or "Filters, 2 active" with the count of the filters that narrow the search, that opens the dialog.
  */
 const SnapshotFilterDialogOpen = (h: Html.H<typeof SnapshotFilterDialogMessage.Type>, options: SnapshotFilterDialogCountOptions) => {
   return Button(h, {
@@ -137,6 +156,7 @@ const SnapshotFilterDialogOpen = (h: Html.H<typeof SnapshotFilterDialogMessage.T
     },
   })
     .id('open-snapshot-filters')
+    .attr('aria-label', filtersLabel(options))
     .children(SlidersIcon(h), 'Filters', ...SnapshotFilterDialogCount(h, options));
 };
 

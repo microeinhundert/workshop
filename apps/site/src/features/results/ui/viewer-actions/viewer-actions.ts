@@ -25,14 +25,15 @@ export interface ViewerActionsProps {
 }
 
 /**
- * Options of {@link ViewerActions}: the details its sheet holds, the messages that open and close the sheet, of the
- * star, of the Delete button and of the delete dialog's choices, and its props.
+ * Options of {@link ViewerActions}: the details its sheet holds, the messages that open and close the sheet, that close
+ * the viewer as Escape does, of the star, of the Delete button and of the delete dialog's choices, and its props.
  */
 export interface ViewerActionsOptions<Msg, Requirements> {
   readonly details: View.Children<Msg, Requirements>;
   readonly onCloseDetails: Msg;
   readonly onConfirmDelete: Msg;
   readonly onDelete: Msg;
+  readonly onEscape: Msg;
   readonly onKeepDelete: Msg;
   readonly onOpenDetails: Msg;
   readonly onToggleFavorite: Msg;
@@ -40,11 +41,12 @@ export interface ViewerActionsOptions<Msg, Requirements> {
 }
 
 /**
- * Options of {@link ViewerActionsDetailsSheet}: the messages that open and close it, whether it is open, as its
+ * Options of {@link ViewerActionsDetailsSheet}: the messages that open it, close it and answer Escape, whether it is open, as its
  * `props`, and the details it holds, its `view`.
  */
 interface ViewerActionsDetailsSheetOptions<Msg, Requirements> {
   readonly onClose: Msg;
+  readonly onEscape: Msg;
   readonly onOpen: Msg;
   readonly props: {
     readonly isOpen: boolean;
@@ -61,11 +63,12 @@ interface ViewerActionsDeleteButtonOptions<Msg> {
 
 /**
  * The round trigger of the Details sheet, named "Details", and the sheet itself, whose close button is named "Close
- * details".
+ * details". Escape closes the viewer, not only the sheet, so one press leaves it.
  */
 const ViewerActionsDetailsSheet = <Msg, Requirements>(h: Html.H<Msg>, options: ViewerActionsDetailsSheetOptions<Msg, Requirements>) => {
   return Sheet<Msg, Requirements>(h, {
     onClose: options.onClose,
+    onEscape: options.onEscape,
     onOpen: options.onOpen,
     props: {
       open: options.props.isOpen,
@@ -123,6 +126,7 @@ const ViewerActionsFinished = <Msg, Requirements>(h: Html.H<Msg>, options: Viewe
         }),
         ViewerActionsDetailsSheet(h, {
           onClose: options.onCloseDetails,
+          onEscape: options.onEscape,
           onOpen: options.onOpenDetails,
           props: {
             isOpen: isDetailsOpen,

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { Drawer, DrawerEvents } from '@effect/ui-kit';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
@@ -9,6 +10,7 @@ import { Slides } from '@studio/ui/shared/ui/snap-strip/follow-slides.ts';
 import { Effect } from 'effect';
 
 import { cardImage } from '#src/features/results/model/viewer-image.ts';
+import { LibraryViewerImagesEvents } from '#src/features/results/ui/library-viewer-images/library-viewer-images-messages.ts';
 import { LibraryViewerImagesNoDeps } from '#src/features/results/ui/library-viewer-images/library-viewer-images.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { VIEWING_FIRST } from '#tests/helpers/library-viewer-images-props.ts';
@@ -74,6 +76,33 @@ describe('Library viewer images scene', () => {
         .toExist()
         .expect(button('Delete'))
         .toExist();
+    });
+  });
+
+  it.effect('ask to close the viewer with one Escape, which the open details sheet hears first', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(LibraryViewerImagesNoDeps, VIEWING_FIRST);
+
+      scene
+        .expectMount(
+          InertPage({
+            open: true,
+          }),
+        )
+        .expectMount(
+          Slides.FollowSlides({
+            start: 1,
+          }),
+        )
+        .expectMount(zoom(false))
+        .expectMount(zoom(true))
+        .childEmit(
+          Drawer,
+          DrawerEvents.RequestedClose({
+            reason: 'escape-key',
+          }),
+        )
+        .emitted(LibraryViewerImagesEvents.RequestedClose());
     });
   });
 

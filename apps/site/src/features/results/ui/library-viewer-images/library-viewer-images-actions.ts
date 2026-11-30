@@ -119,6 +119,7 @@ export const LibraryViewerImagesActions = (h: Html.H<typeof LibraryViewerImagesM
     onCloseDetails: LibraryViewerImagesMessage.RequestedCloseDetails(),
     onConfirmDelete: LibraryViewerImagesMessage.ClickedConfirmDelete(),
     onDelete: LibraryViewerImagesMessage.ClickedDelete(),
+    onEscape: LibraryViewerImagesMessage.RequestedCloseViewer(),
     onKeepDelete: LibraryViewerImagesMessage.KeptImage(),
     onOpenDetails: LibraryViewerImagesMessage.RequestedOpenDetails(),
     onToggleFavorite: LibraryViewerImagesMessage.ClickedFavorite(),

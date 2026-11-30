@@ -4,7 +4,7 @@ import { tabTo } from '#src/shared/api/specs/snapshot-gallery.ts';
 
 /**
  * The button that opens the Snapshot Finder's search and filter dialog, named "Filters" and, while filters narrow the
- * search, their count.
+ * search, "Filters, 2 active" with their count.
  */
 export const filtersButton = (page: Page) => {
   return page.getByRole('button', {
