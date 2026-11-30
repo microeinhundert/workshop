@@ -7,7 +7,7 @@ import { isCommonsImageUrl } from '#src/features/commons/model/commons-image-hos
 import { commonsLicenceKind } from '#src/features/commons/model/commons-licence.ts';
 import { fileMetadataText, metadataMarkup, metadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsImageInfo, CommonsPage, CommonsSearchResponse } from '#src/features/commons/model/commons-responses.ts';
-import { optionalField } from '#src/features/commons/model/optional-field.ts';
+import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 import type { ProviderPage } from '#src/shared/model/snapshot-provider.ts';
 import { type Snapshot, SnapshotSchema } from '#src/shared/model/snapshot.ts';

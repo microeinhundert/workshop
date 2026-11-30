@@ -1,9 +1,11 @@
-import { Array, DateTime, Effect, Option, Ref } from 'effect';
+import { Array, DateTime, Effect, Option, Ref, Tuple } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
+import { SnapshotProviderError, type SnapshotProviderFailureReason } from '#src/shared/model/snapshot-failures.ts';
 import { DEFAULT_SNAPSHOT_FILTERS } from '#src/shared/model/snapshot-filters.ts';
-import { type ProviderContinuation, type ProviderSearch, SnapshotProvider } from '#src/shared/model/snapshot-provider.ts';
+import type { SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
+import { type ProviderContinuation, type ProviderPage, type ProviderSearch, type SnapshotProviderPort, SnapshotProviders } from '#src/shared/model/snapshot-provider.ts';
 import type { Snapshot } from '#src/shared/model/snapshot.ts';
 import { snapshotWith } from '#tests/helpers/snapshots.ts';
 
@@ -21,23 +23,31 @@ export const takenOn = (pageId: number, date: string): Snapshot => {
 };
 
 /**
+ * What a provider that answers every search the same way may differ in: its name, and the count of unreadable files.
+ */
+interface AnsweringOptions {
+  readonly name?: SnapshotProviderName;
+  readonly unreadable?: number;
+}
+
+/**
  * A provider that answers every search with the same candidates, continuation and count of unreadable files, and records the searches it got.
  */
-export const providerAnswering = Effect.fnUntraced(function* (candidates: readonly Snapshot[], continuation: Option.Option<ProviderContinuation>, unreadable?: number) {
+export const providerAnswering = Effect.fnUntraced(function* (candidates: readonly Snapshot[], continuation: Option.Option<ProviderContinuation>, options: AnsweringOptions = {}) {
   const searches = yield* Ref.make<readonly ProviderSearch[]>([]);
 
-  const provider = SnapshotProvider.of({
-    name: 'commons',
+  const provider: SnapshotProviderPort = {
+    name: options.name ?? 'commons',
     search: (search) => {
       return Ref.update(searches, Array.append(search)).pipe(
         Effect.as({
           candidates,
           continuation,
-          unreadable: unreadable ?? 0,
+          unreadable: options.unreadable ?? 0,
         }),
       );
     },
-  });
+  };
 
   return {
     provider,
@@ -76,7 +86,7 @@ export const FIRST_PAGE = {
 export const providerPaging = Effect.fnUntraced(function* (pages: readonly (readonly Snapshot[])[]) {
   const searches = yield* Ref.make<readonly ProviderSearch[]>([]);
 
-  const provider = SnapshotProvider.of({
+  const provider: SnapshotProviderPort = {
     name: 'commons',
     search: (search) => {
       return Ref.modify(searches, (seen) => {
@@ -97,7 +107,7 @@ export const providerPaging = Effect.fnUntraced(function* (pages: readonly (read
         ];
       });
     },
-  });
+  };
 
   return {
     provider,
@@ -118,3 +128,65 @@ export const eligible = (first: number, count: number) => {
  * Sets the test clock to 28 November 2026 in Berlin.
  */
 export const onTestDay = DateTime.makeUnsafe('2026-11-28T10:00:00Z').pipe(DateTime.toEpochMillis, TestClock.setTime);
+
+/**
+ * A provider that answers its numbered search (from 0) with what the script says, and records the searches it got.
+ */
+export const providerScripted = Effect.fnUntraced(function* (name: SnapshotProviderName, script: (search: ProviderSearch, call: number) => Effect.Effect<ProviderPage, SnapshotProviderError>) {
+  const searches = yield* Ref.make<readonly ProviderSearch[]>([]);
+
+  const provider: SnapshotProviderPort = {
+    name,
+    search: Effect.fnUntraced(function* (search) {
+      const call = yield* Ref.modify(searches, (seen) => {
+        return Tuple.make(seen.length, Array.append(seen, search));
+      });
+
+      return yield* script(search, call);
+    }),
+  };
+
+  return {
+    provider,
+    searches,
+  };
+});
+
+/**
+ * A provider failure of a provider.
+ */
+export const providerFailure = (provider: SnapshotProviderName, reason: SnapshotProviderFailureReason) => {
+  return SnapshotProviderError.make({
+    message: `${provider} failed`,
+    provider,
+    reason,
+  });
+};
+
+/**
+ * Provides the providers a search asks, in the order their results lead.
+ */
+export const withProviders = (...providers: readonly SnapshotProviderPort[]) => {
+  return Effect.provideService(
+    SnapshotProviders,
+    SnapshotProviders.of({
+      providers,
+    }),
+  );
+};
+
+/**
+ * A provider that fails its first search with a reason and answers every later one with an empty last page.
+ */
+export const providerFailingOnce = (name: SnapshotProviderName, reason: SnapshotProviderFailureReason) => {
+  return providerScripted(name, (_search, call) => {
+    if (call === 0) {
+      return Effect.fail(providerFailure(name, reason));
+    }
+
+    return Effect.succeed({
+      candidates: [],
+      continuation: Option.none(),
+    });
+  });
+};

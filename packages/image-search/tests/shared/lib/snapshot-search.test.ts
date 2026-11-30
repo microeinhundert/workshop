@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option, pipe, Predicate, Ref, String } from 'effect';
 
-import { REQUEST_BUDGET, searchSnapshots } from '#src/shared/lib/snapshot-search.ts';
+import { REQUEST_BUDGET } from '#src/shared/lib/snapshot-scan.ts';
+import { searchSnapshots } from '#src/shared/lib/snapshot-search.ts';
 import { SnapshotCursorSchema } from '#src/shared/model/snapshot-cursor.ts';
-import { SnapshotProvider } from '#src/shared/model/snapshot-provider.ts';
-import { AFTER_FIRST_PAGE, FIRST_PAGE, idsOf, onTestDay, providerAnswering, takenOn } from '#tests/helpers/snapshot-providers.ts';
+import { AFTER_FIRST_PAGE, FIRST_PAGE, idsOf, onTestDay, providerAnswering, takenOn, withProviders } from '#tests/helpers/snapshot-providers.ts';
 
 describe('Snapshot search', () => {
   it.effect('keeps only the snapshots captured inside the five-year window', () => {
@@ -12,7 +12,7 @@ describe('Snapshot search', () => {
       yield* onTestDay;
       const provider = yield* providerAnswering([takenOn(1, '2021-11-27'), takenOn(2, '2021-11-28'), takenOn(3, '2026-11-29')], Option.none());
 
-      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider.provider));
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider.provider));
 
       assert.deepStrictEqual(idsOf(page.snapshots), ['commons:2']);
     });
@@ -23,13 +23,13 @@ describe('Snapshot search', () => {
       yield* onTestDay;
       const provider = yield* providerAnswering([], Option.some(AFTER_FIRST_PAGE));
 
-      const first = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider.provider));
+      const first = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider.provider));
       const cursor = yield* Effect.fromOption(Option.fromUndefinedOr(first.nextCursor));
 
       yield* searchSnapshots({
         ...FIRST_PAGE,
         cursor,
-      }).pipe(Effect.provideService(SnapshotProvider, provider.provider));
+      }).pipe(withProviders(provider.provider));
 
       const searches = yield* Ref.get(provider.searches);
 
@@ -47,7 +47,7 @@ describe('Snapshot search', () => {
       yield* onTestDay;
       const provider = yield* providerAnswering([], Option.none());
 
-      const page = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider.provider));
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider.provider));
 
       assert.isUndefined(page.nextCursor);
     });
@@ -60,7 +60,7 @@ describe('Snapshot search', () => {
       const failure = yield* searchSnapshots({
         ...FIRST_PAGE,
         cursor: SnapshotCursorSchema.make('not-a-cursor'),
-      }).pipe(Effect.provideService(SnapshotProvider, provider.provider), Effect.flip);
+      }).pipe(withProviders(provider.provider), Effect.flip);
 
       assert.strictEqual(failure._tag, 'SnapshotCursorError');
     });
@@ -78,7 +78,7 @@ describe('Snapshot search', () => {
         }),
       );
 
-      const failure = yield* searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(SnapshotProvider, provider.provider), Effect.flip);
+      const failure = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(provider.provider), Effect.flip);
 
       assert.isTrue(Predicate.isTagged(failure, 'SnapshotProviderError'));
       assert.strictEqual(Predicate.isTagged(failure, 'SnapshotProviderError') ? failure.reason._tag : '', 'ProviderResponseInvalid');

@@ -47,11 +47,28 @@ export const SnapshotLicenceSchema = Schema.Struct({
 });
 
 /**
+ * One place a photograph is known to come from: the id of its snapshot at that provider, the provider and the page that
+ * describes it there.
+ */
+export const SnapshotOriginSchema = Schema.Struct({
+  id: SnapshotIdSchema,
+  provider: SnapshotProviderNameSchema,
+  sourceUrl: Schema.String,
+});
+
+/**
+ * One place a photograph is known to come from, as {@link SnapshotOriginSchema} decodes it.
+ */
+export type SnapshotOrigin = typeof SnapshotOriginSchema.Type;
+
+/**
  * A snapshot: a provider photograph the finder found, as one canonical record whatever its provider. It names its
  * provider and the page that describes it there, its title, its creator when the provider states one, its licence, the device its EXIF names, how far it can be taken as unprocessed, what is known of when it was
- * taken, its original's size and a preview. It is not a Studio image: the finder stores none of its bytes.
+ * taken, its original's size and a preview. When another provider lists the same origin photograph, `alsoFrom` keeps
+ * each of those origins too. It is not a Studio image: the finder stores none of its bytes.
  */
 export const SnapshotSchema = Schema.Struct({
+  alsoFrom: SnapshotOriginSchema.pipe(Schema.Array, Schema.optionalKey),
   authenticity: SnapshotAuthenticitySchema,
   camera: SnapshotCameraSchema,
   captureDate: CaptureDateEvidence,
