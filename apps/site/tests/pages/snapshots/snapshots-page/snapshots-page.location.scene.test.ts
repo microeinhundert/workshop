@@ -5,10 +5,10 @@ import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY } from '#src/shared/model/snapshot-query.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
+import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
  * The tile of a snapshot, by its title.

@@ -11,7 +11,7 @@ import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries
 import { toggledFavorite } from '#src/features/snapshots/model/snapshot-favorite-choice.ts';
 import { withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
 import { leavingTo, lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
-import { isSameQuery, searchedQuery } from '#src/features/snapshots/model/snapshot-searched-query.ts';
+import { isSameQuery } from '#src/features/snapshots/model/snapshot-searched-query.ts';
 import { undoRejectionToastId } from '#src/features/snapshots/model/snapshot-undo-toast.ts';
 import { favoriteOf } from '#src/features/snapshots/model/snapshot-visible.ts';
 import { hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
@@ -19,7 +19,7 @@ import { SnapshotsPageBody } from '#src/pages/snapshots/snapshots-page/snapshots
 import { SnapshotsPageHeading } from '#src/pages/snapshots/snapshots-page/snapshots-page-heading.ts';
 import { SnapshotsPageLightbox } from '#src/pages/snapshots/snapshots-page/snapshots-page-lightbox.ts';
 import { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { addressQuery, favoritesOf, isSavedAsDefaults, preferencesOf, shownQuery, shownSnapshots, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { addressQuery, favoritesOf, isFavoritesRoute, isSavedAsDefaults, searchedQueryOf, shownQuery, shownSnapshots, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { adoptedSnapshots, filteredSnapshots, namedSnapshot } from '#src/shared/model/routes/studio-route.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
@@ -35,8 +35,19 @@ const placeOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsP
   return lightboxPlace({
     address: Option.fromUndefinedOr(props.route.search.snapshot),
     remembered: model.shown,
-    snapshots: shownSnapshots(props.route._tag === 'SnapshotFavorites', results),
+    snapshots: shownSnapshots(isFavoritesRoute(props.route), results),
   });
+};
+
+/**
+ * The title of the page the route names.
+ */
+const pageTitle = (route: typeof SnapshotsPageProps.Type.route) => {
+  if (isFavoritesRoute(route)) {
+    return 'Favorite snapshots';
+  }
+
+  return 'Snapshots';
 };
 
 /**
@@ -82,17 +93,7 @@ export const SnapshotsPageNoDeps = Html.component({
     },
     snapshots: {
       args: ({ model, props, queries }) => {
-        if (props.route._tag === 'SnapshotFavorites') {
-          return undefined;
-        }
-
-        return Option.getOrUndefined(
-          searchedQuery({
-            address: addressQuery(props),
-            isTouched: model.isTouched,
-            preferences: preferencesOf(queries.preferences),
-          }),
-        );
+        return Option.getOrUndefined(searchedQueryOf(props, model, queries));
       },
       debounce: SEARCH_PAUSE,
       dropPrevious: true,
@@ -101,7 +102,7 @@ export const SnapshotsPageNoDeps = Html.component({
   },
 }).make({
   head: ($) => {
-    return [Head.title($.props.route._tag === 'SnapshotFavorites' ? 'Favorite snapshots' : 'Snapshots')];
+    return [Head.title(pageTitle($.props.route))];
   },
   init: Function.constant({
     isTouched: false,
@@ -111,7 +112,7 @@ export const SnapshotsPageNoDeps = Html.component({
     ChangedSnapshotFilter: ($, { name, value }) => {
       const { route } = $.props;
 
-      if (route._tag === 'SnapshotFavorites') {
+      if (isFavoritesRoute(route)) {
         return $.model;
       }
 
@@ -119,10 +120,14 @@ export const SnapshotsPageNoDeps = Html.component({
       const changed = withChoice(shown, name, value);
 
       if (!isSameQuery(shown, addressQuery($.props))) {
-        return $.evolve({ isTouched: true }).run(adoptedSnapshots(route, changed));
+        return $.evolve({
+          isTouched: true,
+        }).run(adoptedSnapshots(route, changed));
       }
 
-      return $.evolve({ isTouched: true }).run(filteredSnapshots(route, name, changed));
+      return $.evolve({
+        isTouched: true,
+      }).run(filteredSnapshots(route, name, changed));
     },
     ClickedSaveDefaults: ($) => {
       return $.run(SaveSnapshotDefaults.make(Struct.omit(shownQuery($.props, $.model, $.queries), ['text'])));
@@ -195,9 +200,7 @@ export const SnapshotsPageNoDeps = Html.component({
         .send(ToastProvider, rejectedToast(id));
 
       return Option.match(moved, {
-        onNone: () => {
-          return rejecting;
-        },
+        onNone: Function.constant(rejecting),
         onSome: (target) => {
           return rejecting.run(namedSnapshot($.props.route, Option.getOrUndefined(target)));
         },
@@ -207,7 +210,7 @@ export const SnapshotsPageNoDeps = Html.component({
       return Option.match(
         toggledFavorite(id, {
           favorites: favoritesOf($.queries.favorites),
-          snapshots: shownSnapshots($.props.route._tag === 'SnapshotFavorites', $.queries),
+          snapshots: shownSnapshots(isFavoritesRoute($.props.route), $.queries),
         }),
         {
           onNone: () => {
@@ -257,4 +260,6 @@ export const SnapshotsPageNoDeps = Html.component({
  * The Snapshot Finder's page, answering its queries and commands through the Studio RPC client the entry provides: over HTTP in the
  * browser and in process on the server.
  */
-export const SnapshotsPage = SnapshotsPageNoDeps.pipe(Component.provide([SearchSnapshots.layer, ListSnapshotFavorites.layer, ListSnapshotRejections.layer, ReadSnapshotPreferences.layer, SetSnapshotFavorite.layer, SetSnapshotRejection.layer, SaveSnapshotDefaults.layer]));
+export const SnapshotsPage = SnapshotsPageNoDeps.pipe(
+  Component.provide([SearchSnapshots.layer, ListSnapshotFavorites.layer, ListSnapshotRejections.layer, ReadSnapshotPreferences.layer, SetSnapshotFavorite.layer, SetSnapshotRejection.layer, SaveSnapshotDefaults.layer]),
+);

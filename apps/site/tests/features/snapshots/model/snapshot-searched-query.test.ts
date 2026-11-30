@@ -1,24 +1,26 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option, Schema } from 'effect';
+import { Option } from 'effect';
 
-import { SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { searchedQuery } from '#src/features/snapshots/model/snapshot-searched-query.ts';
-import { DEFAULT_SNAPSHOT_QUERY, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
+import { DEFAULT_SNAPSHOT_QUERY, type SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
 /**
  * The defaults a person saved: noncommercial licences and phone photographs.
  */
-const SAVED = Schema.decodeSync(SnapshotPreferencesSchema)({
+const SAVED: SnapshotPreferences = {
+  ...DEFAULT_SNAPSHOT_PREFERENCES,
   camera: 'phone',
   licenceMode: 'noncommercial',
-});
+};
 
 /**
  * An address that names a filter: a camera.
  */
-const CAMERA_ADDRESS = Schema.decodeSync(SnapshotQuerySchema)({
+const CAMERA_ADDRESS: SnapshotQuery = {
+  ...DEFAULT_SNAPSHOT_QUERY,
   camera: 'camera',
-});
+};
 
 describe('Searched query', () => {
   it('is the saved defaults when the address names no filter', () => {

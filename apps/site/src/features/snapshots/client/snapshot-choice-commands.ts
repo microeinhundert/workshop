@@ -1,7 +1,7 @@
 import { Command } from '@effect/ui';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
-import { Array, DateTime, Effect, Option, Schema } from 'effect';
+import { Array, Effect, Function, Option, Predicate, Schema } from 'effect';
 
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
@@ -18,15 +18,9 @@ const FavoriteChoiceSchema = Schema.Struct({
 });
 
 /**
- * When an optimistic favorite shows it was saved: the epoch, until the refetch that the run's end starts brings the
- * saved time.
- */
-const UNSAVED = DateTime.makeUnsafe(0);
-
-/**
  * Saves a snapshot a favorite when the choice carries its record, and removes the favorite otherwise. Runs of one
- * snapshot queue in the order they were issued, so the last choice is the one saved; the favorite shows at once, and a
- * run that ends refetches the favorites, which settle on what the Worker saved. It reports nothing: a save that failed
+ * snapshot queue in the order they were issued, so the last choice is the one saved; a removed favorite leaves the
+ * favorites at once, a new one shows when the refetch that the run's end starts brings the time the Worker saved it at. It reports nothing: a save that failed
  * shows the saved state again.
  */
 export class SetSnapshotFavorite extends Command.Service<SetSnapshotFavorite>()('@studio/site/features/snapshots/client/snapshot-choice-commands/SetSnapshotFavorite', {
@@ -37,28 +31,15 @@ export class SetSnapshotFavorite extends Command.Service<SetSnapshotFavorite>()(
   },
   mode: 'queue',
   optimistic: ({ id, snapshot }) => {
+    if (Predicate.isNotUndefined(snapshot)) {
+      return [];
+    }
+
     return [
       ListSnapshotFavorites.patch({}, ({ favorites }) => {
-        const others = Array.filter(favorites, (favorite) => {
-          return favorite.snapshot.id !== id;
-        });
-
         return {
-          favorites: Option.match(Option.fromUndefinedOr(snapshot), {
-            onNone: () => {
-              return others;
-            },
-            onSome: (record) => {
-              return [
-                {
-                  licenceCheckedAt: UNSAVED,
-                  notes: '',
-                  savedAt: UNSAVED,
-                  snapshot: record,
-                },
-                ...others,
-              ];
-            },
+          favorites: Array.filter(favorites, (favorite) => {
+            return favorite.snapshot.id !== id;
           }),
         };
       }),
@@ -159,11 +140,7 @@ export class SaveSnapshotDefaults extends Command.Service<SaveSnapshotDefaults>(
   },
   mode: 'queue',
   optimistic: (preferences) => {
-    return [
-      ReadSnapshotPreferences.patch({}, () => {
-        return preferences;
-      }),
-    ];
+    return [ReadSnapshotPreferences.patch({}, Function.constant(preferences))];
   },
 }) {
   /**

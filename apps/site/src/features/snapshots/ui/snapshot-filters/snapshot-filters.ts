@@ -5,7 +5,7 @@ import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { ChipGroup, type ChipGroupItem } from '@studio/ui/shared/ui/chip-group/chip-group.ts';
 import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/form-field.ts';
 import { Form } from '@studio/ui/shared/ui/form/form.ts';
-import { Array, Function, Match, Option, pipe } from 'effect';
+import { Array, Option, pipe } from 'effect';
 
 import type { SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choice.ts';
 import { choiceValue } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
@@ -204,6 +204,17 @@ const SnapshotFiltersScenes = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOpti
 };
 
 /**
+ * What the button that saves the filters as the person's defaults says: that they are saved already, or what a press does.
+ */
+const defaultsLabel = (isSavedAsDefaults: boolean) => {
+  if (isSavedAsDefaults) {
+    return 'Saved as your defaults';
+  }
+
+  return 'Save as my defaults';
+};
+
+/**
  * The button that keeps the filters, the licence mode among them, as the defaults of every search whose address names no
  * filter; it rests while they are the defaults already.
  */
@@ -216,7 +227,7 @@ const SnapshotFiltersDefaults = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOp
       disabled: isSavedAsDefaults,
       variant: 'secondary',
     },
-  }).children(Match.value(isSavedAsDefaults).pipe(Match.when(true, Function.constant('Saved as your defaults')), Match.orElse(Function.constant('Save as my defaults'))));
+  }).children(defaultsLabel(isSavedAsDefaults));
 };
 
 /**

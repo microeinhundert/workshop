@@ -7,9 +7,9 @@ import { describe, it } from '@effect/vitest';
 import type { SnapshotPageSchema } from '@studio/image-search/shared/model/snapshot-page.ts';
 import { Effect } from 'effect';
 
-import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
+import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
  * A page of one snapshot whose categories say it was taken outdoors.

@@ -105,7 +105,7 @@ describe('Studio app story', () => {
       story
         .send(
           StudioAppMessage.PressedToastUndo({
-            id: undoRejectionToastId(SnapshotIdSchema.make('commons:7')),
+            toast: undoRejectionToastId(SnapshotIdSchema.make('commons:7')),
           }),
         )
         .resolve(
@@ -126,7 +126,7 @@ describe('Studio app story', () => {
 
       story.send(
         StudioAppMessage.PressedToastUndo({
-          id: 'upload',
+          toast: 'upload',
         }),
       );
     });

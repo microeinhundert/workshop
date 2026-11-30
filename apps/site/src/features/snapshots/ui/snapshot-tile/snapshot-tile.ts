@@ -17,7 +17,7 @@ import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.modul
 const TILE_SIZES = '(min-width: 64rem) 25vw, 50vw';
 
 /**
- * What a tile shows: the snapshot, and whether the person saved it as a favorite.
+ * Props of {@link SnapshotTile}: the snapshot it shows, and whether the person saved it as a favorite.
  */
 export interface SnapshotTileProps {
   readonly isFavorite: boolean;
@@ -63,6 +63,22 @@ const SnapshotTileFacts = <Msg>(h: Html.H<Msg>, options: SnapshotTileFactsOption
 };
 
 /**
+ * The keys of a focused tile: F favorites its snapshot or takes the favorite back, R rejects it.
+ */
+const tileKeys = <Msg>(options: SnapshotTileOptions<Msg>) => {
+  return HtmlKeyboard.shortcuts([
+    {
+      key: 'f',
+      message: options.onFavorite,
+    },
+    {
+      key: 'r',
+      message: options.onReject,
+    },
+  ]);
+};
+
+/**
  * The star on the corner of a favorite's tile, which only marks it: the tile itself is the button.
  */
 const SnapshotTileStar = <Msg>(h: Html.H<Msg>, options: SnapshotTileFactsOptions) => {
@@ -90,22 +106,9 @@ export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<M
       type: 'button',
     })
     .on('click', options.onOpen)
-    .on(
-      'keydown',
-      HtmlKeyboard.shortcuts([
-        {
-          key: 'f',
-          message: options.onFavorite,
-        },
-        {
-          key: 'r',
-          message: options.onReject,
-        },
-      ]),
-      {
-        preventDefault: true,
-      },
-    )
+    .on('keydown', tileKeys(options), {
+      preventDefault: true,
+    })
     .class(styles.tile, IMAGE_SHEEN)
     .children(
       PreviewImage(h, {

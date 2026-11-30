@@ -1,8 +1,8 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Array, Effect } from 'effect';
 import { RpcTest } from 'effect/rpc';
 
-import { SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
@@ -15,10 +15,11 @@ const ADA = commonsSnapshotTakenOn(1, '2026-05-01');
 /**
  * Search defaults that are noncommercial and phone-only.
  */
-const NONCOMMERCIAL = Schema.decodeSync(SnapshotPreferencesSchema)({
+const NONCOMMERCIAL: SnapshotPreferences = {
+  ...DEFAULT_SNAPSHOT_PREFERENCES,
   camera: 'phone',
   licenceMode: 'noncommercial',
-});
+};
 
 layer(handlersLayer, {
   buildPerTest: true,
@@ -40,7 +41,9 @@ layer(handlersLayer, {
       const { favorites } = yield* client.ListSnapshotFavorites();
 
       assert.deepStrictEqual(
-        favorites.map((favorite) => [favorite.snapshot.id, favorite.snapshot.creator, favorite.rating, favorite.notes]),
+        Array.map(favorites, (favorite) => {
+          return [favorite.snapshot.id, favorite.snapshot.creator, favorite.rating, favorite.notes];
+        }),
         [[ADA.id, 'Ada Example', 5, 'Quiet street']],
       );
     });

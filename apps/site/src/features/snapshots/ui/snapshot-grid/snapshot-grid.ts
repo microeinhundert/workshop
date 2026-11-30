@@ -5,7 +5,7 @@ import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { JustifiedVirtualGrid } from '@studio/ui/shared/ui/justified-virtual-grid/justified-virtual-grid.ts';
 import { Array, Option } from 'effect';
 
-import { SnapshotTile } from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.ts';
+import { SnapshotTile, type SnapshotTileProps } from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.ts';
 
 /**
  * How many snapshots the server draws: about two screens of rows.
@@ -39,20 +39,38 @@ export interface SnapshotGridOptions<Msg> {
 }
 
 /**
+ * Options of {@link SnapshotGridTile}: the grid's messages, and the snapshot of the tile with whether it is a favorite, as
+ * its `props`.
+ */
+interface SnapshotGridTileOptions<Msg> extends Omit<SnapshotGridOptions<Msg>, 'props'> {
+  readonly props: SnapshotTileProps;
+}
+
+/**
+ * The tile of one snapshot of the grid, whose messages name it.
+ */
+const SnapshotGridTile = <Msg>(h: Html.H<Msg>, options: SnapshotGridTileOptions<Msg>) => {
+  const { snapshot } = options.props;
+
+  return SnapshotTile(h, {
+    onFavorite: options.onFavorite(snapshot.id),
+    onOpen: options.onOpen(snapshot.id),
+    onReject: options.onReject(snapshot.id),
+    props: options.props,
+  });
+};
+
+/**
  * The snapshots in justified rows, each keeping its preview's aspect ratio, and asking for more as the page scrolls to
  * their end.
  */
 export const SnapshotGrid = <Msg>(h: Html.H<Msg>, options: SnapshotGridOptions<Msg>) => {
-  const { favoriteIds, items } = options.props;
-
   return JustifiedVirtualGrid(h, {
     cell: (snapshot: Snapshot) => {
-      return SnapshotTile(h, {
-        onFavorite: options.onFavorite(snapshot.id),
-        onOpen: options.onOpen(snapshot.id),
-        onReject: options.onReject(snapshot.id),
+      return SnapshotGridTile(h, {
+        ...options,
         props: {
-          isFavorite: Array.contains(favoriteIds, snapshot.id),
+          isFavorite: Array.contains(options.props.favoriteIds, snapshot.id),
           snapshot,
         },
       });
@@ -63,7 +81,7 @@ export const SnapshotGrid = <Msg>(h: Html.H<Msg>, options: SnapshotGridOptions<M
       class: '',
       estimatedWidth: ESTIMATED_WIDTH,
       initialCount: FIRST_SCREEN_SNAPSHOTS,
-      items,
+      items: options.props.items,
       keepKey: Option.none(),
       keyOf: (snapshot) => {
         return originKeyOf(snapshot);

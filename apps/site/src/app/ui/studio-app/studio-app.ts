@@ -169,7 +169,6 @@ interface StudioAppRouteContentOptions {
  */
 const StudioAppRouteContent = (h: Html.H<typeof StudioAppMessage.Type>, options: StudioAppRouteContentOptions) => {
   const { rejection, route } = options.props;
-  const unported = Function.constant(StudioAppUnported(h));
 
   return StudioRoute.match(route, {
     Connection: (connection) => {
@@ -193,7 +192,7 @@ const StudioAppRouteContent = (h: Html.H<typeof StudioAppMessage.Type>, options:
     },
     Home: libraryPageIn(h),
     Library: libraryPageIn(h),
-    NotFound: unported,
+    NotFound: Function.constant(StudioAppUnported(h)),
     Result: resultPageIn(h),
     SnapshotFavorites: snapshotsPageIn(h),
     Snapshots: snapshotsPageIn(h),
@@ -248,8 +247,8 @@ export const StudioAppNoDeps = Html.component({
     },
     FailedLookupGroupPage: failedLookup,
     FailedLookupResultPage: failedLookup,
-    PressedToastUndo: ($, { id }) => {
-      return Option.match(rejectedSnapshotOf(id), {
+    PressedToastUndo: ($, { toast }) => {
+      return Option.match(rejectedSnapshotOf(toast), {
         onNone: () => {
           return $.model;
         },
@@ -274,7 +273,7 @@ export const StudioAppNoDeps = Html.component({
     return StudioToasts(h, {
       onUndo: (id) => {
         return StudioAppMessage.PressedToastUndo({
-          id,
+          toast: id,
         });
       },
       view: (stack) => {

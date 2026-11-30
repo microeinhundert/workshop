@@ -9,9 +9,9 @@ import { ProviderStatusSchema } from '@studio/image-search/shared/model/snapshot
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { Effect } from 'effect';
 
-import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
+import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
  * A Commons photograph that Openverse lists too.

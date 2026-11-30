@@ -220,10 +220,7 @@ export const SnapshotGallery = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryOpt
             onOpen: options.onOpen,
             onReject: options.onReject,
             onRequestMore: options.onRequestMore,
-            props: {
-              ...data,
-              ...Struct.pick(options.props, ['favoriteIds', 'query', 'rejectedIds']),
-            },
+            props: Struct.assign(data, Struct.pick(options.props, ['favoriteIds', 'query', 'rejectedIds'])),
           });
         }),
         Option.toArray,

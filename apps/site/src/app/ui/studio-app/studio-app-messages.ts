@@ -20,7 +20,7 @@ export const StudioAppMessage = UiSchema.TaggedEnum({
     failure: LookupFailureSchema,
   },
   PressedToastUndo: {
-    id: Schema.String,
+    toast: Schema.String,
   },
   RequestedGroupsGroupPage: {},
   RequestedLibraryResultPage: {},

@@ -4,6 +4,7 @@ import { placeNameOf } from '@studio/image-search/shared/model/search-query.ts';
 import { IconButtonLink } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
 
 import type { SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
+import { isFavoritesRoute } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
@@ -59,7 +60,7 @@ const SnapshotsPageSearchHeading = <Msg>(h: Html.H<Msg>, options: SnapshotsPageH
  * The page's heading: the favorites page's or the search's.
  */
 export const SnapshotsPageHeading = <Msg>(h: Html.H<Msg>, options: SnapshotsPageHeadingOptions) => {
-  if (options.props.route._tag === 'SnapshotFavorites') {
+  if (isFavoritesRoute(options.props.route)) {
     return SnapshotsPageFavoritesHeading(h);
   }
 

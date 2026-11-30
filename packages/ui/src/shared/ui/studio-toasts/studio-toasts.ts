@@ -76,9 +76,7 @@ const timeoutOf = (tone: ToastTone) => {
         timeout: UNDO_TIMEOUT,
       };
     }),
-    Match.orElse(() => {
-      return {};
-    }),
+    Match.orElse(Function.constant({})),
   );
 };
 
@@ -146,10 +144,11 @@ interface StudioToastsItemProps {
 }
 
 /**
- * Options of {@link StudioToastsItem}: the provider's `parts` and its `props`.
+ * Options of {@link StudioToastsItem}: the message the Undo button of an undo toast sends given the toast's id, when
+ * the page hears undo (`onUndo`), the provider's `parts` and its `props`.
  */
 interface StudioToastsItemOptions<Msg> {
-  readonly onUndo?: (id: string) => Msg;
+  readonly onUndo: Option.Option<(id: ToastId) => Msg>;
   readonly parts: ToastProviderParts<Msg>;
   readonly props: StudioToastsItemProps;
 }
@@ -159,20 +158,47 @@ interface StudioToastsItemOptions<Msg> {
  * undo.
  */
 const StudioToastsUndo = <Msg>(h: Html.H<Msg>, options: StudioToastsItemOptions<Msg>) => {
-  const { onUndo, parts: toastProvider } = options;
   const { toast } = options.props;
 
-  if (toast.type !== 'undo' || onUndo === undefined) {
+  if (toast.type !== 'undo') {
     return [];
   }
 
+  return Option.match(options.onUndo, {
+    onNone: Function.constant([]),
+    onSome: (onUndo) => {
+      return [
+        options.parts
+          .action({
+            element: h.button.class(styles.action).on('click', onUndo(ToastIdSchema.make(toast.id))),
+            toast,
+          })
+          .children('Undo'),
+      ];
+    },
+  });
+};
+
+/**
+ * The start of a toast: its mark and its message.
+ */
+const StudioToastsBody = <Msg>(h: Html.H<Msg>, options: StudioToastsItemOptions<Msg>) => {
+  const { toast } = options.props;
+
   return [
-    toastProvider
-      .action({
-        element: h.button.class(styles.action).on('click', onUndo(toast.id)),
+    h.span.class(styles.mark).children(
+      StudioToastsMark(h, {
+        props: {
+          tone: toast.type,
+        },
+      }),
+    ),
+    options.parts
+      .title({
+        element: h.p.class(styles.message),
         toast,
       })
-      .children('Undo'),
+      .children(toast.title ?? ''),
   ];
 };
 
@@ -189,19 +215,7 @@ const StudioToastsItem = <Msg>(h: Html.H<Msg>, options: StudioToastsItemOptions<
       toast,
     })
     .children(
-      h.span.class(styles.mark).children(
-        StudioToastsMark(h, {
-          props: {
-            tone: toast.type,
-          },
-        }),
-      ),
-      toastProvider
-        .title({
-          element: h.p.class(styles.message),
-          toast,
-        })
-        .children(toast.title ?? ''),
+      ...StudioToastsBody(h, options),
       ...StudioToastsUndo(h, options),
       toastProvider
         .close({
@@ -216,7 +230,7 @@ const StudioToastsItem = <Msg>(h: Html.H<Msg>, options: StudioToastsItemOptions<
  * Options of {@link StudioToasts}: its `view`.
  */
 export interface StudioToastsOptions<Msg, Requirements> {
-  readonly onUndo?: (id: string) => Msg;
+  readonly onUndo?: (id: ToastId) => Msg;
   readonly view: (stack: View.Content<Msg>) => View.Content<Msg, Requirements>;
 }
 
@@ -228,6 +242,8 @@ export interface StudioToastsOptions<Msg, Requirements> {
  * popover in the top layer.
  */
 export const StudioToasts = <Msg, Requirements>(h: Html.H<Msg>, options: StudioToastsOptions<Msg, Requirements>) => {
+  const onUndo = Option.fromUndefinedOr(options.onUndo);
+
   return ToastProvider(h, {
     props: {
       limit: VISIBLE_TOASTS,
@@ -241,14 +257,7 @@ export const StudioToasts = <Msg, Requirements>(h: Html.H<Msg>, options: StudioT
             toastProvider.toasts,
             Array.map((toast) => {
               return StudioToastsItem(h, {
-                ...Option.match(Option.fromUndefinedOr(options.onUndo), {
-                  onNone: Function.constant({}),
-                  onSome: (onUndo) => {
-                    return {
-                      onUndo,
-                    };
-                  },
-                }),
+                onUndo,
                 parts: toastProvider,
                 props: {
                   toast,

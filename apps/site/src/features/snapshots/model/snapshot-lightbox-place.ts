@@ -1,6 +1,6 @@
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import { Function, Option, Struct } from 'effect';
+import { Function, Option, pipe, Struct } from 'effect';
 
 import { neighboursOf, type SnapshotNeighbours } from '#src/features/snapshots/model/snapshot-neighbours.ts';
 
@@ -65,12 +65,12 @@ export const leavingTo = (place: LightboxPlace, id: SnapshotId): Option.Option<O
     return Option.none();
   }
 
-  return Option.some(
-    Option.map(
-      Option.orElse(place.next, () => {
-        return place.previous;
-      }),
-      Struct.get('id'),
-    ),
+  return pipe(
+    place.next,
+    Option.orElse(() => {
+      return place.previous;
+    }),
+    Option.map(Struct.get('id')),
+    Option.some,
   );
 };

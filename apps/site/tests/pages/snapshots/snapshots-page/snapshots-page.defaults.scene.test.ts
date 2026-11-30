@@ -4,10 +4,10 @@ import { Component, Router } from '@effect/ui';
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Effect } from 'effect';
 
 import { SaveSnapshotDefaults } from '#src/features/snapshots/client/snapshot-choice-commands.ts';
-import { SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY } from '#src/shared/model/snapshot-query.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
@@ -15,9 +15,10 @@ import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 /**
  * The defaults a person saved: noncommercial licences.
  */
-const NONCOMMERCIAL = Schema.decodeSync(SnapshotPreferencesSchema)({
+const NONCOMMERCIAL: SnapshotPreferences = {
+  ...DEFAULT_SNAPSHOT_PREFERENCES,
   licenceMode: 'noncommercial',
-});
+};
 
 /**
  * The control that saves the filters as the person's defaults.
@@ -114,11 +115,10 @@ describe('Snapshots page saved search defaults', () => {
         .keepPending('snapshots')
         .click(SAVE_DEFAULTS)
         .resolve(
-          SaveSnapshotDefaults.make(
-            Schema.decodeSync(SnapshotPreferencesSchema)({
-              camera: 'phone',
-            }),
-          ),
+          SaveSnapshotDefaults.make({
+            ...DEFAULT_SNAPSHOT_PREFERENCES,
+            camera: 'phone',
+          }),
           Component.noop,
         );
     });

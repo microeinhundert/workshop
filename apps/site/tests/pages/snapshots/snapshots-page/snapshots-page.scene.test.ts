@@ -8,10 +8,10 @@ import { SnapshotCursorSchema } from '@studio/image-search/shared/model/snapshot
 import { ProviderNotConfigured } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { Effect } from 'effect';
 
-import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { SnapshotSearchError } from '#src/shared/model/snapshot-search-failures.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
+import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
  * The first page of the gallery: one snapshot, and the cursor of a next page.

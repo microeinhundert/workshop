@@ -1,11 +1,20 @@
 import { type SnapshotId, SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { type Snapshot, SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
-import { Array, DateTime, Effect, Function, Option, Schema, Struct } from 'effect';
+import { Array, DateTime, Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
 import type { SnapshotChoiceRepository } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
-import { type SnapshotAssessment, type SnapshotFavorite, DEFAULT_SNAPSHOT_PREFERENCES, MAX_LISTED_FAVORITES, SnapshotNotesSchema, type SnapshotPreferences, SnapshotPreferencesSchema, SnapshotRatingSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
+import {
+  DEFAULT_SNAPSHOT_PREFERENCES,
+  MAX_LISTED_FAVORITES,
+  type SnapshotAssessment,
+  type SnapshotFavorite,
+  SnapshotNotesSchema,
+  type SnapshotPreferences,
+  SnapshotPreferencesSchema,
+  SnapshotRatingSchema,
+} from '#src/features/snapshots/model/snapshot-choices.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import type { UserId } from '#src/shared/model/identifiers.ts';
@@ -46,7 +55,7 @@ const AssessmentWriteSchema = Schema.Struct({
 const favoriteOf = (row: typeof FavoriteRowSchema.Type): SnapshotFavorite => {
   const favorite = Struct.omit(row, ['rating']);
 
-  if (row.rating === null) {
+  if (Predicate.isNull(row.rating)) {
     return favorite;
   }
 
@@ -69,6 +78,11 @@ const IdRowSchema = Schema.Struct({
 const PreferencesRowSchema = Schema.Struct({
   filters: Schema.fromJsonString(SnapshotPreferencesSchema),
 });
+
+/**
+ * Encodes the search defaults as the JSON a row keeps them in.
+ */
+const encodeFilters = Schema.encodeEffect(PreferencesRowSchema.fields.filters);
 
 /**
  * Keeps one user's snapshot choices in the `snapshot_favorites`, `snapshot_rejections` and `snapshot_preferences`
@@ -110,18 +124,6 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   );
 
   /**
-   * Reads the user's saved snapshots, newest first, up to the listing limit.
-   */
-  readonly favoriteRows = findAll({
-    execute: () => {
-      return this.sql`SELECT snapshot, licence_checked_at, rating, notes, saved_at FROM snapshot_favorites
-        WHERE user_id = ${this.userId} ORDER BY saved_at DESC, snapshot_id DESC LIMIT ${MAX_LISTED_FAVORITES}`;
-    },
-    Request: Schema.Void,
-    Result: FavoriteRowSchema,
-  });
-
-  /**
    * Saves a snapshot as a favorite, or refreshes the record and the licence check of one already saved.
    */
   readonly saveFavorite = findAll({
@@ -153,29 +155,16 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   );
 
   /**
-   * Lists the user's saved snapshots, newest first.
+   * Reads the user's saved snapshots, newest first, up to the listing limit.
    */
-  get favorites() {
-    return this.favoriteRows().pipe(Effect.mapBoth({ onFailure: failure, onSuccess: Array.map(favoriteOf) }));
-  }
-
-  /**
-   * Reads the user's rejected snapshot ids.
-   */
-  readonly rejectionRows = findAll({
+  readonly favoriteRows = findAll({
     execute: () => {
-      return this.sql`SELECT snapshot_id FROM snapshot_rejections WHERE user_id = ${this.userId} ORDER BY rejected_at DESC, snapshot_id`;
+      return this.sql`SELECT snapshot, licence_checked_at, rating, notes, saved_at FROM snapshot_favorites
+        WHERE user_id = ${this.userId} ORDER BY saved_at DESC, snapshot_id DESC LIMIT ${MAX_LISTED_FAVORITES}`;
     },
     Request: Schema.Void,
-    Result: IdRowSchema,
+    Result: FavoriteRowSchema,
   });
-
-  /**
-   * Lists the ids of the snapshots the user rejected, newest rejection first.
-   */
-  get rejections() {
-    return this.rejectionRows().pipe(Effect.mapBoth({ onFailure: failure, onSuccess: Array.map(Struct.get('snapshotId')) }));
-  }
 
   /**
    * Reads the user's saved search defaults, none until they saved some.
@@ -188,35 +177,9 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
     Result: PreferencesRowSchema,
   });
 
-  /**
-   * The user's saved search defaults, or the filters' own defaults until they saved some.
-   */
-  get preferences() {
-    return this.preferencesRow().pipe(
-      Effect.map(
-        Option.match({
-          onNone: Function.constant(DEFAULT_SNAPSHOT_PREFERENCES),
-          onSome: Struct.get('filters'),
-        }),
-      ),
-      Effect.mapError(failure),
-    );
-  }
+  readonly sql: SqlClient;
 
-  /**
-   * Saves the search defaults of the user, replacing the ones saved before.
-   */
-  readonly savePreferences = Effect.fn('SqlSnapshotChoices.savePreferences')(
-    {
-      self: this,
-    },
-    function* (preferences: SnapshotPreferences, now: DateTime.Utc) {
-      const filters = yield* Schema.encodeEffect(PreferencesRowSchema.fields.filters)(preferences);
-      yield* this.sql`INSERT INTO snapshot_preferences (user_id, filters, saved_at) VALUES (${this.userId}, ${filters}, ${DateTime.formatIso(now)})
-        ON CONFLICT (user_id) DO UPDATE SET filters = excluded.filters, saved_at = excluded.saved_at`;
-    },
-    Effect.mapError(failure),
-  );
+  readonly userId: UserId;
 
   /**
    * Rejects a snapshot; one already rejected keeps its first rejection time.
@@ -232,7 +195,31 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
     Effect.mapError(failure),
   );
 
-  readonly sql: SqlClient;
+  /**
+   * Reads the user's rejected snapshot ids.
+   */
+  readonly rejectionRows = findAll({
+    execute: () => {
+      return this.sql`SELECT snapshot_id FROM snapshot_rejections WHERE user_id = ${this.userId} ORDER BY rejected_at DESC, snapshot_id`;
+    },
+    Request: Schema.Void,
+    Result: IdRowSchema,
+  });
+
+  /**
+   * Saves the search defaults of the user, replacing the ones saved before.
+   */
+  readonly savePreferences = Effect.fn('SqlSnapshotChoices.savePreferences')(
+    {
+      self: this,
+    },
+    function* (preferences: SnapshotPreferences, now: DateTime.Utc) {
+      const filters = yield* encodeFilters(preferences);
+      yield* this.sql`INSERT INTO snapshot_preferences (user_id, filters, saved_at) VALUES (${this.userId}, ${filters}, ${DateTime.formatIso(now)})
+        ON CONFLICT (user_id) DO UPDATE SET filters = excluded.filters, saved_at = excluded.saved_at`;
+    },
+    Effect.mapError(failure),
+  );
 
   /**
    * Takes a rejection back.
@@ -260,7 +247,44 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
     Effect.mapError(failure),
   );
 
-  readonly userId: UserId;
+  /**
+   * Lists the user's saved snapshots, newest first.
+   */
+  get favorites() {
+    return this.favoriteRows().pipe(
+      Effect.mapBoth({
+        onFailure: failure,
+        onSuccess: Array.map(favoriteOf),
+      }),
+    );
+  }
+
+  /**
+   * The user's saved search defaults, or the filters' own defaults until they saved some.
+   */
+  get preferences() {
+    return this.preferencesRow().pipe(
+      Effect.mapBoth({
+        onFailure: failure,
+        onSuccess: Option.match({
+          onNone: Function.constant(DEFAULT_SNAPSHOT_PREFERENCES),
+          onSome: Struct.get('filters'),
+        }),
+      }),
+    );
+  }
+
+  /**
+   * Lists the ids of the snapshots the user rejected, newest rejection first.
+   */
+  get rejections() {
+    return this.rejectionRows().pipe(
+      Effect.mapBoth({
+        onFailure: failure,
+        onSuccess: Array.map(Struct.get('snapshotId')),
+      }),
+    );
+  }
 
   /**
    * Keeps the snapshot choices of the given user's database.

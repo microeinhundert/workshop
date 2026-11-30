@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
-import { Array, Option } from 'effect';
+import { Array, Function, Option, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ListSnapshotFavorites } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
@@ -34,14 +34,40 @@ export interface SnapshotFavoritesOptions<Msg> {
 const EMPTY = 'No favorites yet. Press F on a snapshot to save it here.';
 
 /**
+ * The favorites once they are read: a note while there are none, otherwise the snapshots in justified rows.
+ */
+const SnapshotFavoritesRows = <Msg>(h: Html.H<Msg>, options: SnapshotFavoritesOptions<Msg>) => {
+  const { items } = options.props;
+
+  if (Array.isReadonlyArrayEmpty(items)) {
+    return [h.p.class(styles.empty).children(EMPTY)];
+  }
+
+  return [
+    h.div.class(styles.favorites).children(
+      SnapshotGrid(h, {
+        onFavorite: options.onFavorite,
+        onOpen: options.onOpen,
+        onReject: options.onReject,
+        onRequestMore: options.onRequestMore,
+        props: {
+          favoriteIds: Array.map(items, Struct.get('id')),
+          items,
+        },
+      }),
+    ),
+  ];
+};
+
+/**
  * The favorite snapshots in the gallery's layout, newest first: a loading region while they load, the failure's message
  * as an alert when they could not be read, a note while there are none, and otherwise the snapshots in justified rows, whose
  * tiles open the same lightbox as the gallery's.
  */
 export const SnapshotFavorites = <Msg>(h: Html.H<Msg>, options: SnapshotFavoritesOptions<Msg>) => {
-  const { items, result } = options.props;
+  const { result } = options.props;
 
-  if (AsyncResult.isFailure(result) && Option.isNone(AsyncResult.value(result))) {
+  if (AsyncResult.isFailure(result) && result.pipe(AsyncResult.value, Option.isNone)) {
     return h.p.attr('role', 'alert').class(styles.failure).children(causeFailureMessage(result.cause));
   }
 
@@ -50,34 +76,14 @@ export const SnapshotFavorites = <Msg>(h: Html.H<Msg>, options: SnapshotFavorite
       isLoading: !AsyncResult.isSuccess(result),
       label: 'Loading favorites',
     },
-    view: [
-      ...Option.match(AsyncResult.value(result), {
-        onNone: () => {
-          return [];
-        },
+    view: result.pipe(
+      AsyncResult.value,
+      Option.match({
+        onNone: Function.constant([]),
         onSome: () => {
-          if (Array.isReadonlyArrayEmpty(items)) {
-            return [h.p.class(styles.empty).children(EMPTY)];
-          }
-
-          return [
-            h.div.class(styles.favorites).children(
-              SnapshotGrid(h, {
-                onFavorite: options.onFavorite,
-                onOpen: options.onOpen,
-                onReject: options.onReject,
-                onRequestMore: options.onRequestMore,
-                props: {
-                  favoriteIds: Array.map(items, (snapshot) => {
-                    return snapshot.id;
-                  }),
-                  items,
-                },
-              }),
-            ),
-          ];
+          return SnapshotFavoritesRows(h, options);
         },
       }),
-    ],
+    ),
   });
 };

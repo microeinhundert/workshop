@@ -1,7 +1,7 @@
 import type { Component } from '@effect/ui';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import { Array, Function, Option, Schema, Struct } from 'effect';
+import { Array, Function, Option, Predicate, Schema, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
@@ -18,6 +18,11 @@ import { DEFAULT_SNAPSHOT_QUERY, type SnapshotQuery } from '#src/shared/model/sn
  * Whether two sets of saved defaults are the same.
  */
 const isSamePreferences = Schema.toEquivalence(SnapshotPreferencesSchema);
+
+/**
+ * Whether the route is the favorites page's.
+ */
+export const isFavoritesRoute = Predicate.isTagged('SnapshotFavorites');
 
 /**
  * The results of the page's queries, as its `update` and `view` read them.
@@ -69,10 +74,7 @@ export const shownSnapshots = (isFavorites: boolean, results: SnapshotsPageResul
   const rejected = rejectedIdsOf(results.rejections);
 
   if (isFavorites) {
-    return withoutRejected(
-      Array.map(favoritesOf(results.favorites), Struct.get('snapshot')),
-      rejected,
-    );
+    return withoutRejected(Array.map(favoritesOf(results.favorites), Struct.get('snapshot')), rejected);
   }
 
   return withoutRejected(galleryItems(results.snapshots), rejected);
@@ -83,7 +85,7 @@ export const shownSnapshots = (isFavorites: boolean, results: SnapshotsPageResul
  * page, whose address names none.
  */
 export const addressQuery = (props: typeof SnapshotsPageProps.Type): SnapshotQuery => {
-  if (props.route._tag === 'SnapshotFavorites') {
+  if (isFavoritesRoute(props.route)) {
     return DEFAULT_SNAPSHOT_QUERY;
   }
 
@@ -113,5 +115,21 @@ export const shownQuery = (props: typeof SnapshotsPageProps.Type, model: typeof 
 export const isSavedAsDefaults = (query: SnapshotQuery, results: SnapshotsPageResults) => {
   return Option.exists(preferencesOf(results.preferences), (preferences) => {
     return isSamePreferences(preferences, Struct.omit(query, ['text']));
+  });
+};
+
+/**
+ * The filters the search runs with, none on the favorites page, which searches nothing, and while the defaults load for an
+ * address that names no filter.
+ */
+export const searchedQueryOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsPageModel.Type, results: Pick<SnapshotsPageResults, 'preferences'>): Option.Option<SnapshotQuery> => {
+  if (isFavoritesRoute(props.route)) {
+    return Option.none();
+  }
+
+  return searchedQuery({
+    address: addressQuery(props),
+    isTouched: model.isTouched,
+    preferences: preferencesOf(results.preferences),
   });
 };

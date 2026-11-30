@@ -22,14 +22,37 @@ const SAVED = {
 
 describe('Toggled favorite', () => {
   it('chooses a favorite with the record of a snapshot that is none', () => {
-    assert.deepStrictEqual(toggledFavorite(SHOWN.id, { favorites: [], snapshots: [SHOWN] }), Option.some({ id: SHOWN.id, snapshot: SHOWN }));
+    assert.deepStrictEqual(
+      toggledFavorite(SHOWN.id, {
+        favorites: [],
+        snapshots: [SHOWN],
+      }),
+      Option.some({
+        id: SHOWN.id,
+        snapshot: SHOWN,
+      }),
+    );
   });
 
   it('chooses no favorite for a snapshot that is one, even when the page no longer shows it', () => {
-    assert.deepStrictEqual(toggledFavorite(SHOWN.id, { favorites: [SAVED], snapshots: [] }), Option.some({ id: SHOWN.id }));
+    assert.deepStrictEqual(
+      toggledFavorite(SHOWN.id, {
+        favorites: [SAVED],
+        snapshots: [],
+      }),
+      Option.some({
+        id: SHOWN.id,
+      }),
+    );
   });
 
   it('chooses nothing for a snapshot the page does not show and no one saved', () => {
-    assert.deepStrictEqual(toggledFavorite(SnapshotIdSchema.make('commons:9'), { favorites: [], snapshots: [SHOWN] }), Option.none());
+    assert.deepStrictEqual(
+      toggledFavorite(SnapshotIdSchema.make('commons:9'), {
+        favorites: [],
+        snapshots: [SHOWN],
+      }),
+      Option.none(),
+    );
   });
 });

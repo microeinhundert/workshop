@@ -11,12 +11,12 @@ const PREFIX = 'snapshot-rejected:';
  * its toast.
  */
 export const undoRejectionToastId = (id: SnapshotId) => {
-  return `${PREFIX}${id}`;
+  return pipe(PREFIX, String.concat(id));
 };
 
 /**
  * The snapshot whose rejection a toast offers to undo, none for any other toast.
  */
-export const rejectedSnapshotOf = (toastId: string): Option.Option<SnapshotId> => {
-  return pipe(toastId, Option.liftPredicate(String.startsWith(PREFIX)), Option.map(String.slice(PREFIX.length)), Option.flatMap(Schema.decodeUnknownOption(SnapshotIdSchema)));
+export const rejectedSnapshotOf = (toast: string): Option.Option<SnapshotId> => {
+  return pipe(toast, Option.liftPredicate(String.startsWith(PREFIX)), Option.map(String.slice(PREFIX.length)), Option.flatMap(Schema.decodeUnknownOption(SnapshotIdSchema)));
 };

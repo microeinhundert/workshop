@@ -9,7 +9,6 @@ import type { ChatImages } from '#src/features/drafts/model/chat-images.ts';
 import type { CompositionRepository } from '#src/features/drafts/model/composition-repository.ts';
 import type { ImageStore } from '#src/features/drafts/model/image-store.ts';
 import { SqlCorrectionBudgets } from '#src/features/generations/api/sql-correction-budgets.ts';
-import { SqlSnapshotChoices } from '#src/features/snapshots/api/sql-snapshot-choices.ts';
 import { SqlGenerationFavorites } from '#src/features/generations/api/sql-generation-favorites.ts';
 import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
 import type { ImageGenerator } from '#src/features/generations/model/image-generator.ts';
@@ -18,6 +17,7 @@ import type { SceneFaceMasking } from '#src/features/generations/model/scene-fac
 import { R2Results } from '#src/features/results/api/r2-results.ts';
 import { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
 import type { PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
+import { SqlSnapshotChoices } from '#src/features/snapshots/api/sql-snapshot-choices.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';

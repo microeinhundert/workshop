@@ -1,8 +1,8 @@
 import { UiSchema } from '@effect/ui';
+import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Schema } from 'effect';
 
 import { SnapshotFavoriteSchema, SnapshotNotesSchema, SnapshotRatingSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
-import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 
 /**
  * Props of the assessment: the snapshot it rates, and the favorite saved under it, none while the snapshot is none.

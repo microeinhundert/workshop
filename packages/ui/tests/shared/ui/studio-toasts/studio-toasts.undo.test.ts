@@ -52,7 +52,7 @@ const Rejecter = Html.component({
  */
 const PageMessage = UiSchema.TaggedEnum({
   PressedUndo: {
-    id: Schema.String,
+    toast: Schema.String,
   },
 });
 
@@ -66,15 +66,15 @@ const Page = Html.component({
 }).make({
   init: Function.constant(Option.none()),
   update: {
-    PressedUndo: ($, { id }) => {
-      return Option.some(id);
+    PressedUndo: (_, { toast }) => {
+      return Option.some(toast);
     },
   },
   view: (h, model) => {
     return StudioToasts(h, {
       onUndo: (id) => {
         return PageMessage.PressedUndo({
-          id,
+          toast: id,
         });
       },
       view: (stack) => {

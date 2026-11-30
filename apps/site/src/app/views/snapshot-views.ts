@@ -1,5 +1,17 @@
 import { plainView } from '#src/app/views/linked-view.ts';
-import { AssessSnapshot, FavoriteSnapshot, ListSnapshotFavorites, ListSnapshotRejections, RejectSnapshot, SaveSnapshotPreferences, SearchSnapshots, SnapshotDetail, SnapshotPreferences, UndoSnapshotRejection, UnfavoriteSnapshot } from '#src/shared/model/rpc/studio-rpcs.ts';
+import {
+  AssessSnapshot,
+  FavoriteSnapshot,
+  ListSnapshotFavorites,
+  ListSnapshotRejections,
+  RejectSnapshot,
+  SaveSnapshotPreferences,
+  SearchSnapshots,
+  SnapshotDetail,
+  SnapshotPreferences,
+  UndoSnapshotRejection,
+  UnfavoriteSnapshot,
+} from '#src/shared/model/rpc/studio-rpcs.ts';
 
 /**
  * The Snapshot Finder's queries an inbound adapter answers, by facade operation, with the view it answers with: the

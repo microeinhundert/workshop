@@ -2,7 +2,7 @@ import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.
 import { SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
 import { Schema, Struct } from 'effect';
 
-import { SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
+import { DEFAULT_SNAPSHOT_QUERY, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
 
 /**
  * How suitable a person finds a snapshot for placing a person into it by hand: one (poor) to five (ideal).
@@ -108,4 +108,4 @@ export type SnapshotPreferences = typeof SnapshotPreferencesSchema.Type;
 /**
  * The search defaults of a person who saved none: every filter at its default.
  */
-export const DEFAULT_SNAPSHOT_PREFERENCES: SnapshotPreferences = Schema.decodeSync(SnapshotPreferencesSchema)({});
+export const DEFAULT_SNAPSHOT_PREFERENCES: SnapshotPreferences = Struct.omit(DEFAULT_SNAPSHOT_QUERY, ['text']);

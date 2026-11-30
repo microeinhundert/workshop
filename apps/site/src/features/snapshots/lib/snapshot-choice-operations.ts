@@ -11,10 +11,10 @@ import { domain } from '#src/shared/lib/domain-effect.ts';
  * Saves a snapshot as a favorite with the time its licence was checked: now, since the finder's record of it comes from
  * the search the person is looking at. Saving it again refreshes the record and keeps its rating and notes.
  */
-const favoriteSnapshot = Effect.fn('Snapshots.favorite')(function* (snapshot: Snapshot) {
-  const choices = yield* SnapshotChoices;
+const favoriteSnapshot = Effect.fn('Snapshots.favoriteSnapshot')(function* (snapshot: Snapshot) {
+  const snapshotChoices = yield* SnapshotChoices;
   const now = yield* DateTime.now;
-  yield* choices.favorite(snapshot, now);
+  yield* snapshotChoices.favorite(snapshot, now);
 
   return {
     id: snapshot.id,
@@ -24,9 +24,9 @@ const favoriteSnapshot = Effect.fn('Snapshots.favorite')(function* (snapshot: Sn
 /**
  * Removes a favorite with its rating and notes.
  */
-const unfavoriteSnapshot = Effect.fn('Snapshots.unfavorite')(function* (id: SnapshotId) {
-  const choices = yield* SnapshotChoices;
-  yield* choices.unfavorite(id);
+const unfavoriteSnapshot = Effect.fn('Snapshots.unfavoriteSnapshot')(function* (id: SnapshotId) {
+  const snapshotChoices = yield* SnapshotChoices;
+  yield* snapshotChoices.unfavorite(id);
 
   return {
     id,
@@ -36,9 +36,9 @@ const unfavoriteSnapshot = Effect.fn('Snapshots.unfavorite')(function* (id: Snap
 /**
  * Saves the rating and notes of a favorite, failing not found for a snapshot that is none.
  */
-const assessSnapshot = Effect.fn('Snapshots.assess')(function* (assessment: SnapshotAssessment) {
-  const choices = yield* SnapshotChoices;
-  const saved = yield* choices.assess(assessment);
+const assessSnapshot = Effect.fn('Snapshots.assessSnapshot')(function* (assessment: SnapshotAssessment) {
+  const snapshotChoices = yield* SnapshotChoices;
+  const saved = yield* snapshotChoices.assess(assessment);
 
   return yield* domain(() => {
     return requireFavoriteSnapshot(saved);
@@ -48,21 +48,21 @@ const assessSnapshot = Effect.fn('Snapshots.assess')(function* (assessment: Snap
 /**
  * The saved snapshots, newest first.
  */
-const listFavoriteSnapshots = Effect.fn('Snapshots.listFavorites')(function* () {
-  const choices = yield* SnapshotChoices;
+const listFavoriteSnapshots = Effect.fn('Snapshots.listFavoriteSnapshots')(function* () {
+  const snapshotChoices = yield* SnapshotChoices;
 
   return {
-    favorites: yield* choices.favorites,
+    favorites: yield* snapshotChoices.favorites,
   };
 });
 
 /**
  * Rejects a snapshot, which the gallery then leaves out.
  */
-const rejectSnapshot = Effect.fn('Snapshots.reject')(function* (id: SnapshotId) {
-  const choices = yield* SnapshotChoices;
+const rejectSnapshot = Effect.fn('Snapshots.rejectSnapshot')(function* (id: SnapshotId) {
+  const snapshotChoices = yield* SnapshotChoices;
   const now = yield* DateTime.now;
-  yield* choices.reject(id, now);
+  yield* snapshotChoices.reject(id, now);
 
   return {
     id,
@@ -72,9 +72,9 @@ const rejectSnapshot = Effect.fn('Snapshots.reject')(function* (id: SnapshotId) 
 /**
  * Takes a rejection back.
  */
-const undoSnapshotRejection = Effect.fn('Snapshots.undoRejection')(function* (id: SnapshotId) {
-  const choices = yield* SnapshotChoices;
-  yield* choices.undoRejection(id);
+const undoSnapshotRejection = Effect.fn('Snapshots.undoSnapshotRejection')(function* (id: SnapshotId) {
+  const snapshotChoices = yield* SnapshotChoices;
+  yield* snapshotChoices.undoRejection(id);
 
   return {
     id,
@@ -84,30 +84,30 @@ const undoSnapshotRejection = Effect.fn('Snapshots.undoRejection')(function* (id
 /**
  * The ids of the rejected snapshots.
  */
-const listSnapshotRejections = Effect.fn('Snapshots.listRejections')(function* () {
-  const choices = yield* SnapshotChoices;
+const listSnapshotRejections = Effect.fn('Snapshots.listSnapshotRejections')(function* () {
+  const snapshotChoices = yield* SnapshotChoices;
 
   return {
-    ids: yield* choices.rejections,
+    ids: yield* snapshotChoices.rejections,
   };
 });
 
 /**
  * The saved search defaults.
  */
-const readSnapshotPreferences = Effect.fn('Snapshots.preferences')(function* () {
-  const choices = yield* SnapshotChoices;
+const readSnapshotPreferences = Effect.fn('Snapshots.readSnapshotPreferences')(function* () {
+  const snapshotChoices = yield* SnapshotChoices;
 
-  return yield* choices.preferences;
+  return yield* snapshotChoices.preferences;
 });
 
 /**
  * Saves the search defaults, answering them.
  */
-const saveSnapshotPreferences = Effect.fn('Snapshots.savePreferences')(function* (preferences: SnapshotPreferences) {
-  const choices = yield* SnapshotChoices;
+const saveSnapshotPreferences = Effect.fn('Snapshots.saveSnapshotPreferences')(function* (preferences: SnapshotPreferences) {
+  const snapshotChoices = yield* SnapshotChoices;
   const now = yield* DateTime.now;
-  yield* choices.savePreferences(preferences, now);
+  yield* snapshotChoices.savePreferences(preferences, now);
 
   return preferences;
 });
