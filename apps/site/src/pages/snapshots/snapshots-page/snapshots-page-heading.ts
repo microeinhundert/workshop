@@ -33,6 +33,7 @@ const SnapshotsPageFavoritesHeading = <Msg>(h: Html.H<Msg>) => {
       facts: [h.span.children('The snapshots you saved, newest first')],
       props: {
         back: StudioRoute.print(StudioRoute.Snapshots()),
+        sticky: true,
         title: 'Favorite snapshots',
       },
     }),
@@ -48,6 +49,7 @@ const SnapshotsPageCollectionsHeading = <Msg>(h: Html.H<Msg>) => {
       facts: [h.span.children('Keep snapshots together, newest collection first')],
       props: {
         back: StudioRoute.print(StudioRoute.Snapshots()),
+        sticky: true,
         title: 'Collections',
       },
     }),
@@ -72,6 +74,7 @@ const SnapshotsPageCollectionHeading = <Msg>(h: Html.H<Msg>, options: SnapshotsP
       ),
       props: {
         back: StudioRoute.print(StudioRoute.SnapshotCollections()),
+        sticky: true,
         title: Option.match(collection, {
           onNone: Function.constant('Collection'),
           onSome: ({ name }) => {
@@ -106,6 +109,7 @@ const SnapshotsPageSearchHeading = <Msg>(h: Html.H<Msg>, options: SnapshotsPageH
       ],
       facts: [h.span.children(`Recent photographs from ${placeNameOf(options.props.query)}, taken in the last five years, from Wikimedia Commons and Openverse`)],
       props: {
+        sticky: true,
         title: 'Snapshots',
       },
     }),
@@ -113,7 +117,8 @@ const SnapshotsPageSearchHeading = <Msg>(h: Html.H<Msg>, options: SnapshotsPageH
 };
 
 /**
- * The page's heading: the favorites', the collections', one collection's or the search's.
+ * The page's heading: the favorites', the collections', one collection's or the search's. Each sticks, so it takes its
+ * own room and the page's content starts below it however its facts wrap.
  */
 export const SnapshotsPageHeading = <Msg>(h: Html.H<Msg>, options: SnapshotsPageHeadingOptions) => {
   const { route } = options.props;
