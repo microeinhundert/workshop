@@ -90,12 +90,16 @@ export const syncCodeGraph = Effect.fn('syncCodeGraph')(
     const installed = yield* fileSystem.exists(codeGraphBin(path, root));
 
     if (!installed) {
-      return 'skipped' satisfies SyncOutcome;
+      const skipped: SyncOutcome = 'skipped';
+
+      return skipped;
     }
 
     yield* Effect.flatMap(runSync(root), checkSynced);
 
-    return 'synced' satisfies SyncOutcome;
+    const synced: SyncOutcome = 'synced';
+
+    return synced;
   },
   Effect.timeout(SYNC_TIMEOUT),
   (effect) => {

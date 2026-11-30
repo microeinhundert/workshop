@@ -96,10 +96,12 @@ export const callWrites = Effect.fnUntraced(function* (call: ToolCall) {
   if (call.toolName !== 'Bash') {
     const edited = yield* editedFile(call);
 
-    return {
+    const writes: ShellWrites = {
       unparsed: Option.none<string>(),
       writes: Option.toArray(edited),
-    } satisfies ShellWrites;
+    };
+
+    return writes;
   }
 
   const environment = yield* lineEnvironment(call);

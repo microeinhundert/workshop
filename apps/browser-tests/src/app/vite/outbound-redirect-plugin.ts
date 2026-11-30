@@ -114,7 +114,7 @@ export const outboundRedirectPlugin = Effect.fnUntraced(function* (standInOrigin
         map: null,
       };
     },
-  } satisfies Plugin;
+  } as const satisfies Plugin;
 
   return plugin;
 });

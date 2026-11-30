@@ -171,11 +171,13 @@ export const decideEach = Effect.fn('decideEach')(function* <Requirements>(polic
     }),
     (policy) => {
       return Effect.flatMap(Effect.timed(decide(policy, input)), ([duration, decision]) => {
-        return Effect.as(logOutcome(policy.id, decision, duration), {
+        const outcome: PolicyOutcome = {
           decision,
           duration,
           policy: policy.id,
-        } satisfies PolicyOutcome);
+        };
+
+        return Effect.as(logOutcome(policy.id, decision, duration), outcome);
       });
     },
     {
