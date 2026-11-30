@@ -6,30 +6,37 @@ import { ConnectionStateSchema } from '#src/features/connections/model/connectio
 import { PageNoticeSchema } from '#src/shared/model/page-notice.ts';
 
 /**
- * What the connection page is told: the key form or the disconnect form was submitted, and the connection change they
- * started was saved, with the state the Worker answered and the confirmation to show, or failed with its message.
+ * What the connection page is told: the key form or the disconnect form was submitted, and the key connection or the
+ * disconnection they started was saved, with the state the Worker answered, or failed with its message.
  */
 export const ConnectionPageMessage = UiSchema.TaggedEnum({
-  FailedSetConnection: {
+  FailedConnectKey: {
+    message: Schema.String,
+  },
+  FailedDisconnect: {
     message: Schema.String,
   },
   SubmittedDisconnect: {},
   SubmittedKey: {
     key: Schema.Redacted(Schema.String),
   },
-  SucceededSetConnection: {
-    confirmation: Schema.String,
+  SucceededConnectKey: {
+    state: ConnectionStateSchema,
+  },
+  SucceededDisconnect: {
     state: ConnectionStateSchema,
   },
 });
 
 /**
- * Props of the connection page: the confirmation its `notice` search parameter names after a change without
- * JavaScript, and the failure the server answered a key form posted without JavaScript with (`rejection`).
+ * Props of the connection page, which only seed its `init` and do not follow later changes (hence `initial`): the
+ * confirmation its `notice` search parameter names after a change without JavaScript (`initialNotice`; the route's
+ * search parameter keeps the name `notice`, which is part of the URL), and the failure the server answered a key form
+ * posted without JavaScript with (`initialRejection`).
  */
 export const ConnectionPageProps = Schema.Struct({
-  notice: Schema.optionalKey(Schema.String),
-  rejection: Schema.optionalKey(Schema.String),
+  initialNotice: Schema.optionalKey(Schema.String),
+  initialRejection: Schema.optionalKey(Schema.String),
 });
 
 /**

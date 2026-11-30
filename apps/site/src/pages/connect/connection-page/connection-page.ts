@@ -8,7 +8,7 @@ import { CONNECTED_NOTICE, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '#src/featu
 import { ConnectionStatusCard } from '#src/features/connections/ui/connection-status-card/connection-status-card.ts';
 import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide.ts';
 import { ConnectionPageMessage, ConnectionPageModel, ConnectionPageProps, submittedKey } from '#src/pages/connect/connection-page/connection-page-messages.ts';
-import { initialNotice } from '#src/pages/connect/connection-page/connection-page-state.ts';
+import { openingNotice } from '#src/pages/connect/connection-page/connection-page-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
@@ -18,35 +18,15 @@ import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 import styles from '#src/pages/connect/connection-page/connection-page.module.css';
 
 /**
- * The page's message once a connection change ended: saved, with its confirmation, or failed with its message.
+ * Saves the key the key form submitted for the signed-in user. The key is redacted in its arguments, so the message log
+ * never records it. Runs queue, one at a time, and the page starts one only while none is pending, so a form submitted
+ * during a run is ignored. The Worker verifies a key before it saves it, so the page shows the new state only once it
+ * answers: a saved key writes that state into the connection status, which is therefore not fetched again. It answers
+ * with the page's own message, a failure included.
  */
-const settledChange = (confirmation: string) => {
-  return settleCall({
-    onFailure: (message) => {
-      return ConnectionPageMessage.FailedSetConnection({
-        message,
-      });
-    },
-    onSuccess: (state: typeof ConnectionStateSchema.Type) => {
-      return ConnectionPageMessage.SucceededSetConnection({
-        confirmation,
-        state,
-      });
-    },
-  });
-};
-
-/**
- * Saves the connection the page's forms choose for the signed-in user: the key the key form submitted, or no saved key
- * for the disconnect form. The key is redacted in its arguments, so the message log never records it. Runs queue, one
- * at a time, and the page starts one only while none is pending, so a form submitted during a run is ignored. The
- * Worker verifies a key before it saves it, so the page shows the new state only once it answers: a saved change
- * writes that state into the connection status, which is therefore not fetched again. It answers with the page's own
- * message, a failure included.
- */
-export class SetConnection extends Command.Service<SetConnection>()('@studio/site/pages/connect/connection-page/connection-page/SetConnection', {
+export class ConnectKey extends Command.Service<ConnectKey>()('@studio/site/pages/connect/connection-page/connection-page/ConnectKey', {
   args: {
-    key: Schema.String.pipe(Schema.Redacted, Schema.optionalKey),
+    key: Schema.Redacted(Schema.String),
   },
   invalidates: () => {
     return [ConnectionStatus];
@@ -54,7 +34,7 @@ export class SetConnection extends Command.Service<SetConnection>()('@studio/sit
   mode: 'queue',
   success: ConnectionPageMessage,
   writes: (message) => {
-    if (!Predicate.isTagged(message, 'SucceededSetConnection')) {
+    if (!Predicate.isTagged(message, 'SucceededConnectKey')) {
       return [];
     }
 
@@ -62,31 +42,91 @@ export class SetConnection extends Command.Service<SetConnection>()('@studio/sit
   },
 }) {
   /**
-   * The command answered by the Studio RPC client: it connects the key the choice carries and disconnects otherwise.
+   * The command answered by the Studio RPC client: it connects the key its arguments carry.
    */
   static readonly layer = this.toLayer(
     StudioRpcClient.useSync((studioRpcClient) => {
       return ({ key }) => {
-        return Option.match(Option.fromUndefinedOr(key), {
-          onNone: () => {
-            return studioRpcClient.Disconnect().pipe(settledChange(REMOVED_NOTICE));
-          },
-          onSome: (chosen) => {
-            return studioRpcClient
-              .Connect({
-                key: chosen,
-              })
-              .pipe(settledChange(CONNECTED_NOTICE));
-          },
-        });
+        return studioRpcClient
+          .Connect({
+            key,
+          })
+          .pipe(
+            settleCall({
+              onFailure: (message) => {
+                return ConnectionPageMessage.FailedConnectKey({
+                  message,
+                });
+              },
+              onSuccess: (state: typeof ConnectionStateSchema.Type) => {
+                return ConnectionPageMessage.SucceededConnectKey({
+                  state,
+                });
+              },
+            }),
+          );
       };
     }),
   );
 }
 
 /**
+ * Removes the saved key of the signed-in user, which the disconnect form asked for. Queued and written into the
+ * connection status like {@link ConnectKey}, and answering with the page's own message, a failure included.
+ */
+export class Disconnect extends Command.Service<Disconnect>()('@studio/site/pages/connect/connection-page/connection-page/Disconnect', {
+  args: {},
+  invalidates: () => {
+    return [ConnectionStatus];
+  },
+  mode: 'queue',
+  success: ConnectionPageMessage,
+  writes: (message) => {
+    if (!Predicate.isTagged(message, 'SucceededDisconnect')) {
+      return [];
+    }
+
+    return [ConnectionStatus.set({}, message.state)];
+  },
+}) {
+  /**
+   * The command answered by the Studio RPC client.
+   */
+  static readonly layer = this.toLayer(
+    StudioRpcClient.useSync((studioRpcClient) => {
+      return () => {
+        return studioRpcClient.Disconnect().pipe(
+          settleCall({
+            onFailure: (message) => {
+              return ConnectionPageMessage.FailedDisconnect({
+                message,
+              });
+            },
+            onSuccess: (state: typeof ConnectionStateSchema.Type) => {
+              return ConnectionPageMessage.SucceededDisconnect({
+                state,
+              });
+            },
+          }),
+        );
+      };
+    }),
+  );
+}
+
+/**
+ * The notice of a failed change: its message.
+ */
+const failedNotice = (message: string) => {
+  return Option.some({
+    failed: true,
+    message,
+  });
+};
+
+/**
  * The connection page without its query and command layers, where the user saves, replaces or removes their BFL key.
- * With JavaScript the forms run {@link SetConnection} and update the page in place; without it they post to the
+ * With JavaScript the forms run {@link ConnectKey} and {@link Disconnect} and update the page in place; without it they post to the
  * server, which answers with this page. Its Model holds no copy of the connection status it queries.
  */
 export const ConnectionPageNoDeps = Html.component({
@@ -113,18 +153,21 @@ export const ConnectionPageNoDeps = Html.component({
   init: ($) => {
     return {
       busy: false,
-      notice: initialNotice($.props),
+      notice: openingNotice($.props),
       submittedKeys: 0,
     };
   },
   update: {
-    FailedSetConnection: ($, { message }) => {
+    FailedConnectKey: ($, { message }) => {
       return $.evolve({
         busy: false,
-        notice: Option.some({
-          failed: true,
-          message,
-        }),
+        notice: failedNotice(message),
+      });
+    },
+    FailedDisconnect: ($, { message }) => {
+      return $.evolve({
+        busy: false,
+        notice: failedNotice(message),
       });
     },
     SubmittedDisconnect: ($) => {
@@ -134,7 +177,7 @@ export const ConnectionPageNoDeps = Html.component({
 
       return $.evolve({
         busy: true,
-      }).run(SetConnection.make());
+      }).run(Disconnect.make());
     },
     SubmittedKey: ($, { key }) => {
       if ($.model.busy) {
@@ -155,17 +198,26 @@ export const ConnectionPageNoDeps = Html.component({
         busy: true,
         submittedKeys: Number.increment,
       }).run(
-        SetConnection.make({
+        ConnectKey.make({
           key,
         }),
       );
     },
-    SucceededSetConnection: ($, { confirmation }) => {
+    SucceededConnectKey: ($) => {
       return $.evolve({
         busy: false,
         notice: Option.some({
           failed: false,
-          message: confirmation,
+          message: CONNECTED_NOTICE,
+        }),
+      });
+    },
+    SucceededDisconnect: ($) => {
+      return $.evolve({
+        busy: false,
+        notice: Option.some({
+          failed: false,
+          message: REMOVED_NOTICE,
         }),
       });
     },
@@ -204,4 +256,4 @@ export const ConnectionPageNoDeps = Html.component({
  * The connection page, answering its query and command through the Studio RPC client the entry provides: over HTTP in
  * the browser and in process on the server.
  */
-export const ConnectionPage = ConnectionPageNoDeps.pipe(Component.provide([ConnectionStatus.layer, SetConnection.layer]));
+export const ConnectionPage = ConnectionPageNoDeps.pipe(Component.provide([ConnectionStatus.layer, ConnectKey.layer, Disconnect.layer]));
