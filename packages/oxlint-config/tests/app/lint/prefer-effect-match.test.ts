@@ -34,10 +34,6 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
       errors: [STATEMENT],
     },
     {
-      code: 'function pick(card) { if (card.kind !== "group") return single(card); return group(card); }',
-      errors: [STATEMENT],
-    },
-    {
       code: 'function pick(card) { if (card.kind === "group") { return group(card); } else { return single(card); } }',
       errors: [STATEMENT],
     },
@@ -55,6 +51,9 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
     },
   ],
   valid: [
+    'function pick(card) { if (card.kind !== "group") return single(card); return group(card); }',
+    'function pick(card) { if (card.kind != "group") { return single(card); } return group(card); }',
+    'function pick(card) { if ("group" !== card.kind) { return single(card); } else { return group(card); } }',
     'function pick(flag) { if (flag === true) { return small; } return large; }',
     'const width = ready === false ? small : large;',
     'const ready = status === "Ready";',

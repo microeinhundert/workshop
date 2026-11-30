@@ -142,10 +142,11 @@ const leavesAndContinues: Predicate.Predicate<ESTree.IfStatement> = pipe(({ cons
 
 /**
  * Whether an `if` statement picks the way on by comparing a value against a literal: it leaves the function when the
- * comparison holds and continues with an `else` branch or further statements otherwise.
+ * comparison holds and continues with an `else` branch or further statements otherwise. A `!==` or `!=` guard is the
+ * early-return form of a two-way return and passes.
  */
 const isLiteralDispatch = (sourceCode: SourceCode, node: ESTree.IfStatement): boolean => {
-  return Option.isSome(comparedValue(sourceCode, node.test)) && leavesAndContinues(node);
+  return Option.isSome(equalledValue(sourceCode, node.test)) && leavesAndContinues(node);
 };
 
 /**
