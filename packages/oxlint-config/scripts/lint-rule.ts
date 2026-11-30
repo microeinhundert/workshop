@@ -1,7 +1,8 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, Result, Schema, Stdio, Stream, String } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Option, Path, pipe, Stdio, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { decodeReport, hitsOf, parseErrorsOf } from '../src/shared/lib/lint-report.ts';
 import { LintRunFailed, RuleNotNamed } from './lint-rule-failures.ts';
 
 /**
@@ -14,42 +15,6 @@ const SHUTDOWN_GRACE = Duration.seconds(5);
  * time each spends starting the type-aware tool and reading its report.
  */
 const PACKAGE_CONCURRENCY = 3;
-
-/**
- * Where a diagnostic points.
- */
-const SpanSchema = Schema.Struct({
-  column: Schema.Finite,
-  line: Schema.Finite,
-});
-
-/**
- * The label of a diagnostic: the span it marks.
- */
-const LabelSchema = Schema.Struct({
-  span: SpanSchema,
-});
-
-/**
- * The part of Oxlint's JSON report this script reads: each diagnostic's rule, message, file and positions.
- */
-const ReportSchema = Schema.fromJsonString(
-  Schema.Struct({
-    diagnostics: Schema.Array(
-      Schema.Struct({
-        code: Schema.String,
-        filename: Schema.String,
-        labels: Schema.Array(LabelSchema),
-        message: Schema.String,
-      }),
-    ),
-  }),
-);
-
-/**
- * Reads the report a lint run printed.
- */
-const decodeReport = Schema.decodeEffect(ReportSchema);
 
 /**
  * The diagnostic code of the rule the command line names, as the report reads it (`studio(no-throw)`): `no-throw` and
@@ -100,19 +65,6 @@ const lintedPackages = Effect.fn('lintedPackages')(function* (root: string) {
     },
   );
 });
-
-/**
- * Where a diagnostic is, `line:column` of its first label.
- */
-const positionOf = (labels: readonly (typeof LabelSchema.Type)[]): string => {
-  return pipe(
-    Array.head(labels),
-    Option.map(({ span }) => {
-      return `${span.line}:${span.column}`;
-    }),
-    Option.getOrElse(Function.constant('1:1')),
-  );
-};
 
 /**
  * Everything a stream of process output carried, as text.
@@ -177,6 +129,25 @@ const runLint = Effect.fn('runLint')(
 );
 
 /**
+ * The lines the rule reported in the report a lint run printed. A report that does not decode fails the run, and so
+ * does one with a parse error, which Oxlint reports without a rule and which leaves its file's reports of the rule
+ * missing; the failure names the file and the message of each.
+ */
+const readHits = Effect.fn('readHits')(function* (name: string, output: string, code: string) {
+  const report = yield* Effect.mapError(decodeReport(output), (cause) => {
+    return runFailed(name, `its report did not decode; standard output:\n${output}`, cause);
+  });
+
+  const parseErrors = parseErrorsOf(name, report.diagnostics);
+
+  if (!Array.isReadonlyArrayEmpty(parseErrors)) {
+    return yield* runFailed(name, `Oxlint could not parse a file, so the reports of the rule are incomplete:\n${Array.join(parseErrors, '\n')}`, parseErrors);
+  }
+
+  return hitsOf(name, report.diagnostics, code);
+});
+
+/**
  * Lints one package with its own configuration and returns what the rule reported, one line each. The package's
  * exemptions (`HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and its own) apply as they do in `npm run lint`, so a hit is a
  * file the rule really checks. The rule has to be enabled in the configuration, as every house rule is. The report comes on standard output; both outputs are read to their end at once, so a tool that
@@ -197,17 +168,7 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
     return yield* runFailed(name, `the tool exited with code ${exitCode} (its standard error is above)`, `exit code ${exitCode}`);
   }
 
-  const report = yield* Effect.mapError(decodeReport(output), (cause) => {
-    return runFailed(name, `its report did not decode; standard output:\n${output}`, cause);
-  });
-
-  const lines = Array.filterMap(report.diagnostics, (diagnostic) => {
-    if (diagnostic.code !== code) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(`${path.join(name, diagnostic.filename)}:${positionOf(diagnostic.labels)} ${diagnostic.message}`);
-  });
+  const lines = yield* readHits(name, output, code);
 
   yield* Console.error(`linted ${name}: ${lines.length} report(s)`);
 
