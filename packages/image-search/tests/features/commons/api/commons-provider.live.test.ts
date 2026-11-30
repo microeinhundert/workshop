@@ -28,7 +28,6 @@ layer(LIVE_COMMONS, {
       const snapshotProvider = yield* SnapshotProvider;
 
       const page = yield* snapshotProvider.search({
-        area: Option.none(),
         continuation: Option.none(),
         query: 'Germany',
       });

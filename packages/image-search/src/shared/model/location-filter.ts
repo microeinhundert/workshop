@@ -1,10 +1,10 @@
-import { Function, Match, Option, pipe, Predicate, Schema } from 'effect';
+import { Function, Match, Option, Predicate, Schema } from 'effect';
 
 import type { CountryCode } from '#src/shared/model/geography/country-code.ts';
-import { type GeoBox, isPointInBox } from '#src/shared/model/geography/geo-point.ts';
+import { isPointInBox } from '#src/shared/model/geography/geo-point.ts';
 import type { PlaceId } from '#src/shared/model/geography/place-id.ts';
 import { placeOf } from '#src/shared/model/geography/places.ts';
-import type { SnapshotLocation } from '#src/shared/model/snapshot-location.ts';
+import type { LocationEvidence, SnapshotLocation } from '#src/shared/model/snapshot-location.ts';
 
 /**
  * How strictly a location filter holds: only locations the camera's coordinates or capture-location metadata support
@@ -70,19 +70,27 @@ const isInPlace = (filter: LocationTarget, location: SnapshotLocation) => {
 };
 
 /**
- * Whether a location's evidence is strong enough: the camera's coordinates and capture-location metadata always are,
- * an inferred location only when the filter includes them, an unknown one never.
+ * What each evidence class holds the filter to: the camera's coordinates and capture-location metadata always count, an
+ * inferred location only when the filter includes them, an unknown one never.
  */
-const isEvidenceEnough = (filter: LocationFilter, location: SnapshotLocation) => {
-  return Match.value(location.evidence).pipe(
-    Match.when('gps', Function.constTrue),
-    Match.when('metadata', Function.constTrue),
-    Match.when('inferred', () => {
+const evidenceHolds: (evidence: LocationEvidence) => Predicate.Predicate<LocationFilter> = Match.type<LocationEvidence>().pipe(
+  Match.when('gps', Function.constant(Function.constTrue)),
+  Match.when('metadata', Function.constant(Function.constTrue)),
+  Match.when(
+    'inferred',
+    Function.constant((filter: LocationFilter) => {
       return filter.locationEvidence === 'with-inferred';
     }),
-    Match.when('unknown', Function.constFalse),
-    Match.exhaustive,
-  );
+  ),
+  Match.when('unknown', Function.constant(Function.constFalse)),
+  Match.exhaustive,
+);
+
+/**
+ * Whether a location's evidence is strong enough for the filter.
+ */
+const isEvidenceEnough = (filter: LocationFilter, location: SnapshotLocation) => {
+  return evidenceHolds(location.evidence)(filter);
 };
 
 /**
@@ -107,19 +115,4 @@ export const isLocationAllowed = (filter: LocationFilter, location: SnapshotLoca
   }
 
   return isInCountry(filter, location) && isInPlace(filter, location);
-};
-
-/**
- * The area a search asks a provider for: the box of the shortcut place, which is small enough for a provider's
- * geosearch. A country asks for none: its name is a word of the search, and the camera's coordinates are checked on
- * every candidate.
- */
-export const searchAreaOf = (target: LocationTarget): Option.Option<GeoBox> => {
-  return pipe(
-    Option.fromUndefinedOr(target.place),
-    Option.flatMap(placeOf),
-    Option.map((place) => {
-      return place.box;
-    }),
-  );
 };

@@ -1,4 +1,4 @@
-import { Array, Config, Duration, Effect, Function, Layer, Option, pipe, Schema } from 'effect';
+import { Array, Config, Duration, Effect, Layer, Option, pipe, Schema } from 'effect';
 import { HttpClient, HttpIncomingMessage } from 'effect/http';
 
 import { answerTo, type CommonsClient, commonsFailure, readerOf } from '#src/features/commons/api/commons-answers.ts';
@@ -8,7 +8,7 @@ import { type CommonsDetailResponse, CommonsDetailResponseSchema, CommonsSearchR
 import { commonsPage } from '#src/features/commons/model/commons-snapshots.ts';
 import { ProviderNotConfigured, ProviderUnavailable, SnapshotNotFoundError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotId } from '#src/shared/model/snapshot-id.ts';
-import { type ProviderPage, type ProviderSearch, SnapshotProvider } from '#src/shared/model/snapshot-provider.ts';
+import { type ProviderSearch, SnapshotProvider } from '#src/shared/model/snapshot-provider.ts';
 
 /**
  * The setting that holds the identifying user agent the Commons requests carry.
@@ -84,29 +84,13 @@ const withinDeadline = <Value, Failure, Requirements>(request: Effect.Effect<Val
 };
 
 /**
- * The page of a search: a geosearch of an area has no continuation, so its results end with its page.
- */
-const endedInArea = (search: ProviderSearch, page: ProviderPage): ProviderPage => {
-  return Option.match(search.area, {
-    onNone: Function.constant(page),
-    onSome: () => {
-      return {
-        ...page,
-        continuation: Option.none(),
-      };
-    },
-  });
-};
-
-/**
  * Searches Commons for one page of files, under a deadline.
  */
 const searchWith = (client: CommonsClient) => {
   return Effect.fn('CommonsProvider.search')(function* (search: ProviderSearch) {
     const userAgent = yield* USER_AGENT;
-    const page = yield* withinDeadline(answerTo(client, commonsSearchRequest(search, userAgent), readPage));
 
-    return endedInArea(search, page);
+    return yield* withinDeadline(answerTo(client, commonsSearchRequest(search, userAgent), readPage));
   });
 };
 

@@ -1,18 +1,36 @@
-import { Array, type Option } from 'effect';
+import { Array, Option, Record } from 'effect';
 
-import { CENTRAL_EUROPE_BOUNDARIES } from '#src/shared/model/geography/central-europe-boundaries.ts';
-import type { CountryBoundary } from '#src/shared/model/geography/country-boundary.ts';
+import type { CountryBoundary, CountryDefinition } from '#src/shared/model/geography/country-boundary.ts';
 import type { CountryCode } from '#src/shared/model/geography/country-code.ts';
-import { SOUTHEAST_EUROPE_BOUNDARIES } from '#src/shared/model/geography/southeast-europe-boundaries.ts';
-import { SOUTHWEST_EUROPE_BOUNDARIES } from '#src/shared/model/geography/southwest-europe-boundaries.ts';
+import { COUNTRY_TABLE } from '#src/shared/model/geography/country-table.ts';
 
 /**
- * Every bundled boundary, in the order a point is tried against them: the first that holds it names its country.
+ * The boundary table as a dictionary read by any country code.
  */
-export const COUNTRY_BOUNDARIES: readonly CountryBoundary[] = [...CENTRAL_EUROPE_BOUNDARIES, ...SOUTHWEST_EUROPE_BOUNDARIES, ...SOUTHEAST_EUROPE_BOUNDARIES];
+const DEFINITIONS: { readonly [Key in string]: CountryDefinition } = COUNTRY_TABLE;
 
 /**
- * The bundled boundary of a country; every country code has one.
+ * The countries in the order a point is tried against their boundaries: the first that holds it names its country. A
+ * country that borders smaller ones comes after them, since they overlap it along the border.
+ */
+export const COUNTRY_ORDER: readonly CountryCode[] = ['LU', 'CH', 'AT', 'NL', 'BE', 'SI', 'SK', 'HU', 'CZ', 'DK', 'PL', 'DE', 'FR', 'ES', 'PT', 'IT', 'HR', 'GR', 'GB', 'IE'];
+
+/**
+ * Every bundled boundary, in the order a point is tried against them.
+ */
+export const COUNTRY_BOUNDARIES: readonly CountryBoundary[] = Array.getSomes(
+  Array.map(COUNTRY_ORDER, (code) => {
+    return Option.map(Record.get(DEFINITIONS, code), (definition) => {
+      return {
+        ...definition,
+        alpha2: code,
+      };
+    });
+  }),
+);
+
+/**
+ * The bundled boundary of a country.
  */
 export const boundaryOf = (code: CountryCode): Option.Option<CountryBoundary> => {
   return Array.findFirst(COUNTRY_BOUNDARIES, (boundary) => {

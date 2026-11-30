@@ -55,14 +55,14 @@ describe('Search query', () => {
       searchQueryOf({
         place: 'mainz',
       }),
-      'Mainz',
+      'Mainz nearcoord:11km,49.98,8.275',
     );
 
     assert.strictEqual(
       searchQueryOf({
         place: 'greek-islands',
       }),
-      '"Greek islands"',
+      '"Greek islands" nearcoord:285km,36.3,25.85',
     );
   });
 
@@ -80,7 +80,7 @@ describe('Search query', () => {
         place: 'hamburg',
         text: 'Hafen',
       }),
-      'Hamburg Hafen',
+      'Hamburg nearcoord:30km,53.575,10.025 Hafen',
     );
   });
 

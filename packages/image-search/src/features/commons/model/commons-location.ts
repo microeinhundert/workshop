@@ -17,10 +17,11 @@ const decodeDegrees = Schema.decodeUnknownOption(Schema.Union([Schema.Finite, Sc
 const decodePoint = Schema.decodeUnknownOption(GeoPointSchema);
 
 /**
- * The names the file's own IPTC and XMP metadata gives the country code of where the photograph was taken. The codes of
- * the location shown (`CountryCodeDest`) name the depicted place, and never count.
+ * The name the file's own IPTC and XMP metadata gives the country code of where the photograph was taken (the location
+ * created). The bare `CountryCode` may be the location shown and the codes of `CountryCodeDest` are, which name the
+ * depicted place, so neither counts.
  */
-const CAPTURE_COUNTRY_FIELDS = ['CountryCodeCreated', 'CountryCode'];
+const CAPTURE_COUNTRY_FIELD = 'CountryCodeCreated';
 
 /**
  * The separator of a file's category names.
@@ -97,12 +98,7 @@ const exifPoint = (info: CommonsImageInfo): Option.Option<GeoPoint> => {
  * The country the file's own metadata names as where the photograph was taken.
  */
 const captureCountry = (info: CommonsImageInfo) => {
-  return pipe(
-    Array.findFirst(CAPTURE_COUNTRY_FIELDS, (name) => {
-      return fileMetadataText(info, name);
-    }),
-    Option.flatMap(countryOfCode),
-  );
+  return Option.flatMap(fileMetadataText(info, CAPTURE_COUNTRY_FIELD), countryOfCode);
 };
 
 /**
