@@ -1,8 +1,9 @@
-import { Console, Effect, Option, pipe, String } from 'effect';
+import { Console, Effect, Option, pipe, Schema, String } from 'effect';
 
 import { issueReport } from '#src/features/tracker/model/issue-report.ts';
 import { trackerCallFailed } from '#src/features/tracker/model/tracker-command-failures.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
+import { ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 
 /**
  * `tracker count QUERY`: prints how many issues match the query, which goes to the tracker as given; a query the tracker
@@ -40,21 +41,54 @@ const issueUrl = Effect.fn('issueUrl')(function* (key: string) {
 });
 
 /**
- * `tracker show KEY`: prints the issue as Markdown, a heading, its field table and its description; an issue the
- * tracker cannot give fails with its reason, naming the key and how to check it.
+ * Whether a tracker call failed because the tracker does not answer its operation.
  */
-export const printIssue = Effect.fn('printIssue')(function* (key: string) {
+const isUnsupported = Schema.is(ExternalUnsupported);
+
+/**
+ * What to do about a failed read of the issue of the given key.
+ */
+const checkTheKey = (key: string) => {
+  return `Check the key ${key}, and that the account the tracker acts as can see the issue.`;
+};
+
+/**
+ * The comments of the issue of the given key, oldest first; a tracker that does not answer `get_comments` fails with
+ * the advice to show the issue without them.
+ */
+const issueComments = Effect.fn('issueComments')(function* (key: string) {
+  const tracker = yield* Tracker;
+
+  const read = yield* Effect.mapError(
+    tracker.getComments({
+      key,
+    }),
+    (failure) => {
+      return trackerCallFailed(failure, isUnsupported(failure) ? 'This tracker cannot read comments; show the issue without --comments.' : checkTheKey(key));
+    },
+  );
+
+  return read.comments;
+});
+
+/**
+ * `tracker show KEY [--comments]`: prints the issue as Markdown, a heading, its field table and its description, and
+ * with `comments` its comments; an issue the tracker cannot give fails with its reason, naming the key and how to check
+ * it.
+ */
+export const printIssue = Effect.fn('printIssue')(function* (key: string, withComments: boolean) {
   const tracker = yield* Tracker;
 
   const shown = yield* Effect.all(
     {
+      comments: withComments ? Effect.asSome(issueComments(key)) : Effect.succeedNone,
       issue: Effect.mapError(
         tracker.getIssue({
           fields: [],
           key,
         }),
         (failure) => {
-          return trackerCallFailed(failure, `Check the key ${key}, and that the account the tracker acts as can see the issue.`);
+          return trackerCallFailed(failure, checkTheKey(key));
         },
       ),
       url: issueUrl(key),
@@ -64,5 +98,5 @@ export const printIssue = Effect.fn('printIssue')(function* (key: string) {
     },
   );
 
-  yield* Console.log(issueReport(shown.issue, shown.url));
+  yield* Console.log(issueReport(shown.issue, shown.url, shown.comments));
 });

@@ -3,6 +3,7 @@ import { HttpClient } from 'effect/http';
 
 import { issueUrl, type JiraConnection } from '#src/features/jira/api/jira-client.ts';
 import { activeSprint, children, fields, whoami } from '#src/features/jira/lib/jira-board.ts';
+import { getComments } from '#src/features/jira/lib/jira-comments.ts';
 import { rank } from '#src/features/jira/lib/jira-rank.ts';
 import { count, findRecent, getIssue, search } from '#src/features/jira/lib/jira-reads.ts';
 import { createIssue, link, transition, update } from '#src/features/jira/lib/jira-writes.ts';
@@ -14,7 +15,7 @@ import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
 /**
  * Every operation of `spec.md` §4 the Jira adapter answers.
  */
-const JIRA_OPERATIONS = Array.map(['capabilities', 'get_issue', 'search', 'count', 'children', 'create_issue', 'find_recent', 'update', 'transition', 'link', 'rank', 'active_sprint', 'fields', 'whoami'], (name) => {
+const JIRA_OPERATIONS = Array.map(['capabilities', 'get_issue', 'search', 'count', 'children', 'create_issue', 'find_recent', 'get_comments', 'update', 'transition', 'link', 'rank', 'active_sprint', 'fields', 'whoami'], (name) => {
   return OperationNameSchema.make(name);
 });
 
@@ -47,6 +48,7 @@ export const jiraTracker = (jira: JiraConnection): TrackerPort => {
     createIssue: createIssue(jira),
     fields: fields(jira),
     findRecent: findRecent(jira),
+    getComments: getComments(jira),
     getIssue: getIssue(jira),
     link: link(jira),
     rank: rank(jira),
