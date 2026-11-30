@@ -70,6 +70,16 @@ ruleTester.run('studio/no-number-constructor', noNumberConstructor, {
       name: 'a callback through globalThis',
     },
     {
+      code: 'const sizes = lines.map(Number as never);',
+      errors: [CALLBACK_ERROR],
+      name: 'a callback under as',
+    },
+    {
+      code: 'const parser = new Parser(Number);',
+      errors: [CALLBACK_ERROR],
+      name: 'an argument of new',
+    },
+    {
       code: 'const size = new Number(text);',
       errors: [OBJECT_ERROR],
       name: 'a Number object',

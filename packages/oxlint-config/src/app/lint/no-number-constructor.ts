@@ -1,4 +1,4 @@
-import { Predicate } from 'effect';
+import { Array, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { globalReferences, isReferenceTo, type References } from '../../shared/lib/references.ts';
@@ -28,19 +28,33 @@ const referenceReporter = (context: Context, references: References) => {
 };
 
 /**
+ * Reports the global `Number` handed on as an argument, however it is wrapped (`as`, parentheses, `?.`).
+ */
+const callbackReporter = (reportReference: (node: ESTree.Node, messageId: ReferenceMessage) => void) => {
+  return (callArguments: readonly ESTree.Node[]) => {
+    Array.forEach(callArguments, (argument) => {
+      reportReference(argument, 'numberCallback');
+    });
+  };
+};
+
+/**
  * Bans parsing text with the global `Number`: a `Number(…)` call, `new Number(…)`, or `Number` handed on as a callback
  * (`Option.map(Number)`). It turns an empty or blank text into `0` and any other text that is no number into `NaN`, so a
  * caller that forgets the check works with a wrong number; `Number.parse` of `effect` returns an `Option` that is none for
- * empty, blank and non-numeric text (but some for `"NaN"` and `"Infinity"`, which `Option.filter` with the global
+ * empty, blank and non-numeric text (but some for `"NaN"`, `"Infinity"` and `"-Infinity"`, which `Option.filter` with the global
  * `Number.isFinite` keeps out). A literal that is no string (`Number(true)`, `Number(10n)`) parses nothing and stays.
  */
 export const noNumberConstructor = defineRule({
   create: (context) => {
     const references = globalReferences(context.sourceCode);
     const reportReference = referenceReporter(context, references);
+    const reportCallbacks = callbackReporter(reportReference);
 
     return {
       CallExpression: (node) => {
+        reportCallbacks(node.arguments);
+
         if (!isReferenceTo(references, node.callee, NUMBER_FUNCTION)) {
           return;
         }
@@ -60,10 +74,8 @@ export const noNumberConstructor = defineRule({
           node,
         });
       },
-      'CallExpression > Identifier.arguments, CallExpression > MemberExpression.arguments': (node: ESTree.Node) => {
-        reportReference(node, 'numberCallback');
-      },
       NewExpression: (node) => {
+        reportCallbacks(node.arguments);
         reportReference(node.callee, 'numberObject');
       },
     };
@@ -75,7 +87,7 @@ export const noNumberConstructor = defineRule({
     messages: {
       numberCallback: 'Pass `Number.parse` of `effect` instead of the global `Number` (`Option.flatMap(Number.parse)`, `Array.filterMap(Number.parse)`): `Number` turns empty or blank text into `0` and other non-numeric text into `NaN`.',
       numberConstructor:
-        'Replace `Number(text)` with `Number.parse(text)` of `effect`, which returns an `Option`: none for empty, blank and non-numeric text, where `Number` returns `0` or `NaN`. `"NaN"` and `"Infinity"` still parse to some; add `Option.filter(globalThis.Number.isFinite)` where only a finite number will do.',
+        'Replace `Number(text)` with `Number.parse(text)` of `effect`, which returns an `Option`: none for empty, blank and non-numeric text, where `Number` returns `0` or `NaN`. `"NaN"`, `"Infinity"` and `"-Infinity"` still parse to some; add `Option.filter(globalThis.Number.isFinite)` where only a finite number will do.',
       numberObject: 'Replace `new Number(text)` with `Number.parse(text)` of `effect`: a `Number` object is no number primitive, and `Number` turns empty or blank text into `0`.',
     },
     type: 'problem',
