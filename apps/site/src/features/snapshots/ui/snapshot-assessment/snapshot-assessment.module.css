@@ -28,7 +28,9 @@
   color: var(--color-ink);
   background: var(--color-field);
   font-size: var(--font-size-small);
-  transition: background var(--spring-snappy);
+  transition:
+    background var(--spring-snappy),
+    color var(--spring-snappy);
 }
 
 .rating:hover {
@@ -56,6 +58,7 @@
   color: var(--color-ink);
   background: var(--color-field);
   font-size: var(--font-size-small);
+  transition: background var(--spring-snappy);
 }
 
 .save:hover {
