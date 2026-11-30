@@ -67,7 +67,7 @@ export const startWorkspaceSession = Effect.fn('startWorkspaceSession')(function
         return Effect.succeedSome(uncheckedContext(root, `a workspace manifest is not JSON with a name: ${cause.message}`));
       },
       TimeoutError: () => {
-        return Effect.succeedSome(uncheckedContext(root, `the check took longer than ${Duration.format(deadline)}`));
+        return Effect.succeedSome(uncheckedContext(root, `the session-start checks took longer than ${Duration.format(SESSION_START_DEADLINE)} in all`));
       },
     }),
     Effect.catchDefect((defect) => {

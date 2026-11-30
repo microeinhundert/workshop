@@ -66,7 +66,7 @@ export const startWorktreeSession = Effect.fn('startWorktreeSession')(function* 
         return Effect.succeed([uncheckedWorktreeContext(root, `a command was stopped by ${cause.signal}`)]);
       },
       TimeoutError: () => {
-        return Effect.succeed([uncheckedWorktreeContext(root, `the check took longer than ${Duration.format(deadline)}`)]);
+        return Effect.succeed([uncheckedWorktreeContext(root, `the session-start checks took longer than ${Duration.format(SESSION_START_DEADLINE)} in all`)]);
       },
     }),
     Effect.catchDefect((defect) => {

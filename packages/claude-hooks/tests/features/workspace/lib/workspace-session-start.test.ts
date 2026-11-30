@@ -179,7 +179,7 @@ layer(NodeServices.layer, {
       yield* Fiber.join(session);
 
       const context = yield* printed;
-      assert.include(context, `the check took longer than ${Duration.format(SESSION_START_DEADLINE)}`);
+      assert.include(context, `the session-start checks took longer than ${Duration.format(SESSION_START_DEADLINE)} in all`);
     });
   });
 });

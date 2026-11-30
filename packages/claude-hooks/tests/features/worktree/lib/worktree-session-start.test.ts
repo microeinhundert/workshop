@@ -158,7 +158,7 @@ layer(NodeServices.layer, {
 
       const context = yield* printed;
       assert.include(context, `Could not check the base commit and the free disk space of ${root}`);
-      assert.include(context, 'the check took longer than 6s');
+      assert.include(context, 'the session-start checks took longer than 6s in all');
     });
   });
 
