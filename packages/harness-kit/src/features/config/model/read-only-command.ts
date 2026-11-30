@@ -1,8 +1,8 @@
-import { type AnyRedirection, type DoubleQuotedPart, invocations, parse, type Redirection, type Script, type SimpleCommand, type Word, type WordPart } from '@studio/shell-syntax';
+import { type AnyRedirection, type DoubleQuotedPart, invocations, parse, programName, type Redirection, type Script, type SimpleCommand, type Word, type WordPart } from '@studio/shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { commandArgv, programName } from '#src/shared/model/command-words.ts';
+import { commandArgv } from '#src/shared/model/command-words.ts';
 import { gitInvocation } from '#src/shared/model/git-invocation.ts';
 import { launchedCommand } from '#src/shared/model/package-launchers.ts';
 

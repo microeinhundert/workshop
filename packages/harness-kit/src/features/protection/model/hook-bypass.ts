@@ -1,9 +1,9 @@
-import { invocations, type Location, parse } from '@studio/shell-syntax';
+import { invocations, type Location, parse, programName } from '@studio/shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, Record, Result, String } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
 import type { HookDisableEnv } from '#src/features/protection/model/hook-bypass-options.ts';
-import { commandArgv, programName, standardCommands } from '#src/shared/model/command-words.ts';
+import { commandArgv, standardCommands } from '#src/shared/model/command-words.ts';
 import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocation.ts';
 
 /**

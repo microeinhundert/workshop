@@ -46,6 +46,7 @@ describe('Jira reads', () => {
           name: 'Ada Example',
         }),
         descriptionMd: '## Goal\n\nParse the `lib.sh` cases.',
+        fields: {},
         key: 'T-12',
         links: [
           {

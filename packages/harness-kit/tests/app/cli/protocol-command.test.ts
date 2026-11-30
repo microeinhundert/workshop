@@ -67,6 +67,7 @@ layer(SESSION_STATE_LAYER, {
         'count',
         'search',
         'get_issue',
+        'get_comments',
         'create_issue',
         'update',
         'transition',

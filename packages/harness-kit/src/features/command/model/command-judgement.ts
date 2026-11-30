@@ -1,3 +1,4 @@
+import { programName } from '@studio/shell-syntax';
 import { Array, Function, Match, Option, pipe, RegExp, String } from 'effect';
 
 import type { CommandCall } from '#src/features/command/model/command-call.ts';
@@ -6,7 +7,6 @@ import { matchingItem } from '#src/features/command/model/command-lists.ts';
 import type { CommandTable, DenyToken } from '#src/features/command/model/command-table.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
-import { programName } from '#src/shared/model/command-words.ts';
 
 /**
  * A command table with its lists read: the items of `local`, `deny`, `allow` and `production` (written or from their

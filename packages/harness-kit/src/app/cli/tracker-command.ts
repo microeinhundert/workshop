@@ -52,19 +52,20 @@ const issueKey = (name: string, description: string) => {
 };
 
 /**
- * `tracker show KEY`: an issue as Markdown.
+ * `tracker show KEY [--comments]`: an issue as Markdown, with its comments when asked for.
  */
 const showCommand = Command.make(
   'show',
   {
+    comments: Flag.Boolean('comments').pipe(Flag.withDefault(false), Flag.withDescription('Also print the comments on the issue, oldest first, each with its author and date')),
     key: issueKey('key', 'The key of the issue to show'),
   },
-  ({ key }) => {
+  ({ comments, key }) => {
     return onConfiguredTracker(() => {
-      return printIssue(key);
+      return printIssue(key, comments);
     });
   },
-).pipe(Command.withDescription('Print an issue as Markdown: its fields as a table, then its description'));
+).pipe(Command.withDescription('Print an issue as Markdown: its fields as a table, then its description, and with --comments its comments'));
 
 /**
  * `tracker create PROJECT TITLE [--type T] [--parent KEY] [--description MD] [--field name=value…]`: a new issue,

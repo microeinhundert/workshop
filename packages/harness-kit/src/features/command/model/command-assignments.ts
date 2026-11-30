@@ -1,8 +1,8 @@
-import type { Invocation } from '@studio/shell-syntax';
+import { type Invocation, programName } from '@studio/shell-syntax';
 import { Array, Option, pipe, Predicate, Record } from 'effect';
 
 import { rawSegments } from '#src/features/command/model/command-call.ts';
-import { programName, standardCommands } from '#src/shared/model/command-words.ts';
+import { standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
  * The shell's builtins that set, export or remove a variable as a command: `export PATH=…`, `unset NODE_OPTIONS`.

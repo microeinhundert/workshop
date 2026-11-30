@@ -1,10 +1,12 @@
-import { Array, Effect, Function, Option, pipe, Result, Schema } from 'effect';
+import { Array, Effect, Function, Option, pipe, Record, Result, Schema } from 'effect';
 import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { issuePath, issueUrl, type JiraConnection, readJira, requireKey } from '#src/features/jira/api/jira-client.ts';
 import { jqlString, nextPageToken, searchAll, searchPage } from '#src/features/jira/lib/jira-search.ts';
+import { projectFieldIds } from '#src/features/jira/model/jira-fields.ts';
 import { ISSUE_FIELDS, issueDetails } from '#src/features/jira/model/jira-issue-details.ts';
 import { type JiraFoundIssue, JiraIssueSchema, SummaryFieldsSchema } from '#src/features/jira/model/jira-records.ts';
+import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
 import type { COUNT_OPERATION, FIND_RECENT_OPERATION, GET_ISSUE_OPERATION, SEARCH_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
 import type { TrackerCall } from '#src/features/tracker/model/tracker.ts';
 
@@ -24,7 +26,13 @@ const decodeSummaryFields = Schema.decodeUnknownOption(SummaryFieldsSchema);
 export const getIssue = (jira: JiraConnection): TrackerCall<typeof GET_ISSUE_OPERATION> => {
   return Effect.fn('jiraGetIssue')(function* (input) {
     const key = yield* requireKey(jira, 'get_issue', input.key);
-    const fields = pipe(ISSUE_FIELDS, Array.appendAll(input.fields), Array.dedupe, Array.join(','));
+    const ids = projectFieldIds(jira.config, issueKeyProject(key));
+
+    const named = Array.map(input.fields, (name) => {
+      return Option.getOrElse(Record.get(ids, name), Function.constant(name));
+    });
+
+    const fields = pipe(ISSUE_FIELDS, Array.appendAll(named), Array.dedupe, Array.join(','));
     const request = HttpClientRequest.get(issuePath(key)).pipe(HttpClientRequest.setUrlParam('fields', fields));
 
     const issue = yield* readJira(
@@ -36,7 +44,7 @@ export const getIssue = (jira: JiraConnection): TrackerCall<typeof GET_ISSUE_OPE
       decodeIssue,
     );
 
-    return issueDetails(jira.config, issue);
+    return issueDetails(jira.config, issue, input.fields);
   });
 };
 
