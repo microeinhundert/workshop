@@ -8,7 +8,7 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    "./*": "./src/*"
+    ".": "./src/app/shell-syntax.ts"
   },
   "scripts": {
     "fmt": "vp fmt",
