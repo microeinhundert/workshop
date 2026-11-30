@@ -35,3 +35,31 @@ _Avoid_: Retry, rerun, regenerate, duplicate
 **Stage catalog**:
 The ordered list of questionnaire stages a composition asks, with the conditions under which each applies and the shape of its confirmed answer; a draft stores its confirmed answers by stage and derives the stage it asks next from it.
 _Avoid_: Workflow, wizard, step list, choices
+
+## Agent harness
+
+Terms of `@studio/harness-kit`, the guardrails around coding agents (`docs/reference-harness/`, `docs/adr/0008`–`0012`).
+
+**Adapter**:
+The layer through which harness-kit reaches one outside tool behind a contract (a forge, a tracker, docs, project resolution), in-process or as an executable speaking the JSON protocol; core names only the contract, never the tool.
+_Avoid_: Integration, plugin, connector, driver
+
+**Decision**:
+What a Policy answers for one hook call: allow, deny, ask, context or block-stop, with a reason that names the fix. The dispatcher merges the Decisions of every matching Policy into one reply: the first deny wins, block-stop reasons are joined.
+_Avoid_: Verdict, result, outcome
+
+**Gate**:
+A named check a repository must pass (test, lint, …), resolved from the repository's list, its kind's defaults and derived rules, and run under a time limit and a lock per repository that leaves a one-line finish record.
+_Avoid_: Check, step, job
+
+**Policy**:
+One guardrail: the hook events and matchers it applies to, an effect that returns a Decision, a fail mode (open or closed) and a timeout. Config entries and custom code both produce Policies.
+_Avoid_: Hook, rule, guard, primitive
+
+**Preset**:
+A ready-made config value for a common tool (kubectl, a package manager, a formatter, git conventions) that a user spreads into their config and overrides; data over the built-in Policies, never a code path of its own.
+_Avoid_: Profile, template, recipe
+
+**Touch**:
+A harness's record that the session changed a branch in a working copy, written by post hooks; stop checks judge only what the session touched, so a session with no Touch is never blocked. Unrelated to a draft's Claim.
+_Avoid_: Claim, mark, footprint
