@@ -130,7 +130,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
   - Use: `effect/rpc` (`RpcGroup`, `RpcClient`) answering Effect UI's `Query.Service` reads and `Command.Service` writes (`StudioRpcClient` in `studio-rpc-client.ts`)
   - Not: `fetch` + hand-built JSON
 - **Invalidating queries**
-  - Use: one `Query.Tag` per kind of change (`GENERATIONS_TAG`, `FAVORITES_TAG` in `query-tags.ts`); a query lists every tag it shows (`SAVED_GENERATION_TAGS`), a command invalidates only its own (`invalidatesGenerations` in `generation-commands.ts`, `FAVORITE_SAVE` in `favorite-choice.ts`)
+  - Use: one `Query.Tag` per kind of change (`GENERATIONS_TAG`, `FAVORITES_TAG` in `query-tags.ts`); a query lists every tag it shows (`SAVED_GENERATION_TAGS`), a command invalidates only its own (`invalidatesGenerations` in `generation-commands.ts`, `FAVORITE_SAVE` in `favorite-choice.ts`), or the whole query when exactly one query shows the change (`ConnectKey` and `Disconnect` in `connection-page.ts` invalidate `ConnectionStatus`)
   - Not: one tag for everything, which refetches unrelated queries
 - **Type guards**
   - Use: `Predicate.*`, `Schema.is(S)`

@@ -22,7 +22,7 @@ Effect UI requires `strict` and `exactOptionalPropertyTypes`. There is no JSX: c
 
 ## Queries
 
-- Remote data is a `Query.Service` over `StudioRpcClient`, declared once each in the slice's `client/` with its `error` Schema, `staleTime` and one `toLayer` (`src/features/connections/client/connection-queries.ts`). The page component lists them in `queries`; commands refresh them through their invalidation tags (`src/shared/client/rpc/query-tags.ts`), not by hand (`index.md`, "Loading data").
+- Remote data is a `Query.Service` over `StudioRpcClient`, declared once each in the slice's `client/` with its `error` Schema, `staleTime` and one `toLayer` (`src/features/connections/client/connection-queries.ts`). The page component lists them in `queries`; commands refresh them through their invalidation tags (`src/shared/client/rpc/query-tags.ts`), or name the query itself when it is the only one that shows the change (`ConnectionStatus` in `src/pages/connect/connection-page/connection-page.ts`), not by hand (`index.md`, "Loading data").
 - A feature implementation is attached with `static readonly layer = this.toLayer(…)`; tests attach a stub with the declared service's `toLayer(fn)` (`GetNote.toLayer(fn)` in `ai-docs/src/10_ui/50_testing.ts`).
 - A search, filter or cursor that belongs to the address is route state (`Router`, `ai-docs/src/10_ui/35_url-state.ts`), decoded with the page query's Schema in `StudioRoute` (`src/shared/model/routes/studio-route.ts`).
 
