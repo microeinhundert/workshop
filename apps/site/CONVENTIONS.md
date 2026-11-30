@@ -9,6 +9,7 @@ The conventions below are the ones no automated check enforces; reviewers enforc
 
 ## Functions and control flow
 
+- Mutually recursive helpers: `eslint/no-use-before-define` is configured with `functions: true`, `classes: true` and `variables: true` (`STUDIO_LINT`), and `eslint/func-style` allows only arrow functions, so there are no hoisted `function` declarations to lean on; a self-recursive arrow is fine, but the first of two arrows that call each other reads the second before it is defined. Extract the non-recursive step into its own arrow declared first, or pass the recursive step in as a parameter, or fold the pair into one function that matches on the node; do not disable the rule or switch its options.
 - Where order is semantically significant, construct the value from an ordered sequence instead of an object literal, whose keys lint sorts.
 
 ## Type safety
