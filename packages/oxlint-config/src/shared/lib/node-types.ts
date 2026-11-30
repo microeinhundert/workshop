@@ -1,5 +1,11 @@
-import { Match, Option, pipe, Predicate } from 'effect';
+import { Equivalence, Match, Option, pipe, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
+
+/**
+ * Whether an optional node is the given node itself, by identity: `Option.contains` compares structurally, which for
+ * syntax nodes is a deep walk that also equates distinct nodes of the same shape.
+ */
+export const containsNode = Option.containsWith(Equivalence.strictEqual<ESTree.Node>());
 
 /**
  * The syntax-tree node of a type.

@@ -57,9 +57,10 @@ ruleTester.run('studio/prefer-number-step', preferNumberStep, {
       errors: [
         {
           data: {
+            method: 'MutableRef.update',
             replacement: 'MutableRef.increment',
           },
-          messageId: 'preferStep',
+          messageId: 'preferCallStep',
         },
       ],
       name: 'an increment passed to MutableRef.update',
@@ -69,9 +70,10 @@ ruleTester.run('studio/prefer-number-step', preferNumberStep, {
       errors: [
         {
           data: {
+            method: 'MutableRef.update',
             replacement: 'MutableRef.decrement',
           },
-          messageId: 'preferStep',
+          messageId: 'preferCallStep',
         },
       ],
       name: 'a decrement passed to MutableRef.update',
@@ -81,12 +83,65 @@ ruleTester.run('studio/prefer-number-step', preferNumberStep, {
       errors: [
         {
           data: {
+            method: 'MutableRef.update',
             replacement: 'MutableRef.increment',
           },
-          messageId: 'preferStep',
+          messageId: 'preferPipedCallStep',
         },
       ],
       name: 'an increment passed to the data-last MutableRef.update',
+    },
+    {
+      code: 'MutableRef.updateAndGet(cancels, (count) => count + 1);',
+      errors: [
+        {
+          data: {
+            method: 'MutableRef.updateAndGet',
+            replacement: 'MutableRef.incrementAndGet',
+          },
+          messageId: 'preferCallStep',
+        },
+      ],
+      name: 'an increment passed to MutableRef.updateAndGet',
+    },
+    {
+      code: 'MutableRef.updateAndGet(cancels, (count) => count - 1);',
+      errors: [
+        {
+          data: {
+            method: 'MutableRef.updateAndGet',
+            replacement: 'MutableRef.decrementAndGet',
+          },
+          messageId: 'preferCallStep',
+        },
+      ],
+      name: 'a decrement passed to MutableRef.updateAndGet',
+    },
+    {
+      code: 'MutableRef.getAndUpdate(cancels, (count) => count + 1);',
+      errors: [
+        {
+          data: {
+            method: 'MutableRef.getAndUpdate',
+            replacement: 'MutableRef.getAndIncrement',
+          },
+          messageId: 'preferCallStep',
+        },
+      ],
+      name: 'an increment passed to MutableRef.getAndUpdate',
+    },
+    {
+      code: 'MutableRef.getAndUpdate(cancels, (count) => count - 1);',
+      errors: [
+        {
+          data: {
+            method: 'MutableRef.getAndUpdate',
+            replacement: 'MutableRef.getAndDecrement',
+          },
+          messageId: 'preferCallStep',
+        },
+      ],
+      name: 'a decrement passed to MutableRef.getAndUpdate',
     },
     {
       code: 'Array.map(items, (count) => count + 1);',

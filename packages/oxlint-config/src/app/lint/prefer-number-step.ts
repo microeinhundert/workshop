@@ -1,8 +1,8 @@
-import { Array, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Match, Option, pipe, Predicate, Record } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { expressionBody, isNodeOfType } from '../../shared/lib/node-types.ts';
-import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { containsNode, expressionBody, isNodeOfType } from '../../shared/lib/node-types.ts';
+import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
 
 /**
@@ -12,11 +12,6 @@ interface Step {
   readonly direction: 'decrement' | 'increment';
   readonly module: 'BigInt' | 'Number';
 }
-
-/**
- * The paths of Effect's `MutableRef.update`, as `referencePath` resolves them.
- */
-const MUTABLE_REF_UPDATE = ['MutableRef.update'];
 
 /**
  * The direction of a step, by the operator of the step.
@@ -169,37 +164,69 @@ const stepOfArrow = (arrow: ESTree.ArrowFunctionExpression): Option.Option<Step>
 };
 
 /**
- * Whether an arrow function is the last argument of `MutableRef.update`, whose step `MutableRef.increment` and
- * `MutableRef.decrement` stand for.
+ * A `MutableRef` call that takes a step as its last argument, and the call that does the step: the step of
+ * `MutableRef.update`, `updateAndGet` or `getAndUpdate`.
  */
-const isMutableRefUpdateStep = (references: References, arrow: ESTree.ArrowFunctionExpression): boolean => {
+interface RefStep {
+  readonly call: ESTree.CallExpression;
+  readonly method: string;
+  readonly replacement: string;
+}
+
+/**
+ * The `MutableRef` call that does a step, by the call that takes it and the direction of the step.
+ */
+const REF_STEPS = {
+  'MutableRef.getAndUpdate': {
+    decrement: 'MutableRef.getAndDecrement',
+    increment: 'MutableRef.getAndIncrement',
+  },
+  'MutableRef.update': {
+    decrement: 'MutableRef.decrement',
+    increment: 'MutableRef.increment',
+  },
+  'MutableRef.updateAndGet': {
+    decrement: 'MutableRef.decrementAndGet',
+    increment: 'MutableRef.incrementAndGet',
+  },
+} satisfies {
+  readonly [method: string]: {
+    readonly [direction in Step['direction']]: string;
+  };
+};
+
+/**
+ * The `MutableRef` call an arrow function of a number step is the last argument of, which the whole call is replaced
+ * by.
+ */
+const refStepOf = (references: References, arrow: ESTree.ArrowFunctionExpression, { direction, module }: Step): Option.Option<RefStep> => {
   return pipe(
     Option.liftPredicate(arrow.parent, isNodeOfType('CallExpression')),
-    Option.exists(({ arguments: args, callee }) => {
-      return Option.contains(Array.last(args), arrow) && isReferenceTo(references, callee, MUTABLE_REF_UPDATE);
+    Option.filter((call) => {
+      return module === 'Number' && containsNode(Array.last(call.arguments), arrow);
+    }),
+    Option.flatMap((call) => {
+      return Option.flatMap(referencePath(references, call.callee), (method) => {
+        return Option.map(Record.get<string, (typeof REF_STEPS)[keyof typeof REF_STEPS]>(REF_STEPS, method), (names) => {
+          return {
+            call,
+            method,
+            replacement: names[direction],
+          };
+        });
+      });
     }),
   );
 };
 
 /**
- * The function an arrow function is replaced by: the step of `Number` or `BigInt`, or of `MutableRef` where the arrow is
- * the step of `MutableRef.update`, so that `studio/prefer-mutable-ref-step` has nothing left to report.
- */
-const replacementOf = (references: References, arrow: ESTree.ArrowFunctionExpression): Option.Option<string> => {
-  return Option.map(stepOfArrow(arrow), ({ direction, module }) => {
-    const owner = module === 'Number' && isMutableRefUpdateStep(references, arrow) ? 'MutableRef' : module;
-
-    return `${owner}.${direction}`;
-  });
-};
-
-/**
  * Requires `Number.increment` and `Number.decrement` where a number is stepped by one, not an arrow function that only
  * returns its parameter plus one (`(count) => count + 1`, `(count) => 1 + count`) or minus one (`(count) => count - 1`),
- * which restate them; `BigInt.increment` and `BigInt.decrement` for `1n`, and `MutableRef.increment` and
- * `MutableRef.decrement` for the step of `MutableRef.update`. The rule has no type information: it also reports a
- * string concatenation (`(s) => s + 1`), and on a branded or literal-typed number the replacement returns a plain
- * `number`; disable such a case with a reason.
+ * which restate them; `BigInt.increment` and `BigInt.decrement` for `1n`. Where the arrow is the step of
+ * `MutableRef.update`, `updateAndGet` or `getAndUpdate`, the whole call is reported, to be replaced by the primitive of
+ * `MutableRef` that takes the ref (`MutableRef.increment(ref)`, `incrementAndGet`, `getAndIncrement`, or the bare
+ * function in a pipeline). The rule has no type information: it also reports a string concatenation (`(s) => s + 1`);
+ * disable such a case with a reason.
  */
 export const preferNumberStep = defineRule({
   create: (context) => {
@@ -207,17 +234,34 @@ export const preferNumberStep = defineRule({
 
     return {
       ArrowFunctionExpression: (node) => {
-        const replacement = replacementOf(references, node);
+        const step = stepOfArrow(node);
 
-        if (Option.isSome(replacement)) {
+        if (Option.isNone(step)) {
+          return;
+        }
+
+        const refStep = refStepOf(references, node, step.value);
+
+        if (Option.isSome(refStep)) {
           context.report({
             data: {
-              replacement: replacement.value,
+              method: refStep.value.method,
+              replacement: refStep.value.replacement,
             },
-            messageId: 'preferStep',
-            node,
+            messageId: Predicate.isTupleOf(refStep.value.call.arguments, 1) ? 'preferPipedCallStep' : 'preferCallStep',
+            node: refStep.value.call,
           });
+
+          return;
         }
+
+        context.report({
+          data: {
+            replacement: `${step.value.module}.${step.value.direction}`,
+          },
+          messageId: 'preferStep',
+          node,
+        });
       },
     };
   },
@@ -226,6 +270,8 @@ export const preferNumberStep = defineRule({
       description: 'Require Number.increment and Number.decrement over an arrow function that adds or subtracts one.',
     },
     messages: {
+      preferCallStep: 'Replace the whole `{{method}}` call with `{{replacement}}(ref)`, which takes the ref.',
+      preferPipedCallStep: 'Replace the whole `{{method}}` call with the bare `{{replacement}}`, which takes the ref as the pipeline passes it.',
       preferStep: 'Use `{{replacement}}` from `effect` instead of an arrow function that only steps its parameter by one; this form is reported even where the Effect UI docs show it, such as `(n) => n + 1` in the `$.evolve` example.',
     },
     type: 'suggestion',

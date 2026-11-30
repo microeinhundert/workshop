@@ -4,40 +4,43 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
- * The `MutableRef` function that does what `MutableRef.update` with a step of `Number` does.
+ * The `MutableRef` function that does what a call of `MutableRef` with a step of `Number` does, by the call and the
+ * step.
  */
 const STEP_FUNCTIONS = {
-  'Number.decrement': 'MutableRef.decrement',
-  'Number.increment': 'MutableRef.increment',
+  'MutableRef.getAndUpdate Number.decrement': 'MutableRef.getAndDecrement',
+  'MutableRef.getAndUpdate Number.increment': 'MutableRef.getAndIncrement',
+  'MutableRef.updateAndGet Number.decrement': 'MutableRef.decrementAndGet',
+  'MutableRef.updateAndGet Number.increment': 'MutableRef.incrementAndGet',
+  'MutableRef.update Number.decrement': 'MutableRef.decrement',
+  'MutableRef.update Number.increment': 'MutableRef.increment',
 } satisfies {
   readonly [key: string]: string;
 };
 
 /**
- * The function a call of `MutableRef.update` with a `Number` step is replaced by, when it is such a call.
+ * The function a call of `MutableRef.update`, `updateAndGet` or `getAndUpdate` with a `Number` step is replaced by, when
+ * it is such a call.
  */
 const replacementOf = (references: References, call: ESTree.CallExpression): Option.Option<string> => {
-  return pipe(
-    Option.some(call.callee),
-    Option.filter((callee) => {
-      return pipe(referencePath(references, callee), Option.contains('MutableRef.update'));
-    }),
-    Option.flatMap(() => {
-      return Array.last(call.arguments);
-    }),
-    Option.flatMap((step) => {
-      return referencePath(references, step);
-    }),
-    Option.flatMap((path) => {
-      return Record.get<string, string>(STEP_FUNCTIONS, path);
-    }),
-  );
+  return Option.flatMap(referencePath(references, call.callee), (method) => {
+    return pipe(
+      Array.last(call.arguments),
+      Option.flatMap((step) => {
+        return referencePath(references, step);
+      }),
+      Option.flatMap((path) => {
+        return Record.get<string, string>(STEP_FUNCTIONS, `${method} ${path}`);
+      }),
+    );
+  });
 };
 
 /**
  * Requires `MutableRef.increment(ref)` and `MutableRef.decrement(ref)` where a counter is stepped, not
  * `MutableRef.update(ref, Number.increment)` or `MutableRef.update(ref, Number.decrement)` (nor the data-last
- * `MutableRef.update(Number.increment)` of a pipeline), which restate them.
+ * `MutableRef.update(Number.increment)` of a pipeline), which restate them; `incrementAndGet` and `decrementAndGet` for
+ * `updateAndGet`, `getAndIncrement` and `getAndDecrement` for `getAndUpdate`.
  */
 export const preferMutableRefStep = defineRule({
   create: (context) => {

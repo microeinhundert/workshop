@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
-import type { IdentifierNode } from './node-types.ts';
+import { containsNode, type IdentifierNode } from './node-types.ts';
 import { isCall, pipeline } from './pipelines.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
@@ -339,7 +339,7 @@ const isStdinDestinationIn = (scope: MakeScope, piping: ESTree.CallExpression, c
   const options = Array.get(piping.arguments, dataFirst ? 2 : 1);
 
   return (
-    Option.contains(destination, command) &&
+    containsNode(destination, command) &&
     Option.match(options, {
       onNone: Function.constTrue,
       onSome: sendsToStdin,

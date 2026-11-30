@@ -70,7 +70,7 @@ ruleTester.run('studio/prefer-nullish-predicate point-free spellings and arrows'
           data: {
             guard: 'Predicate.isNotNullish',
           },
-          messageId: 'preferGuard',
+          messageId: 'preferBareGuard',
         },
       ],
       name: 'a flow',
@@ -82,7 +82,7 @@ ruleTester.run('studio/prefer-nullish-predicate point-free spellings and arrows'
           data: {
             guard: 'Predicate.isNull',
           },
-          messageId: 'preferGuard',
+          messageId: 'preferBareGuard',
         },
       ],
       name: 'a flow of fromNullOr and isNone',
@@ -110,6 +110,78 @@ ruleTester.run('studio/prefer-nullish-predicate point-free spellings and arrows'
         },
       ],
       name: 'an arrow function that only pipes its parameter',
+    },
+    {
+      code: "import { Option, flow } from 'effect'; flow(Option.fromNullishOr, Option.isSome, format);",
+      errors: [
+        {
+          data: {
+            guard: 'Predicate.isNotNullish',
+          },
+          messageId: 'preferGuardSteps',
+        },
+      ],
+      name: 'a longer flow',
+    },
+    {
+      code: "import { Option, pipe } from 'effect'; pipe(mark, Option.fromNullishOr, Option.isSome, format);",
+      errors: [
+        {
+          data: {
+            guard: 'Predicate.isNotNullish',
+          },
+          messageId: 'preferGuardSteps',
+        },
+      ],
+      name: 'a longer pipe',
+    },
+    {
+      code: "import { Option } from 'effect'; Option.fromNullishOr(mark).pipe(Option.isSome, format);",
+      errors: [
+        {
+          data: {
+            guard: 'Predicate.isNotNullish',
+          },
+          messageId: 'preferGuardSteps',
+        },
+      ],
+      name: 'a longer pipe method',
+    },
+    {
+      code: "import { Option } from 'effect'; const present = (mark) => { return Option.isSome(Option.fromNullishOr(mark)); };",
+      errors: [
+        {
+          data: {
+            guard: 'Predicate.isNotNullish',
+          },
+          messageId: 'preferBareGuard',
+        },
+      ],
+      name: 'an arrow function with a block that only returns the test',
+    },
+    {
+      code: "import { Option } from 'effect'; const present = async (mark) => Option.isSome(Option.fromNullishOr(mark));",
+      errors: [
+        {
+          data: {
+            guard: 'Predicate.isNotNullish',
+          },
+          messageId: 'preferGuard',
+        },
+      ],
+      name: 'an async arrow function',
+    },
+    {
+      code: "import { Option } from 'effect'; const present = (mark) => { log(mark); return Option.isSome(Option.fromNullishOr(mark)); };",
+      errors: [
+        {
+          data: {
+            guard: 'Predicate.isNotNullish',
+          },
+          messageId: 'preferGuard',
+        },
+      ],
+      name: 'an arrow function with a block that does more',
     },
     {
       code: "import { Option } from 'effect'; const present = (mark) => Option.isSome(Option.fromNullishOr(other));",

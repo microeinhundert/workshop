@@ -2,6 +2,7 @@ import { Array, Function, Match, Option, pipe, Result } from 'effect';
 import { defineRule, type ESTree, type Reference, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
+import { containsNode } from '../../shared/lib/node-types.ts';
 import { isPipeFunction, isPipeMethod } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { isStableConst } from '../../shared/lib/stable-const.ts';
@@ -39,7 +40,7 @@ const pipedThrough = (references: References, node: ESTree.Node, host: ESTree.No
       return member.object === host && isPipeMethod(member);
     }),
     Match.discriminator('type')('CallExpression', (call) => {
-      return Option.contains(Array.head(call.arguments), host) && isPipeFunction(references, call.callee);
+      return containsNode(Array.head(call.arguments), host) && isPipeFunction(references, call.callee);
     }),
     Match.orElse(Function.constFalse),
   );

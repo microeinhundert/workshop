@@ -1,8 +1,9 @@
-import { Array, Option, pipe, Predicate, Record } from 'effect';
+import { Array, Match, Option, pipe, Predicate, Record } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { containsNode, isNodeOfType } from '../../shared/lib/node-types.ts';
 import { type PipeCall, pipeCall } from '../../shared/lib/pipe-calls.ts';
+import { returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
 
@@ -27,13 +28,31 @@ const GUARDS = {
 const FLOW_FUNCTIONS: readonly string[] = ['Function.flow', 'flow'];
 
 /**
- * The guard a test and a constructor are replaced by, and the value they test when the call tests one value and nothing
- * else: the argument of the constructor, or the value of a `pipe` of two steps.
+ * What a reported call is replaced as: the whole call by the guard applied to the value (`call`), the whole call by the
+ * bare guard (`bare`), or only the two steps of a longer `pipe` or `flow` by the guard (`steps`).
+ */
+type ReplacementKind = 'bare' | 'call' | 'steps';
+
+/**
+ * The guard a test and a constructor are replaced by, how, and the value they test when the call tests one value and
+ * nothing else: the argument of the constructor, or the value of a `pipe` of two steps.
  */
 interface Replacement {
   readonly guard: string;
+  readonly kind: ReplacementKind;
   readonly subject: Option.Option<ESTree.Node>;
 }
+
+/**
+ * The kind of a replacement that covers the whole call when the steps are as many as the guard replaces.
+ */
+const kindFor = (steps: readonly ESTree.Node[], count: number, whole: ReplacementKind): ReplacementKind => {
+  if (!Predicate.isTupleOf(steps, count)) {
+    return 'steps';
+  }
+
+  return whole;
+};
 
 /**
  * A call of one argument: the argument and the path of the function it calls.
@@ -105,9 +124,10 @@ const guardOfPair = (references: References, steps: readonly ESTree.Node[]): Opt
 const nestedReplacement = (references: References, call: ESTree.CallExpression): Option.Option<Replacement> => {
   return Option.flatMap(unaryCall(references, call), ({ argument: inner, path: test }) => {
     return Option.flatMap(unaryCall(references, inner), ({ argument, path: constructor }) => {
-      return Option.map(guardFor(test, constructor), (guard) => {
+      return Option.map(guardFor(test, constructor), (guard): Replacement => {
         return {
           guard,
+          kind: 'call',
           subject: Option.some<ESTree.Node>(argument),
         };
       });
@@ -124,6 +144,7 @@ const constructorCallReplacement = (references: References, { steps, value }: Pi
     return Option.map(guardOfTest(references, path, test), (guard) => {
       return {
         guard,
+        kind: kindFor(steps, 1, 'call'),
         subject: Option.liftPredicate<ESTree.Node>(argument, () => {
           return Predicate.isTupleOf(steps, 1);
         }),
@@ -140,6 +161,7 @@ const stepsReplacement = (references: References, { steps, value }: PipeCall): O
   return Option.map(guardOfPair(references, steps), (guard) => {
     return {
       guard,
+      kind: kindFor(steps, 2, 'call'),
       subject: Option.liftPredicate(value, () => {
         return Predicate.isTupleOf(steps, 2);
       }),
@@ -167,13 +189,13 @@ const flowReplacement = (references: References, call: ESTree.CallExpression): O
       return isReferenceTo(references, callee, FLOW_FUNCTIONS);
     }),
     Option.flatMap(({ arguments: steps }) => {
-      return guardOfPair(references, steps);
-    }),
-    Option.map((guard) => {
-      return {
-        guard,
-        subject: Option.none<ESTree.Node>(),
-      };
+      return Option.map(guardOfPair(references, steps), (guard) => {
+        return {
+          guard,
+          kind: kindFor(steps, 2, 'bare'),
+          subject: Option.none<ESTree.Node>(),
+        };
+      });
     }),
   );
 };
@@ -194,27 +216,66 @@ const replacementOf = (references: References, call: ESTree.CallExpression): Opt
 };
 
 /**
+ * The arrow function a call is the whole result of: the one whose expression body it is, or whose block holds only
+ * `return` of it.
+ */
+const enclosingArrow = (call: ESTree.CallExpression): Option.Option<ESTree.ArrowFunctionExpression> => {
+  return Match.value(call.parent).pipe(
+    Match.withReturnType<Option.Option<ESTree.ArrowFunctionExpression>>(),
+    Match.discriminator('type')('ArrowFunctionExpression', (arrow) => {
+      return Option.some(arrow);
+    }),
+    Match.discriminator('type')('ReturnStatement', ({ parent }) => {
+      return pipe(
+        Option.liftPredicate(parent, isNodeOfType('BlockStatement')),
+        Option.flatMap(({ parent: owner }) => {
+          return Option.liftPredicate(owner, isNodeOfType('ArrowFunctionExpression'));
+        }),
+      );
+    }),
+    Match.orElse(Option.none<ESTree.ArrowFunctionExpression>),
+  );
+};
+
+/**
  * Whether a call is the whole body of an arrow function of one parameter, and tests that parameter, so that the guard
  * itself stands for the arrow (`(x) => Option.isSome(Option.fromNullishOr(x))` is `Predicate.isNotNullish`).
  */
 const isWholeArrow = (call: ESTree.CallExpression, subject: Option.Option<ESTree.Node>): boolean => {
-  const { parent } = call;
-
-  if (parent.type !== 'ArrowFunctionExpression' || parent.body !== call) {
-    return false;
-  }
-
   return pipe(
-    Option.liftPredicate(parent.params, Predicate.isTupleOf(1)),
-    Option.flatMap(([parameter]) => {
-      return Option.liftPredicate(parameter, isNodeOfType('Identifier'));
+    enclosingArrow(call),
+    Option.filter((arrow) => {
+      return containsNode(returnedExpression(arrow), call);
     }),
-    Option.exists((parameter) => {
+    Option.flatMap(soleParameter),
+    Option.exists((name) => {
       return Option.exists(subject, (value) => {
-        return value.type === 'Identifier' && value.name === parameter.name;
+        return value.type === 'Identifier' && value.name === name;
       });
     }),
   );
+};
+
+/**
+ * The kind of a replacement, `bare` where the call is the whole of an arrow function that tests its parameter.
+ */
+const wholeArrowKind = (call: ESTree.CallExpression, { kind, subject }: Replacement): ReplacementKind => {
+  if (kind === 'call' && isWholeArrow(call, subject)) {
+    return 'bare';
+  }
+
+  return kind;
+};
+
+/**
+ * The messages of the replacement kinds.
+ */
+const MESSAGE_IDS = {
+  bare: 'preferBareGuard',
+  call: 'preferGuard',
+  steps: 'preferGuardSteps',
+} satisfies {
+  readonly [kind in ReplacementKind]: string;
 };
 
 /**
@@ -239,7 +300,7 @@ export const preferNullishPredicate = defineRule({
             data: {
               guard: replacement.value.guard,
             },
-            messageId: isWholeArrow(node, replacement.value.subject) ? 'preferBareGuard' : 'preferGuard',
+            messageId: MESSAGE_IDS[wholeArrowKind(node, replacement.value)],
             node,
           });
         }
@@ -253,6 +314,7 @@ export const preferNullishPredicate = defineRule({
     messages: {
       preferBareGuard: 'Pass `{{guard}}` itself instead of an arrow function that tests an `Option` made of its parameter.',
       preferGuard: 'Use `{{guard}}(value)` instead of testing an `Option` made of the value.',
+      preferGuardSteps: 'Replace the `Option` constructor and test steps with `{{guard}}`.',
     },
     type: 'suggestion',
   },

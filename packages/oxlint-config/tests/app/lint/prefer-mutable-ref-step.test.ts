@@ -4,6 +4,54 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('studio/prefer-mutable-ref-step', preferMutableRefStep, {
   invalid: [
     {
+      code: 'MutableRef.updateAndGet(cancels, Number.increment);',
+      errors: [
+        {
+          data: {
+            replacement: 'MutableRef.incrementAndGet',
+          },
+          messageId: 'preferStep',
+        },
+      ],
+      name: 'updateAndGet with an increment',
+    },
+    {
+      code: 'MutableRef.updateAndGet(cancels, Number.decrement);',
+      errors: [
+        {
+          data: {
+            replacement: 'MutableRef.decrementAndGet',
+          },
+          messageId: 'preferStep',
+        },
+      ],
+      name: 'updateAndGet with a decrement',
+    },
+    {
+      code: 'MutableRef.getAndUpdate(cancels, Number.increment);',
+      errors: [
+        {
+          data: {
+            replacement: 'MutableRef.getAndIncrement',
+          },
+          messageId: 'preferStep',
+        },
+      ],
+      name: 'getAndUpdate with an increment',
+    },
+    {
+      code: 'MutableRef.getAndUpdate(cancels, Number.decrement);',
+      errors: [
+        {
+          data: {
+            replacement: 'MutableRef.getAndDecrement',
+          },
+          messageId: 'preferStep',
+        },
+      ],
+      name: 'getAndUpdate with a decrement',
+    },
+    {
       code: "import { MutableRef, Number } from 'effect'; MutableRef.update(cancels, Number.increment);",
       errors: [
         {
