@@ -241,7 +241,8 @@ export const STUDIO_LINT: OxlintConfig = {
     'unicorn/number-literal-case': 'off',
     // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already rejects calling a class without `new`.
     'unicorn/throw-new-error': 'off',
-    // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's assertions.
+    // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's assertions;
+    // `expect*` and `assert*` also match `expectTypeOf` and `assertType`, which a type-only case asserts with.
     'vitest/expect-expect': [
       'error',
       {
