@@ -68,9 +68,10 @@ const formatterEnvironment = Effect.map(sessionVariable('PATH'), (variable): { r
 
 /**
  * Runs a formatter's command in the folder the Policy works in, with the hook's `PATH`, to its end or its deadline,
- * whichever comes first: `true` when it ended, `false` when it was stopped at the deadline. What it prints and its exit
- * code are ignored, as a formatter that cannot format the file leaves it as it was; one that cannot be started fails
- * as its process does.
+ * whichever comes first: `true` when it ended, `false` when it was stopped at the deadline. Its exit code is ignored, as
+ * a formatter that cannot format the file leaves it as it was, and its output is not even piped, so a child it leaves
+ * in the background cannot hold the run open past its exit. One that cannot be started fails with the platform's
+ * error, one a signal ended with `ProcessSignalled`.
  */
 export const runFormatter = Effect.fn('runFormatter')(function* (root: string, [program, ...args]: readonly [string, ...string[]], deadline: Duration.Duration) {
   const env = yield* formatterEnvironment;
@@ -80,7 +81,9 @@ export const runFormatter = Effect.fn('runFormatter')(function* (root: string, [
     env,
     extendEnv: true,
     forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+    stderr: 'ignore',
     stdin: 'ignore',
+    stdout: 'ignore',
   });
 
   const ended = yield* runProcess(command).pipe(Effect.timeoutOption(deadline));

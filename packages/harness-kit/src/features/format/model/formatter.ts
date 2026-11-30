@@ -1,6 +1,7 @@
 import { LookupTable } from '@studio/effect-kit';
 import { Array, Duration, Function, Option, pipe, Predicate, Schema, String, Tuple } from 'effect';
 
+import { COMMAND_CLEANUP_ALLOWANCE } from '#src/features/session/model/session-start-deadline.ts';
 import { GlobSchema } from '#src/shared/model/glob-match.ts';
 
 /**
@@ -236,12 +237,6 @@ export const formatCommand = (formatter: Formatter, file: string, prefixed: bool
 const DEFAULT_DEADLINE = Duration.seconds(10);
 
 /**
- * What the Policy's timeout adds to the formatter's deadline: a second for a stopped formatter to end, one for its kill
- * and one for the note.
- */
-const CLEANUP_ALLOWANCE = Duration.seconds(3);
-
-/**
  * The deadline of the formatter for the given options.
  */
 export const formatDeadline = (options: FormatOnEditOptions): Duration.Duration => {
@@ -252,17 +247,17 @@ export const formatDeadline = (options: FormatOnEditOptions): Duration.Duration 
 };
 
 /**
- * The Policy's timeout for the given options: the deadline and the cleanup after it, so the Policy, not the dispatcher,
- * says why the formatter did not finish.
+ * The Policy's timeout for the given options: the deadline and the cleanup after it (an interrupted formatter's grace,
+ * its kill and the note), so the Policy, not the dispatcher, says why the formatter did not finish.
  */
 export const formatTimeout = (options: FormatOnEditOptions): Duration.Duration => {
-  return Duration.sum(formatDeadline(options), CLEANUP_ALLOWANCE);
+  return Duration.sum(formatDeadline(options), COMMAND_CLEANUP_ALLOWANCE);
 };
 
 /**
  * The Policy's timeout with the default deadline.
  */
-export const FORMAT_TIMEOUT: Duration.Duration = Duration.sum(DEFAULT_DEADLINE, CLEANUP_ALLOWANCE);
+export const FORMAT_TIMEOUT: Duration.Duration = Duration.sum(DEFAULT_DEADLINE, COMMAND_CLEANUP_ALLOWANCE);
 
 /**
  * Whether a program is a path (it holds a `/`), relative to the folder the Policy works in, rather than a name found on

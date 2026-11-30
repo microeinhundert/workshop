@@ -2,46 +2,10 @@ import { assert, layer } from '@effect/vitest';
 import { unindent } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Function, Option, Result } from 'effect';
-import { TestClock } from 'effect/testing';
 
 import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit.ts';
-import { afterEdit, editedIn, formatConfig, formatOutcome, formatProject, writeProgram } from '#tests/helpers/format-project.ts';
+import { afterEdit, editedIn, formatConfig, formatOutcome, tidyProject, writeProgram } from '#tests/helpers/format-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-
-/**
- * A configuration that formats every file with `tidy` from `PATH`, with the given deadline.
- */
-const tidyConfig = (deadlineMillis = 10_000) => {
-  return {
-    policies: [
-      {
-        id: 'format',
-        options: {
-          deadlineMillis,
-          formatters: [
-            {
-              glob: '**/*',
-              run: ['tidy', '{file}'],
-            },
-          ],
-        },
-        use: 'format-on-edit',
-      },
-    ],
-  };
-};
-
-/**
- * A project formatted by `tidy`, which is on `PATH` and holds `app.ts`.
- */
-const tidyProject = (deadlineMillis?: number) => {
-  return formatProject(tidyConfig(deadlineMillis), {
-    files: {
-      'app.ts': '',
-    },
-    onPath: ['tidy'],
-  });
-};
 
 layer(SESSION_STATE_LAYER)('format-on-edit', (it) => {
   it.effect('a file outside the repository is left alone without a word', () => {
@@ -178,38 +142,6 @@ layer(SESSION_STATE_LAYER)('format-on-edit', (it) => {
 
       assert.deepStrictEqual(outcome.stderr, []);
       assert.isTrue(Option.isNone(outcome.verdict.denial) && Option.isNone(outcome.verdict.stopBlock));
-    });
-  });
-
-  it.effect('a formatter that cannot be started is noted', () => {
-    return Effect.gen(function* () {
-      const project = yield* tidyProject();
-
-      yield* writeProgram(project, 'tidy', '#!/no/such/interpreter\n');
-
-      const outcome = yield* formatOutcome(project, editedIn(project.root, 'app.ts'));
-
-      assert.lengthOf(outcome.stderr, 1);
-      assert.include(outcome.stderr[0], 'format-on-edit: tidy could not be run, so the edited file was not formatted');
-    });
-  });
-
-  it.effect('a formatter that outlasts its deadline is stopped and noted', () => {
-    return Effect.gen(function* () {
-      const project = yield* tidyProject(200);
-
-      yield* writeProgram(
-        project,
-        'tidy',
-        unindent`
-          #!/bin/sh
-          exec /bin/sleep 5
-        `,
-      );
-
-      const outcome = yield* formatOutcome(project, editedIn(project.root, 'app.ts')).pipe(TestClock.withLive);
-
-      assert.deepStrictEqual(outcome.stderr, ['format-on-edit: tidy did not finish within 200ms and was stopped; the edited file may be formatted in part.']);
     });
   });
 

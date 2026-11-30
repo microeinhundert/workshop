@@ -6218,7 +6218,7 @@
           "tests/features/format/lib/format-on-edit.node.test.ts > Prettier runs from the repository's node_modules with exactly --write --ignore-unknown --log-level warn and the file",
           "tests/features/format/lib/format-on-edit.test.ts > the first formatter that takes the file runs and no other",
           "tests/features/format/lib/format-on-edit.test.ts > a formatter that fails is ignored: the call is allowed and nothing is written",
-          "tests/features/format/lib/format-on-edit.test.ts > a formatter that outlasts its deadline is stopped and noted",
+          "tests/features/format/lib/format-on-edit.process.test.ts > a formatter that outlasts its deadline is stopped and noted",
           "tests/features/format/lib/format-on-edit.test.ts > a configuration refuses a formatter whose command has no {file}, so it never formats the whole repository",
           "tests/features/format/lib/format-on-edit.presets.test.ts > the Biome, gofmt and Ruff presets run their formatters on the one file"
         ]

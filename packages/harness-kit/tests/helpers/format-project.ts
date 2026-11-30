@@ -213,3 +213,38 @@ export const writeProgram = Effect.fnUntraced(function* (project: FormatProject,
   yield* fileSystem.writeFileString(program, script);
   yield* fileSystem.chmod(program, EXECUTABLE_MODE);
 });
+
+/**
+ * A configuration that formats every file with `tidy` from `PATH`, with the given deadline.
+ */
+const tidyConfig = (deadlineMillis = 10_000) => {
+  return {
+    policies: [
+      {
+        id: 'format',
+        options: {
+          deadlineMillis,
+          formatters: [
+            {
+              glob: '**/*',
+              run: ['tidy', '{file}'],
+            },
+          ],
+        },
+        use: 'format-on-edit',
+      },
+    ],
+  };
+};
+
+/**
+ * A project formatted by `tidy`, which is on `PATH` and holds `app.ts`.
+ */
+export const tidyProject = (deadlineMillis?: number) => {
+  return formatProject(tidyConfig(deadlineMillis), {
+    files: {
+      'app.ts': '',
+    },
+    onPath: ['tidy'],
+  });
+};

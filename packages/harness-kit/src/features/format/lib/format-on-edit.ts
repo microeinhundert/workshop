@@ -133,8 +133,8 @@ const missingNote = (program: string, formatter: Formatter, prefixed: boolean) =
 
 /**
  * Formats the given file with the chosen formatter, in the folder: its command behind its prefix where the folder holds
- * the prefix's file. A program that is not installed, a formatter that cannot be started or that outlasts its deadline
- * writes a skip note.
+ * the prefix's file. A program that is not installed, a formatter that cannot be started, that a signal ends or that
+ * outlasts its deadline writes a skip note, each its own.
  */
 const formatWith = Effect.fnUntraced(function* (formatter: Formatter, place: { readonly file: string; readonly root: string }, deadline: Duration.Duration) {
   const prefixed = yield* Option.match(formatter.wrapIf, {
@@ -156,8 +156,13 @@ const formatWith = Effect.fnUntraced(function* (formatter: Formatter, place: { r
   }
 
   const ended = yield* runFormatter(place.root, [found.value, ...args], deadline).pipe(
-    Effect.catch((error) => {
-      return Effect.as(skipNote(`${program} could not be run, so the edited file was not formatted: ${error.message}`), true);
+    Effect.catchTags({
+      PlatformError: (error) => {
+        return Effect.as(skipNote(`${program} could not be started, so the edited file was not formatted: ${error.message}`), true);
+      },
+      ProcessSignalled: (signalled) => {
+        return Effect.as(skipNote(`${program} was ended by ${signalled.signal}; the edited file may be formatted in part.`), true);
+      },
     }),
   );
 

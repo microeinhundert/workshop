@@ -1,0 +1,80 @@
+import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
+import { Effect } from 'effect';
+import { TestClock } from 'effect/testing';
+
+import { editedIn, formatOutcome, tidyProject, writeProgram } from '#tests/helpers/format-project.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+
+layer(SESSION_STATE_LAYER)('format-on-edit formatter processes', (it) => {
+  it.effect('a formatter that cannot be started is noted', () => {
+    return Effect.gen(function* () {
+      const project = yield* tidyProject();
+
+      yield* writeProgram(project, 'tidy', '#!/no/such/interpreter\n');
+
+      const outcome = yield* formatOutcome(project, editedIn(project.root, 'app.ts'));
+
+      assert.lengthOf(outcome.stderr, 1);
+      assert.include(outcome.stderr[0], 'format-on-edit: tidy could not be started, so the edited file was not formatted');
+    });
+  });
+
+  it.effect('a formatter that outlasts its deadline is stopped and noted', () => {
+    return Effect.gen(function* () {
+      const project = yield* tidyProject(200);
+
+      yield* writeProgram(
+        project,
+        'tidy',
+        unindent`
+          #!/bin/sh
+          exec /bin/sleep 5
+        `,
+      );
+
+      const outcome = yield* formatOutcome(project, editedIn(project.root, 'app.ts')).pipe(TestClock.withLive);
+
+      assert.deepStrictEqual(outcome.stderr, ['format-on-edit: tidy did not finish within 200ms and was stopped; the edited file may be formatted in part.']);
+    });
+  });
+
+  it.effect('a formatter ended by a signal is noted apart from one that could not be started', () => {
+    return Effect.gen(function* () {
+      const project = yield* tidyProject();
+
+      yield* writeProgram(
+        project,
+        'tidy',
+        unindent`
+          #!/bin/sh
+          kill -KILL $$
+        `,
+      );
+
+      const outcome = yield* formatOutcome(project, editedIn(project.root, 'app.ts'));
+
+      assert.deepStrictEqual(outcome.stderr, ['format-on-edit: tidy was ended by SIGKILL; the edited file may be formatted in part.']);
+    });
+  });
+
+  it.effect('a formatter that leaves a background child holding its output ends when the formatter exits', () => {
+    return Effect.gen(function* () {
+      const project = yield* tidyProject(3000);
+
+      yield* writeProgram(
+        project,
+        'tidy',
+        unindent`
+          #!/bin/sh
+          /bin/sleep 10 &
+          exit 0
+        `,
+      );
+
+      const outcome = yield* formatOutcome(project, editedIn(project.root, 'app.ts')).pipe(TestClock.withLive);
+
+      assert.deepStrictEqual(outcome.stderr, []);
+    });
+  });
+});
