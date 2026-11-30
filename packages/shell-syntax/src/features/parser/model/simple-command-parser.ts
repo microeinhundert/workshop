@@ -52,14 +52,18 @@ const assignmentOf = (word: Word) => {
     Array.head(word.parts),
     Option.filter(Schema.is(Literal)),
     Option.flatMap((first) => {
-      return Option.map(Option.fromNullishOr(ASSIGNMENT.exec(first.text)), (match) => {
-        return Assignment.make({
-          append: match[2] === '+',
-          name: match[1] ?? '',
-          span: word.span,
-          value: assignedValue(word, first, match[0].length),
-        });
-      });
+      return pipe(
+        first.text,
+        String.match(ASSIGNMENT),
+        Option.map((match) => {
+          return Assignment.make({
+            append: match[2] === '+',
+            name: match[1] ?? '',
+            span: word.span,
+            value: assignedValue(word, first, match[0].length),
+          });
+        }),
+      );
     }),
   );
 };

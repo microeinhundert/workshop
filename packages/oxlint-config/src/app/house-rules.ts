@@ -121,6 +121,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/prefer-predicate-guard': 'error',
   'studio/prefer-predicate-type': 'error',
   'studio/prefer-string-concat': 'error',
+  'studio/prefer-string-match': 'error',
   'studio/prefer-struct-assign': 'error',
   'studio/readonly-types': 'error',
   'studio/redacted-secret-config': 'error',

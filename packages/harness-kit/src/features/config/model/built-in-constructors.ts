@@ -20,7 +20,9 @@ import { PROTECTED_PATHS } from '#src/features/paths/lib/protected-paths-constru
 import { KEEP_AWAKE_CONSTRUCTOR } from '#src/features/power/lib/keep-awake-constructor.ts';
 import { HOOK_BYPASS } from '#src/features/protection/lib/hook-bypass-constructor.ts';
 import { SELF_PROTECTION } from '#src/features/protection/lib/self-protection-constructor.ts';
+import { RULES_CONSTRUCTOR } from '#src/features/rules/lib/rules-constructor.ts';
 import { STOP_COMMAND_CONSTRUCTOR } from '#src/features/stop-command/lib/stop-command-constructor.ts';
+import { TOOLCHAIN_CONSTRUCTOR } from '#src/features/toolchain/lib/toolchain-constructor.ts';
 import { WORK_SAVED_CONSTRUCTOR } from '#src/features/work-saved/lib/work-saved-constructor.ts';
 import { WORKSPACE_LINKS_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-links-constructor.ts';
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health-constructor.ts';
@@ -50,6 +52,8 @@ export const BUILT_IN_CONSTRUCTORS: readonly BuiltInConstructor[] = [
   GENERATED_PATHS,
   ALLOWED_PATHS,
   NEW_FILE,
+  TOOLCHAIN_CONSTRUCTOR,
+  RULES_CONSTRUCTOR,
   STOP_COMMAND_CONSTRUCTOR,
   WORK_SAVED_CONSTRUCTOR,
   COMMAND_POLICY_CONSTRUCTOR,

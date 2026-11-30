@@ -39,6 +39,7 @@ import { preferLookupTable } from '../prefer-lookup-table.ts';
 import { preferMutableRefStep } from '../prefer-mutable-ref-step.ts';
 import { preferNumberStep } from '../prefer-number-step.ts';
 import { preferPipe } from '../prefer-pipe.ts';
+import { preferStringMatch } from '../prefer-string-match.ts';
 import { redactedSecretConfig } from '../redacted-secret-config.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
 import { requireChildProcessStdin } from '../require-child-process-stdin.ts';
@@ -93,6 +94,7 @@ export const effectRules = {
   'prefer-mutable-ref-step': preferMutableRefStep,
   'prefer-number-step': preferNumberStep,
   'prefer-pipe': preferPipe,
+  'prefer-string-match': preferStringMatch,
   'redacted-secret-config': redactedSecretConfig,
   'require-child-process-force-kill': requireChildProcessForceKill,
   'require-child-process-stdin': requireChildProcessStdin,

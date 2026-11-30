@@ -18,7 +18,8 @@ export const branchKey = (branch: string, keyPattern: string) => {
   const segment = pipe(branch, String.split('/'), Array.lastNonEmpty);
 
   return pipe(
-    Option.fromNullOr(new RegExp(keyPattern, 'u').exec(segment)),
+    segment,
+    String.match(new RegExp(keyPattern, 'u')),
     Option.flatMap((match) => {
       return Option.fromUndefinedOr(match[1] ?? match[0]);
     }),

@@ -30,16 +30,23 @@ interface ServedComponent {
  * The component a props or options interface is named for, or none for any other interface.
  */
 const servedComponent = (name: string): Option.Option<ServedComponent> => {
-  return Option.flatMap(Option.fromNullishOr(INTERFACE_NAME.exec(name)?.groups), ({ component, kind }) => {
-    if (Predicate.isUndefined(component) || Predicate.isUndefined(kind)) {
-      return Option.none();
-    }
+  return pipe(
+    name,
+    String.match(INTERFACE_NAME),
+    Option.flatMapNullishOr((match) => {
+      return match.groups;
+    }),
+    Option.flatMap(({ component, kind }) => {
+      if (Predicate.isUndefined(component) || Predicate.isUndefined(kind)) {
+        return Option.none();
+      }
 
-    return Option.some({
-      component,
-      kind,
-    });
-  });
+      return Option.some({
+        component,
+        kind,
+      });
+    }),
+  );
 };
 
 /**
