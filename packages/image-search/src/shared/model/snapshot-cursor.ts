@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 
 import { CommonsContinuationSchema } from '#src/features/commons/model/commons-continuation.ts';
+import { FlickrContinuationSchema } from '#src/features/flickr/model/flickr-continuation.ts';
 import { OpenverseContinuationSchema } from '#src/features/openverse/model/openverse-continuation.ts';
 
 /**
@@ -33,6 +34,7 @@ const providerPositionOf = <Continuation extends Schema.Top>(continuation: Conti
  */
 export const SearchPositionSchema = Schema.Struct({
   commons: Schema.optionalKey(CommonsContinuationSchema.pipe(providerPositionOf)),
+  flickr: Schema.optionalKey(FlickrContinuationSchema.pipe(providerPositionOf)),
   openverse: Schema.optionalKey(OpenverseContinuationSchema.pipe(providerPositionOf)),
 });
 

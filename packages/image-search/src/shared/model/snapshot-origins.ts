@@ -9,7 +9,7 @@ import type { Snapshot, SnapshotOrigin } from '#src/shared/model/snapshot.ts';
  * wins.
  */
 const rankOf = (provider: SnapshotProviderName) => {
-  return Match.value(provider).pipe(Match.when('commons', Function.constant(0)), Match.when('openverse', Function.constant(1)), Match.exhaustive);
+  return Match.value(provider).pipe(Match.when('commons', Function.constant(0)), Match.when('openverse', Function.constant(1)), Match.when('flickr', Function.constant(2)), Match.exhaustive);
 };
 
 /**
