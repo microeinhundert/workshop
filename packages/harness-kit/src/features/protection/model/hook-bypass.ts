@@ -1,7 +1,8 @@
 import { invocations, type Location, parse } from '@studio/shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, Record, Result, Schema, String } from 'effect';
-import { ChildProcess } from 'effect/process';
+import type { ChildProcess } from 'effect/process';
 
+import { commandArgv, programName, standardCommands } from '#src/shared/model/command-words.ts';
 import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocation.ts';
 
 /**
@@ -67,35 +68,10 @@ export interface HookBypass {
 }
 
 /**
- * The words of a command as text, the program first; a redacted word counts as none.
- */
-const wordsOf = (command: ChildProcess.StandardCommand) => {
-  return Array.filter([command.command, ...command.args], Predicate.isString);
-};
-
-/**
- * The commands a command line runs, a pipe's commands one by one.
- */
-const standardCommands = (command: ChildProcess.Command): readonly ChildProcess.StandardCommand[] => {
-  if (ChildProcess.isPipedCommand(command)) {
-    return [...standardCommands(command.left), ...standardCommands(command.right)];
-  }
-
-  return [command];
-};
-
-/**
- * The name of a program, without the folder it is named in.
- */
-const programName = (program: string) => {
-  return pipe(program, String.split('/'), Array.lastNonEmpty);
-};
-
-/**
  * The git invocation a command is, if it runs git.
  */
 const gitOf = (command: ChildProcess.StandardCommand) => {
-  const words = wordsOf(command);
+  const words = commandArgv(command);
 
   return pipe(
     Array.head(words),
@@ -272,7 +248,7 @@ const setsHooksPath = (command: ChildProcess.StandardCommand) => {
  * Whether a command exports a hook-disable variable: `export … NAME=value …`.
  */
 const exportsVariable = (command: ChildProcess.StandardCommand, env: HookDisableEnv) => {
-  const words = wordsOf(command);
+  const words = commandArgv(command);
 
   return Option.contains(Array.head(words), 'export') && Array.some(Array.drop(words, 1), assigns(env));
 };

@@ -73,7 +73,11 @@ export const optionsFor = (tools: string) => {
  * configured Policy working in that folder.
  */
 export const checkAnswer = Effect.fnUntraced(function* (root: string, tools: string, options: Schema.Json) {
-  const rule = yield* Effect.fromResult(STOP_COMMAND_CONSTRUCTOR.requireRule(options, PolicyIdSchema.make('lint')));
+  const rule = yield* Effect.fromResult(
+    STOP_COMMAND_CONSTRUCTOR.requireRule(options, {
+      id: PolicyIdSchema.make('lint'),
+    }),
+  );
 
   return yield* rule.run(stopIn(root, tools)).pipe(placedAt(root));
 });

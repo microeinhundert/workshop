@@ -1,9 +1,18 @@
-import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, Predicate, Result, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, Predicate, String } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { Policy, PolicyOverride } from '#src/features/hook/model/policy.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
+import { listLines } from '#src/shared/model/list-lines.ts';
+
+/**
+ * A user-level allow file a call read: its absolute path and its entries.
+ */
+export interface UserAllowFile {
+  readonly lines: readonly string[];
+  readonly path: string;
+}
 
 /**
  * The values of an override variable that leave it off.
@@ -73,46 +82,43 @@ const inside = (path: Path.Path, folder: string, file: string) => {
 };
 
 /**
- * The ids an allow file lists: its lines without comments and blanks.
+ * A user-level allow file as a call reads it: its absolute path and its entries (`listLines`). A file in the project
+ * the call works in, which the agent could write, and a file that cannot be read give none.
  */
-const listedIds = (text: string) => {
-  return pipe(
-    text,
-    String.split('\n'),
-    Array.filterMap((line) => {
-      const id = pipe(line, String.split('#'), Array.headNonEmpty, String.trim);
-
-      if (String.isEmpty(id)) {
-        return Result.failVoid;
-      }
-
-      return Result.succeed(id);
-    }),
-  );
-};
-
-/**
- * The override a user-level allow file gives a Policy: on when one of its lines is the Policy's id. A file in the
- * project the call works in, which the agent could write, and a file that cannot be read give none.
- */
-const allowFileSource = Effect.fnUntraced(function* (policy: Pick<Policy, 'id'>, file: string, input: HookInput) {
+export const userAllowFile = Effect.fn('userAllowFile')(function* (file: string, input: HookInput) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const allowFile = yield* allowFilePath(file);
   const project = yield* Effect.map(sessionVariable('CLAUDE_PROJECT_DIR'), Option.getOrElse(Function.constant(input.cwd)));
 
   if (inside(path, path.resolve(project), allowFile)) {
-    return Option.none<string>();
+    return Option.none<UserAllowFile>();
   }
 
   const text = yield* fileSystem.readFileString(allowFile).pipe(Effect.option);
 
+  return Option.map(text, (content): UserAllowFile => {
+    return {
+      lines: listLines(content),
+      path: allowFile,
+    };
+  });
+});
+
+/**
+ * The override a user-level allow file gives a Policy: on when one of its lines is the Policy's id.
+ */
+const allowFileSource = Effect.fnUntraced(function* (policy: Pick<Policy, 'id'>, file: string, input: HookInput) {
+  const allowFile = yield* userAllowFile(file, input);
+
   return pipe(
-    text,
-    Option.filter((content) => {
-      return Array.contains(listedIds(content), policy.id);
+    allowFile,
+    Option.filter(({ lines }) => {
+      return Array.contains(lines, policy.id);
     }),
-    Option.as(`the allow file ${allowFile}`),
+    Option.map(({ path }) => {
+      return `the allow file ${path}`;
+    }),
   );
 });
 

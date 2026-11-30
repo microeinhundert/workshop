@@ -1,8 +1,7 @@
 import { Duration } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
-import { policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
-import type { PolicyId } from '#src/features/hook/model/policy.ts';
+import { type ConstructedEntry, policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { stopCheck } from '#src/features/session/lib/stop-check.ts';
 import { judgeStopCommand } from '#src/features/stop-command/lib/stop-command.ts';
 import { type StopCommandOptions, StopCommandOptionsSchema } from '#src/features/stop-command/model/stop-command-options.ts';
@@ -16,7 +15,7 @@ const STOP_COMMAND_TIMEOUT = Duration.minutes(5);
 /**
  * A stop command's rule: a stop check of the main agent's stops, keyed by the entry's id.
  */
-const stopCommandRule = (options: StopCommandOptions, id: PolicyId): PolicyRule => {
+const stopCommandRule = (options: StopCommandOptions, { id }: ConstructedEntry): PolicyRule => {
   return {
     events: ['Stop'],
     run: stopCheck({
