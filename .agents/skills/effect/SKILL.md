@@ -315,6 +315,9 @@ Each rule below failed or partly held in an audit against the installed Effect d
 - **`Effect.promise` only for Promises that cannot reject**
   - Effect documentation: `Effect.promise`: "The Promise must not reject"
   - Where the Studio applies it: `worker.ts` (`tryPromise` + `Cause.die`), `file-responses.ts`
+- **Leave the request scope's transfer to the web handler**
+  - Effect documentation: `HttpEffect.scopeDisableClose` Gotchas: without `scopeTransferToStream`, finishing or aborting a body does not release request resources, and the host must close the scope on every path, including failures and interruption; implementation fact (`toWebHandlerWith`, `HttpEffect.ts` lines 408-413 of 4.1.6, not a documented contract): the handler applies `scopeTransferToStream` itself to every body it sends and not to one it omits (`HEAD`, 204, 205, 304), so a handler that transfers by hand leaves the scope, and the provider fetch it holds, open on a `HEAD`, whose body is never started. `studio/no-manual-scope-transfer` bans `scopeTransferToStream` and `scopeDisableClose`
+  - Where the Studio applies it: `snapshot-files-controller.ts` returns its `HttpServerResponse.stream` as it is; `studio-router.snapshot-downloads.lifecycle.test.ts` covers a `HEAD`, a body read to its end and a body dropped mid-way
 - **Report a defect before translating it**
   - Effect documentation: `Effect.catchDefect`: report or translate defects at integration boundaries; `catchCause`: defects usually should not be recovered; `studio/no-catch-cause` bans `catchCause*` and `ignoreCause` of `Effect`, `Stream`, `Channel`, `Sink` and `Layer` outside the boundaries that report every cause, and allows `tapCause*`, which observes a cause and leaves it as it was unless the observer itself fails
   - Where the Studio applies it: `image-preview-renderer.ts`, `mcp-caller.ts`

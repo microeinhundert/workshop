@@ -29,8 +29,11 @@ const uploadAborted = (fixture: Studio) => {
  */
 const WINDOW = Duration.seconds(1);
 
+/**
+ * The cases run on the live clock, since the wait for a request to end (`settlesWithin`) elapses on it.
+ */
 describe('Snapshot download lifecycle through the router', () => {
-  it.effect('closes the request, and the provider fetch with it, on a HEAD whose body is never started', () => {
+  it.live('closes the request, and the provider fetch with it, on a HEAD whose body is never started', () => {
     return Effect.gen(function* () {
       const fixture = yield* snapshotStudio;
       yield* serveCommons(fixture.fetch, FREE_FILE, jpegOf(originalBytes(1000)));
@@ -45,7 +48,7 @@ describe('Snapshot download lifecycle through the router', () => {
     });
   });
 
-  it.effect('closes the request once a GET body has been read to its end, and reports its length', () => {
+  it.live('closes the request once a GET body has been read to its end, and reports its length', () => {
     return Effect.gen(function* () {
       const fixture = yield* snapshotStudio;
       yield* serveCommons(fixture.fetch, FREE_FILE, jpegOf(originalBytes(1000)));
@@ -61,7 +64,27 @@ describe('Snapshot download lifecycle through the router', () => {
     });
   });
 
-  it.effect('aborts the provider fetch and closes the request when the client drops a GET in the middle of the body', () => {
+  it.live('reports no length for a provider answer with a content coding, whose declared length counts coded bytes', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* snapshotStudio;
+
+      yield* serveCommons(fixture.fetch, FREE_FILE, () => {
+        return new Response(originalBytes(1000), {
+          headers: {
+            'content-encoding': 'gzip',
+            'content-length': '412',
+            'content-type': 'image/jpeg',
+          },
+        });
+      });
+
+      const response = yield* fixture.get(ORIGINAL_PATH);
+
+      assert.deepStrictEqual([response.status, response.headers.get('content-length')], [200, null]);
+    });
+  });
+
+  it.live('aborts the provider fetch and closes the request when the client drops a GET in the middle of the body', () => {
     return Effect.gen(function* () {
       const fixture = yield* snapshotStudio;
       const client = clientConnection();

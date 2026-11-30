@@ -8,7 +8,7 @@ import { SNAPSHOT_FILE_LIMIT } from '#src/features/snapshots/api/snapshot-file-l
 import { redirectsFor } from '#src/features/snapshots/api/snapshot-file-redirects.ts';
 import { fileHttpFailure, fileNotDelivered, mediaTypeRefused, type SnapshotFileFailure } from '#src/features/snapshots/api/snapshot-file-refusals.ts';
 import { SnapshotFiles, type SnapshotFilesPort } from '#src/features/snapshots/model/snapshot-files.ts';
-import { checkDownload, declaredLength, streamDownload } from '#src/shared/api/bounded-download.ts';
+import { checkDownload, streamDownload } from '#src/shared/api/bounded-download.ts';
 import { isRedirectStatus, isSuccessfulStatus } from '#src/shared/api/http-status.ts';
 import { outboundClient } from '#src/shared/api/outbound-http-client.ts';
 import { requestVetted } from '#src/shared/api/vetted-redirects.ts';
@@ -22,11 +22,19 @@ import type { SnapshotDownloadConfigurationError, SnapshotDownloadFailedError } 
 const DOWNLOAD_TIMEOUT = Duration.seconds(30);
 
 /**
- * Longest the body of a snapshot file may stall between two chunks before the download counts as not delivered. An idle
- * deadline, not a total one: a large file over a slow link keeps streaming for as long as bytes arrive, while a provider
- * that stops sending, or trickles a byte now and then to hold the request, is cut off.
+ * Longest the body of a snapshot file may stall between two chunks before the download counts as not delivered. It is
+ * checked on every pull, so a large file over a slow link keeps streaming for as long as a chunk arrives within it, and
+ * a provider that stops sending is cut off; a provider that trickles a chunk just inside it is not, which
+ * {@link BODY_TOTAL_TIMEOUT} bounds.
  */
 const BODY_IDLE_TIMEOUT = Duration.seconds(15);
+
+/**
+ * Longest the whole body of a snapshot file may take, however steadily its chunks arrive, before the download counts as
+ * not delivered: five minutes, which a file within the size cap needs at about 110 KB/s, and which no provider that
+ * trickles bytes to hold the request keeps.
+ */
+const BODY_TOTAL_TIMEOUT = Duration.minutes(5);
 
 /**
  * Whether a provider answered with the file or a redirect toward it, which the download vets and follows.
@@ -79,7 +87,7 @@ export class SnapshotFileSource implements SnapshotFilesPort {
     },
     function* (target: SnapshotDownloadTarget) {
       const response = yield* requestVetted(this.client, redirectsFor(target.variant), target.url);
-      const contentType = yield* checkDownload(response, SNAPSHOT_FILE_LIMIT);
+      const { contentLength, contentType } = yield* checkDownload(response, SNAPSHOT_FILE_LIMIT);
 
       const mediaType = yield* domain(() => {
         return requireMediaType(contentType);
@@ -93,9 +101,10 @@ export class SnapshotFileSource implements SnapshotFilesPort {
               return Stream.fail(fileNotDelivered());
             },
           }),
+          Stream.interruptWhen(Effect.sleep(BODY_TOTAL_TIMEOUT).pipe(Effect.andThen(Effect.fail(fileNotDelivered())))),
         ),
         mediaType,
-        size: declaredLength(response),
+        size: contentLength,
       };
     },
     // The response stays in the caller's scope, which the streamed body holds open and the request closes.

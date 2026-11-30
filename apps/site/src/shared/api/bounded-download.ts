@@ -1,5 +1,5 @@
-import { Effect, Function, Number, Option, Predicate, Result, Schema } from 'effect';
-import { Headers, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
+import { Effect, Function, Option, Predicate, Result, Schema } from 'effect';
+import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { boundedStream, readBounded } from '#src/shared/api/byte-stream.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
@@ -16,11 +16,12 @@ export interface DownloadLimit<Failure extends StudioFailure> {
 }
 
 /**
- * The headers a download is checked against before its body is read: the declared content type and, when present,
- * a finite declared length.
+ * The headers a download is checked against before its body is read: the declared content type, the content coding and,
+ * when present, a declared length that is a whole number of bytes.
  */
 const DownloadHeaders = Schema.Struct({
-  'content-length': Schema.optional(Schema.FiniteFromString),
+  'content-encoding': Schema.optional(Schema.String),
+  'content-length': Schema.optional(Schema.FiniteFromString.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0))),
   'content-type': Schema.optional(Schema.String),
 });
 
@@ -63,15 +64,24 @@ const requireBody = <Failure extends StudioFailure>(limit: DownloadLimit<Failure
 };
 
 /**
+ * What a checked download declares: its content type and the length of the body it will send, none when the response
+ * declares no length or has a content coding, whose length counts the coded bytes and not the bytes that stream.
+ */
+export interface DownloadFacts {
+  readonly contentLength: Option.Option<number>;
+  readonly contentType: string | undefined;
+}
+
+/**
  * Decodes the headers of a download response.
  */
 const downloadHeaders = HttpIncomingMessage.schemaHeaders(DownloadHeaders);
 
 /**
  * Checks a download before its body is read: its headers decode, its declared length fits the limit and it has a
- * body. Returns the declared content type.
+ * body. Returns what it declares.
  */
-export const checkDownload = Effect.fnUntraced(function* <Failure extends StudioFailure>(response: HttpClientResponse.HttpClientResponse, limit: DownloadLimit<Failure>): Effect.fn.Return<string | undefined, Failure> {
+export const checkDownload = Effect.fnUntraced(function* <Failure extends StudioFailure>(response: HttpClientResponse.HttpClientResponse, limit: DownloadLimit<Failure>): Effect.fn.Return<DownloadFacts, Failure> {
   const headers = yield* downloadHeaders(response).pipe(Effect.mapError(limit.failed));
 
   yield* domain(() => {
@@ -82,20 +92,13 @@ export const checkDownload = Effect.fnUntraced(function* <Failure extends Studio
     return requireBody(limit, response);
   });
 
-  return headers['content-type'];
+  return {
+    contentLength: Option.filter(Option.fromUndefinedOr(headers['content-length']), () => {
+      return Predicate.isUndefined(headers['content-encoding']);
+    }),
+    contentType: headers['content-type'],
+  };
 });
-
-/**
- * The length the response declares for the body it sends, when it declares one the body will have: a response with a
- * content coding, whose length counts the coded bytes, declares none.
- */
-export const declaredLength = (response: HttpClientResponse.HttpClientResponse) => {
-  if (Headers.has(response.headers, 'content-encoding')) {
-    return Option.none<number>();
-  }
-
-  return Headers.get(response.headers, 'content-length').pipe(Option.flatMap(Number.parse));
-};
 
 /**
  * A checked download's body as a stream that is cut off with the limit's failure as soon as the streamed size exceeds the
