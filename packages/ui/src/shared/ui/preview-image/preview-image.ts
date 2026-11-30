@@ -1,11 +1,11 @@
-import { Command, View } from '@effect/ui';
+import { Command, Mount, View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { LookupTable } from '@studio/effect-kit';
-import { Duration, Effect, Function, Match, Number, Option, Schema } from 'effect';
+import { Array, Duration, Effect, Function, Match, Number, Option, Schema, Stream } from 'effect';
 
 import { FADE_IN, PreviewImageFallback } from '#src/shared/ui/preview-image/preview-image-fallback.ts';
 import { PreviewImageMessage, PreviewImageModel, PreviewImageProps, type PreviewPriority } from '#src/shared/ui/preview-image/preview-image-messages.ts';
-import { savedPreview } from '#src/shared/ui/preview-image/preview-image-state.ts';
+import { isLoadedImage, savedPreview } from '#src/shared/ui/preview-image/preview-image-state.ts';
 import { retryDelay } from '#src/shared/ui/preview-image/retry-delay.ts';
 
 /**
@@ -23,6 +23,15 @@ export const WaitBeforeRetry = Command.make(
     return Effect.as(Effect.sleep(Duration.millis(pause)), PreviewImageMessage.CompletedWaitBeforeRetry());
   },
 );
+
+/**
+ * Reports an image that holds its picture as it is mounted, as a server-rendered one does that the browser finished
+ * before the page hydrated: no `load` event follows for it. An element takes one mount, so a retried image, which fades
+ * in, never takes this one.
+ */
+export const SettleCompleteImage = Mount.makeStream('SettleCompleteImage', {}, (node: HTMLImageElement) => {
+  return Stream.fromIterable(Array.filter([node], isLoadedImage)).pipe(Stream.as(PreviewImageMessage.LoadedImage()));
+});
 
 /**
  * The loading attributes of each priority: the main picture is fetched first, a visible one at once, a deferred one as
@@ -67,10 +76,10 @@ interface PreviewImagePictureOptions {
 
 /**
  * The image of a preview on its `retries`th try, a new element each time, so the browser fetches it again; one tried
- * again fades in. Once it has loaded it is marked `data-loaded`, which ends the loading sweep of the frame it lies in
+ * again fades in, and a first one that holds its picture as it mounts is marked loaded, since the browser sent no event for it. Once it has loaded it is marked `data-loaded`, which ends the loading sweep of the frame it lies in
  * (`IMAGE_SHEEN`).
  */
-const PreviewImagePicture = <Msg>(h: Html.H<Msg>, options: PreviewImagePictureOptions) => {
+const PreviewImagePicture = (h: Html.H<typeof PreviewImageMessage.Type>, options: PreviewImagePictureOptions) => {
   const { image: props, isLoaded, retries } = options.props;
 
   const image = h.img
@@ -88,7 +97,7 @@ const PreviewImagePicture = <Msg>(h: Html.H<Msg>, options: PreviewImagePictureOp
     .class(props.class);
 
   if (retries === 0) {
-    return image;
+    return image.onMount(SettleCompleteImage());
   }
 
   return image.onMount(FADE_IN);

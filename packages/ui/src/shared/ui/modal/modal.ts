@@ -56,17 +56,27 @@ export const ModalPopup = <Msg>(h: Html.H<Msg>, options: ModalPopupOptions) => {
 };
 
 /**
- * Options of {@link ModalPanel}: the kit's `parts` and the content of the panel, its `view`.
+ * Props of {@link ModalPanel}: whether it is wide.
+ */
+export interface ModalPanelProps {
+  readonly isWide: boolean;
+}
+
+/**
+ * Options of {@link ModalPanel}: the kit's `parts`, its `props`, a standard panel while it has none, and the content of
+ * the panel, its `view`.
  */
 export interface ModalPanelOptions<Msg, Requirements> {
   readonly parts: ModalParts;
+  readonly props?: ModalPanelProps;
   readonly view: View.Children<Msg, Requirements>;
 }
 
 /**
  * The glass panel of a modal, centred over a veil of the page, with its `view` in it: scaling up and fading in as it
- * opens and back out as it closes, without motion under reduced motion, on a {@link ModalPopup}. It draws nothing
- * while the modal is closed.
+ * opens and back out as it closes, without motion under reduced motion, on a {@link ModalPopup}. A wide panel, for a form of
+ * many fields, is as wide as `--size-dialog-wide` and, on a phone, docks to the bottom of the screen as a sheet. It
+ * draws nothing while the modal is closed.
  */
 export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, options: ModalPanelOptions<Msg, Requirements>) => {
   const { parts: dialog } = options;
@@ -82,7 +92,7 @@ export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, options: ModalPane
           ModalPopup(h, {
             parts: dialog,
           })
-            .class(styles.popup)
+            .class(styles.popup, options.props?.isWide === true && styles.wide)
             .children(options.view),
         ),
       );
