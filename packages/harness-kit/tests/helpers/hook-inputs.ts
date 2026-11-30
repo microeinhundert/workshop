@@ -111,3 +111,14 @@ export const hookPayloadOf = (input: HookInput) => {
 export const hookPayload = (event: HookEvent) => {
   return hookPayloadOf(hookInputOf(event));
 };
+
+/**
+ * A `SessionStart` call of a session working in the given folder.
+ */
+export const sessionStartIn = (cwd: string) => {
+  return HookInputSchema.cases.SessionStart.make({
+    ...SESSION,
+    cwd,
+    event: 'SessionStart',
+  });
+};
