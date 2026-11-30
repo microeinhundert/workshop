@@ -11,6 +11,16 @@ const ERROR = {
 ruleTester.run('studio/no-spread-view-children', noSpreadViewChildren, {
   invalid: [
     {
+      code: 'const header = (h, options) => h.p.children(...(options.facts ?? []));',
+      errors: [ERROR],
+      name: 'a children option spread behind a fallback',
+    },
+    {
+      code: 'const state = (h, options) => h.div.children(...(isOpen ? options.action : []));',
+      errors: [ERROR],
+      name: 'a children option spread from a branch of a ternary',
+    },
+    {
       code: 'const chip = (h, options) => h.button.children(...options.leading, words);',
       errors: [ERROR],
       name: 'a children option spread before other children',

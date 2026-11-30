@@ -1,4 +1,4 @@
-import { Array, Option, pipe } from 'effect';
+import { Array, Match, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
@@ -11,11 +11,30 @@ import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 const OPTIONS_NAMES = ['options', 'props'];
 
 /**
- * Whether `argument` is a member access on an identifier named `options` or `props`, such as `options.leading`.
+ * The expressions a spread argument may yield: the left side of a `??` or `||` (`options.facts ?? []`), both branches
+ * of a ternary, or the argument itself.
  */
-const isOptionMember = (argument: ESTree.Node): boolean => {
+const yieldedOperands = (argument: ESTree.Node): readonly ESTree.Node[] => {
+  return Match.value(unwrapSyntax(argument)).pipe(
+    Match.withReturnType<readonly ESTree.Node[]>(),
+    Match.discriminator('type')('LogicalExpression', ({ left }) => {
+      return yieldedOperands(left);
+    }),
+    Match.discriminator('type')('ConditionalExpression', ({ alternate, consequent }) => {
+      return [...yieldedOperands(consequent), ...yieldedOperands(alternate)];
+    }),
+    Match.orElse((node) => {
+      return [node];
+    }),
+  );
+};
+
+/**
+ * Whether `operand` is a member access on an identifier named `options` or `props`, such as `options.leading`.
+ */
+const isOptionOperand = (operand: ESTree.Node): boolean => {
   return pipe(
-    Option.some(unwrapSyntax(argument)),
+    Option.some(operand),
     Option.filter(isNodeOfType('MemberExpression')),
     Option.exists((member) => {
       const owner = unwrapSyntax(member.object);
@@ -23,6 +42,14 @@ const isOptionMember = (argument: ESTree.Node): boolean => {
       return owner.type === 'Identifier' && Array.contains(OPTIONS_NAMES, owner.name);
     }),
   );
+};
+
+/**
+ * Whether a spread argument yields a member of the options, alone or behind a `??`, `||` or ternary
+ * (`...(options.facts ?? [])`).
+ */
+const isOptionMember = (argument: ESTree.Node): boolean => {
+  return Array.some(yieldedOperands(argument), isOptionOperand);
 };
 
 /**

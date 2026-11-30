@@ -53,7 +53,7 @@ export const ListingEmptyState = <Msg, const Icon extends View.Children<Msg>, co
         Eyebrow(h).class(styles.note).children(copy.note),
         h.h2.class(styles.title).children(copy.title),
         h.p.class(styles.text).children(copy.text),
-        ...(options.action ?? []),
+        options.action ?? [],
       ),
   );
 };
