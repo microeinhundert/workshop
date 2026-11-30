@@ -4,12 +4,13 @@ import { Array, Option, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { SnapshotCollectionChoice } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
+import { favoritesOf, rejectedIdsOf } from '#src/features/snapshots/model/snapshot-query-values.ts';
 import { SnapshotCollectionTools } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools.ts';
 import { SnapshotCollections } from '#src/features/snapshots/ui/snapshot-collections/snapshot-collections.ts';
 import { SnapshotList } from '#src/features/snapshots/ui/snapshot-list/snapshot-list.ts';
 import { SnapshotsPageContent } from '#src/pages/snapshots/snapshots-page/snapshots-page-content.ts';
 import { SnapshotsPageMessage, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { favoritesOf, isCollectionRoute, isFavoritesRoute, rejectedIdsOf, shownSnapshots, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { isCollectionRoute, isFavoritesRoute, shownSnapshots, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
 import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';

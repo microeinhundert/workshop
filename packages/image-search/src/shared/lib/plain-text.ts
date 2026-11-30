@@ -1,14 +1,17 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Function, Number, Option, pipe, String } from 'effect';
 
 /**
- * Script and style elements with the code they hold, which are no text of the value.
+ * Script and style elements with the code they hold, which are no text of the value. An element never closed runs to the
+ * end of the value, as a browser reads it, so the first one consumes the rest and the search stays linear.
  */
-const EXECUTABLE_ELEMENTS = /<(script|style)\b.*?<\/\1\s*>/gisu;
+const EXECUTABLE_ELEMENTS = /<(script|style)\b(?:.*?<\/\1\s*>|.*)/gisu;
 
 /**
- * Markup a metadata value may hold.
+ * Markup a metadata value may hold: a tag holds no `<`, so a `<` that is never closed ends where the next one starts and
+ * the search stays linear.
  */
-const MARKUP = /<[^>]*>/gu;
+const MARKUP = /<[^<>]*>/gu;
 
 /**
  * Runs of whitespace, which plain text writes as one space.
@@ -16,51 +19,50 @@ const MARKUP = /<[^>]*>/gu;
 const WHITESPACE = /\s+/gu;
 
 /**
- * A numeric character reference: decimal (`&#39;`) or hexadecimal (`&#x27;`), whose digits are the first group.
+ * A character reference: decimal (`&#39;`), hexadecimal (`&#x27;`) or named (`&amp;`), whose body is the first group.
  */
-const NUMERIC_REFERENCE = /&#(\d{1,7}|[xX][\da-fA-F]{1,6});/gu;
+const CHARACTER_REFERENCE = /&(#\d{1,7}|#[xX][\da-fA-F]{1,6}|[a-zA-Z][a-zA-Z\d]*);/gu;
 
 /**
- * The digits of a hexadecimal reference start with its `x`, which a number reads as `0x`.
+ * The named character references a provider writes in its text, and the characters they stand for.
  */
-const HEXADECIMAL_PREFIX = /^x/iu;
-
-/**
- * The named character references a provider writes in its text, and the characters they stand for; `&amp;` is the last,
- * so a reference it spells out is not resolved twice.
- */
-const NAMED_REFERENCES: readonly (readonly [string, string])[] = [
-  ['&quot;', '"'],
-  ['&apos;', "'"],
-  ['&lt;', '<'],
-  ['&gt;', '>'],
-  ['&nbsp;', ' '],
-  ['&copy;', '\u00A9'],
-  ['&eacute;', '\u00E9'],
-  ['&egrave;', '\u00E8'],
-  ['&auml;', '\u00E4'],
-  ['&ouml;', '\u00F6'],
-  ['&uuml;', '\u00FC'],
-  ['&Auml;', '\u00C4'],
-  ['&Ouml;', '\u00D6'],
-  ['&Uuml;', '\u00DC'],
-  ['&szlig;', '\u00DF'],
-  ['&ndash;', '\u2013'],
-  ['&mdash;', '\u2014'],
-  ['&lsquo;', '\u2018'],
-  ['&rsquo;', '\u2019'],
-  ['&ldquo;', '\u201C'],
-  ['&rdquo;', '\u201D'],
-  ['&laquo;', '\u00AB'],
-  ['&raquo;', '\u00BB'],
-  ['&hellip;', '\u2026'],
-  ['&amp;', '&'],
-];
+const NAMED_REFERENCES = LookupTable.make({
+  amp: '&',
+  apos: "'",
+  Auml: 'Ä',
+  auml: 'ä',
+  copy: '©',
+  eacute: 'é',
+  egrave: 'è',
+  gt: '>',
+  hellip: '…',
+  laquo: '«',
+  ldquo: '“',
+  lsquo: '‘',
+  lt: '<',
+  mdash: '—',
+  nbsp: ' ',
+  ndash: '–',
+  Ouml: 'Ö',
+  ouml: 'ö',
+  quot: '"',
+  raquo: '»',
+  rdquo: '”',
+  rsquo: '’',
+  szlig: 'ß',
+  Uuml: 'Ü',
+  uuml: 'ü',
+});
 
 /**
  * The highest code point of Unicode.
  */
 const MAX_CODE_POINT = 0x10_ff_ff;
+
+/**
+ * The digits of a hexadecimal reference start with its `x`, which a number reads as `0x`.
+ */
+const HEXADECIMAL_PREFIX = /^#x/iu;
 
 /**
  * Whether a code point is a character: zero, a surrogate and a number past Unicode are none.
@@ -80,11 +82,11 @@ const isCharacter = (codePoint: number) => {
 };
 
 /**
- * The character a numeric reference's digits stand for, when they stand for one.
+ * The character a numeric reference's body (`#39`, `#x27`) stands for, when it stands for one.
  */
-const characterOf = (digits: string) => {
+const numericCharacter = (body: string) => {
   return pipe(
-    Number.parse(pipe(digits, String.replace(HEXADECIMAL_PREFIX, '0x'))),
+    Number.parse(pipe(body, String.replace(HEXADECIMAL_PREFIX, '0x'), String.replace(/^#/u, ''))),
     Option.filter(isCharacter),
     Option.map((codePoint) => {
       return globalThis.String.fromCodePoint(codePoint);
@@ -93,38 +95,47 @@ const characterOf = (digits: string) => {
 };
 
 /**
- * The text with its numeric character references resolved; a reference that names no character stays as written.
+ * The character a reference's body stands for, or none when it names no character.
  */
-const withNumericReferences = (text: string) => {
-  const references = pipe(
-    text,
-    String.matchAll(NUMERIC_REFERENCE),
-    Array.fromIterable,
-    Array.map((match) => {
-      return {
-        character: characterOf(match[1] ?? ''),
-        written: match[0],
-      };
-    }),
-  );
+const characterOf = (body: string) => {
+  if (pipe(body, String.startsWith('#'))) {
+    return numericCharacter(body);
+  }
 
-  return Array.reduce(references, text, (resolved, { character, written }) => {
-    return Option.match(character, {
-      onNone: Function.constant(resolved),
-      onSome: (found) => {
-        return pipe(resolved, String.replaceAll(written, found));
-      },
-    });
-  });
+  return LookupTable.lookup(NAMED_REFERENCES, body);
 };
 
 /**
- * The text with its named character references resolved.
+ * What the text read so far resolved to, and where in the original it stopped.
  */
-const withNamedReferences = (text: string) => {
-  return Array.reduce(NAMED_REFERENCES, text, (resolved, [reference, character]) => {
-    return pipe(resolved, String.replaceAll(reference, character));
+interface Resolved {
+  readonly end: number;
+  readonly text: string;
+}
+
+/**
+ * The text with its character references resolved in one pass, so a reference that spells another (`&#38;lt;`, `&amp;lt;`)
+ * resolves once and stays `&lt;`; a reference that names no character stays as written.
+ */
+const withResolvedReferences = (text: string) => {
+  const matches = pipe(text, String.matchAll(CHARACTER_REFERENCE), Array.fromIterable);
+
+  const initial: Resolved = {
+    end: 0,
+    text: '',
+  };
+
+  const resolved = Array.reduce(matches, initial, (read, match) => {
+    const start = match.index ?? 0;
+    const character = Option.getOrElse(characterOf(match[1] ?? ''), Function.constant(match[0]));
+
+    return {
+      end: start + match[0].length,
+      text: pipe(read.text, String.concat(pipe(text, String.slice(read.end, start))), String.concat(character)),
+    };
   });
+
+  return pipe(resolved.text, String.concat(pipe(text, String.slice(resolved.end))));
 };
 
 /**
@@ -134,5 +145,5 @@ const withNamedReferences = (text: string) => {
 export const plainText = (markup: string) => {
   const unmarked = pipe(markup, String.replaceAll(EXECUTABLE_ELEMENTS, ''), String.replaceAll(MARKUP, ''));
 
-  return pipe(unmarked, withNumericReferences, withNamedReferences, String.replaceAll(WHITESPACE, ' '), String.trim);
+  return pipe(unmarked, withResolvedReferences, String.replaceAll(WHITESPACE, ' '), String.trim);
 };

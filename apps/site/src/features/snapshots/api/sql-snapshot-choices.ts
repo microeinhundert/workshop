@@ -118,29 +118,23 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   );
 
   /**
-   * Counts the user's saved snapshots under an id: one while it is saved, none otherwise.
-   */
-  readonly savedFavoriteRow = findOneOption({
-    execute: (id: typeof SnapshotIdSchema.Encoded) => {
-      return this.sql`SELECT COUNT(*) AS count FROM snapshot_favorites WHERE user_id = ${this.userId} AND snapshot_id = ${id}`;
-    },
-    Request: SnapshotIdSchema,
-    Result: CountRowSchema,
-  });
-
-  /**
    * Saves a snapshot as a favorite while the user keeps fewer than {@link MAX_FAVORITES}, or refreshes the record and the
-   * licence check of one already saved, which the cap never refuses. The count and the insert are one statement.
+   * licence check of one already saved, which the cap never refuses. The count, the insert and the answer are one statement:
+   * it returns the id of the favorite it saved, or no row when the cap refused it.
    */
-  readonly saveFavorite = run({
+  readonly saveFavorite = findOneOption({
     execute: ({ checkedAt, id, snapshot }: typeof FavoriteWriteSchema.Encoded) => {
       return this.sql`INSERT INTO snapshot_favorites (user_id, snapshot_id, snapshot, licence_checked_at, saved_at)
         SELECT ${this.userId}, ${id}, ${snapshot}, ${checkedAt}, ${checkedAt}
         WHERE (SELECT COUNT(*) FROM snapshot_favorites WHERE user_id = ${this.userId}) < ${MAX_FAVORITES}
           OR EXISTS (SELECT 1 FROM snapshot_favorites WHERE user_id = ${this.userId} AND snapshot_id = ${id})
-        ON CONFLICT (user_id, snapshot_id) DO UPDATE SET snapshot = excluded.snapshot, licence_checked_at = excluded.licence_checked_at`;
+        ON CONFLICT (user_id, snapshot_id) DO UPDATE SET snapshot = excluded.snapshot, licence_checked_at = excluded.licence_checked_at
+        RETURNING snapshot_id`;
     },
     Request: FavoriteWriteSchema,
+    Result: Schema.Struct({
+      snapshotId: SnapshotIdSchema,
+    }),
   });
 
   /**
@@ -152,17 +146,13 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
       self: this,
     },
     function* (snapshot: Snapshot, now: DateTime.Utc) {
-      yield* this.saveFavorite({
+      const saved = yield* this.saveFavorite({
         checkedAt: now,
         id: snapshot.id,
         snapshot,
       });
 
-      const saved = yield* this.savedFavoriteRow(snapshot.id);
-
-      return Option.exists(saved, ({ count }) => {
-        return count > 0;
-      });
+      return Option.isSome(saved);
     },
     Effect.mapError(failure),
   );
