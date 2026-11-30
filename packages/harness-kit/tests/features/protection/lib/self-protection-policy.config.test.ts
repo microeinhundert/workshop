@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Option, Path } from 'effect';
+import { Array, ConfigProvider, Effect, Option, Path } from 'effect';
 
 import { configuredPolicies } from '#src/features/config/lib/policy-source.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
@@ -190,6 +190,42 @@ layer(SESSION_STATE_LAYER)('self-protection in a configuration', (it) => {
       const actual16 = yield* refuses(list, editIn(root, 'Write', path.join(root, 'harness.config.json')));
 
       assert.isFalse(actual16);
+    });
+  });
+
+  it.effect('a loaded Policy reads the environment of the call it decides, not the one the configuration loaded in', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject({
+        policies: [
+          {
+            id: 'self-protection',
+            override: {
+              env: 'HARNESS_ALLOW_SELF_WRITE',
+            },
+            use: 'self-protection',
+          },
+        ],
+      });
+
+      const session = {
+        CLAUDE_PROJECT_DIR: project.root,
+        HOME: project.home,
+        TMPDIR: project.home,
+      };
+
+      const list = yield* configuredPolicies(BUILT_IN_CONSTRUCTORS, Option.none()).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(session)));
+
+      const noted = yield* answerTo(list, bashIn(project.root, 'tee .claude/settings.json < /tmp/x')).pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromUnknown({
+            ...session,
+            HARNESS_ALLOW_SELF_WRITE: '1',
+          }),
+        ),
+      );
+
+      assert.include(noted, 'Override: the environment variable HARNESS_ALLOW_SELF_WRITE lets through what Policy self-protection refuses');
     });
   });
 });

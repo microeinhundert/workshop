@@ -1,11 +1,12 @@
 import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { ConfigProvider, Effect, Function, Match, Option, type Schema } from 'effect';
+import { Array, ConfigProvider, Context, Effect, Function, Match, Option, type Schema } from 'effect';
 
 import { configuredPolicies } from '#src/features/config/lib/policy-source.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { type HookInput, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import type { HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
+import { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
+import { providePolicy } from '#src/features/hook/model/policy.ts';
 
 /**
  * A stand-in project for the built-in Policies: a git working copy holding a harness configuration and other files, and
@@ -53,23 +54,26 @@ type ToolCall = Extract<
 >;
 
 /**
- * The Policies the built-in constructors build from the project's configuration, loaded as a hook in the project loads
- * them: with `CLAUDE_PROJECT_DIR`, `HOME` and `TMPDIR` set for the project and the given variables of the session's
- * environment.
+ * The Policies the built-in constructors build from the project's configuration, loaded and run as a hook in the
+ * project loads and runs them: in an environment with `CLAUDE_PROJECT_DIR`, `HOME` and `TMPDIR` set for the project and
+ * the given variables of the session's environment.
  */
-export const projectPolicies = (project: ProtectedProject, variables: SessionVariables = {}) => {
-  return configuredPolicies(BUILT_IN_CONSTRUCTORS, Option.none()).pipe(
-    Effect.provideService(
-      ConfigProvider.ConfigProvider,
-      ConfigProvider.fromUnknown({
-        CLAUDE_PROJECT_DIR: project.root,
-        HOME: project.home,
-        TMPDIR: project.home,
-        ...variables,
-      }),
-    ),
-  );
-};
+export const projectPolicies = Effect.fnUntraced(function* (project: ProtectedProject, variables: SessionVariables = {}) {
+  const environment = ConfigProvider.fromUnknown({
+    CLAUDE_PROJECT_DIR: project.root,
+    HOME: project.home,
+    TMPDIR: project.home,
+    ...variables,
+  });
+
+  const list = yield* configuredPolicies(BUILT_IN_CONSTRUCTORS, Option.none()).pipe(Effect.provideService(ConfigProvider.ConfigProvider, environment));
+
+  return HookPolicies.of({
+    policies: Array.map(list.policies, (policy) => {
+      return providePolicy(policy, Context.make(ConfigProvider.ConfigProvider, environment));
+    }),
+  });
+});
 
 /**
  * The fields of a stand-in tool call in the given folder.

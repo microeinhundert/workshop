@@ -1,4 +1,4 @@
-import { Array, ConfigProvider, Context, Duration, Effect, FileSystem, Layer, Option, Path, pipe } from 'effect';
+import { Array, Context, Duration, Effect, FileSystem, Layer, Option, Path, pipe } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
@@ -63,8 +63,8 @@ interface LoadedPolicies {
 const constructorServices = Effect.map(Effect.context<ConstructorServices>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path, SessionState));
 
 /**
- * The services the configured Policies get: the shared ones, the loaded configuration's files with the allow files
- * of its overrides, and the environment the hook started with.
+ * The services the configured Policies get: the shared ones, and the loaded configuration's files with the allow files
+ * of its overrides. The environment is not captured: a Policy reads the one its hook call runs in.
  */
 const loadedServices = Effect.fnUntraced(function* (loaded: LoadedPolicies, services: Context.Context<ConstructorServices>) {
   const allowFiles = yield* Effect.forEach(
@@ -77,14 +77,12 @@ const loadedServices = Effect.fnUntraced(function* (loaded: LoadedPolicies, serv
     },
   );
 
-  const configProvider = yield* ConfigProvider.ConfigProvider;
-
   const chain: ConfigChainFiles = {
     allowFiles: Array.dedupe(allowFiles),
     files: loaded.files,
   };
 
-  return pipe(services, Context.add(ConfigChain, chain), Context.add(ConfigProvider.ConfigProvider, configProvider));
+  return pipe(services, Context.add(ConfigChain, chain));
 });
 
 /**

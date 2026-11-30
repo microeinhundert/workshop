@@ -5,7 +5,7 @@ import { policyConstructor } from '#src/features/config/model/policy-constructor
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
-import { hookBypass, type HookDisableEnv } from '#src/features/protection/model/hook-bypass.ts';
+import { hookBypass, type HookDisableEnv, HookDisableEnvSchema } from '#src/features/protection/model/hook-bypass.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
@@ -15,22 +15,13 @@ import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 const REFUSED = Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(true)));
 
 /**
- * A hook-disable variable as a configuration writes it: `{ name, value, onlyIfExists? }`.
- */
-const HookDisableEnvSchema = Schema.Struct({
-  name: Schema.NonEmptyString,
-  onlyIfExists: Schema.optionalKey(Schema.NonEmptyString),
-  value: Schema.String,
-});
-
-/**
  * The hook-disable variable refused when a configuration names none: husky's `HUSKY=0`, where `.husky` exists.
  */
-const HUSKY: HookDisableEnv = {
+const HUSKY = HookDisableEnvSchema.make({
   name: 'HUSKY',
   onlyIfExists: '.husky',
   value: '0',
-};
+});
 
 /**
  * The options of `hook-bypass`: `noVerify` (`--no-verify`, `-n` on a commit), `hooksPath` (`core.hooksPath` set on the
@@ -55,7 +46,8 @@ const sameDisableEnv = Schema.toEquivalence(HookDisableEnvSchema);
 
 /**
  * The hook-disable variables that apply in the working copy of the given folder: those without `onlyIfExists`, and
- * those whose `onlyIfExists` exists at the working copy's root.
+ * those whose `onlyIfExists` exists at the working copy's root. A marker the file system cannot look at fails the
+ * Policy, which then denies by its fail mode, rather than dropping the rule.
  */
 const applyingDisableEnvs = Effect.fnUntraced(function* (folder: string, envs: readonly HookDisableEnv[]) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -75,7 +67,7 @@ const applyingDisableEnvs = Effect.fnUntraced(function* (folder: string, envs: r
         return Effect.succeed(true);
       },
       onSome: (marker) => {
-        return fileSystem.exists(path.join(root, marker)).pipe(Effect.orElseSucceed(Function.constFalse));
+        return fileSystem.exists(path.join(root, marker));
       },
     });
   });
