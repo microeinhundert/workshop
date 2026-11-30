@@ -98,7 +98,8 @@ const CLOCK_START = IS_VITEST ? Option.none() : Config.schema(Schema.DateTimeUtc
 /**
  * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into `dist/server`
  * with the hosting manifest in `dist/.openai`. Vitest imports the Worker from source in Node instead, so it skips both.
- * `lazyPlugins` also skips them when `vp lint` loads this file only to read the `lint` block, and the plugin is imported
+ * `lazyPlugins` also skips them when a command loads this file only to read its configuration (`vp lint`, `vp fmt`,
+ * `vp check`, `vp run` and editor tooling), and the plugin is imported
  * inside its factory because importing `@cloudflare/vite-plugin` loads Wrangler, which warns where a proxy is set.
  */
 const SITE_PLUGINS = IS_VITEST

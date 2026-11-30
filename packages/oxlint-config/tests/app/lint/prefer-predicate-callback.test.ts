@@ -78,7 +78,53 @@ ruleTester.run('studio/prefer-predicate-callback', preferPredicateCallback, {
       code: "import { Array, Boolean, Predicate } from 'effect';\nconst found = Array.some([total, label], Predicate.isTruthy);",
       errors: [
         {
-          message: 'This array holds values that are not booleans as written, which `Boolean.some([…])` from `effect` does not take. Make the elements booleans (`count > 0`) first, or use `Array.some` with a predicate.',
+          message:
+            'This array holds values that are not booleans as written, which `Boolean.some([…])` from `effect` does not take. Make each element a boolean as written (`count > 0`, `Option.isSome(found)`) and call `Boolean.some`, or search the values themselves with `Array.some(values, predicate)` and a predicate that tests the value (`Predicate.isNotUndefined`) rather than `Predicate.isTruthy`.',
+        },
+      ],
+      output: null,
+    },
+    {
+      code: "import { Array, Boolean, DateTime, Predicate } from 'effect';\nconst found = Array.some([DateTime.isFuture(due), a === 1], Predicate.isTruthy);",
+      errors: [
+        {
+          messageId: 'mixedArray',
+        },
+      ],
+      output: null,
+    },
+    {
+      code: "import { Array, Boolean, Order, Predicate } from 'effect';\nconst found = Array.some([Order.isBetween(Order.Number)(x), a === 1], Predicate.isTruthy);",
+      errors: [
+        {
+          messageId: 'mixedArray',
+        },
+      ],
+      output: null,
+    },
+    {
+      code: "import { Array, Boolean, Predicate, Schema as S } from 'effect';\nconst found = Array.some([S.isGreaterThan(5), a === 1], Predicate.isTruthy);",
+      errors: [
+        {
+          messageId: 'mixedArray',
+        },
+      ],
+      output: null,
+    },
+    {
+      code: "import { Array, Boolean, Predicate, Record } from 'effect';\nconst found = Array.some([Record.isSubrecord(that), a === 1], Predicate.isTruthy);",
+      errors: [
+        {
+          messageId: 'mixedArray',
+        },
+      ],
+      output: null,
+    },
+    {
+      code: "import { Array, Boolean, Predicate } from 'effect';\nconst found = Array.some([tracker.issue(ticket), a === 1], Predicate.isTruthy);",
+      errors: [
+        {
+          messageId: 'mixedArray',
         },
       ],
       output: null,

@@ -1,6 +1,7 @@
 import { Array, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { globalReferences, isReferenceTo, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -28,11 +29,24 @@ const referenceReporter = (context: Context, references: References) => {
 };
 
 /**
- * Reports the global `Number` handed on as an argument, however it is wrapped (`as`, parentheses, `?.`).
+ * Whether a call takes its argument as a class, not as a function that parses: `Match.instanceOf(Number)`,
+ * `Schema.instanceOf(Number)`.
+ */
+const takesClass = (callee: ESTree.Node): boolean => {
+  return callee.type === 'MemberExpression' && isMemberNamed(callee, 'instanceOf');
+};
+
+/**
+ * Reports the global `Number` handed on as an argument, however it is wrapped (`as`, parentheses, `?.`), except to a
+ * call that takes a class.
  */
 const callbackReporter = (reportReference: (node: ESTree.Node, messageId: ReferenceMessage) => void) => {
-  return (callArguments: readonly ESTree.Node[]) => {
-    Array.forEach(callArguments, (argument) => {
+  return (node: ESTree.CallExpression | ESTree.NewExpression) => {
+    if (takesClass(node.callee)) {
+      return;
+    }
+
+    Array.forEach(node.arguments, (argument) => {
       reportReference(argument, 'numberCallback');
     });
   };
@@ -42,8 +56,8 @@ const callbackReporter = (reportReference: (node: ESTree.Node, messageId: Refere
  * Bans parsing text with the global `Number`: a `Number(…)` call, `new Number(…)`, or `Number` handed on as a callback
  * (`Option.map(Number)`). It turns an empty or blank text into `0` and any other text that is no number into `NaN`, so a
  * caller that forgets the check works with a wrong number; `Number.parse` of `effect` returns an `Option` that is none for
- * empty, blank and non-numeric text (but some for `"NaN"`, `"Infinity"` and `"-Infinity"`, which `Option.filter` with the global
- * `Number.isFinite` keeps out). A literal that is no string (`Number(true)`, `Number(10n)`) parses nothing and stays.
+ * empty, blank and non-numeric text (but some for `"NaN"` and for text of a non-finite number such as `"Infinity"` or
+ * `"1e999"`, which `Option.filter` with the global `Number.isFinite` keeps out). A literal that is no string (`Number(true)`, `Number(10n)`) parses nothing and stays.
  */
 export const noNumberConstructor = defineRule({
   create: (context) => {
@@ -53,7 +67,7 @@ export const noNumberConstructor = defineRule({
 
     return {
       CallExpression: (node) => {
-        reportCallbacks(node.arguments);
+        reportCallbacks(node);
 
         if (!isReferenceTo(references, node.callee, NUMBER_FUNCTION)) {
           return;
@@ -75,7 +89,7 @@ export const noNumberConstructor = defineRule({
         });
       },
       NewExpression: (node) => {
-        reportCallbacks(node.arguments);
+        reportCallbacks(node);
         reportReference(node.callee, 'numberObject');
       },
     };
@@ -87,7 +101,7 @@ export const noNumberConstructor = defineRule({
     messages: {
       numberCallback: 'Pass `Number.parse` of `effect` instead of the global `Number` (`Option.flatMap(Number.parse)`, `Array.filterMap(Number.parse)`): `Number` turns empty or blank text into `0` and other non-numeric text into `NaN`.',
       numberConstructor:
-        'Replace `Number(text)` with `Number.parse(text)` of `effect`, which returns an `Option`: none for empty, blank and non-numeric text, where `Number` returns `0` or `NaN`. `"NaN"`, `"Infinity"` and `"-Infinity"` still parse to some; add `Option.filter(globalThis.Number.isFinite)` where only a finite number will do.',
+        'Replace `Number(text)` with `Number.parse(text)` of `effect`, which returns an `Option`: none for empty, blank and non-numeric text, where `Number` returns `0` or `NaN`. `"NaN"` and text of a non-finite number (`"Infinity"`, `"1e999"`) still parse to some; add `Option.filter(globalThis.Number.isFinite)` where only a finite number will do.',
       numberObject: 'Replace `new Number(text)` with `Number.parse(text)` of `effect`: a `Number` object is no number primitive, and `Number` turns empty or blank text into `0`.',
     },
     type: 'problem',

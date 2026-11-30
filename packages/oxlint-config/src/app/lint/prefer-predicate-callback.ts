@@ -111,12 +111,12 @@ const truthinessSearch = (references: References, node: ESTree.CallExpression): 
  * Whether an element of an array literal is a boolean as written, which `Boolean.some` and `Boolean.every` of `effect`
  * take: a hole or a spread is not.
  */
-const isBooleanElement = (element: ESTree.ArrayExpression['elements'][number]): boolean => {
+const isBooleanElement = (references: References, element: ESTree.ArrayExpression['elements'][number]): boolean => {
   if (Predicate.isNull(element)) {
     return false;
   }
 
-  return isBooleanExpression(element);
+  return isBooleanExpression(references, element);
 };
 
 /**
@@ -129,6 +129,10 @@ const reportTruthinessSearch = (context: Context, references: References, node: 
   Option.match(Option.all([array, truthinessSearch(references, node)]), {
     onNone: Function.constVoid,
     onSome: ([literal, name]) => {
+      const isAllBoolean = Array.every(literal.elements, (element) => {
+        return isBooleanElement(references, element);
+      });
+
       context.report({
         data: {
           name,
@@ -137,7 +141,7 @@ const reportTruthinessSearch = (context: Context, references: References, node: 
           return Option.match(effectBooleanName(context, node), {
             onNone: Function.constant(null),
             onSome: (local) => {
-              if (!Array.every(literal.elements, isBooleanElement)) {
+              if (!isAllBoolean) {
                 return null;
               }
 
@@ -145,7 +149,7 @@ const reportTruthinessSearch = (context: Context, references: References, node: 
             },
           });
         },
-        messageId: Array.every(literal.elements, isBooleanElement) ? 'booleanArray' : 'mixedArray',
+        messageId: isAllBoolean ? 'booleanArray' : 'mixedArray',
         node,
       });
     },
@@ -208,7 +212,8 @@ export const preferPredicateCallback = defineRule({
     messages: {
       booleanArray: 'Search an array of booleans with `Boolean.{{name}}([…])` from `effect`, not `Array.{{name}}([…], Predicate.isTruthy)`.',
       booleanCallback: 'Pass `Predicate.isTruthy` from `effect` instead of `Boolean`.',
-      mixedArray: 'This array holds values that are not booleans as written, which `Boolean.{{name}}([…])` from `effect` does not take. Make the elements booleans (`count > 0`) first, or use `Array.{{name}}` with a predicate.',
+      mixedArray:
+        'This array holds values that are not booleans as written, which `Boolean.{{name}}([…])` from `effect` does not take. Make each element a boolean as written (`count > 0`, `Option.isSome(found)`) and call `Boolean.{{name}}`, or search the values themselves with `Array.{{name}}(values, predicate)` and a predicate that tests the value (`Predicate.isNotUndefined`) rather than `Predicate.isTruthy`.',
       wrappedGuard: 'This lambda only passes its parameter to `{{callee}}`. Pass `{{callee}}` itself.',
     },
     type: 'suggestion',

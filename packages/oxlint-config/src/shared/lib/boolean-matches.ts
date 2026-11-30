@@ -3,7 +3,7 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
 import { pipeline } from './pipelines.ts';
-import { isReferenceTo, type References } from './references.ts';
+import { isReferenceStartingWith, isReferenceTo, type References } from './references.ts';
 import { unwrapParentheses } from './typed-wrappers.ts';
 
 /**
@@ -30,21 +30,40 @@ const BOOLEAN_OPERATORS = HashSet.make('!=', '!==', '<', '<=', '==', '===', '>',
  * The `is…` functions of `effect` that are data-last duals: called with one argument they return a predicate
  * (`Predicate.isTagged('A')`, `Number.isLessThan(2)`), with two a boolean.
  */
-const DATA_LAST_DUALS = HashSet.make('isGreaterThan', 'isGreaterThanOrEqualTo', 'isLessThan', 'isLessThanOrEqualTo', 'isSubset', 'isTagged', 'isTupleOf', 'isTupleOfAtLeast');
+const DATA_LAST_DUALS = HashSet.make('isFamily', 'isGreaterThan', 'isGreaterThanOrEqualTo', 'isLessThan', 'isLessThanOrEqualTo', 'isSubrecord', 'isSubset', 'isTagged', 'isTupleOf', 'isTupleOfAtLeast');
 
 /**
- * Whether a call is `Owner.is…(value)` that returns a boolean: the name has letters after `is`, the call has an argument,
- * the owner is not `Schema` (whose `is…` return guards and filters) and the call is not a data-last dual given only its
- * first argument.
+ * The modules of `effect` whose `is…` functions return no boolean: `Schema` returns guards and filters, `Order` and
+ * `Record.isSubrecordBy` build predicates from an order or an equivalence, and the others return an `Effect` of one.
  */
-const isGuardCall = (call: ESTree.CallExpression): boolean => {
+const NON_GUARD_MODULES = ['Order.', 'PubSub.', 'Schema.', 'Tx'];
+
+/**
+ * The `is…` functions of `effect` outside those modules that return no boolean.
+ */
+const NON_GUARD_FUNCTIONS = ['DateTime.isFuture', 'DateTime.isPast', 'LogLevel.isEnabled', 'Record.isSubrecordBy'];
+
+/**
+ * Whether a callee is an `is…` function of `effect` that returns no boolean.
+ */
+const isNonGuard = (references: References, callee: ESTree.Node): boolean => {
+  return (
+    isReferenceTo(references, callee, NON_GUARD_FUNCTIONS) ||
+    Array.some(NON_GUARD_MODULES, (prefix) => {
+      return isReferenceStartingWith(references, callee, prefix);
+    })
+  );
+};
+
+/**
+ * Whether a call is `Owner.is…(value)` that returns a boolean: the name is `is` and a capitalized word, the call has an
+ * argument, the function is no `is…` of `effect` that returns a predicate or an effect, and the call is not a data-last
+ * dual given only its first argument.
+ */
+const isGuardCall = (references: References, call: ESTree.CallExpression): boolean => {
   const { callee } = call;
 
-  if (callee.type !== 'MemberExpression' || call.arguments.length === 0) {
-    return false;
-  }
-
-  if (callee.object.type === 'Identifier' && callee.object.name === 'Schema') {
+  if (callee.type !== 'MemberExpression' || call.arguments.length === 0 || isNonGuard(references, callee)) {
     return false;
   }
 
@@ -53,7 +72,7 @@ const isGuardCall = (call: ESTree.CallExpression): boolean => {
       return false;
     }
 
-    return /^is[A-Za-z]/u.test(name);
+    return /^is[A-Z]/u.test(name);
   });
 };
 
@@ -61,7 +80,7 @@ const isGuardCall = (call: ESTree.CallExpression): boolean => {
  * Whether an expression is a boolean as written: a comparison, a `!`, a logical expression of booleans, a boolean
  * literal or a call of a guard named `is…` on an owner (`Predicate.isString(value)`, `Option.isSome(value)`).
  */
-export const isBooleanExpression = (expression: ESTree.Node): boolean => {
+export const isBooleanExpression = (references: References, expression: ESTree.Node): boolean => {
   return Match.value(unwrapParentheses(expression)).pipe(
     Match.discriminator('type')('BinaryExpression', ({ operator }) => {
       return HashSet.has(BOOLEAN_OPERATORS, operator);
@@ -70,12 +89,14 @@ export const isBooleanExpression = (expression: ESTree.Node): boolean => {
       return operator === '!';
     }),
     Match.discriminator('type')('LogicalExpression', ({ left, right }) => {
-      return isBooleanExpression(left) && isBooleanExpression(right);
+      return isBooleanExpression(references, left) && isBooleanExpression(references, right);
     }),
     Match.discriminator('type')('Literal', ({ value }) => {
       return Predicate.isBoolean(value);
     }),
-    Match.discriminator('type')('CallExpression', isGuardCall),
+    Match.discriminator('type')('CallExpression', (call) => {
+      return isGuardCall(references, call);
+    }),
     Match.orElse(Function.constFalse),
   );
 };
@@ -130,7 +151,9 @@ const matchesBooleanValue = (references: References, source: ESTree.Node): boole
     return false;
   }
 
-  return Option.exists(Array.head(source.arguments), isBooleanExpression);
+  return Option.exists(Array.head(source.arguments), (argument) => {
+    return isBooleanExpression(references, argument);
+  });
 };
 
 /**

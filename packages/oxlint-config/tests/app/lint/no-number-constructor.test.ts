@@ -89,6 +89,8 @@ ruleTester.run('studio/no-number-constructor', noNumberConstructor, {
     "import { Number } from 'effect'; const sizes = lines.map(Number.parse);",
     "import { Number } from 'effect'; const sizes = Array.map(lines, Number);",
     'const sizes = lines.map(Number.isFinite);',
+    "import { Match } from 'effect'; const isBoxed = Match.instanceOf(Number);",
+    "import { Schema } from 'effect'; const BoxedNumber = Schema.instanceOf(Number);",
     "import { Number } from 'effect'; const size = Number.parse(text);",
     "import { Number } from 'effect'; const size = Number(text);",
     'const flag = Number(true);',
