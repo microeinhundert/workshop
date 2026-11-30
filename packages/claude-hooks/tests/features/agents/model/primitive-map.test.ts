@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 
-import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, parseSpecifier } from '#src/features/agents/model/primitive-map.ts';
+import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, parseSpecifier, tasksWithoutModules } from '#src/features/agents/model/primitive-map.ts';
 
 /**
  * The repository root, six folders above this file's folder.
@@ -106,6 +106,11 @@ layer(NodeServices.layer)('Primitive map', (it) => {
     assert.deepStrictEqual(mapSpecifiers(SAMPLE), ['effect/Option', '@effect/ui']);
   });
 
+  it('names the tasks whose modules line drifted from the form it reads', () => {
+    assert.deepStrictEqual(tasksWithoutModules(SAMPLE), []);
+    assert.deepStrictEqual(tasksWithoutModules(`${SAMPLE}\n- **Drifted**\n  - **Modules to check:** \`effect/Array\`\n`), ['- **Drifted**']);
+  });
+
   it('reads the command lines of every fenced block, whatever its language tag', () => {
     assert.deepStrictEqual(mapCommands(COMMANDS), ['grep -n x a.ts', 'find src -maxdepth 1', 'sed -n 1,2p b.ts']);
   });
@@ -155,6 +160,7 @@ layer(NodeServices.layer)('Primitive map', (it) => {
 
       assert.isTrue(Array.isReadonlyArrayNonEmpty(paths), 'the map names no node_modules path');
       assert.isTrue(Array.isReadonlyArrayNonEmpty(specifiers), 'the map names no module');
+      assert.deepStrictEqual(tasksWithoutModules(text), [], 'these tasks have no "Modules to check" line in the form the parser reads');
 
       assert.isTrue(Array.isReadonlyArrayNonEmpty(mapCommands(text)), 'the map has no command');
 

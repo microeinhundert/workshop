@@ -1,4 +1,4 @@
-import { Array, Filter, Function, Option, pipe, RegExp, String } from 'effect';
+import { Array, Filter, Function, Option, pipe, RegExp, Result, String } from 'effect';
 
 /**
  * The line of a task in the primitive map that names the modules to check, its specifiers following the label.
@@ -69,6 +69,36 @@ export const mapSpecifiers = (text: string) => {
       );
     }),
     Array.dedupe,
+  );
+};
+
+/**
+ * The start of a task of the map: a list item whose bold text names the task.
+ */
+const TASK_ITEM = /\n(?=- \*\*)/u;
+
+/**
+ * The first line of every task of the map that holds no "Modules to check" line in the form `mapSpecifiers` reads, so a
+ * task whose line drifted from that form is not skipped silently.
+ */
+export const tasksWithoutModules = (text: string) => {
+  return pipe(
+    text,
+    String.split(TASK_ITEM),
+    Array.filter(String.startsWith('- **')),
+    Array.filterMap((item) => {
+      const lines = pipe(item, String.split('\n'), Array.takeWhile(String.isNonEmpty));
+
+      const listed = Array.some(lines, (line) => {
+        return MODULES_LINE.test(line);
+      });
+
+      if (listed) {
+        return Result.failVoid;
+      }
+
+      return Result.fromOption(Array.head(lines), Function.constVoid);
+    }),
   );
 };
 
