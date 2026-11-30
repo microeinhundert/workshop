@@ -21,3 +21,23 @@ export class HookInputInvalid extends Schema.TaggedError<
     return this.message;
   }
 }
+
+/**
+ * The Policies object to the hook call: a denial, or an objection where the event can only refuse. `Command.run` prints
+ * its user message to standard error, where Claude Code shows it to the agent, and the hook exits with 2.
+ */
+export class HookRefused extends Schema.TaggedError<
+  HookRefused,
+  {
+    readonly brand: unique symbol;
+  }
+>()('HookRefused', {
+  message: Schema.String,
+}) {
+  /**
+   * What the command line prints for the refusal: its message.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}

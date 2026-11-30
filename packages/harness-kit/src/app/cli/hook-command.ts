@@ -1,7 +1,7 @@
 import { Argument, Command } from 'effect/cli';
 
 import { answerHook } from '#src/features/hook/lib/hook-answer.ts';
-import { HookEventSchema } from '#src/features/hook/model/hook-payload.ts';
+import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
 /**
  * `hook <event>`: the command a Claude Code hook configuration runs for one event, with the event's payload on standard

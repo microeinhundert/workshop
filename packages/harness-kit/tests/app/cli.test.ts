@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { runBundledBin, runBundledBinWithBrokenStdin } from '#tests/helpers/bundled-bin.ts';
-import { hookPayload } from '#tests/helpers/harness-kit-run.ts';
+import { hookPayload } from '#tests/helpers/hook-inputs.ts';
 
 layer(NodeServices.layer)('Bundled bin', (it) => {
   it.effect('exits with 0 when it answers a hook', () => {
@@ -35,6 +35,14 @@ layer(NodeServices.layer)('Bundled bin', (it) => {
       const run = yield* runBundledBin(args, input);
 
       assert.strictEqual(run.exitCode, 2);
+    });
+  });
+
+  it.effect('never blocks a session start, printing why it could not check it as context', () => {
+    return Effect.gen(function* () {
+      const run = yield* runBundledBin(['hook', 'SessionStart'], Effect.succeed('not json'));
+
+      assert.deepStrictEqual([run.exitCode, run.stdout], [0, 'harness-kit could not check the session start: HookInputInvalid: The hook could not read its Claude Code payload: its input is not JSON with a known hook_event_name\n']);
     });
   });
 

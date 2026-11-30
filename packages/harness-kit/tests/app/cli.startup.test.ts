@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Duration, Effect, Function, Tuple } from 'effect';
 
 import { runBundledBin } from '#tests/helpers/bundled-bin.ts';
-import { hookPayload } from '#tests/helpers/harness-kit-run.ts';
+import { hookPayload } from '#tests/helpers/hook-inputs.ts';
 
 /**
  * The longest a warm `PreToolUse` hook may take, from starting Node to its exit; Claude Code waits for it before every
