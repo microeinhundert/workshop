@@ -198,7 +198,7 @@ export const noLongBooleanExpression = defineRule({
       description: 'Require a boolean expression of three or more operands to be named Predicates joined with Predicate.and or Predicate.or.',
     },
     messages: {
-      name: 'This boolean expression has three or more operands. Every leaf of the `&&`/`||`/`!` tree counts as one operand, a comparison (`a === b`) or a call included, and the limit is three. Name each check as a small `Predicate.Predicate<A>` and join them with `pipe(first, Predicate.and(second), Predicate.and(third))` or `Predicate.or` from `effect`. For a short guard that returns, the cheapest shape is an early-return `if` per check, or `Array.some([first, second, third], Predicate.isTruthy)` when each check is a plain boolean (it evaluates every one).',
+      name: 'This boolean expression has three or more operands. Every leaf of the `&&`/`||`/`!` tree counts as one operand, a comparison (`a === b`) or a call included, and the limit is three. Name each check as a small `Predicate.Predicate<A>` and join them with `pipe(first, Predicate.and(second), Predicate.and(third))` or `Predicate.or` from `effect`. For a short guard that returns, the cheapest shape is an early-return `if` per check, or `Boolean.some([first, second, third])` from `effect` for checks joined by `||` (`Boolean.every([…])` for `&&`) when each check is a plain boolean (it evaluates every one).',
     },
     type: 'suggestion',
   },
