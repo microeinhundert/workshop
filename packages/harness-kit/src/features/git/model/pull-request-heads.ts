@@ -1,6 +1,7 @@
 import { Array, Function, Option, pipe, String } from 'effect';
 
 import { type Copies, copyTarget, withoutWorktreeSuffix } from '#src/features/git/model/branch-conventions.ts';
+import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
 
 /**
  * An open pull request as the head gate reads it: its number and head branch.
@@ -19,7 +20,7 @@ export const branchKey = (branch: string, keyPattern: string) => {
 
   return pipe(
     segment,
-    String.match(new RegExp(keyPattern, 'u')),
+    String.match(checkedRegExp(keyPattern)),
     Option.flatMap((match) => {
       return Option.fromUndefinedOr(match[1] ?? match[0]);
     }),

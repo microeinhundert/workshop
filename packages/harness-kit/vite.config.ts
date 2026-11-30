@@ -69,6 +69,15 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // `checkedRegExp` compiles the regular expressions of the configuration, whose texts `RegExpTextSchema` and
+    // `CommandPatternSchema` refuse at decoding unless they compile: the one place a pattern from configuration becomes
+    // a `RegExp`.
+    files: ['src/shared/model/regexp-text.ts'],
+    rules: {
+      'studio/no-unchecked-dynamic-regexp': 'off',
+    },
+  },
+  {
     // The command line ends its process once it has answered, also with 0, which Effect's `runMain` leaves to the event
     // loop: a configuration module that keeps a timer would otherwise hold the hook. Only Node's `process` ends a process,
     // and importing `node:process` would read standard input when the module loads.

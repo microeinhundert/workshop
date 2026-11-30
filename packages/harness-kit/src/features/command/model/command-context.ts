@@ -1,7 +1,8 @@
-import { Array, Data, Function, Option, pipe, RegExp, String } from 'effect';
+import { Array, Data, Function, Option, pipe, String } from 'effect';
 
 import type { CommandCall } from '#src/features/command/model/command-call.ts';
 import type { CommandTable } from '#src/features/command/model/command-table.ts';
+import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
 
 /**
  * Where the context of a command comes from: its flag names it, or a command prints it.
@@ -89,7 +90,7 @@ export const isProductionContext = (table: CommandTable, production: readonly st
     onNone: Function.constant(true),
     onSome: (name) => {
       return Array.some(production, (pattern) => {
-        return new RegExp.RegExp(pattern, 'u').test(name);
+        return checkedRegExp(pattern).test(name);
       });
     },
   });

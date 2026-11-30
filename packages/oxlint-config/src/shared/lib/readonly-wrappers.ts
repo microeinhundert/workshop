@@ -1,4 +1,4 @@
-import { Array, Function, HashMap, HashSet, Match, Option, pipe, String } from 'effect';
+import { Array, Function, HashMap, HashSet, Match, Option, pipe, RegExp, String } from 'effect';
 import type { Context, ESTree } from 'vite-plus/lint/plugins';
 
 import { isIdentifierNamed } from './identifier-named.ts';
@@ -174,7 +174,7 @@ const recordText = (context: Context, node: ESTree.TSTypeReference): Option.Opti
 
     return Option.map(
       Array.findFirst(MAPPED_KEY_NAMES, (name) => {
-        const reads = new RegExp(`\\b${name}\\b`, 'u');
+        const reads = new RegExp.RegExp(`\\b${RegExp.escape(name)}\\b`, 'u');
 
         const isRead = Array.some([keyText, valueText], (text) => {
           return reads.test(text);

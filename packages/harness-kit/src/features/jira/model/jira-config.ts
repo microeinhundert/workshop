@@ -1,5 +1,7 @@
 import { Effect, Schema } from 'effect';
 
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
+
 /**
  * The size of the batches Jira ranks issues in: its rank endpoint takes at most 50 issues a request.
  */
@@ -52,7 +54,7 @@ export const JiraConfigSchema = Schema.Struct({
     tokenVariable: Schema.NonEmptyString,
   }),
   fields: NamesSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
-  keyPattern: Schema.String.pipe(Schema.withDecodingDefaultKey(Effect.succeed(JIRA_KEY_PATTERN))),
+  keyPattern: RegExpTextSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(JIRA_KEY_PATTERN))),
   linkTypes: NamesSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   maxPages: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).pipe(Schema.withDecodingDefaultKey(Effect.succeed(JIRA_MAX_PAGES))),
   projectFields: Schema.Record(Schema.String, NamesSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
