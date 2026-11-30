@@ -1,0 +1,126 @@
+// @vitest-environment happy-dom
+
+import { Component, Router } from '@effect/ui';
+import { HtmlLocator } from '@effect/ui/html/testing';
+import { Locator } from '@effect/ui/testing';
+import { describe, it } from '@effect/vitest';
+import { Effect, Schema } from 'effect';
+
+import { SaveSnapshotDefaults } from '#src/features/snapshots/client/snapshot-choice-commands.ts';
+import { SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { DEFAULT_SNAPSHOT_QUERY } from '#src/shared/model/snapshot-query.ts';
+import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
+
+/**
+ * The defaults a person saved: noncommercial licences.
+ */
+const NONCOMMERCIAL = Schema.decodeSync(SnapshotPreferencesSchema)({
+  licenceMode: 'noncommercial',
+});
+
+/**
+ * The control that saves the filters as the person's defaults.
+ */
+const SAVE_DEFAULTS = HtmlLocator.role('button', {
+  name: 'Save as my defaults',
+});
+
+describe('Snapshots page saved search defaults', () => {
+  it.effect('searches with the saved defaults, the licence mode among them, while its address names no filter', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsPageScene(
+        {
+          route: StudioRoute.Snapshots(),
+        },
+        {
+          preferences: NONCOMMERCIAL,
+        },
+      );
+
+      scene.keepPending('snapshots').expect(Locator.text('Saved as your defaults')).toExist();
+    });
+  });
+
+  it.effect('searches with the filters of its address instead, when it names one', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsPageScene(
+        {
+          route: StudioRoute.Snapshots({
+            search: {
+              ...DEFAULT_SNAPSHOT_QUERY,
+              camera: 'phone',
+            },
+          }),
+        },
+        {
+          preferences: NONCOMMERCIAL,
+        },
+      );
+
+      scene.keepPending('snapshots').expect(SAVE_DEFAULTS).toExist();
+    });
+  });
+
+  it.effect('writes every filter it searches with into the address when the first one changes, so the saved defaults stay', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsPageScene(
+        {
+          route: StudioRoute.Snapshots(),
+        },
+        {
+          preferences: NONCOMMERCIAL,
+        },
+      );
+
+      scene
+        .keepPending('snapshots')
+        .change(
+          HtmlLocator.role('combobox', {
+            name: 'Original size',
+          }),
+          '6',
+        )
+        .resolve(
+          Router.PatchSearch.make({
+            history: 'replace',
+            patch: {
+              ...DEFAULT_SNAPSHOT_QUERY,
+              licenceMode: 'noncommercial',
+              minMegapixels: 6,
+            },
+            route: StudioRoute.Snapshots(),
+            scroll: false,
+          }),
+          'navigated',
+        )
+        .keepPending('snapshots');
+    });
+  });
+
+  it.effect('saves the filters of its address as the defaults when asked, but not the free text', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsPageScene({
+        route: StudioRoute.Snapshots({
+          search: {
+            ...DEFAULT_SNAPSHOT_QUERY,
+            camera: 'phone',
+            text: 'Biergarten',
+          },
+        }),
+      });
+
+      scene
+        .keepPending('snapshots')
+        .click(SAVE_DEFAULTS)
+        .resolve(
+          SaveSnapshotDefaults.make(
+            Schema.decodeSync(SnapshotPreferencesSchema)({
+              camera: 'phone',
+            }),
+          ),
+          Component.noop,
+        );
+    });
+  });
+});

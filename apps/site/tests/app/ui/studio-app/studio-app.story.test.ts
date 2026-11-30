@@ -1,10 +1,13 @@
-import { Router } from '@effect/ui';
+import { Component, Router } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
+import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Effect, Option } from 'effect';
 
 import { StudioAppMessage } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { StudioAppNoDeps } from '#src/app/ui/studio-app/studio-app.ts';
+import { SetSnapshotRejection } from '#src/features/snapshots/client/snapshot-choice-commands.ts';
+import { undoRejectionToastId } from '#src/features/snapshots/model/snapshot-undo-toast.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
@@ -90,6 +93,42 @@ describe('Studio app story', () => {
         }),
       );
       assert.deepStrictEqual(story.model.failedLookup, Option.none());
+    });
+  });
+
+  it.effect('takes the rejection of a snapshot back when the Undo button of its toast is pressed', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(StudioAppNoDeps, {
+        route: StudioRoute.Snapshots(),
+      });
+
+      story
+        .send(
+          StudioAppMessage.PressedToastUndo({
+            id: undoRejectionToastId(SnapshotIdSchema.make('commons:7')),
+          }),
+        )
+        .resolve(
+          SetSnapshotRejection.make({
+            id: SnapshotIdSchema.make('commons:7'),
+            isRejected: false,
+          }),
+          Component.noop,
+        );
+    });
+  });
+
+  it.effect('runs nothing when the Undo button of another toast is pressed', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(StudioAppNoDeps, {
+        route: StudioRoute.Snapshots(),
+      });
+
+      story.send(
+        StudioAppMessage.PressedToastUndo({
+          id: 'upload',
+        }),
+      );
     });
   });
 });

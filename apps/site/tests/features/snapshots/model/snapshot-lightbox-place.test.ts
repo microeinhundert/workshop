@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Option } from 'effect';
 
-import { lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
+import { leavingTo, lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
@@ -49,5 +49,40 @@ describe('Snapshot lightbox place', () => {
     });
 
     assert.deepStrictEqual([place.isOpen, place.id], [false, Option.none()]);
+  });
+});
+
+describe('Snapshot lightbox leaving a rejected snapshot', () => {
+  /**
+   * The place of the lightbox open at the snapshot of an id.
+   */
+  const openAt = (id: string) => {
+    return lightboxPlace({
+      address: Option.some(SnapshotIdSchema.make(id)),
+      remembered: Option.none(),
+      snapshots: GALLERY,
+    });
+  };
+
+  it('goes on to the next snapshot', () => {
+    assert.deepStrictEqual(leavingTo(openAt('commons:1'), SnapshotIdSchema.make('commons:1')), Option.some(Option.some('commons:2')));
+  });
+
+  it('goes back to the previous snapshot when it was the last', () => {
+    assert.deepStrictEqual(leavingTo(openAt('commons:2'), SnapshotIdSchema.make('commons:2')), Option.some(Option.some('commons:1')));
+  });
+
+  it('stays where it is while the rejected snapshot is not the one it shows', () => {
+    assert.deepStrictEqual(leavingTo(openAt('commons:1'), SnapshotIdSchema.make('commons:2')), Option.none());
+  });
+
+  it('closes when the rejected snapshot was the only one', () => {
+    const only = lightboxPlace({
+      address: Option.some(SnapshotIdSchema.make('commons:1')),
+      remembered: Option.none(),
+      snapshots: [GALLERY[0] ?? commonsSnapshotTakenOn(1, '2025-01-01')],
+    });
+
+    assert.deepStrictEqual(leavingTo(only, SnapshotIdSchema.make('commons:1')), Option.some(Option.none()));
   });
 });
