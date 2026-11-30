@@ -6,6 +6,7 @@ import { AccountIdSchema } from '#src/features/tracker/model/tracker-records.ts'
 import { COMMENTS_T12_FIRST, COMMENTS_T12_SECOND } from '#tests/helpers/jira-comment-recordings.ts';
 import { jiraWithRecordings, type Recording, sentAt } from '#tests/helpers/jira-http.ts';
 import { ISSUE_DOES_NOT_EXIST } from '#tests/helpers/jira-recordings.ts';
+import { utcTime } from '#tests/helpers/utc-time.ts';
 
 /**
  * A recorded answer to `GET /rest/api/3/issue/{key}/comment`.
@@ -28,7 +29,7 @@ const ENDLESS_PAGE = {
 };
 
 describe('Jira comments', () => {
-  it.effect('get_comments asks for the comments of the issue page by page, oldest first, and reads each with its author, time and Markdown body', () => {
+  it.effect('get_comments asks for the comments of the issue page by page, oldest first, and reads each with its author, UTC time and Markdown body', () => {
     return Effect.gen(function* () {
       const { sent, tracker } = yield* jiraWithRecordings([commentsAnswer('T-12', COMMENTS_T12_FIRST), commentsAnswer('T-12', COMMENTS_T12_SECOND)]);
 
@@ -59,17 +60,17 @@ describe('Jira comments', () => {
           {
             author: ada,
             bodyMd: '**Reproduced**',
-            createdAt: '2026-11-03T09:00:00.000+0100',
+            createdAt: yield* utcTime('2026-11-03T08:00:00Z'),
           },
           {
             author: ada,
             bodyMd: '**Fixed**',
-            createdAt: '2026-11-04T10:30:00.000+0100',
+            createdAt: yield* utcTime('2026-11-04T09:30:00Z'),
           },
           {
             author: Option.none(),
             bodyMd: '**Thanks**',
-            createdAt: '2026-11-05T08:00:00.000+0100',
+            createdAt: yield* utcTime('2026-11-05T07:00:00Z'),
           },
         ],
       });

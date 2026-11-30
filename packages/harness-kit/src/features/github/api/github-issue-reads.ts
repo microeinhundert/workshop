@@ -191,7 +191,7 @@ export const getIssue = Effect.fn('getIssue')(function* (config: GitHubIssuesCon
  */
 const RestIssueCommentSchema = Schema.Struct({
   body: Schema.String,
-  created_at: Schema.String,
+  created_at: Schema.DateTimeUtcFromString,
   user: Schema.NullOr(
     Schema.Struct({
       login: Schema.String,

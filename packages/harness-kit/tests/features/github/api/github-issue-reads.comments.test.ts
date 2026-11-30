@@ -5,6 +5,7 @@ import { gitHubIssues } from '#src/features/github/api/github-issues-tracker.ts'
 import { AccountIdSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { argsOf, ghFailure, ghJson, type GhReply, runOnScriptedGh } from '#tests/helpers/scripted-gh.ts';
+import { utcTime } from '#tests/helpers/utc-time.ts';
 
 /**
  * The GitHub Issues tracker of a stand-in repository.
@@ -72,12 +73,12 @@ describe('GitHub issue comments', () => {
               name: 'ada',
             }),
             bodyMd: 'Looks **good**.',
-            createdAt: '2026-11-03T09:00:00Z',
+            createdAt: yield* utcTime('2026-11-03T09:00:00Z'),
           },
           {
             author: Option.none(),
             bodyMd: 'Done.',
-            createdAt: '2026-11-04T10:00:00Z',
+            createdAt: yield* utcTime('2026-11-04T10:00:00Z'),
           },
         ],
       });

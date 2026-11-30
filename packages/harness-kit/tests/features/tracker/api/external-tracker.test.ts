@@ -9,6 +9,7 @@ import { AccountIdSchema } from '#src/features/tracker/model/tracker-records.ts'
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 import { fixtureExecutable, fixtureRecord } from '#tests/helpers/fixture-executables.ts';
+import { utcTime } from '#tests/helpers/utc-time.ts';
 
 /**
  * A tracker executable that logs each operation it runs to the file `calls` of its folder and answers from the file
@@ -159,16 +160,46 @@ layer(NodeServices.layer)('External tracker', (it) => {
               name: 'Ada',
             }),
             bodyMd: 'Looks **good**.',
-            createdAt: '2026-11-03T09:00:00Z',
+            createdAt: yield* utcTime('2026-11-03T09:00:00Z'),
           },
           {
             author: Option.none(),
             bodyMd: 'Done.',
-            createdAt: '2026-11-04T10:00:00Z',
+            createdAt: yield* utcTime('2026-11-04T10:00:00Z'),
           },
         ],
       });
       assert.deepStrictEqual(ran, ['capabilities', 'get_comments']);
+    });
+  });
+
+  it.effect('refuses comments whose time is not a date-time as an answer it cannot read', () => {
+    return Effect.gen(function* () {
+      const { fixture } = yield* trackerFixture({
+        'capabilities.json': capabilitiesListing(['capabilities', 'get_comments']),
+        'get_comments.json': {
+          output: {
+            comments: [
+              {
+                author: null,
+                body_md: 'Done.',
+                created_at: 'yesterday',
+              },
+            ],
+          },
+          protocol: 1,
+        },
+      });
+
+      const failure = yield* Tracker.use((tracker) => {
+        return Effect.flip(
+          tracker.getComments({
+            key: 'T-1',
+          }),
+        );
+      }).pipe(onTrackerOf(fixture));
+
+      assert.strictEqual(failure._tag, 'ExternalProtocolViolated');
     });
   });
 

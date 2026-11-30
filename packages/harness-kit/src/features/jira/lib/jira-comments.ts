@@ -3,7 +3,7 @@ import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { issuePath, type JiraConnection, jiraRefusal, readJira, requireKey } from '#src/features/jira/api/jira-client.ts';
 import { JIRA_PAGE_SIZE } from '#src/features/jira/lib/jira-search.ts';
-import { descriptionMarkdown } from '#src/features/jira/model/jira-issue-details.ts';
+import { richTextMarkdown } from '#src/features/jira/model/jira-issue-details.ts';
 import { type JiraComment, JiraCommentPageSchema } from '#src/features/jira/model/jira-records.ts';
 import type { GET_COMMENTS_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
 import type { IssueComment } from '#src/features/tracker/model/tracker-records.ts';
@@ -33,7 +33,7 @@ const issueComment = (comment: JiraComment): IssueComment => {
         name: author.displayName,
       };
     }),
-    bodyMd: descriptionMarkdown(comment.body),
+    bodyMd: richTextMarkdown(comment.body),
     createdAt: comment.created,
   };
 };

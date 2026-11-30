@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, String } from 'effect';
+import { Array, DateTime, Function, Option, pipe, String } from 'effect';
 
 import type { IssueComment, IssueDetails, IssueLink } from '#src/features/tracker/model/tracker-records.ts';
 
@@ -80,22 +80,8 @@ const descriptionSection = (issue: IssueDetails): readonly string[] => {
 };
 
 /**
- * The date a comment was written, as its time reads it (`YYYY-MM-DD`, the author's own day), or the whole time when it
- * does not start with a date.
- */
-const commentDate = (comment: IssueComment) => {
-  return pipe(
-    comment.createdAt,
-    String.match(/^\d{4}-\d{2}-\d{2}/u),
-    Option.flatMap(Array.head),
-    Option.getOrElse(() => {
-      return comment.createdAt;
-    }),
-  );
-};
-
-/**
- * A comment as a subsection: its author (`unknown author` when the tracker names none) and date, then its text.
+ * A comment as a subsection: its author (`unknown author` when the tracker names none) and the UTC date it was written
+ * (`YYYY-MM-DD`), then its text.
  */
 const commentLines = (comment: IssueComment) => {
   const author = Option.match(comment.author, {
@@ -105,7 +91,7 @@ const commentLines = (comment: IssueComment) => {
     },
   });
 
-  return ['', `### ${author} · ${commentDate(comment)}`, '', comment.bodyMd];
+  return ['', `### ${author} · ${DateTime.formatIsoDateUtc(comment.createdAt)}`, '', comment.bodyMd];
 };
 
 /**

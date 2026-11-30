@@ -118,7 +118,7 @@ const JiraCommentSchema = Schema.Struct({
     displayName: Schema.String,
   }).pipe(Schema.NullOr, Schema.optionalKey),
   body: Schema.Union([Schema.String, AdfNodeSchema]).pipe(Schema.NullOr, Schema.optionalKey),
-  created: Schema.String,
+  created: Schema.DateTimeUtcFromString,
 });
 
 /**

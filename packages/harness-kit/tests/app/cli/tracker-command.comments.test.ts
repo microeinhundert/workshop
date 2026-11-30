@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Function, Option, String } from 'effect';
+import { Array, Effect, Function, Option, Schema, String } from 'effect';
 
-import { AccountIdSchema, type IssueComment, type IssueDetails } from '#src/features/tracker/model/tracker-records.ts';
+import { IssueCommentSchema, type IssueDetails } from '#src/features/tracker/model/tracker-records.ts';
 import { callFailureFields, ExternalNotFound, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 import { FAKE_TRACKER } from '#tests/helpers/fake-tracker.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -25,34 +25,49 @@ const ISSUE: IssueDetails = {
 };
 
 /**
+ * A comment as a tracker sends it in the protocol.
+ */
+type WireComment = typeof IssueCommentSchema.Encoded;
+
+/**
  * Two comments, oldest first: one by Ada, one by an author the tracker no longer names.
  */
-const COMMENTS: readonly IssueComment[] = [
+const COMMENTS: readonly WireComment[] = [
   {
-    author: Option.some({
-      accountId: AccountIdSchema.make('ada'),
+    author: {
+      account_id: 'ada',
       name: 'Ada Lovelace',
-    }),
-    bodyMd: 'Reproduced on **Safari**.\n\nSee the log.',
-    createdAt: '2026-11-03T09:00:00.000+0100',
+    },
+    body_md: 'Reproduced on **Safari**.\n\nSee the log.',
+    created_at: '2026-11-03T09:00:00.000+01:00',
   },
   {
-    author: Option.none(),
-    bodyMd: 'Fixed.',
-    createdAt: '2026-11-04T23:30:00Z',
+    author: null,
+    body_md: 'Fixed.',
+    created_at: '2026-11-04T23:30:00Z',
   },
 ];
 
 /**
+ * Reads comments as the protocol sends them.
+ */
+const decodeComments = Schema.decodeUnknownEffect(Schema.Array(IssueCommentSchema));
+
+/**
  * A tracker that reads the issue and answers its comments with the given ones.
  */
-const withComments = (comments: readonly IssueComment[]) => {
+const withComments = (comments: readonly WireComment[]) => {
   return {
-    getComments: Function.constant(
-      Effect.succeed({
-        comments,
-      }),
-    ),
+    getComments: () => {
+      return decodeComments(comments).pipe(
+        Effect.orDie,
+        Effect.map((decoded) => {
+          return {
+            comments: decoded,
+          };
+        }),
+      );
+    },
     getIssue: Function.constant(Effect.succeed(ISSUE)),
   };
 };
@@ -131,20 +146,20 @@ layer(SESSION_STATE_LAYER, {
     });
   });
 
-  it.effect('a comment whose time does not start with a date shows the time as the tracker gave it', () => {
+  it.effect('a comment shows the UTC date it was written, whatever offset the tracker gave its time', () => {
     return Effect.gen(function* () {
       const run = yield* runTracker(
         withComments([
           {
-            author: Option.none(),
-            bodyMd: 'Seen.',
-            createdAt: 'yesterday',
+            author: null,
+            body_md: 'Seen.',
+            created_at: '2026-11-03T00:30:00.000+01:00',
           },
         ]),
         ['show', 'T-2', '--comments'],
       );
 
-      assert.include(Array.join(run.stdout, '\n'), '### unknown author · yesterday\n\nSeen.');
+      assert.include(Array.join(run.stdout, '\n'), '### unknown author · 2026-11-02\n\nSeen.');
     });
   });
 

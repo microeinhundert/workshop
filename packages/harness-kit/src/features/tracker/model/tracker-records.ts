@@ -114,13 +114,13 @@ export type IssueDetails = typeof IssueDetailsSchema.Type;
 
 /**
  * A comment on an issue as `get_comments` reads it: its author (`null` when the tracker names none, such as a deleted
- * account), when it was written (`created_at`, ISO 8601) and its text as Markdown (`body_md`; the adapter converts a
+ * account), when it was written (`created_at`, an ISO 8601 date-time, read as UTC) and its text as Markdown (`body_md`; the adapter converts a
  * tracker's rich text, so the core never sees it).
  */
 export const IssueCommentSchema = Schema.Struct({
   author: Schema.OptionFromNullOr(PersonSchema),
   bodyMd: Schema.String,
-  createdAt: Schema.String,
+  createdAt: Schema.DateTimeUtcFromString,
 }).pipe(
   Schema.encodeKeys({
     bodyMd: 'body_md',
