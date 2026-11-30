@@ -45,6 +45,18 @@ export const hasMoreToLoad = (result: GalleryResult) => {
 };
 
 /**
+ * Whether the gallery's next page is on its way.
+ */
+export const isLoadingMore = (result: GalleryResult) => {
+  return pipe(
+    AsyncResult.value(result),
+    Option.exists((data) => {
+      return Predicate.isTagged(data.more, 'Loading');
+    }),
+  );
+};
+
+/**
  * The snapshots the gallery's pages hold so far, in the order they are shown; none while it has no page.
  */
 export const galleryItems = (result: GalleryResult): readonly Snapshot[] => {

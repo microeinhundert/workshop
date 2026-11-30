@@ -4,11 +4,11 @@ import { Html } from '@effect/ui/html';
 import { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
 import { Effect, Function, Option, Predicate, Struct, Tuple } from 'effect';
 
-import { CHOICE_SAVE, pressedRejection, RejectionPressSchema, saveChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import { CHOICE_SAVE, pressedRejection, RejectionPressSchema, saveChoice, type SnapshotChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { choiceToast, copyToast } from '#src/features/snapshots/client/snapshot-choice-toasts.ts';
 import { endedRun, startedRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { SnapshotChoiceRequestSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
-import { leavingTo } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
+import { leavingTo, shownAfterReject } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
 import { hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { SNAPSHOTS_PAGE_QUERIES, SNAPSHOTS_PAGE_QUERY_LAYERS, snapshotsPathChange } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
@@ -20,12 +20,12 @@ import {
   filterWrite,
   initialModel,
   madeCollectionId,
+  movedAfterLoad,
   pageTitle,
   pathChange,
   placeOf,
   restoredSnapshotsPageModel,
   settledChoice,
-  shownAfterReject,
   shownQuery,
 } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
@@ -65,9 +65,7 @@ export const ReadRejectionTime = Command.make(
     mode: 'queue',
   },
   (press) => {
-    return Effect.map(pressedRejection(press), (pressed) => {
-      return SnapshotsPageMessage.CompletedReadRejectionTime(pressed);
-    });
+    return Effect.map(pressedRejection(press), SnapshotsPageMessage.CompletedReadRejectionTime);
   },
 );
 
@@ -91,6 +89,15 @@ export class SaveSnapshotChoice extends Command.Service<SaveSnapshotChoice>()('@
     }),
   );
 }
+
+/**
+ * The save of a choice, which every handler that saves one runs.
+ */
+const saving = (choice: SnapshotChoice) => {
+  return SaveSnapshotChoice.make({
+    choice,
+  });
+};
 
 /**
  * The Snapshot Finder's page without its query layer, on the search (`/snapshots`), on the person's favorites
@@ -140,11 +147,7 @@ export const SnapshotsPageNoDeps = Html.component({
       return $.evolve(pathChange($.model, path));
     },
     ClickedSaveDefaults: ($) => {
-      return $.run(
-        SaveSnapshotChoice.make({
-          choice: SnapshotChoiceSchema.cases.Defaults.make(Struct.omit(shownQuery($.props, $.model, $.queries), ['text'])),
-        }),
-      );
+      return $.run(saving(SnapshotChoiceSchema.cases.Defaults.make(Struct.omit(shownQuery($.props, $.model, $.queries), ['text']))));
     },
     ClosedSnapshot: ($) => {
       return $.evolve({
@@ -153,11 +156,7 @@ export const SnapshotsPageNoDeps = Html.component({
       });
     },
     CompletedReadRejectionTime: ($, press) => {
-      return $.run(
-        SaveSnapshotChoice.make({
-          choice: SnapshotChoiceSchema.cases.Rejection.make(Struct.omit(press, ['_tag'])),
-        }),
-      );
+      return $.run(saving(SnapshotChoiceSchema.cases.Rejection.make(Struct.omit(press, ['_tag']))));
     },
     CompletedSaveSnapshotChoice: ($, { choice, failure }) => {
       if (Predicate.isTagged(choice, 'Assessment')) {
@@ -188,6 +187,13 @@ export const SnapshotsPageNoDeps = Html.component({
     FailedCopySnapshotId: ($) => {
       return $.send(ToastProvider, copyToast(false));
     },
+    LoadedSnapshots: ($) => {
+      const moves = movedAfterLoad($);
+
+      return $.evolve({
+        loadingAfter: Option.filter($.model.loadingAfter, Function.constant(Option.isNone(moves))),
+      }).run(...Option.getOrElse(moves, Function.constant([])));
+    },
     OpenedSnapshot: ($, { id }) => {
       return $.evolve({
         shown: Option.some(id),
@@ -204,11 +210,11 @@ export const SnapshotsPageNoDeps = Html.component({
       return $.evolve({
         card: placeOf($.props, $.model, $.queries).shown,
       }).run(
-        SaveSnapshotChoice.make({
-          choice: SnapshotChoiceSchema.cases.Collection.make({
+        saving(
+          SnapshotChoiceSchema.cases.Collection.make({
             change,
           }),
-        }),
+        ),
       );
     },
     RequestedCopySnapshotId: ($, { id }) => {
@@ -226,8 +232,18 @@ export const SnapshotsPageNoDeps = Html.component({
       return $.loadMore('snapshots');
     },
     RequestedMoveSnapshot: ($, { direction }) => {
-      return Option.match(placeOf($.props, $.model, $.queries)[direction], {
-        onNone: Function.constant($.model),
+      const place = placeOf($.props, $.model, $.queries);
+
+      return Option.match(place[direction], {
+        onNone: () => {
+          if (direction === 'previous' || !place.loadsNext) {
+            return $.model;
+          }
+
+          return $.evolve({
+            loadingAfter: place.id,
+          }).loadMore('snapshots');
+        },
         onSome: ({ id }) => {
           return $.evolve({
             card: Option.none(),
@@ -239,7 +255,7 @@ export const SnapshotsPageNoDeps = Html.component({
     RequestedRejectSnapshot: ($, { id }) => {
       const moved = leavingTo(placeOf($.props, $.model, $.queries), id);
 
-      const rejecting = $.evolve({
+      return $.evolve({
         shown: (shown) => {
           return shownAfterReject(shown, moved);
         },
@@ -248,25 +264,19 @@ export const SnapshotsPageNoDeps = Html.component({
           id,
           isRejected: true,
         }),
+        ...Option.toArray(
+          Option.map(moved, (target) => {
+            return namedSnapshot($.props.route, Option.getOrUndefined(target));
+          }),
+        ),
       );
-
-      return Option.match(moved, {
-        onNone: Function.constant(rejecting),
-        onSome: (target) => {
-          return rejecting.run(namedSnapshot($.props.route, Option.getOrUndefined(target)));
-        },
-      });
     },
     RequestedSaveAssessmentSnapshot: ($, assessment) => {
       return $.evolve({
         assessments: (runs) => {
           return startedRun(runs, assessment.id);
         },
-      }).run(
-        SaveSnapshotChoice.make({
-          choice: SnapshotChoiceSchema.cases.Assessment.make(Struct.omit(assessment, ['_tag'])),
-        }),
-      );
+      }).run(saving(SnapshotChoiceSchema.cases.Assessment.make(Struct.omit(assessment, ['_tag']))));
     },
     RequestedToggleFavoriteSnapshot: ($, { id }) => {
       return Option.match(favoriteChoiceOf(id, $), {
@@ -274,11 +284,7 @@ export const SnapshotsPageNoDeps = Html.component({
         onSome: (choice) => {
           return $.evolve({
             card: placeOf($.props, $.model, $.queries).shown,
-          }).run(
-            SaveSnapshotChoice.make({
-              choice: SnapshotChoiceSchema.cases.Favorite.make(choice),
-            }),
-          );
+          }).run(saving(SnapshotChoiceSchema.cases.Favorite.make(choice)));
         },
       });
     },

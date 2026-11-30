@@ -13,15 +13,15 @@ import { namedSnapshotId, snapshotAddress } from '#src/features/snapshots/model/
 import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotFavorite, type SnapshotPreferences, SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { toggledFavorite } from '#src/features/snapshots/model/snapshot-favorite-choice.ts';
 import { withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
-import { lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
+import { awaitedNext, lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
 import { isSameQuery, searchedQuery } from '#src/features/snapshots/model/snapshot-searched-query.ts';
 import { withoutRejected } from '#src/features/snapshots/model/snapshot-visible.ts';
 import type { SnapshotFilterChange } from '#src/features/snapshots/ui/snapshot-filters/snapshot-filters.ts';
-import { galleryItems } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
+import { galleryItems, hasMoreToLoad, isLoadingMore } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { SnapshotsPageMessage, type SnapshotsPageModel, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { type CallFailure, settleCall } from '#src/shared/model/call-failure.ts';
 import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
-import { adoptedSnapshots, filteredSnapshots, type SnapshotCollectionRoute, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { adoptedSnapshots, filteredSnapshots, namedSnapshot, type SnapshotCollectionRoute, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY, type SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
 /**
@@ -211,6 +211,7 @@ const placeSnapshots = (route: typeof SnapshotsPageProps.Type.route, model: type
 export const placeOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsPageModel.Type, results: SnapshotsPageResults) => {
   return lightboxPlace({
     address: namedSnapshotId(snapshotAddress(props.route.search.snapshot)),
+    hasMoreToLoad: hasMoreToLoad(results.snapshots),
     remembered: model.shown,
     snapshots: placeSnapshots(props.route, model, results),
   });
@@ -245,6 +246,7 @@ export const initialModel = (route: typeof StudioRoute.Type): typeof SnapshotsPa
     card: Option.none(),
     isTouched: false,
     lastCreatedId: Option.none(),
+    loadingAfter: Option.none(),
     path: StudioRoute.printPath(route),
     shown: Option.none(),
   };
@@ -264,6 +266,7 @@ export const pathChange = (model: typeof SnapshotsPageModel.Type, path: string):
     card: Option.none(),
     isTouched: false,
     lastCreatedId: Option.none(),
+    loadingAfter: Option.none(),
     path,
     shown: Option.none(),
   };
@@ -278,6 +281,7 @@ export const restoredSnapshotsPageModel = (model: typeof SnapshotsPageModel.Type
     ...model,
     assessments: {},
     card: Option.none(),
+    loadingAfter: Option.none(),
   };
 };
 
@@ -351,14 +355,19 @@ export const copiedId = (clipboard: Pick<Clipboard['Service'], 'writeText'>, id:
 };
 
 /**
- * The snapshot the lightbox shows once a rejection moved it: the one it moved to, or none when it closed, else the one
- * it showed.
+ * The commands the gallery's changed pages call for while the lightbox waits for the next page: none while it is still on
+ * its way, else the move to the first snapshot of the page, if it brought one.
  */
-export const shownAfterReject = (shown: Option.Option<SnapshotId>, moved: Option.Option<Option.Option<SnapshotId>>) => {
-  return Option.match(moved, {
-    onNone: Function.constant(shown),
-    onSome: Function.identity,
-  });
+export const movedAfterLoad = (page: SnapshotsPageUpdate) => {
+  const place = placeOf(page.props, page.model, page.queries);
+
+  return Option.flatMap(page.model.loadingAfter, awaitedNext(place, isLoadingMore(page.queries.snapshots))).pipe(
+    Option.map((next) => {
+      return Array.map(Option.toArray(next), ({ id }) => {
+        return namedSnapshot(page.props.route, id);
+      });
+    }),
+  );
 };
 
 /**

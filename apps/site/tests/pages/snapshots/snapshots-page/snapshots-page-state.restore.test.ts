@@ -50,6 +50,7 @@ describe('Snapshots page model history restores', () => {
       card: Option.some(ADA),
       isTouched: false,
       lastCreatedId: Option.none(),
+      loadingAfter: Option.none(),
       path: '/snapshots',
       shown: Option.some(ADA.id),
     };
@@ -63,6 +64,7 @@ describe('Snapshots page model history restores', () => {
       card: Option.none(),
       isTouched: true,
       lastCreatedId: Option.none(),
+      loadingAfter: Option.none(),
       path: '/snapshots',
       shown: Option.some(BEN.id),
     };
@@ -72,6 +74,7 @@ describe('Snapshots page model history restores', () => {
       card: Option.none(),
       isTouched: true,
       lastCreatedId: Option.none(),
+      loadingAfter: Option.none(),
       path: '/snapshots',
       shown: Option.some(BEN.id),
     });
@@ -83,6 +86,7 @@ describe('Snapshots page model history restores', () => {
       card: Option.none(),
       isTouched: true,
       lastCreatedId: Option.none(),
+      loadingAfter: Option.none(),
       path: '/snapshots',
       shown: Option.some(BEN.id),
     };
@@ -96,6 +100,7 @@ describe('Snapshots page model history restores', () => {
       card: Option.none(),
       isTouched: true,
       lastCreatedId: Option.none(),
+      loadingAfter: Option.none(),
       path: '/snapshots',
       shown: Option.some(BEN.id),
     };
@@ -104,6 +109,7 @@ describe('Snapshots page model history restores', () => {
       card: Option.none(),
       isTouched: false,
       lastCreatedId: Option.none(),
+      loadingAfter: Option.none(),
       path: '/snapshots/favorites',
       shown: Option.none(),
     });

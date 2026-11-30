@@ -4,8 +4,24 @@ import { LicenceModeSchema } from '@studio/image-search/shared/model/licence.ts'
 import { LocationEvidenceFilterSchema } from '@studio/image-search/shared/model/location-filter.ts';
 import { SceneSchema } from '@studio/image-search/shared/model/scene.ts';
 import { SettingFilterSchema, SettingModeSchema } from '@studio/image-search/shared/model/setting.ts';
-import { AspectFilterSchema, AuthenticityFilterSchema, CameraFilterSchema, DEFAULT_SNAPSHOT_FILTERS, OrientationFilterSchema, SearchTextSchema } from '@studio/image-search/shared/model/snapshot-filters.ts';
-import { Effect, Schema } from 'effect';
+import { AspectFilterSchema, AuthenticityFilterSchema, CameraFilterSchema, DEFAULT_SNAPSHOT_FILTERS, MAX_TEXT_LENGTH, OrientationFilterSchema, SearchTextSchema } from '@studio/image-search/shared/model/snapshot-filters.ts';
+import { Effect, Schema, SchemaTransformation, String } from 'effect';
+
+/**
+ * The free text of an address: words past the limit of a search are cut at it, so a shared or hand-edited link searches
+ * the words the search takes instead of losing all of them.
+ */
+const AddressTextSchema = Schema.NonEmptyString.pipe(
+  Schema.decodeTo(
+    SearchTextSchema,
+    SchemaTransformation.transform({
+      decode: String.slice(0, MAX_TEXT_LENGTH),
+      encode: (text) => {
+        return text;
+      },
+    }),
+  ),
+);
 
 /**
  * The Snapshot Finder's filters as its address carries them: a filter the address leaves out, or carries with a value
@@ -26,7 +42,7 @@ export const SnapshotQuerySchema = Schema.Struct({
   scene: Schema.optionalKey(SceneSchema),
   setting: SettingFilterSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.setting))),
   settingMode: SettingModeSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.settingMode))),
-  text: Schema.optionalKey(SearchTextSchema),
+  text: Schema.optionalKey(AddressTextSchema),
 });
 
 /**
