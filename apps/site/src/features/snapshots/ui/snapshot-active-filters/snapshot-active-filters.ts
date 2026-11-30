@@ -1,11 +1,9 @@
 import type { Html } from '@effect/ui/html';
-import { CloseIcon } from '@studio/icons/shared/ui/close.ts';
+import { Chip } from '@studio/ui/shared/ui/chip/chip.ts';
 import { Array } from 'effect';
 
 import type { ActiveFilter } from '#src/features/snapshots/model/snapshot-active-filters.ts';
 import type { SnapshotFilterName } from '#src/shared/model/snapshot-query.ts';
-
-import styles from '#src/features/snapshots/ui/snapshot-active-filters/snapshot-active-filters.module.css';
 
 /**
  * Options of {@link SnapshotActiveFilters}: the message that takes a filter off (`onRemove`, with the filter's name), and
@@ -25,16 +23,16 @@ export interface SnapshotActiveFiltersOptions<Msg> {
  */
 export const SnapshotActiveFilters = <Msg>(h: Html.H<Msg>, options: SnapshotActiveFiltersOptions<Msg>) => {
   return Array.map(options.props.filters, (filter) => {
-    return h.button
+    return Chip(h, {
+      props: {
+        label: filter.label,
+        mark: 'remove',
+      },
+    })
       .key(filter.name)
-      .attrs({
-        'aria-label': `Remove ${filter.label}`,
-        type: 'button',
-      })
-      .class(styles.chip)
+      .attr('aria-label', `Remove ${filter.label}`)
       .on('click', () => {
         return options.onRemove(filter.name);
-      })
-      .children(h.span.class(styles.label).children(filter.label), h.span.attr('aria-hidden', 'true').class(styles.remove).children(CloseIcon(h)));
+      });
   });
 };

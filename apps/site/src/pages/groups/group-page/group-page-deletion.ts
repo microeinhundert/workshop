@@ -69,7 +69,6 @@ const GroupPageDeletionDialog = (h: Html.H<typeof GroupPageMessage.Type>, option
       },
       confirmLabel: choices.confirm,
       description: deletionDescription(target),
-      eyebrow: 'MANAGE GENERATION',
       failure: progressFailure(progress),
       id: ModalIdSchema.make('delete-group-dialog'),
       isBusy: isBusy(progress),

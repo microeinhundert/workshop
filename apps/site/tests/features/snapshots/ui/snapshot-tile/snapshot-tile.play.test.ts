@@ -97,11 +97,13 @@ layer(TestHost.layer(), {
     });
   });
 
-  it.effect('names the source in a badge over the photograph, which takes no press', () => {
+  it.effect('names the source in a badge with its glyph over the photograph, which takes no press', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(SnapshotTileHost, PROPS);
 
-      yield* play.expect(Locator.attr('class', styles.source)).toHaveText('Wikimedia Commons');
+      yield* play.expect(Locator.inside(Locator.attr('class', styles.source), Locator.attr('class', styles.sourceIcon))).toExist();
+
+      yield* play.expect(Locator.attr('class', styles.source)).toHaveText('Commons');
       assert.include(stylesheetCss(), `.${styles.source} {`);
       assert.include(stylesheetCss(), 'pointer-events: none;');
     });

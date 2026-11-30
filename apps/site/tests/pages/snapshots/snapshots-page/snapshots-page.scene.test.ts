@@ -61,7 +61,7 @@ describe('Snapshots page scene', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsScene;
 
-      scene.loaded('snapshots', [FIRST_PAGE]).expect(tileSourceOf('Photo 1')).toHaveText('Wikimedia Commons').expect(tileOf('Photo 1')).toHaveText('');
+      scene.loaded('snapshots', [FIRST_PAGE]).expect(tileSourceOf('Photo 1')).toHaveText('Commons').expect(tileOf('Photo 1')).toHaveText('');
     });
   });
 

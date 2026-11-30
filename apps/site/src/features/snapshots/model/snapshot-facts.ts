@@ -5,8 +5,8 @@ import { type LicenceKind, licenceObligations } from '@studio/image-search/share
 import type { SettingStatus, SnapshotSetting } from '@studio/image-search/shared/model/setting.ts';
 import type { SnapshotId, SnapshotProviderName } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { type Originated, originsOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
-import type { PixelSizeSchema, Snapshot, SnapshotLicenceSchema } from '@studio/image-search/shared/model/snapshot.ts';
-import { Array, DateTime, Function, Match, Number, Option, pipe } from 'effect';
+import type { PixelSizeSchema, SnapshotLicenceSchema } from '@studio/image-search/shared/model/snapshot.ts';
+import { Array, DateTime, Function, Match, Number, Option } from 'effect';
 
 /**
  * How a capture date reads at each precision, told in UTC, where its ISO date lies. The formatters are built once,
@@ -54,21 +54,6 @@ const PIXELS_PER_MEGAPIXEL = 1_000_000;
  */
 export const sourceLabel = (provider: SnapshotProviderName) => {
   return PROVIDER_NAMES.get(provider);
-};
-
-/**
- * Where a snapshot comes from, as its tile reads it: every origin known, the provider that listed it first leading, so a
- * Commons file that Openverse lists too reads `Wikimedia Commons · Openverse`.
- */
-export const originsLabel = (snapshot: Snapshot) => {
-  return pipe(
-    originsOf(snapshot),
-    Array.map((origin) => {
-      return sourceLabel(origin.provider);
-    }),
-    Array.dedupe,
-    Array.join(' · '),
-  );
 };
 
 /**
