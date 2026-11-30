@@ -1,4 +1,4 @@
-import { Array, Console, Duration, Effect, FileSystem, Option, Path } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Number, Option, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { portFlag } from '#src/app/cli/port-flag.ts';
@@ -32,6 +32,13 @@ interface WalkOptions {
 }
 
 /**
+ * How long a flow took, to a tenth of a second, as `Duration.format` prints it.
+ */
+const flowTime = (elapsed: Duration.Duration) => {
+  return elapsed.pipe(Duration.toSeconds, Number.round(1), Duration.seconds, Duration.format);
+};
+
+/**
  * Walks one flow on a Site of its own, printing its name as it starts and, once it ends, whether it passed and how long
  * it took; returns why it failed, none when it passed.
  */
@@ -54,7 +61,7 @@ const walkFlow = Effect.fnUntraced(function* (flow: E2eFlow, { kept, outputs, po
     return `${flow.name}: ${reason}`;
   });
 
-  yield* Console.log(`${Option.isNone(failure) ? 'Passed' : 'Failed'}: ${flow.name} in ${Duration.format(elapsed)}`);
+  yield* Console.log(`${Option.isNone(failure) ? 'Passed' : 'Failed'}: ${flow.name} in ${flowTime(elapsed)}`);
 
   if (kept && Option.isSome(failure)) {
     yield* Console.log(`Trace, screenshot and video of ${flow.name}: ${output}`);
