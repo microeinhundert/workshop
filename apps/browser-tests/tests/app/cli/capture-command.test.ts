@@ -56,6 +56,45 @@ layer(NodeServices.layer)('Capture command', (it) => {
     });
   });
 
+  it.effect('captures only the states --state names, leaving the other baselines and budget entries alone', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
+
+      yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+      yield* fileSystem.writeFileString(path.join(folder, BASELINE_FOLDER, 'no-key', 'kept.png'), 'kept');
+      yield* capture(['--out', folder, '--state', 'library']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const budget = yield* Effect.flatMap(fileSystem.readFileString(path.join(folder, BUDGET_FILE)), decodeBudget);
+      const kept = yield* fileSystem.readFileString(path.join(folder, BASELINE_FOLDER, 'no-key', 'kept.png'));
+
+      assert.strictEqual(kept, 'kept');
+      assert.sameMembers(
+        Record.keys(budget.loads),
+        Array.map(CAPTURE_STATES, (state) => {
+          return `${state.name}/home`;
+        }),
+      );
+    });
+  });
+
+  it.effect('fails naming the states when --state names none', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+
+      const siteSpecs = yield* siteSpecsStub(() => {
+        return Effect.die('no spec should run');
+      });
+
+      const message = yield* toolFailureMessage(capture(['--out', folder, '--state', 'nowhere']).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
+
+      assert.include(message, 'No such capture state: nowhere.');
+    });
+  });
+
   it.effect("fails with the reason a state's spec failed", () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

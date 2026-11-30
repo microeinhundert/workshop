@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Effect, Option, Schema } from 'effect';
 
 import { CapturedInteractionSchema, CapturedLoadSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
-import { assetSizes, performanceBudget, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
+import { assetSizes, mergedBudget, performanceBudget, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
 
 /**
  * The Web Vitals of a quick page load.
@@ -122,5 +122,42 @@ describe('Performance budget', () => {
       interactions: {},
       loads: {},
     });
+  });
+
+  it('replaces the entries of the captured states and keeps the totals and the other states of the earlier budget', () => {
+    const earlier = performanceBudget(CAPTURED);
+
+    const measured = performanceBudget([
+      CapturedLoadSchema.make({
+        assets: [],
+        name: 'library/home',
+        path: '/',
+        vitals: {
+          ...VITALS,
+          lcp: 999,
+        },
+      }),
+    ]);
+
+    const merged = mergedBudget(measured, Option.some(earlier), ['library']);
+
+    assert.deepStrictEqual(merged.bundle, earlier.bundle);
+    assert.deepStrictEqual(merged.interactions, {});
+    assert.deepStrictEqual(merged.loads, {
+      'groups/groups': {
+        ...VITALS,
+        lcp: 240,
+      },
+      'library/home': {
+        ...VITALS,
+        lcp: 999,
+      },
+    });
+  });
+
+  it('is the measured budget when no earlier budget exists', () => {
+    const measured = performanceBudget(CAPTURED);
+
+    assert.deepStrictEqual(mergedBudget(measured, Option.none(), ['library']), measured);
   });
 });

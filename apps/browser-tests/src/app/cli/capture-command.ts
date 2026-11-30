@@ -1,4 +1,4 @@
-import { Array, Console, Effect, FileSystem, Option, Path, Schema } from 'effect';
+import { Array, Console, Effect, FileSystem, Option, Path, Schema, Struct } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { portFlag } from '#src/app/cli/port-flag.ts';
@@ -7,7 +7,7 @@ import { CAPTURE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-enviro
 import { readCapturedPages } from '#src/features/capture/api/capture-files.ts';
 import { CAPTURE_STATES, captureSpec } from '#src/features/capture/model/capture-states.ts';
 import type { CapturedPage } from '#src/features/capture/model/captured-page.ts';
-import { BUDGET_FILE, performanceBudget, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
+import { BUDGET_FILE, mergedBudget, type PerformanceBudget, performanceBudget, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
 import { sitePath } from '#src/shared/lib/package-paths.ts';
@@ -24,17 +24,24 @@ const DEFAULT_CAPTURE_FOLDER = 'tests/visual';
 export const BASELINE_FOLDER = 'baseline';
 
 /**
- * What `capture` is started with: the dev server's port and the folder the capture goes to, if not the default.
+ * What `capture` is started with: the dev server's port, the folder the capture goes to, if not the default, and the
+ * states `--state` names, if any.
  */
 interface CaptureCommandOptions {
   readonly out: Option.Option<string>;
   readonly port: number;
+  readonly state: readonly string[];
 }
 
 /**
  * Writes the budget file.
  */
 const encodeBudget = Schema.encodeEffect(PerformanceBudgetFileSchema);
+
+/**
+ * Reads the budget file.
+ */
+const decodeBudget = Schema.decodeEffect(PerformanceBudgetFileSchema);
 
 /**
  * Options of {@link captureState}: the folder its run's outputs go to, the dev server's port, and the variables that
@@ -106,14 +113,33 @@ const captureBaseline = Effect.fnUntraced(function* (state: (typeof CAPTURE_STAT
 });
 
 /**
- * Writes the performance budget of what the capture measured into the capture folder, ended by a line break, and
- * returns its path.
+ * Reads the budget file of an earlier capture, when the folder holds one.
  */
-const writeBudget = Effect.fnUntraced(function* (folder: string, captured: readonly CapturedPage[]) {
+const earlierBudget = Effect.fnUntraced(function* (budgetFile: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  const exists = yield* fileSystem.exists(budgetFile);
+
+  if (!exists) {
+    return Option.none<PerformanceBudget>();
+  }
+
+  const earlier = yield* Effect.flatMap(fileSystem.readFileString(budgetFile), decodeBudget);
+
+  return Option.some(earlier);
+});
+
+/**
+ * Writes the performance budget of what the capture measured into the capture folder, ended by a line break, and
+ * returns its path. A capture of some states only keeps the earlier budget's totals and the entries of the states it
+ * did not capture.
+ */
+const writeBudget = Effect.fnUntraced(function* (folder: string, captured: readonly CapturedPage[], states: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const budget = yield* encodeBudget(performanceBudget(captured));
   const budgetFile = path.join(folder, BUDGET_FILE);
+  const earlier = yield* earlierBudget(budgetFile);
+  const budget = yield* encodeBudget(mergedBudget(performanceBudget(captured), earlier, states));
 
   yield* fileSystem.writeFileString(budgetFile, `${budget}\n`);
 
@@ -137,39 +163,110 @@ export const captureFolder = Effect.fnUntraced(function* (out: Option.Option<str
 });
 
 /**
- * Captures every state into the capture folder: replaces its screenshots and writes the performance budget the
- * capture measured.
+ * The states named by `--state`, or every state when none is named; fails when a name is no state.
+ */
+const selectedStates = (names: readonly string[]) => {
+  const stateNames = Array.map(CAPTURE_STATES, (state) => {
+    return state.name;
+  });
+
+  const unknown = Array.difference(names, stateNames);
+
+  if (Array.isReadonlyArrayNonEmpty(unknown)) {
+    return Effect.fail(
+      ToolFailed.make({
+        message: `No such capture state: ${Array.join(unknown, ', ')}.`,
+        output: `The states are ${Array.join(stateNames, ', ')}.`,
+      }),
+    );
+  }
+
+  if (Array.isReadonlyArrayEmpty(names)) {
+    return Effect.succeed(CAPTURE_STATES);
+  }
+
+  return Effect.succeed(
+    Array.filter(CAPTURE_STATES, (state) => {
+      return Array.contains(names, state.name);
+    }),
+  );
+};
+
+/**
+ * Options of {@link captureStates}: the baseline folder and the port of the Sites.
+ */
+interface CaptureStatesOptions {
+  readonly baseline: string;
+  readonly port: number;
+}
+
+/**
+ * Removes the baseline folder of each state, which its capture then writes anew.
+ */
+const clearBaselines = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES, baseline: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  yield* Effect.forEach(
+    states,
+    (selected) => {
+      return fileSystem.remove(path.join(baseline, selected.name), {
+        force: true,
+        recursive: true,
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+});
+
+/**
+ * Replaces the baseline folder of each state with a capture of it, one state after the other, and returns what the
+ * specs measured.
+ */
+const captureStates = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES, { baseline, port }: CaptureStatesOptions) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const outputs = yield* fileSystem.makeTempDirectoryScoped();
+
+  yield* clearBaselines(states, baseline);
+
+  const captured = yield* Effect.forEach(
+    states,
+    (selected) => {
+      return captureBaseline(selected, {
+        baseline,
+        outputs,
+        port,
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return Array.flatten(captured);
+});
+
+/**
+ * Captures every state, or the ones `--state` names, into the capture folder: replaces their screenshots and writes the
+ * performance budget the capture measured.
  */
 const capture = Effect.fn('capture')(
-  function* ({ out, port }: CaptureCommandOptions) {
+  function* ({ out, port, state }: CaptureCommandOptions) {
     yield* requireFfmpegBuild;
 
-    const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    const states = yield* selectedStates(state);
     const folder = yield* captureFolder(out);
     const baseline = path.join(folder, BASELINE_FOLDER);
-    const outputs = yield* fileSystem.makeTempDirectoryScoped();
 
-    yield* fileSystem.remove(baseline, {
-      force: true,
-      recursive: true,
+    const captured = yield* captureStates(states, {
+      baseline,
+      port,
     });
 
-    const captured = yield* Effect.forEach(
-      CAPTURE_STATES,
-      (state) => {
-        return captureBaseline(state, {
-          baseline,
-          outputs,
-          port,
-        });
-      },
-      {
-        concurrency: 1,
-      },
-    );
-
-    const budgetFile = yield* writeBudget(folder, Array.flatten(captured));
+    const budgetFile = yield* writeBudget(folder, captured, Array.map(states, Struct.get('name')));
 
     yield* Console.log(`Wrote the screenshots to ${baseline} and the performance budget to ${budgetFile}.`);
   },
@@ -185,6 +282,7 @@ export const captureCommand = Command.make(
   {
     out: Flag.String('out').pipe(Flag.withDescription("Folder of the screenshots and the budget (default: the Site's tests/visual)"), Flag.optional),
     port: portFlag,
+    state: Flag.String('state').pipe(Flag.withDescription('Capture only this state, leaving the other baselines and budget entries alone; repeat the flag for several (default: every state)'), Flag.atLeast(0)),
   },
   capture,
 ).pipe(Command.withDescription('Capture screenshots of every page and state of the Site and its performance budget'), Command.provide(standInServerLayer));
