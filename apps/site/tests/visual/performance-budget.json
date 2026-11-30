@@ -1,7 +1,7 @@
 {
   "bundle": {
-    "cssGzipBytes": 13493,
-    "jsGzipBytes": 277260
+    "cssGzipBytes": 13585,
+    "jsGzipBytes": 277778
   },
   "interactions": {
     "no-key/connect-accepted": {
