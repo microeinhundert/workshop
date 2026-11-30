@@ -20,6 +20,10 @@ export const SNAPSHOT_SHORTCUTS: readonly SnapshotShortcut[] = [
     keys: '→',
   },
   {
+    action: 'Copy the snapshot ID',
+    keys: 'C',
+  },
+  {
     action: 'Download the original',
     keys: 'D',
   },

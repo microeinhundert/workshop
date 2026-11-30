@@ -43,7 +43,7 @@ describe('Snapshot download target', () => {
   it('refuses an original on a host outside the allowlist', () => {
     const detail = detailWith({
       download: {
-        url: 'https://live.staticflickr.com/8324/8077601066_7a1057a810_b.jpg',
+        url: 'https://images.example.com/8077601066_7a1057a810_b.jpg',
       },
     });
 
@@ -53,6 +53,19 @@ describe('Snapshot download target', () => {
         why: 'host-not-allowed',
       }),
     );
+  });
+
+  it('accepts the original of a Flickr photograph its owner allows to be downloaded, on Flickr’s photo host', () => {
+    const detail = detailWith({
+      download: {
+        url: 'https://live.staticflickr.com/65535/8077601066_0123456789_o.jpg',
+      },
+    });
+
+    assertSuccess(requireDownloadTarget(detail, 'commercial', 'original'), {
+      url: 'https://live.staticflickr.com/65535/8077601066_0123456789_o.jpg',
+      variant: 'original',
+    });
   });
 
   it('refuses an original that is not served over HTTPS', () => {

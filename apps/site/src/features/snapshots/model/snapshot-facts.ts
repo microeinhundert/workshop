@@ -35,6 +35,7 @@ const CAPTURE_FORMATS = LookupTable.make<CaptureDatePrecision, Intl.DateTimeForm
  */
 const PROVIDER_NAMES = LookupTable.make<SnapshotProviderName, string>({
   commons: 'Wikimedia Commons',
+  flickr: 'Flickr',
   openverse: 'Openverse',
 });
 

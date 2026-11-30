@@ -3,6 +3,7 @@ import { fileMediaTypeOf, type SnapshotFileMediaType } from '@studio/image-searc
 import { Duration, Effect, flow, Layer, Option, pipe, Predicate, Result, type Scope } from 'effect';
 import { HttpClient } from 'effect/http';
 
+import { identifiedRequest } from '#src/features/snapshots/api/snapshot-file-identity.ts';
 import { SNAPSHOT_FILE_LIMIT } from '#src/features/snapshots/api/snapshot-file-limit.ts';
 import { redirectsFor } from '#src/features/snapshots/api/snapshot-file-redirects.ts';
 import { fileHttpFailure, fileNotDelivered, mediaTypeRefused, type SnapshotFileFailure } from '#src/features/snapshots/api/snapshot-file-refusals.ts';
@@ -96,6 +97,7 @@ export class SnapshotFileSource implements SnapshotFilesPort {
    */
   constructor(client: HttpClient.HttpClient) {
     this.client = outboundClient(client).pipe(
+      HttpClient.mapRequestEffect(identifiedRequest),
       HttpClient.transformResponse(Effect.mapError(fileNotDelivered)),
       HttpClient.filterOrFail((response) => {
         return isSuccessOrRedirect(response.status);

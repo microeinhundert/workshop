@@ -2,8 +2,9 @@ import { type Component, UiSchema, type View } from '@effect/ui';
 import { ToastData, type ToastItem, ToastProvider } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { AlertIcon } from '@studio/icons/shared/ui/alert.ts';
+import { CheckIcon } from '@studio/icons/shared/ui/check.ts';
 import { CloseIcon } from '@studio/icons/shared/ui/close.ts';
-import { Array, Match, pipe, Schema } from 'effect';
+import { Array, Duration, Function, Match, pipe, Schema } from 'effect';
 
 import { Spinner } from '#src/shared/ui/spinner/spinner.ts';
 
@@ -15,9 +16,16 @@ import styles from '#src/shared/ui/studio-toasts/studio-toasts.module.css';
 const VISIBLE_TOASTS = 3;
 
 /**
- * What a toast tells: that something failed (`failure`), or that work is under way (`progress`).
+ * How long a toast that tells a success stays, in milliseconds: it confirms something the person did and needs no
+ * dismissing, while a failure or work under way stays until it is closed.
  */
-export const ToastToneSchema = Schema.Literals(['failure', 'progress']);
+const SUCCESS_TIMEOUT = Duration.toMillis(Duration.seconds(4));
+
+/**
+ * What a toast tells: that something failed (`failure`), that work is under way (`progress`), or that something the
+ * person did worked (`success`).
+ */
+export const ToastToneSchema = Schema.Literals(['failure', 'progress', 'success']);
 
 /**
  * What a toast tells, as {@link ToastToneSchema} reads it.
@@ -62,7 +70,8 @@ const ToastRequestSchema = UiSchema.TaggedEnum({
 export type ToastRequest = Component.Shared.Receives<typeof ToastProvider>;
 
 /**
- * The request that shows `toast`, or replaces the toast that shows with its id, keeping it until it is closed.
+ * The request that shows `toast`, or replaces the toast that shows with its id, keeping it until it is closed; a toast
+ * of tone `success` closes itself after four seconds.
  */
 const show = (toast: ToastMessage): ToastRequest => {
   return ToastRequestSchema.RequestedAdd({
@@ -70,6 +79,14 @@ const show = (toast: ToastMessage): ToastRequest => {
       id: toast.id,
       title: toast.message,
       type: toast.tone,
+      ...Match.value(toast.tone).pipe(
+        Match.when('success', () => {
+          return {
+            timeout: SUCCESS_TIMEOUT,
+          };
+        }),
+        Match.orElse(Function.constant({})),
+      ),
     },
   });
 };
@@ -98,12 +115,15 @@ interface StudioToastsMarkOptions {
 }
 
 /**
- * The mark at the start of a toast: a warning for a failure, a turning ring for work under way.
+ * The mark at the start of a toast: a tick for a success, a turning ring for work under way, a warning for a failure.
  */
 const StudioToastsMark = <Msg>(h: Html.H<Msg>, options: StudioToastsMarkOptions) => {
   return Match.value(options.props.tone).pipe(
     Match.when('progress', () => {
       return Spinner(h);
+    }),
+    Match.when('success', () => {
+      return CheckIcon(h);
     }),
     Match.orElse(() => {
       return AlertIcon(h);

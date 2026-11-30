@@ -41,8 +41,8 @@ describe('Snapshot file addresses', () => {
 
   it.effect.each([
     {
-      address: 'https://live.staticflickr.com/8324/photo.jpg',
-      host: 'live.staticflickr.com',
+      address: 'https://images.example.com/8324/photo.jpg',
+      host: 'images.example.com',
       rejection: 'untrusted_host',
     },
     {

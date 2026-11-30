@@ -36,6 +36,9 @@ export const SnapshotsPageLightbox = (h: Html.H<typeof SnapshotsPageMessage.Type
       RequestedClose: () => {
         return SnapshotsPageMessage.RequestedCloseSnapshot();
       },
+      RequestedCopyId: () => {
+        return SnapshotsPageMessage.RequestedCopyIdSnapshotLightbox();
+      },
       RequestedNext: () => {
         return SnapshotsPageMessage.RequestedNextSnapshot();
       },

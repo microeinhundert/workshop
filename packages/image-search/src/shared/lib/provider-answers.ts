@@ -93,13 +93,14 @@ export const providerTimedOut = (voice: ProviderVoice) => {
 };
 
 /**
- * What a request that could not be sent keeps as its cause: the kind and the message of the HTTP client's failure, never
+ * What a request that could not be sent keeps as its cause: the kind of the HTTP client's failure (its reason's tag,
+ * such as `TransportError`) and its message, never
  * the failure itself, which holds the request with its body (the token request's client secret) and headers (a bearer
  * token).
  */
 const unsentCause = (cause: HttpClientError.HttpClientError) => {
   return {
-    _tag: cause._tag,
+    _tag: cause.reason._tag,
     message: cause.message,
   };
 };

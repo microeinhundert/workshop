@@ -19,6 +19,13 @@ const loadedPanel = HtmlScene.make(SnapshotPanelHost, {
 });
 
 /**
+ * The button that copies the snapshot's ID.
+ */
+const COPY_ID = HtmlLocator.role('button', {
+  name: 'Copy ID',
+});
+
+/**
  * The shortcuts section of the panel.
  */
 const SHORTCUTS = HtmlLocator.role('list');
@@ -32,7 +39,34 @@ describe('Snapshot lightbox panel scene', () => {
     });
   });
 
-  it.effect('links to the photograph’s page at its provider, the licence terms', () => {
+  it.effect('shows the snapshot’s ID as text under its title, with the hint to paste it in ChatGPT', () => {
+    return Effect.gen(function* () {
+      const scene = yield* loadedPanel;
+
+      scene.expect(Locator.tag('code')).toHaveText('commons:7').expect(Locator.text('Paste this ID in ChatGPT to use it as the scene.')).toExist();
+    });
+  });
+
+  it.effect('shows the ID and its copy button while the detail still loads', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(SnapshotPanelHost, {
+        detail: Option.none(),
+        isFailed: false,
+      });
+
+      scene.expect(Locator.tag('code')).toHaveText('commons:7').expect(COPY_ID).toExist();
+    });
+  });
+
+  it.effect('asks to copy the ID when Copy ID is pressed', () => {
+    return Effect.gen(function* () {
+      const scene = yield* loadedPanel;
+
+      scene.click(COPY_ID).expect(HtmlLocator.label('Copies')).toHaveText('1');
+    });
+  });
+
+  it.effect('links to the photograph’s page at its provider and the licence terms', () => {
     return Effect.gen(function* () {
       const scene = yield* loadedPanel;
 
@@ -84,7 +118,7 @@ describe('Snapshot lightbox panel scene', () => {
     return Effect.gen(function* () {
       const scene = yield* loadedPanel;
 
-      scene.expect(SHORTCUTS).toHaveText('← Previous snapshot→ Next snapshotD Download the originalEsc Close+ - 0 Zoom in, out and back (preview focused)');
+      scene.expect(SHORTCUTS).toHaveText('← Previous snapshot→ Next snapshotC Copy the snapshot IDD Download the originalEsc Close+ - 0 Zoom in, out and back (preview focused)');
     });
   });
 

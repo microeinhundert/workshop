@@ -1,0 +1,16 @@
+{
+  "sizes": {
+    "canblog": 0,
+    "canprint": 0,
+    "candownload": 1,
+    "size": [
+      { "label": "Square", "width": 75, "height": 75, "source": "https://live.staticflickr.com/65535/53000000001_abc123_s.jpg", "media": "photo" },
+      { "label": "Medium", "width": 500, "height": 333, "source": "https://live.staticflickr.com/65535/53000000001_abc123.jpg", "media": "photo" },
+      { "label": "Large", "width": 1024, "height": 683, "source": "https://live.staticflickr.com/65535/53000000001_abc123_b.jpg", "media": "photo" },
+      { "label": "Large 1600", "width": 1600, "height": 1067, "source": "https://live.staticflickr.com/65535/53000000001_abc123_h.jpg", "media": "photo" },
+      { "label": "Large 2048", "width": 2048, "height": 1365, "source": "https://live.staticflickr.com/65535/53000000001_abc123_k.jpg", "media": "photo" },
+      { "label": "Original", "width": 6000, "height": 4000, "source": "https://live.staticflickr.com/65535/53000000001_def456_o.jpg", "media": "photo" }
+    ]
+  },
+  "stat": "ok"
+}

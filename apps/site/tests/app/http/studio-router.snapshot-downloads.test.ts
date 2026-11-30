@@ -64,7 +64,9 @@ const jpegOf = (bytes: Uint8Array<ArrayBuffer>) => {
  * The fixture whose Commons requests carry a user agent, as the deployed Worker's settings give them.
  */
 const snapshotStudio = studio({
-  wikimediaUserAgent: 'studio-tests/1.0',
+  bindings: {
+    WIKIMEDIA_USER_AGENT: 'studio-tests/1.0',
+  },
 });
 
 layer(Digest.layerWebCrypto)('Snapshot downloads', (it) => {

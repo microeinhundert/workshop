@@ -33,13 +33,14 @@ export const SnapshotLightboxModel = Schema.Struct({
 });
 
 /**
- * What happens in the lightbox: a person or a key asked for the next or the previous snapshot or to close it, its
- * close played out, the details panel was opened or closed, or a key asked to download the original.
+ * What happens in the lightbox: a person or a key asked for the next or the previous snapshot, to close it, to copy its
+ * ID or to download the original, its close played out, or the details panel was opened or closed.
  */
 export const SnapshotLightboxMessage = UiSchema.TaggedEnum({
   OpenedPanel: {},
   RequestedClosePanel: {},
   RequestedCloseSnapshot: {},
+  RequestedCopyId: {},
   RequestedDownload: {},
   RequestedNext: {},
   RequestedPrevious: {},
@@ -47,12 +48,13 @@ export const SnapshotLightboxMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * What the lightbox tells the page that holds it: it asks to close, to show the next or the previous snapshot, and
+ * What the lightbox tells the page that holds it: it asks to close, to copy the snapshot's ID, to show the next or the previous snapshot, and
  * tells that its close played out.
  */
 export const SnapshotLightboxEvents = UiSchema.TaggedEnum({
   Closed: {},
   RequestedClose: {},
+  RequestedCopyId: {},
   RequestedNext: {},
   RequestedPrevious: {},
 });

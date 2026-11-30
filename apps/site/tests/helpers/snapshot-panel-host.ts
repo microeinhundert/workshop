@@ -1,7 +1,8 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { type SnapshotDetail, SnapshotDetailSchema } from '@studio/image-search/shared/model/snapshot-detail.ts';
-import { Cause, Function, Option, Schema } from 'effect';
+import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { Cause, Function, Number, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { SnapshotLightboxPanel } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-panel.ts';
@@ -17,29 +18,42 @@ const SnapshotPanelHostProps = Schema.Struct({
 });
 
 /**
+ * What the host hears: a press of the panel's Copy ID button.
+ */
+const SnapshotPanelHostMessage = UiSchema.TaggedEnum({
+  Pressed: {},
+});
+
+/**
  * A component that draws the lightbox's details panel on its own, since the panel stands in a sheet whose content a
  * scene never draws: its detail as a query would hold it, still loading or failed.
  */
 export const SnapshotPanelHost = Html.component({
-  message: UiSchema.TaggedEnum({
-    Pressed: {},
+  message: SnapshotPanelHostMessage,
+  model: Schema.Struct({
+    copies: Schema.Finite,
   }),
-  model: Schema.Struct({}),
   name: 'SnapshotPanelHost',
   props: SnapshotPanelHostProps,
 }).make({
-  init: Function.constant({}),
+  init: Function.constant({
+    copies: 0,
+  }),
   update: {
     Pressed: ($) => {
-      return $.model;
+      return $.evolve({
+        copies: Number.increment,
+      });
     },
   },
-  view: (h) => {
+  view: (h, model) => {
     const { detail, isFailed } = h.props;
 
-    return SnapshotLightboxPanel(h, {
+    const panel = SnapshotLightboxPanel(h, {
+      onCopy: SnapshotPanelHostMessage.Pressed(),
       props: {
         card: Option.none(),
+        id: Option.some(SnapshotIdSchema.make('commons:7')),
         licenceMode: 'commercial',
         result: Option.match(detail, {
           onNone: () => {
@@ -57,5 +71,7 @@ export const SnapshotPanelHost = Html.component({
         }),
       },
     });
+
+    return h.div.children(panel, h.p.attr('aria-label', 'Copies').children(`${model.copies}`));
   },
 });

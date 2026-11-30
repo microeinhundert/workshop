@@ -2,19 +2,21 @@ import { Array, Function, pipe, Predicate, Result, String } from 'effect';
 import { Url } from 'effect/http';
 
 import { COMMONS_IMAGE_HOSTS, COMMONS_ORIGINAL_HOSTS } from '#src/features/commons/model/commons-image-hosts.ts';
+import { FLICKR_IMAGE_HOSTS } from '#src/features/flickr/model/flickr-image-hosts.ts';
 import { OPENVERSE_IMAGE_HOSTS } from '#src/features/openverse/model/openverse-image-hosts.ts';
 
 /**
- * The hosts the finder fetches a provider's original from: the Commons upload host and the Openverse host, each as its
- * adapter allows it. An original the provider holds anywhere else is never fetched.
+ * The hosts the finder fetches a provider's original from: the Commons upload host, Flickr's photo host and the
+ * Openverse host, each as its adapter allows it. An original a provider holds anywhere else, such as one Openverse lists
+ * on a third party's host, is never fetched.
  */
-export const SNAPSHOT_ORIGINAL_HOSTS: readonly string[] = [...COMMONS_ORIGINAL_HOSTS, ...OPENVERSE_IMAGE_HOSTS];
+export const SNAPSHOT_ORIGINAL_HOSTS: readonly string[] = [...COMMONS_ORIGINAL_HOSTS, ...FLICKR_IMAGE_HOSTS, ...OPENVERSE_IMAGE_HOSTS];
 
 /**
  * The hosts the finder fetches a smaller variant, the provider's own preview, from: the hosts the adapters allow for
  * previews.
  */
-export const SNAPSHOT_VARIANT_HOSTS: readonly string[] = [...COMMONS_IMAGE_HOSTS, ...OPENVERSE_IMAGE_HOSTS];
+export const SNAPSHOT_VARIANT_HOSTS: readonly string[] = [...COMMONS_IMAGE_HOSTS, ...FLICKR_IMAGE_HOSTS, ...OPENVERSE_IMAGE_HOSTS];
 
 /**
  * Whether a URL is HTTPS on the default port.

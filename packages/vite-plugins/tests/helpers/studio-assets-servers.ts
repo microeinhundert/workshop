@@ -115,8 +115,10 @@ export const editFile = Effect.fn('editFile')(function* (served: StudioAssetsSer
  */
 export const importStudioAssets = (served: StudioAssetsServer) => {
   return Effect.tryPromise({
-    catch: () => {
-      return StudioAssetsLoadError.make({});
+    catch: (cause) => {
+      return StudioAssetsLoadError.make({
+        message: String(cause),
+      });
     },
     try: () => {
       return served.server.ssrLoadModule('studio:assets');

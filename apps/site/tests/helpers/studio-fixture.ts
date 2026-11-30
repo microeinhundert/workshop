@@ -2,7 +2,7 @@ import type { FetchStub } from '@studio/test-kit/features/http/lib/fetch-stub.ts
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { freshMetricRegistry } from '@studio/test-kit/features/logs/lib/metric-registry.ts';
 import { recordedConsole } from '@studio/test-kit/features/logs/lib/recorded-console.ts';
-import { Console, Context, Effect, Function, Layer, Metric, Option, pipe, Redacted, String } from 'effect';
+import { Console, Context, Effect, Layer, Metric, pipe, Redacted, String } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 
 import type { StudioDatabase } from '#src/app/request-database.ts';
@@ -29,15 +29,16 @@ export const MIGRATION_TOKEN = 'test-migration-token';
 
 /**
  * Per-test replacements for the fixture's defaults: whether the database starts migrated (it does unless a test
- * says otherwise), the configured migration token (`MIGRATION_TOKEN` unless a test says otherwise), the provider's
- * result image, the user agent the Commons requests carry and layers for further services of the Worker, such as `Layer.succeed(Clock.Clock, clock)`.
+ * says otherwise), the configured migration token (`MIGRATION_TOKEN` unless a test says otherwise), further Worker
+ * bindings and settings such as `FLICKR_API_KEY`, the provider's result image and layers for further services of the
+ * Worker, such as `Layer.succeed(Clock.Clock, clock)`.
  */
 export interface StudioOptions {
+  readonly bindings?: Partial<Environment>;
   readonly isMigrated?: boolean;
   readonly migrationToken?: string;
   readonly replacements?: Layer.Layer<never>;
   readonly result?: Uint8Array<ArrayBuffer>;
-  readonly wikimediaUserAgent?: string;
 }
 
 /**
@@ -128,28 +129,22 @@ const workerClients = (handler: Handler, state: ProviderState) => {
 };
 
 /**
- * The Worker bindings of the fixture: its bucket, credential encryption key, the configured migration token and, when a test sets one, the user agent the Commons requests carry.
+ * The Worker bindings of the fixture: its bucket, credential encryption key and the configured migration token, and the
+ * further bindings a test asked for.
  */
-const fixtureEnvironment = (bucket: Environment['BUCKET'], migrationToken: string, userAgent: Option.Option<string>): Environment => {
+const fixtureEnvironment = (bucket: Environment['BUCKET'], migrationToken: string, bindings: Partial<Environment>): Environment => {
   return {
     BUCKET: bucket,
     CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY,
     MIGRATION_TOKEN: migrationToken,
-    ...Option.match(userAgent, {
-      onNone: Function.constant({}),
-      onSome: (agent) => {
-        return {
-          WIKIMEDIA_USER_AGENT: agent,
-        };
-      },
-    }),
+    ...bindings,
   };
 };
 
 /**
  * Each test owns its storage, provider state, metric registry and automatically restored mocks.
  */
-export const studio = Effect.fn('studio')(function* ({ isMigrated = true, migrationToken = MIGRATION_TOKEN, replacements = Layer.empty, result, wikimediaUserAgent }: StudioOptions = {}) {
+export const studio = Effect.fn('studio')(function* ({ bindings = {}, isMigrated = true, migrationToken = MIGRATION_TOKEN, replacements = Layer.empty, result }: StudioOptions = {}) {
   const recorded = yield* recordedConsole;
   const provider = stubProvider(result ?? defaultResult());
   const bucket = scriptedBucket();
@@ -157,7 +152,7 @@ export const studio = Effect.fn('studio')(function* ({ isMigrated = true, migrat
   const database = yield* isMigrated ? migratedDatabase : memoryDatabase;
 
   const { executionContext, handler } = yield* createHandler(
-    fixtureEnvironment(bucket, migrationToken, Option.fromUndefinedOr(wikimediaUserAgent)),
+    fixtureEnvironment(bucket, migrationToken, bindings),
     {
       console: recorded.console,
       database,

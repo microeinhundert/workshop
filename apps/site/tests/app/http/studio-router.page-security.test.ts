@@ -98,6 +98,41 @@ describe('Private page response security', () => {
     });
   });
 
+  it.effect('allows Flickr’s image host in the page policy only while the Flickr adapter is on', () => {
+    return Effect.gen(function* () {
+      const off = yield* studio();
+
+      const unconfirmed = yield* studio({
+        bindings: {
+          FLICKR_API_KEY: 'a-flickr-key',
+        },
+      });
+
+      const on = yield* studio({
+        bindings: {
+          FLICKR_API_KEY: 'a-flickr-key',
+          FLICKR_KEY_USE_CONFIRMED: 'true',
+        },
+      });
+
+      const policies = yield* Effect.forEach(
+        [off, unconfirmed, on],
+        (fixture) => {
+          return fixture.get('/library').pipe(
+            Effect.map((response) => {
+              return pipe(response.headers.get('content-security-policy') ?? '', String.includes('https://live.staticflickr.com'));
+            }),
+          );
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(policies, [false, false, true]);
+    });
+  });
+
   it.effect('does not serialize a saved connection key into page HTML', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
