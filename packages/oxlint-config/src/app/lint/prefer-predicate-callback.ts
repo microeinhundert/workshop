@@ -112,7 +112,11 @@ const truthinessSearch = (references: References, node: ESTree.CallExpression): 
  * take: a hole or a spread is not.
  */
 const isBooleanElement = (element: ESTree.ArrayExpression['elements'][number]): boolean => {
-  return Predicate.isNotNull(element) && element.type !== 'SpreadElement' && isBooleanExpression(element);
+  if (Predicate.isNull(element)) {
+    return false;
+  }
+
+  return isBooleanExpression(element);
 };
 
 /**

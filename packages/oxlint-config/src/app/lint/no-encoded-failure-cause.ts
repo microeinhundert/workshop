@@ -1,5 +1,5 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType, parentOfType } from '../../shared/lib/node-types.ts';
@@ -206,6 +206,30 @@ const textCauseOf = (node: ESTree.Node): Option.Option<ESTree.Node> => {
 };
 
 /**
+ * The path of the encoding schema a node references, such as `Schema.Defect`.
+ */
+const encodingSchemaOf = (references: References, node: ESTree.Node): Option.Option<string> => {
+  return Option.filter(referencePath(references, node), (path) => {
+    return Array.contains(ENCODING_SCHEMAS, path);
+  });
+};
+
+/**
+ * Reports the property when it is the text `cause` of a failure's construction.
+ */
+const reportTextCause = (context: Context, node: ESTree.Node): void => {
+  Option.match(textCauseOf(node), {
+    onNone: Function.constVoid,
+    onSome: (cause) => {
+      context.report({
+        messageId: 'textCause',
+        node: cause,
+      });
+    },
+  });
+};
+
+/**
  * Bans a `cause` field declared with `Schema.Any`, `Schema.Defect`, `Schema.ErrorInstance`, `Schema.Json`,
  * `Schema.MutableJson` or `Schema.Unknown`, which encode the wrapped error or value and so send them to whoever
  * receives the failure, and a string or template literal passed as the `cause` of a failure's construction, which holds
@@ -219,9 +243,7 @@ export const noEncodedFailureCause = defineRule({
      * Reports the `cause` property a reference to one of the encoding schemas is declared in.
      */
     const reportCause = (callee: ESTree.Node) => {
-      const schema = Option.filter(referencePath(references, callee), (path) => {
-        return Array.contains(ENCODING_SCHEMAS, path);
-      });
+      const schema = encodingSchemaOf(references, callee);
 
       if (Option.isNone(schema)) {
         return;
@@ -246,15 +268,7 @@ export const noEncodedFailureCause = defineRule({
         reportCause(node);
       },
       Property: (node) => {
-        Option.match(textCauseOf(node), {
-          onNone: Function.constVoid,
-          onSome: (cause) => {
-            context.report({
-              messageId: 'textCause',
-              node: cause,
-            });
-          },
-        });
+        reportTextCause(context, node);
       },
     };
   },

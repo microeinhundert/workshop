@@ -1,32 +1,7 @@
 import { Array, Effect, Function, Option, pipe, Predicate, Result, Schema, String } from 'effect';
 
-import { LintRunFailed } from './lint-report-failures.ts';
-
-/**
- * Where a diagnostic points.
- */
-const SpanSchema = Schema.Struct({
-  column: Schema.Finite,
-  line: Schema.Finite,
-});
-
-/**
- * The label of a diagnostic: the span it marks.
- */
-const LabelSchema = Schema.Struct({
-  span: SpanSchema,
-});
-
-/**
- * One diagnostic of Oxlint's JSON report: its file, message and positions, and the rule that reported it. A diagnostic
- * no rule raised, a parse error, has no `code` (the key is absent from the report, not `null`).
- */
-const DiagnosticSchema = Schema.Struct({
-  code: Schema.optionalKey(Schema.String),
-  filename: Schema.String,
-  labels: Schema.Array(LabelSchema),
-  message: Schema.String,
-});
+import { type Diagnostic, DiagnosticSchema } from './lint-diagnostic.ts';
+import { LintRunFailed } from './lint-run-failed.ts';
 
 /**
  * The part of Oxlint's JSON report that `lint-rule` reads: each diagnostic's rule, message, file and positions.
@@ -36,11 +11,6 @@ const ReportSchema = Schema.fromJsonString(
     diagnostics: Schema.Array(DiagnosticSchema),
   }),
 );
-
-/**
- * A diagnostic of Oxlint's JSON report.
- */
-export type Diagnostic = typeof DiagnosticSchema.Type;
 
 /**
  * Reads the report a lint run printed.
@@ -87,32 +57,39 @@ export const hitsOf = (name: string, diagnostics: readonly Diagnostic[], code: s
  * error writes the diagnostic with no `code` and nothing else that marks it), whatever rule the run asked for, and the
  * file's reports of any rule are missing.
  */
-const withoutRule = (diagnostics: readonly Diagnostic[]): readonly Diagnostic[] => {
+export const withoutRule = (diagnostics: readonly Diagnostic[]): readonly Diagnostic[] => {
   return Array.filter(diagnostics, (diagnostic) => {
     return Predicate.isUndefined(diagnostic.code);
   });
 };
 
 /**
- * The lines of the diagnostics with no rule, usually parse errors.
+ * The lines of the diagnostics with no rule, usually parse errors, which `withoutRule` selects.
  */
-export const parseErrorsOf = (name: string, diagnostics: readonly Diagnostic[]): readonly string[] => {
-  return Array.map(withoutRule(diagnostics), (diagnostic) => {
+export const parseErrorsOf = (name: string, unruled: readonly Diagnostic[]): readonly string[] => {
+  return Array.map(unruled, (diagnostic) => {
     return lineOf(name, diagnostic);
   });
 };
 
 /**
+ * The message of a failed lint run of a package, with what went wrong after the prefix `The lint run of <package> failed:`.
+ */
+export const lintRunMessage = (name: string, detail: string): string => {
+  return `The lint run of ${name} failed: ${detail}`;
+};
+
+/**
  * The lines the rule reported in the report a lint run printed. A report that does not decode fails the run with the
  * decoding error as its cause, and so does one with a diagnostic without a rule (usually a parse error), which leaves
- * its file's reports of the rule missing; the failure's message names the file and the message of each, and its cause
- * is the diagnostics themselves.
+ * its file's reports of the rule missing; the failure's message names the file and the message of each, and its
+ * `diagnostics` are the diagnostics themselves.
  */
 export const readHits = Effect.fn('readHits')(function* (name: string, output: string, code: string) {
   const report = yield* Effect.mapError(decodeReport(output), (cause) => {
     return LintRunFailed.make({
       cause,
-      message: `The lint run of ${name} failed: its report did not decode; standard output:\n${output}`,
+      message: lintRunMessage(name, `its report did not decode; standard output:\n${output}`),
     });
   });
 
@@ -120,8 +97,8 @@ export const readHits = Effect.fn('readHits')(function* (name: string, output: s
 
   if (Array.isReadonlyArrayNonEmpty(unruled)) {
     return yield* LintRunFailed.make({
-      cause: unruled,
-      message: `The lint run of ${name} failed: Oxlint reported a diagnostic without a rule (usually a parse error), so the reports of the rule are incomplete:\n${Array.join(parseErrorsOf(name, unruled), '\n')}`,
+      diagnostics: unruled,
+      message: lintRunMessage(name, `Oxlint reported a diagnostic without a rule (usually a parse error), so the reports of the rule are incomplete:\n${Array.join(parseErrorsOf(name, unruled), '\n')}`),
     });
   }
 

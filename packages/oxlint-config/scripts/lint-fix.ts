@@ -1,25 +1,13 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Array, Console, Effect, Function, Option, Path, Stdio } from 'effect';
 
-import { lintedPackages, PACKAGE_CONCURRENCY, runFailed, runLint, runTool } from './lint-run.ts';
+import { checkExit, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
 
 /**
  * How many fix passes a package gets at most. A fix can orphan an import or unlock another rule's fix, which only the
  * next pass applies; the passes stop earlier once one leaves the report as the one before it.
  */
 const MAX_PASSES = 6;
-
-/**
- * Fails the run of a package unless the tool ended with one of the exit codes it uses: 0 and, since Oxlint exits with it
- * when it still reports errors, 1.
- */
-const checkExit = (name: string, tool: string, exitCode: number) => {
-  if (exitCode === 0 || exitCode === 1) {
-    return Effect.void;
-  }
-
-  return runFailed(name, `${tool} exited with code ${exitCode} (its standard error is above)`, `exit code ${exitCode}`);
-};
 
 /**
  * What the fix passes of one package left: the last pass's exit code and report, and whether the report stopped changing.

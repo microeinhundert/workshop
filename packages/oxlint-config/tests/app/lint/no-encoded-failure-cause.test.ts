@@ -96,7 +96,7 @@ ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
       name: 'a schema in a pipe function',
     },
     {
-      code: 'const failure = Failed.make({ cause: `exit code ${code}`, message });',
+      code: 'const failure = Failed.make({ cause: `exit code`, message });',
       errors: [TEXT_ERROR],
       name: 'a template literal cause of make',
     },
@@ -117,9 +117,9 @@ ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
     },
   ],
   valid: [
-    'const failure = Failed.make({ cause: error, message: `exit code ${code}` });',
-    'const failure = Failed.make({ cause: wrapped(`exit code ${code}`), message });',
-    'const failure = Failed.make({ cause: new Error(`exit code ${code}`), message });',
+    'const failure = Failed.make({ cause: error, message: `exit code` });',
+    'const failure = Failed.make({ cause: wrapped(`exit code`), message });',
+    'const failure = Failed.make({ cause: new Error(`exit code`), message });',
     "const record = { cause: 'text' };",
     "const failure = build({ cause: 'text' });",
     "class Failed extends Schema.TaggedError<Failed>()('Failed', { ...FAILURE_FIELDS }) {}",

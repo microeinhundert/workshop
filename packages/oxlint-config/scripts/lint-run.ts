@@ -1,7 +1,8 @@
 import { Array, Console, Duration, Effect, FileSystem, Path, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { LintRunFailed } from '../src/shared/lib/lint-report-failures.ts';
+import { lintRunMessage } from '../src/shared/lib/lint-report.ts';
+import { LintRunFailed } from '../src/shared/lib/lint-run-failed.ts';
 
 /**
  * How long a lint run gets to stop when its script is interrupted before it is killed.
@@ -64,14 +65,30 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
 };
 
 /**
- * The failure of a lint run of a package, with what went wrong in its message: `runMain` prints the message, and a
- * field of the failure would stay out of the report. The tool's standard error is printed before any failure, so the
- * message points to it rather than repeating it.
+ * Fails the run of a package unless the tool ended with one of the exit codes it uses: 0 and, since Oxlint exits with it
+ * when it still reports errors, 1. The failure carries the code in its `exitCode` field, and what went wrong in its
+ * message: `runMain` prints the message, and a field of the failure would stay out of the report. The tool's standard
+ * error is printed before any failure, so the message points to it rather than repeating it.
  */
-export const runFailed = (name: string, detail: string, cause: unknown) => {
+export const checkExit = (name: string, tool: string, exitCode: number) => {
+  if (exitCode === 0 || exitCode === 1) {
+    return Effect.void;
+  }
+
+  return LintRunFailed.make({
+    exitCode,
+    message: lintRunMessage(name, `${tool} exited with code ${exitCode} (its standard error is above)`),
+  });
+};
+
+/**
+ * The failure of a lint run of a package whose tool could not be started, or whose output or exit could not be read,
+ * wrapping the error of the spawn or of the platform.
+ */
+const toolFailed = (name: string, cause: unknown) => {
   return LintRunFailed.make({
     cause,
-    message: `The lint run of ${name} failed: ${detail}`,
+    message: lintRunMessage(name, 'the tool could not be started, or its output or exit could not be read'),
   });
 };
 
@@ -115,7 +132,7 @@ export const runTool = Effect.fn('runTool')(
   Effect.scoped,
   (effect, _directory, name) => {
     return Effect.mapError(effect, (cause) => {
-      return runFailed(name, 'the tool could not be started, or its output or exit could not be read', cause);
+      return toolFailed(name, cause);
     });
   },
 );

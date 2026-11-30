@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
-import { LintRunFailed } from '#src/shared/lib/lint-report-failures.ts';
-import { decodeReport, hitsOf, parseErrorsOf, readHits } from '#src/shared/lib/lint-report.ts';
+import { decodeReport, hitsOf, lintRunMessage, parseErrorsOf, readHits, withoutRule } from '#src/shared/lib/lint-report.ts';
+import { LintRunFailed } from '#src/shared/lib/lint-run-failed.ts';
 
 /**
  * Oxlint's report of a file it could not parse (`oxlint --format json` on `const = ;`): one diagnostic with no `code`,
@@ -45,8 +45,12 @@ describe('the report of a lint run', () => {
     return Effect.gen(function* () {
       const report = yield* decodeReport(REPORT);
 
-      assert.deepStrictEqual(parseErrorsOf('site', report.diagnostics), ['site/src/bad.ts:1:7 Unexpected token']);
+      assert.deepStrictEqual(parseErrorsOf('site', withoutRule(report.diagnostics)), ['site/src/bad.ts:1:7 Unexpected token']);
     });
+  });
+
+  it('builds the message of a failed run with one prefix', () => {
+    assert.strictEqual(lintRunMessage('site', 'detail'), 'The lint run of site failed: detail');
   });
 
   it.effect('reads a file of a Windows report with forward slashes', () => {
@@ -75,20 +79,11 @@ describe('the report of a lint run', () => {
       assert.instanceOf(failure, LintRunFailed);
       assert.include(failure.message, 'a diagnostic without a rule (usually a parse error)');
       assert.include(failure.message, 'site/src/bad.ts:1:7 Unexpected token');
-      assert.deepStrictEqual(failure.cause, [
-        {
-          filename: 'src/bad.ts',
-          labels: [
-            {
-              span: {
-                column: 7,
-                line: 1,
-              },
-            },
-          ],
-          message: 'Unexpected token',
-        },
-      ]);
+      assert.isUndefined(failure.cause);
+      assert.lengthOf(failure.diagnostics ?? [], 1);
+      assert.strictEqual(failure.diagnostics?.[0]?.filename, 'src/bad.ts');
+      assert.strictEqual(failure.diagnostics?.[0]?.message, 'Unexpected token');
+      assert.strictEqual(failure.diagnostics?.[0]?.labels[0]?.span.column, 7);
     });
   });
 

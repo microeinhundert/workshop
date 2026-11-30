@@ -3,7 +3,7 @@ import { Array, Console, Effect, Option, Path, pipe, Stdio, String } from 'effec
 
 import { readHits } from '../src/shared/lib/lint-report.ts';
 import { RuleNotNamed } from './lint-rule-failures.ts';
-import { lintedPackages, PACKAGE_CONCURRENCY, runFailed, runLint } from './lint-run.ts';
+import { checkExit, lintedPackages, PACKAGE_CONCURRENCY, runLint } from './lint-run.ts';
 
 /**
  * The diagnostic code of the rule the command line names, as the report reads it (`studio(no-throw)`): `no-throw` and
@@ -30,9 +30,7 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
 
   const { exitCode, stdout: output } = yield* runLint(directory, name, ['--format', 'json']);
 
-  if (exitCode !== 0 && exitCode !== 1) {
-    return yield* runFailed(name, `the tool exited with code ${exitCode} (its standard error is above)`, `exit code ${exitCode}`);
-  }
+  yield* checkExit(name, 'the lint run', exitCode);
 
   const lines = yield* readHits(name, output, code);
 
