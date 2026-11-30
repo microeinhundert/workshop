@@ -1,0 +1,25 @@
+# harness-kit and shell-syntax live in this monorepo under `@studio/*` until they move out
+
+- Status: accepted
+- Date: 2026-11-30
+- Issue: #644 (part of #643)
+
+## Context
+
+harness-kit is meant for any project, not only this one, and will become its own project with published packages. Today it is built here, next to its first consumer (`packages/claude-hooks`), with this repository's tooling, house rules and review agents.
+
+## Decision
+
+`packages/harness-kit` (`@studio/harness-kit`) and `packages/shell-syntax` (`@studio/shell-syntax`) are private workspace packages under the house scope, following every convention of this repository. Nothing is published yet. They depend only on shared workspace packages (`@studio/effect-kit`, `@studio/test-kit`, the config presets), never on app code, so the move stays a copy.
+
+`effect` and `@effect/platform-node` are pinned dependencies, and harness-kit re-exports Effect as `@studio/harness-kit/effect`, so custom Policies never load a second copy. The hook bin runs `vp pack` output rather than source, to keep a warm `PreToolUse` hook under 200 ms (the source-run `claude-hooks` CLI takes about 610 ms).
+
+## Considered options
+
+- **Publish now under a personal npm scope.** Rejected for now: a release workflow, a scope and a break from the `@studio/*` names, before anyone outside this repository uses it.
+- **A separate repository from the start.** Rejected: the first consumer, the tooling and the reviewers are here.
+
+## Consequences
+
+- The move-out (#667) chooses the npm scope, adds the release workflow with provenance and the build of the libraries for publishing.
+- A dependency on app code is a design error, caught in review until the move.
