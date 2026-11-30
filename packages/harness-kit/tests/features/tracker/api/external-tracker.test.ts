@@ -2,12 +2,14 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@studio/effect-kit';
 import type { FileTree } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Layer, Result, String } from 'effect';
+import { Effect, Layer, Option, Result, String } from 'effect';
 
 import { externalTracker } from '#src/features/tracker/api/external-tracker.ts';
+import { AccountIdSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 import { fixtureExecutable, fixtureRecord } from '#tests/helpers/fixture-executables.ts';
+import { utcTime } from '#tests/helpers/utc-time.ts';
 
 /**
  * A tracker executable that logs each operation it runs to the file `calls` of its folder and answers from the file
@@ -113,6 +115,91 @@ layer(NodeServices.layer)('External tracker', (it) => {
 
       assert.include(failure.message, 'active_sprint: unsupported: its capabilities do not list it');
       assert.deepStrictEqual(ran, ['capabilities']);
+    });
+  });
+
+  it.effect('reads the comments of an issue through its executable, with their author and time', () => {
+    return Effect.gen(function* () {
+      const { calls, fixture } = yield* trackerFixture({
+        'capabilities.json': capabilitiesListing(['capabilities', 'get_comments']),
+        'get_comments.json': {
+          output: {
+            comments: [
+              {
+                author: {
+                  account_id: 'u-1',
+                  name: 'Ada',
+                },
+                body_md: 'Looks **good**.',
+                created_at: '2026-11-03T09:00:00Z',
+              },
+              {
+                author: null,
+                body_md: 'Done.',
+                created_at: '2026-11-04T10:00:00Z',
+              },
+            ],
+          },
+          protocol: 1,
+        },
+      });
+
+      const read = yield* Tracker.use((tracker) => {
+        return tracker.getComments({
+          key: 'T-1',
+        });
+      }).pipe(onTrackerOf(fixture));
+
+      const ran = yield* calls;
+
+      assert.deepStrictEqual(read, {
+        comments: [
+          {
+            author: Option.some({
+              accountId: AccountIdSchema.make('u-1'),
+              name: 'Ada',
+            }),
+            bodyMd: 'Looks **good**.',
+            createdAt: yield* utcTime('2026-11-03T09:00:00Z'),
+          },
+          {
+            author: Option.none(),
+            bodyMd: 'Done.',
+            createdAt: yield* utcTime('2026-11-04T10:00:00Z'),
+          },
+        ],
+      });
+      assert.deepStrictEqual(ran, ['capabilities', 'get_comments']);
+    });
+  });
+
+  it.effect('refuses comments whose time is not a date-time as an answer it cannot read', () => {
+    return Effect.gen(function* () {
+      const { fixture } = yield* trackerFixture({
+        'capabilities.json': capabilitiesListing(['capabilities', 'get_comments']),
+        'get_comments.json': {
+          output: {
+            comments: [
+              {
+                author: null,
+                body_md: 'Done.',
+                created_at: 'yesterday',
+              },
+            ],
+          },
+          protocol: 1,
+        },
+      });
+
+      const failure = yield* Tracker.use((tracker) => {
+        return Effect.flip(
+          tracker.getComments({
+            key: 'T-1',
+          }),
+        );
+      }).pipe(onTrackerOf(fixture));
+
+      assert.strictEqual(failure._tag, 'ExternalProtocolViolated');
     });
   });
 

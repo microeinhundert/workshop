@@ -127,6 +127,27 @@ export const IssueDetailsSchema = Schema.Struct({
 export type IssueDetails = typeof IssueDetailsSchema.Type;
 
 /**
+ * A comment on an issue as `get_comments` reads it: its author (`null` when the tracker names none, such as a deleted
+ * account), when it was written (`created_at`, an ISO 8601 date-time, read as UTC) and its text as Markdown (`body_md`; the adapter converts a
+ * tracker's rich text, so the core never sees it).
+ */
+export const IssueCommentSchema = Schema.Struct({
+  author: Schema.OptionFromNullOr(PersonSchema),
+  bodyMd: Schema.String,
+  createdAt: Schema.DateTimeUtcFromString,
+}).pipe(
+  Schema.encodeKeys({
+    bodyMd: 'body_md',
+    createdAt: 'created_at',
+  }),
+);
+
+/**
+ * A comment on an issue.
+ */
+export type IssueComment = typeof IssueCommentSchema.Type;
+
+/**
  * What a tracker says of itself in `capabilities`, beside the operations it supports: the pattern of its issue keys
  * (`key_pattern`, a regular expression without anchors), the URL of an issue with `{key}` in place of its key
  * (`issue_url_template`), and what counts as a write to it: the names of MCP tools (`mcp_write_tools`), and patterns of

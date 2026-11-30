@@ -33,18 +33,19 @@ export const issueStatus = (status: JiraStatus): IssueStatus => {
 };
 
 /**
- * A description as Markdown: rich text converted, a string as it is, none as the empty text.
+ * Rich text of Jira, such as a description or a comment's body, as Markdown: rich text converted, a string as it is,
+ * none as the empty text.
  */
-export const descriptionMarkdown = (description: AdfNode | null | string | undefined) => {
-  if (Predicate.isString(description)) {
-    return description;
+export const richTextMarkdown = (richText: AdfNode | null | string | undefined) => {
+  if (Predicate.isString(richText)) {
+    return richText;
   }
 
-  if (Predicate.isNullish(description)) {
+  if (Predicate.isNullish(richText)) {
     return '';
   }
 
-  return adfToMarkdown(description);
+  return adfToMarkdown(richText);
 };
 
 /**
@@ -198,7 +199,7 @@ export const issueDetails = (config: JiraConfig, issue: JiraIssue, names: readon
         name: assignee.displayName,
       };
     }),
-    descriptionMd: descriptionMarkdown(fields.description),
+    descriptionMd: richTextMarkdown(fields.description),
     fields: namedFields(config, issue, names),
     key: issue.key,
     links: Array.getSomes(

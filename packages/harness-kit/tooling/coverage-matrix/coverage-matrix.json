@@ -5336,14 +5336,20 @@
           "id": "tracker-jira/ticket/11",
           "fingerprint": "68c02cd940d5",
           "coverage": {
-            "planned": 729
+            "tests": [
+              "tests/app/cli/tracker-command.comments.test.ts > with --comments the request asks the tracker for the comments of the issue",
+              "tests/features/jira/lib/jira-comments.test.ts > get_comments asks for the comments of the issue page by page, oldest first, and reads each with its author, UTC time and Markdown body"
+            ]
           }
         },
         {
           "id": "tracker-jira/ticket/12",
           "fingerprint": "f9a4d74bbeef",
           "coverage": {
-            "planned": 729
+            "tests": [
+              "tests/app/cli/tracker-command.comments.test.ts > with --comments the thread renders after the description, oldest first, each with its author and date",
+              "tests/features/jira/lib/jira-comments.test.ts > get_comments asks for the comments of the issue page by page, oldest first, and reads each with its author, UTC time and Markdown body"
+            ]
           }
         },
         {

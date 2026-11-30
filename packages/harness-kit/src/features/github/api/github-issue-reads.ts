@@ -3,7 +3,7 @@ import { Array, Effect, Number, Option, pipe, Schema, String } from 'effect';
 import { ghApi, ghReader, type GitHubConnection, invalidInput, repositoryFields } from '#src/features/github/api/gh-run.ts';
 import { type GitHubIssueStatus, issueNumber, statusOf } from '#src/features/github/model/github-issue-status.ts';
 import type { SEARCH_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
-import { AccountIdSchema, type IssueDetails, type IssueLink, LinkIdSchema } from '#src/features/tracker/model/tracker-records.ts';
+import { AccountIdSchema, type IssueComment, type IssueDetails, type IssueLink, LinkIdSchema } from '#src/features/tracker/model/tracker-records.ts';
 
 /**
  * Where a GitHub Issues tracker works, with the statuses it reads from issue states and labels and the MCP tools that
@@ -183,6 +183,54 @@ export const getIssue = Effect.fn('getIssue')(function* (config: GitHubIssuesCon
   const answer = yield* readIssue(config, 'get_issue', ghApi('graphql', '-f', `query=${ISSUE_QUERY}`, ...repositoryFields(config), '-F', `number=${number}`));
 
   return toIssueDetails(config.statuses, answer.data.repository.issue);
+});
+
+/**
+ * A comment on an issue as GitHub's REST API lists it: its author (`null` for a deleted account), its Markdown text and
+ * when it was written.
+ */
+const RestIssueCommentSchema = Schema.Struct({
+  body: Schema.String,
+  created_at: Schema.DateTimeUtcFromString,
+  user: Schema.NullOr(
+    Schema.Struct({
+      login: Schema.String,
+    }),
+  ),
+});
+
+/**
+ * Reads every page of the comments on an issue, as `gh api --paginate --slurp` prints them.
+ */
+const readComments = ghReader(RestIssueCommentSchema.pipe(Schema.Array, Schema.Array));
+
+/**
+ * A comment on an issue as `get_comments` reads it: GitHub's REST API names its author by login alone, which serves as
+ * the name too, and its text is Markdown already.
+ */
+const toIssueComment = (comment: typeof RestIssueCommentSchema.Type): IssueComment => {
+  return {
+    author: Option.map(Option.fromNullOr(comment.user), (user) => {
+      return {
+        accountId: AccountIdSchema.make(user.login),
+        name: user.login,
+      };
+    }),
+    bodyMd: comment.body,
+    createdAt: comment.created_at,
+  };
+};
+
+/**
+ * `get_comments`: every comment on an issue of the repository, oldest first, every page of them.
+ */
+export const getComments = Effect.fn('getComments')(function* (config: GitHubConnection, key: string) {
+  const number = yield* requireIssueNumber('get_comments', key);
+  const pages = yield* readComments(config, 'get_comments', ghApi(`repos/${config.repository}/issues/${number}/comments`, '--paginate', '--slurp'));
+
+  return {
+    comments: Array.map(Array.flatten(pages), toIssueComment),
+  };
 });
 
 /**
