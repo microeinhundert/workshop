@@ -83,18 +83,18 @@ export const LINT_BLOCK = answering(
 );
 
 /**
- * A repository on `main` for the session state, the stand-in processes with the given programs installed, a
+ * A repository on `main` for the session state (adapted by the given function, to make it fail), the stand-in processes with the given programs installed, a
  * dispatcher of the keep-awake Policy with the given options after the given other Policies, and what a session's
  * state then shows: the processes running, by PID, and the record of its PID file.
  */
-export const keepAwakeWorld = Effect.fnUntraced(function* (installed: readonly string[], options: KeepAwakeOptions) {
+export const keepAwakeWorldWith = Effect.fnUntraced(function* (installed: readonly string[], options: KeepAwakeOptions, adaptState: (sessionState: SessionState['Service']) => SessionState['Service']) {
   const root = yield* temporaryDirectory({
     '.git/HEAD': 'ref: refs/heads/main\n',
   });
 
   const sessionState = yield* SessionState;
   const { processes, table } = yield* standInProcesses(installed);
-  const keepAwake = providePolicy(keepAwakePolicy(options), Context.make(SessionState, sessionState).pipe(Context.add(KeepAwakeProcesses, processes)));
+  const keepAwake = providePolicy(keepAwakePolicy(options), Context.make(SessionState, adaptState(sessionState)).pipe(Context.add(KeepAwakeProcesses, processes)));
 
   /**
    * Answers a hook call with the given other Policies and then the keep-awake Policy.
@@ -124,6 +124,13 @@ export const keepAwakeWorld = Effect.fnUntraced(function* (installed: readonly s
     table,
   };
 });
+
+/**
+ * {@link keepAwakeWorldWith} on the real session state.
+ */
+export const keepAwakeWorld = (installed: readonly string[], options: KeepAwakeOptions) => {
+  return keepAwakeWorldWith(installed, options, Function.identity);
+};
 
 /**
  * The PID a session's PID file records, if any.

@@ -88,20 +88,58 @@ const startFirst: (commands: readonly KeepAwakeCommand[]) => Effect.Effect<Optio
 });
 
 /**
+ * Records a started keep-awake process in the session's PID file, written atomically.
+ */
+const recordStarted = Effect.fnUntraced(function* (call: SessionCall, record: KeepAwakeRecord) {
+  const sessionState = yield* SessionState;
+  const text = yield* encodeKeepAwakeRecord(record);
+
+  yield* sessionState.write(call, PID_FILE, text);
+});
+
+/**
+ * Stops a started keep-awake process whose record was not written, so a process whose PID file write failed or was
+ * interrupted is not left running with no record to release it.
+ */
+const stopUnrecorded = (pid: number) => {
+  return () => {
+    return Effect.ignore(
+      KeepAwakeProcesses.use((keepAwakeProcesses) => {
+        return keepAwakeProcesses.stop(pid);
+      }),
+    );
+  };
+};
+
+/**
+ * Starts the first installed of the commands and records it, as one acquire with its release: the start runs
+ * uninterruptibly (short `sh` and `ps` calls), and a write of the record that fails or is interrupted, by the Policy's
+ * timeout say, stops the process again.
+ */
+const startAndRecord = (call: SessionCall, commands: readonly KeepAwakeCommand[]) => {
+  return Effect.uninterruptibleMask((restore) => {
+    return Effect.flatMap(startFirst(commands), (started) => {
+      return Option.match(started, {
+        onNone: () => {
+          return Effect.void;
+        },
+        onSome: (record) => {
+          return restore(recordStarted(call, record)).pipe(Effect.onError(stopUnrecorded(record.pid)));
+        },
+      });
+    });
+  });
+};
+
+/**
  * Arms the session's keep-awake process: releases the one it holds, then starts the first installed of the given
  * commands and records it in the session's PID file, written atomically. A prompt therefore replaces the assertion
- * rather than stacking a second one. A machine without any of the commands is not held awake, and nothing is written.
+ * rather than stacking a second one. A machine without any of the commands is not held awake, and nothing is written;
+ * a process whose record cannot be written is stopped again.
  */
 export const armKeepAwake = Effect.fn('armKeepAwake')(function* (call: SessionCall, commands: readonly KeepAwakeCommand[]) {
-  const sessionState = yield* SessionState;
-
   yield* releaseKeepAwake(call);
-  const started = yield* startFirst(commands);
-
-  if (Option.isSome(started)) {
-    const text = yield* encodeKeepAwakeRecord(started.value);
-    yield* sessionState.write(call, PID_FILE, text);
-  }
+  yield* startAndRecord(call, commands);
 });
 
 /**

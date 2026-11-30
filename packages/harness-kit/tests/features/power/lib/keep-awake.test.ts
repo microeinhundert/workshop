@@ -1,9 +1,13 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect, Option } from 'effect';
+import { Deferred, Effect, Fiber, Function, Option } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { encodeAnswer } from '#src/features/hook/model/claude-code/hook-answer-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
-import { answering, CAFFEINATE, keepAwakeWorld, LINT_BLOCK, OPTIONS, promptIn, recordedPid, stopIn } from '#tests/helpers/keep-awake-world.ts';
+import { KEEP_AWAKE_TIMEOUT } from '#src/features/power/lib/keep-awake.ts';
+import { SessionState } from '#src/features/session/api/session-state.ts';
+import { StateEntryRefused } from '#src/features/session/model/session-failures.ts';
+import { answering, CAFFEINATE, keepAwakeWorld, keepAwakeWorldWith, LINT_BLOCK, OPTIONS, promptIn, recordedPid, stopIn } from '#tests/helpers/keep-awake-world.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('keepAwakePolicy', (it) => {
@@ -101,6 +105,49 @@ layer(SESSION_STATE_LAYER)('keepAwakePolicy', (it) => {
 
       yield* world.dispatch(promptIn(world.root, 'session-1'), []);
       yield* world.dispatch(stopIn(world.root, 'session-1'), [LINT_BLOCK]);
+      const seen = yield* world.observe('session-1');
+
+      assert.deepStrictEqual(seen.running, []);
+    }).pipe(withEnvironment({}));
+  });
+  it.effect('a keep-awake process whose PID file cannot be written is stopped again', () => {
+    return Effect.gen(function* () {
+      const world = yield* keepAwakeWorldWith(['caffeinate'], OPTIONS, (sessionState) => {
+        return SessionState.of({
+          ...sessionState,
+          write: Function.constant(
+            Effect.fail(
+              StateEntryRefused.make({
+                message: 'The PID file is refused.',
+                path: 'keep-awake',
+              }),
+            ),
+          ),
+        });
+      });
+
+      yield* world.dispatch(promptIn(world.root, 'session-1'), []);
+      const seen = yield* world.observe('session-1');
+
+      assert.deepStrictEqual([seen.record, seen.running], [Option.none(), []]);
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('a keep-awake process whose PID file write outlasts the Policy’s timeout is stopped again', () => {
+    return Effect.gen(function* () {
+      const writing = yield* Deferred.make<void>();
+
+      const world = yield* keepAwakeWorldWith(['caffeinate'], OPTIONS, (sessionState) => {
+        return SessionState.of({
+          ...sessionState,
+          write: Function.constant(Deferred.succeed(writing, undefined).pipe(Effect.andThen(Effect.never))),
+        });
+      });
+
+      const dispatched = yield* Effect.forkChild(world.dispatch(promptIn(world.root, 'session-1'), []));
+      yield* Deferred.await(writing);
+      yield* TestClock.adjust(KEEP_AWAKE_TIMEOUT);
+      yield* Fiber.join(dispatched);
       const seen = yield* world.observe('session-1');
 
       assert.deepStrictEqual(seen.running, []);

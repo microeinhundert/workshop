@@ -121,11 +121,23 @@ const inspect = Effect.fnUntraced(function* (pid: number) {
 });
 
 /**
- * Starts the keep-awake command in the background and returns its PID and start time; none when its program is not
- * installed or it ended at once.
+ * Ends the process with the given PID.
  */
-const start = Effect.fnUntraced(function* (command: KeepAwakeCommand) {
-  const run = yield* runScript('start', START_SCRIPT, command);
+const stop = Effect.fnUntraced(function* (pid: number) {
+  yield* runScript('stop', STOP_SCRIPT, [`${pid}`]);
+});
+
+/**
+ * Runs an effect with the interruptibility it had outside an `uninterruptibleMask`.
+ */
+type Restore = <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>) => Effect.Effect<Success, Failure, Requirements>;
+
+/**
+ * The steps of {@link start} inside its mask: once the PID is known, every later step that fails or is interrupted
+ * stops the process again, so no process is left that the caller never got.
+ */
+const startMasked = Effect.fnUntraced(function* (restore: Restore, command: KeepAwakeCommand) {
+  const run = yield* restore(runScript('start', START_SCRIPT, command));
 
   if (run.exitCode === NOT_INSTALLED) {
     return Option.none<StartedProcess>();
@@ -139,7 +151,11 @@ const start = Effect.fnUntraced(function* (command: KeepAwakeCommand) {
     }),
   );
 
-  const info = yield* inspect(pid);
+  const info = yield* restore(inspect(pid)).pipe(
+    Effect.onError(() => {
+      return Effect.ignore(stop(pid));
+    }),
+  );
 
   return Option.map(info, (process): StartedProcess => {
     return {
@@ -150,11 +166,14 @@ const start = Effect.fnUntraced(function* (command: KeepAwakeCommand) {
 });
 
 /**
- * Ends the process with the given PID.
+ * Starts the keep-awake command in the background and returns its PID and start time; none when its program is not
+ * installed or it ended at once. A started process whose start time cannot be read is stopped again.
  */
-const stop = Effect.fnUntraced(function* (pid: number) {
-  yield* runScript('stop', STOP_SCRIPT, [`${pid}`]);
-});
+const start = (command: KeepAwakeCommand) => {
+  return Effect.uninterruptibleMask((restore) => {
+    return startMasked(restore, command);
+  });
+};
 
 /**
  * The keep-awake processes on the spawner the layer is built with.

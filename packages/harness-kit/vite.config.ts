@@ -74,14 +74,6 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'unicorn/no-process-exit': 'off',
     },
   },
-  {
-    // A built-in constructor's rule is a `Policy<never>` (`PolicyRule`), built where no services are given, so the
-    // keep-awake rule is its own entry point: it provides the machine's processes and the session state on Node.
-    files: ['src/features/power/lib/keep-awake-constructor.ts'],
-    rules: {
-      'effecttsgo/strict-effect-provide': 'off',
-    },
-  },
 ];
 
 /**

@@ -1,4 +1,3 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Function, Layer, Option, pipe, Result, String } from 'effect';
@@ -9,7 +8,7 @@ import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes
 import { KEEP_AWAKE_CONSTRUCTOR } from '#src/features/power/lib/keep-awake-constructor.ts';
 import { decodeKeepAwakeRecord, type ProcessInfo } from '#src/features/power/model/keep-awake.ts';
 import { promptIn, stopIn } from '#tests/helpers/keep-awake-world.ts';
-import { withEnvironment } from '#tests/helpers/session-state.ts';
+import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
  * The Verdict of a call every Policy allowed.
@@ -25,7 +24,7 @@ const runsStandIn = (info: Option.Option<ProcessInfo>) => {
   });
 };
 
-layer(KeepAwakeProcesses.layerNoDeps.pipe(Layer.provideMerge(NodeServices.layer)))('KEEP_AWAKE_CONSTRUCTOR', (it) => {
+layer(KeepAwakeProcesses.layerNoDeps.pipe(Layer.provideMerge(SESSION_STATE_LAYER)))('KEEP_AWAKE_CONSTRUCTOR', (it) => {
   it.effect('is a built-in constructor named keep-awake that fails open', () => {
     return Effect.sync(() => {
       const found = Array.findFirst(BUILT_IN_CONSTRUCTORS, (constructor) => {
