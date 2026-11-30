@@ -66,6 +66,13 @@ const DIALOG = HtmlLocator.role('dialog', {
   name: 'Snapshot detail',
 });
 
+/**
+ * The lightbox's details sheet, which is open until it is closed.
+ */
+const DETAILS_SHEET = HtmlLocator.role('dialog', {
+  name: 'Details',
+});
+
 describe('Snapshot lightbox scene', () => {
   it.effect('draws a dialog while it is open and none once its snapshot is closed', () => {
     return Effect.gen(function* () {
@@ -240,6 +247,8 @@ describe('Snapshot lightbox scene', () => {
 
       scene
         .keepPending('detail')
+        .expect(DETAILS_SHEET)
+        .toExist()
         .childEmit(
           Drawer,
           LIGHTBOX_SHEET_KEY,
@@ -247,7 +256,8 @@ describe('Snapshot lightbox scene', () => {
             reason: 'close-press',
           }),
         )
-        .expectNone();
+        .expect(DETAILS_SHEET)
+        .toBeAbsent();
     });
   });
 });

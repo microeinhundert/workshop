@@ -4,6 +4,7 @@ import { UiSchema } from '@effect/ui';
 import { Dialog, DialogEvents, Drawer, DrawerEvents } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 import { HtmlScene } from '@effect/ui/html/testing';
+import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect, Function, Schema } from 'effect';
 
@@ -19,45 +20,58 @@ const ViewerMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * A viewer that draws a modal and a sheet, both closed, each under its own key.
+ * A viewer that draws a modal and a sheet, each under its own key, and shows which of them was asked to close.
  */
 const Viewer = Html.component({
   message: ViewerMessage,
-  model: Schema.Boolean,
+  model: Schema.Struct({
+    isDetailsClosed: Schema.Boolean,
+    isSettingsClosed: Schema.Boolean,
+  }),
   name: 'Viewer',
 }).make({
-  init: Function.constFalse,
+  init: Function.constant({
+    isDetailsClosed: false,
+    isSettingsClosed: false,
+  }),
   update: {
     RequestedCloseDetails: ($) => {
-      return $.set(true);
+      return $.evolve({
+        isDetailsClosed: true,
+      });
     },
     RequestedCloseSettings: ($) => {
-      return $.set(false);
+      return $.evolve({
+        isSettingsClosed: true,
+      });
     },
   },
-  view: (h) => {
-    return h.main.children(
-      Modal(h, {
-        key: 'settings',
-        onClose: ViewerMessage.RequestedCloseSettings(),
-        props: {
-          open: false,
-        },
-        view: () => {
-          return h.div;
-        },
-      }),
-      Sheet(h, {
-        key: 'details',
-        onClose: ViewerMessage.RequestedCloseDetails(),
-        props: {
-          open: false,
-        },
-        view: () => {
-          return h.div;
-        },
-      }),
-    );
+  view: (h, model) => {
+    return h.main
+      .attr('data-details-closed', String(model.isDetailsClosed))
+      .attr('data-settings-closed', String(model.isSettingsClosed))
+      .children(
+        Modal(h, {
+          key: 'settings',
+          onClose: ViewerMessage.RequestedCloseSettings(),
+          props: {
+            open: false,
+          },
+          view: () => {
+            return h.div;
+          },
+        }),
+        Sheet(h, {
+          key: 'details',
+          onClose: ViewerMessage.RequestedCloseDetails(),
+          props: {
+            open: false,
+          },
+          view: () => {
+            return h.div;
+          },
+        }),
+      );
   },
 });
 
@@ -73,6 +87,8 @@ describe('Keyed dialogs', () => {
           reason: 'escape-key',
         }),
       );
+
+      scene.expect(Locator.attr('data-settings-closed', 'true')).toExist().expect(Locator.attr('data-details-closed', 'false')).toExist();
     });
   });
 
@@ -87,6 +103,8 @@ describe('Keyed dialogs', () => {
           reason: 'escape-key',
         }),
       );
+
+      scene.expect(Locator.attr('data-details-closed', 'true')).toExist().expect(Locator.attr('data-settings-closed', 'false')).toExist();
     });
   });
 });

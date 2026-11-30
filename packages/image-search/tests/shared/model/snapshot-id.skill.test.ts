@@ -20,6 +20,11 @@ const SNAPSHOT_SCENES = ['apps', 'plugin', 'skills', 'flux-person-compose-studio
 const NEXT_SECTION = '## Attach';
 
 /**
+ * The heading of the skill's section on snapshot IDs.
+ */
+const SECTION = '## Snapshot IDs';
+
+/**
  * The provider names the skill's table starts its rows with.
  */
 const PROVIDER_NAMES = ['Commons', 'Flickr', 'Openverse'];
@@ -101,7 +106,7 @@ const claimsOfLine = (line: string): RowClaims => {
  * The claims of every row of the skill's section on snapshot IDs.
  */
 const claimsOf = (markdown: string) => {
-  const claims = pipe(markdown, String.split(NEXT_SECTION), Array.headNonEmpty, String.split('\n'), Array.map(claimsOfLine));
+  const claims = pipe(markdown, String.split(NEXT_SECTION), Array.headNonEmpty, String.split(SECTION), Array.lastNonEmpty, String.split('\n'), Array.map(claimsOfLine));
 
   return {
     examples: Array.flatMap(claims, (claim) => {

@@ -15,7 +15,7 @@ import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 export const LIGHTBOX_ID = ModalIdSchema.make('snapshot-lightbox');
 
 /**
- * The key of the lightbox's details sheet, which tells it apart from the lightbox's dialog.
+ * The key of the lightbox's details sheet. The lightbox keys its dialog ({@link LIGHTBOX_ID}) and its sheet so tests can address them by name; a scene needs a key only where a parent holds two dialogs of one kind.
  */
 export const LIGHTBOX_SHEET_KEY = 'snapshot-lightbox-details';
 
