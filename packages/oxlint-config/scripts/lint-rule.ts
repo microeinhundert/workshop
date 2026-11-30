@@ -10,6 +10,12 @@ import { LintRunFailed, RuleNotNamed } from './lint-rule-failures.ts';
 const SHUTDOWN_GRACE = Duration.seconds(5);
 
 /**
+ * How many packages are linted at once: Oxlint spreads one package over the cores already, so a few runs overlap the
+ * time each spends starting the type-aware tool and reading its report.
+ */
+const PACKAGE_CONCURRENCY = 3;
+
+/**
  * Where a diagnostic points.
  */
 const SpanSchema = Schema.Struct({
@@ -132,6 +138,8 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
   const path = yield* Path.Path;
   const name = path.basename(directory);
 
+  yield* Console.error(`linting ${name}...`);
+
   const output = yield* Effect.mapError(
     childProcessSpawner.string(
       ChildProcess.make('npx', ['effect-tsgo', '--tsrs-lint', 'vp', 'lint', '--format', 'json'], {
@@ -150,13 +158,17 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
     return runFailed(name, `standard output:\n${output}`, cause);
   });
 
-  return Array.filterMap(report.diagnostics, (diagnostic) => {
+  const lines = Array.filterMap(report.diagnostics, (diagnostic) => {
     if (diagnostic.code !== code) {
       return Result.failVoid;
     }
 
     return Result.succeed(`${path.join(name, diagnostic.filename)}:${positionOf(diagnostic.labels)} ${diagnostic.message}`);
   });
+
+  yield* Console.error(`linted ${name}: ${lines.length} report(s)`);
+
+  return lines;
 }, Effect.scoped);
 
 /**
@@ -194,15 +206,19 @@ const lintRule = Effect.gen(function* () {
   const { name, only } = yield* request;
   const all = yield* lintedPackages(path.join(import.meta.dirname, '..', '..', '..'));
 
+  const chosen = Array.filter(all, (directory) => {
+    return Array.isReadonlyArrayEmpty(only) || Array.contains(only, path.basename(directory));
+  });
+
+  yield* Console.error(`linting ${chosen.length} package(s) for ${diagnosticCode(name)}, ${PACKAGE_CONCURRENCY} at a time`);
+
   const hits = yield* Effect.forEach(
-    Array.filter(all, (directory) => {
-      return Array.isReadonlyArrayEmpty(only) || Array.contains(only, path.basename(directory));
-    }),
+    chosen,
     (directory) => {
       return reportsOf(directory, diagnosticCode(name));
     },
     {
-      concurrency: 1,
+      concurrency: PACKAGE_CONCURRENCY,
     },
   );
 
