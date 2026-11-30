@@ -70,7 +70,7 @@ describe('Snapshots page scene with several providers', () => {
             name: 'Photo 1',
           }),
         )
-        .toHaveText('Wikimedia Commons · OpenverseTaken Jun 2, 2024 · 4000 × 3000 · 12 MPCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee');
+        .toHaveText('Wikimedia Commons · OpenverseTaken Jun 2, 2024 · 4000 × 3000 · 12 MPLocation unknownCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee');
     });
   });
 
