@@ -124,6 +124,13 @@ const isBroadKey = (key: ESTree.TSType, resolution: TypeResolution): boolean => 
 };
 
 /**
+ * Whether a key type is broad: `string`, `number`, `symbol`, or a union or alias containing one.
+ */
+export const isBroadKeyType = (key: ESTree.TSType, environment: TypeEnvironment): boolean => {
+  return isBroadKey(key, initialResolution(environment));
+};
+
+/**
  * Whether a `Record` reference has a broad key type, or no key argument at all.
  */
 const hasBroadRecordKey = (reference: ESTree.TSTypeReference, resolution: TypeResolution): boolean => {

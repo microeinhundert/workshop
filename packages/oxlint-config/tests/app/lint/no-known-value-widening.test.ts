@@ -9,20 +9,6 @@ const ERROR = {
 };
 
 /**
- * The diagnostic a widening Record call reports.
- */
-const RECORD_ERROR = {
-  messageId: 'recordWidening',
-};
-
-/**
- * The diagnostic a `Schema.Literals` call with a widened array reports.
- */
-const LITERALS_ERROR = {
-  messageId: 'literalsWidening',
-};
-
-/**
  * Declarations the cases build on: a command type and a command value.
  */
 const PRELUDE = 'type Command = () => void; const startCommand = () => {};';
@@ -189,48 +175,8 @@ ruleTester.run('studio/no-known-value-widening', noKnownValueWidening, {
       code: "type User = { readonly id: string }; function isUser(value: unknown): value is User { return true; } function parse(): User { return { id: 'known' }; } const user = parse(); isUser(user);",
       errors: [ERROR],
     },
-    {
-      code: `import { Record } from 'effect'; const TABLE = { png: 1 } satisfies { readonly [Key in 'png']: number }; Record.get<string, number>(TABLE, key);`,
-      errors: [RECORD_ERROR],
-      name: 'explicit type arguments on Record.get of a known table',
-    },
-    {
-      code: `import { Record as R } from 'effect'; const TABLE = { png: 1 } as const; R.has<string, number>(TABLE, key);`,
-      errors: [RECORD_ERROR],
-      name: 'explicit type arguments on Record.has under an alias',
-    },
-    {
-      code: `import { Record } from 'effect'; Record.get<string, number>({ png: 1 }, key);`,
-      errors: [RECORD_ERROR],
-      name: 'explicit type arguments on an inline table',
-    },
-    {
-      code: `import { Record } from 'effect'; const TABLE = { png: 1 }; const a = Record.get(TABLE as { readonly [key: string]: number }, key);`,
-      errors: [ERROR],
-      name: 'a known table asserted as a dictionary at the call',
-    },
-    {
-      code: "import { Schema, Struct } from 'effect'; const Id = Schema.Literals(Struct.keys(TABLE));",
-      errors: [LITERALS_ERROR],
-      name: 'a call result passed to Schema.Literals',
-    },
-    {
-      code: "import { Schema } from 'effect'; const NAMES = ['a', 'b']; const Id = Schema.Literals(NAMES);",
-      errors: [LITERALS_ERROR],
-      name: 'a name passed to Schema.Literals',
-    },
   ],
   valid: [
-    "import { Schema } from 'effect'; const Id = Schema.Literals(['a', 'b']);",
-    "import { Schema } from 'effect'; const Id = Schema.Literals(Failure.discriminants);",
-    "import { Schema } from 'effect'; const Id = Schema.Literals(Other.literals);",
-    'const Schema = { Literals: (names) => names }; const Id = Schema.Literals(Struct.keys(TABLE));',
-    `import { Record } from 'effect'; const TABLE = { png: 1 } satisfies { readonly [Key in 'png']: number }; const a = isKey(key) ? Record.get(TABLE, key) : undefined;`,
-    `import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make<'png', number>({ png: 1 });`,
-    `import { Record } from 'effect'; declare const names: { readonly [key: string]: number }; Record.get<string, number>(names, key);`,
-    `import { Record } from 'effect'; declare const input: Parameters<typeof Record.get>[0]; Record.get<string, number>(input, key);`,
-    `import { Record } from 'effect'; const TABLE = Record.fromEntries(entries); Record.get<string, number>(TABLE, key);`,
-    `const Record = { get: <K, V>(table: object, key: K): V => table[key] }; const TABLE = { png: 1 }; Record.get<string, number>(TABLE, key);`,
     `${PRELUDE} const commands: Record<string, Command> = {};`,
     `${PRELUDE} type Index<T> = Record<string, T>; const commands: Index<Command> = {};`,
     `${PRELUDE} class Registry { commands: Record<string, Command> = {}; }`,

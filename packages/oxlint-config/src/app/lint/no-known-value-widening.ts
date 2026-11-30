@@ -1,17 +1,18 @@
 import { Array, Option, Predicate } from 'effect';
-import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { enclosingFunctionName, functionName, sourceKeyName } from '../../shared/lib/function-names.ts';
-import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
-import { type FunctionLike, localFunctionForCall, variableDeclarator } from '../../shared/lib/local-definitions.ts';
+import { parameterBindingName } from '../../shared/lib/function-parameters.ts';
+import { checkLiteralsArgument } from '../../shared/lib/literals-argument.ts';
+import { variableDeclarator } from '../../shared/lib/local-definitions.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
 import { expressionBody, isRuntimeFunction } from '../../shared/lib/node-types.ts';
+import { checkRecordKeyWidening } from '../../shared/lib/record-key-widening.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
-import { createTypeAliasEnvironment, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 import { createTypeEnvironment, type TypeEnvironment } from '../../shared/lib/type-environment.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
-import { hasKnownCallArgumentEvidence, hasKnownEvidence } from '../../shared/lib/value-evidence.ts';
-import { checkWideningCall } from '../../shared/lib/widening-call-checks.ts';
+import { checkUnknownPredicateArgument } from '../../shared/lib/unknown-predicate-argument.ts';
+import { hasKnownEvidence } from '../../shared/lib/value-evidence.ts';
 import { classifyWideningTarget, type WideningTargetKind } from '../../shared/lib/widening-target.ts';
 
 /**
@@ -29,15 +30,6 @@ interface ValueFlow {
   readonly expression: ESTree.Expression;
   readonly subject: string;
   readonly target: Option.Option<WideningTargetKind>;
-}
-
-/**
- * Call argument passed for the subject parameter of a local type predicate.
- */
-interface PredicateArgument {
-  readonly argument: ESTree.Expression;
-  readonly owner: FunctionLike;
-  readonly parameter: ESTree.ParamPattern;
 }
 
 /**
@@ -104,46 +96,6 @@ const reportFlow = (widening: WideningContext, flow: ValueFlow) => {
     },
     messageId: 'widening',
     node: flow.expression,
-  });
-};
-
-/**
- * Index of the parameter a local function's type predicate narrows.
- */
-const typePredicateSubjectIndex = (sourceCode: SourceCode, owner: FunctionLike): Option.Option<number> => {
-  const predicate = owner.returnType?.typeAnnotation;
-
-  if (predicate?.type !== 'TSTypePredicate' || predicate.parameterName.type !== 'Identifier') {
-    return Option.none();
-  }
-
-  const subjectName = predicate.parameterName.name;
-
-  return Array.findFirstIndex(owner.params, (parameter) => {
-    return parameterBindingName(parameter, sourceCode) === subjectName;
-  });
-};
-
-/**
- * Argument a call passes for the subject of the local type predicate it calls, when that subject is typed `unknown`.
- */
-const unknownPredicateArgument = (sourceCode: SourceCode, call: ESTree.CallExpression): Option.Option<PredicateArgument> => {
-  return Option.gen(function* () {
-    const owner = yield* localFunctionForCall(sourceCode, call.callee);
-    const index = yield* typePredicateSubjectIndex(sourceCode, owner);
-    const parameter = yield* Array.get(owner.params, index);
-    const argument = yield* Array.get(call.arguments, index);
-    const annotation = yield* parameterTypeAnnotation(parameter);
-
-    if (argument.type === 'SpreadElement' || !resolvedTypeMatches(annotation.typeAnnotation, createTypeAliasEnvironment(sourceCode.ast, sourceCode.visitorKeys), UNKNOWN_TYPE)) {
-      return yield* Option.none();
-    }
-
-    return {
-      argument,
-      owner,
-      parameter,
-    };
   });
 };
 
@@ -226,41 +178,6 @@ const checkAssignment = (widening: WideningContext) => {
 };
 
 /**
- * Checks a known argument passed for an `unknown` type predicate subject.
- */
-const checkPredicateArgument = (widening: WideningContext) => {
-  return (call: ESTree.CallExpression) => {
-    const { context, environment } = widening;
-    const predicateArgument = unknownPredicateArgument(context.sourceCode, call);
-
-    if (
-      Option.isNone(predicateArgument) ||
-      !hasKnownCallArgumentEvidence(
-        {
-          environment,
-          sourceCode: context.sourceCode,
-        },
-        predicateArgument.value.argument,
-      )
-    ) {
-      return;
-    }
-
-    const { argument, owner, parameter } = predicateArgument.value;
-    const subject = `argument for parameter \`${parameterBindingName(parameter, context.sourceCode)}\` of \`${functionName(context.sourceCode, owner)}\``;
-
-    context.report({
-      data: {
-        subject,
-        target: 'unknown',
-      },
-      messageId: 'widening',
-      node: argument,
-    });
-  };
-};
-
-/**
  * Checks a returned value against the enclosing function's return type.
  */
 const checkReturn = (widening: WideningContext) => {
@@ -334,8 +251,9 @@ export const noKnownValueWidening = defineRule({
       AssignmentExpression: checkAssignment(widening),
       AssignmentPattern: checkDefault(widening),
       CallExpression: (call) => {
-        checkPredicateArgument(widening)(call);
-        checkWideningCall(widening.context)(call);
+        checkUnknownPredicateArgument(context, widening.environment)(call);
+        checkRecordKeyWidening(context, widening.environment)(call);
+        checkLiteralsArgument(context)(call);
       },
       PropertyDefinition: checkProperty(widening),
       ReturnStatement: checkReturn(widening),
