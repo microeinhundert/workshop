@@ -10,7 +10,9 @@ const VERIFIER_COMMANDS = 'The verifier only runs: npm run check|lint|typecheck|
  *
  * - At a session start, the checkout the session works in syncs its CodeGraph index, and is checked for packages it
  *   would load from another checkout (`@studio/*`) and, in a worktree, for a stale base and a full disk.
- * - The `verifier` subagent runs only the repository's checks, read-only git commands and `node -v`, and writes no file.
+ * - The `verifier` subagent runs only the repository's checks, read-only git commands and `node -v`, writes no file and
+ *   sets no variable. The project's `PreToolUse` hook screens its calls, as it screens those of every agent, by the
+ *   payload's `agent_type`.
  *
  * The kit's own `self-protection` and `hook-bypass` Policies run beside them.
  */
@@ -38,6 +40,7 @@ export default defineConfig({
         allow: ['npm run check', 'npm run lint', 'npm run typecheck', 'npm run test', 'npm run fmt:check', 'npm run boundaries', 'git status', 'git diff', 'git log', 'git show', 'node'],
         default: 'deny',
         denyArgs: ['--output(?:=.*)?'],
+        denyAssignments: true,
         denyWrites: true,
         message: VERIFIER_COMMANDS,
       },

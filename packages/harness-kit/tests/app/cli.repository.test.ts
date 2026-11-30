@@ -95,7 +95,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
     });
   });
 
-  it.effect('refuses the verifier every other command, a file write and git --output, naming the commands it may run', () => {
+  it.effect('refuses the verifier every other command, a file write, a variable set and git --output, naming the commands it may run', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const root = yield* repositoryProject();
@@ -113,6 +113,8 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
         'git push',
         'rm -rf node_modules',
         'export PATH=/tmp/bin:$PATH && npm run check',
+        'PATH=/tmp/bin npm run check',
+        'NODE_OPTIONS=--require=/tmp/x.js npm run check',
         'node script.js',
         "node -e 'require(1)'",
       ];

@@ -162,7 +162,7 @@ const RAW_WRITE = />/u;
 /**
  * The step that clears the refusal of a line that writes a file.
  */
-const READ_ONLY = 'Run the command without writing a file: this agent may only read, so read the output where it is printed.';
+const READ_ONLY = 'Run it without writing a file; read its output where it is printed.';
 
 /**
  * The refusal of a whole line by a table that denies writes (`denyWrites`): the first file the line would write, other
@@ -186,6 +186,19 @@ export const writeRefusal = (table: CommandTable, command: string, { unparsed, w
       return refusal(table, `\`${command}\` could not be read completely and its raw text holds a \`>\`, which may write a file, and ${tableName(table)} allows no writes.`, READ_ONLY);
     },
   );
+};
+
+/**
+ * The step that clears the refusal of a line that sets a variable.
+ */
+const UNCHANGED_ENVIRONMENT = 'Run it without setting a variable.';
+
+/**
+ * The refusal of a whole line that sets a variable for the commands it runs, by a table that denies assignments
+ * (`denyAssignments`).
+ */
+export const assignmentRefusal = (table: CommandTable, command: string) => {
+  return refusal(table, `\`${command}\` sets a variable for the commands it runs, and ${tableName(table)} allows no assignments.`, UNCHANGED_ENVIRONMENT);
 };
 
 /**

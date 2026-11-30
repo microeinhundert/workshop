@@ -27,7 +27,7 @@ const EXCLUDED_TEXTS = ['Agent-harness guardrails for Claude Code', 'Answer a Cl
  * that grows the hook path notably fails here and is measured before the budget is raised (README, "A hook call loads
  * only what answering it needs").
  */
-const HOOK_PATH_BUDGET = 925_000;
+const HOOK_PATH_BUDGET = 926_000;
 
 /**
  * Encodes text as the bytes of its file.

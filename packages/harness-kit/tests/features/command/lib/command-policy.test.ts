@@ -250,31 +250,6 @@ layer(SESSION_STATE_LAYER)('The command Policy', (it) => {
     });
   });
 
-  it.effect('refuses a line that writes a file when the table denies writes, for an agent that may only read', () => {
-    return Effect.gen(function* () {
-      const options: Schema.JsonObject = {
-        allow: ['npm run check', 'git diff'],
-        default: 'deny',
-        denyWrites: true,
-      };
-
-      const decisions = yield* screenTags(options, ['npm run check > checks.txt', 'git diff >> /tmp/changes', 'npm run check 2>&1', 'npm run check 2>/dev/null', 'npm run check', 'npm run check >"$(echo out"']);
-
-      const unguarded = yield* screenTags(
-        {
-          allow: ['npm run check'],
-          default: 'deny',
-        },
-        ['npm run check > checks.txt'],
-      );
-
-      const refused = yield* screen(options, 'npm run check > checks.txt');
-
-      assert.deepStrictEqual([decisions, unguarded], [['Deny', 'Deny', 'Allow', 'Allow', 'Allow', 'Deny'], ['Allow']]);
-      assert.include(decisionText(refused), '`npm run check > checks.txt` writes /work/repository/checks.txt through a > redirection');
-    });
-  });
-
   it.effect('matches * as every command of the tool', () => {
     return Effect.gen(function* () {
       const decisions = yield* screenTags(

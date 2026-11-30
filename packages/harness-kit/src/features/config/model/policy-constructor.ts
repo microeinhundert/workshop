@@ -120,11 +120,21 @@ const unchangedOptions = (central: WrittenOptions, local: WrittenOptions) => {
 };
 
 /**
+ * Decodes a constructor's written options, refusing a key its schema does not name, so a misspelt option (`denyWrite`)
+ * fails the configuration instead of leaving the Policy looser than written.
+ */
+const optionsDecoder = <Options>(definition: PolicyConstructorDefinition<Options>) => {
+  return Schema.decodeUnknownResult(definition.options, {
+    onExcessProperty: 'error',
+  });
+};
+
+/**
  * The `requireRule` of a constructor: decodes written options and builds the rule from them and the entry's id (the
  * constructor's name when none is given) and override.
  */
 const ruleBuilder = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor['requireRule'] => {
-  const decodeOptions = Schema.decodeUnknownResult(definition.options);
+  const decodeOptions = optionsDecoder(definition);
 
   return (options, entry = {}) => {
     return Result.map(decodeOptions(options), (decoded) => {
@@ -140,7 +150,7 @@ const ruleBuilder = <Options>(definition: PolicyConstructorDefinition<Options>):
  * Builds a constructor the configuration loader can use from its typed definition.
  */
 export const policyConstructor = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor => {
-  const decodeOptions = Schema.decodeUnknownResult(definition.options);
+  const decodeOptions = optionsDecoder(definition);
   const { loosenings, timeoutOf } = definition;
 
   return {

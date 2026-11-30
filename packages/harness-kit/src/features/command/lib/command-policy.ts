@@ -1,17 +1,18 @@
-import { type Invocation, invocations, parse, type ParseResult } from '@studio/shell-syntax';
+import { type Invocation, invocations, type Location, parse, type ParseResult } from '@studio/shell-syntax';
 import { Array, Duration, Effect, Function, Option, Predicate } from 'effect';
 
 import { type ParsedLine, withExemptions } from '#src/features/command/lib/command-exemption.ts';
 import { screenCalls } from '#src/features/command/lib/context-screening.ts';
 import { screeningOf } from '#src/features/command/lib/screening-table.ts';
 import { type CommandCall, parsedCalls, rawCalls, rawSegments } from '#src/features/command/model/command-call.ts';
-import { anywhereRefusal, lineDecision, lineWords, writeRefusal } from '#src/features/command/model/command-judgement.ts';
+import { anywhereRefusal, assignmentRefusal, lineDecision, lineWords, writeRefusal } from '#src/features/command/model/command-judgement.ts';
 import type { CommandTable } from '#src/features/command/model/command-table.ts';
 import type { PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { PolicyOverride } from '#src/features/hook/model/policy.ts';
 import { shellWrites } from '#src/features/protection/model/shell-writes.ts';
+import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { commandArgv, standardCommands } from '#src/shared/model/command-words.ts';
 
@@ -30,10 +31,12 @@ interface TableScreening {
 }
 
 /**
- * A Bash command line as the Policy reads it: the parse result, the commands the parser read in it, the parser's
- * failures when it could not read it completely, and the words of the raw text's commands then.
+ * A Bash command line as the Policy reads it: the environment its variables read, the parse result, the commands the
+ * parser read in it, the parser's failures when it could not read it completely, and the words of the raw text's
+ * commands then.
  */
 interface ReadLine {
+  readonly environment: Location['environment'];
   readonly raw: readonly (readonly string[])[];
   readonly read: readonly Invocation[];
   readonly result: ParseResult;
@@ -80,6 +83,7 @@ const readLine = Effect.fnUntraced(function* (input: HookInput, command: string)
   const unread = unreadFailures(result);
 
   const line: ReadLine = {
+    environment,
     raw: Option.match(unread, {
       onNone: Array.empty<readonly string[]>,
       onSome: () => {
@@ -143,36 +147,70 @@ const commandDecisions = Effect.fnUntraced(function* (screening: TableScreening,
 });
 
 /**
- * The refusal of a line that writes a file, when the table denies writes: the files it writes are read from the
+ * The reading of a line's assignments, loaded on the first line a table that denies assignments screens.
+ */
+const commandAssignments = loadChunk(() => {
+  return import('#src/features/command/model/command-assignments.ts');
+});
+
+/**
+ * The refusal of a line that writes a file, for a table that denies writes: the files it writes are read from the
  * session's folder, as self-protection reads them.
  */
-const lineWriteRefusal = Effect.fnUntraced(function* (screening: TableScreening, command: string) {
+const writtenRefusal = (screening: TableScreening, command: string, line: ReadLine) => {
   if (screening.table.denyWrites !== true) {
     return Option.none<Decision>();
   }
-
-  const environment = yield* lineEnvironment;
 
   return writeRefusal(
     screening.table,
     command,
     shellWrites(command, {
       cwd: screening.input.cwd,
-      environment,
+      environment: line.environment,
     }),
   );
-});
+};
 
 /**
- * The Decision of a Bash command line under a command table: a file the line writes when the table denies writes, a
- * token the table refuses anywhere, then each command of the tool the parser reads, and in a line it cannot read
+ * The refusal of a line that sets a variable, for a table that denies assignments; nothing loads for any other table.
+ */
+const assignedRefusal = (screening: TableScreening, command: string, line: ReadLine) => {
+  if (screening.table.denyAssignments !== true) {
+    return Effect.succeed(Option.none<Decision>());
+  }
+
+  return Effect.map(commandAssignments, ({ assignsVariables }) => {
+    return Option.liftPredicate(assignmentRefusal(screening.table, command), () => {
+      return assignsVariables(line.result.source, line.read);
+    });
+  });
+};
+
+/**
+ * The refusal of a whole line before its commands are screened: a file it writes when the table denies writes, then a
+ * variable it sets when the table denies assignments.
+ */
+const lineRefusal = (screening: TableScreening, command: string, line: ReadLine) => {
+  const written = writtenRefusal(screening, command, line);
+
+  if (Option.isSome(written)) {
+    return Effect.succeed(written);
+  }
+
+  return assignedRefusal(screening, command, line);
+};
+
+/**
+ * The Decision of a Bash command line under a command table: a file it writes or a variable it sets when the table
+ * denies that, a token the table refuses anywhere, then each command of the tool the parser reads, and in a line it cannot read
  * completely the commands its raw text holds as well.
  */
 const screenLine = Effect.fnUntraced(function* (screening: TableScreening, command: string) {
   const line = yield* readLine(screening.input, command);
-  const written = yield* lineWriteRefusal(screening, command);
+  const whole = yield* lineRefusal(screening, command, line);
 
-  const refused = Option.orElse(written, () => {
+  const refused = Option.orElse(whole, () => {
     return anywhereRefusal(screening.table, lineWords(lineArgvs(line)));
   });
 
