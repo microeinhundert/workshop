@@ -205,9 +205,10 @@ export const preferEffectMatch = defineRule({
     },
     messages: {
       booleanMatch: 'A boolean has two cases. Return the exceptional case early from an `if` and the other last, instead of `Match.value` of a boolean with `Match.orElse`; use `Match.when` on the values of a literal union.',
-      preferMatch: 'Use Match from Effect instead of a ternary over a literal comparison: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union.',
+      preferMatch:
+        'Use Match from Effect instead of a ternary over a literal comparison: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union. A two-way return, or a test of a boolean, is not a `Match`: return the exceptional case early from an `if` and the other last.',
       preferMatchStatement:
-        'Use Match from Effect instead of an `if` that returns when a value equals a literal: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union.',
+        'Use Match from Effect instead of an `if` that returns when a value equals a literal: `Match.value(x).pipe(Match.when(literal, onMatch), Match.orElse(otherwise))`, or `Match.discriminatorsExhaustive(field)` for a discriminated union. A two-way return, or a test of a boolean, is not a `Match`: return the exceptional case early from an `if` and the other last.',
     },
     type: 'problem',
   },

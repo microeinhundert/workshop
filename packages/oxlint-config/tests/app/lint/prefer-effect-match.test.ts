@@ -55,6 +55,8 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
     },
   ],
   valid: [
+    'function pick(flag) { if (flag === true) { return small; } return large; }',
+    'const width = ready === false ? small : large;',
     'const ready = status === "Ready";',
     'const first = count === 0 ? none : some;',
     'const chosen = condition ? first : fallback;',

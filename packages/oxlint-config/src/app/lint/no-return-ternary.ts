@@ -27,7 +27,8 @@ export const noReturnTernary = defineRule({
       description: 'Disallow returning a conditional expression; return the exceptional branch early and the happy path last.',
     },
     messages: {
-      noReturnTernary: 'Return the exceptional branch early and the happy path last instead of returning a ternary.',
+      noReturnTernary:
+        'Return the exceptional branch early and the happy path last instead of returning a ternary: for a two-way return, `if (condition) { return a; } return b;`; for a literal union, `Match.value(x).pipe(Match.when(literal, …), Match.orElse(…))`.',
     },
     type: 'suggestion',
   },
