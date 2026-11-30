@@ -1,4 +1,4 @@
 {
   "extends": "@studio/typescript-config/node.json",
-  "include": ["src/**/*.ts", "tests/**/*.ts", "tooling/**/*.ts", "vite.config.ts"]
+  "include": ["src/**/*.ts", "tests/**/*.ts", "tooling/**/*.ts", "vite.config.ts", "../../harness.config.ts"]
 }

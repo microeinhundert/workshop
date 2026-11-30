@@ -63,6 +63,13 @@ const script = unindent`
 
 `studio/require-unindent` reports a multi-line template literal with a line at column 0 that is not tagged `unindent`; `@studio/oxlint-config`, which this package lints with and so cannot depend on, indents its snippets where the indentation does not matter.
 
+## The repository's agent resources are checked here
+
+`tooling/agents/` holds two checks of files the repository keeps for its agents, which no other package owns, run with this package's tests:
+
+- `tests/tooling/agents/primitive-map.test.ts` checks the Effect playbook's [primitive map](../../.agents/skills/effect/references/primitive-map.md) that `effect-auditor` searches with: every module it names exists in the installed packages and is exported, and every command it shows is a single read-only `grep`, `find` or `sed -n`, so the map fails when an Effect upgrade renames or removes a module.
+- `tests/tooling/agents/mcp-servers.test.ts` checks that `.mcp.json` (Claude Code) and `.codex/config.toml` (Codex) declare the same MCP servers with the same addresses, commands and arguments.
+
 ## Adding a module
 
 1. Write it in `src/shared/lib/<module>.ts`, exporting what the module is named for: a namespace-like value (`LookupTable`) or the function and the types it takes and returns (`runProcess`, `ProcessRun`, `ProcessSignalled`).

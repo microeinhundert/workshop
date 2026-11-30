@@ -141,6 +141,12 @@ export type CommandDefault = typeof CommandDefaultSchema.Type;
  * - `local`, `deny`, `allow`: the lists, each item matched as a prefix of the command's words (`rollout status`).
  * - `default`: what a command on no list gets (`allow` when absent).
  * - `denyBare`: refuses the tool run without words (a bare `yarn`, which installs), with the deny list.
+ * - `denyAssignments`: refuses a line that sets a variable for what it runs (`PATH=… npm …`, `env NAME=…`, `env -i`,
+ *   `export`, `unset`, an assignment on its own or in a script `sh -c` runs), before every list, so an allow-listed
+ *   command never runs another program or loads other code through its environment.
+ * - `denyWrites`: refuses a line that writes a file (a redirection, `tee`, an in-place edit, a copy, a move or a
+ *   removal, read as self-protection reads them; `/dev/null` aside), before every list, as an agent that may only read
+ *   needs.
  * - `alwaysDenyTokens`, `denyArgs`: words refused before anything else; `denyArgs` are patterns an argument must match
  *   whole (`db:drop`).
  * - `exemptWhen`: when a command of the tool is exempt.
@@ -156,7 +162,9 @@ const COMMAND_TABLE_FIELDS = {
   default: Schema.optionalKey(CommandDefaultSchema),
   deny: Schema.optionalKey(CommandListSchema),
   denyArgs: CommandPatternSchema.pipe(Schema.Array, Schema.optionalKey),
+  denyAssignments: Schema.optionalKey(Schema.Boolean),
   denyBare: Schema.optionalKey(Schema.Boolean),
+  denyWrites: Schema.optionalKey(Schema.Boolean),
   exemptWhen: Schema.optionalKey(CommandExemptionSchema),
   globalValueFlags: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
   launchers: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),

@@ -5,6 +5,7 @@ import { isProductionContext } from '#src/features/command/model/command-context
 import { matchingItem } from '#src/features/command/model/command-lists.ts';
 import type { CommandTable, DenyToken } from '#src/features/command/model/command-table.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
+import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
 import { programName } from '#src/shared/model/command-words.ts';
 
 /**
@@ -146,6 +147,58 @@ const denyListRefusal = (screening: ScreeningTable, call: CommandCall) => {
 
     return refusal(screening.table, `${shown(call)} is refused: \`${item}\` is on the deny list of ${tableName(screening.table)}.${note}`, BY_HAND);
   });
+};
+
+/**
+ * The file a table that denies writes lets a line write: what goes there is discarded (`2>/dev/null`).
+ */
+const DISCARDED = '/dev/null';
+
+/**
+ * A redirection that may write, as the raw text of a line the parser could not read completely shows it.
+ */
+const RAW_WRITE = />/u;
+
+/**
+ * The step that clears the refusal of a line that writes a file.
+ */
+const READ_ONLY = 'Run it without writing a file; read its output where it is printed.';
+
+/**
+ * The refusal of a whole line by a table that denies writes (`denyWrites`): the first file the line would write, other
+ * than `/dev/null`, or, in a line the parser could not read completely, a `>` in its raw text. None when it writes
+ * nothing.
+ */
+export const writeRefusal = (table: CommandTable, command: string, { unparsed, writes }: ShellWrites) => {
+  const written = Array.findFirst(writes, ({ path }) => {
+    return path !== DISCARDED;
+  });
+
+  if (Option.isSome(written)) {
+    return Option.some(refusal(table, `\`${command}\` writes ${written.value.path} through ${written.value.form}, and ${tableName(table)} allows no writes.`, READ_ONLY));
+  }
+
+  return Option.map(
+    Option.filter(unparsed, (text) => {
+      return RAW_WRITE.test(text);
+    }),
+    () => {
+      return refusal(table, `\`${command}\` could not be read completely and its raw text holds a \`>\`, which may write a file, and ${tableName(table)} allows no writes.`, READ_ONLY);
+    },
+  );
+};
+
+/**
+ * The step that clears the refusal of a line that sets a variable.
+ */
+const UNCHANGED_ENVIRONMENT = 'Run it without setting a variable.';
+
+/**
+ * The refusal of a whole line that sets a variable for the commands it runs, by a table that denies assignments
+ * (`denyAssignments`).
+ */
+export const assignmentRefusal = (table: CommandTable, command: string) => {
+  return refusal(table, `\`${command}\` sets a variable for the commands it runs, and ${tableName(table)} allows no assignments.`, UNCHANGED_ENVIRONMENT);
 };
 
 /**

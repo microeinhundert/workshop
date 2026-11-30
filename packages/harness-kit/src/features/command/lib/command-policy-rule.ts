@@ -4,8 +4,9 @@ import { Array, Effect, Function, Option, Predicate } from 'effect';
 import { type ParsedLine, withExemptions } from '#src/features/command/lib/command-exemption.ts';
 import { screenCalls } from '#src/features/command/lib/context-screening.ts';
 import { screeningOf } from '#src/features/command/lib/screening-table.ts';
+import { assignsVariables } from '#src/features/command/model/command-assignments.ts';
 import { type CommandCall, parsedCalls, rawCalls, rawSegments } from '#src/features/command/model/command-call.ts';
-import { anywhereRefusal, lineDecision, lineWords } from '#src/features/command/model/command-judgement.ts';
+import { anywhereRefusal, assignmentRefusal, lineDecision, lineWords, writeRefusal } from '#src/features/command/model/command-judgement.ts';
 import { optionsTables } from '#src/features/command/model/command-presets.ts';
 import type { CommandPolicyOptions, CommandTable } from '#src/features/command/model/command-table.ts';
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
@@ -13,6 +14,7 @@ import type { ConstructedEntry } from '#src/features/config/model/policy-constru
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { PolicyOverride } from '#src/features/hook/model/policy.ts';
+import { callWrites, type ToolUse } from '#src/features/protection/lib/tool-call-writes.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { commandArgv, standardCommands } from '#src/shared/model/command-words.ts';
 
@@ -20,7 +22,7 @@ import { commandArgv, standardCommands } from '#src/shared/model/command-words.t
  * What one table screens: the table, the entry's override and the hook call.
  */
 interface TableScreening {
-  readonly input: HookInput;
+  readonly input: ToolUse;
   readonly override: Option.Option<PolicyOverride>;
   readonly table: CommandTable;
 }
@@ -139,15 +141,59 @@ const commandDecisions = Effect.fnUntraced(function* (screening: TableScreening,
 });
 
 /**
- * The Decision of a Bash command line under a command table: a token the table refuses anywhere, then each command of
- * the tool the parser reads, and in a line it cannot read completely the commands its raw text holds as well.
+ * The refusal of a line that writes a file, for a table that denies writes: the files it writes are read as
+ * self-protection reads them (`callWrites`).
+ */
+const writtenRefusal = (screening: TableScreening, command: string) => {
+  if (screening.table.denyWrites !== true) {
+    return Effect.succeed(Option.none<Decision>());
+  }
+
+  return Effect.map(callWrites(screening.input), (writes) => {
+    return writeRefusal(screening.table, command, writes);
+  });
+};
+
+/**
+ * The refusal of a line that sets a variable, for a table that denies assignments.
+ */
+const assignedRefusal = (screening: TableScreening, command: string, line: ReadLine) => {
+  if (screening.table.denyAssignments !== true) {
+    return Option.none<Decision>();
+  }
+
+  return Option.liftPredicate(assignmentRefusal(screening.table, command), () => {
+    return assignsVariables(line.result.source, line.read);
+  });
+};
+
+/**
+ * The refusal of a whole line before its commands are screened: a file it writes when the table denies writes, then a
+ * variable it sets when the table denies assignments.
+ */
+const lineRefusal = Effect.fnUntraced(function* (screening: TableScreening, command: string, line: ReadLine) {
+  const written = yield* writtenRefusal(screening, command);
+
+  return Option.orElse(written, () => {
+    return assignedRefusal(screening, command, line);
+  });
+});
+
+/**
+ * The Decision of a Bash command line under a command table: a file it writes or a variable it sets when the table
+ * denies that, a token the table refuses anywhere, then each command of the tool the parser reads, and in a line it cannot read
+ * completely the commands its raw text holds as well.
  */
 const screenLine = Effect.fnUntraced(function* (screening: TableScreening, command: string) {
   const line = yield* readLine(screening.input, command);
-  const anywhere = anywhereRefusal(screening.table, lineWords(lineArgvs(line)));
+  const whole = yield* lineRefusal(screening, command, line);
 
-  if (Option.isSome(anywhere)) {
-    return lineDecision([anywhere.value], line.unread);
+  const refused = Option.orElse(whole, () => {
+    return anywhereRefusal(screening.table, lineWords(lineArgvs(line)));
+  });
+
+  if (Option.isSome(refused)) {
+    return lineDecision([refused.value], line.unread);
   }
 
   const decisions = yield* commandDecisions(screening, line);
@@ -184,19 +230,26 @@ const screenTables = (tables: readonly CommandTable[], call: Omit<TableScreening
  */
 const screenCall = (tables: readonly CommandTable[], override: Option.Option<PolicyOverride>) => {
   return (input: HookInput) => {
-    const command = Option.flatMap(Option.liftPredicate(input, HookInputSchema.isAnyOf(['PreToolUse'])), (call) => {
-      return call.toolInput.command;
+    const call = Option.liftPredicate(input, HookInputSchema.isAnyOf(['PreToolUse']));
+
+    const command = Option.flatMap(call, (screened) => {
+      return screened.toolInput.command;
     });
 
-    return Option.match(command, {
+    const screenedLine = Option.all({
+      command,
+      screened: call,
+    });
+
+    return Option.match(screenedLine, {
       onNone: () => {
         return Effect.succeed<Decision>(DecisionSchema.cases.Allow.make({}));
       },
-      onSome: (line) => {
+      onSome: ({ command: line, screened }) => {
         return screenTables(
           tables,
           {
-            input,
+            input: screened,
             override,
           },
           line,

@@ -57,6 +57,11 @@ jobs:
         run: npx turbo run build --filter=@studio/site --output-logs=new-only --ui=stream
       - name: Check package boundaries
         run: npx turbo boundaries
+      # `harness-kit settings sync` writes the hook entries of .claude/settings.json from harness.config.ts; this fails
+      # when they no longer match it. `npm ci` built the bin (the root `prepare` script) after it linked the workspace's
+      # executables, so `harness-kit` is run from its build rather than through npx.
+      - name: Check the Claude Code hook settings
+        run: node packages/harness-kit/dist/cli.mjs settings check
       - name: Save the Turborepo cache
         if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
