@@ -1,67 +1,28 @@
-import { assert, describe, it } from '@effect/vitest';
+import { assert, layer } from '@effect/vitest';
 import { MAX_ORIGINAL_BYTES } from '@studio/image-search/shared/model/snapshot-download-target.ts';
-import { createRequests, type FetchStub, respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { Effect } from 'effect';
+import { Digest } from 'effect/crypto';
 
-import { DownloadHttpFailure, DownloadMediaTypeRefused, DownloadTooLarge, DownloadUrlRefused, SnapshotDownloadFailedError, SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';
-import { fileSourceOver, originalBytes, sha256Hex } from '#tests/helpers/snapshot-file-source.ts';
+import { DownloadHttpFailure, DownloadMediaTypeRefused, DownloadTooLarge, SnapshotDownloadFailedError, SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';
+import { fetchOriginal, jpeg, ORIGINAL_URL, redirectTo } from '#tests/helpers/snapshot-file-fetching.ts';
+import { originalBytes, sha256Hex } from '#tests/helpers/snapshot-file-source.ts';
 
-/**
- * The Commons original every test downloads.
- */
-const ORIGINAL_URL = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Photo_1.jpg';
-
-/**
- * The Commons preview the smaller variant downloads.
- */
-const PREVIEW_URL = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Photo_1.jpg/1600px-Photo_1.jpg';
-
-/**
- * A response that redirects to the given location.
- */
-const redirectTo = (location: string) => {
-  return new Response(null, {
-    headers: {
-      location,
-    },
-    status: 302,
-  });
-};
-
-/**
- * A JPEG response of the given bytes.
- */
-const jpeg = (bytes: Uint8Array) => {
-  return new Response(bytes, {
-    headers: {
-      'content-type': 'image/jpeg',
-    },
-  });
-};
-
-/**
- * Fetches the original at the given address through the given `fetch` stub.
- */
-const fetchOriginal = Effect.fnUntraced(function* (fetch: FetchStub, url: string = ORIGINAL_URL) {
-  const source = yield* fileSourceOver(fetch.run);
-
-  return yield* source.fetch({
-    url,
-    variant: 'original',
-  });
-});
-
-describe('Snapshot file source', () => {
+layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
   it.effect('delivers the original byte for byte: its SHA-256 matches the source, with the declared media type', () => {
     return Effect.gen(function* () {
       const source = originalBytes(300_000);
+
       const file = yield* fetchOriginal(
         respondWith(() => {
           return jpeg(source);
         }),
       );
 
-      assert.strictEqual(yield* sha256Hex(file.bytes), yield* sha256Hex(source));
+      const delivered = yield* sha256Hex(file.bytes);
+      const served = yield* sha256Hex(source);
+
+      assert.strictEqual(delivered, served);
       assert.strictEqual(file.mediaType, 'image/jpeg');
     });
   });
@@ -80,133 +41,10 @@ describe('Snapshot file source', () => {
         }),
       );
 
-      assert.strictEqual(yield* sha256Hex(file.bytes), yield* sha256Hex(source));
-    });
-  });
+      const delivered = yield* sha256Hex(file.bytes);
+      const served = yield* sha256Hex(source);
 
-  it.effect('delivers the preview from the preview host only as the preview variant', () => {
-    return Effect.gen(function* () {
-      const fetch = respondWith(() => {
-        return jpeg(originalBytes(10));
-      });
-
-      const source = yield* fileSourceOver(fetch.run);
-      const preview = yield* source.fetch({
-        url: PREVIEW_URL,
-        variant: 'preview',
-      });
-
-      const original = yield* Effect.flip(
-        source.fetch({
-          url: PREVIEW_URL,
-          variant: 'original',
-        }),
-      );
-
-      assert.strictEqual(preview.mediaType, 'image/jpeg');
-      assert.instanceOf(original, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(
-        original.reason,
-        DownloadUrlRefused.make({
-          host: 'thumb.wikimedia.org',
-          rejection: 'untrusted_host',
-        }),
-      );
-    });
-  });
-
-  it.effect('refuses a host outside the allowlist before making a request', () => {
-    return Effect.gen(function* () {
-      const fetch = respondWith(() => {
-        return jpeg(originalBytes(10));
-      });
-
-      const failure = yield* Effect.flip(fetchOriginal(fetch, 'https://live.staticflickr.com/8324/photo.jpg'));
-
-      assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.deepStrictEqual(
-        failure.reason,
-        DownloadUrlRefused.make({
-          host: 'live.staticflickr.com',
-          rejection: 'untrusted_host',
-        }),
-      );
-      assert.lengthOf(createRequests(fetch)(''), 0);
-    });
-  });
-
-  it.effect.each([
-    {
-      address: 'http://upload.wikimedia.org/Photo_1.jpg',
-      rejection: 'non_https_url',
-    },
-    {
-      address: 'https://user:secret@upload.wikimedia.org/Photo_1.jpg',
-      rejection: 'embedded_credentials',
-    },
-    {
-      address: 'https://upload.wikimedia.org:8443/Photo_1.jpg',
-      rejection: 'nonstandard_port',
-    },
-    {
-      address: 'https://169.254.169.254/latest/meta-data',
-      rejection: 'ip_address_host',
-    },
-    {
-      address: 'https://[::1]/photo.jpg',
-      rejection: 'ip_address_host',
-    },
-    {
-      address: 'https://intranet/photo.jpg',
-      rejection: 'non_public_host',
-    },
-  ])('refuses the address $address with $rejection before making a request', ({ address, rejection }) => {
-    return Effect.gen(function* () {
-      const fetch = respondWith(() => {
-        return jpeg(originalBytes(10));
-      });
-
-      const failure = yield* Effect.flip(fetchOriginal(fetch, address));
-
-      assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.strictEqual(failure.reason._tag, 'DownloadUrlRefused');
-      assert.strictEqual(failure.reason._tag === 'DownloadUrlRefused' && failure.reason.rejection, rejection);
-      assert.lengthOf(createRequests(fetch)(''), 0);
-    });
-  });
-
-  it.effect.each([
-    {
-      location: 'https://evil.example.com/photo.jpg',
-      rejection: 'untrusted_host',
-    },
-    {
-      location: 'https://169.254.169.254/latest/meta-data',
-      rejection: 'ip_address_host',
-    },
-    {
-      location: 'http://upload.wikimedia.org/photo.jpg',
-      rejection: 'non_https_url',
-    },
-    {
-      location: 'https://localhost/photo.jpg',
-      rejection: 'non_public_host',
-    },
-  ])('refuses a redirect to $location with $rejection and never requests it', ({ location, rejection }) => {
-    return Effect.gen(function* () {
-      const fetch = respondWith((url) => {
-        if (url === ORIGINAL_URL) {
-          return redirectTo(location);
-        }
-
-        return jpeg(originalBytes(10));
-      });
-
-      const failure = yield* Effect.flip(fetchOriginal(fetch));
-
-      assert.instanceOf(failure, SnapshotDownloadRefusedError);
-      assert.strictEqual(failure.reason._tag === 'DownloadUrlRefused' && failure.reason.rejection, rejection);
-      assert.lengthOf(createRequests(fetch)(''), 1);
+      assert.strictEqual(delivered, served);
     });
   });
 
@@ -321,7 +159,7 @@ describe('Snapshot file source', () => {
       const failure = yield* Effect.flip(
         fetchOriginal(
           respondWith(() => {
-            return jpeg(originalBytes(MAX_ORIGINAL_BYTES + 1));
+            return jpeg(new Uint8Array(MAX_ORIGINAL_BYTES + 1));
           }),
         ),
       );

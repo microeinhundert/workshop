@@ -58,7 +58,7 @@ const make = Effect.gen(function* () {
    */
   const file = Effect.fn('SnapshotDownloads.file')(function* (request: SnapshotDownloadRequest) {
     const { detail, target } = yield* plan(request);
-    const fetched = yield* snapshotFiles.fetch(target);
+    const fetched = yield* snapshotFiles.download(target);
 
     return {
       bytes: fetched.bytes,

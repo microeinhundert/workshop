@@ -9,16 +9,18 @@ import { SnapshotFileSource } from '#src/features/snapshots/api/snapshot-file-so
  * test's scope.
  */
 export const fileSourceOver = Effect.fnUntraced(function* (fetch: Parameters<typeof stubClient>[0]) {
-  return new SnapshotFileSource(yield* stubClient(fetch));
+  const client = yield* stubClient(fetch);
+
+  return new SnapshotFileSource(client);
 });
 
 /**
- * The SHA-256 digest of some bytes, as lowercase hex.
+ * The SHA-256 digest of some bytes, as lowercase hex, by the test's `Digest` service.
  */
 export const sha256Hex = (bytes: Uint8Array) => {
   return Digest.Digest.use((digest) => {
     return digest.digestHex(Digest.sha256, bytes);
-  }).pipe(Effect.provide(Digest.layerWebCrypto));
+  });
 };
 
 /**

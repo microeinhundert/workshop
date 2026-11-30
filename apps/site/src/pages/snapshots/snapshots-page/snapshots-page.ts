@@ -149,7 +149,10 @@ export const SnapshotsPageNoDeps = Html.component({
           },
         }),
         SnapshotsPageLightbox(h, {
-          props: placeOf(h.props, model, galleryItems(h.queries.snapshots)),
+          props: {
+            ...placeOf(h.props, model, galleryItems(h.queries.snapshots)),
+            licenceMode: query.licenceMode,
+          },
         }),
       ],
       heading: [

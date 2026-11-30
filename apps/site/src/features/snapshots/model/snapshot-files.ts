@@ -13,11 +13,11 @@ export interface SnapshotFile {
 }
 
 /**
- * Port that fetches the file of a download target from its provider, byte for byte, under the download policy: the
+ * Port that downloads the file of a download target from its provider, byte for byte, under the download policy: the
  * address and every redirect on an allowed host, an allowed media type and the size cap.
  */
 export interface SnapshotFilesPort {
-  readonly fetch: (target: SnapshotDownloadTarget) => Operation<SnapshotFile>;
+  readonly download: (target: SnapshotDownloadTarget) => Operation<SnapshotFile>;
 }
 
 /**

@@ -80,7 +80,7 @@ const snapshotFiles = (ports: Ports) => {
   return Layer.succeed(
     SnapshotFiles,
     SnapshotFiles.of({
-      fetch: ports.snapshotFile.run,
+      download: ports.snapshotFile.run,
     }),
   );
 };

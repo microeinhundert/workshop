@@ -26,7 +26,7 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { type ScriptedGenerations, scriptedGenerations } from '#tests/helpers/scripted-generations.ts';
-import { type ScriptedSnapshotDetail, type ScriptedSnapshotFile, scriptedSnapshotDetail, scriptedSnapshotFile, type ScriptedSnapshotSearch, scriptedSnapshotSearch } from '#tests/helpers/scripted-snapshot-provider.ts';
+import { type ScriptedSnapshotDetail, scriptedSnapshotDetail, type ScriptedSnapshotFile, scriptedSnapshotFile, type ScriptedSnapshotSearch, scriptedSnapshotSearch } from '#tests/helpers/scripted-snapshot-provider.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
 /**

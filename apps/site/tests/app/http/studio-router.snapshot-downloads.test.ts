@@ -1,8 +1,9 @@
-import { assert, describe, it } from '@effect/vitest';
+import { assert, layer } from '@effect/vitest';
 import { SnapshotManifestSchema } from '@studio/image-search/shared/model/snapshot-manifest.ts';
 import { createRequests, type FetchStub } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Effect, Schema } from 'effect';
+import { Effect, pipe, Schema, String } from 'effect';
+import { Digest } from 'effect/crypto';
 
 import { commonsDetailAnswer, ORIGINAL_ADDRESS } from '#tests/helpers/commons-detail-answer.ts';
 import { responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
@@ -20,68 +21,80 @@ const ORIGINAL_PATH = '/snapshots/commons%3A1/original';
 const ATTRIBUTION_PATH = '/snapshots/commons%3A1/attribution';
 
 /**
- * What the network of the test serves: Commons answers with the file's detail, and the given original host answers with
- * the original's bytes.
+ * A Commons file under CC BY-SA 4.0 whose original is on the upload host.
  */
-const serveCommons = (fetch: FetchStub, detail: string, original: Uint8Array) => {
-  answerAlways(fetch, (input) => {
-    const url = new Request(input).url;
-
-    if (url.startsWith('https://commons.wikimedia.org/')) {
-      return Promise.resolve(
-        new Response(detail, {
-          headers: {
-            'content-type': 'application/json',
-          },
-        }),
-      );
-    }
-
-    return Promise.resolve(
-      new Response(original, {
-        headers: {
-          'content-type': 'image/jpeg',
-        },
-      }),
-    );
-  });
-};
-
-/**
- * The Commons answer of a file under CC BY-SA 4.0 whose original is on the upload host.
- */
-const FREE_FILE = commonsDetailAnswer({
+const FREE_FILE = {
   licenceCode: 'cc-by-sa-4.0',
   licenceName: 'CC BY-SA 4.0',
   originalUrl: ORIGINAL_ADDRESS,
+};
+
+/**
+ * Scripts what the network of the test answers: Commons answers with the file's detail, and every other host answers as
+ * the given function says.
+ */
+const serveCommons = Effect.fnUntraced(function* (fetch: FetchStub, file: typeof FREE_FILE, original: (url: string) => Response) {
+  const detail = yield* commonsDetailAnswer(file);
+
+  answerAlways(fetch, (input) => {
+    const url = new Request(input).url;
+
+    if (pipe(url, String.startsWith('https://commons.wikimedia.org/'))) {
+      return Promise.resolve(new Response(detail));
+    }
+
+    return Promise.resolve(original(url));
+  });
 });
 
-describe('Snapshot downloads', () => {
+/**
+ * A JPEG response of the given bytes.
+ */
+const jpegOf = (bytes: Uint8Array<ArrayBuffer>) => {
+  return () => {
+    return new Response(bytes, {
+      headers: {
+        'content-type': 'image/jpeg',
+      },
+    });
+  };
+};
+
+/**
+ * The fixture whose Commons requests carry a user agent, as the deployed Worker's settings give them.
+ */
+const snapshotStudio = studio({
+  wikimediaUserAgent: 'studio-tests/1.0',
+});
+
+layer(Digest.layerWebCrypto)('Snapshot downloads', (it) => {
   it.effect('saves the original through the Worker byte for byte, as an attachment named after its title', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
+      const fixture = yield* snapshotStudio;
       const source = originalBytes(200_000);
-      serveCommons(fixture.fetch, FREE_FILE, source);
+      yield* serveCommons(fixture.fetch, FREE_FILE, jpegOf(source));
 
       const response = yield* fixture.get(ORIGINAL_PATH);
       const bytes = yield* responseBytes(response);
+      const delivered = yield* sha256Hex(bytes);
+      const served = yield* sha256Hex(source);
 
       assert.deepStrictEqual(
         [response.status, response.headers.get('content-type'), response.headers.get('content-disposition'), response.headers.get('x-content-type-options'), response.headers.get('cache-control')],
         [200, 'image/jpeg', 'attachment; filename="street-in-munich.jpg"', 'nosniff', 'private, no-store'],
       );
-      assert.strictEqual(yield* sha256Hex(bytes), yield* sha256Hex(source));
+      assert.strictEqual(delivered, served);
     });
   });
 
   it.effect('exports the attribution manifest without credentials or EXIF serial numbers', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      serveCommons(fixture.fetch, FREE_FILE, originalBytes(10));
+      const fixture = yield* snapshotStudio;
+      yield* serveCommons(fixture.fetch, FREE_FILE, jpegOf(originalBytes(10)));
 
       const response = yield* fixture.get(ATTRIBUTION_PATH);
       const text = yield* responseText(response);
-      const manifest = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(SnapshotManifestSchema))(text);
+      const manifest = yield* Schema.decodeEffect(Schema.fromJsonString(SnapshotManifestSchema))(text);
 
       assert.deepStrictEqual(
         [response.status, response.headers.get('content-disposition'), manifest.title, manifest.creator, manifest.licence.name, manifest.modified],
@@ -93,38 +106,38 @@ describe('Snapshot downloads', () => {
 
   it.effect('fails closed on unknown reuse rights without requesting the file, leaving the source page to the person', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
+      const fixture = yield* snapshotStudio;
 
-      serveCommons(
+      yield* serveCommons(
         fixture.fetch,
-        commonsDetailAnswer({
+        {
+          ...FREE_FILE,
           licenceCode: 'custom',
           licenceName: 'Custom licence',
-          originalUrl: ORIGINAL_ADDRESS,
-        }),
-        originalBytes(10),
+        },
+        jpegOf(originalBytes(10)),
       );
 
       const response = yield* fixture.get(ORIGINAL_PATH);
+      const text = yield* responseText(response);
 
       assert.strictEqual(response.status, 403);
-      assert.include(yield* responseText(response), 'source page stays available');
+      assert.include(text, 'source page stays available');
       assert.lengthOf(createRequests(fixture.fetch)('upload.wikimedia.org/wikipedia/commons/a/'), 0);
     });
   });
 
   it.effect('never turns an original off the allowed hosts into a smaller file', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
+      const fixture = yield* snapshotStudio;
 
-      serveCommons(
+      yield* serveCommons(
         fixture.fetch,
-        commonsDetailAnswer({
-          licenceCode: 'cc-by-sa-4.0',
-          licenceName: 'CC BY-SA 4.0',
+        {
+          ...FREE_FILE,
           originalUrl: 'https://example.org/Street.jpg',
-        }),
-        originalBytes(10),
+        },
+        jpegOf(originalBytes(10)),
       );
 
       const response = yield* fixture.get(ORIGINAL_PATH);
@@ -136,8 +149,8 @@ describe('Snapshot downloads', () => {
 
   it.effect('serves the preview only when it is asked for as the preview variant', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
-      serveCommons(fixture.fetch, FREE_FILE, originalBytes(10));
+      const fixture = yield* snapshotStudio;
+      yield* serveCommons(fixture.fetch, FREE_FILE, jpegOf(originalBytes(10)));
 
       const response = yield* fixture.get(`${ORIGINAL_PATH}?variant=preview`);
 
@@ -147,23 +160,15 @@ describe('Snapshot downloads', () => {
 
   it.effect('refuses a redirect to a private address and never requests it', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
+      const fixture = yield* snapshotStudio;
 
-      answerAlways(fixture.fetch, (input) => {
-        const url = new Request(input).url;
-
-        if (url.startsWith('https://commons.wikimedia.org/')) {
-          return Promise.resolve(new Response(FREE_FILE));
-        }
-
-        return Promise.resolve(
-          new Response(null, {
-            headers: {
-              location: 'https://169.254.169.254/latest/meta-data',
-            },
-            status: 302,
-          }),
-        );
+      yield* serveCommons(fixture.fetch, FREE_FILE, () => {
+        return new Response(null, {
+          headers: {
+            location: 'https://169.254.169.254/latest/meta-data',
+          },
+          status: 302,
+        });
       });
 
       const response = yield* fixture.get(ORIGINAL_PATH);
@@ -175,7 +180,7 @@ describe('Snapshot downloads', () => {
 
   it.effect('answers a signed-out request with the sign-in failure', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
+      const fixture = yield* snapshotStudio;
 
       const response = yield* fixture.get(ORIGINAL_PATH, {
         user: null,
@@ -187,7 +192,7 @@ describe('Snapshot downloads', () => {
 
   it.effect('rejects an address that names no snapshot', () => {
     return Effect.gen(function* () {
-      const fixture = yield* studio();
+      const fixture = yield* snapshotStudio;
 
       const response = yield* fixture.get('/snapshots/not-a-snapshot/original');
 

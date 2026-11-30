@@ -25,6 +25,6 @@ describe('Studio app requirements', () => {
     expectTypeOf<Component.Requirements<typeof GroupsPage>>().toEqualTypeOf<StudioRpcClient>();
     expectTypeOf<Component.Requirements<typeof LibraryPage>>().toEqualTypeOf<PatchesSearch>();
     expectTypeOf<Component.Requirements<typeof ResultPage>>().toEqualTypeOf<StudioRpcClient>();
-    expectTypeOf<Component.Requirements<typeof StudioApp>>().toEqualTypeOf<Router.PatchSearch | Router.Push | Router.Router | StudioRpcClient>();
+    expectTypeOf<Component.Requirements<typeof StudioApp>>().toEqualTypeOf<Router.Load | Router.PatchSearch | Router.Push | Router.Router | StudioRpcClient>();
   });
 });

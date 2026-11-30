@@ -63,7 +63,7 @@ export class SnapshotFileSource implements SnapshotFilesPort {
   /**
    * Downloads the target's file within the size limit and timeout.
    */
-  readonly fetch = Effect.fn('SnapshotFileSource.fetch')(
+  readonly download = Effect.fn('SnapshotFileSource.download')(
     {
       self: this,
     },

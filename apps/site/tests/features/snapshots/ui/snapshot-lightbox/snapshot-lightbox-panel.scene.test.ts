@@ -28,11 +28,11 @@ describe('Snapshot lightbox panel scene', () => {
     return Effect.gen(function* () {
       const scene = yield* loadedPanel;
 
-      scene.expect(Locator.tag('h2')).toHaveText('Photo 7').expect(Locator.tag('h3')).toHaveCount(7).expect(Locator.text('Capture evidence')).toExist().expect(Locator.text('Upload evidence')).toExist().expect(Locator.text('Location evidence')).toExist();
+      scene.expect(Locator.tag('h2')).toHaveText('Photo 7').expect(Locator.tag('h3')).toHaveCount(8).expect(Locator.text('Capture evidence')).toExist().expect(Locator.text('Upload evidence')).toExist().expect(Locator.text('Location evidence')).toExist();
     });
   });
 
-  it.effect('links to the photograph’s page at its provider, the licence terms and the download of the original', () => {
+  it.effect('links to the photograph’s page at its provider, the licence terms', () => {
     return Effect.gen(function* () {
       const scene = yield* loadedPanel;
 
@@ -48,13 +48,7 @@ describe('Snapshot lightbox panel scene', () => {
             name: 'Licence terms',
           }),
         )
-        .toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0')
-        .expect(
-          HtmlLocator.role('link', {
-            name: 'Download JPEG',
-          }),
-        )
-        .toHaveAttribute('href', 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Photo_7.jpg');
+        .toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0');
     });
   });
 
@@ -90,7 +84,7 @@ describe('Snapshot lightbox panel scene', () => {
     return Effect.gen(function* () {
       const scene = yield* loadedPanel;
 
-      scene.expect(SHORTCUTS).toHaveText('← Previous snapshot→ Next snapshotEsc Close+ - 0 Zoom in, out and back (preview focused)');
+      scene.expect(SHORTCUTS).toHaveText('← Previous snapshot→ Next snapshotD Download the originalEsc Close+ - 0 Zoom in, out and back (preview focused)');
     });
   });
 

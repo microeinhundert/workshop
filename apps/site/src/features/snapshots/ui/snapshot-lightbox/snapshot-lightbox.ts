@@ -1,8 +1,11 @@
-import { Component } from '@effect/ui';
+import { Command, Component, Router } from '@effect/ui';
 import { Html, HtmlSubscription } from '@effect/ui/html';
+import { SnapshotDownloadOffer, snapshotDownloadOffer } from '@studio/image-search/shared/model/snapshot-download-target.ts';
 import { Modal } from '@studio/ui/shared/ui/modal/modal.ts';
 import { Function, Option } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
 
+import { originalHref } from '#src/features/snapshots/client/snapshot-file-links.ts';
 import { SnapshotDetail } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { SnapshotLightboxDialog } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-dialog.ts';
 import { LIGHTBOX_ID, SnapshotLightboxEvents, SnapshotLightboxMessage, SnapshotLightboxModel, SnapshotLightboxProps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
@@ -11,8 +14,8 @@ import { LIGHTBOX_ID, SnapshotLightboxEvents, SnapshotLightboxMessage, SnapshotL
  * The lightbox of one snapshot, a modal dialog over the gallery (the kit `Dialog` of `Modal`): the photograph fitted to
  * the window with pan and zoom, and beside it a details panel, a sheet on a phone. It fetches the snapshot's detail
  * lazily, only for the snapshot it shows, and shows the gallery's thumbnail and title until it arrives. The arrow keys
- * ask for the previous and the next snapshot, Escape and its close button for its close; the keys are off while a text
- * field has focus. It tells its page what it asks (`RequestedClose`, `RequestedNext`, `RequestedPrevious`) and when its
+ * ask for the previous and the next snapshot, Escape and its close button for its close, and `D` downloads the original
+ * while it is on offer; the keys are off while a text field has focus. It tells its page what it asks (`RequestedClose`, `RequestedNext`, `RequestedPrevious`) and when its
  * close played out (`Closed`), and keeps the snapshot it shows in props until then.
  */
 export const SnapshotLightboxNoDeps = Html.component({
@@ -54,6 +57,11 @@ export const SnapshotLightboxNoDeps = Html.component({
             message: SnapshotLightboxMessage.RequestedNext(),
             whileModal: true,
           },
+          {
+            key: 'd',
+            message: SnapshotLightboxMessage.RequestedDownload(),
+            whileModal: true,
+          },
         ]),
     ];
   },
@@ -70,6 +78,25 @@ export const SnapshotLightboxNoDeps = Html.component({
     },
     RequestedCloseSnapshot: ($) => {
       return $.emit(SnapshotLightboxEvents.RequestedClose());
+    },
+    RequestedDownload: ($) => {
+      const original = Option.filter(AsyncResult.value($.queries.detail), (detail) => {
+        return SnapshotDownloadOffer.guards.Original(snapshotDownloadOffer(detail, $.props.licenceMode));
+      });
+
+      if (Option.isNone(original)) {
+        return $.model;
+      }
+
+      return $.run(
+        Router.Load.make({
+          href: originalHref({
+            id: original.value.id,
+            licenceMode: $.props.licenceMode,
+            variant: 'original',
+          }),
+        }).pipe(Command.asNoop),
+      );
     },
     RequestedNext: ($) => {
       if (!$.props.hasNext) {
@@ -90,7 +117,7 @@ export const SnapshotLightboxNoDeps = Html.component({
     },
   },
   view: (h, model) => {
-    const { card, hasNext, hasPrevious, isOpen } = h.props;
+    const { card, hasNext, hasPrevious, isOpen, licenceMode } = h.props;
 
     return Modal(h, {
       onClose: SnapshotLightboxMessage.RequestedCloseSnapshot(),
@@ -107,6 +134,7 @@ export const SnapshotLightboxNoDeps = Html.component({
             hasNext,
             hasPrevious,
             isOpen: model.isPanelOpen,
+            licenceMode,
             result: h.queries.detail,
           },
         });

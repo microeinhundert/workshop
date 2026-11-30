@@ -40,6 +40,7 @@ export const SnapshotPanelHost = Html.component({
     return SnapshotLightboxPanel(h, {
       props: {
         card: Option.none(),
+        licenceMode: 'commercial',
         result: Option.match(detail, {
           onNone: () => {
             if (isFailed) {
