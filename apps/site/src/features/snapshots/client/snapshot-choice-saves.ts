@@ -27,7 +27,8 @@ export const RejectionPressSchema = Schema.Struct({
 
 /**
  * Reads the time of a press to reject a snapshot, or to take its rejection back, by the browser's clock: the press with
- * its time, which the choice to save carries. The page reads it in `ReadRejectionTime`, queued per snapshot (the root's `ReadUndoTime` reads the clock itself), so its presses reach their saves in the order they were made.
+ * its time, which the choice to save carries. The page reads it in `ReadRejectionTime`, queued per snapshot (the root's
+ * `ReadUndoTime` reads the clock itself), so its presses reach their saves in the order they were made.
  */
 export const pressedRejection = (press: typeof RejectionPressSchema.Type) => {
   return Effect.map(DateTime.now, (chosenAt) => {

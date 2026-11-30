@@ -14,6 +14,11 @@ const MIN_IMAGE_SIDE = 256;
 export const MAX_IMAGE_PIXELS = 16_000_000;
 
 /**
+ * Largest image Studio takes into memory for an attachment, in bytes (9 MiB).
+ */
+export const MAX_ATTACHMENT_BYTES = 9 * 1024 * 1024;
+
+/**
  * The failure of an image too small for useful results or too large for the provider.
  */
 export const imageSizeOutOfLimits = () => {

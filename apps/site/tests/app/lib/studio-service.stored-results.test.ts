@@ -113,7 +113,7 @@ layer(applicationLayer, {
 
       const original = yield* app.download(ref);
 
-      const bytes = yield* original.readBytes;
+      const bytes = yield* original.asset.readBytes;
       assert.deepStrictEqual(bytes, applicationFixture.bytes);
     });
   });

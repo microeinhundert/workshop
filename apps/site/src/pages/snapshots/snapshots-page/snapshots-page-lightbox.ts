@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import type { LicenceMode } from '@studio/image-search/shared/model/licence.ts';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Function, Option, Struct } from 'effect';
 
@@ -8,14 +9,22 @@ import { SnapshotLightbox } from '#src/features/snapshots/ui/snapshot-lightbox/s
 import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 
 /**
+ * Props of {@link SnapshotsPageLightbox}: where the lightbox is, how the last save of its rating and notes stands, the
+ * favorite saved under it, the path of the page, which keys the lightbox, and the licence mode the gallery searches
+ * under, which a download's rights are checked against.
+ */
+export interface SnapshotsPageLightboxProps extends LightboxPlace {
+  readonly assessment: SnapshotAssessmentStatus;
+  readonly favorite: Option.Option<SnapshotFavorite>;
+  readonly licenceMode: LicenceMode;
+  readonly path: string;
+}
+
+/**
  * Options of {@link SnapshotsPageLightbox}: where the lightbox is, as its `props`.
  */
 export interface SnapshotsPageLightboxOptions {
-  readonly props: LightboxPlace & {
-    readonly assessment: SnapshotAssessmentStatus;
-    readonly favorite: Option.Option<SnapshotFavorite>;
-    readonly path: string;
-  };
+  readonly props: SnapshotsPageLightboxProps;
 }
 
 /**
@@ -52,6 +61,23 @@ const requestsAbout = (place: SnapshotsPageLightboxOptions['props']) => {
 };
 
 /**
+ * What the lightbox is given of the snapshot it shows: the gallery's record of it, its neighbours, whether it is open,
+ * its favorite, how the last save of its rating and notes stands and the licence mode its download is checked against.
+ */
+const lightboxPropsOf = (place: SnapshotsPageLightboxOptions['props']) => {
+  return {
+    assessment: place.assessment,
+    card: place.shown,
+    favorite: place.favorite,
+    hasNext: Option.isSome(place.next),
+    hasPrevious: Option.isSome(place.previous),
+    id: place.id,
+    isOpen: place.isOpen,
+    licenceMode: place.licenceMode,
+  };
+};
+
+/**
  * The lightbox of the snapshot the address names, mounted for as long as the page so its close can play out: open while
  * the address names a snapshot, at the snapshot it names, and with the gallery's own record of it and its neighbours,
  * when the gallery holds them, the favorite saved under it and how the last save of its rating and notes stands.
@@ -76,14 +102,6 @@ export const SnapshotsPageLightbox = (h: Html.H<typeof SnapshotsPageMessage.Type
         })();
       },
     },
-    props: {
-      assessment: place.assessment,
-      card: place.shown,
-      favorite: place.favorite,
-      hasNext: Option.isSome(place.next),
-      hasPrevious: Option.isSome(place.previous),
-      id: place.id,
-      isOpen: place.isOpen,
-    },
+    props: lightboxPropsOf(place),
   });
 };

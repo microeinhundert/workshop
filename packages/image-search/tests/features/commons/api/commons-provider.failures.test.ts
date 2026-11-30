@@ -40,6 +40,14 @@ layer(NodeServices.layer)('Commons provider failures', (it) => {
     });
   });
 
+  it.effect('keeps no request in the cause of an answer that is not JSON', () => {
+    return Effect.gen(function* () {
+      const failure = yield* searchThrough(scriptedFetch(answer('not json', 200)), CONFIGURED).pipe(Effect.flip);
+
+      assert.deepStrictEqual([failure.reason._tag, Predicate.hasProperty(failure.cause, 'request'), Predicate.hasProperty(failure.cause, 'message')], ['ProviderResponseInvalid', false, true]);
+    });
+  });
+
   it.effect('reports a server error as unavailable', () => {
     return Effect.gen(function* () {
       const fetch = scriptedFetch(answer('', 503));

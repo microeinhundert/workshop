@@ -20,6 +20,7 @@ import { noImmediateDataLastCall } from '../no-immediate-data-last-call.ts';
 import { noInlineCodec } from '../no-inline-codec.ts';
 import { noInterpolatedJson } from '../no-interpolated-json.ts';
 import { noManualEffectErrorTag } from '../no-manual-effect-error-tag.ts';
+import { noManualScopeTransfer } from '../no-manual-scope-transfer.ts';
 import { noManualSemaphorePermits } from '../no-manual-semaphore-permits.ts';
 import { noManualTagComparison } from '../no-manual-tag-comparison.ts';
 import { noManualTaggedConstruction } from '../no-manual-tagged-construction.ts';
@@ -32,6 +33,7 @@ import { noSchemaOptional } from '../no-schema-optional.ts';
 import { noSensitiveLogAnnotations } from '../no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from '../no-service-constructor-imports.ts';
 import { noSqlTransaction } from '../no-sql-transaction.ts';
+import { noUnboundedByteBuffer } from '../no-unbounded-byte-buffer.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
@@ -77,6 +79,7 @@ export const effectRules = {
   'no-inline-codec': noInlineCodec,
   'no-interpolated-json': noInterpolatedJson,
   'no-manual-effect-error-tag': noManualEffectErrorTag,
+  'no-manual-scope-transfer': noManualScopeTransfer,
   'no-manual-semaphore-permits': noManualSemaphorePermits,
   'no-manual-tag-comparison': noManualTagComparison,
   'no-manual-tagged-construction': noManualTaggedConstruction,
@@ -89,6 +92,7 @@ export const effectRules = {
   'no-sensitive-log-annotations': noSensitiveLogAnnotations,
   'no-service-constructor-imports': noServiceConstructorImports,
   'no-sql-transaction': noSqlTransaction,
+  'no-unbounded-byte-buffer': noUnboundedByteBuffer,
   'no-unsafe-effect-apis': noUnsafeEffectApis,
   'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
   'no-url-constructor': noUrlConstructor,

@@ -1,11 +1,13 @@
+import { Router } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
+import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Effect, Option } from 'effect';
 
-import { SnapshotLightboxEvents, SnapshotLightboxMessage } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
+import { SnapshotLightboxEvents, SnapshotLightboxMessage, type SnapshotLightboxProps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightboxNoDeps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
-import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
+import { commonsSnapshotDetail, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
  * How the last save of a rating and notes stands while none runs and none failed.
@@ -18,7 +20,7 @@ const IDLE_ASSESSMENT = {
 /**
  * The lightbox's props while it shows a snapshot that has a neighbour on both sides.
  */
-const BETWEEN = {
+const BETWEEN: typeof SnapshotLightboxProps.Type = {
   assessment: IDLE_ASSESSMENT,
   card: Option.some(commonsSnapshotTakenOn(2, '2025-03-14')),
   favorite: Option.none(),
@@ -26,6 +28,15 @@ const BETWEEN = {
   hasPrevious: true,
   id: Option.some(SnapshotIdSchema.make('commons:2')),
   isOpen: true,
+  licenceMode: 'commercial',
+};
+
+/**
+ * A photograph the rights allow to be downloaded: no restriction, its original on the Commons upload host.
+ */
+const DOWNLOADABLE: SnapshotDetail = {
+  ...commonsSnapshotDetail(2),
+  restrictions: [],
 };
 
 describe('Snapshot lightbox', () => {
@@ -57,6 +68,38 @@ describe('Snapshot lightbox', () => {
       story.send(SnapshotLightboxMessage.OpenedPanel());
 
       assert.deepStrictEqual([initial, closed, story.model.isPanelOpen], [true, false, true]);
+    });
+  });
+
+  it.effect('submits the download form on D once the original is on offer', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(SnapshotLightboxNoDeps, BETWEEN);
+
+      story.loaded('detail', DOWNLOADABLE).send(SnapshotLightboxMessage.RequestedDownload()).expectHas(Router.Load).resolve(Router.Load, 'navigated');
+    });
+  });
+
+  it.effect('downloads nothing on D while the detail loads', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(SnapshotLightboxNoDeps, BETWEEN);
+
+      story.keepPending('detail').send(SnapshotLightboxMessage.RequestedDownload()).expectNone();
+    });
+  });
+
+  it.effect('downloads nothing on D when the rights refuse the photograph', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(SnapshotLightboxNoDeps, BETWEEN);
+
+      story
+        .loaded('detail', {
+          ...DOWNLOADABLE,
+          licence: {
+            kind: 'unknown',
+          },
+        })
+        .send(SnapshotLightboxMessage.RequestedDownload())
+        .expectNone();
     });
   });
 

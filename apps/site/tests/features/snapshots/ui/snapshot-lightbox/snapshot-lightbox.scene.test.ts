@@ -7,7 +7,7 @@ import { InertPage } from '@studio/ui/shared/ui/modal/inert-page.ts';
 import { TrackZoomGestures } from '@studio/ui/shared/ui/pan-zoom/zoom-gestures.ts';
 import { Effect, Option } from 'effect';
 
-import { SnapshotLightboxEvents } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
+import { SnapshotLightboxEvents, type SnapshotLightboxProps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightboxNoDeps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
 import { commonsSnapshotDetail, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
@@ -22,7 +22,7 @@ const IDLE_ASSESSMENT = {
 /**
  * The lightbox's props while it shows the first of two snapshots: a neighbour after it, none before.
  */
-const OPEN_AT_FIRST = {
+const OPEN_AT_FIRST: typeof SnapshotLightboxProps.Type = {
   assessment: IDLE_ASSESSMENT,
   card: Option.some(commonsSnapshotTakenOn(1, '2025-03-14')),
   favorite: Option.none(),
@@ -30,6 +30,7 @@ const OPEN_AT_FIRST = {
   hasPrevious: false,
   id: Option.some(SnapshotIdSchema.make('commons:1')),
   isOpen: true,
+  licenceMode: 'commercial',
 };
 
 /**

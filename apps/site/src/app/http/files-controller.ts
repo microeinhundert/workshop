@@ -1,6 +1,7 @@
 import { Effect, Layer } from 'effect';
 
 import { PRIVATE_IMMUTABLE, PRIVATE_UNCACHED } from '#src/app/http/cache-policies.ts';
+import { creditHeaders } from '#src/app/http/credit-headers.ts';
 import { type FileDelivery, storedFileResponse } from '#src/app/http/file-responses.ts';
 import { refFrom } from '#src/app/http/generation-route-params.ts';
 import { referenceFrom } from '#src/app/http/reference-route-params.ts';
@@ -61,9 +62,12 @@ const previewImage = Effect.fnUntraced(function* (page: PageRequest, params: Rou
 const originalDownload = Effect.fnUntraced(function* (page: PageRequest, params: RouteParams) {
   const ref = yield* refFrom(params);
   const studio = yield* StudioService;
-  const asset = yield* studio.download(ref);
+  const { asset, sceneCredit } = yield* studio.download(ref);
 
-  return yield* storedFileResponse(asset, page.request, DOWNLOAD_DELIVERY);
+  return yield* storedFileResponse(asset, page.request, {
+    ...DOWNLOAD_DELIVERY,
+    headers: creditHeaders(sceneCredit),
+  });
 });
 
 /**

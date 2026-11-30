@@ -82,6 +82,7 @@ export const SnapshotPanelHost = Html.component({
         card: Option.none(),
         favorite: Option.none(),
         id: Option.some(SnapshotIdSchema.make('commons:7')),
+        licenceMode: 'commercial',
         result: detailResult(detail, isFailed),
       },
     });

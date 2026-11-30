@@ -15,8 +15,8 @@ const SnapshotsPageRoute = StudioRoute.subset(['SnapshotFavorites', 'Snapshots']
 
 /**
  * Props of the Snapshot Finder's page: its whole route, whose search holds the filters and the snapshot its lightbox
- * shows (`?snapshot=`), which the page writes itself (as text, which `snapshotAddress` reads) with `Router.patchSearch` (`filteredSnapshots`, `namedSnapshot`), so
- * the address is the only copy of them.
+ * shows (`?snapshot=`), which the page writes itself (as text, which `snapshotAddress` reads) with `Router.patchSearch`
+ * (`filteredSnapshots`, `namedSnapshot`), so the address is the only copy of them.
  */
 export const SnapshotsPageProps = Schema.Struct({
   route: SnapshotsPageRoute,
@@ -25,10 +25,11 @@ export const SnapshotsPageProps = Schema.Struct({
 /**
  * What the Snapshot Finder's page hears: its gallery asked for the next page, as the page scrolled to its end or as
  * "Show more" or "Try again" was pressed; the person changed one of its filters, named as its address carries it; or
- * the person pressed to save the filters as their defaults or asked to save a rating and notes, and each save ended, with the failure that ended it, if it failed; the person opened a snapshot's lightbox, the lightbox asked to
- * close, to show the next or the previous snapshot, or finished closing; a tile, the lightbox or a key asked to
- * favorite a snapshot (or take its favorite back) or to reject it; or a snapshot's ID was asked to be copied (from a
- * tile, or from the open lightbox), and its copy succeeded or failed.
+ * the person pressed to save the filters as their defaults or asked to save a rating and notes, and each save ended,
+ * with the failure that ended it, if it failed; the person opened a snapshot's lightbox, the lightbox asked to close,
+ * to show the next or the previous snapshot, or finished closing; a tile, the lightbox or a key asked to favorite a
+ * snapshot (or take its favorite back) or to reject it; or a snapshot's ID was asked to be copied (from a tile, or from
+ * the open lightbox), and its copy succeeded or failed.
  */
 export const SnapshotsPageMessage = UiSchema.TaggedEnum({
   ChangedSnapshotFilter: {
@@ -76,8 +77,9 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
 /**
  * The Snapshot Finder page's UI state: the snapshot its lightbox showed last (`shown`), which the lightbox keeps on
  * screen until its close has played out, how the saves of the ratings and notes stand by snapshot (`assessments`),
- * which history never restores, the path the page shows (`path`), and whether the person changed a filter on this path (`isTouched`), after which the
- * address's filters, not their saved defaults, are the search's; the address names the open snapshot, never the Model.
+ * which history never restores, the path the page shows (`path`), and whether the person changed a filter on this path
+ * (`isTouched`), after which the address's filters, not their saved defaults, are the search's; the address names the
+ * open snapshot, never the Model.
  */
 export const SnapshotsPageModel = Schema.Struct({
   assessments: AssessmentRunsSchema,

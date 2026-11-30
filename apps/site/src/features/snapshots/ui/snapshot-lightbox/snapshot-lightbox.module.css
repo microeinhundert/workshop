@@ -220,6 +220,11 @@
   gap: var(--space-3);
 }
 
+.notice {
+  font-size: var(--font-size-caption);
+  color: var(--color-muted);
+}
+
 .shortcuts {
   display: grid;
   gap: var(--space-1);

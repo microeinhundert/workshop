@@ -1,4 +1,5 @@
 import { UiSchema } from '@effect/ui';
+import { LicenceModeSchema } from '@studio/image-search/shared/model/licence.ts';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
 import { ModalIdSchema } from '@studio/ui/shared/ui/modal/modal.ts';
@@ -14,7 +15,9 @@ export const LIGHTBOX_ID = ModalIdSchema.make('snapshot-lightbox');
 /**
  * Props of the lightbox: the snapshot it shows (`id`), kept while its close plays out, the gallery's own record of it
  * when the gallery holds it (`card`), whose title and thumbnail show while the detail loads, the favorite saved under it
- * (`favorite`), none while it is none, how the last save of its rating and notes stands (`assessment`), whether it is open, and whether the gallery has a snapshot before and after it.
+ * (`favorite`), none while it is none, how the last save of its rating and notes stands (`assessment`), whether it is
+ * open, whether the gallery has a snapshot before and after it, and the licence mode the gallery searches under, which a
+ * download is checked against.
  */
 export const SnapshotLightboxProps = Schema.Struct({
   assessment: SnapshotAssessmentStatusSchema,
@@ -24,6 +27,7 @@ export const SnapshotLightboxProps = Schema.Struct({
   hasPrevious: Schema.Boolean,
   id: Schema.Option(SnapshotIdSchema),
   isOpen: Schema.Boolean,
+  licenceMode: LicenceModeSchema,
 });
 
 /**
@@ -34,14 +38,15 @@ export const SnapshotLightboxModel = Schema.Struct({
 });
 
 /**
- * What happens in the lightbox: a person or a key asked for the next or the previous snapshot, to close it or to copy its ID, its
- * close played out, or the details panel was opened or closed.
+ * What happens in the lightbox: a person or a key asked for the next or the previous snapshot, to close it, to copy its
+ * ID or to download the original, its close played out, or the details panel was opened or closed.
  */
 export const SnapshotLightboxMessage = UiSchema.TaggedEnum({
   OpenedPanel: {},
   RequestedClosePanel: {},
   RequestedCloseSnapshot: {},
   RequestedCopyId: {},
+  RequestedDownload: {},
   RequestedNext: {},
   RequestedPrevious: {},
   RequestedReject: {},

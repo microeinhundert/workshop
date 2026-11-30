@@ -10,10 +10,10 @@ import { BROAD_EFFECT_CATCH_METHODS, isStringLiteral } from '../../shared/lib/ta
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * The functions whose callback receives the failure and returns the new failure (`mapError`) or an effect that fails
- * with it (`catch`, `catchIf`, `catchFilter`, `catchTag`).
+ * The functions whose callback receives the failure and returns the new failure (`mapError`, and the `onError` argument
+ * of `Stream.fromAsyncIterable`) or an effect that fails with it (`catch`, `catchIf`, `catchFilter`, `catchTag`).
  */
-const FAILURE_HANDLERS = [...BROAD_EFFECT_CATCH_METHODS, 'Effect.catchTag', 'Effect.mapError', 'Effect.mapErrorEager', 'Stream.mapError'];
+const FAILURE_HANDLERS = [...BROAD_EFFECT_CATCH_METHODS, 'Effect.catchTag', 'Effect.mapError', 'Effect.mapErrorEager', 'Stream.fromAsyncIterable', 'Stream.mapError'];
 
 /**
  * The tags of failures that carry nothing to keep as a `cause`.
@@ -26,10 +26,11 @@ const EMPTY_FAILURE_TAGS = HashSet.make('NoSuchElementError', 'TimeoutError');
 const MISSING_VALUE_CONSTRUCTORS = ['Effect.fromNullOr', 'Effect.fromNullishOr', 'Effect.fromOption', 'Effect.fromUndefinedOr'];
 
 /**
- * The functions that take an object of handlers: `Effect.mapBoth`'s `onFailure`, `Effect.try`'s and
- * `Effect.tryPromise`'s `catch`, and `Effect.catchTags`' handler per tag.
+ * The functions that take an object of handlers: `Effect.mapBoth`'s `onFailure`, `Effect.try`'s,
+ * `Effect.tryPromise`'s and `Result.try`'s `catch`, `Stream.fromReadableStream`'s `onError`, and
+ * `Effect.catchTags`' handler per tag.
  */
-const HANDLER_OBJECTS = ['Effect.catchTags', 'Effect.mapBoth', 'Effect.try', 'Effect.tryPromise'];
+const HANDLER_OBJECTS = ['Effect.catchTags', 'Effect.mapBoth', 'Effect.try', 'Effect.tryPromise', 'Result.try', 'Stream.fromReadableStream'];
 
 /**
  * The functions that take an object of handlers whose failure handler is one property.
@@ -43,8 +44,12 @@ const FAILURE_PROPERTIES: readonly {
     name: 'onFailure',
   },
   {
-    callees: ['Effect.try', 'Effect.tryPromise'],
+    callees: ['Effect.try', 'Effect.tryPromise', 'Result.try'],
     name: 'catch',
+  },
+  {
+    callees: ['Stream.fromReadableStream'],
+    name: 'onError',
   },
 ];
 
@@ -136,7 +141,7 @@ const mapsMissingValue = (references: References, call: ESTree.CallExpression): 
 
 /**
  * Whether a call of an object-taking function reads its handler from the property: for `Effect.mapBoth` only
- * `onFailure`, for `Effect.try` and `Effect.tryPromise` only `catch`, for `Effect.catchTags` any.
+ * `onFailure`, for `Effect.try`, `Effect.tryPromise` and `Result.try` only `catch`, for `Stream.fromReadableStream` only `onError`, for `Effect.catchTags` any.
  */
 const isFailureProperty = (references: References, call: ESTree.CallExpression, property: Keyed): boolean => {
   const named = Array.findFirst(FAILURE_PROPERTIES, ({ callees }) => {
@@ -273,7 +278,7 @@ const discardsFailure = (references: References, handler: FunctionLike): boolean
 
 /**
  * Rejects a failure handler of `Effect.mapError`, `Effect.mapErrorEager`, `Stream.mapError`, `Effect.mapBoth`
- * (`onFailure`), `Effect.try` and `Effect.tryPromise` (`catch`), `Effect.catch`, `Effect.catchEager`, `Effect.catchIf`, `Effect.catchFilter`, `Effect.catchTag` and
+ * (`onFailure`), `Effect.try`, `Effect.tryPromise` and `Result.try` (`catch`), `Stream.fromReadableStream` (`onError`), `Stream.fromAsyncIterable` (its second argument), `Effect.catch`, `Effect.catchEager`, `Effect.catchIf`, `Effect.catchFilter`, `Effect.catchTag` and
  * `Effect.catchTags` that takes no parameter and returns a failure built with `X.make({ … })` or `new X({ … })`
  * (directly or as `Effect.fail(…)`): the failure it handles is thrown away, so the new one cannot name it as its
  * `cause`. Only the handler's own returned expressions are looked at; a failure built in a nested function, or from a

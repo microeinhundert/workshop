@@ -213,8 +213,8 @@ export const copyToast = (isCopied: boolean) => {
 };
 
 /**
- * The Model of a page that starts a visit on the path of a route: no save of a rating or notes under way, no filter touched and no snapshot
- * remembered.
+ * The Model of a page that starts a visit on the path of a route: no save of a rating or notes under way, no filter
+ * touched and no snapshot remembered.
  */
 export const initialModel = (route: typeof StudioRoute.Type): typeof SnapshotsPageModel.Type => {
   return {
@@ -226,8 +226,8 @@ export const initialModel = (route: typeof StudioRoute.Type): typeof SnapshotsPa
 };
 
 /**
- * What the Subscription's report of the path the page shows changes in the Model: nothing while it is the path the Model
- * holds, as on a mount that history restored, else a visit of its own with the new path: no filter touched, no
+ * What the Subscription's report of the path the page shows changes in the Model: nothing while it is the path the
+ * Model holds, as on a mount that history restored, else a visit of its own with the new path: no filter touched, no
  * snapshot remembered.
  */
 export const pathChange = (model: typeof SnapshotsPageModel.Type, path: string): Partial<typeof SnapshotsPageModel.Type> => {
@@ -243,8 +243,8 @@ export const pathChange = (model: typeof SnapshotsPageModel.Type, path: string):
 };
 
 /**
- * The Model history saves: the page's own, but for the saves of ratings and notes, whose runs a Back or a reload does not
- * restore, so no snapshot shows as saving for good.
+ * The Model history saves: the page's own, but for the saves of ratings and notes, whose runs a Back or a reload does
+ * not restore, so no snapshot shows as saving for good.
  */
 export const restoredSnapshotsPageModel = (model: typeof SnapshotsPageModel.Type): typeof SnapshotsPageModel.Type => {
   return {
@@ -264,6 +264,7 @@ export const lightboxProps = (props: typeof SnapshotsPageProps.Type, model: type
     ...place,
     assessment: statusOfRun(model.assessments, place.id),
     favorite: placeFavorite(place, results),
+    licenceMode: shownQuery(props, model, results).licenceMode,
     path: StudioRoute.printPath(props.route),
   };
 };

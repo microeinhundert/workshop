@@ -1,10 +1,35 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option } from 'effect';
+import { Effect, Option, Stream } from 'effect';
 
 import { startedRun, statusOfRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
+import { snapshotsPathChange } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
 import { initialModel, pathChange, restoredSnapshotsPageModel } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { ADA, BEN } from '#tests/helpers/snapshot-choice-fixtures.ts';
+
+/**
+ * Routes of the page: the search, the favorites and a search that carries a filter.
+ */
+const OWN_ROUTES = [
+  StudioRoute.Snapshots(),
+  StudioRoute.SnapshotFavorites(),
+  StudioRoute.Snapshots({
+    search: {
+      camera: 'phone',
+    },
+  }),
+];
+
+/**
+ * What the path the Subscription of a route reports changes in the Model the page starts on that route with.
+ */
+const reportedChange = (route: (typeof OWN_ROUTES)[number]) => {
+  return Effect.map(Stream.runHead(snapshotsPathChange(route).stream), (reported) => {
+    return Option.map(reported, ({ path }) => {
+      return pathChange(initialModel(route), path);
+    });
+  });
+};
 
 describe('Snapshots page model history restores', () => {
   it('shows a snapshot as idle though the model was saved while its rating was being saved', () => {
@@ -58,6 +83,16 @@ describe('Snapshots page model history restores', () => {
       isTouched: false,
       path: '/snapshots/favorites',
       shown: Option.none(),
+    });
+  });
+
+  it.effect('keeps the model a page starts with when the Subscription reports the path of its own route', () => {
+    return Effect.gen(function* () {
+      const changes = yield* Effect.forEach(OWN_ROUTES, reportedChange, {
+        concurrency: 1,
+      });
+
+      assert.deepStrictEqual(changes, [Option.some({}), Option.some({}), Option.some({})]);
     });
   });
 });

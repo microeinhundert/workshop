@@ -8,7 +8,8 @@ import { searchedQueryOf, type SnapshotsPageResults } from '#src/pages/snapshots
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
- * How long the filters must hold still before the page searches, so search words or a camera model typed key by key search once.
+ * How long the filters must hold still before the page searches, so search words or a camera model typed key by key
+ * search once.
  */
 const SEARCH_PAUSE = Duration.millis(300);
 
@@ -51,8 +52,9 @@ export const SNAPSHOTS_PAGE_QUERIES = {
 
 /**
  * The Subscription that tells the page which path it shows, once it runs in the browser (the page keeps its state when
- * that is the path it holds) and again whenever the path changes, so the page, which one instance serves on the Snapshot Finder's search and on its favorites, starts a visit
- * of its own on each; a change to the search of the same path does not restart it.
+ * that is the path it holds) and again whenever the path changes, so the page, which one instance serves on the
+ * Snapshot Finder's search and on its favorites, starts a visit of its own on each; a change to the search of the same
+ * path does not restart it.
  */
 export const snapshotsPathChange = (route: typeof SnapshotsPageProps.Type.route) => {
   return Subscription.make('SnapshotsPath', [StudioRoute.printPath(route)], ([path]) => {

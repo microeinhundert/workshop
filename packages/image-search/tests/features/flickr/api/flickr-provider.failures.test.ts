@@ -128,11 +128,13 @@ layer(NodeServices.layer)('Flickr provider failures', (it) => {
     });
   });
 
-  it.effect('reports a body that is no answer as an invalid response, keeping its cause', () => {
+  it.effect('reports a body that is no answer as an invalid response, keeping its cause but not the request with the key', () => {
     return Effect.gen(function* () {
       const failure = yield* flickrSearchThrough(scriptedFetch(answer('not json', 200)), FLICKR_ON).pipe(Effect.flip);
 
-      assert.deepStrictEqual([failure.reason._tag, Predicate.isNotUndefined(failure.cause)], ['ProviderResponseInvalid', true]);
+      const text = yield* jsonText(failure.cause);
+
+      assert.deepStrictEqual([failure.reason._tag, Predicate.isNotUndefined(failure.cause), Predicate.hasProperty(failure.cause, 'request'), pipe(text, String.includes(TEST_KEY))], ['ProviderResponseInvalid', true, false, false]);
     });
   });
 

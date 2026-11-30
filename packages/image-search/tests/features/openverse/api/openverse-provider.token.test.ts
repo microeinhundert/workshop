@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { createRequests, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { ConfigProvider, Duration, Effect, Option, Predicate, String } from 'effect';
+import { ConfigProvider, Duration, Effect, Function, Option, Predicate, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { germanyFetch, openverseProviderOn, openverseSearchThrough, PARTIAL, REGISTERED, registeredFetch } from '#tests/helpers/openverse-search.ts';
@@ -45,6 +45,16 @@ layer(NodeServices.layer)('Openverse provider token', (it) => {
       const failure = yield* openverseSearchThrough(fetch, REGISTERED).pipe(Effect.flip);
 
       assert.deepStrictEqual([Predicate.hasProperty(failure.cause, 'request'), Predicate.hasProperty(failure.cause, 'reason'), Predicate.isTagged(failure.cause, 'TransportError')], [false, false, true]);
+    });
+  });
+
+  it.effect('keeps no request, and so no bearer token, in the cause of a search answer that is not JSON', () => {
+    return Effect.gen(function* () {
+      const fetch = yield* registeredFetch(Function.constant('not json'));
+
+      const failure = yield* openverseSearchThrough(fetch, REGISTERED).pipe(Effect.flip);
+
+      assert.deepStrictEqual([failure.reason._tag, Predicate.hasProperty(failure.cause, 'request'), Predicate.hasProperty(failure.cause, 'message')], ['ProviderResponseInvalid', false, true]);
     });
   });
 });

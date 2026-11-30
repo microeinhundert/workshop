@@ -20,7 +20,7 @@ import styles from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery
 /**
  * The gallery's search as the page's query holds it.
  */
-type GalleryResult = AsyncResult.AsyncResult<Component.InfiniteData<typeof SearchSnapshots>, CallFailure>;
+export type GalleryResult = AsyncResult.AsyncResult<Component.InfiniteData<typeof SearchSnapshots>, CallFailure>;
 
 /**
  * The gallery's pages as the query holds them once it has any.
