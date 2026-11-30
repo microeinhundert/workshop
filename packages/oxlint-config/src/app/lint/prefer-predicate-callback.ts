@@ -5,7 +5,7 @@ import { declarationPaths } from '../../shared/lib/module-imports.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { guardCallOn, returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
-import { resolveVariable, variableInScope } from '../../shared/lib/scope.ts';
+import { bindingNamedAt, resolveVariable } from '../../shared/lib/scope.ts';
 
 /**
  * Whether an argument is the global `Boolean`, which no binding of the module declares.
@@ -71,7 +71,7 @@ const effectBooleanName = (context: Context, node: ESTree.Node): Option.Option<s
       return local;
     }),
     Option.filter((local) => {
-      return Option.exists(variableInScope(context.sourceCode.getScope(node), local), ({ defs }) => {
+      return Option.exists(bindingNamedAt(context.sourceCode, node, local), ({ defs }) => {
         return Array.some(defs, ({ type }) => {
           return type === 'ImportBinding';
         });

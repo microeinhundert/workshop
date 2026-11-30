@@ -1,12 +1,12 @@
 import { Array, Option, Predicate } from 'effect';
-import type { Scope, SourceCode, Variable } from 'vite-plus/lint/plugins';
+import type { ESTree, Scope, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import type { IdentifierNode } from './node-types.ts';
 
 /**
  * Variable named `name` in the scope or the nearest enclosing scope that declares it.
  */
-export const variableInScope = (scope: null | Scope, name: string): Option.Option<Variable> => {
+const variableInScope = (scope: null | Scope, name: string): Option.Option<Variable> => {
   if (Predicate.isNull(scope)) {
     return Option.none();
   }
@@ -17,10 +17,19 @@ export const variableInScope = (scope: null | Scope, name: string): Option.Optio
 };
 
 /**
+ * Binding a name refers to at a node, found by walking the lexical scopes outward from the node: the lookup for a name
+ * that no identifier node of the code spells, such as the local name of an import. `resolveVariable` is the same lookup
+ * for an identifier.
+ */
+export const bindingNamedAt = (sourceCode: SourceCode, node: ESTree.Node, name: string): Option.Option<Variable> => {
+  return variableInScope(sourceCode.getScope(node), name);
+};
+
+/**
  * Binding an identifier refers to, found by walking the lexical scopes outward from its use.
  */
 export const resolveVariable = (sourceCode: SourceCode, identifier: IdentifierNode): Option.Option<Variable> => {
-  return variableInScope(sourceCode.getScope(identifier), identifier.name);
+  return bindingNamedAt(sourceCode, identifier, identifier.name);
 };
 
 /**
