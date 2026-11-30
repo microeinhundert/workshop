@@ -2,7 +2,7 @@ import { Array, Context, Duration, Effect, FileSystem, Layer, Option, Path, pipe
 import { ChildProcessSpawner } from 'effect/process';
 
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
-import { configPolicies } from '#src/features/config/lib/config-loading.ts';
+import { loadConfig } from '#src/features/config/lib/config-loading.ts';
 import { allowFilePath, withOverride } from '#src/features/config/lib/policy-override.ts';
 import { brokenConfigPolicies } from '#src/features/config/model/broken-config-policy.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
@@ -32,11 +32,11 @@ const unfinished = (configFile: string, problem: string) => {
 };
 
 /**
- * The Policies of the configured file, built with the given constructors; a loading that dies or outlasts
- * {@link CONFIG_LOAD_DEADLINE} fails as an unloadable configuration.
+ * The adapters and Policies of the configured file, built with the given constructors; a loading that dies or
+ * outlasts {@link CONFIG_LOAD_DEADLINE} fails as an unloadable configuration.
  */
-const loadedPolicies = (constructors: readonly PolicyConstructor[], configFile: string) => {
-  return configPolicies(constructors, configFile).pipe(
+const loadedConfig = (constructors: readonly PolicyConstructor[], configFile: string) => {
+  return loadConfig(constructors, configFile).pipe(
     Effect.timeoutOrElse({
       duration: CONFIG_LOAD_DEADLINE,
       orElse: () => {
@@ -107,7 +107,7 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
 
   const policies = yield* Effect.gen(function* () {
     const configFile = yield* configPath(flag);
-    const loaded = yield* loadedPolicies(constructors, configFile);
+    const loaded = yield* loadedConfig(constructors, configFile);
 
     return yield* readyPolicies(loaded, services);
   }).pipe(
@@ -137,6 +137,33 @@ const builtInPolicies = Effect.gen(function* () {
   const services = yield* Effect.map(Effect.context<Path.Path | SessionState>(), Context.pick(Path.Path, SessionState));
 
   return [providePolicy(touchPolicy, services)] satisfies readonly Policy[];
+});
+
+/**
+ * The configuration at the given path as `harness-kit settings` and `harness-kit config check` read it: its adapters,
+ * and every Policy a hook of it runs, its own and the kit's, built with the built-in constructors, for what they say
+ * about where they run (the kit's own still need their services to run). Fails with the configuration's failure where
+ * a hook would fall back to the broken configuration's Policies.
+ */
+export const activeConfig = Effect.fn('activeConfig')(function* (configFile: string) {
+  const loaded = yield* loadedConfig(BUILT_IN_CONSTRUCTORS, configFile);
+
+  return {
+    adapters: loaded.adapters,
+    policies: [...loaded.policies, touchPolicy],
+  };
+});
+
+/**
+ * The Policies a hook of the configuration `--config` names, or the one at the repository root, runs, configured and
+ * the kit's own, each with the services of the context; `harness-kit explain` builds them on a session state that
+ * writes nothing (`withoutStateWrites`).
+ */
+export const explainedPolicies = Effect.fn('explainedPolicies')(function* (flag: Option.Option<string>) {
+  const configured = yield* configuredPolicies(BUILT_IN_CONSTRUCTORS, flag);
+  const builtIn = yield* builtInPolicies;
+
+  return [...configured.policies, ...builtIn] satisfies readonly Policy[];
 });
 
 /**

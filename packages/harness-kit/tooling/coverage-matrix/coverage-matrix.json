@@ -3685,14 +3685,17 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "d9497bd39d4f",
       "coverage": {
-        "planned": 650
+        "tests": ["tests/app/cli/settings-command.test.ts > writes a plugin's hooks/hooks.json whose entries pass the plugin's configuration"]
       },
       "cases": [
         {
           "id": "tracker-jira/hooks-json/1",
           "fingerprint": "0369944eb6a1",
           "coverage": {
-            "planned": 650
+            "tests": [
+              "tests/app/cli/settings-command.test.ts > names each event whose Policies have no entry in .claude/settings.json",
+              "tests/app/cli/settings-command.test.ts > names an entry of harness-kit for an event no Policy runs for, and one that differs"
+            ]
           }
         }
       ]
@@ -8983,56 +8986,60 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "fc417fa4df40",
       "coverage": {
-        "planned": 650
+        "tests": [
+          "tests/app/cli/settings-command.test.ts > names each event whose Policies have no entry in .claude/settings.json",
+          "tests/app/cli/settings-command.test.ts > writes an entry into .claude/settings.json for each event with an active Policy, keeping every other setting and entry",
+          "tests/app/cli/config-command.test.ts > runs the settings check: names the events whose hook entries are missing"
+        ]
       },
       "cases": [
         {
           "id": "bin-tooling/check-hooks/1",
           "fingerprint": "28aac5a01f2a",
           "coverage": {
-            "planned": 650
+            "tests": ["tests/app/cli/settings-command.test.ts > names each event whose Policies have no entry in .claude/settings.json"]
           }
         },
         {
           "id": "bin-tooling/check-hooks/2",
           "fingerprint": "01c26c02d16c",
           "coverage": {
-            "planned": 650
+            "waived": "Deliberate divergence: harness-kit has no hook scripts to register; `harness-kit settings sync` writes one entry per event from the configuration's Policies, so there is no unregistered script and no opt-out marker to give a reason in."
           }
         },
         {
           "id": "bin-tooling/check-hooks/3",
           "fingerprint": "d379f19f92f5",
           "coverage": {
-            "planned": 650
+            "waived": "Deliberate divergence: harness-kit has no hook scripts to register; `harness-kit settings sync` writes one entry per event from the configuration's Policies, so there is no unregistered script and no opt-out marker to give a reason in."
           }
         },
         {
           "id": "bin-tooling/check-hooks/4",
           "fingerprint": "4c84e361d223",
           "coverage": {
-            "planned": 650
+            "tests": ["tests/app/cli/settings-command.test.ts > names an event dropped from a plugin's hooks.json"]
           }
         },
         {
           "id": "bin-tooling/check-hooks/5",
           "fingerprint": "81bca766ac3c",
           "coverage": {
-            "planned": 650
+            "tests": ["tests/app/cli/settings-command.test.ts > names each event whose Policies have no entry in .claude/settings.json", "tests/app/cli/config-command.test.ts > runs the settings check: names the events whose hook entries are missing"]
           }
         },
         {
           "id": "bin-tooling/check-hooks/6",
           "fingerprint": "3a9144c3fed1",
           "coverage": {
-            "planned": 650
+            "tests": ["tests/app/cli/settings-command.test.ts > checks each plugin's hooks.json on its own: one plugin's entries do not vouch for another's"]
           }
         },
         {
           "id": "bin-tooling/check-hooks/7",
           "fingerprint": "52771e71eb3c",
           "coverage": {
-            "planned": 650
+            "tests": ["tests/app/cli/settings-command.test.ts > passes the check once synced, needing no entry for an event without an active Policy"]
           }
         }
       ]

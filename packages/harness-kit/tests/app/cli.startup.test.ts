@@ -2,10 +2,10 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Duration, Effect, Function, Tuple } from 'effect';
 
+import { hookPayload } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
-import { hookPayload } from '#tests/helpers/hook-inputs.ts';
 
 /**
  * The longest a warm `PreToolUse` hook may take, from starting Node to its exit; Claude Code waits for it before every
@@ -14,7 +14,8 @@ import { hookPayload } from '#tests/helpers/hook-inputs.ts';
 const STARTUP_BUDGET = Duration.millis(200);
 
 /**
- * The measured runs after the warm-up; the fastest counts, so a machine busy with other suites does not fail the budget.
+ * The measured runs after the warm-up; the fastest counts, so one run slowed by something outside the suite does not fail
+ * the budget. The package's other suites do not compete: this one runs alone after them (`TIMING_SUITES` in vite.config.ts).
  */
 const MEASURED_RUNS = 5;
 

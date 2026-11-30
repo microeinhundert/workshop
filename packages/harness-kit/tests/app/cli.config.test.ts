@@ -4,10 +4,10 @@ import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.
 import { Effect, FileSystem, Option, Path } from 'effect';
 
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBin, runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
-import { hookPayload, hookPayloadOf, preToolUse } from '#tests/helpers/hook-inputs.ts';
 
 /**
  * A `PostToolUse` call of `Edit` on the given file, from the given folder.

@@ -1,0 +1,186 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Duration, Effect, Function, Option } from 'effect';
+
+import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { hookCommand, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
+
+/**
+ * A stand-in Policy for the given events and tools, which only says where it runs.
+ */
+const policyFor = (events: readonly HookEvent[], tools: Option.Option<readonly string[]>): Policy => {
+  return {
+    events,
+    failMode: 'open',
+    id: PolicyIdSchema.make('stand-in'),
+    run: () => {
+      return Effect.succeed(DecisionSchema.cases.Allow.make({}));
+    },
+    timeout: Duration.seconds(1),
+    ...Option.match(tools, {
+      onNone: Function.constant({}),
+      onSome: (names) => {
+        return {
+          tools: names,
+        };
+      },
+    }),
+  };
+};
+
+/**
+ * The command a project's settings run for the given event.
+ */
+const projectCommand = (event: HookEvent) => {
+  return hookCommand(PROJECT_TARGET, event);
+};
+
+/**
+ * A hook entry of another tool, which sync keeps.
+ */
+const FOREIGN_GROUP = {
+  hooks: [
+    {
+      command: 'echo other',
+      type: 'command',
+    },
+  ],
+  matcher: 'Write',
+};
+
+describe('Hook settings', () => {
+  it('runs the bundled bin of the project for the event, failing closed when it cannot start', () => {
+    assert.strictEqual(projectCommand('PreToolUse'), 'node "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2');
+  });
+
+  it("passes a plugin's configuration through --config from the plugin's root", () => {
+    assert.strictEqual(hookCommand(pluginTarget('harness.config.ts'), 'Stop'), `node "\${CLAUDE_PLUGIN_ROOT}/node_modules/@studio/harness-kit/dist/cli.mjs" hook Stop --config "\${CLAUDE_PLUGIN_ROOT}/harness.config.ts" || exit 2`);
+  });
+
+  it('writes an entry for each event with an active Policy and none for the others', () => {
+    const synced = syncHooks({}, PROJECT_TARGET, [policyFor(['SessionStart', 'Stop'], Option.none())]);
+
+    assert.deepStrictEqual(synced, {
+      hooks: {
+        SessionStart: [
+          {
+            hooks: [
+              {
+                command: projectCommand('SessionStart'),
+                type: 'command',
+              },
+            ],
+          },
+        ],
+        Stop: [
+          {
+            hooks: [
+              {
+                command: projectCommand('Stop'),
+                type: 'command',
+              },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it('matches only the tools of the Policies of a tool event, a prefix as a pattern', () => {
+    const synced = syncHooks({}, PROJECT_TARGET, [policyFor(['PreToolUse'], Option.some(['Bash', 'mcp__tracker__*'])), policyFor(['PreToolUse'], Option.some(['Bash', 'Edit']))]);
+
+    assert.deepNestedPropertyVal(synced, 'hooks.PreToolUse[0].matcher', 'Bash|Edit|mcp__tracker__.*');
+  });
+
+  it('matches every tool when one Policy of the event names no tools', () => {
+    const synced = syncHooks({}, PROJECT_TARGET, [policyFor(['PostToolUse'], Option.some(['Edit'])), policyFor(['PostToolUse'], Option.none())]);
+
+    assert.notNestedProperty(synced, 'hooks.PostToolUse[0].matcher');
+  });
+
+  it('keeps every other setting and the entries of other tools, its own entry in its place', () => {
+    const settings = {
+      hooks: {
+        PreToolUse: [
+          {
+            hooks: [
+              {
+                command: projectCommand('PreToolUse'),
+                type: 'command',
+              },
+            ],
+            matcher: 'Bash',
+          },
+          FOREIGN_GROUP,
+        ],
+      },
+      permissions: {
+        allow: ['Bash(git status)'],
+      },
+    };
+
+    assert.deepStrictEqual(syncHooks(settings, PROJECT_TARGET, [policyFor(['PreToolUse'], Option.some(['Bash']))]), settings);
+  });
+
+  it('removes its entries of events without an active Policy, and an event left without entries', () => {
+    const settings = {
+      hooks: {
+        Stop: [
+          {
+            hooks: [
+              {
+                command: projectCommand('Stop'),
+                type: 'command',
+              },
+              {
+                command: 'echo other',
+                type: 'command',
+              },
+            ],
+          },
+        ],
+        UserPromptSubmit: [
+          {
+            hooks: [
+              {
+                command: projectCommand('UserPromptSubmit'),
+                type: 'command',
+              },
+            ],
+          },
+        ],
+      },
+    };
+
+    assert.deepStrictEqual(syncHooks(settings, PROJECT_TARGET, []), {
+      hooks: {
+        Stop: [
+          {
+            hooks: [
+              {
+                command: 'echo other',
+                type: 'command',
+              },
+            ],
+          },
+        ],
+      },
+    });
+  });
+
+  it('leaves settings without hooks alone when no Policy is active', () => {
+    assert.deepStrictEqual(
+      syncHooks(
+        {
+          model: 'stand-in',
+        },
+        PROJECT_TARGET,
+        [],
+      ),
+      {
+        model: 'stand-in',
+      },
+    );
+  });
+});

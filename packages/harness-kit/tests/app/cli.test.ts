@@ -2,8 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import { hookPayload } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBin, runBundledBinWithBrokenStdin } from '#tests/helpers/bundled-bin.ts';
-import { hookPayload } from '#tests/helpers/hook-inputs.ts';
 
 layer(NodeServices.layer)('Bundled bin', (it) => {
   it.effect('exits with 0 when it answers a hook', () => {

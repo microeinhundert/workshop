@@ -1,9 +1,9 @@
-import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
  * The top of what `protocol schema` prints: the JSON Schemas of each operation by name, beside the protocol version and
@@ -36,7 +36,7 @@ const printedSchemas = Effect.gen(function* () {
 });
 
 // A test console per case, so each reads only what its own run printed.
-layer(NodeServices.layer, {
+layer(SESSION_STATE_LAYER, {
   buildPerTest: true,
 })('Protocol command', (it) => {
   it.effect('prints the JSON Schema of a refusal, with every kind of refusal', () => {

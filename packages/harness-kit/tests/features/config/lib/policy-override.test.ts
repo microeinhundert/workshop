@@ -7,7 +7,7 @@ import { withOverride } from '#src/features/config/lib/policy-override.ts';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema, type PolicyOverride, providePolicy } from '#src/features/hook/model/policy.ts';
-import { preToolUse } from '#tests/helpers/hook-inputs.ts';
+import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import type { SessionVariables } from '#tests/helpers/protected-project.ts';
 
 /**

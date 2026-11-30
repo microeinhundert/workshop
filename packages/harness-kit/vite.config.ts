@@ -1,6 +1,7 @@
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
+import { configDefaults } from 'vite-plus/test/config';
 
 import { PACKAGE_ENTRIES } from './tooling/pack/package-entries.ts';
 
@@ -77,6 +78,13 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 ];
 
 /**
+ * The suites that measure how long the bundled bin takes. They run in a group of their own, one file at a time, after
+ * every other suite has finished, so that no other suite competes for the machine while they measure; list a suite here
+ * to move it.
+ */
+const TIMING_SUITES = ['tests/app/cli.startup.test.ts'];
+
+/**
  * The lint configuration for this package: the shared preset of `@studio/oxlint-config` with its house rules, with
  * this package's import alias and exemptions.
  */
@@ -108,13 +116,36 @@ export default defineConfig({
     coverage: {
       include: ['src/**/*.ts'],
       provider: 'v8',
+      // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
+      reportOnFailure: true,
       thresholds: {
         branches: 90,
         lines: 90,
       },
     },
-    include: ['tests/**/*.test.ts'],
     isolate: false,
+    projects: [
+      {
+        extends: true,
+        test: {
+          exclude: [...configDefaults.exclude, ...TIMING_SUITES],
+          include: ['tests/**/*.test.ts'],
+          name: 'suites',
+        },
+      },
+      {
+        extends: true,
+        test: {
+          fileParallelism: false,
+          include: TIMING_SUITES,
+          name: 'timing',
+          // Group 1 starts once group 0, the suites above, has ended.
+          sequence: {
+            groupOrder: 1,
+          },
+        },
+      },
+    ],
     restoreMocks: true,
     unstubGlobals: true,
   },
