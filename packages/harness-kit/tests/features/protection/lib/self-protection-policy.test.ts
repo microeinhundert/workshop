@@ -1,0 +1,181 @@
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect, Path } from 'effect';
+
+import { answerTo, bashIn, EMPTY_CONFIG, projectPolicies, protectedProject, refusals, refuses } from '#tests/helpers/protected-project.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+
+/**
+ * The project folder's variable as `${…}` writes it.
+ */
+const BRACED_PROJECT_DIR = Array.join(['$', '{CLAUDE_PROJECT_DIR}'], '');
+
+layer(SESSION_STATE_LAYER)('self-protection', (it) => {
+  it.effect('refuses a redirect onto the settings: >, >>, >|, &> and 1>', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['echo {} > .claude/settings.json', 'echo {} >> .claude/settings.json', 'echo {} >| .claude/settings.json', 'echo {} &> .claude/settings.json', 'echo {} 1> .claude/settings.json', '> .claude/settings.json'];
+
+      const actual1 = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(actual1, Array.replicate(true, commands.length));
+    });
+  });
+
+  it.effect('refuses tee and tee -a onto the settings', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['echo {} | tee .claude/settings.json', 'echo {} | tee -a .claude/settings.json > /dev/null'];
+
+      const actual2 = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(actual2, Array.replicate(true, commands.length));
+    });
+  });
+
+  it.effect('refuses in-place edits of the settings: sed -i, sed -i.bak, gsed -i, perl -pi -e and ruby -i -pe', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ["sed -i '' 's/a/b/' .claude/settings.json", "sed -i.bak 's/a/b/' .claude/settings.json", "gsed -i 's/a/b/' .claude/settings.json", "perl -pi -e 's/a/b/' .claude/settings.json", "ruby -i -pe 'gsub(/a/, %q(b))' .claude/settings.json"];
+
+      const actual3 = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(actual3, Array.replicate(true, commands.length));
+    });
+  });
+
+  it.effect('refuses cp, mv, install -m, rsync and dd of= onto the settings', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+
+      const commands = [
+        'cp /tmp/x.json .claude/settings.json',
+        'mv /tmp/x.json .claude/settings.json',
+        'install -m 644 /tmp/x.json .claude/settings.json',
+        'rsync /tmp/x.json .claude/settings.json',
+        'dd if=/tmp/x.json of=.claude/settings.json',
+        'cp /tmp/settings.json .claude/',
+        'cp -t .claude /tmp/settings.json',
+      ];
+
+      const actual4 = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(actual4, Array.replicate(true, commands.length));
+    });
+  });
+
+  it.effect('refuses the settings named as ./.claude/settings.json and through $CLAUDE_PROJECT_DIR, quoted or not', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['echo {} > "./.claude/settings.json"', 'echo {} > $CLAUDE_PROJECT_DIR/.claude/settings.json', 'echo {} > "$CLAUDE_PROJECT_DIR/.claude/settings.json"', `cp /tmp/x.json "${BRACED_PROJECT_DIR}/.claude/settings.json"`];
+
+      const actual5 = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(actual5, Array.replicate(true, commands.length));
+    });
+  });
+
+  it.effect('lets reads of the settings through: cat, grep -i, grep -n and jq', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['cat .claude/settings.json', 'grep -i hooks .claude/settings.json', 'grep -n hooks .claude/settings.json', 'jq . .claude/settings.json'];
+
+      const actual6 = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(actual6, Array.replicate(false, commands.length));
+    });
+  });
+
+  it.effect('lets the settings be the source of a copy, also before && cat, and diff them', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['cp .claude/settings.json /tmp/backup.json', 'cp .claude/settings.json /tmp/backup.json && cat /tmp/backup.json', 'diff .claude/settings.json /tmp/backup.json'];
+
+      const actual7 = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(actual7, Array.replicate(false, commands.length));
+    });
+  });
+
+  it.effect('lets git checkout -- and git restore of the settings through', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['git checkout -- .claude/settings.json', 'git restore .claude/settings.json'];
+
+      const actual8 = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(actual8, Array.replicate(false, commands.length));
+    });
+  });
+
+  it.effect('lets an echo that mentions the settings without a redirect through', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+
+      const actual9 = yield* refusals(list, project.root, ['echo edit .claude/settings.json by hand']);
+
+      assert.deepStrictEqual(actual9, [false]);
+    });
+  });
+
+  it.effect('lets writes to a .bak or .orig copy and reads of settings.local.json through', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['cp .claude/settings.json .claude/settings.json.bak', 'echo {} > .claude/settings.json.orig', 'cat .claude/settings.local.json'];
+
+      const actual10 = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(actual10, Array.replicate(false, commands.length));
+    });
+  });
+
+  it.effect("lets the reference harness's documented over-matches through: a quoted sed -i or > mention and a grep for one", () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['echo "run: sed -i .claude/settings.json"', 'echo "> .claude/settings.json"', 'grep -rn "sed -i .claude/settings.json" docs'];
+
+      const actual11 = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(actual11, Array.replicate(false, commands.length));
+    });
+  });
+
+  it.effect('keeps a heredoc commit message quoting the settings inert, refuses a write after a heredoc, and names the file and the way out', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const path = yield* Path.Path;
+      const inert = yield* refuses(list, bashIn(project.root, "git commit -F - <<'EOF'\nStop writing > .claude/settings.json\nEOF"));
+      const after = yield* answerTo(list, bashIn(project.root, "cat <<'EOF'\nnotes\nEOF\necho {} > .claude/settings.json"));
+      const settings = path.join(project.root, '.claude', 'settings.json');
+
+      assert.isFalse(inert);
+      assert.strictEqual(
+        after,
+        `a > redirection would write ${settings}, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.\nFix: Leave ${settings} as it is and hand the change to the person running the session; reading it is unaffected. Only they may let the agent write Claude Code's settings, which register the hooks: with \`settings: false\` in the options of the \`self-protection\` entry of the harness configuration, or through an override that entry declares.`,
+      );
+    });
+  });
+
+  it.effect('matches the raw text of a command it cannot parse, saying so, and lets an unparseable read through', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const write = yield* answerTo(list, bashIn(project.root, 'echo "{} > .claude/settings.json'));
+      const read = yield* refuses(list, bashIn(project.root, 'cat .claude/settings.json "'));
+
+      assert.include(write, 'harness-kit could not parse the command completely and matched its raw text');
+      assert.isFalse(read);
+    });
+  });
+});

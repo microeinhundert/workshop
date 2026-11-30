@@ -2,6 +2,8 @@ import { type AnyRedirection, type DoubleQuotedPart, invocations, parse, type Re
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { gitInvocation } from '#src/shared/model/git-invocation.ts';
+
 /**
  * Programs that only read, whatever their arguments; `cd`, `pushd` and `popd` only move the shell.
  */
@@ -43,11 +45,6 @@ const READING_PROGRAMS = [
 const READING_GIT_SUBCOMMANDS = ['blame', 'describe', 'diff', 'grep', 'log', 'ls-files', 'rev-parse', 'shortlog', 'show', 'status'];
 
 /**
- * The git global options that take the next word as their value.
- */
-const GIT_VALUE_OPTIONS = ['-C', '-c'];
-
-/**
  * The `find` primaries that run commands or write files.
  */
 const WRITING_FIND_PRIMARIES = ['-delete', '-exec', '-execdir', '-fls', '-fprint', '-fprint0', '-fprintf', '-ok', '-okdir'];
@@ -74,23 +71,6 @@ const withoutPrefixes = (words: readonly string[], prefixes: readonly string[]) 
 };
 
 /**
- * The subcommand of git's arguments, after its global options.
- */
-const gitSubcommand = (args: readonly string[]): Option.Option<string> => {
-  return Option.flatMap(Array.head(args), (first) => {
-    if (Array.contains(GIT_VALUE_OPTIONS, first)) {
-      return gitSubcommand(Array.drop(args, 2));
-    }
-
-    if (pipe(first, String.startsWith('-'))) {
-      return gitSubcommand(Array.drop(args, 1));
-    }
-
-    return Option.some(first);
-  });
-};
-
-/**
  * The name of a program, without the folder it is named in.
  */
 const programName = (program: string) => {
@@ -106,7 +86,7 @@ const argvReadsOnly = (program: string, args: readonly string[]) => {
   return Match.value(programName(program)).pipe(
     Match.when('git', () => {
       return (
-        Option.exists(gitSubcommand(args), (subcommand) => {
+        Option.exists(gitInvocation(args).subcommand, (subcommand) => {
           return Array.contains(READING_GIT_SUBCOMMANDS, subcommand);
         }) && withoutPrefixes(args, ['--output'])
       );

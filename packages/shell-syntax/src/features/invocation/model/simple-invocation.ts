@@ -5,7 +5,7 @@ import { Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { heldInput, scriptOutput } from '#src/features/invocation/model/produced-text.ts';
 import { assignVariables, changeDirectory, resolveFrom, type Shell, variableLookup } from '#src/features/invocation/model/shell-state.ts';
 import type { Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
-import { type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
+import { recordRedirections, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { programName, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import { SHELLS, unwrap } from '#src/features/invocation/model/wrappers.ts';
 import { type Assignment, ProcessSubstitution, type SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
@@ -207,7 +207,7 @@ const unchanged = (shell: Shell): SimpleOutcome => {
 };
 
 /**
- * Walks a simple command: the substitutions in its words, then the command it runs, behind its wrappers, or the
+ * Walks a simple command: the substitutions in its words, its file redirections, then the command it runs, behind its wrappers, or the
  * script a wrapper runs, parsed again. A command of assignments alone sets the shell's variables.
  */
 export const walkSimpleCommand = (command: SimpleCommand, shell: Shell, walk: Walk): SimpleOutcome => {
@@ -218,6 +218,7 @@ export const walkSimpleCommand = (command: SimpleCommand, shell: Shell, walk: Wa
   };
 
   walkApart(walk, Array.flatMap(commandWords(command), wordScripts), shell);
+  recordRedirections(walk, command.redirections, scope);
 
   if (Array.isReadonlyArrayEmpty(command.words)) {
     return unchanged(assignVariables(shell, scope.lookup, command.assignments));
