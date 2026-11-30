@@ -16,6 +16,7 @@ import { commonsSnapshotDetail, commonsSnapshotTakenOn } from '#tests/helpers/sn
  */
 const OPEN_AT_FIRST = {
   card: Option.some(commonsSnapshotTakenOn(1, '2025-03-14')),
+  favorite: Option.none(),
   hasNext: true,
   hasPrevious: false,
   id: Option.some(SnapshotIdSchema.make('commons:1')),
@@ -108,6 +109,37 @@ describe('Snapshot lightbox scene', () => {
           key: 'ArrowLeft',
         })
         .expectNone();
+    });
+  });
+
+  it.effect('asks to favorite the snapshot with the F key and to reject it with the R key', () => {
+    return Effect.gen(function* () {
+      const scene = yield* lightboxScene(OPEN_AT_FIRST);
+
+      scene
+        .keepPending('detail')
+        .fireDocument('keydown', {
+          key: 'f',
+        })
+        .emitted(SnapshotLightboxEvents.RequestedToggleFavorite())
+        .fireDocument('keydown', {
+          key: 'r',
+        })
+        .emitted(SnapshotLightboxEvents.RequestedReject());
+    });
+  });
+
+  it.effect('ignores the F and R keys while a text field has focus, such as the notes', () => {
+    return Effect.gen(function* () {
+      const scene = yield* lightboxScene(OPEN_AT_FIRST);
+
+      scene
+        .keepPending('detail')
+        .fireDocument('keydown', {
+          editable: true,
+          key: 'f',
+        })
+        .expectIgnored();
     });
   });
 

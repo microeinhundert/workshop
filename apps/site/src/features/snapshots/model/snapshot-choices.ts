@@ -104,3 +104,8 @@ export const SnapshotPreferencesSchema = Schema.Struct(Struct.omit(SnapshotQuery
  * The search defaults, as {@link SnapshotPreferencesSchema} decodes them.
  */
 export type SnapshotPreferences = typeof SnapshotPreferencesSchema.Type;
+
+/**
+ * The search defaults of a person who saved none: every filter at its default.
+ */
+export const DEFAULT_SNAPSHOT_PREFERENCES: SnapshotPreferences = Schema.decodeSync(SnapshotPreferencesSchema)({});

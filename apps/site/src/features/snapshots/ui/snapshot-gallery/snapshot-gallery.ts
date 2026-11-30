@@ -1,18 +1,17 @@
 import type { Component } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { originKeyOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
-import { JustifiedVirtualGrid } from '@studio/ui/shared/ui/justified-virtual-grid/justified-virtual-grid.ts';
 import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
-import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { coverageOf } from '#src/features/snapshots/model/snapshot-scan.ts';
+import { withoutRejected } from '#src/features/snapshots/model/snapshot-visible.ts';
 import { SnapshotCoverage } from '#src/features/snapshots/ui/snapshot-coverage/snapshot-coverage.ts';
-import { SnapshotTile } from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.ts';
+import { SnapshotGrid } from '#src/features/snapshots/ui/snapshot-grid/snapshot-grid.ts';
 import { type CallFailure, callFailureMessage, causeFailureMessage } from '#src/shared/model/call-failure.ts';
 import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
@@ -58,29 +57,18 @@ export const galleryItems = (result: GalleryResult): readonly Snapshot[] => {
 };
 
 /**
- * How many snapshots the server draws: about two screens of rows.
- */
-const FIRST_SCREEN_SNAPSHOTS = 24;
-
-/**
- * How tall a row of the gallery aims to be, in pixels.
- */
-const ROW_HEIGHT = 240;
-
-/**
- * How wide the gallery is taken to be until it is measured: a laptop screen within its gutters.
- */
-const ESTIMATED_WIDTH = 1200;
-
-/**
  * Options of {@link SnapshotGallery}: the message a press on a snapshot sends (`onOpen`), the message that asks for the next page (`onRequestMore`), and the address's
  * query and the search as the page's query holds it, as its `props`.
  */
 export interface SnapshotGalleryOptions<Msg> {
+  readonly onFavorite: (id: SnapshotId) => Msg;
   readonly onOpen: (id: SnapshotId) => Msg;
+  readonly onReject: (id: SnapshotId) => Msg;
   readonly onRequestMore: Msg;
   readonly props: {
+    readonly favoriteIds: readonly SnapshotId[];
     readonly query: SnapshotQuery;
+    readonly rejectedIds: readonly SnapshotId[];
     readonly result: GalleryResult;
   };
 }
@@ -89,10 +77,14 @@ export interface SnapshotGalleryOptions<Msg> {
  * Options of the gallery's parts once the search has pages: the message that asks for more and the pages.
  */
 interface SnapshotGalleryPartOptions<Msg> {
+  readonly onFavorite: (id: SnapshotId) => Msg;
   readonly onOpen: (id: SnapshotId) => Msg;
+  readonly onReject: (id: SnapshotId) => Msg;
   readonly onRequestMore: Msg;
   readonly props: GalleryData & {
+    readonly favoriteIds: readonly SnapshotId[];
     readonly query: SnapshotQuery;
+    readonly rejectedIds: readonly SnapshotId[];
   };
 }
 
@@ -167,36 +159,6 @@ const SnapshotGalleryMore = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
 };
 
 /**
- * The snapshots in justified rows, each keeping its preview's aspect ratio.
- */
-const SnapshotGalleryGrid = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOptions<Msg>) => {
-  return JustifiedVirtualGrid(h, {
-    cell: (snapshot: GalleryData['items'][number]) => {
-      return SnapshotTile(h, {
-        onOpen: options.onOpen(snapshot.id),
-        props: snapshot,
-      });
-    },
-    key: 'snapshots',
-    onReachEnd: options.onRequestMore,
-    props: {
-      class: '',
-      estimatedWidth: ESTIMATED_WIDTH,
-      initialCount: FIRST_SCREEN_SNAPSHOTS,
-      items: options.props.items,
-      keepKey: Option.none(),
-      keyOf: (snapshot) => {
-        return originKeyOf(snapshot);
-      },
-      ratioOf: (snapshot) => {
-        return snapshot.thumbnail.width / snapshot.thumbnail.height;
-      },
-      rowHeight: ROW_HEIGHT,
-    },
-  });
-};
-
-/**
  * The gallery once the search has pages: its rows, then what its search scanned and what follows; when no snapshot of
  * the pages passed the filters, why and how to widen the search, with what follows, so a later page can still load.
  */
@@ -217,7 +179,19 @@ const SnapshotGalleryRows = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
     return h.div.children(following);
   }
 
-  return h.div.class(styles.gallery).children(SnapshotGalleryGrid(h, options), following);
+  return h.div.class(styles.gallery).children(
+    SnapshotGrid(h, {
+      onFavorite: options.onFavorite,
+      onOpen: options.onOpen,
+      onReject: options.onReject,
+      onRequestMore: options.onRequestMore,
+      props: {
+        favoriteIds: options.props.favoriteIds,
+        items: withoutRejected(options.props.items, options.props.rejectedIds),
+      },
+    }),
+    following,
+  );
 };
 
 /**
@@ -242,11 +216,13 @@ export const SnapshotGallery = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryOpt
         AsyncResult.value,
         Option.map((data) => {
           return SnapshotGalleryRows(h, {
+            onFavorite: options.onFavorite,
             onOpen: options.onOpen,
+            onReject: options.onReject,
             onRequestMore: options.onRequestMore,
             props: {
               ...data,
-              query: options.props.query,
+              ...Struct.pick(options.props, ['favoriteIds', 'query', 'rejectedIds']),
             },
           });
         }),

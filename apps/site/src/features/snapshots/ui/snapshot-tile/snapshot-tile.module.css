@@ -54,3 +54,26 @@
 .source {
   font-weight: var(--font-weight-semibold);
 }
+
+/**
+ * The star that marks a favorite on the corner of its tile, in a small round well over the preview.
+ */
+.star {
+  position: absolute;
+  inset: var(--space-2) var(--space-2) auto auto;
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-round);
+  color: var(--color-ink);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  pointer-events: none;
+}
+
+.star svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+  fill: currentColor;
+}

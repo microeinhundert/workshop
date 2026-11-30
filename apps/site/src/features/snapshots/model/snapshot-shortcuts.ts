@@ -7,7 +7,7 @@ export interface SnapshotShortcut {
 }
 
 /**
- * The shortcuts the lightbox listens for, which it lists in its panel. They are off while a text field has focus, and the
+ * The shortcuts the lightbox listens for, which it lists in its panel; the gallery's focused tile listens for F and R too. They are off while a text field has focus, and the
  * zoom keys act on the focused preview.
  */
 export const SNAPSHOT_SHORTCUTS: readonly SnapshotShortcut[] = [
@@ -18,6 +18,14 @@ export const SNAPSHOT_SHORTCUTS: readonly SnapshotShortcut[] = [
   {
     action: 'Next snapshot',
     keys: '→',
+  },
+  {
+    action: 'Favorite, or take the favorite back',
+    keys: 'F',
+  },
+  {
+    action: 'Reject, with a toast to undo it',
+    keys: 'R',
   },
   {
     action: 'Close',

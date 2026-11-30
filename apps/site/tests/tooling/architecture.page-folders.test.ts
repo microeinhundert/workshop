@@ -24,12 +24,13 @@ const PAGES_FOLDER = 'src/pages';
 
 /**
  * The routes that render the page of another route, by the route whose page they render: `/` renders the library's
- * page and `/actions/connection` the connection page, so each of those pages sits in the folder of the route it is
+ * page, `/actions/connection` the connection page and `/snapshots/favorites` the Snapshot Finder's, so each of those pages sits in the folder of the route it is
  * named after.
  */
 const SHARED_PAGES = LookupTable.make({
   ConnectionAnswer: 'Connection',
   Home: 'Library',
+  SnapshotFavorites: 'Snapshots',
 });
 
 /**

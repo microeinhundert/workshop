@@ -6,7 +6,14 @@ import { DEFAULT_SNAPSHOT_QUERY, type SnapshotQuery, SnapshotQuerySchema } from 
 /**
  * Whether two sets of filters are the same.
  */
-const isSameQuery = Schema.toEquivalence(SnapshotQuerySchema);
+export const isSameQuery = Schema.toEquivalence(SnapshotQuerySchema);
+
+/**
+ * Whether an address names no filter: every filter holds its default and there is no free text.
+ */
+export const namesNoFilter = (address: SnapshotQuery) => {
+  return isSameQuery(address, DEFAULT_SNAPSHOT_QUERY);
+};
 
 /**
  * What decides the filters a search runs with: the filters the address names, whether the person changed a filter on this
@@ -24,7 +31,7 @@ export interface SearchedQueryInputs {
  * that names no filter, so the page searches once, with the filters it keeps.
  */
 export const searchedQuery = ({ address, isTouched, preferences }: SearchedQueryInputs): Option.Option<SnapshotQuery> => {
-  if (isTouched || !isSameQuery(address, DEFAULT_SNAPSHOT_QUERY)) {
+  if (isTouched || !namesNoFilter(address)) {
     return Option.some(address);
   }
 

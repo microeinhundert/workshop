@@ -17,13 +17,18 @@ const SnapshotPanelHostProps = Schema.Struct({
 });
 
 /**
+ * What the host hears: a press of a button of the panel.
+ */
+const SnapshotPanelHostMessage = UiSchema.TaggedEnum({
+  Pressed: {},
+});
+
+/**
  * A component that draws the lightbox's details panel on its own, since the panel stands in a sheet whose content a
  * scene never draws: its detail as a query would hold it, still loading or failed.
  */
 export const SnapshotPanelHost = Html.component({
-  message: UiSchema.TaggedEnum({
-    Pressed: {},
-  }),
+  message: SnapshotPanelHostMessage,
   model: Schema.Struct({}),
   name: 'SnapshotPanelHost',
   props: SnapshotPanelHostProps,
@@ -38,8 +43,12 @@ export const SnapshotPanelHost = Html.component({
     const { detail, isFailed } = h.props;
 
     return SnapshotLightboxPanel(h, {
+      onReject: SnapshotPanelHostMessage.Pressed(),
+      onToggleFavorite: SnapshotPanelHostMessage.Pressed(),
       props: {
         card: Option.none(),
+        favorite: Option.none(),
+        id: Option.none(),
         result: Option.match(detail, {
           onNone: () => {
             if (isFailed) {

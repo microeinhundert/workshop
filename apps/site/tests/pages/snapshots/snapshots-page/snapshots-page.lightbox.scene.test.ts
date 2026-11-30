@@ -1,14 +1,14 @@
 // @vitest-environment happy-dom
 
 import { Router } from '@effect/ui';
-import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
+import { HtmlLocator } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Effect, Predicate } from 'effect';
 
 import { SnapshotLightboxEvents } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightbox } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
-import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
+import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 import { type SnapshotsRoute, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
@@ -52,7 +52,7 @@ const patching = (route: SnapshotsRoute, pageId: number | undefined) => {
 describe('Snapshots page lightbox', () => {
   it.effect('opens a snapshot’s lightbox by naming it in the address', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+      const scene = yield* snapshotsPageScene({
         route: routeAt(undefined),
       });
 
@@ -69,7 +69,7 @@ describe('Snapshots page lightbox', () => {
 
   it.effect('shows the next snapshot the lightbox asks for in the address', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+      const scene = yield* snapshotsPageScene({
         route: routeAt(1),
       });
 
@@ -82,7 +82,7 @@ describe('Snapshots page lightbox', () => {
 
   it.effect('shows the previous snapshot the lightbox asks for in the address', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+      const scene = yield* snapshotsPageScene({
         route: routeAt(2),
       });
 
@@ -95,7 +95,7 @@ describe('Snapshots page lightbox', () => {
 
   it.effect('closes the lightbox by removing the snapshot from the address', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+      const scene = yield* snapshotsPageScene({
         route: routeAt(1),
       });
 
@@ -108,7 +108,7 @@ describe('Snapshots page lightbox', () => {
 
   it.effect('stays on the snapshot when the lightbox asks for a neighbour the gallery does not hold', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+      const scene = yield* snapshotsPageScene({
         route: routeAt(2),
       });
 
@@ -118,7 +118,7 @@ describe('Snapshots page lightbox', () => {
 
   it.effect('stays on the snapshot when the lightbox asks for a neighbour before the gallery’s first', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+      const scene = yield* snapshotsPageScene({
         route: routeAt(1),
       });
 
@@ -128,7 +128,7 @@ describe('Snapshots page lightbox', () => {
 
   it.effect('forgets the snapshot once the close of the lightbox has played out', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+      const scene = yield* snapshotsPageScene({
         route: routeAt(undefined),
       });
 

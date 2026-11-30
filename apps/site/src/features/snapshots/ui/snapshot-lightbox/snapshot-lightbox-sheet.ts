@@ -45,6 +45,8 @@ export const SnapshotLightboxSheet = (h: Html.H<typeof SnapshotLightboxMessage.T
           },
           view: [
             SnapshotLightboxPanel(h, {
+              onReject: SnapshotLightboxMessage.RequestedReject(),
+              onToggleFavorite: SnapshotLightboxMessage.RequestedToggleFavorite(),
               props: panel,
             }),
           ],

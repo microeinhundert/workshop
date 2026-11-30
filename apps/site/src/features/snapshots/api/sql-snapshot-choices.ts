@@ -5,7 +5,7 @@ import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption } from 'effect/sql/SqlSchema';
 
 import type { SnapshotChoiceRepository } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
-import { type SnapshotAssessment, type SnapshotFavorite, MAX_LISTED_FAVORITES, SnapshotNotesSchema, type SnapshotPreferences, SnapshotPreferencesSchema, SnapshotRatingSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { type SnapshotAssessment, type SnapshotFavorite, DEFAULT_SNAPSHOT_PREFERENCES, MAX_LISTED_FAVORITES, SnapshotNotesSchema, type SnapshotPreferences, SnapshotPreferencesSchema, SnapshotRatingSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import type { UserId } from '#src/shared/model/identifiers.ts';
@@ -30,11 +30,6 @@ const FavoriteWriteSchema = Schema.Struct({
   id: SnapshotIdSchema,
   snapshot: Schema.fromJsonString(SnapshotSchema),
 });
-
-/**
- * The search defaults of a user when none are saved: every filter at its default.
- */
-const DEFAULT_PREFERENCES = Schema.decodeSync(SnapshotPreferencesSchema)({});
 
 /**
  * What a rating's save writes: the snapshot's id, the rating, which may be none, and the notes.
@@ -200,7 +195,7 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
     return this.preferencesRow().pipe(
       Effect.map(
         Option.match({
-          onNone: Function.constant(DEFAULT_PREFERENCES),
+          onNone: Function.constant(DEFAULT_SNAPSHOT_PREFERENCES),
           onSome: Struct.get('filters'),
         }),
       ),

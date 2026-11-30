@@ -1,10 +1,11 @@
 import type { Html } from '@effect/ui/html';
 import { SceneSchema } from '@studio/image-search/shared/model/scene.ts';
 import { MAX_TEXT_LENGTH } from '@studio/image-search/shared/model/snapshot-filters.ts';
+import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { ChipGroup, type ChipGroupItem } from '@studio/ui/shared/ui/chip-group/chip-group.ts';
 import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/form-field.ts';
 import { Form } from '@studio/ui/shared/ui/form/form.ts';
-import { Array, Option, pipe } from 'effect';
+import { Array, Function, Match, Option, pipe } from 'effect';
 
 import type { SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choice.ts';
 import { choiceValue } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
@@ -24,12 +25,15 @@ export interface SnapshotFilterChange {
 }
 
 /**
- * Options of {@link SnapshotFilters}: the message a changed filter sends (`onChange`), and the query the filters show,
- * as its `props`.
+ * Options of {@link SnapshotFilters}: the message a changed filter sends (`onChange`), the message that saves the
+ * filters as the person's defaults (`onSaveDefaults`), and the query the filters show and whether it is what the person
+ * saved as their defaults already, as its `props`.
  */
 export interface SnapshotFiltersOptions<Msg> {
   readonly onChange: (change: SnapshotFilterChange) => Msg;
+  readonly onSaveDefaults: Msg;
   readonly props: {
+    readonly isSavedAsDefaults: boolean;
     readonly query: SnapshotQuery;
   };
 }
@@ -200,6 +204,22 @@ const SnapshotFiltersScenes = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOpti
 };
 
 /**
+ * The button that keeps the filters, the licence mode among them, as the defaults of every search whose address names no
+ * filter; it rests while they are the defaults already.
+ */
+const SnapshotFiltersDefaults = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
+  const { isSavedAsDefaults } = options.props;
+
+  return Button(h, {
+    onPress: options.onSaveDefaults,
+    props: {
+      disabled: isSavedAsDefaults,
+      variant: 'secondary',
+    },
+  }).children(Match.value(isSavedAsDefaults).pipe(Match.when(true, Function.constant('Saved as your defaults')), Match.orElse(Function.constant('Save as my defaults'))));
+};
+
+/**
  * The search field and the scene chips under it. The two combine, and clearing either leaves the other's results.
  */
 const SnapshotFiltersSearch = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
@@ -237,6 +257,7 @@ export const SnapshotFilters = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOpt
             });
           }),
           SnapshotFiltersModel(h, options),
+          SnapshotFiltersDefaults(h, options),
           h.p.class(styles.note).children('Only photographs taken in the last five years, by their capture date, are shown.'),
         );
     },

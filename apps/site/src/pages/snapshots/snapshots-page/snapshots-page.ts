@@ -1,20 +1,26 @@
 import { Component, Head } from '@effect/ui';
+import { ToastProvider } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
-import { placeNameOf } from '@studio/image-search/shared/model/search-query.ts';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
-import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import { ToastIdSchema, Toasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
 import { Duration, Function, Option, Struct } from 'effect';
 
+import { SaveSnapshotDefaults, SetSnapshotFavorite, SetSnapshotRejection } from '#src/features/snapshots/client/snapshot-choice-commands.ts';
+import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
+import { toggledFavorite } from '#src/features/snapshots/model/snapshot-favorite-choice.ts';
 import { withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
-import { lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
-import { galleryItems, hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
-import { SnapshotsPageContent } from '#src/pages/snapshots/snapshots-page/snapshots-page-content.ts';
+import { leavingTo, lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
+import { isSameQuery, searchedQuery } from '#src/features/snapshots/model/snapshot-searched-query.ts';
+import { undoRejectionToastId } from '#src/features/snapshots/model/snapshot-undo-toast.ts';
+import { favoriteOf } from '#src/features/snapshots/model/snapshot-visible.ts';
+import { hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
+import { SnapshotsPageBody } from '#src/pages/snapshots/snapshots-page/snapshots-page-body.ts';
+import { SnapshotsPageHeading } from '#src/pages/snapshots/snapshots-page/snapshots-page-heading.ts';
 import { SnapshotsPageLightbox } from '#src/pages/snapshots/snapshots-page/snapshots-page-lightbox.ts';
 import { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { filteredSnapshots, namedSnapshot } from '#src/shared/model/routes/studio-route.ts';
-import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
-import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
+import { addressQuery, favoritesOf, isSavedAsDefaults, preferencesOf, shownQuery, shownSnapshots, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { adoptedSnapshots, filteredSnapshots, namedSnapshot } from '#src/shared/model/routes/studio-route.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**
@@ -23,39 +29,38 @@ import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 const SEARCH_PAUSE = Duration.millis(300);
 
 /**
- * The filters the page's route names: its search but the snapshot its lightbox shows.
+ * What the page knows of its lightbox, from its address, its Model and the snapshots it shows.
  */
-const snapshotQuery = (props: typeof SnapshotsPageProps.Type): SnapshotQuery => {
-  return Struct.omit(props.route.search, ['snapshot']);
-};
-
-/**
- * The message for a press on the snapshot of an id.
- */
-const openedSnapshot = (id: SnapshotId) => {
-  return SnapshotsPageMessage.OpenedSnapshot({
-    id,
-  });
-};
-
-/**
- * What the page knows of its lightbox, from its address, its Model and the snapshots its gallery holds.
- */
-const placeOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsPageModel.Type, snapshots: readonly Snapshot[]) => {
+const placeOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsPageModel.Type, results: SnapshotsPageResults) => {
   return lightboxPlace({
     address: Option.fromUndefinedOr(props.route.search.snapshot),
     remembered: model.shown,
-    snapshots,
+    snapshots: shownSnapshots(props.route._tag === 'SnapshotFavorites', results),
   });
 };
 
 /**
- * The Snapshot Finder's page without its query layer: recent photographs from the place its filters name (Germany until a country or a place is chosen), taken in the last five years,
- * from Wikimedia Commons and Openverse, in a gallery that loads its next page as the page scrolls to its end, narrowed by filters
- * that live in the address. A changed filter writes the address, and the new filters start a list of their own: the old
- * filters' fetch is interrupted and their results are dropped, so they never fill the gallery of the new ones.
- * Pressing a snapshot opens its lightbox over the gallery, which stays where it is: which snapshot is open is the
- * address's `?snapshot=`, never the Model's, so a link opens it and the filters and the scroll position outlive it.
+ * The toast that tells a snapshot was rejected and offers to undo it.
+ */
+const rejectedToast = (id: SnapshotId) => {
+  return Toasts.show({
+    id: ToastIdSchema.make(undoRejectionToastId(id)),
+    message: 'Snapshot rejected',
+    tone: 'undo',
+  });
+};
+
+/**
+ * The Snapshot Finder's page without its query layer, on the search (`/snapshots`) and on the person's favorites
+ * (`/snapshots/favorites`): recent photographs from the place its filters name (Germany until a country or a place is
+ * chosen), taken in the last five years, from Wikimedia Commons and Openverse, in a gallery that loads its next page as
+ * the page scrolls to its end, narrowed by filters that live in the address; while the address names no filter, the
+ * filters the person saved as their defaults apply, and the first filter they change writes them all to the address.
+ * A changed filter writes the address, and the new filters start a list of their own: the old filters' fetch is
+ * interrupted and their results are dropped. Pressing a snapshot opens its lightbox over the gallery, which stays where
+ * it is: which snapshot is open is the address's `?snapshot=`, never the Model's. F favorites a snapshot (or takes its
+ * favorite back) and R rejects it, from a focused tile or the lightbox; a rejected snapshot leaves the view at once and
+ * its toast offers to undo it.
  */
 export const SnapshotsPageNoDeps = Html.component({
   message: SnapshotsPageMessage,
@@ -63,9 +68,31 @@ export const SnapshotsPageNoDeps = Html.component({
   name: 'SnapshotsPage',
   props: SnapshotsPageProps,
   queries: {
+    favorites: {
+      args: Function.constant({}),
+      query: ListSnapshotFavorites,
+    },
+    preferences: {
+      args: Function.constant({}),
+      query: ReadSnapshotPreferences,
+    },
+    rejections: {
+      args: Function.constant({}),
+      query: ListSnapshotRejections,
+    },
     snapshots: {
-      args: ({ props }) => {
-        return snapshotQuery(props);
+      args: ({ model, props, queries }) => {
+        if (props.route._tag === 'SnapshotFavorites') {
+          return undefined;
+        }
+
+        return Option.getOrUndefined(
+          searchedQuery({
+            address: addressQuery(props),
+            isTouched: model.isTouched,
+            preferences: preferencesOf(queries.preferences),
+          }),
+        );
       },
       debounce: SEARCH_PAUSE,
       dropPrevious: true,
@@ -73,17 +100,32 @@ export const SnapshotsPageNoDeps = Html.component({
     },
   },
 }).make({
-  head: () => {
-    return [Head.title('Snapshots')];
+  head: ($) => {
+    return [Head.title($.props.route._tag === 'SnapshotFavorites' ? 'Favorite snapshots' : 'Snapshots')];
   },
   init: Function.constant({
+    isTouched: false,
     shown: Option.none(),
   }),
   update: {
     ChangedSnapshotFilter: ($, { name, value }) => {
       const { route } = $.props;
 
-      return $.run(filteredSnapshots(route, name, withChoice(snapshotQuery($.props), name, value)));
+      if (route._tag === 'SnapshotFavorites') {
+        return $.model;
+      }
+
+      const shown = shownQuery($.props, $.model, $.queries);
+      const changed = withChoice(shown, name, value);
+
+      if (!isSameQuery(shown, addressQuery($.props))) {
+        return $.evolve({ isTouched: true }).run(adoptedSnapshots(route, changed));
+      }
+
+      return $.evolve({ isTouched: true }).run(filteredSnapshots(route, name, changed));
+    },
+    ClickedSaveDefaults: ($) => {
+      return $.run(SaveSnapshotDefaults.make(Struct.omit(shownQuery($.props, $.model, $.queries), ['text'])));
     },
     ClosedSnapshot: ($) => {
       return $.evolve({
@@ -96,7 +138,7 @@ export const SnapshotsPageNoDeps = Html.component({
       }).run(namedSnapshot($.props.route, id));
     },
     RequestedCloseSnapshot: ($) => {
-      const { id } = placeOf($.props, $.model, galleryItems($.queries.snapshots));
+      const { id } = placeOf($.props, $.model, $.queries);
 
       return $.evolve({
         shown: id,
@@ -110,7 +152,7 @@ export const SnapshotsPageNoDeps = Html.component({
       return $.loadMore('snapshots');
     },
     RequestedNextSnapshot: ($) => {
-      return Option.match(placeOf($.props, $.model, galleryItems($.queries.snapshots)).next, {
+      return Option.match(placeOf($.props, $.model, $.queries).next, {
         onNone: () => {
           return $.model;
         },
@@ -122,7 +164,7 @@ export const SnapshotsPageNoDeps = Html.component({
       });
     },
     RequestedPreviousSnapshot: ($) => {
-      return Option.match(placeOf($.props, $.model, galleryItems($.queries.snapshots)).previous, {
+      return Option.match(placeOf($.props, $.model, $.queries).previous, {
         onNone: () => {
           return $.model;
         },
@@ -133,39 +175,86 @@ export const SnapshotsPageNoDeps = Html.component({
         },
       });
     },
+    RequestedRejectSnapshot: ($, { id }) => {
+      const moved = leavingTo(placeOf($.props, $.model, $.queries), id);
+
+      const rejecting = $.evolve({
+        shown: (shown) => {
+          return Option.match(moved, {
+            onNone: Function.constant(shown),
+            onSome: Function.identity,
+          });
+        },
+      })
+        .run(
+          SetSnapshotRejection.make({
+            id,
+            isRejected: true,
+          }),
+        )
+        .send(ToastProvider, rejectedToast(id));
+
+      return Option.match(moved, {
+        onNone: () => {
+          return rejecting;
+        },
+        onSome: (target) => {
+          return rejecting.run(namedSnapshot($.props.route, Option.getOrUndefined(target)));
+        },
+      });
+    },
+    RequestedToggleFavoriteSnapshot: ($, { id }) => {
+      return Option.match(
+        toggledFavorite(id, {
+          favorites: favoritesOf($.queries.favorites),
+          snapshots: shownSnapshots($.props.route._tag === 'SnapshotFavorites', $.queries),
+        }),
+        {
+          onNone: () => {
+            return $.model;
+          },
+          onSome: (choice) => {
+            return $.run(SetSnapshotFavorite.make(choice));
+          },
+        },
+      );
+    },
   },
   view: (h, model) => {
-    const query = snapshotQuery(h.props);
+    const query = shownQuery(h.props, model, h.queries);
+    const place = placeOf(h.props, model, h.queries);
 
     return PageShell(h, {
       content: [
-        SnapshotsPageContent(h, {
-          onChangeFilter: SnapshotsPageMessage.ChangedSnapshotFilter,
-          onOpen: openedSnapshot,
-          onRequestMore: SnapshotsPageMessage.RequestedMoreSnapshots(),
+        SnapshotsPageBody(h, {
           props: {
+            isSavedAsDefaults: isSavedAsDefaults(query, h.queries),
             query,
-            result: h.queries.snapshots,
+            results: h.queries,
+            route: h.props.route,
           },
         }),
         SnapshotsPageLightbox(h, {
-          props: placeOf(h.props, model, galleryItems(h.queries.snapshots)),
-        }),
-      ],
-      heading: [
-        PageHeader(h, {
-          facts: [h.span.children(`Recent photographs from ${placeNameOf(query)}, taken in the last five years, from Wikimedia Commons and Openverse`)],
           props: {
-            title: 'Snapshots',
+            ...place,
+            favorite: Option.flatMap(place.id, (id) => {
+              return favoriteOf(favoritesOf(h.queries.favorites), id);
+            }),
           },
         }),
       ],
+      heading: SnapshotsPageHeading(h, {
+        props: {
+          query,
+          route: h.props.route,
+        },
+      }),
     });
   },
 });
 
 /**
- * The Snapshot Finder's page, answering its query through the Studio RPC client the entry provides: over HTTP in the
+ * The Snapshot Finder's page, answering its queries and commands through the Studio RPC client the entry provides: over HTTP in the
  * browser and in process on the server.
  */
-export const SnapshotsPage = SnapshotsPageNoDeps.pipe(Component.provide(SearchSnapshots.layer));
+export const SnapshotsPage = SnapshotsPageNoDeps.pipe(Component.provide([SearchSnapshots.layer, ListSnapshotFavorites.layer, ListSnapshotRejections.layer, ReadSnapshotPreferences.layer, SetSnapshotFavorite.layer, SetSnapshotRejection.layer, SaveSnapshotDefaults.layer]));

@@ -1,31 +1,38 @@
 import type { Html } from '@effect/ui/html';
 import { DownloadIcon } from '@studio/icons/shared/ui/download.ts';
 import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
+import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
 import { Array, Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
+import type { SnapshotFavorite } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { type DetailSection, detailSections, formatLabel, UNKNOWN } from '#src/features/snapshots/model/snapshot-detail-facts.ts';
 import { sourceLinksOf } from '#src/features/snapshots/model/snapshot-facts.ts';
 import { SNAPSHOT_SHORTCUTS } from '#src/features/snapshots/model/snapshot-shortcuts.ts';
+import { SnapshotAssessment } from '#src/features/snapshots/ui/snapshot-assessment/snapshot-assessment.ts';
 import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-failure.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.module.css';
 
 /**
- * Props of {@link SnapshotLightboxPanel}: the gallery's own record of the snapshot shown, if it holds it, and the
- * snapshot's detail as its query holds it.
+ * Props of {@link SnapshotLightboxPanel}: the gallery's own record of the snapshot shown, if it holds it, the favorite
+ * saved under it and its id, and the snapshot's detail as its query holds it.
  */
 export interface SnapshotLightboxPanelProps {
   readonly card: Option.Option<Snapshot>;
+  readonly favorite: Option.Option<SnapshotFavorite>;
+  readonly id: Option.Option<SnapshotId>;
   readonly result: AsyncResult.AsyncResult<SnapshotDetail, CallFailure>;
 }
 
 /**
- * Options of {@link SnapshotLightboxPanel}: its `props`.
+ * Options of {@link SnapshotLightboxPanel}: the messages the buttons that favorite the snapshot (`onToggleFavorite`) and reject it (`onReject`) send, and its `props`.
  */
-export interface SnapshotLightboxPanelOptions {
+export interface SnapshotLightboxPanelOptions<Msg> {
+  readonly onReject: Msg;
+  readonly onToggleFavorite: Msg;
   readonly props: SnapshotLightboxPanelProps;
 }
 
@@ -136,7 +143,7 @@ const SnapshotLightboxPanelDetail = <Msg>(h: Html.H<Msg>, options: SnapshotLight
  * What the panel shows before the detail has loaded: the title the gallery knows, if any, and that it loads, or why it
  * could not load.
  */
-const SnapshotLightboxPanelPending = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions) => {
+const SnapshotLightboxPanelPending = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions<Msg>) => {
   const { card, result } = options.props;
 
   const title = Option.match(card, {
@@ -168,10 +175,55 @@ const SnapshotLightboxPanelShortcuts = <Msg>(h: Html.H<Msg>) => {
 };
 
 /**
- * The details panel of the lightbox: the loaded detail (every fact reading unknown where the provider states none),
+ * The buttons that favorite the snapshot, pressed while it is one, and reject it, which the keys F and R press too.
+ */
+const SnapshotLightboxPanelActions = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions<Msg>) => {
+  return h.div.class(styles.actions).children(
+    h.button
+      .attrs({
+        'aria-keyshortcuts': 'F',
+        'aria-pressed': String(Option.isSome(options.props.favorite)),
+        type: 'button',
+      })
+      .class(styles.action)
+      .on('click', options.onToggleFavorite)
+      .children('Favorite'),
+    h.button
+      .attrs({
+        'aria-keyshortcuts': 'R',
+        type: 'button',
+      })
+      .class(styles.action)
+      .on('click', options.onReject)
+      .children('Reject'),
+  );
+};
+
+/**
+ * The person's rating and notes of the snapshot shown, keyed by its id so each snapshot starts from its own favorite.
+ */
+const SnapshotLightboxPanelAssessment = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions<Msg>) => {
+  return Option.match(options.props.id, {
+    onNone: Function.constant([]),
+    onSome: (id) => {
+      return [
+        SnapshotAssessment(h, {
+          key: `${id}-${Option.isSome(options.props.favorite)}`,
+          props: {
+            favorite: options.props.favorite,
+            id,
+          },
+        }),
+      ];
+    },
+  });
+};
+
+/**
+ * The details panel of the lightbox: the favorite and reject buttons, the person's assessment, the loaded detail (every fact reading unknown where the provider states none),
  * or the title with a notice while it loads or once it failed, and always the keyboard shortcuts.
  */
-export const SnapshotLightboxPanel = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions) => {
+export const SnapshotLightboxPanel = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions<Msg>) => {
   const shown = Option.match(AsyncResult.value(options.props.result), {
     onNone: () => {
       return SnapshotLightboxPanelPending(h, options);
@@ -183,5 +235,5 @@ export const SnapshotLightboxPanel = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
     },
   });
 
-  return h.div.class(styles.panel).children(...shown, SnapshotLightboxPanelShortcuts(h));
+  return h.div.class(styles.panel).children(SnapshotLightboxPanelActions(h, options), ...SnapshotLightboxPanelAssessment(h, options), ...shown, SnapshotLightboxPanelShortcuts(h));
 };

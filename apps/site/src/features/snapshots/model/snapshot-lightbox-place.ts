@@ -1,6 +1,6 @@
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import { Function, Option } from 'effect';
+import { Function, Option, Struct } from 'effect';
 
 import { neighboursOf, type SnapshotNeighbours } from '#src/features/snapshots/model/snapshot-neighbours.ts';
 
@@ -53,4 +53,24 @@ export const lightboxPlace = (memory: LightboxMemory): LightboxPlace => {
     id,
     isOpen: Option.isSome(memory.address),
   };
+};
+
+/**
+ * Where the lightbox goes when the snapshot it shows leaves the gallery (it was rejected): none while it shows another
+ * or is closed, else the next snapshot, the previous one when it was the last, or none when it was the only one, which
+ * closes it.
+ */
+export const leavingTo = (place: LightboxPlace, id: SnapshotId): Option.Option<Option.Option<SnapshotId>> => {
+  if (!place.isOpen || !Option.contains(place.id, id)) {
+    return Option.none();
+  }
+
+  return Option.some(
+    Option.map(
+      Option.orElse(place.next, () => {
+        return place.previous;
+      }),
+      Struct.get('id'),
+    ),
+  );
 };

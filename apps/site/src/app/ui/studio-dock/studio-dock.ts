@@ -17,7 +17,7 @@ export type DockPage = 'connection' | 'groups' | 'library' | 'snapshots';
 
 /**
  * The dock entry a route marks as current: the groups for a group and the groups listing, the connection for its page,
- * the snapshots for the Snapshot Finder and the library for every other page.
+ * the snapshots for the Snapshot Finder and its favorites and the library for every other page.
  */
 export const dockPageOf = (route: typeof StudioRoute.Type) => {
   return StudioRoute.match(route, {
@@ -29,6 +29,7 @@ export const dockPageOf = (route: typeof StudioRoute.Type) => {
     Library: Function.constant<DockPage>('library'),
     NotFound: Function.constant<DockPage>('library'),
     Result: Function.constant<DockPage>('library'),
+    SnapshotFavorites: Function.constant<DockPage>('snapshots'),
     Snapshots: Function.constant<DockPage>('snapshots'),
   });
 };

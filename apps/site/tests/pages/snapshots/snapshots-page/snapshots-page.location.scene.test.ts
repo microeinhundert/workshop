@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 
-import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
+import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
+import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY } from '#src/shared/model/snapshot-query.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
@@ -22,7 +22,7 @@ const tileOf = (title: string) => {
 /**
  * A scene of the Snapshot Finder's page, at the address of the default search.
  */
-const snapshotsScene = HtmlScene.make(SnapshotsPageNoDeps, {
+const snapshotsScene = snapshotsPageScene({
   route: StudioRoute.Snapshots(),
 });
 
@@ -61,7 +61,7 @@ describe('Snapshots page scene, by location', () => {
 
   it.effect('keeps a strict location filter in the address and offers to include inferred locations when nothing passes', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+      const scene = yield* snapshotsPageScene({
         route: StudioRoute.Snapshots({
           search: {
             ...DEFAULT_SNAPSHOT_QUERY,
@@ -97,7 +97,7 @@ describe('Snapshots page scene, by location', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsScene;
 
-      const inSpain = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+      const inSpain = yield* snapshotsPageScene({
         route: StudioRoute.Snapshots({
           search: {
             ...DEFAULT_SNAPSHOT_QUERY,

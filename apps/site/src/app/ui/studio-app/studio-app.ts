@@ -17,7 +17,7 @@ import { GroupsPage } from '#src/pages/groups/groups-page/groups-page.ts';
 import { LibraryPage } from '#src/pages/library/library-page/library-page.ts';
 import { ResultPage } from '#src/pages/results/result-page/result-page.ts';
 import { SnapshotsPage } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
-import { type SnapshotsRoute, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { type SnapshotFavoritesRoute, type SnapshotsRoute, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * The page of a route no Effect UI page renders (`NotFound`): the browser Router leaves their links to a full page
@@ -122,7 +122,7 @@ const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
  * The view of the Snapshot Finder's page, keyed by its path.
  */
 const snapshotsPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
-  return (snapshots: SnapshotsRoute) => {
+  return (snapshots: SnapshotFavoritesRoute | SnapshotsRoute) => {
     return SnapshotsPage(h, {
       key: StudioRoute.printPath(snapshots),
       props: {
@@ -195,6 +195,7 @@ const StudioAppRouteContent = (h: Html.H<typeof StudioAppMessage.Type>, options:
     Library: libraryPageIn(h),
     NotFound: unported,
     Result: resultPageIn(h),
+    SnapshotFavorites: snapshotsPageIn(h),
     Snapshots: snapshotsPageIn(h),
   });
 };

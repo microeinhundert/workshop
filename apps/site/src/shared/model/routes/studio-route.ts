@@ -27,6 +27,13 @@ const SNAPSHOTS_SEARCH = {
 };
 
 /**
+ * The search of the favorite snapshots' URL: the snapshot its lightbox shows, if one is open (`?snapshot=`).
+ */
+const SNAPSHOT_FAVORITES_SEARCH = {
+  snapshot: SNAPSHOTS_SEARCH.snapshot,
+};
+
+/**
  * The Studio pages as one route table, over the URLs and query parameters of `StudioRoute`: the library at the
  * root and at `/library` with its cursor and filter, the groups listing with its cursor, a group by its generation address with the image its viewer shows, if one is
  * open (`?image=`), a result by its generation address, the connection page with the notice it confirms, the connection page the server answers a key form posted without
@@ -59,6 +66,9 @@ export const StudioRoute = Route.union({
   NotFound: Route.make('/*'),
   Result: Route.make('/results/:draftId/:requestId', {
     params: GenerationRefSchema.fields,
+  }),
+  SnapshotFavorites: Route.make('/snapshots/favorites', {
+    search: SNAPSHOT_FAVORITES_SEARCH,
   }),
   Snapshots: Route.make('/snapshots', {
     search: SNAPSHOTS_SEARCH,
@@ -99,6 +109,16 @@ export type SnapshotsRoute = Extract<
 >;
 
 /**
+ * The route of the page that lists the favorite snapshots, newest first, in the Snapshot Finder's gallery and lightbox.
+ */
+export type SnapshotFavoritesRoute = Extract<
+  typeof StudioRoute.Type,
+  {
+    readonly _tag: 'SnapshotFavorites';
+  }
+>;
+
+/**
  * The search patch that sets one filter to a value: the route leaves a default, or a filter without a value, out of
  * the address.
  */
@@ -117,12 +137,21 @@ export const filteredSnapshots = (route: SnapshotsRoute, name: SnapshotFilterNam
 };
 
 /**
+ * The command the Snapshot Finder's page runs to show all the filters a search runs with in its address, which the
+ * person's saved defaults supplied while the address named none, so the person's first change keeps them. It
+ * replaces the history entry like {@link filteredSnapshots}.
+ */
+export const adoptedSnapshots = (route: SnapshotsRoute, query: SnapshotQuery) => {
+  return Router.patchSearch(StudioRoute, route, query).pipe(Command.asNoop);
+};
+
+/**
  * The command the Snapshot Finder's page runs to name the given snapshot in its address, or none once its lightbox
  * closes, keeping the filters, so the address is the only copy of which snapshot is open: it replaces the history
  * entry, so moving through the lightbox does not fill the back button, and the new route comes back to the page as
  * its props, so the command sends nothing.
  */
-export const namedSnapshot = (route: SnapshotsRoute, snapshot: SnapshotId | undefined) => {
+export const namedSnapshot = (route: SnapshotFavoritesRoute | SnapshotsRoute, snapshot: SnapshotId | undefined) => {
   return Router.patchSearch(StudioRoute, route, {
     snapshot,
   }).pipe(Command.asNoop);

@@ -1,4 +1,5 @@
-import type { Html } from '@effect/ui/html';
+import { type Html, HtmlKeyboard } from '@effect/ui/html';
+import { StarIcon } from '@studio/icons/shared/ui/star.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
@@ -16,18 +17,29 @@ import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.modul
 const TILE_SIZES = '(min-width: 64rem) 25vw, 50vw';
 
 /**
- * Options of {@link SnapshotTile}: the snapshot it shows, as its `props`, and the message a press sends (`onOpen`).
+ * What a tile shows: the snapshot, and whether the person saved it as a favorite.
+ */
+export interface SnapshotTileProps {
+  readonly isFavorite: boolean;
+  readonly snapshot: Snapshot;
+}
+
+/**
+ * Options of {@link SnapshotTile}: what it shows, as its `props`, the message a press sends (`onOpen`), and the
+ * messages the keys F (`onFavorite`) and R (`onReject`) send while the tile has focus.
  */
 export interface SnapshotTileOptions<Msg> {
+  readonly onFavorite: Msg;
   readonly onOpen: Msg;
-  readonly props: Snapshot;
+  readonly onReject: Msg;
+  readonly props: SnapshotTileProps;
 }
 
 /**
  * Options of {@link SnapshotTileFacts}: the snapshot it describes, as its `props`.
  */
 interface SnapshotTileFactsOptions {
-  readonly props: Snapshot;
+  readonly props: SnapshotTileProps;
 }
 
 /**
@@ -36,7 +48,7 @@ interface SnapshotTileFactsOptions {
  * categories tell, whether it was taken indoors or outdoors, with the category that says so.
  */
 const SnapshotTileFacts = <Msg>(h: Html.H<Msg>, options: SnapshotTileFactsOptions) => {
-  const snapshot = options.props;
+  const { snapshot } = options.props;
 
   return h.span.class(styles.facts).children(
     h.span.class(styles.source).children(originsLabel(snapshot)),
@@ -51,20 +63,49 @@ const SnapshotTileFacts = <Msg>(h: Html.H<Msg>, options: SnapshotTileFactsOption
 };
 
 /**
+ * The star on the corner of a favorite's tile, which only marks it: the tile itself is the button.
+ */
+const SnapshotTileStar = <Msg>(h: Html.H<Msg>, options: SnapshotTileFactsOptions) => {
+  if (!options.props.isFavorite) {
+    return [];
+  }
+
+  return [h.span.attr('aria-hidden', 'true').class(styles.star).children(StarIcon(h))];
+};
+
+/**
  * One snapshot of the gallery: its preview, with the loading sweep while it loads and a crossed-out picture once it
  * could not be loaded, and along its foot its source, its capture date and original size, its licence with what it
  * asks of a reuser, and its authenticity status. It is a button named "Open" and its title, which opens the snapshot's
- * lightbox; the grid loads only the thumbnail.
+ * lightbox; the grid loads only the thumbnail. A star marks a favorite, and while the tile has focus F favorites it or
+ * takes the favorite back and R rejects it.
  */
 export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
-  const snapshot = options.props;
+  const { snapshot } = options.props;
 
   return h.button
     .attrs({
+      'aria-keyshortcuts': 'F R',
       'aria-label': `Open ${snapshot.title}`,
       type: 'button',
     })
     .on('click', options.onOpen)
+    .on(
+      'keydown',
+      HtmlKeyboard.shortcuts([
+        {
+          key: 'f',
+          message: options.onFavorite,
+        },
+        {
+          key: 'r',
+          message: options.onReject,
+        },
+      ]),
+      {
+        preventDefault: true,
+      },
+    )
     .class(styles.tile, IMAGE_SHEEN)
     .children(
       PreviewImage(h, {
@@ -78,6 +119,7 @@ export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<M
           srcset: '',
         },
       }),
+      ...SnapshotTileStar(h, options),
       SnapshotTileFacts(h, options),
     );
 };

@@ -2,12 +2,12 @@
 
 import { Router } from '@effect/ui';
 import { RadioGroup, RadioGroupEvents } from '@effect/ui-kit';
-import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
+import { HtmlLocator } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
 import type { SnapshotPageSchema } from '@studio/image-search/shared/model/snapshot-page.ts';
 import { Effect } from 'effect';
 
-import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
+import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
@@ -39,7 +39,7 @@ const chipOf = (name: string) => {
 describe('Snapshots page words', () => {
   it.effect('writes the free text into the address as it is typed', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+      const scene = yield* snapshotsPageScene({
         route: StudioRoute.Snapshots(),
       });
 
@@ -67,7 +67,7 @@ describe('Snapshots page words', () => {
 
   it.effect('writes a scene chip into the address when it is pressed', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+      const scene = yield* snapshotsPageScene({
         route: StudioRoute.Snapshots(),
       });
 
@@ -102,7 +102,7 @@ describe('Snapshots page words', () => {
         },
       });
 
-      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+      const scene = yield* snapshotsPageScene({
         route,
       });
 
@@ -133,7 +133,7 @@ describe('Snapshots page words', () => {
 
   it.effect('shows the evidence of a known setting on the tile', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+      const scene = yield* snapshotsPageScene({
         route: StudioRoute.Snapshots(),
       });
 

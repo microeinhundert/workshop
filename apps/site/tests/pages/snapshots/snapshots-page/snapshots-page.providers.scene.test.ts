@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
+import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { ProviderRateLimited } from '@studio/image-search/shared/model/snapshot-failures.ts';
@@ -9,7 +9,7 @@ import { ProviderStatusSchema } from '@studio/image-search/shared/model/snapshot
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { Effect } from 'effect';
 
-import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
+import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
@@ -40,7 +40,7 @@ const scanOf = (providers: typeof CLEAN_SCAN.providers) => {
 /**
  * A scene of the Snapshot Finder's page.
  */
-const snapshotsScene = HtmlScene.make(SnapshotsPageNoDeps, {
+const snapshotsScene = snapshotsPageScene({
   route: StudioRoute.Snapshots(),
 });
 

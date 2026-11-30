@@ -12,6 +12,7 @@ import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
  */
 const BETWEEN = {
   card: Option.some(commonsSnapshotTakenOn(2, '2025-03-14')),
+  favorite: Option.none(),
   hasNext: true,
   hasPrevious: true,
   id: Option.some(SnapshotIdSchema.make('commons:2')),
