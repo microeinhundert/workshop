@@ -16,6 +16,7 @@ const VARIADIC_FUNCTIONS: HashSet.HashSet<string> = HashSet.make(
   'Console.error',
   'Console.info',
   'Console.log',
+  'Console.timeLog',
   'Console.trace',
   'Console.warn',
   'Effect.log',
@@ -28,8 +29,10 @@ const VARIADIC_FUNCTIONS: HashSet.HashSet<string> = HashSet.make(
 );
 
 /**
- * The helpers of `effect` that call their callback with the element and its index (`Effect.forEach(lines, f)` calls
- * `f(line, index)`), by `Module.helper`.
+ * The helpers of `effect` that call their callback with more than the element: its index (`Effect.forEach(lines, f)`
+ * calls `f(line, index)`), and for `Array.map` and `Chunk.forEach`, which hand on to the native method, the array too.
+ * A helper whose callback must return a boolean, an `Option` or a `Result` is left out, since `Console.log` fails its
+ * type check.
  */
 const INDEXED_HELPERS: HashSet.HashSet<string> = HashSet.make(
   'Array.filter',
@@ -42,16 +45,21 @@ const INDEXED_HELPERS: HashSet.HashSet<string> = HashSet.make(
   'Array.forEach',
   'Array.map',
   'Array.partition',
-  'Array.partitionMap',
+  'Channel.map',
+  'Channel.mapEffect',
+  'Chunk.forEach',
+  'Chunk.map',
   'Effect.filter',
-  'Effect.filterMap',
   'Effect.forEach',
   'Effect.partition',
+  'Effect.validate',
   'Iterable.filter',
   'Iterable.filterMap',
   'Iterable.flatMap',
   'Iterable.forEach',
   'Iterable.map',
+  'Stream.map',
+  'Stream.mapEffect',
 );
 
 /**
@@ -136,7 +144,8 @@ export const noVariadicCallback = defineRule({
       description: 'Disallow passing a variadic function such as Console.log by name to a helper that also passes the index.',
     },
     messages: {
-      variadicCallback: '`{{callback}}` takes any number of arguments, so the helper passes it the index too and it prints the index after every element. Wrap it in an arrow that forwards the element alone: `(line) => {{callback}}(line)`.',
+      variadicCallback:
+        '`{{callback}}` takes any number of arguments, so the helper passes it the index too (and, for `Array.map` and the native methods, the array) and it prints them after every element. Wrap it in an arrow that forwards the element alone: `(line) => {{callback}}(line)`.',
     },
     type: 'problem',
   },

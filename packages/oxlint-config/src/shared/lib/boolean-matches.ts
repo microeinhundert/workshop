@@ -39,9 +39,23 @@ const DATA_LAST_DUALS = HashSet.make('isFamily', 'isGreaterThan', 'isGreaterThan
 const NON_GUARD_MODULES = ['Order.', 'PubSub.', 'Schema.', 'Tx'];
 
 /**
- * The `is…` functions of `effect` outside those modules that return no boolean.
+ * The `is…` functions of `effect` outside those modules that return no boolean (the `SchemaAST` ones build a filter).
  */
-const NON_GUARD_FUNCTIONS = ['DateTime.isFuture', 'DateTime.isPast', 'Deferred.isDone', 'Effect.isFailure', 'Effect.isSuccess', 'LogLevel.isEnabled', 'Queue.isFull', 'Record.isSubrecordBy'];
+const NON_GUARD_FUNCTIONS = [
+  'DateTime.isFuture',
+  'DateTime.isPast',
+  'Deferred.isDone',
+  'Effect.isFailure',
+  'Effect.isSuccess',
+  'LogLevel.isEnabled',
+  'Queue.isFull',
+  'Record.isSubrecordBy',
+  'SchemaAST.isFinite',
+  'SchemaAST.isPattern',
+  'SchemaAST.isStringBigInt',
+  'SchemaAST.isStringFinite',
+  'SchemaAST.isStringSymbol',
+];
 
 /**
  * Whether a callee is an `is…` function of `effect` that returns no boolean.

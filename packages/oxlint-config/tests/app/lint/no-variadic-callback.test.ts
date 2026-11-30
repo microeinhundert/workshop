@@ -50,6 +50,11 @@ ruleTester.run('studio/no-variadic-callback', noVariadicCallback, {
       errors: [error('Effect.logInfo')],
       name: 'a logging helper of Effect',
     },
+    {
+      code: "import { Console, Stream } from 'effect';\nconst printed = stream.pipe(Stream.mapEffect(Console.log));",
+      errors: [error('Console.log')],
+      name: 'a stream mapped data-last',
+    },
   ],
   valid: [
     "import { Console, Effect } from 'effect';\nconst program = Effect.forEach(lines, (line) => Console.log(line));",
