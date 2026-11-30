@@ -75,8 +75,67 @@ ruleTester.run('studio/no-swallowed-config-error', noSwallowedConfigError, {
       errors: [ERROR],
       name: 'Config.orElse as a pipe step',
     },
+    {
+      code: "const agent = Effect.catchTag(Config.string('NAME'), 'ConfigError', () => Effect.succeed(''));",
+      errors: [ERROR],
+      name: 'catchTag of ConfigError data-first',
+    },
+    {
+      code: "const agent = Effect.catchTags(Config.string('NAME'), { ConfigError: () => Effect.succeed('') });",
+      errors: [ERROR],
+      name: 'catchTags with a ConfigError handler data-first',
+    },
+    {
+      code: "const agent = Config.string('NAME').pipe(Effect.catchTag(['Other', 'ConfigError'], () => Effect.succeed('')));",
+      errors: [ERROR],
+      name: 'catchTag with an array of tags that has ConfigError',
+    },
+    {
+      code: "const agent = Config.string('NAME').pipe(Effect.catchTag('Other', () => Effect.succeed(''), () => Effect.succeed('')));",
+      errors: [ERROR],
+      name: 'catchTag of another tag with an orElse fallback',
+    },
+    {
+      code: "const agent = Effect.catchTag(Config.string('NAME'), 'Other', () => Effect.succeed(''), () => Effect.succeed(''));",
+      errors: [ERROR],
+      name: 'catchTag data-first with an orElse fallback',
+    },
+    {
+      code: "const agent = Config.string('NAME').pipe(Effect.catchTags({ Other: () => Effect.succeed('') }, () => Effect.succeed('')));",
+      errors: [ERROR],
+      name: 'catchTags of other tags with an orElse fallback',
+    },
+    {
+      code: "const agent = Effect.catchTags(Config.string('NAME'), { Other: () => Effect.succeed('') }, () => Effect.succeed(''));",
+      errors: [ERROR],
+      name: 'catchTags data-first with an orElse fallback',
+    },
+    {
+      code: "const agent = Config.string('NAME').pipe(Effect.exit);",
+      errors: [ERROR],
+      name: 'a Config piped into exit',
+    },
+    {
+      code: "const agent = Config.string('NAME').pipe(Effect.match({ onFailure: () => '', onSuccess: trim }));",
+      errors: [ERROR],
+      name: 'a Config piped into match',
+    },
+    {
+      code: "const agent = Config.string('NAME').pipe(Effect.matchEffect({ onFailure: () => Effect.succeed(''), onSuccess: Effect.succeed }));",
+      errors: [ERROR],
+      name: 'a Config piped into matchEffect',
+    },
+    {
+      code: "const agent = Config.string('NAME').pipe(Effect.catchCauseIf(isConfigCause, () => Effect.succeed('')));",
+      errors: [ERROR],
+      name: 'a Config piped into catchCauseIf',
+    },
   ],
   valid: [
+    "const agent = Config.string('NAME').pipe(Effect.catchTag(['Other', 'Another'], () => Effect.succeed('')));",
+    "const agent = Effect.catchTag(Config.string('NAME'), 'Other', () => Effect.succeed(''));",
+    "const agent = Effect.catchTags(Config.string('NAME'), { Other: () => Effect.succeed('') });",
+    'const agent = Effect.exit(save(note));',
     "const agent = Config.string('NAME').pipe(Effect.catchTags({ Other: () => Effect.succeed('') }));",
     "const agent = Config.option(Config.string('NAME')).pipe(Effect.mapError(toConfigurationError));",
     "const agent = Config.string('NAME').pipe(Config.withDefault(''));",

@@ -11,7 +11,22 @@ import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
  * The handlers that turn any failure into a value, or drop it: a Config error that goes through one is no longer a
  * failure.
  */
-const SWALLOWING_HANDLERS = ['Effect.catch', 'Effect.catchCause', 'Effect.catchEager', 'Effect.catchFilter', 'Effect.catchIf', 'Effect.ignore', 'Effect.ignoreCause', 'Effect.option', 'Effect.orElseSucceed', 'Effect.result'];
+const SWALLOWING_HANDLERS = [
+  'Effect.catch',
+  'Effect.catchCause',
+  'Effect.catchCauseIf',
+  'Effect.catchEager',
+  'Effect.catchFilter',
+  'Effect.catchIf',
+  'Effect.exit',
+  'Effect.ignore',
+  'Effect.ignoreCause',
+  'Effect.match',
+  'Effect.matchEffect',
+  'Effect.option',
+  'Effect.orElseSucceed',
+  'Effect.result',
+];
 
 /**
  * The tag of the failure a configuration read has.
@@ -36,16 +51,48 @@ const isConfigRead = (references: References, node: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a call is `Effect.catchTag('ConfigError', …)`.
+ * Whether an argument names the `ConfigError` tag: the string itself, or an array of tags that has it.
+ */
+const namesConfigError = (tags: ESTree.Node): boolean => {
+  if (isStringLiteral(tags)) {
+    return tags.value === CONFIG_ERROR_TAG;
+  }
+
+  if (tags.type !== 'ArrayExpression') {
+    return false;
+  }
+
+  return Array.some(tags.elements, (element) => {
+    return isStringLiteral(element) && element.value === CONFIG_ERROR_TAG;
+  });
+};
+
+/**
+ * Whether an argument is a tag or an array of tags, which tells the arguments of `catchTag` from the effect a
+ * data-first call starts with.
+ */
+const isTagArgument = (argument: ESTree.Node): boolean => {
+  return isStringLiteral(argument) || argument.type === 'ArrayExpression';
+};
+
+/**
+ * Whether a call is `Effect.catchTag('ConfigError', …)` or `Effect.catchTag(['ConfigError', …], …)`, piped or
+ * data-first, or has an `orElse` fallback (a second function after the tag), which catches every unmatched tag.
  */
 const isCatchTagOfConfigError = (references: References, call: ESTree.CallExpression): boolean => {
   if (!isReferenceTo(references, call.callee, ['Effect.catchTag'])) {
     return false;
   }
 
-  return Option.exists(Array.head(call.arguments), (tag) => {
-    return isStringLiteral(tag) && tag.value === CONFIG_ERROR_TAG;
-  });
+  const tagIndex = Array.findFirstIndex(call.arguments, isTagArgument);
+
+  if (Option.isNone(tagIndex)) {
+    return false;
+  }
+
+  const fromTag = Array.drop(call.arguments, tagIndex.value);
+
+  return Option.exists(Array.head(fromTag), namesConfigError) || fromTag.length > 2;
 };
 
 /**
@@ -62,14 +109,25 @@ const hasConfigErrorHandler = (handlers: ESTree.Node): boolean => {
 };
 
 /**
- * Whether a call is `Effect.catchTags({ ConfigError: … })`.
+ * Whether a call is `Effect.catchTags({ ConfigError: … })`, piped or data-first, or has an `orElse` fallback (a
+ * function after the handler object), which catches every unmatched tag.
  */
 const isCatchTagsOfConfigError = (references: References, call: ESTree.CallExpression): boolean => {
   if (!isReferenceTo(references, call.callee, ['Effect.catchTags'])) {
     return false;
   }
 
-  return Option.exists(Array.head(call.arguments), hasConfigErrorHandler);
+  const handlersIndex = Array.findFirstIndex(call.arguments, (argument) => {
+    return argument.type === 'ObjectExpression';
+  });
+
+  if (Option.isNone(handlersIndex)) {
+    return false;
+  }
+
+  const fromHandlers = Array.drop(call.arguments, handlersIndex.value);
+
+  return Option.exists(Array.head(fromHandlers), hasConfigErrorHandler) || fromHandlers.length > 1;
 };
 
 /**
@@ -125,8 +183,9 @@ const swallowsConfigError = (references: References, call: ESTree.CallExpression
 
 /**
  * Bans swallowing the failure of a configuration read: a `Config.*` effect piped into `Effect.orElseSucceed`,
- * `Effect.orElse`, `Effect.ignore`, `Effect.catch` (and its `Eager`, `If` and `Filter` forms) or
- * `Effect.catchTag('ConfigError', …)`. `Config.option` turns only a missing setting into `None`; a value that is
+ * `Effect.ignore`, `Effect.exit`, `Effect.match`, `Effect.matchEffect`, `Effect.catch` (and its `Eager`, `If`, `Filter`
+ * and `CauseIf` forms), `Effect.catchTag('ConfigError', …)` or `Effect.catchTags({ ConfigError })`, or either of those
+ * two with an `orElse` fallback. `Config.option` turns only a missing setting into `None`; a value that is
  * present but invalid, or a source that errors, still fails, and swallowing that failure treats a wrong value as unset,
  * which shows up later as a failure of whatever the setting configures. Map the failure to a typed one that names the
  * setting (`Effect.mapError`).
