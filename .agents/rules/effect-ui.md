@@ -19,7 +19,7 @@ Wrap a kit component once in `packages/ui/src/shared/ui/` (as `modal/modal.ts` w
   - Studio status: **In use** through `modal/modal.ts` (`Modal`), `alert-modal/alert-modal.ts` (`AlertModal`) and `sheet/sheet.ts` (`Sheet`).
 - **`Toast`**
   - Job: Transient notifications with a provider, timeouts and announcements
-  - Studio status: **In use** through `studio-toasts/studio-toasts.ts` (`StudioToasts`, `Toasts.show`), whose provider `StudioApp` holds around every page. Failures beside an action stay in that action's live-region paragraph.
+  - Studio status: **In use** through `studio-toasts/studio-toasts.ts` (`StudioToasts`, `Toasts.show`), whose provider `StudioApp` holds around every page; a toast of tone `undo` (the Snapshot Finder's rejection) shows an Undo button whose press `StudioApp` hears as `PressedToastUndo`. Failures beside an action stay in that action's live-region paragraph.
 - **`VirtualList`**
   - Job: Long lists and grids that draw only the items near the viewport
   - Studio status: **In use** through `virtual-grid/virtual-grid.ts` (`VirtualGrid`, square cells), which `ImageGrid` of the Site draws each section's tiles on, and `justified-virtual-grid/justified-virtual-grid.ts` (`JustifiedVirtualGrid`, rows of one height whose cells keep their aspect ratio, cut by `justifiedRows` at the width `MeasuredWidth` measures).
