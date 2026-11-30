@@ -32,12 +32,15 @@
 }
 
 /**
- * The notices about the search, secondary to the snapshots: a quiet group as wide as the panel, one row each.
+ * The notices about the search, secondary to the snapshots: a quiet group as wide as the panel, one row each, with no
+ * margin of the list's own, so the groups sit the grid's gap apart.
  */
 .notices {
   display: grid;
   gap: var(--space-2);
+  margin: 0;
   padding: var(--space-3) var(--space-4);
+  list-style: none;
   border: var(--size-border) solid var(--color-line);
   border-radius: var(--radius-medium);
   background: var(--color-field);
