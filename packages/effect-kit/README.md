@@ -18,6 +18,7 @@ const Weight = LookupTable.make<Level, number>({ low: 1, high: 3 }); // exhausti
 
 LookupTable.get(Tone, 'info'); // 'blue', total for a key of the table
 LookupTable.lookup(Tone, input); // Option of the value, for any string
+LookupTable.toEntries(Weight); // [['low', 1], ['high', 3]], every entry in the order it was made
 LookupTable.isKey(Tone)(input); // a refinement of the string to the table's keys (Schema.is)
 Tone.keys; // a schema of the keys, to decode and narrow at boundaries
 ```

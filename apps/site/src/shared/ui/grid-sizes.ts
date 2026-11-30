@@ -1,3 +1,5 @@
+import { LookupTable } from '@studio/effect-kit';
+
 import type { TileGridLayout } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
 import breakpoints from '@studio/ui/shared/ui/styles/breakpoints.module.css';
@@ -8,17 +10,17 @@ import breakpoints from '@studio/ui/shared/ui/styles/breakpoints.module.css';
  * a third of the column, which is the screen less its gutters on a phone and `--size-column` (760px) wide beyond that;
  * a folder cover is half a phone, then a third, a quarter and a fifth of the screen.
  */
-export const TILE_GRID_SIZES = {
+export const TILE_GRID_SIZES = LookupTable.make<TileGridLayout, string>({
   column: 'min(34vw, 254px)',
   folders: `${breakpoints['wide-desktop']} 20vw, ${breakpoints['from-laptop']} 25vw, ${breakpoints['from-tablet']} 33vw, 50vw`,
   images: `${breakpoints['wide-desktop']} 13vw, ${breakpoints['from-desktop']} 17vw, ${breakpoints['from-laptop']} 20vw, ${breakpoints['from-tablet']} 25vw, 34vw`,
-} satisfies { readonly [Key in TileGridLayout]: string };
+});
 
 /**
  * The width a viewer slide's ambient backdrop is drawn at: an edge-to-edge grid tile's width, so the blurred backdrop
  * reuses the preview the grid already loaded for that image instead of fetching another.
  */
-export const SLIDE_BACKDROP_SIZES = TILE_GRID_SIZES.images;
+export const SLIDE_BACKDROP_SIZES = LookupTable.get(TILE_GRID_SIZES, 'images');
 
 /**
  * The width an image of a group page's cover is drawn at: the whole screen for a single image, which the images that

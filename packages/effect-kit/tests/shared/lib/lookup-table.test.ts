@@ -87,6 +87,15 @@ describe('LookupTable', () => {
     });
   });
 
+  describe('toEntries', () => {
+    it('lists every entry as a key and value pair, in the order the table was made', () => {
+      assert.deepStrictEqual(LookupTable.toEntries(TONES), [
+        ['error', 'red'],
+        ['weight', 3],
+      ]);
+    });
+  });
+
   describe('keys', () => {
     it.effect('decodes a key', () => {
       return Effect.gen(function* () {

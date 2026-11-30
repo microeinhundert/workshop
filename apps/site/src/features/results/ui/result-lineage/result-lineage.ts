@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import { LookupTable } from '@studio/effect-kit';
 import { Array } from 'effect';
 
 import { LINEAGE_LABELS } from '#src/features/results/model/lineage-labels.ts';
@@ -38,7 +39,7 @@ export const ResultLineage = <Msg>(h: Html.H<Msg>, options: ResultLineageOptions
                   id: `lineage-${link.relation}`,
                 })
                 .class(styles.link)
-                .children(h.span.class(styles.label).children(LINEAGE_LABELS[link.relation]), h.span.attr('aria-hidden', 'true').class(styles.arrow).children('→')),
+                .children(h.span.class(styles.label).children(LookupTable.get(LINEAGE_LABELS, link.relation)), h.span.attr('aria-hidden', 'true').class(styles.arrow).children('→')),
             );
           }),
         ),

@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, Pipeable, Predicate, Record, Schema } from 'effect';
+import { Array, Function, Option, pipe, Pipeable, Predicate, Record, Schema, Struct, Tuple } from 'effect';
 
 /**
  * The keys of a table's entries, which are strings.
@@ -138,13 +138,24 @@ const lookup: {
 });
 
 /**
+ * The entries of the table as key and value pairs, in the order the table was made, each value typed by its table's
+ * value type: the way to walk every entry, as `Record.toEntries` does for a plain record.
+ */
+const toEntries = <Held extends object>(table: LookupTable<Held>): readonly (readonly [keyof Held & string, Held[keyof Held & string]])[] => {
+  return Array.map(Struct.keys(table.entries), (key) => {
+    return Tuple.make(key, table.entries[key]);
+  });
+};
+
+/**
  * The module of static tables read by a key that is not a literal: `make` a table once, then read it with `get` for a
- * key it has, `lookup` for any string, and `isKey` to narrow a string to its keys. `Record.get` infers its key type from
- * the record, so it takes no `string` for a table with exact keys; this does.
+ * key it has, `lookup` for any string, `isKey` to narrow a string to its keys, and `toEntries` to walk every entry.
+ * `Record.get` infers its key type from the record, so it takes no `string` for a table with exact keys; this does.
  */
 export const LookupTable = {
   get,
   isKey,
   lookup,
   make,
+  toEntries,
 };
