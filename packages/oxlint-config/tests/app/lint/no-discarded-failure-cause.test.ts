@@ -24,6 +24,9 @@ const INVALID_CODE = [
   'effect.pipe(Effect.catchTag("NotFound", () => Effect.fail(Failed.make({ reason }))));',
   'Effect.fromNullishOr(value).pipe(Effect.orElseSucceed(() => 1), Effect.mapError(() => Failed.make({ reason })));',
   "import { Effect as Fx } from 'effect'; effect.pipe(Fx.mapError(() => Failed.make({ reason })));",
+  'Effect.tryPromise({ try: () => fetch(url), catch: () => Failed.make({ reason }) });',
+  'Effect.try({ try: () => parse(text), catch: () => new Failed({ reason }) });',
+  'Effect.tryPromise({ try: () => fetch(url), catch: function () { return Failed.make({ reason }); } });',
 ];
 
 ruleTester.run('no-discarded-failure-cause', noDiscardedFailureCause, {
@@ -38,6 +41,10 @@ ruleTester.run('no-discarded-failure-cause', noDiscardedFailureCause, {
     };
   }),
   valid: [
+    'Effect.tryPromise({ try: () => fetch(url), catch: (cause) => Failed.make({ cause }) });',
+    'Effect.try({ try: () => parse(text), catch: (cause) => new Failed({ cause }) });',
+    'Effect.tryPromise({ try: () => fetch(url), catch: () => failure });',
+    'Effect.tryPromise({ try: () => Failed.make({ reason }), catch: (cause) => Failed.make({ cause }) });',
     'effect.pipe(Effect.catchTag("NoSuchElementError", () => Effect.fail(Failed.make({ reason }))));',
     'effect.pipe(Effect.catchTag("TimeoutError", () => Effect.fail(Failed.make({ reason }))));',
     'Effect.catchTag(effect, "TimeoutError", () => Effect.fail(Failed.make({ reason })));',

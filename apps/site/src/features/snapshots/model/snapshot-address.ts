@@ -1,14 +1,27 @@
 import { type SnapshotId, SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { Option, Schema, String } from 'effect';
+import { Data, Function, Option, Schema, String } from 'effect';
 
 /**
- * What a page address's `?snapshot=` names: the snapshot it opens (`id`), and the text that is no snapshot ID when it
- * holds one (`malformed`), which the page tells the person about instead of opening anything.
+ * What a page address's `?snapshot=` names: nothing, the snapshot of a well-formed ID, which the lightbox opens, or text
+ * that is no snapshot ID, which the page tells the person about instead of opening anything.
  */
-export interface SnapshotAddress {
-  readonly id: Option.Option<SnapshotId>;
-  readonly malformed: Option.Option<string>;
-}
+export type SnapshotAddress =
+  | {
+      readonly _tag: 'Malformed';
+      readonly text: string;
+    }
+  | {
+      readonly _tag: 'Named';
+      readonly id: SnapshotId;
+    }
+  | {
+      readonly _tag: 'None';
+    };
+
+/**
+ * Constructors and matchers of {@link SnapshotAddress}.
+ */
+export const SNAPSHOT_ADDRESS = Data.taggedEnum<SnapshotAddress>();
 
 /**
  * Reads text as a snapshot ID, none when it is none.
@@ -20,13 +33,34 @@ const decodeSnapshotId = Schema.decodeOption(SnapshotIdSchema);
  * not the gallery holds it; text that is no ID is malformed; an address without it names nothing.
  */
 export const snapshotAddress = (named: string | undefined): SnapshotAddress => {
-  const text = Option.map(Option.fromUndefinedOr(named), String.trim);
-  const id = Option.flatMap(text, decodeSnapshotId);
+  return Option.match(Option.fromUndefinedOr(named), {
+    onNone: Function.constant(SNAPSHOT_ADDRESS.None()),
+    onSome: (text) => {
+      return Option.match(decodeSnapshotId(String.trim(text)), {
+        onNone: () => {
+          return SNAPSHOT_ADDRESS.Malformed({
+            text,
+          });
+        },
+        onSome: (id) => {
+          return SNAPSHOT_ADDRESS.Named({
+            id,
+          });
+        },
+      });
+    },
+  });
+};
 
-  return {
-    id,
-    malformed: Option.filter(Option.fromUndefinedOr(named), () => {
-      return Option.isNone(id) && Option.isSome(text);
-    }),
-  };
+/**
+ * The snapshot an address opens, if it names one.
+ */
+export const namedSnapshotId = (address: SnapshotAddress): Option.Option<SnapshotId> => {
+  return SNAPSHOT_ADDRESS.$match(address, {
+    Malformed: Function.constant(Option.none()),
+    Named: ({ id }) => {
+      return Option.some(id);
+    },
+    None: Function.constant(Option.none()),
+  });
 };

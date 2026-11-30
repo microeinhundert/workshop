@@ -138,6 +138,19 @@ describe('Snapshot lightbox scene', () => {
     });
   });
 
+  it.effect('asks to copy the snapshot’s ID with the C key typed in capitals', () => {
+    return Effect.gen(function* () {
+      const scene = yield* lightboxScene(OPEN_AT_FIRST);
+
+      scene
+        .keepPending('detail')
+        .fireDocument('keydown', {
+          key: 'C',
+        })
+        .emitted(SnapshotLightboxEvents.RequestedCopyId());
+    });
+  });
+
   it.effect('ignores the C key while a text field has focus', () => {
     return Effect.gen(function* () {
       const scene = yield* lightboxScene(OPEN_AT_FIRST);

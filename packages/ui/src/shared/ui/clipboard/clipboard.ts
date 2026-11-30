@@ -1,32 +1,39 @@
-import { Effect, Function, Option } from 'effect';
+import { Context, Effect, Layer } from 'effect';
 
 import { ClipboardRefused } from '#src/shared/model/clipboard-failures.ts';
 
 /**
- * The part of the browser's clipboard that writes plain text.
+ * What a page asks of the person's clipboard: to write plain text, which fails with {@link ClipboardRefused} when
+ * there is no clipboard to write (a page that is not served securely) or the browser denies the write.
  */
-export interface ClipboardWriter {
-  readonly writeText: (text: string) => Promise<void>;
+export interface ClipboardPort {
+  readonly writeText: (text: string) => Effect.Effect<void, ClipboardRefused>;
 }
 
 /**
- * Puts `text` on the person's clipboard as plain text, exactly as given, through the browser's clipboard unless
- * another writer is given (none, for a page without one); fails with {@link ClipboardRefused} when there is no clipboard to write (a page that is not
- * served securely) or the browser denies the write. A page runs it in a Command, which answers a message of its own
- * with the outcome.
+ * The person's clipboard as a service, so a Command that copies reaches it through a layer and a test answers it
+ * without a browser: {@link Clipboard.layerBrowser} writes through the browser's.
  */
-export const copyToClipboard = (text: string, clipboard: Option.Option<ClipboardWriter> = Option.fromUndefinedOr(navigator.clipboard)) => {
-  return Option.match(clipboard, {
-    onNone: Function.constant(Effect.fail(ClipboardRefused.make({}))),
-    onSome: (writer) => {
-      return Effect.tryPromise({
-        catch: () => {
-          return ClipboardRefused.make({});
-        },
-        try: () => {
-          return writer.writeText(text);
-        },
-      });
-    },
-  });
-};
+export class Clipboard extends Context.Service<Clipboard, ClipboardPort>()('@studio/ui/shared/ui/clipboard/clipboard') {
+  /**
+   * The browser's clipboard, written exactly as given; the browser is only asked when a write runs, so a server render
+   * can hold the layer.
+   */
+  static readonly layerBrowser = Layer.succeed(
+    this,
+    this.of({
+      writeText: (text) => {
+        return Effect.tryPromise({
+          catch: (cause) => {
+            return ClipboardRefused.make({
+              cause,
+            });
+          },
+          try: () => {
+            return navigator.clipboard.writeText(text);
+          },
+        });
+      },
+    }),
+  );
+}

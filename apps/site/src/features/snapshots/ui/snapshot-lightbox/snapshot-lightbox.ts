@@ -55,6 +55,11 @@ export const SnapshotLightboxNoDeps = Html.component({
             whileModal: true,
           },
           {
+            key: 'C',
+            message: SnapshotLightboxMessage.RequestedCopyId(),
+            whileModal: true,
+          },
+          {
             key: 'ArrowRight',
             message: SnapshotLightboxMessage.RequestedNext(),
             whileModal: true,
