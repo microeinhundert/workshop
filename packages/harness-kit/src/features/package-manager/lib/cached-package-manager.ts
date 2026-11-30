@@ -11,22 +11,23 @@ const fileServices = Effect.map(Effect.context<FileSystem.FileSystem | Path.Path
 
 /**
  * The package manager of the project the folder lies in, detected once per folder and choice (`DetectionCache`), its
- * failure included; the chunk `projectPackageManager` loads.
+ * failure included; the chunk `projectPackageManager` loads. The lookup and the insert of a new detection happen in
+ * one synchronous step, so concurrent callers (the session-start checks of one call) share the first one's detection.
  */
 export const cachedPackageManager = Effect.fn('cachedPackageManager')(function* (folder: string) {
   const packageManagerChoice = yield* PackageManagerChoice;
   const detectionCache = yield* DetectionCache;
   const key = `${Option.getOrElse(packageManagerChoice, Function.constant(''))}:${folder}`;
-  const known = MutableHashMap.get(detectionCache, key);
-
-  if (Option.isSome(known)) {
-    return yield* known.value;
-  }
-
   const services = yield* fileServices;
-  const once = yield* detectPackageManager(folder, packageManagerChoice).pipe(Effect.provideContext(services), Effect.cached);
+  const fresh = yield* detectPackageManager(folder, packageManagerChoice).pipe(Effect.provideContext(services), Effect.cached);
 
-  MutableHashMap.set(detectionCache, key, once);
+  const entry = yield* Effect.sync(() => {
+    return Option.getOrElse(MutableHashMap.get(detectionCache, key), () => {
+      MutableHashMap.set(detectionCache, key, fresh);
 
-  return yield* once;
+      return fresh;
+    });
+  });
+
+  return yield* entry;
 });

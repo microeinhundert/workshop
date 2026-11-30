@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, MutableHashMap, Option, Path } from 'effect';
+import { Effect, FileSystem, MutableHashMap, Number, Option, Path, Ref } from 'effect';
 
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
 import { DetectionCache, type Detections } from '#src/features/package-manager/model/detection-cache.ts';
@@ -122,6 +122,30 @@ layer(NodeServices.layer)('projectPackageManager', (it) => {
       const fresh = yield* detectedIn(root).pipe(Effect.provideService(DetectionCache, MutableHashMap.empty()));
 
       assert.deepStrictEqual([first, second, fresh], ['pnpm', 'pnpm', 'bun']);
+    });
+  });
+  it.effect('shares one detection among concurrent callers of one call, as the session-start checks are', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const root = yield* managerCheckout('pnpm');
+      const reads = yield* Ref.make(0);
+      const detections: Detections = MutableHashMap.empty();
+
+      const counting = FileSystem.makeNoop({
+        exists: (file) => {
+          return fileSystem.exists(file);
+        },
+        readFileString: (file, encoding) => {
+          return Effect.andThen(Ref.update(reads, Number.increment), fileSystem.readFileString(file, encoding));
+        },
+      });
+
+      const names = yield* Effect.all([detectedIn(root), detectedIn(root), detectedIn(root)], {
+        concurrency: 'unbounded',
+      }).pipe(Effect.provideService(DetectionCache, detections), Effect.provideService(FileSystem.FileSystem, counting));
+
+      const count = yield* Ref.get(reads);
+      assert.deepStrictEqual([names, count], [['pnpm', 'pnpm', 'pnpm'], 1]);
     });
   });
 });

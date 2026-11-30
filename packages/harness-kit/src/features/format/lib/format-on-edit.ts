@@ -1,4 +1,4 @@
-import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
@@ -7,6 +7,7 @@ import { FORMAT_TIMEOUT, formatCommand, formatDeadline, type FormatOnEditOptions
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
+import type { PackageManagerFailure } from '#src/features/package-manager/model/package-manager-failures.ts';
 import type { ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { rootRelative } from '#src/features/paths/lib/tool-call-rule.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
@@ -111,12 +112,20 @@ const chosenFormatter = (formatters: readonly Formatter[], root: string, relativ
 };
 
 /**
- * The install command a hint names: the project's package manager's, where the kit could name it.
+ * The project's package manager, or why the kit could not name it.
  */
-const installCommand = (manager: Option.Option<ProjectPackageManager>) => {
-  return Option.match(manager, {
-    onNone: Function.constant("the project's install command"),
-    onSome: ({ install }) => {
+type DetectedManager = Result.Result<ProjectPackageManager, PackageManagerFailure>;
+
+/**
+ * The install command a hint names: the project's package manager's, or, where the kit could not name the manager,
+ * the project's own with the reason.
+ */
+const installCommand = (manager: DetectedManager) => {
+  return Result.match(manager, {
+    onFailure: (failure) => {
+      return `the project's install command (${failure.message})`;
+    },
+    onSuccess: ({ install }) => {
       return `\`${install}\``;
     },
   });
@@ -126,7 +135,7 @@ const installCommand = (manager: Option.Option<ProjectPackageManager>) => {
  * The note for a formatter whose program is not installed: where it was looked for, and its hint, with `{install}`
  * replaced by the project's install command.
  */
-const missingNote = (program: string, formatter: Formatter, context: { readonly manager: Option.Option<ProjectPackageManager>; readonly prefixed: boolean }) => {
+const missingNote = (program: string, formatter: Formatter, context: { readonly manager: DetectedManager; readonly prefixed: boolean }) => {
   const { manager, prefixed } = context;
   const where = isProgramPath(program) ? `${program} is missing` : `${program} is not on PATH`;
 
@@ -161,8 +170,8 @@ interface FormatterProgram {
  * none, after a skip note naming the project's install command, when it is missing.
  */
 const installedProgram = Effect.fnUntraced(function* (root: string, { formatter, prefixed, program }: FormatterProgram) {
-  const manager = yield* Effect.option(projectPackageManager(root));
-  const found = yield* findProgram(root, program, manager);
+  const manager = yield* Effect.result(projectPackageManager(root));
+  const found = yield* findProgram(root, program, Result.getSuccess(manager));
 
   if (Option.isNone(found)) {
     yield* skipNote(

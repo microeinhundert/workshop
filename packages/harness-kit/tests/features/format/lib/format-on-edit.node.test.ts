@@ -108,7 +108,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit for Node', (it) => {
     });
   });
 
-  it.effect('a missing Prettier names the project’s install command in words where the package manager cannot be named', () => {
+  it.effect('a missing Prettier names the project’s install command in words, with the reason, where the package manager cannot be named', () => {
     return Effect.gen(function* () {
       const outcome = yield* afterEdit(
         PRETTIER_CONFIG,
@@ -122,7 +122,9 @@ layer(SESSION_STATE_LAYER)('format-on-edit for Node', (it) => {
         'src/app.ts',
       );
 
-      assert.deepStrictEqual(outcome.stderr, ["format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run the project's install command; a fresh worktree has no node_modules."]);
+      assert.deepStrictEqual(outcome.stderr, [
+        `format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run the project's install command (${outcome.root} holds the lockfiles of several package managers (bun.lock, package-lock.json), so harness-kit cannot tell which one the project uses.); a fresh worktree has no node_modules.`,
+      ]);
     });
   });
 
