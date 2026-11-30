@@ -13,6 +13,7 @@ const DROP_REASONS: { readonly [Key in FilterRule]: string } = {
   licence: 'licence not allowed, unknown or conflicting',
   orientation: 'another orientation',
   resolution: 'original too small or of unknown size',
+  setting: 'another setting, or none that the categories evidence',
   unreadable: 'not an image, without a usable size or without an allowed preview',
 };
 

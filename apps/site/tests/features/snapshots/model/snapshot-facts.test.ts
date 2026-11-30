@@ -1,8 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-date.ts';
 import type { LicenceKind } from '@studio/image-search/shared/model/licence.ts';
+import { Option } from 'effect';
 
-import { authenticityLabel, captureLabel, licenceLabel, obligationsLabel, resolutionLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
+import { authenticityLabel, captureLabel, licenceLabel, obligationsLabel, resolutionLabel, settingLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
 
 describe('Snapshot facts', () => {
   it.each<{
@@ -102,5 +103,25 @@ describe('Snapshot facts', () => {
 
   it('reads a creator’s statement as declared, never as a verified camera original', () => {
     assert.strictEqual(authenticityLabel('creator-declared-sooc'), 'Creator-declared SOOC');
+  });
+
+  it('reads a known setting with the first category that evidences it', () => {
+    assert.deepStrictEqual(
+      settingLabel({
+        reasons: ['Category: Beer gardens in Bavaria', 'Category: Parks in Munich'],
+        status: 'outdoor',
+      }),
+      Option.some('Outdoors · Category: Beer gardens in Bavaria'),
+    );
+  });
+
+  it('says nothing of a setting the categories leave unknown', () => {
+    assert.deepStrictEqual(
+      settingLabel({
+        reasons: ['Category: Kitchens', 'Category: Parks'],
+        status: 'unknown',
+      }),
+      Option.none(),
+    );
   });
 });
