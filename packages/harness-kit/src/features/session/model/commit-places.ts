@@ -1,7 +1,8 @@
 import { invocations, parse } from '@studio/shell-syntax';
-import { Array, Option, pipe, Predicate, String } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { Array, Option, pipe } from 'effect';
+import type { ChildProcess } from 'effect/process';
 
+import { commandArgv, programName, standardCommands } from '#src/shared/model/command-words.ts';
 import { gitInvocation } from '#src/shared/model/git-invocation.ts';
 
 /**
@@ -30,23 +31,12 @@ const movesOf = (globals: readonly string[]) => {
 };
 
 /**
- * The plain commands of a command, the commands of a pipe each.
- */
-const standardCommands = (command: ChildProcess.Command): readonly ChildProcess.StandardCommand[] => {
-  if (ChildProcess.isPipedCommand(command)) {
-    return [...standardCommands(command.left), ...standardCommands(command.right)];
-  }
-
-  return [command];
-};
-
-/**
  * Where a plain command commits, when it is `git … commit`, read past git's global options (`gitInvocation`); a
  * command whose folder the parser could not follow runs in the line's own folder.
  */
 const commandCommitPlace = (command: ChildProcess.StandardCommand, cwd: string): Option.Option<CommitPlace> => {
-  const words = Array.filter([command.command, ...command.args], Predicate.isString);
-  const program = pipe(Array.head(words), Option.map(String.split('/')), Option.flatMap(Array.last));
+  const words = commandArgv(command);
+  const program = Option.map(Array.head(words), programName);
   const args = Array.drop(words, 1);
   const invocation = gitInvocation(args);
 
