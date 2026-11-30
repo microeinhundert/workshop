@@ -1,17 +1,19 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
 import { inProject } from '#tests/helpers/config-files.ts';
 import { fixtureExecutable } from '#tests/helpers/fixture-executables.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
+import { ghFailure, ghJson, scriptedGh } from '#tests/helpers/scripted-gh.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
- * A script that answers `capabilities` with two tracker operations.
+ * A script that answers a tracker's `capabilities` with two tracker operations.
  */
-const CAPABLE = `printf '{"protocol":1,"output":{"operations":["count","search"]}}'`;
+const CAPABLE = `printf '{"protocol":1,"output":{"operations":["count","search"],"key_pattern":"T-[0-9]+","issue_url_template":"https://t.example/{key}","mcp_write_tools":[],"cli_write_patterns":[],"create_patterns":[]}}'`;
 
 /**
  * A script that fails as an adapter whose CLI is missing.
@@ -41,6 +43,29 @@ const projectWithTracker = Effect.fn('projectWithTracker')(function* (script: st
       adapters: {
         tracker: {
           executable: tracker.executable,
+        },
+      },
+      policies: [],
+    },
+  });
+
+  yield* harnessKitIn(root, ['settings', 'sync']);
+
+  return root;
+});
+
+/**
+ * A project whose JSON configuration chooses the kit's GitHub forge, and whose settings are synced.
+ */
+const projectWithGitHubForge = Effect.fn('projectWithGitHubForge')(function* () {
+  const root = yield* temporaryDirectory({
+    'harness.config.json': {
+      adapters: {
+        forge: {
+          options: {
+            repository: 'acme/app',
+          },
+          use: 'github',
         },
       },
       policies: [],
@@ -87,7 +112,7 @@ layer(SESSION_STATE_LAYER, {
 
       const message = yield* failureMessage(harnessKitIn(root, ['config', 'check']));
 
-      assert.include(message, 'The adapter tracker does not answer capabilities');
+      assert.include(message, 'The adapter tracker does not answer: ');
       assert.include(message, 'tracker-cli: not installed');
     });
   });
@@ -150,6 +175,38 @@ layer(SESSION_STATE_LAYER, {
 
       assert.include(message, 'is invalid');
       assert.include(message, 'Fix: Correct');
+    });
+  });
+
+  it.effect('checks a built-in adapter the configuration chooses by the account it is signed in as', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectWithGitHubForge();
+
+      const gh = scriptedGh(() => {
+        return ghJson({
+          login: 'dev',
+          name: 'Dev',
+        });
+      });
+
+      yield* harnessKitIn(root, ['config', 'check']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, gh.spawner));
+
+      const lines = yield* TestConsole.logLines;
+      assert.include(String(lines), 'The adapter forge (github) supports capabilities, classify_command, compare, pr_commits, pr_files, pr_get, pr_list, pr_threads, repo_get, whoami, signed in as Dev.');
+    });
+  });
+
+  it.effect('names a built-in adapter that is not signed in, with its reason', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectWithGitHubForge();
+
+      const gh = scriptedGh(() => {
+        return ghFailure(4, 'To get started with GitHub CLI, please run:  gh auth login');
+      });
+
+      const message = yield* failureMessage(harnessKitIn(root, ['config', 'check']).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, gh.spawner)));
+
+      assert.include(message, 'The adapter forge does not answer: gh whoami');
     });
   });
 });

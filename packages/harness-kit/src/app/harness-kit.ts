@@ -1,17 +1,42 @@
 /**
  * `@studio/harness-kit`: the kit's library, each module named once.
  */
+export { adapterLayer, forgeLayer, trackerLayer } from '#src/features/config/lib/adapter-layers.ts';
+
 export { CONFIG_FILE_NAMES, configPath } from '#src/features/config/lib/config-discovery.ts';
 
 export { configPolicies } from '#src/features/config/lib/config-loading.ts';
 
+export { configuredAdapterLayer } from '#src/features/config/lib/configured-adapters.ts';
+
 export { configuredPolicies, PolicySource } from '#src/features/config/lib/policy-source.ts';
+
+export { type BuiltInAdapter, ConfigAdapters, type ConfiguredAdapter, DEFAULT_ADAPTER_TIMEOUT, type ExternalAdapter, FORGE_ADAPTER, TRACKER_ADAPTER } from '#src/features/config/model/config-adapters.ts';
 
 export { type ConfigFailure, ConfigInvalid, ConfigLoosened, ConfigNotFound, ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 
-export { type ConfigEntry, defineConfig, type HarnessConfig, type HarnessConfigInput, HarnessConfigSchema, type PolicyConstructorName, PolicyConstructorNameSchema, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
+export {
+  type AdapterEntry,
+  AdapterEntrySchema,
+  type BuiltInAdapterEntry,
+  BuiltInAdapterEntrySchema,
+  type BuiltInAdapterName,
+  BuiltInAdapterNameSchema,
+  type ConfigEntry,
+  defineConfig,
+  type ExternalAdapterEntry,
+  ExternalAdapterEntrySchema,
+  type HarnessConfig,
+  type HarnessConfigInput,
+  HarnessConfigSchema,
+  type PolicyConstructorName,
+  PolicyConstructorNameSchema,
+  type PolicyEntry,
+} from '#src/features/config/model/harness-config.ts';
 
 export { type ConstructorServices, type PolicyConstructor, policyConstructor, type PolicyConstructorDefinition, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
+
+export { externalForge } from '#src/features/forge/api/external-forge.ts';
 
 export {
   CLASSIFY_COMMAND_OPERATION,
@@ -51,7 +76,9 @@ export {
 
 export { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
 
-export { externalPolicy, type ExternalPolicyDefinition } from '#src/features/hook/lib/external-policy.ts';
+export { EXTERNAL_POLICY_CONSTRUCTOR, type ExternalPolicyOptions, ExternalPolicyOptionsSchema } from '#src/features/hook/lib/external-policy-constructor.ts';
+
+export { externalDecision, externalPolicy, type ExternalPolicyDefinition, externalPolicyTimeout } from '#src/features/hook/lib/external-policy.ts';
 
 export { answerHook } from '#src/features/hook/lib/hook-answer.ts';
 
@@ -85,7 +112,9 @@ export { stateName } from '#src/features/session/model/state-name.ts';
 
 export { type Touch, TouchSchema } from '#src/features/session/model/touch.ts';
 
-export { countIssues } from '#src/features/tracker/lib/issue-count.ts';
+export { externalTracker } from '#src/features/tracker/api/external-tracker.ts';
+
+export { countBySearch, countIssues } from '#src/features/tracker/lib/issue-count.ts';
 
 export {
   ACTIVE_SPRINT_OPERATION,
@@ -142,7 +171,7 @@ export { callExternal } from '#src/shared/api/external-call.ts';
 
 export { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
 
-export { callOrFallback, type OperationCall } from '#src/shared/lib/operation-fallback.ts';
+export { callOrFallback, listedCall, listedOrFallback, type OperationCall } from '#src/shared/lib/operation-fallback.ts';
 
 export type { AdapterCall, OperationMessageTypes } from '#src/shared/model/adapter-call.ts';
 

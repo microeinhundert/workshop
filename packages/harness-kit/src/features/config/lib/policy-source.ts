@@ -1,6 +1,7 @@
 import { Array, Context, Duration, Effect, FileSystem, Layer, type Option, Path } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
+import { adapterLayer } from '#src/features/config/lib/adapter-layers.ts';
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
 import { loadConfig } from '#src/features/config/lib/config-loading.ts';
 import { brokenConfigPolicies } from '#src/features/config/model/broken-config-policy.ts';
@@ -49,25 +50,42 @@ const loadedConfig = (constructors: readonly PolicyConstructor[], configFile: st
 };
 
 /**
- * The services a constructor's Policy may use, from the context.
+ * The services a policy source runs on: those a constructor's Policy may use that do not come from the configuration.
  */
-const constructorServices = Effect.map(Effect.context<ConstructorServices>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path, SessionState));
+type SourceServices = ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path | SessionState;
+
+/**
+ * The services a policy source runs on, from the context.
+ */
+const sourceServices = Effect.map(Effect.context<SourceServices>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path, SessionState));
+
+/**
+ * The Policies of the configuration at the given path, each with the {@link ConstructorServices} its rule may use.
+ */
+const providedPolicies = Effect.fn('providedPolicies')(function* (constructors: readonly PolicyConstructor[], configFile: string) {
+  const services = yield* sourceServices;
+  const loaded = yield* loadedConfig(constructors, configFile);
+  const adapters = yield* Layer.build(adapterLayer(loaded.adapters));
+  const context: Context.Context<ConstructorServices> = Context.merge(services, adapters);
+
+  return Array.map(loaded.policies, (policy) => {
+    return providePolicy(policy, context);
+  });
+}, Effect.scoped);
 
 /**
  * The Policies a hook runs for the configuration `--config` names, or the one at the repository root: its configured
- * Policies, or, when it cannot be used, the broken configuration's Policies, which deny tool calls with the problem and
- * its fix, each with the {@link ConstructorServices} its rule may use. It never fails.
+ * Policies, each with the {@link ConstructorServices} its rule may use, the `Forge` and `Tracker` of its adapters
+ * included; or, when it cannot be used, the broken configuration's Policies, which deny tool calls with the problem and
+ * its fix. It never fails.
  */
 export const configuredPolicies = Effect.fn('configuredPolicies')(function* (constructors: readonly PolicyConstructor[], flag: Option.Option<string>) {
   const path = yield* Path.Path;
-  const services = yield* constructorServices;
 
   const policies = yield* Effect.gen(function* () {
     const configFile = yield* configPath(flag);
 
-    const loaded = yield* loadedConfig(constructors, configFile);
-
-    return loaded.policies;
+    return yield* providedPolicies(constructors, configFile);
   }).pipe(
     Effect.catch((error) => {
       return Effect.succeed(
@@ -79,9 +97,7 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
   );
 
   return HookPolicies.of({
-    policies: Array.map(policies, (policy: Policy<ConstructorServices>) => {
-      return providePolicy(policy, services);
-    }),
+    policies,
   }) satisfies HookPolicyList;
 });
 
@@ -126,7 +142,7 @@ export const explainedPolicies = Effect.fn('explainedPolicies')(function* (flag:
  * with, followed by the kit's own Policies.
  */
 const make = Effect.gen(function* () {
-  const services = yield* constructorServices;
+  const services = yield* sourceServices;
   const builtIn = yield* builtInPolicies;
 
   return {

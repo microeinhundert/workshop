@@ -2,7 +2,7 @@ import { Array, Effect, type FileSystem, Option, Path } from 'effect';
 
 import { configModule } from '#src/features/config/api/config-module.ts';
 import { entryPolicies, extendEntries, uniqueEntries } from '#src/features/config/lib/config-entries.ts';
-import { type ConfiguredAdapter, extendAdapters, fileAdapters } from '#src/features/config/model/config-adapters.ts';
+import { checkedAdapters, type ConfiguredAdapter, extendAdapters, fileAdapters } from '#src/features/config/model/config-adapters.ts';
 import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
 import type { ConfigEntry, HarnessConfig } from '#src/features/config/model/harness-config.ts';
@@ -49,15 +49,19 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
 });
 
 /**
- * A configuration file's own adapters, each executable resolved against the file's folder, and its own entries.
+ * A configuration file's own adapters, each executable resolved against the file's folder and each of the kit's own
+ * checked, and its own entries.
  */
 const localConfig = Effect.fnUntraced(function* (file: ConfigFile, config: HarnessConfig) {
   const path = yield* Path.Path;
   const entries = yield* uniqueEntries(file, config.policies);
 
-  const adapters = fileAdapters(config.adapters ?? {}, (executable) => {
-    return path.resolve(path.dirname(file.path), executable);
-  });
+  const adapters = yield* checkedAdapters(
+    file,
+    fileAdapters(config.adapters ?? {}, (executable) => {
+      return path.resolve(path.dirname(file.path), executable);
+    }),
+  );
 
   return {
     adapters,

@@ -4,6 +4,7 @@ import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.
 import { Duration, Effect, Path, type Schema } from 'effect';
 
 import { loadConfig } from '#src/features/config/lib/config-loading.ts';
+import { ExternalAdapterSchema } from '#src/features/config/model/config-adapters.ts';
 
 /**
  * A central configuration with a tracker adapter in its folder, extended by a repository configuration with the given
@@ -47,16 +48,16 @@ layer(NodeServices.layer)('Config loading of adapters', (it) => {
       const loaded = yield* loadConfig([], config);
 
       assert.deepStrictEqual(loaded.adapters, [
-        {
+        ExternalAdapterSchema.make({
           executable: `${root}/central/tracker`,
           name: 'tracker',
           timeout: Duration.seconds(10),
-        },
-        {
+        }),
+        ExternalAdapterSchema.make({
           executable: 'forge-adapter',
           name: 'forge',
           timeout: Duration.seconds(2),
-        },
+        }),
       ]);
     });
   });

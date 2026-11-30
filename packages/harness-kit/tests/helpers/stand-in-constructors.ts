@@ -4,6 +4,7 @@ import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-
 import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { Tracker } from '#src/features/tracker/model/tracker.ts';
 
 /**
  * The options of the stand-in command guard: the command prefixes it denies.
@@ -103,6 +104,33 @@ export const THROWING = policyConstructor({
 });
 
 /**
+ * A stand-in Policy that reads the tracker, `tracker-account`: gives the account the configured tracker is signed in as
+ * as context at a session start.
+ */
+export const TRACKER_ACCOUNT = policyConstructor({
+  failMode: 'open',
+  make: () => {
+    return {
+      events: ['SessionStart'],
+      run: () => {
+        return Tracker.use((tracker) => {
+          return tracker.whoami({});
+        }).pipe(
+          Effect.map((person) => {
+            return DecisionSchema.cases.Context.make({
+              text: `The tracker knows you as ${person.name}.`,
+            });
+          }),
+        );
+      },
+    };
+  },
+  name: PolicyConstructorNameSchema.make('tracker-account'),
+  options: Schema.Struct({}),
+  timeout: Duration.seconds(5),
+});
+
+/**
  * Every stand-in constructor.
  */
-export const STAND_IN_CONSTRUCTORS = [DENY_COMMANDS, NOTICE, THROWING];
+export const STAND_IN_CONSTRUCTORS = [DENY_COMMANDS, NOTICE, THROWING, TRACKER_ACCOUNT];

@@ -1,0 +1,171 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import type { FileTree } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { Array, Effect, Layer, String } from 'effect';
+
+import { externalTracker } from '#src/features/tracker/api/external-tracker.ts';
+import { Tracker } from '#src/features/tracker/model/tracker.ts';
+import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
+import { fixtureExecutable, fixtureRecord } from '#tests/helpers/fixture-executables.ts';
+
+/**
+ * A tracker executable that logs each operation it runs to the file `calls` of its folder and answers from the file
+ * `<operation>.json` there, or refuses as `unsupported` when there is none.
+ */
+const TRACKER_SCRIPT = Array.join(
+  ['cat > /dev/null', 'dir="$(dirname "$0")"', 'echo "$1" >> "$dir/calls"', 'if [ -f "$dir/$1.json" ]; then cat "$dir/$1.json"; exit 0; fi', `printf '{"protocol":1,"error":{"kind":"unsupported","message":"no %s"}}' "$1"`, 'exit 1'],
+  '\n',
+);
+
+/**
+ * The capabilities of a tracker that lists the given operations.
+ */
+const capabilitiesListing = (operations: readonly string[]) => {
+  return {
+    output: {
+      cli_write_patterns: [],
+      create_patterns: [],
+      issue_url_template: 'https://tracker.example/{key}',
+      key_pattern: '[A-Z]+-[0-9]+',
+      mcp_write_tools: [],
+      operations,
+    },
+    protocol: 1,
+  };
+};
+
+/**
+ * A tracker executable answering from the given files, and the operations it ran, one per line, once a test is done.
+ */
+const trackerFixture = Effect.fnUntraced(function* (files: FileTree) {
+  const fixture = yield* fixtureExecutable(TRACKER_SCRIPT, files);
+
+  return {
+    calls: Effect.map(fixtureRecord(fixture, 'calls'), (text) => {
+      return String.split(String.trim(text), '\n');
+    }),
+    fixture,
+  };
+});
+
+/**
+ * Runs an effect on the tracker the given executable answers.
+ */
+const onTrackerOf = (fixture: ExternalExecutable) => {
+  return Effect.fnUntraced(function* <Success, Failure>(use: Effect.Effect<Success, Failure, Tracker>) {
+    const context = yield* Layer.build(externalTracker(fixture));
+
+    return yield* Effect.provideContext(use, context);
+  });
+};
+
+layer(NodeServices.layer)('External tracker', (it) => {
+  it.effect('answers an operation its capabilities list through its executable, asking for the capabilities once', () => {
+    return Effect.gen(function* () {
+      const { calls, fixture } = yield* trackerFixture({
+        'capabilities.json': capabilitiesListing(['capabilities', 'whoami']),
+        'whoami.json': {
+          output: {
+            account_id: 'u-1',
+            name: 'Ada',
+          },
+          protocol: 1,
+        },
+      });
+
+      const people = yield* Effect.gen(function* () {
+        const tracker = yield* Tracker;
+
+        return yield* Effect.all([tracker.whoami({}), tracker.whoami({})], {
+          concurrency: 1,
+        });
+      }).pipe(onTrackerOf(fixture));
+
+      const ran = yield* calls;
+
+      assert.deepStrictEqual([people[0].name, ran], ['Ada', ['capabilities', 'whoami', 'whoami']]);
+    });
+  });
+
+  it.effect('fails an operation its capabilities do not list as unsupported without running it', () => {
+    return Effect.gen(function* () {
+      const { calls, fixture } = yield* trackerFixture({
+        'capabilities.json': capabilitiesListing(['capabilities']),
+      });
+
+      const failure = yield* Effect.gen(function* () {
+        const tracker = yield* Tracker;
+
+        return yield* Effect.flip(
+          tracker.activeSprint({
+            project: 'T',
+          }),
+        );
+      }).pipe(onTrackerOf(fixture));
+
+      assert.strictEqual(failure._tag, 'ExternalUnsupported');
+      const ran = yield* calls;
+
+      assert.include(failure.message, 'active_sprint: unsupported: its capabilities do not list it');
+      assert.deepStrictEqual(ran, ['capabilities']);
+    });
+  });
+
+  it.effect('counts by paging through search when its capabilities do not list count', () => {
+    return Effect.gen(function* () {
+      const { calls, fixture } = yield* trackerFixture({
+        'capabilities.json': capabilitiesListing(['capabilities', 'search']),
+        'search.json': {
+          output: {
+            issues: [
+              {
+                key: 'T-1',
+              },
+              {
+                key: 'T-2',
+              },
+              {
+                key: 'T-3',
+              },
+            ],
+          },
+          protocol: 1,
+        },
+      });
+
+      const counted = yield* Tracker.use((tracker) => {
+        return tracker.count({
+          query: 'project = T',
+        });
+      }).pipe(onTrackerOf(fixture));
+
+      const ran = yield* calls;
+
+      assert.deepStrictEqual([counted.count, ran], [3, ['capabilities', 'search']]);
+    });
+  });
+
+  it.effect('counts by paging through search when the executable answers count as unsupported', () => {
+    return Effect.gen(function* () {
+      const { calls, fixture } = yield* trackerFixture({
+        'capabilities.json': capabilitiesListing(['capabilities', 'count', 'search']),
+        'search.json': {
+          output: {
+            issues: [],
+          },
+          protocol: 1,
+        },
+      });
+
+      const counted = yield* Tracker.use((tracker) => {
+        return tracker.count({
+          query: 'project = T',
+        });
+      }).pipe(onTrackerOf(fixture));
+
+      const ran = yield* calls;
+
+      assert.deepStrictEqual([counted.count, ran], [0, ['capabilities', 'count', 'search']]);
+    });
+  });
+});
