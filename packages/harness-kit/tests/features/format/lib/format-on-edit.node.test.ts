@@ -158,4 +158,38 @@ layer(SESSION_STATE_LAYER)('format-on-edit for Node', (it) => {
       assert.deepStrictEqual(outcome.calls, [`prettier in ${project.root}/web: --write --ignore-unknown --log-level warn ${project.root}/web/src/app.ts`]);
     });
   });
+
+  it.effect('a node-stack entry formats a file of a Node package in a monorepo whose session starts at a root of no stack, in that package', () => {
+    return Effect.gen(function* () {
+      const config = formatConfig(
+        [
+          {
+            preset: 'prettier',
+          },
+        ],
+        {
+          stack: 'node',
+        },
+      );
+
+      const project = yield* formatProject(config, {
+        files: {
+          'api/app.rb': '',
+          'api/Gemfile': "source 'https://rubygems.org'\n",
+          'web/package.json': {
+            name: 'web',
+          },
+          'web/src/app.ts': '',
+        },
+        inRepository: [`web/${PRETTIER}`],
+      });
+
+      yield* formatOutcome(project, editedIn(project.root, 'api/app.rb'));
+
+      const outcome = yield* formatOutcome(project, editedIn(project.root, 'web/src/app.ts'));
+
+      assert.deepStrictEqual(outcome.calls, [`prettier in ${project.root}/web: --write --ignore-unknown --log-level warn ${project.root}/web/src/app.ts`]);
+      assert.deepStrictEqual(outcome.stderr, []);
+    });
+  });
 });

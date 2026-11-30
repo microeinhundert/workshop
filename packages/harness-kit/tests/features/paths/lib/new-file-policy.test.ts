@@ -268,4 +268,39 @@ layer(SESSION_STATE_LAYER)('new-file', (it) => {
       assert.include(answer, String.raw`is not a regular expression: ^(\d{14}_`);
     });
   });
+
+  it.effect('a ruby-stack entry checks a migration of the Rails application in a monorepo whose session starts at a root of no stack', () => {
+    return Effect.gen(function* () {
+      yield* TestClock.setTime(NOW_MILLIS);
+
+      const project = yield* protectedProject(
+        {
+          policies: [
+            {
+              id: 'timestamped-migration',
+              options: {
+                exemptTrackedByGit: false,
+                glob: 'db/migrate/*.rb',
+                nameRegex: MIGRATION_NAME,
+              },
+              stack: 'ruby',
+              use: 'new-file',
+            },
+          ],
+        },
+        {
+          'api/Gemfile': "source 'https://rubygems.org'\n",
+          'web/package.json': '{}',
+        },
+      );
+
+      const list = yield* projectPolicies(project);
+
+      const refused = yield* writeRefusals(list, project.root, ['api/db/migrate/20261129120000_a.rb', 'api/db/migrate/20261130120000_b.rb', 'web/db/migrate/20261129120000_c.rb']);
+      const byShell = yield* answerTo(list, bashIn(project.root, 'echo "class A; end" > api/db/migrate/20261129120000_a.rb'));
+
+      assert.deepStrictEqual(refused, [true, false, false]);
+      assert.include(byShell, `The new file ${project.root}/api/db/migrate/20261129120000_a.rb carries the timestamp 20261129120000`);
+    });
+  });
 });

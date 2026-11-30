@@ -20,9 +20,9 @@ export type PolicyConstructorName = typeof PolicyConstructorNameSchema.Type;
 
 /**
  * Where any entry's Policy runs: `stack`, a stack of the configuration's `stacks`, or `whenFile`, a file name. The
- * Policy then runs only where the nearest folder from the session's folder up to the repository root holds a marker of
- * that stack, or that file, and works in that folder; without either it runs everywhere and works in the repository
- * root.
+ * Policy then runs only where the nearest folder up to the repository root, from each file a tool call touches, else
+ * from the session's folder, holds a marker of that stack, or that file, and works in that folder; without either it
+ * runs everywhere and works in the repository root.
  */
 const SCOPE_FIELDS = {
   stack: Schema.optionalKey(Schema.NonEmptyString),

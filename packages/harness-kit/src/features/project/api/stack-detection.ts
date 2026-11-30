@@ -93,14 +93,22 @@ export const detectStack = Effect.fn('detectStack')(function* (folder: string, s
 });
 
 /**
+ * Whether a folder is the repository root or lies below it.
+ */
+export const liesWithin = (path: Path.Path, folder: string, root: string) => {
+  const relative = path.relative(root, folder);
+
+  return !pipe(relative, String.startsWith('..')) && !path.isAbsolute(relative);
+};
+
+/**
  * The folders from the given one up to the repository root, nearest first; the folder alone when it does not lie below
  * the root.
  */
 const foldersUpTo = (path: Path.Path, folder: string, root: string): readonly string[] => {
   const parent = path.dirname(folder);
-  const relative = path.relative(root, folder);
 
-  if (folder === root || parent === folder || pipe(relative, String.startsWith('..')) || path.isAbsolute(relative)) {
+  if (folder === root || parent === folder || !liesWithin(path, folder, root)) {
     return [folder];
   }
 
@@ -108,8 +116,9 @@ const foldersUpTo = (path: Path.Path, folder: string, root: string): readonly st
 };
 
 /**
- * The root of a scope for a session folder: the nearest folder, from the session folder up to the repository root, that
- * holds one of the scope's markers; none when no such folder does, so a Policy of that scope does not run.
+ * The root of a scope for a folder (the session's, or that of a file a call touches): the nearest folder, from that
+ * folder up to the repository root, that holds one of the scope's markers; none when no such folder does, so a Policy of
+ * that scope does not run there.
  */
 export const scopeRoot = Effect.fn('scopeRoot')(function* (folder: string, root: string, scope: PolicyScope) {
   const path = yield* Path.Path;

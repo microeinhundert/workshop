@@ -3,7 +3,7 @@ import { Cache, Context, Effect, FileSystem, Option, Path, type Schema } from 'e
 import { projectName } from '#src/features/project/api/project-identity.ts';
 import { catalogFileJson, checkedCatalog, commandProject } from '#src/features/project/api/project-source.ts';
 import { repositoryRoot, sessionFolder } from '#src/features/project/api/repository-root.ts';
-import { detectStack, scopeRoot } from '#src/features/project/api/stack-detection.ts';
+import { detectStack, liesWithin, scopeRoot } from '#src/features/project/api/stack-detection.ts';
 import { NotListed } from '#src/features/project/model/project-failures.ts';
 import { projectOf } from '#src/features/project/model/project-resolution.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
@@ -108,6 +108,30 @@ const scopeRootCache = Cache.make({
 });
 
 /**
+ * The root of a scope for a file a call touches, looked up once per file folder in the given cache, on the given file
+ * system and paths; none for a file outside the repository.
+ */
+const fileScopeRootWith = (services: Context.Context<FileSystem.FileSystem | Path.Path>, scopeRoots: Effect.Success<typeof scopeRootCache>) => {
+  const path = Context.get(services, Path.Path);
+  const rootOf = rootWith(services);
+
+  return Effect.fn('fileScopeRoot')(function* (cwd: Option.Option<string>, file: string, scope: PolicyScope) {
+    const folder = path.dirname(file);
+    const root = yield* rootOf(cwd);
+
+    if (!liesWithin(path, folder, root)) {
+      return Option.none<string>();
+    }
+
+    return yield* Cache.get(scopeRoots, {
+      folder,
+      root,
+      scope,
+    });
+  });
+};
+
+/**
  * The resolver of a configuration's project settings, on the file system, paths and process spawner of its context. A
  * hook builds it once it has loaded its configuration, whose settings it depends on, so it is a function of them rather
  * than a layer of the composition root. Its caches' lookups run on the services of the context they are made in; the roots run on its file system and paths alone, so the call's own configuration (its `CLAUDE_PROJECT_DIR`) stays in place.
@@ -127,6 +151,7 @@ export const projectResolverFor = Effect.fn('projectResolverFor')(function* (set
   const rootOf = rootWith(services);
 
   return ProjectResolver.of({
+    fileScopeRoot: fileScopeRootWith(services, scopeRoots),
     repositoryRoot: rootOf,
     resolve: (root) => {
       return Cache.get(projects, root);
