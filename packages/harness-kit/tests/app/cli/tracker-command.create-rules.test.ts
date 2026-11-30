@@ -67,5 +67,16 @@ layer(SESSION_STATE_LAYER, {
         assert.include(Array.join(title.stderr, '\n'), 'Missing required argument: title');
       });
     });
+
+    it.effect('a blank type or parent exits 2 with usage, asking the tracker nothing', () => {
+      return Effect.gen(function* () {
+        const type = yield* runTracker(EMPTY_PROJECT, ['create', 'T', 'Fix the login form', '--type', ' ']);
+        const parent = yield* runTracker(EMPTY_PROJECT, ['create', 'T', 'Fix the login form', '--parent', 'T-1 ']);
+
+        assert.deepStrictEqual([type.exitCode, parent.exitCode, type.calls, parent.calls], [2, 2, [], []]);
+        assert.include(Array.join(type.stderr, '\n'), 'Invalid value for flag --type');
+        assert.include(Array.join(parent.stderr, '\n'), 'Invalid value for flag --parent');
+      });
+    });
   });
 });

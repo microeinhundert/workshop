@@ -5231,14 +5231,14 @@
           "id": "tracker-jira/ticket/11",
           "fingerprint": "68c02cd940d5",
           "coverage": {
-            "waived": "spec.md §4's get_issue carries no comments (key, title, status, type, assignee, description_md, parent and links), so `harness-kit tracker show` has no --comments and prints no thread; reading comments needs a tracker operation outside v1."
+            "planned": 729
           }
         },
         {
           "id": "tracker-jira/ticket/12",
           "fingerprint": "f9a4d74bbeef",
           "coverage": {
-            "waived": "spec.md §4's get_issue carries no comments (key, title, status, type, assignee, description_md, parent and links), so `harness-kit tracker show` has no --comments and prints no thread; reading comments needs a tracker operation outside v1."
+            "planned": 729
           }
         },
         {

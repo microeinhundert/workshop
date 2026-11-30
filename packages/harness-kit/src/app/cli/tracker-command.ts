@@ -11,6 +11,12 @@ import type { TrackerSettings } from '#src/features/tracker/model/tracker-settin
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 
 /**
+ * A flag value that names something on the tracker, such as an issue type or a parent key: not empty, and without
+ * whitespace around it.
+ */
+const NamedValueSchema = Schema.NonEmptyString.check(Schema.isTrimmed());
+
+/**
  * Runs a tracker command on the tracker of the configuration `--config` names, or the one at the repository root.
  */
 const onConfiguredTracker = Effect.fn('onConfiguredTracker')(function* <Value, Failure>(command: (settings: TrackerSettings) => Effect.Effect<Value, Failure, Tracker>) {
@@ -68,10 +74,10 @@ const createCommand = Command.make(
   {
     description: Flag.String('description').pipe(Flag.withDefault(''), Flag.withDescription("The issue's description, as Markdown")),
     fields: Flag.KeyValuePair('field').pipe(Flag.optional, Flag.withDescription('A field by its tracker-specific name, as name=value; a value that reads as JSON is sent as that JSON, any other as text; repeatable')),
-    parent: Flag.String('parent').pipe(Flag.optional, Flag.withDescription('The key of the parent issue')),
+    parent: Flag.String('parent').pipe(Flag.withSchema(NamedValueSchema), Flag.optional, Flag.withDescription('The key of the parent issue')),
     project: Argument.String('project').pipe(Argument.withSchema(Schema.NonEmptyString), Argument.withDescription('The project or board the issue belongs to, such as T')),
     title: Argument.String('title').pipe(Argument.withSchema(Schema.NonEmptyString), Argument.withDescription("The issue's title, which must keep the configured title rule")),
-    type: Flag.String('type').pipe(Flag.withDefault('Task'), Flag.withDescription('The issue type, by its name on the tracker')),
+    type: Flag.String('type').pipe(Flag.withSchema(NamedValueSchema), Flag.withDefault('Task'), Flag.withDescription('The issue type, by its name on the tracker')),
   },
   ({ description, fields, parent, project, title, type }) => {
     return onConfiguredTracker((settings) => {

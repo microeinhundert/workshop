@@ -1,8 +1,26 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Exit, MutableRef } from 'effect';
+import { Exit, MutableRef, Runtime, Schema } from 'effect';
+import { CliError } from 'effect/cli';
 
 import { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
 import { CommandFailed } from '#src/shared/model/command-failures.ts';
+
+/**
+ * A failure of another kind that names its exit code with Effect's marker.
+ */
+class MarkedFailure extends Schema.TaggedError<
+  MarkedFailure,
+  {
+    readonly brand: unique symbol;
+  }
+>()('MarkedFailure', {}) {
+  /**
+   * The exit code the failure names.
+   */
+  override get [Runtime.errorExitCode]() {
+    return 3;
+  }
+}
 
 /**
  * The exit code the teardown chooses for an outcome.
@@ -48,6 +66,25 @@ describe('Fail-closed teardown', () => {
       ),
       expected: 2,
       outcome: 'a command failure of its usage',
+    },
+    {
+      exit: Exit.fail(MarkedFailure.make({})),
+      expected: 3,
+      outcome: 'another failure that names its exit code with the runtime marker',
+    },
+    {
+      exit: Exit.fail(
+        CliError.ShowHelp.make({
+          commandPath: ['harness-kit', 'hook'],
+          errors: [
+            CliError.MissingArgument.make({
+              argument: 'event',
+            }),
+          ],
+        }),
+      ),
+      expected: 2,
+      outcome: 'a usage error, whose runtime marker says 1',
     },
     {
       exit: Exit.die('crashed'),
