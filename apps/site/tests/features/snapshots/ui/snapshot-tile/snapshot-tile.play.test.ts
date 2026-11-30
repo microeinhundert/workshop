@@ -2,12 +2,15 @@
 
 import { HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
-import { layer } from '@effect/vitest';
+import { assert, layer } from '@effect/vitest';
+import { stylesheetCss } from '@studio/test-kit/features/views/lib/stylesheet-css.ts';
 import { Array, Duration, Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 import { SnapshotTileHost } from '#tests/helpers/snapshot-tile-host.ts';
+
+import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.module.css';
 
 /**
  * The snapshot the tile shows.
@@ -80,6 +83,34 @@ layer(TestHost.layer(), {
 
       yield* play.expect(THUMBNAIL).toBeAbsent();
       yield* play.expect(FALLBACK).toExist();
+    });
+  });
+
+  it.effect('keeps the loading sweep over the frame until the thumbnail has loaded', () => {
+    return Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(SnapshotTileHost, PROPS);
+
+      yield* play.expect(Locator.attr('data-loaded')).toBeAbsent();
+      yield* play.fire(THUMBNAIL, 'load');
+      yield* play.expect(Locator.attr('data-loaded')).toHaveCount(1);
+    });
+  });
+
+  it.effect('takes no press on the Copy ID and Collections buttons until they are shown', () => {
+    return Effect.gen(function* () {
+      yield* HtmlPlay.make(SnapshotTileHost, PROPS);
+
+      assert.include(stylesheetCss(), `.${styles.copyId}:not(:focus-visible),\n  .${styles.collect}:not(:focus-visible) { opacity: 0; pointer-events: none; }`);
+      assert.include(stylesheetCss(), `.${styles.tile}:focus-within .${styles.collect} { opacity: 1; pointer-events: auto; }`);
+    });
+  });
+
+  it.effect('gives its facts and its Collections button way on a short tile, so its crossed-out picture stays recognisable', () => {
+    return Effect.gen(function* () {
+      yield* HtmlPlay.make(SnapshotTileHost, PROPS);
+
+      assert.include(stylesheetCss(), `@container (max-height: 12rem) {\n  .${styles.facts} > :nth-child(n + 3) { display: none; }\n  .${styles.collect} { display: none; }\n}`);
+      assert.include(stylesheetCss(), `@container (max-height: 7rem) {\n  .${styles.facts} { display: none; }\n}`);
     });
   });
 });

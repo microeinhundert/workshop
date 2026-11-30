@@ -27,7 +27,7 @@ Effect UI requires `strict` and `exactOptionalPropertyTypes`. There is no JSX: c
   - The Worker refuses the same value with the same `checkMessage` (`requireBflKey`), so the field and the Worker say the same words. The submit is gated on `validate(state).value`, never on a second parse. Its fields are `FormField`s of `@studio/ui` with the kit's `fieldValidationProps`.
 - A form control's current value is controlled: `.value(…)` on an `input`, `textarea` or `select`, `.checked(…)` and `.selected(…)`, never the `value`, `checked` or `selected` attribute, which only seeds a control the person has not touched (`studio/prefer-controlled-form-value`).
   - The host puts a controlled value back after every event that could have changed it (`node_modules/@effect/ui/src/html/Html.ts`), so a text field also handles `input` and sends each keystroke (`studio/controlled-value-needs-input`); a `select` takes `change`.
-  - A query fed by a text field waits for the typing to pause with `debounce` (`SEARCH_PAUSE` in `apps/site/src/pages/snapshots/snapshots-page/snapshots-page.ts`).
+  - A query fed by a text field waits for the typing to pause with `debounce` (`SEARCH_PAUSE` in `apps/site/src/pages/snapshots/snapshots-page/snapshots-page-queries.ts`). The pause also waits out the first args that follow `undefined` (a query that waits for another one's result, such as the gallery's search for the saved defaults), since only the args at mount start at once; `debounce` has no option to skip the first change.
 - Components never run `Effect.run*` and never read the DOM; only the primitives and the boot modules do (`no-effect-run-in-components`, `no-dom-outside-primitives`).
 
 ## Queries

@@ -36,18 +36,19 @@ export const PreviewImageProps = Schema.Struct({
 });
 
 /**
- * What a preview hears: its image failed to load, or the pause before trying it again ran out.
+ * What a preview hears: its image failed to load, its image loaded, or the pause before trying it again ran out.
  */
 export const PreviewImageMessage = UiSchema.TaggedEnum({
   CompletedWaitBeforeRetry: {},
   ErroredImage: {},
+  LoadedImage: {},
 });
 
 /**
- * Where a preview is: loading or showing its image (`loading`), pausing before it tries again (`retrying`), or out of
- * retries (`failed`), with how many retries it has made.
+ * Where a preview is: loading its image (`loading`), showing its loaded image (`loaded`), pausing before it tries again
+ * (`retrying`), or out of retries (`failed`), with how many retries it has made.
  */
 export const PreviewImageModel = Schema.Struct({
-  phase: Schema.Literals(['failed', 'loading', 'retrying']),
+  phase: Schema.Literals(['failed', 'loaded', 'loading', 'retrying']),
   retries: Schema.Finite,
 });

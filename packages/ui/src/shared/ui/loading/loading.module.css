@@ -86,11 +86,12 @@
 }
 
 /**
- * A frame that holds an image while it loads: the same sweep over the frame's whole box until an image is inside it.
- * Its owner positions the frame and clips it. The sweep lies over the frame's content but lets every press through to
- * it, so a control inside the frame works while its image loads or once it could not be loaded.
+ * A frame that holds an image while it loads: the same sweep over the frame's whole box until its image has loaded
+ * (`data-loaded`, which `PreviewImage` sets) or could not be loaded and its fallback (`data-fallback`) is drawn. Its
+ * owner positions the frame and clips it. The sweep lies over the frame's content but lets every press through to it,
+ * so a control inside the frame works while its image loads.
  */
-.sheen:not(:has(img))::before {
+.sheen:not(:has(img[data-loaded], [data-fallback]))::before {
   content: '';
   position: absolute;
   inset: 0;
