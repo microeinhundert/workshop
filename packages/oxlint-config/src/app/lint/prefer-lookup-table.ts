@@ -145,10 +145,11 @@ const reportMakeEntries = (context: Context, effectKit: References, call: ESTree
 
 /**
  * Requires a static lookup table to be a `LookupTable`: a `const` object literal that is read by a computed key that is
- * not a literal, passed to a keyed reader (`Record.get`, `Record.has`, `Struct.get`, `Predicate.hasProperty`, `Object.hasOwn`, data-first or data-last), tested with `in` or destructured by a computed key. A computed write is not a read. An object read only by
- * property name stays a plain object. It also rejects a `satisfies` or `as` on the entries passed to
- * `LookupTable.make`, directly or on the `const` they are read from, which take type arguments to make the entries
- * exhaustive, and `as const`, which `make` does by itself.
+ * not a literal, passed to a keyed reader (`Record.get`, `Record.has`, `Struct.get`, `Predicate.hasProperty`,
+ * `Object.hasOwn`, data-first or data-last), tested with `in` or destructured by a computed key. A computed write is
+ * not a read. An object read only by property name stays a plain object. It also rejects a `satisfies` or `as` on the
+ * entries passed to `LookupTable.make`, directly or on the `const` they are read from, which take type arguments to
+ * make the entries exhaustive, and `as const`, which `make` does by itself.
  */
 export const preferLookupTable = defineRule({
   create: (context) => {

@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, Predicate } from 'effect';
+import { Array, Boolean, Function, Match, Option } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
@@ -10,7 +10,9 @@ import { staticKeyName, staticString } from './static-name.ts';
 /**
  * The functions that read a value by a key: Effect's `Record` lookups, `Struct.get`, `Predicate.hasProperty` and the
  * native own-property test. Each takes the key as an argument, data-first (`Record.get(table, key)`) or data-last
- * (`Record.get(key)(table)`, `pipe(table, Record.get(key))`).
+ * (`Record.get(key)(table)`, `pipe(table, Record.get(key))`). It lists reads only: `KEYED_RECORD_FUNCTIONS` of
+ * `record-key-widening.ts` also lists `Record.modify`, `Record.pop`, `Record.remove` and `Record.replace`, which widen a
+ * table by their type arguments but build a new record from it instead of reading a value out of it.
  */
 const KEYED_READERS = ['Object.hasOwn', 'Predicate.hasProperty', 'Record.get', 'Record.has', 'Struct.get'];
 
@@ -172,5 +174,5 @@ const isKeyedReaderArgument = (references: References, use: ESTree.Node): boolea
 export const isKeyedUse = (sourceCode: SourceCode, use: ESTree.Node): boolean => {
   const references = packageAndGlobalReferences(sourceCode, 'effect');
 
-  return Array.some([isComputedRead(use), isInTest(use), isComputedDestructuring(use), isKeyedReaderArgument(references, use)], Predicate.isTruthy);
+  return Boolean.some([isComputedRead(use), isInTest(use), isComputedDestructuring(use), isKeyedReaderArgument(references, use)]);
 };

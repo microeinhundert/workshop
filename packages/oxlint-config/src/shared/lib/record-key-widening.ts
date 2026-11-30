@@ -9,9 +9,14 @@ import { hasKnownEvidence } from './value-evidence.ts';
 import { isBroadKeyType } from './widening-target.ts';
 
 /**
- * The Effect `Record` functions that read a record by a key, whose first type argument is the key type the record is
- * read with. A function that does not read by a key (`Record.map`, `Record.filter`) takes its type arguments for other
- * purposes, and widens nothing by them.
+ * The Effect `Record` functions that take a key and a first type argument that is the key type, every one of them, not
+ * only the reads: a widened `Record.modify<string, V, V>(TABLE, key, f)` widens the table like a widened `Record.get`.
+ * `KEYED_READERS` of `keyed-reads.ts` is the narrower list of functions that read a value by a key (it adds
+ * `Struct.get`, `Predicate.hasProperty` and `Object.hasOwn`, which take no type argument that widens), because
+ * `studio/prefer-lookup-table` asks for a `LookupTable` only for a table that is read: `modify`, `replace`, `remove` and
+ * `pop` build a new record from the table, which a `LookupTable`, whose entries are fixed, does not do. A function that
+ * does not take a key (`Record.map`, `Record.filter`) takes its type arguments for other purposes, and widens nothing by
+ * them.
  */
 const KEYED_RECORD_FUNCTIONS = ['Record.get', 'Record.has', 'Record.modify', 'Record.pop', 'Record.remove', 'Record.replace'];
 
