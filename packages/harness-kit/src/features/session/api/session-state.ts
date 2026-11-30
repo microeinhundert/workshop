@@ -2,12 +2,7 @@ import { Array, Context, Effect, FileSystem, Layer, Option, Path } from 'effect'
 import { Digest } from 'effect/crypto';
 
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
-import { type EntryPlace, foldersTrusted, placeOf, type SessionCall, type StateServices, trusted } from '#src/features/session/api/state-entry.ts';
-
-/**
- * The mode of every state folder: its owner's alone.
- */
-const FOLDER_MODE = 0o700;
+import { type EntryPlace, FOLDER_MODE, foldersTrusted, placeOf, requireUsable, type SessionCall, type StateServices, trusted } from '#src/features/session/api/state-entry.ts';
 
 /**
  * Whether the entry and every folder above it exist and the kit may use them.
@@ -33,19 +28,46 @@ const makeFolder = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
+ * The most a state entry is read of: its entries are a fingerprint or a Touch, far smaller; a larger file is no entry
+ * the kit wrote, and its cut text matches nothing the kit compares it with.
+ */
+const MAX_ENTRY_BYTES = 65_536;
+
+/**
+ * The text of a state file, read through a descriptor opened without following a symbolic link, so a link swapped in
+ * after the entry was checked is refused by the operating system, and checked again on the descriptor itself.
+ */
+const readEntry = Effect.fnUntraced(function* (entry: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  const file = yield* fileSystem.open(entry, {
+    flag: 'r',
+    noFollow: true,
+  });
+
+  const info = yield* file.stat;
+  yield* requireUsable(entry, info, 'File');
+  const bytes = yield* file.readAlloc(MAX_ENTRY_BYTES);
+
+  return new TextDecoder().decode(
+    Option.getOrElse(bytes, () => {
+      return new Uint8Array();
+    }),
+  );
+}, Effect.scoped);
+
+/**
  * The text of a state entry of the call's session, by its name; none when it was never written.
  */
 const read = Effect.fnUntraced(function* (call: SessionCall, name: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
   const place = yield* placeOf(call, name);
-
   const found = yield* present(place);
 
   if (!found) {
     return Option.none<string>();
   }
 
-  return yield* Effect.asSome(fileSystem.readFileString(place.entry));
+  return yield* Effect.asSome(readEntry(place.entry));
 });
 
 /**

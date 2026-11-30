@@ -52,6 +52,27 @@ const ROOT_HASH_LENGTH = 16;
 const OWNER = Option.fromNullishOr(getuid?.());
 
 /**
+ * The kit's folder in the temporary folder, which every user shares: one per user (`harness-kit-<uid>`), so a folder
+ * another user created, by accident or on purpose under another name, never stands in the way.
+ */
+const TEMPORARY_STATE_FOLDER = Option.match(OWNER, {
+  onNone: Function.constant(STATE_FOLDER),
+  onSome: (owner) => {
+    return `${STATE_FOLDER}-${owner}`;
+  },
+});
+
+/**
+ * The mode every state folder is kept at: its owner's alone.
+ */
+export const FOLDER_MODE = 0o700;
+
+/**
+ * The permission bits of a mode below this are those of the group and of others, which no state folder may have.
+ */
+const OWNER_BITS = 0o100;
+
+/**
  * The folder a session works in: `CLAUDE_PROJECT_DIR`, which Claude Code sets for hooks, else the call's folder.
  */
 const sessionFolder = (call: SessionCall) => {
@@ -115,8 +136,35 @@ const entryProblem = (info: FileSystem.File.Info, type: EntryType) => {
 };
 
 /**
+ * Fails with `StateEntryRefused` when the entry, as the given information describes it, is a symbolic link, is owned by
+ * another user or is not of the given type.
+ */
+export const requireUsable = (entry: string, info: FileSystem.File.Info, type: EntryType) => {
+  return Option.match(entryProblem(info, type), {
+    onNone: () => {
+      return Effect.void;
+    },
+    onSome: (problem) => {
+      return Effect.fail(refused(entry, problem));
+    },
+  });
+};
+
+/**
+ * Whether a folder the kit owns lets its group or others in.
+ */
+const isOpenFolder = (info: FileSystem.File.Info, type: EntryType) => {
+  if (type !== 'Directory' || Option.isNone(OWNER)) {
+    return false;
+  }
+
+  return info.mode % OWNER_BITS !== 0;
+};
+
+/**
  * Whether the entry exists and the kit may use it; fails with `StateEntryRefused` when it is a symbolic link, is owned
- * by another user or is not of the given type.
+ * by another user or is not of the given type. A folder of the kit's that lets its group or others in is narrowed back
+ * to its owner (mode 700) before it is used.
  */
 export const trusted = Effect.fnUntraced(function* (entry: string, type: EntryType) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -132,10 +180,10 @@ export const trusted = Effect.fnUntraced(function* (entry: string, type: EntryTy
     return false;
   }
 
-  const problem = entryProblem(found.value, type);
+  yield* requireUsable(entry, found.value, type);
 
-  if (Option.isSome(problem)) {
-    return yield* refused(entry, problem.value);
+  if (isOpenFolder(found.value, type)) {
+    yield* fileSystem.chmod(entry, FOLDER_MODE);
   }
 
   return true;
@@ -166,7 +214,7 @@ const temporaryFolders = Effect.fnUntraced(function* (folder: string, session: s
   const hex = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(folder));
   const hash = pipe(hex, String.slice(0, ROOT_HASH_LENGTH));
   const temporary = yield* temporaryFolder;
-  const base = path.join(temporary, STATE_FOLDER);
+  const base = path.join(temporary, TEMPORARY_STATE_FOLDER);
 
   return Array.make(base, path.join(base, hash), path.join(base, hash, session));
 });

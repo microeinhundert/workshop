@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { assertNone } from '@effect/vitest/utils';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, FileSystem, Number, Option, Order } from 'effect';
+import { Array, Effect, FileSystem, Function, Number, Option, Order, pipe, type Predicate, Result, String } from 'effect';
 
 import { SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -18,23 +18,57 @@ const callIn = (cwd: string, sessionId = 'session-1') => {
 };
 
 /**
- * A file system that reports every entry as owned by another user.
+ * A file system whose `lstat` reports what the given function makes of each entry's information.
  */
-const foreignOwnedFileSystem = Effect.gen(function* () {
+const lstatSeenAs = Effect.fnUntraced(function* (seen: (path: string, info: FileSystem.File.Info) => FileSystem.File.Info) {
   const fileSystem = yield* FileSystem.FileSystem;
 
   return FileSystem.make({
     ...fileSystem,
     lstat: (path) => {
       return Effect.map(fileSystem.lstat(path), (info) => {
-        return {
-          ...info,
-          uid: Option.map(info.uid, Number.increment),
-        };
+        return seen(path, info);
       });
     },
   });
 });
+
+/**
+ * A file system that reports the entries the predicate names as owned by another user.
+ */
+const foreignOwnedFileSystem = (isForeign: Predicate.Predicate<string>) => {
+  return lstatSeenAs((path, info) => {
+    if (!isForeign(path)) {
+      return info;
+    }
+
+    return {
+      ...info,
+      uid: Option.map(info.uid, Number.increment),
+    };
+  });
+};
+
+/**
+ * A file system whose `lstat` sees a regular file where a symbolic link is: the link was swapped in after the check.
+ */
+const swappedLinkFileSystem = lstatSeenAs((_path, info) => {
+  if (info.type !== 'SymbolicLink') {
+    return info;
+  }
+
+  return {
+    ...info,
+    type: 'File',
+  };
+});
+
+/**
+ * The permission bits of a mode.
+ */
+const permissions = (mode: number) => {
+  return mode % 0o1000;
+};
 
 /**
  * A repository with a branch checked out, in a temporary folder.
@@ -87,7 +121,7 @@ layer(SESSION_STATE_LAYER)('SessionState', (it) => {
     });
   });
 
-  it.effect('falls back to `$TMPDIR/harness-kit/<root hash>/<session>/` outside a repository', () => {
+  it.effect('falls back to `$TMPDIR/harness-kit-<uid>/<root hash>/<session>/` outside a repository', () => {
     return Effect.gen(function* () {
       const temporary = yield* temporaryDirectory();
       const folder = yield* temporaryDirectory();
@@ -104,7 +138,7 @@ layer(SESSION_STATE_LAYER)('SessionState', (it) => {
       const theirs = yield* sessionState.folder(callIn(other)).pipe(environment);
       const read = yield* sessionState.read(callIn(folder), 'touches/a').pipe(environment);
 
-      assert.match(mine, new RegExp(`^${temporary}/harness-kit/[0-9a-f]{16}/session-1$`, 'u'));
+      assert.match(mine, new RegExp(`^${temporary}/harness-kit-\\d+/[0-9a-f]{16}/session-1$`, 'u'));
       assert.notStrictEqual(mine, theirs);
       assert.deepStrictEqual(read, Option.some('touched'));
     });
@@ -213,7 +247,8 @@ layer(SESSION_STATE_LAYER)('SessionState', (it) => {
     return Effect.gen(function* () {
       const root = yield* repository;
       const fileSystem = yield* FileSystem.FileSystem;
-      const foreign = yield* foreignOwnedFileSystem;
+
+      const foreign = yield* foreignOwnedFileSystem(Function.constTrue);
 
       yield* fileSystem.makeDirectory(`${root}/.git/harness-kit/session-1/stop`, {
         recursive: true,
@@ -225,6 +260,72 @@ layer(SESSION_STATE_LAYER)('SessionState', (it) => {
 
       assert.strictEqual(failure._tag, 'StateEntryRefused');
       assert.include(failure.message, 'owned by another user');
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('another user’s `$TMPDIR/harness-kit` does not stand in the way: each user has a folder of their own', () => {
+    return Effect.gen(function* () {
+      const temporary = yield* temporaryDirectory({
+        'harness-kit/theirs': 'another user’s state',
+      });
+
+      const folder = yield* temporaryDirectory();
+
+      const foreign = yield* foreignOwnedFileSystem((path) => {
+        return pipe(path, String.startsWith(`${temporary}/harness-kit/`)) || path === `${temporary}/harness-kit`;
+      });
+
+      const environment = withEnvironment({
+        TMPDIR: temporary,
+      });
+
+      const sessionState = yield* SessionState.make.pipe(Effect.provideService(FileSystem.FileSystem, foreign));
+      yield* sessionState.write(callIn(folder), 'touches/a', 'touched').pipe(environment);
+      const read = yield* sessionState.read(callIn(folder), 'touches/a').pipe(environment);
+      const stateFolder = yield* sessionState.folder(callIn(folder)).pipe(environment);
+
+      assert.deepStrictEqual(read, Option.some('touched'));
+      assert.isFalse(pipe(stateFolder, String.startsWith(`${temporary}/harness-kit/`)));
+    });
+  });
+
+  it.effect('narrows a state folder that lets others in back to its owner', () => {
+    return Effect.gen(function* () {
+      const root = yield* repository;
+      const fileSystem = yield* FileSystem.FileSystem;
+      const sessionState = yield* SessionState;
+
+      yield* fileSystem.makeDirectory(`${root}/.git/harness-kit`);
+      yield* fileSystem.chmod(`${root}/.git/harness-kit`, 0o777);
+      yield* sessionState.write(callIn(root), 'stop/lint', 'x');
+
+      const base = yield* fileSystem.stat(`${root}/.git/harness-kit`);
+      const session = yield* fileSystem.stat(`${root}/.git/harness-kit/session-1`);
+
+      assert.strictEqual(permissions(base.mode), 0o700);
+      assert.strictEqual(permissions(session.mode), 0o700);
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect('a symlink swapped in after the check is not read through', () => {
+    return Effect.gen(function* () {
+      const root = yield* repository;
+
+      const target = yield* temporaryDirectory({
+        'target.txt': 'secret',
+      });
+
+      const fileSystem = yield* FileSystem.FileSystem;
+      const swapped = yield* swappedLinkFileSystem;
+      const sessionState = yield* SessionState;
+
+      yield* sessionState.write(callIn(root), 'stop/other', 'x');
+      yield* fileSystem.symlink(`${target}/target.txt`, `${root}/.git/harness-kit/session-1/stop/lint`);
+
+      const racing = yield* SessionState.make.pipe(Effect.provideService(FileSystem.FileSystem, swapped));
+      const read = yield* Effect.result(racing.read(callIn(root), 'stop/lint'));
+
+      assert.isTrue(Result.isFailure(read));
     }).pipe(withEnvironment({}));
   });
 });

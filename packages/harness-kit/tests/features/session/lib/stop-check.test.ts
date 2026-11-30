@@ -9,7 +9,7 @@ import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts'
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { stopCheck } from '#src/features/session/lib/stop-check.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
-import { LaunchSchema } from '#src/features/session/model/background-agents.ts';
+import { LaunchSchema, NoticeSchema } from '#src/features/session/model/background-agents.ts';
 import { hookInputOf } from '#tests/helpers/hook-inputs.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 
@@ -17,6 +17,11 @@ import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-sta
  * Writes a background agent's launch as the transcript line Claude Code records.
  */
 const encodeLaunch = Schema.encodeEffect(Schema.fromJsonString(LaunchSchema));
+
+/**
+ * Writes a background agent's completion notice as the transcript line Claude Code records.
+ */
+const encodeNotice = Schema.encodeEffect(Schema.fromJsonString(NoticeSchema));
 
 /**
  * The services a stop check runs on.
@@ -229,7 +234,16 @@ layer(SESSION_STATE_LAYER)('stopCheck', (it) => {
 
       yield* fileSystem.writeFileString(`${root}/transcript.jsonl`, launch);
       const waiting = yield* check.run(stopIn(root, false));
-      yield* fileSystem.writeFileString(`${root}/transcript.jsonl`, `${launch}\n<task-id>agent-7</task-id>\n`);
+
+      const notice = yield* encodeNotice({
+        attachment: {
+          prompt: '<task-notification>\n<task-id>agent-7</task-id>\n<status>completed</status>\n</task-notification>',
+          type: 'queued_command',
+        },
+        type: 'attachment',
+      });
+
+      yield* fileSystem.writeFileString(`${root}/transcript.jsonl`, `${launch}\n${notice}\n`);
       const finished = yield* check.run(stopIn(root, true));
 
       assert.strictEqual(waiting._tag, 'Allow');
