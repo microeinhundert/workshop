@@ -1,7 +1,6 @@
 import { Array, Function, Option, Struct } from 'effect';
 import { HttpClientRequest } from 'effect/http';
 
-import type { GeoBox } from '#src/shared/model/geography/geo-point.ts';
 import type { ProviderSearch } from '#src/shared/model/snapshot-provider.ts';
 
 /**
@@ -46,48 +45,18 @@ const FILE_PARAMETERS = {
 };
 
 /**
- * The parameters of a search of the file namespace (6) for bitmap files that match the words, the most recently created
+ * The parameters of a file search that answers with each file's information in the same batch: bitmap files of the
+ * file namespace (6) that match the words (a `nearcoord:` term among them for a place), the most recently created
  * first.
  */
-const wordParameters = (query: string) => {
-  return {
+const searchParameters = (query: string) => {
+  return Struct.assign(FILE_PARAMETERS, {
     generator: 'search',
     gsrlimit: `${COMMONS_PAGE_SIZE}`,
     gsrnamespace: '6',
     gsrsearch: `${query} filetype:bitmap`,
     gsrsort: 'create_timestamp_desc',
-  };
-};
-
-/**
- * The parameters of a geosearch of the file namespace (6) for the files with a coordinate in a box (`top|left|bottom|right`),
- * the camera's or the depicted place's, which the finder tells apart after the answer. A geosearch holds no words and
- * has no continuation.
- */
-const boxParameters = (box: GeoBox) => {
-  return {
-    generator: 'geosearch',
-    ggsbbox: `${box.north}|${box.west}|${box.south}|${box.east}`,
-    ggslimit: `${COMMONS_PAGE_SIZE}`,
-    ggsnamespace: '6',
-    ggsprimary: 'all',
-  };
-};
-
-/**
- * The parameters of a file search that answers with each file's information in the same batch: a geosearch of the
- * area when the search names one, else a search of the words.
- */
-const searchParameters = (search: ProviderSearch) => {
-  return Struct.assign(
-    FILE_PARAMETERS,
-    Option.match(search.area, {
-      onNone: () => {
-        return wordParameters(search.query);
-      },
-      onSome: boxParameters,
-    }),
-  );
+  });
 };
 
 /**
@@ -100,6 +69,6 @@ export const commonsSearchRequest = (search: ProviderSearch, userAgent: string) 
       'api-user-agent': userAgent,
       'user-agent': userAgent,
     },
-    urlParams: Struct.assign(Option.getOrElse(search.continuation, Function.constant({})), searchParameters(search)),
+    urlParams: Struct.assign(Option.getOrElse(search.continuation, Function.constant({})), searchParameters(search.query)),
   });
 };

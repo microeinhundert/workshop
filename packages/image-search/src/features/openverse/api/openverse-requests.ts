@@ -41,11 +41,17 @@ const FIRST_PAGE = '1';
 const QUERY_PARAMETER = 'q';
 
 /**
- * The words of a search as Openverse reads them: its simple query syntax joins alternatives with `|`, where the
- * CirrusSearch words of `searchQueryOf` write ` OR `. Quoted phrases and groups mean the same in both.
+ * The CirrusSearch keyword that limits a search to a circle around a coordinate, which Openverse has no counterpart of.
+ */
+const NEARCOORD = /\bnearcoord:\S+\s*/gu;
+
+/**
+ * The words of a search as Openverse reads them: the CirrusSearch keyword `nearcoord:` is dropped, and the alternatives
+ * its synonym groups write with ` OR ` are joined with `|`, as Openverse's simple query syntax does. Quoted phrases and
+ * groups mean the same in both.
  */
 const openverseWords = (query: string) => {
-  return pipe(query, String.replaceAll(' OR ', ' | '));
+  return pipe(query, String.replaceAll(NEARCOORD, ''), String.replaceAll(' OR ', ' | '), String.trim);
 };
 
 /**

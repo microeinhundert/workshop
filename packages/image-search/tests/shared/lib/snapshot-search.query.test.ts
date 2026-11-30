@@ -90,10 +90,9 @@ describe('Snapshot search words', () => {
     });
   });
 
-  it.effect('sends every provider the same words and the same area, built once for the scan', () => {
+  it.effect('sends every provider the same words, built once for the scan', () => {
     return Effect.gen(function* () {
       yield* onTestDay;
-
       const commons = yield* providerAnswering([], Option.none());
 
       const openverse = yield* providerAnswering([], Option.none(), {
@@ -103,7 +102,6 @@ describe('Snapshot search words', () => {
       yield* searchSnapshots({
         filters: {
           ...DEFAULT_SNAPSHOT_FILTERS,
-          place: 'berlin',
           scene: 'events',
         },
       }).pipe(withProviders(commons.provider, openverse.provider));
@@ -115,12 +113,11 @@ describe('Snapshot search words', () => {
       assert.deepStrictEqual(
         Array.map(asked, (searches) => {
           return Array.map(searches, (search) => {
-            return [search.query, search.area];
+            return search.query;
           });
         }),
-        Array.replicate([[asked[0]?.[0]?.query, asked[0]?.[0]?.area]], 2),
+        Array.replicate(Array.replicate(asked[0]?.[0]?.query ?? '', 1), 2),
       );
-      assert.isTrue(Option.isSome(asked[1]?.[0]?.area ?? Option.none()));
     });
   });
 });

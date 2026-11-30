@@ -262,7 +262,6 @@ layer(NodeServices.layer)('Openverse provider', (it) => {
       const provider = yield* openverseProviderOn(fetch);
 
       const search = {
-        area: Option.none(),
         continuation: Option.none(),
         query: 'Germany',
       };

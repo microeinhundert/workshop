@@ -1,7 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Option } from 'effect';
 
-import { isLocationAllowed, type LocationFilter, searchAreaOf } from '#src/shared/model/location-filter.ts';
+import { isLocationAllowed, type LocationFilter } from '#src/shared/model/location-filter.ts';
 import type { SnapshotLocation } from '#src/shared/model/snapshot-location.ts';
 
 /**
@@ -161,32 +160,5 @@ describe('Location filter', () => {
         place: 'hamburg',
       }),
     );
-  });
-
-  it('asks the provider for the box of a place', () => {
-    assert.deepStrictEqual(
-      searchAreaOf({
-        country: 'DE',
-        place: 'mallorca',
-      }),
-      Option.some({
-        east: 3.5,
-        north: 40,
-        south: 39.2,
-        west: 2.3,
-      }),
-    );
-  });
-
-  it('asks the provider for no area for a country, whose name is a word of the search, or for no place', () => {
-    assert.isTrue(
-      Option.isNone(
-        searchAreaOf({
-          country: 'ES',
-        }),
-      ),
-    );
-
-    assert.isTrue(Option.isNone(searchAreaOf({})));
   });
 });

@@ -1,26 +1,14 @@
-import type { CountryBoundary } from '#src/shared/model/geography/country-boundary.ts';
+import type { CountryDefinition } from '#src/shared/model/geography/country-boundary.ts';
+import type { CountryCode } from '#src/shared/model/geography/country-code.ts';
 
 /**
  * Simplified boundaries of south-western Europe's countries with their islands and separated territories (the Balearic
  * and Canary Islands, Madeira and the Azores, Corsica, Sicily and Sardinia), each ring as flat longitude and latitude
- * pairs. They are as coarse as the ones of `central-europe-boundaries.ts`. France comes before Italy and Spain before
- * Portugal; a point belongs to the first boundary that holds it.
+ * pairs. They are as coarse as the ones of `central-europe-boundaries.ts`. The order a point is tried against them is
+ * `COUNTRY_ORDER` of `country-boundaries.ts`.
  */
-export const SOUTHWEST_EUROPE_BOUNDARIES: readonly CountryBoundary[] = [
-  {
-    alpha2: 'FR',
-    alpha3: 'FRA',
-    name: 'France',
-    rings: [
-      [
-        -4.8, 48.4, -1.6, 48.65, -1.9, 49.7, 1.5, 50.2, 2.55, 51.1, 2.55, 50.8, 4.2, 49.95, 4.8, 49.95, 5.8, 49.55, 6.4, 49.45, 8.2, 49, 7.7, 48.6, 7.6, 48, 7.55, 47.55, 7, 47.4, 6.1, 46.3, 7, 45.9, 7.1, 45.2, 6.8, 44.2, 7.5, 43.8, 6.5, 43.1, 4, 43.4, 3.1,
-        42.45, 1.7, 42.5, 0.7, 42.8, -1.8, 43.4, -1.3, 44.6, -1.2, 46, -2.2, 47.2, -4.4, 47.8,
-      ],
-      [8.55, 41.4, 9.4, 41.4, 9.55, 42.9, 9.3, 43, 8.6, 42.6],
-    ],
-  },
-  {
-    alpha2: 'ES',
+export const SOUTHWEST_EUROPE_BOUNDARIES = {
+  ES: {
     alpha3: 'ESP',
     name: 'Spain',
     rings: [
@@ -35,19 +23,18 @@ export const SOUTHWEST_EUROPE_BOUNDARIES: readonly CountryBoundary[] = [
       [-15.2, 27.7, -15.2, 29.3, -13.3, 29.3, -13.3, 27.7],
     ],
   },
-  {
-    alpha2: 'PT',
-    alpha3: 'PRT',
-    name: 'Portugal',
+  FR: {
+    alpha3: 'FRA',
+    name: 'France',
     rings: [
-      [-8.85, 42.1, -8.2, 42.1, -6.9, 41.95, -6.2, 41.6, -6.5, 41.1, -6.9, 40.4, -7.3, 39.7, -7, 39.1, -7.5, 38.2, -7.4, 37.2, -7.6, 36.95, -9, 36.95, -9, 37.9, -9.5, 38.7, -9.4, 39.5, -8.9, 40.3, -8.8, 41.2],
-      [-17.3, 32.6, -17.3, 32.9, -16.6, 32.9, -16.6, 32.6],
-      [-28.9, 38.3, -28.9, 39.1, -26.9, 39.1, -26.9, 38.3],
-      [-25.9, 36.9, -25.9, 37.95, -24.9, 37.95, -24.9, 36.9],
+      [
+        -4.8, 48.4, -1.6, 48.65, -1.9, 49.7, 1.5, 50.2, 2.55, 51.1, 2.55, 50.8, 4.2, 49.95, 4.8, 49.95, 5.8, 49.55, 6.4, 49.45, 8.2, 49, 7.7, 48.6, 7.6, 48, 7.55, 47.55, 7, 47.4, 6.1, 46.3, 7, 45.9, 7.1, 45.2, 6.8, 44.2, 7.5, 43.8, 6.5, 43.1, 4, 43.4, 3.1,
+        42.45, 1.7, 42.5, 0.7, 42.8, -1.8, 43.4, -1.3, 44.6, -1.2, 46, -2.2, 47.2, -4.4, 47.8,
+      ],
+      [8.55, 41.4, 9.4, 41.4, 9.55, 42.9, 9.3, 43, 8.6, 42.6],
     ],
   },
-  {
-    alpha2: 'IT',
+  IT: {
     alpha3: 'ITA',
     name: 'Italy',
     rings: [
@@ -59,4 +46,14 @@ export const SOUTHWEST_EUROPE_BOUNDARIES: readonly CountryBoundary[] = [
       [8.1, 39.1, 8.2, 40.9, 9, 41.3, 9.8, 41, 9.8, 39.2, 9, 38.9],
     ],
   },
-];
+  PT: {
+    alpha3: 'PRT',
+    name: 'Portugal',
+    rings: [
+      [-8.85, 42.1, -8.2, 42.1, -6.9, 41.95, -6.2, 41.6, -6.5, 41.1, -6.9, 40.4, -7.3, 39.7, -7, 39.1, -7.5, 38.2, -7.4, 37.2, -7.6, 36.95, -9, 36.95, -9, 37.9, -9.5, 38.7, -9.4, 39.5, -8.9, 40.3, -8.8, 41.2],
+      [-17.3, 32.6, -17.3, 32.9, -16.6, 32.9, -16.6, 32.6],
+      [-28.9, 38.3, -28.9, 39.1, -26.9, 39.1, -26.9, 38.3],
+      [-25.9, 36.9, -25.9, 37.95, -24.9, 37.95, -24.9, 36.9],
+    ],
+  },
+} satisfies { readonly [Key in CountryCode]?: CountryDefinition };

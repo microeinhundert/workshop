@@ -45,7 +45,7 @@ export type CommonsImageInfo = typeof CommonsImageInfoSchema.Type;
  * location a file's `{{Location}}` states) and the `type` and `name` its template gave it, which tell the camera from
  * the depicted place (`{{Object location}}`).
  */
-const CommonsCoordinateSchema = Schema.Struct({
+export const CommonsCoordinateSchema = Schema.Struct({
   globe: Schema.optionalKey(Schema.String),
   lat: Schema.Finite,
   lon: Schema.Finite,

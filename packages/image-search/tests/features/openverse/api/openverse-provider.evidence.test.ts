@@ -14,7 +14,6 @@ layer(NodeServices.layer)('Openverse provider evidence', (it) => {
 
       yield* provider
         .search({
-          area: Option.none(),
           continuation: Option.none(),
           query: 'Germany ("Strand" OR "beach")',
         })
@@ -53,6 +52,22 @@ layer(NodeServices.layer)('Openverse provider evidence', (it) => {
           },
         ],
       );
+    });
+  });
+
+  it.effect('drops the CirrusSearch coordinate keyword, which Openverse cannot read', () => {
+    return Effect.gen(function* () {
+      const fetch = yield* germanyFetch(String.trim);
+      const provider = yield* openverseProviderOn(fetch);
+
+      yield* provider
+        .search({
+          continuation: Option.none(),
+          query: 'Mainz nearcoord:11km,49.98,8.275 "Wein"',
+        })
+        .pipe(Effect.provideService(ConfigProvider.ConfigProvider, ANONYMOUS));
+
+      assert.strictEqual(Result.getOrThrow(Url.fromString(firstRequest(fetch).url)).searchParams.get('q'), 'Mainz "Wein"');
     });
   });
 });

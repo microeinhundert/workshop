@@ -85,7 +85,7 @@ describe('Snapshot search by location', () => {
     });
   });
 
-  it.effect('asks the provider for the box of the place a shortcut names', () => {
+  it.effect('asks the provider for the words of the place a shortcut names, near its coordinates', () => {
     return Effect.gen(function* () {
       yield* onTestDay;
       const provider = yield* providerAnswering([], Option.none());
@@ -101,36 +101,9 @@ describe('Snapshot search by location', () => {
 
       assert.deepStrictEqual(
         Array.map(searches, (search) => {
-          return search.area;
+          return search.query;
         }),
-        [
-          Option.some({
-            east: 8.4,
-            north: 50.03,
-            south: 49.93,
-            west: 8.15,
-          }),
-        ],
-      );
-    });
-  });
-
-  it.effect('asks the provider for no area while the filters name no place or country', () => {
-    return Effect.gen(function* () {
-      yield* onTestDay;
-      const provider = yield* providerAnswering([], Option.none());
-
-      yield* searchSnapshots({
-        filters: DEFAULT_SNAPSHOT_FILTERS,
-      }).pipe(withProviders(provider.provider));
-
-      const searches = yield* Ref.get(provider.searches);
-
-      assert.deepStrictEqual(
-        Array.map(searches, (search) => {
-          return search.area;
-        }),
-        [Option.none()],
+        ['Mainz nearcoord:11km,49.98,8.275'],
       );
     });
   });

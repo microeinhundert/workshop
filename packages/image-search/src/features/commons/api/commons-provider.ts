@@ -1,4 +1,4 @@
-import { Config, Duration, Effect, Function, Option, Predicate, Schema } from 'effect';
+import { Config, Duration, Effect, Predicate, Schema } from 'effect';
 import { HttpClient, HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { commonsSearchRequest } from '#src/features/commons/api/commons-requests.ts';
@@ -6,7 +6,7 @@ import { CommonsSearchResponseSchema } from '#src/features/commons/model/commons
 import { commonsPage } from '#src/features/commons/model/commons-snapshots.ts';
 import { providerFailure, providerRateLimited, providerRefused, providerTimedOut, type ProviderVoice, type ScopedHttpClient, sendToProvider } from '#src/shared/lib/provider-answers.ts';
 import { ProviderNotConfigured, ProviderResponseInvalid } from '#src/shared/model/snapshot-failures.ts';
-import type { ProviderPage, ProviderSearch, SnapshotProviderPort } from '#src/shared/model/snapshot-provider.ts';
+import type { ProviderSearch, SnapshotProviderPort } from '#src/shared/model/snapshot-provider.ts';
 
 /**
  * The setting that holds the identifying user agent the Commons requests carry.
@@ -76,21 +76,6 @@ const readAnswer = HttpClientResponse.matchStatus({
 
 /**
 /**
- * The page of a search: a geosearch of an area has no continuation, so its results end with its page.
- */
-const endedInArea = (search: ProviderSearch, page: ProviderPage): ProviderPage => {
-  return Option.match(search.area, {
-    onNone: Function.constant(page),
-    onSome: () => {
-      return {
-        ...page,
-        continuation: Option.none(),
-      };
-    },
-  });
-};
-
-/**
  * Searches Commons for one page of files, under a deadline that covers the request, the reading of the body and its
  * decoding; the scope releases the response, read or not, once the search ends.
  */
@@ -107,12 +92,10 @@ const searchWith = (client: ScopedHttpClient) => {
         }),
       );
 
-      const page = yield* sendToProvider(COMMONS, client, {
+      return yield* sendToProvider(COMMONS, client, {
         readAnswer,
         request: commonsSearchRequest(search, userAgent),
       });
-
-      return endedInArea(search, page);
     },
     Effect.scoped,
     Effect.timeoutOrElse({

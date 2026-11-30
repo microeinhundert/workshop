@@ -4,7 +4,6 @@ import { nextCursorField, positionAfter, requireContinuationFits } from '#src/sh
 import { type Answer, firstScan, isActive, isBudgetSpent, isScanDone, providerScanOf, type Scan, type Scope, takeAnswers, type Track } from '#src/shared/lib/snapshot-scan.ts';
 import { captureWindowAt } from '#src/shared/model/capture-window.ts';
 import { rankSnapshots } from '#src/shared/model/eligibility.ts';
-import { searchAreaOf } from '#src/shared/model/location-filter.ts';
 import { searchQueryOf } from '#src/shared/model/search-query.ts';
 import { SnapshotPageSchema, type SnapshotSearchStart } from '#src/shared/model/snapshot-page.ts';
 import { SnapshotProviders } from '#src/shared/model/snapshot-provider.ts';
@@ -16,7 +15,6 @@ import { SnapshotProviders } from '#src/shared/model/snapshot-provider.ts';
 const askProvider = (scope: Scope, track: Track): Effect.Effect<Answer> => {
   return track.port
     .search({
-      area: scope.area,
       continuation: Predicate.isString(track.position) ? Option.none() : Option.some(track.position),
       query: scope.query,
     })
@@ -82,12 +80,11 @@ const pageOf = Effect.fnUntraced(function* (scan: Scan) {
 });
 
 /**
- * What the search of a start runs by: its filters, the words and the area they make once for every provider, and the
+ * What the search of a start runs by: its filters, the words they make once for every provider, and the
  * capture window of today.
  */
 const scopeOf = (start: SnapshotSearchStart, now: DateTime.DateTime): Scope => {
   return {
-    area: searchAreaOf(start.filters),
     filters: start.filters,
     query: searchQueryOf(start.filters),
     window: captureWindowAt(now),
