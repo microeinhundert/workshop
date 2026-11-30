@@ -17,7 +17,7 @@ interface NoCaptureDateNote {
  */
 const NO_CAPTURE_DATE_NOTES: readonly NoCaptureDateNote[] = [
   {
-    note: 'Openverse states no capture date, so its photographs pass the capture date filter only when the provider they come from gives one.',
+    note: 'Openverse states no capture date: its photographs pass the capture date filter only when their source gives one.',
     provider: 'openverse',
   },
 ];

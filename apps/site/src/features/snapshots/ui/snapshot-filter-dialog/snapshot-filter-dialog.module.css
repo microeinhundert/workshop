@@ -7,19 +7,36 @@
 }
 
 /**
- * The count of the filters that narrow the search, in a small round well after the button's name.
+ * The count of the filters that narrow the search, in a small round well after the button's name. The digit is
+ * centred by its glyph: the text box is trimmed to the cap height, which only a block container does, and the
+ * padding above and below makes the well as tall as an icon.
  */
 .count {
-  display: inline-grid;
-  place-items: center;
-  min-width: var(--space-5);
-  height: var(--space-5);
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: var(--size-icon);
+  padding-block: calc((var(--size-icon) - 1cap) / 2);
   padding-inline: var(--space-1);
+  text-align: center;
   border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-on-light);
   font-size: var(--font-size-caption);
   font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-none);
+  text-box: trim-both cap alphabetic;
+}
+
+/**
+ * Words only assistive technology reads: out of the layout and clipped to nothing, still in the accessible name.
+ */
+.hidden {
+  position: absolute;
+  width: var(--size-border);
+  height: var(--size-border);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /**
