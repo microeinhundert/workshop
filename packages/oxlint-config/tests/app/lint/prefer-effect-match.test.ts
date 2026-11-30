@@ -2,7 +2,7 @@ import { preferEffectMatch } from '#src/app/lint/prefer-effect-match.ts';
 import { scriptRuleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
- * The diagnostic a rejected ternary reports.
+ * The diagnostic of a ternary chain, or a ternary over several literals of one value.
  */
 const TERNARY = {
   messageId: 'preferMatch',
@@ -43,7 +43,8 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
     },
     {
       code: 'const width = view === "tile" || "cover" === view ? small : large;',
-      errors: [TWO_WAY],
+      errors: [TERNARY],
+      name: 'a ternary over several literals of one value is a Match.whenOr',
     },
     {
       code: 'function pick(view) { if (view === "tile") { return small; } return large; }',
@@ -63,7 +64,7 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
     },
     {
       code: 'const width = view === "tile" || "cover" === view || view === "folder" ? small : large;',
-      errors: [TWO_WAY],
+      errors: [TERNARY],
     },
     {
       code: 'function pick(filters, status) { if (filters.setting === "any" || status === filters.setting) { return true; } return false; }',
