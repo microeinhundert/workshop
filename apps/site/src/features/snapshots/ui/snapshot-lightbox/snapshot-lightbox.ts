@@ -32,6 +32,7 @@ export const SnapshotLightboxNoDeps = Html.component({
           }),
         );
       },
+      dropPrevious: true,
       query: SnapshotDetail,
     },
   },

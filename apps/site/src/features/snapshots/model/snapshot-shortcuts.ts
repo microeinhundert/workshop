@@ -25,6 +25,6 @@ export const SNAPSHOT_SHORTCUTS: readonly SnapshotShortcut[] = [
   },
   {
     action: 'Zoom in, out and back (preview focused)',
-    keys: '+ − 0',
+    keys: '+ - 0',
   },
 ];

@@ -57,7 +57,7 @@ const SnapshotLightboxStagePicture = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
         srcset: '',
       },
     }),
-  });
+  }).key(`snapshot-zoom-${src}`);
 };
 
 /**
