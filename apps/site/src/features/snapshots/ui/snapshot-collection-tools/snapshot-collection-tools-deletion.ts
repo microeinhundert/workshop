@@ -41,7 +41,6 @@ const SnapshotCollectionToolsDialog = (h: Html.H<typeof SnapshotCollectionToolsM
       },
       confirmLabel: 'Delete collection',
       description: deletionDescription(options.props.collection),
-      eyebrow: 'MANAGE COLLECTION',
       failure: Option.none(),
       id: ModalIdSchema.make('delete-collection-dialog'),
       isBusy: false,

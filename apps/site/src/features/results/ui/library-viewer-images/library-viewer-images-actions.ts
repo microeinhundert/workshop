@@ -74,7 +74,6 @@ const deletionProps = (image: ViewerImage, model: LibraryViewerImagesActionState
     },
     confirmLabel: choices.confirm,
     description: deletionDescription(target),
-    eyebrow: 'MANAGE GENERATION',
     failure: progressFailure(model.deletionProgress),
     id: ModalIdSchema.make('delete-dialog'),
     isBusy: isBusy(model.deletionProgress),

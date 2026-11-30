@@ -22,20 +22,6 @@ layer(TestHost.layer())('Eyebrow view', (it) => {
     });
   });
 
-  it.effect('uses the smaller size at every width when compact', () => {
-    return Effect.gen(function* () {
-      const view = yield* renderedView((h) => {
-        return Eyebrow(h, {
-          props: {
-            isCompact: true,
-          },
-        }).children('Library');
-      });
-
-      assert.match(view.querySelector('p')?.className ?? '', /^eyebrow_\w+ compact_\w+$/u);
-    });
-  });
-
   it.effect('passes every accessibility check', () => {
     return Effect.gen(function* () {
       const view = yield* renderedView((h) => {

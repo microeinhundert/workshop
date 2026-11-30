@@ -3,7 +3,6 @@ import { Html } from '@effect/ui/html';
 import { CloseIcon } from '@studio/icons/shared/ui/close.ts';
 import { SlidersIcon } from '@studio/icons/shared/ui/sliders.ts';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
-import { Eyebrow } from '@studio/ui/shared/ui/eyebrow/eyebrow.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
 import { Modal, ModalIdSchema, ModalPanel } from '@studio/ui/shared/ui/modal/modal.ts';
 import { Array, Function, Number, Option, pipe } from 'effect';
@@ -39,18 +38,11 @@ interface SnapshotFilterDialogPanelOptions {
 }
 
 /**
- * The panel's head: the eyebrow and the title that name the dialog, and the button that closes it.
+ * The panel's head: the title that names the dialog and the button that closes it.
  */
 const SnapshotFilterDialogHead = (h: Html.H<typeof SnapshotFilterDialogMessage.Type>, options: SnapshotFilterDialogHeadOptions) => {
   return h.div.class(styles.head).children(
-    h.div.class(styles.heading).children(
-      Eyebrow(h, {
-        props: {
-          isCompact: true,
-        },
-      }).children('SNAPSHOT FINDER'),
-      options.parts.title(h.h2.class(styles.title)).children('Search and filters'),
-    ),
+    h.div.class(styles.heading).children(options.parts.title(h.h2.class(styles.title)).children('Search and filters')),
     options.parts
       .close(
         IconButton(h, {

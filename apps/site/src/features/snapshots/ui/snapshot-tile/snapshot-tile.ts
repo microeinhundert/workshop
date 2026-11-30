@@ -4,7 +4,8 @@ import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 
-import { originsLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
+import { sourceBadgeOf } from '#src/features/snapshots/model/snapshot-source-badge.ts';
+import { SNAPSHOT_SOURCE_ICONS } from '#src/features/snapshots/ui/snapshot-tile/snapshot-source-icons.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.module.css';
 
@@ -41,11 +42,14 @@ interface SnapshotTileSourceOptions {
 }
 
 /**
- * The badge over the tile's foot that names where the snapshot comes from, every origin known, the provider that listed
- * it first leading. It lies over the Open button outside it and lets a press through to it.
+ * The badge over the tile's foot that names where the snapshot comes from: a small glyph of the provider that listed it
+ * first and its short name, with a count of the other providers that list it. It lies over the Open button outside it and
+ * lets a press through to it.
  */
 const SnapshotTileSource = <Msg>(h: Html.H<Msg>, options: SnapshotTileSourceOptions) => {
-  return h.span.class(styles.source).children(originsLabel(options.props));
+  const badge = sourceBadgeOf(options.props);
+
+  return h.span.class(styles.source).children(h.span.attr('aria-hidden', 'true').class(styles.sourceIcon).children(SNAPSHOT_SOURCE_ICONS.get(badge.provider)(h)), h.span.class(styles.sourceLabel).children(badge.label));
 };
 
 /**

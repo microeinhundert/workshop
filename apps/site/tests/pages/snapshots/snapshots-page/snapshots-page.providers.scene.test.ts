@@ -67,7 +67,7 @@ describe('Snapshots page scene with several providers', () => {
           },
         ])
         .expect(tileSourceOf('Photo 1'))
-        .toHaveText('Wikimedia Commons · Openverse');
+        .toHaveText('Commons +1');
     });
   });
 

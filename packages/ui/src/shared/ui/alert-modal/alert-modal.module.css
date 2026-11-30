@@ -17,10 +17,6 @@
   height: var(--size-icon-large);
 }
 
-.eyebrow {
-  margin-bottom: var(--space-3);
-}
-
 .title {
   font-size: var(--font-size-heading);
   margin-bottom: var(--space-4);

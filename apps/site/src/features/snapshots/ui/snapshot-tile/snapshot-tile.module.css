@@ -48,24 +48,44 @@
 }
 
 /**
- * The source badge: a small glass pill on the tile's bottom left corner, which lets a press through to the Open button.
+ * The source badge: a compact chip on the tile's bottom left corner, a glyph and a short name on the dense glass tint
+ * with a hairline edge and no blur or shadow, so it reads over any photograph and casts no halo. It lets a press through
+ * to the Open button.
  */
 .source {
   position: absolute;
   inset: auto auto var(--space-2) var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   max-width: calc(100% - var(--space-4));
-  overflow: hidden;
-  padding: var(--space-hairline) var(--space-2);
+  padding: var(--space-hairline) var(--space-2) var(--space-hairline) var(--space-1);
   border: var(--glass-border);
-  border-radius: var(--radius-round);
-  background: var(--glass-background);
-  backdrop-filter: var(--glass-filter);
+  border-radius: var(--radius-small);
+  background: var(--color-glass-dense);
   color: var(--color-ink);
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-control);
+  pointer-events: none;
+}
+
+.sourceIcon {
+  display: grid;
+  flex: none;
+  color: var(--color-muted);
+}
+
+.sourceIcon svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+.sourceLabel {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  pointer-events: none;
 }
 
 /**
