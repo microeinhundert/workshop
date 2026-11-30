@@ -28,7 +28,9 @@ interface Requirement {
 /**
  * The operator that reads the same comparison with its operands swapped.
  */
-const MIRRORED = {
+const MIRRORED: {
+  readonly [key: string]: string;
+} = {
   '!=': '!=',
   '!==': '!==',
   '<': '>',
@@ -37,8 +39,6 @@ const MIRRORED = {
   '===': '===',
   '>': '<',
   '>=': '<=',
-} satisfies {
-  readonly [key: string]: string;
 };
 
 /**

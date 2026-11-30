@@ -11,12 +11,12 @@ const EFFECT_UI = '@effect/ui';
 /**
  * The suffix of the file each driver of `@effect/ui` belongs in, by the driver's path below the package.
  */
-const DRIVER_SUFFIXES = {
+const DRIVER_SUFFIXES: {
+  readonly [key: string]: string;
+} = {
   'html.testing.HtmlPlay.make': '.play.test.ts',
   'html.testing.HtmlScene.make': '.scene.test.ts',
   'testing.Story.make': '.story.test.ts',
-} satisfies {
-  readonly [key: string]: string;
 };
 
 /**

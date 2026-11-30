@@ -60,13 +60,13 @@ const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
 };
 
 /**
- * `@studio/oxlint-config` lints `@studio/effect-kit`, so it cannot depend on it: its tables stay `satisfies` tables,
+ * `@studio/oxlint-config` lints `@studio/effect-kit`, so it cannot depend on it: its tables stay annotated tables,
  * read through `Record.get<string, V>`, instead of a `LookupTable`. A table of functions keyed by name takes one of two
  * forms, since `Record<string, fn>` fails `studio/readonly-types` and a widened read fails
  * `studio/no-known-value-widening` unless the file is listed in `WIDENED_LOOKUP_EXEMPTIONS`:
  *
  * - a few names: `Match.value(name).pipe(Match.when('a', …), Match.when('b', …), Match.orElse(…))`, with no table;
- * - a table: a `satisfies { readonly [Key in Name]: Handler }` object read with `Record.get<string, Handler>(TABLE, name)`
+ * - a table: an object annotated `{ readonly [Key in Name]: Handler }` read with `Record.get<string, Handler>(TABLE, name)`
  *   in a file added to `WIDENED_LOOKUP_EXEMPTIONS`, with `Handler` a named function type.
  */
 const LOOKUP_TABLE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {

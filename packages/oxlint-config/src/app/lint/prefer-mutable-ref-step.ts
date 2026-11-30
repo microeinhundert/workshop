@@ -7,15 +7,15 @@ import { packageAndGlobalReferences, referencePath, type References } from '../.
  * The `MutableRef` function that does what a call of `MutableRef` with a step of `Number` does, by the call and the
  * step.
  */
-const STEP_FUNCTIONS = {
+const STEP_FUNCTIONS: {
+  readonly [key: string]: string;
+} = {
   'MutableRef.getAndUpdate Number.decrement': 'MutableRef.getAndDecrement',
   'MutableRef.getAndUpdate Number.increment': 'MutableRef.getAndIncrement',
   'MutableRef.updateAndGet Number.decrement': 'MutableRef.decrementAndGet',
   'MutableRef.updateAndGet Number.increment': 'MutableRef.incrementAndGet',
   'MutableRef.update Number.decrement': 'MutableRef.decrement',
   'MutableRef.update Number.increment': 'MutableRef.increment',
-} satisfies {
-  readonly [key: string]: string;
 };
 
 /**

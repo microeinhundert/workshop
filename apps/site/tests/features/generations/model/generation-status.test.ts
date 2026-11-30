@@ -5,7 +5,10 @@ import { type GenerationPhase, generationPhase, isGenerationPending, standingSta
 import { A_MINUTE_LATER, CREATED } from '#tests/helpers/generation-records.ts';
 
 describe('Generation status', () => {
-  it.each([
+  it.each<{
+    readonly phase: GenerationPhase;
+    readonly status: Parameters<typeof generationPhase>[0];
+  }>([
     {
       phase: 'active',
       status: 'Submitting',
@@ -30,10 +33,7 @@ describe('Generation status', () => {
       phase: 'deleted',
       status: 'Deleted',
     },
-  ] satisfies readonly {
-    readonly phase: GenerationPhase;
-    readonly status: Parameters<typeof generationPhase>[0];
-  }[])('classifies $status as $phase', ({ phase, status }) => {
+  ])('classifies $status as $phase', ({ phase, status }) => {
     assert.strictEqual(generationPhase(status), phase);
   });
 

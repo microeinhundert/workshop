@@ -43,7 +43,7 @@ export const VALID_CATALOG = {
       name: 'scripts',
     },
   ],
-} satisfies Schema.Json;
+} as const satisfies Schema.Json;
 
 /**
  * The problems the given catalog has; none for a valid one.

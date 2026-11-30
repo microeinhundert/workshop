@@ -32,14 +32,14 @@ const ARRAY_COPY_METHODS = HashSet.make('concat', 'slice', 'toReversed', 'toSort
  * The Effect functions that return a copy of their first argument, by the number of arguments their data-first form
  * takes.
  */
-const EFFECT_COPIERS = {
+const EFFECT_COPIERS: {
+  readonly [key: string]: number;
+} = {
   'Array.append': 2,
   'Array.appendAll': 2,
   'Array.prepend': 2,
   'Array.prependAll': 2,
   'Record.set': 3,
-} satisfies {
-  readonly [key: string]: number;
 };
 
 /**
