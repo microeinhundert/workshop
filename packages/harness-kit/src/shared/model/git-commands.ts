@@ -1,7 +1,6 @@
-import type { Location } from '@studio/shell-syntax';
+import { type Location, programName } from '@studio/shell-syntax';
 import { Array, Chunk, Function, Match, Option, pipe, Record, Result, String } from 'effect';
 
-import { programName } from '#src/shared/model/command-words.ts';
 import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocation.ts';
 import { type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
 
