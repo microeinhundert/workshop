@@ -1,0 +1,2 @@
+# The bundled entries `vp pack` builds; the bin and the subpath exports run from here
+dist/

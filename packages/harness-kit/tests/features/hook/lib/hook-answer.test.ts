@@ -1,0 +1,161 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Duration, Effect, Fiber, Function, PlatformError, Sink, Stdio, Stream } from 'effect';
+import { TestClock, TestConsole } from 'effect/testing';
+
+import { answerHook } from '#src/features/hook/lib/hook-answer.ts';
+import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
+import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { HOOK_INPUT_DEADLINE } from '#src/shared/lib/hook-input.ts';
+import { hookStdio } from '#src/shared/lib/hook-stdio.ts';
+import { hookPayload } from '#tests/helpers/hook-inputs.ts';
+
+/**
+ * The standard I/O of a hook process whose standard input cannot be read.
+ */
+const unreadableStdio = Stdio.make({
+  args: Effect.succeed([]),
+  stderr: () => {
+    return Sink.drain;
+  },
+  stdin: Stream.fail(
+    PlatformError.badArgument({
+      description: 'stdin closed',
+      method: 'read',
+      module: 'Stdio',
+    }),
+  ),
+  stdout: () => {
+    return Sink.drain;
+  },
+});
+
+/**
+ * The standard I/O of a hook process whose standard input never closes.
+ */
+const openStdio = Stdio.make({
+  args: Effect.succeed([]),
+  stderr: () => {
+    return Sink.drain;
+  },
+  stdin: Stream.never,
+  stdout: () => {
+    return Sink.drain;
+  },
+});
+
+/**
+ * No Policies at all.
+ */
+const NO_POLICIES = HookPolicies.of({
+  policies: [],
+});
+
+/**
+ * A closed Policy of every event that answers the given Decision.
+ */
+const deciding = (decision: Decision): Policy => {
+  return {
+    events: ['PostToolUse', 'PreToolUse', 'SessionStart', 'Stop', 'SubagentStop', 'UserPromptSubmit'],
+    failMode: 'closed',
+    id: PolicyIdSchema.make('stand-in'),
+    run: Function.constant(Effect.succeed(decision)),
+    timeout: Duration.seconds(1),
+  };
+};
+
+/**
+ * Answers a hook of the given event, configured with the given Policies, on the given payload text.
+ */
+const answerWith = (policies: readonly Policy[], event: HookEvent, payload: string) => {
+  return answerHook(event).pipe(
+    Effect.provideService(Stdio.Stdio, hookStdio(payload)),
+    Effect.provideService(
+      HookPolicies,
+      HookPolicies.of({
+        policies,
+      }),
+    ),
+  );
+};
+
+describe('Hook answer', () => {
+  it.effect('fails closed when its standard input is still open at the deadline', () => {
+    return Effect.gen(function* () {
+      const answer = yield* answerHook('PreToolUse').pipe(Effect.provideService(Stdio.Stdio, openStdio), Effect.provideService(HookPolicies, NO_POLICIES), Effect.flip, Effect.forkChild);
+
+      yield* TestClock.adjust(HOOK_INPUT_DEADLINE);
+
+      const failure = yield* Fiber.join(answer);
+      assert.include(failure.message, 'its standard input was still open after 5s');
+    });
+  });
+
+  it.effect('fails with the reason when its standard input cannot be read', () => {
+    return Effect.gen(function* () {
+      const failure = yield* answerHook('PreToolUse').pipe(Effect.provideService(Stdio.Stdio, unreadableStdio), Effect.provideService(HookPolicies, NO_POLICIES), Effect.flip);
+
+      assert.include(failure.message, 'its standard input could not be read');
+    });
+  });
+
+  it.effect('refuses the call its Policies deny', () => {
+    return Effect.gen(function* () {
+      const payload = yield* hookPayload('PreToolUse');
+
+      const deny = DecisionSchema.cases.Deny.make({
+        fix: 'Push to a feature branch.',
+        reason: 'Pushing to main is not allowed.',
+      });
+
+      const failure = yield* Effect.flip(answerWith([deciding(deny)], 'PreToolUse', payload));
+
+      assert.deepStrictEqual([failure._tag, failure.message], ['HookRefused', 'Pushing to main is not allowed.\nFix: Push to a feature branch.']);
+    });
+  });
+
+  it.effect('prints the answer of its Policies on standard output', () => {
+    return Effect.gen(function* () {
+      const payload = yield* hookPayload('Stop');
+
+      const block = DecisionSchema.cases.BlockStop.make({
+        fix: 'Commit it.',
+        reason: 'The work is not saved.',
+      });
+
+      yield* answerWith([deciding(block)], 'Stop', payload);
+
+      const printed = yield* TestConsole.logLines;
+      assert.deepStrictEqual(printed, [String.raw`{"decision":"block","reason":"The work is not saved.\nFix: Commit it."}`]);
+    });
+  });
+
+  it.effect('prints nothing for a prompt its Policies allow', () => {
+    return Effect.gen(function* () {
+      const payload = yield* hookPayload('UserPromptSubmit');
+
+      yield* answerWith([deciding(DecisionSchema.cases.Allow.make({}))], 'UserPromptSubmit', payload);
+
+      const printed = yield* TestConsole.logLines;
+      assert.deepStrictEqual(printed, []);
+    });
+  });
+
+  it.effect('refuses through its closed Policies a payload of its event that lacks the fields they read', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(answerWith([deciding(DecisionSchema.cases.Allow.make({}))], 'PreToolUse', '{"hook_event_name":"PreToolUse"}'));
+
+      assert.include(failure.message, 'The hook could not read its PreToolUse payload');
+    });
+  });
+
+  it.effect('never blocks a session start, turning what stops it into a notice', () => {
+    return Effect.gen(function* () {
+      yield* answerWith([], 'SessionStart', 'not json');
+
+      const printed = yield* TestConsole.logLines;
+      assert.deepStrictEqual(printed, ['harness-kit could not check the session start: HookInputInvalid: The hook could not read its Claude Code payload: its input is not JSON with a known hook_event_name']);
+    });
+  });
+});

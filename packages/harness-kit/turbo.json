@@ -1,0 +1,17 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["tooling"],
+  "tasks": {
+    "build": {
+      "description": "Bundles the bin and every subpath export into dist/ in one `vp pack` run, so they share one copy of Effect."
+    },
+    "test": {
+      "description": "Runs every suite, including those that run the bundled bin and load the bundled entries from dist/.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    },
+    "test:coverage": {
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    }
+  }
+}
