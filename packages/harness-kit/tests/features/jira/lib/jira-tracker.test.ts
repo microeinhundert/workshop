@@ -69,7 +69,7 @@ describe('Jira tracker', () => {
         issueUrlTemplate: 'https://example.atlassian.net/browse/{key}',
         keyPattern: '[A-Z][A-Z0-9]*-[0-9]+',
         mcpWriteTools: ['mcp__atlassian__editJiraIssue'],
-        operations: Array.map(['capabilities', 'get_issue', 'search', 'count', 'children', 'create_issue', 'find_recent', 'update', 'transition', 'link', 'rank', 'active_sprint', 'fields', 'whoami'], (name) => {
+        operations: Array.map(['capabilities', 'get_issue', 'search', 'count', 'children', 'create_issue', 'find_recent', 'get_comments', 'update', 'transition', 'link', 'rank', 'active_sprint', 'fields', 'whoami'], (name) => {
           return OperationNameSchema.make(name);
         }),
       });
