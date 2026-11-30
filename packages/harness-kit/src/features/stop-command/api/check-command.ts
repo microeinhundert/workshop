@@ -1,5 +1,5 @@
-import { runProcess } from '@studio/effect-kit';
-import { Array, Duration, Effect, Option, String } from 'effect';
+import { type ProcessSignalled, runProcess } from '@studio/effect-kit';
+import { Array, Duration, Effect, Option, type PlatformError, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import type { CommandOutcome } from '#src/features/stop-command/model/check-report.ts';
@@ -24,6 +24,28 @@ const scriptOf = (command: string, envSetup: Option.Option<string>) => {
 };
 
 /**
+ * How a run of `bash` in the given folder that could not run or was stopped by a signal fails: `StopCommandFailed`.
+ */
+const runFailures = (root: string) => {
+  return {
+    PlatformError: (error: PlatformError.PlatformError) => {
+      return Effect.fail(
+        StopCommandFailed.make({
+          message: `bash could not run the stop command in ${root}: ${error.message}`,
+        }),
+      );
+    },
+    ProcessSignalled: (error: ProcessSignalled) => {
+      return Effect.fail(
+        StopCommandFailed.make({
+          message: `The stop command in ${root} was stopped by ${error.signal}`,
+        }),
+      );
+    },
+  };
+};
+
+/**
  * Runs a stop command once with `bash` in the given folder.
  */
 const runOnce = Effect.fnUntraced(function* (root: string, script: string) {
@@ -33,29 +55,14 @@ const runOnce = Effect.fnUntraced(function* (root: string, script: string) {
       forceKillAfter: SHUTDOWN_GRACE,
       stdin: 'ignore',
     }),
-  ).pipe(
-    Effect.catchTags({
-      PlatformError: (error) => {
-        return Effect.fail(
-          StopCommandFailed.make({
-            message: `bash could not run the stop command in ${root}: ${error.message}`,
-          }),
-        );
-      },
-      ProcessSignalled: (error) => {
-        return Effect.fail(
-          StopCommandFailed.make({
-            message: `The stop command in ${root} was stopped by ${error.signal}`,
-          }),
-        );
-      },
-    }),
-  );
+  ).pipe(Effect.catchTags(runFailures(root)));
 
-  return {
+  const outcome: CommandOutcome = {
     exitCode: run.exitCode,
     output: String.concat(run.stdout, run.stderr),
-  } satisfies CommandOutcome;
+  };
+
+  return outcome;
 });
 
 /**
@@ -85,15 +92,12 @@ export const runCheckCommand = Effect.fn('runCheckCommand')(function* (root: str
   const script = scriptOf(check.command, check.envSetup);
   const first = yield* runOnce(root, script);
 
-  if (!Array.contains(check.retryOn, first.exitCode)) {
-    return {
-      outcome: first,
-      retried: false,
-    } satisfies CheckResult;
-  }
+  const retried = Array.contains(check.retryOn, first.exitCode);
 
-  return {
-    outcome: yield* runOnce(root, script),
-    retried: true,
-  } satisfies CheckResult;
+  const result: CheckResult = {
+    outcome: retried ? yield* runOnce(root, script) : first,
+    retried,
+  };
+
+  return result;
 });

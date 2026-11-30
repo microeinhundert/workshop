@@ -1,63 +1,17 @@
-import { Array, Function, Match, pipe, String } from 'effect';
+import { Array, Glob } from 'effect';
 
 /**
- * The wildcards of a glob, captured so that splitting a glob keeps them: a double star with its slash, a double star,
- * `*`, `?` and a `{…,…}` list.
- */
-const GLOB_TOKEN = /(\*\*\/|\*\*|\*|\?|\{[^{}]*\})/u;
-
-/**
- * The characters a regular expression reads as syntax.
- */
-const SYNTAX_CHARACTER = /[.*+?^${}()|[\]\\]/gu;
-
-/**
- * Text as a regular expression matches it literally.
- */
-const escaped = String.replaceAll(SYNTAX_CHARACTER, globalThis.String.raw`\$&`);
-
-/**
- * The regular expression text of a `{a,b}` list: its alternatives, each matched as plain text.
- */
-const alternatives = (token: string) => {
-  return pipe(
-    token,
-    String.slice(1, -1),
-    String.split(','),
-    Array.map((alternative) => {
-      return escaped(alternative);
-    }),
-    Array.join('|'),
-    (joined) => {
-      return `(?:${joined})`;
-    },
-  );
-};
-
-/**
- * The regular expression text of one part of a glob: a wildcard, or plain text between them.
- */
-const tokenPattern = (token: string) => {
-  return Match.value(token).pipe(
-    Match.when('**/', Function.constant('(?:.*/)?')),
-    Match.when('**', Function.constant('.*')),
-    Match.when('*', Function.constant('[^/]*')),
-    Match.when('?', Function.constant('[^/]')),
-    Match.when(String.startsWith('{'), alternatives),
-    Match.orElse(escaped),
-  );
-};
-
-/**
- * Whether a slash-separated path, such as a file relative to a folder or a branch name, matches a glob: `*` and `?`
- * match within one segment, a double star across segments (followed by a slash, it also matches no folder) and
- * `{a,b}` either alternative; the whole path must match.
+ * Whether a slash-separated path, such as a file relative to a folder or a branch name, matches a glob, as Effect's
+ * `Glob` reads it with `dot`: `*` and `?` match within one segment, `[…]` one character of a set, `{a,b}` either
+ * alternative and a `**` segment any number of segments; names starting with `.` match like any other.
  */
 export const matchesGlob = (glob: string) => {
-  const pattern = new RegExp(`^${pipe(glob, String.split(GLOB_TOKEN), Array.map(tokenPattern), Array.join(''))}$`, 'u');
+  const compiled = Glob.make(glob, {
+    dot: true,
+  });
 
   return (path: string) => {
-    return pattern.test(path);
+    return Glob.match(compiled, path);
   };
 };
 

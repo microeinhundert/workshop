@@ -180,9 +180,11 @@ layer(SESSION_STATE_LAYER)('touches', (it) => {
       const session = yield* repositoryOn('ref: refs/heads/main\n');
       const other = yield* repositoryOn('ref: refs/heads/fix/typo\n');
       const third = yield* repositoryOn('ref: refs/heads/docs\n');
+      const fourth = yield* repositoryOn('ref: refs/heads/chore/deps\n');
 
       yield* touchPolicy.run(ran(session, `cd ${other} && git commit -m fix`));
       yield* touchPolicy.run(ran(session, `git --no-pager -c core.editor=true -C ${third} commit --amend --no-edit`));
+      yield* touchPolicy.run(ran(session, `git -C ${fourth}/src -C .. commit -m deps`));
 
       const touches = yield* sessionTouches(ran(session, ''));
 
@@ -196,6 +198,10 @@ layer(SESSION_STATE_LAYER)('touches', (it) => {
           {
             branch: 'docs',
             root: third,
+          },
+          {
+            branch: 'chore/deps',
+            root: fourth,
           },
         ],
       );

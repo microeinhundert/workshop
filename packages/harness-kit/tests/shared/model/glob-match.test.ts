@@ -41,6 +41,36 @@ describe('matchesGlob', () => {
       want: true,
     },
     {
+      case: 'a class matches one character of its set',
+      glob: 'release/v[0-9]',
+      path: 'release/v7',
+      want: true,
+    },
+    {
+      case: 'a class matches no character outside its set',
+      glob: 'release/v[0-9]',
+      path: 'release/vx',
+      want: false,
+    },
+    {
+      case: 'nested braces list every alternative',
+      glob: 'apps/{web,api/{v1,v2}}/**',
+      path: 'apps/api/v2/routes.ts',
+      want: true,
+    },
+    {
+      case: '`**` matches dot-folders',
+      glob: 'apps/**',
+      path: 'apps/web/.cache/state.json',
+      want: true,
+    },
+    {
+      case: '`*` matches a dot-file',
+      glob: '*.yml',
+      path: '.lint.yml',
+      want: true,
+    },
+    {
       case: 'regular expression characters match themselves',
       glob: 'a+b.(c)',
       path: 'a+b.(c)',

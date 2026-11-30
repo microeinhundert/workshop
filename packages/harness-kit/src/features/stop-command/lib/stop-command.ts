@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Stream, String } from 'effect';
 
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
@@ -8,18 +8,20 @@ import { stateName } from '#src/features/session/model/state-name.ts';
 import { changedSince, diffBaseCommit, headCommit } from '#src/features/stop-command/api/change-scope.ts';
 import { type CheckResult, runCheckCommand } from '#src/features/stop-command/api/check-command.ts';
 import { type CheckRun, failedObjection, interruptedObjection, missingFileObjection } from '#src/features/stop-command/model/check-report.ts';
-import { sessionStartTime } from '#src/features/stop-command/model/session-start.ts';
+import { sessionStartTime, START_LINES } from '#src/features/stop-command/model/session-start.ts';
 import { DEFAULT_DIFF_BASES, DIFF_BASE_PLACEHOLDER, outputBounds, type StopCommandOptions } from '#src/features/stop-command/model/stop-command-options.ts';
 import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
 
 /**
- * When the stop's session started, from its transcript; none when the transcript cannot be read or does not tell.
+ * When the stop's session started, from the first lines of its transcript, streamed so that a long transcript is not
+ * read whole; none when the transcript cannot be read or does not tell.
  */
 const transcriptStart = Effect.fnUntraced(function* (input: StopInput) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const transcript = yield* fileSystem.readFileString(input.transcriptPath).pipe(Effect.orElseSucceed(Function.constant('')));
 
-  return sessionStartTime(transcript);
+  const lines = yield* fileSystem.stream(input.transcriptPath).pipe(Stream.decodeText, Stream.splitLines, Stream.take(START_LINES), Stream.runCollect, Effect.orElseSucceed(Array.empty<string>));
+
+  return sessionStartTime(lines);
 });
 
 /**

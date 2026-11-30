@@ -6582,12 +6582,7 @@
           "id": "stacks/run-lint/5",
           "fingerprint": "eb7ec45d6d27",
           "coverage": {
-            "tests": [
-              "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > interrupts: one interruption then a pass passes",
-              "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > interrupts: two interruptions report the interruption and the command to run by hand",
-              "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > interrupts: 137 is not retried, and a real error blocks after one run",
-              "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > the environment setup runs before the command, in its shell"
-            ]
+            "waived": "The note naming a Node version skew between the hook and the version file is not built: it is stack-specific, and a stop command that runs `nvm use` in `envSetup` removes the skew it explains. The retry on interruption itself is proven by the stop-command run tests."
           }
         },
         {

@@ -1,9 +1,9 @@
-import { Array, Option, pipe, Schema, String } from 'effect';
+import { Array, Option, pipe, Schema } from 'effect';
 
 /**
  * How many lines of a transcript are read for its first timestamp.
  */
-const START_LINES = 50;
+export const START_LINES = 50;
 
 /**
  * A transcript line with a timestamp; decoding ignores every other field.
@@ -23,13 +23,12 @@ const decodeTimestamped = Schema.decodeUnknownOption(Schema.fromJsonString(Times
 const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/u;
 
 /**
- * When the session started: the first timestamp in the first 50 lines of its transcript, when it reads as a date and
- * time; none otherwise, so the stop check falls back to its next diff base.
+ * When the session started, from the first lines of its transcript: the first timestamp in the first 50, when it reads
+ * as a date and time; none otherwise, so the stop check falls back to its next diff base.
  */
-export const sessionStartTime = (transcript: string) => {
+export const sessionStartTime = (lines: readonly string[]) => {
   return pipe(
-    transcript,
-    String.split('\n'),
+    lines,
     Array.take(START_LINES),
     Array.findFirst((line) => {
       return Option.map(decodeTimestamped(line), (decoded) => {

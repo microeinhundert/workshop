@@ -1,4 +1,4 @@
-import { Array, Effect, Match, Option, pipe, String } from 'effect';
+import { Array, Effect, Function, Match, Option, pipe, Result, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import type { DiffBase } from '#src/features/stop-command/model/stop-command-options.ts';
@@ -70,12 +70,10 @@ const baseCommit = (root: string, start: Option.Option<string>) => {
  * one. `start` is the session's start time, when the transcript tells it.
  */
 export const diffBaseCommit = Effect.fn('diffBaseCommit')(function* (root: string, bases: readonly DiffBase[], start: Option.Option<string>) {
-  return yield* Effect.reduce(bases, Option.none<string>, (found, base) => {
-    if (Option.isSome(found)) {
-      return Effect.succeed(found);
-    }
+  const find = baseCommit(root, start);
 
-    return baseCommit(root, start)(base);
+  return yield* Effect.findFirstFilter(bases, (base) => {
+    return Effect.map(find(base), Result.fromOption(Function.constVoid));
   });
 });
 
