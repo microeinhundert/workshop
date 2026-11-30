@@ -1,7 +1,18 @@
-import { Array, Function, Match, Option, pipe, Schema, String } from 'effect';
+import { Array, Duration, Function, Match, Option, pipe, Schema, String } from 'effect';
 
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
+
+/**
+ * How long the keep-awake Policy's work after a Verdict may take: a release (`ps`, then `kill` and up to a second for
+ * the process to end), a start and a write.
+ */
+export const KEEP_AWAKE_TIMEOUT = Duration.seconds(5);
+
+/**
+ * The events the keep-awake Policy runs for: the prompt that starts a turn and the stop that ends it.
+ */
+export const KEEP_AWAKE_EVENTS: readonly HookEvent[] = ['Stop', 'UserPromptSubmit'];
 
 /**
  * A command that holds the machine awake while it runs, as its program and arguments; it should end by itself, so a

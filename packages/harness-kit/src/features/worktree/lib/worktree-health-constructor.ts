@@ -1,0 +1,36 @@
+import { Array, Function } from 'effect';
+
+import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
+import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
+import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
+import { WorktreeHealthOptionsSchema, worktreeHealthSettings } from '#src/features/worktree/model/worktree-health.ts';
+
+/**
+ * The constructor `worktree-health`: `{ "use": "worktree-health", "id": "worktree-health", "options": {
+ * "lowDiskGibibytes": 10 } }` warns at a session start when the worktree the session works in (the payload's `cwd`)
+ * is neither at the main checkout's HEAD nor a descendant of it, naming the `git merge --ff-only` that brings it up, and
+ * when the disk holding it has less free space than the limit, listing the other worktrees' `node_modules` with their
+ * sizes and the commands that clear them. A healthy checkout adds nothing, and a check that cannot finish says why. It
+ * fails open, and no change of its options loosens a guardrail, since it guards nothing.
+ */
+export const WORKTREE_HEALTH_CONSTRUCTOR = builtInConstructor({
+  decide: ({ worktreeHealthRule }, options) => {
+    return worktreeHealthRule(options);
+  },
+  failMode: 'open',
+  loosenings: () => {
+    return Array.empty<string>();
+  },
+  matchers: Function.constant({
+    events: ['SessionStart'],
+  }),
+  name: PolicyConstructorNameSchema.make('worktree-health'),
+  options: WorktreeHealthOptionsSchema,
+  rules: () => {
+    return import('#src/features/worktree/lib/worktree-health-rule.ts');
+  },
+  timeout: SESSION_START_TIMEOUT,
+  timeoutOf: (options) => {
+    return sessionStartTimeout(worktreeHealthSettings(options).deadline);
+  },
+});

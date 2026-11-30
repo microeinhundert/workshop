@@ -147,6 +147,9 @@ export default defineConfig({
       },
     ],
     restoreMocks: true,
+    // A suite's report (the hook path's size, the warm hook's CPU time) prints on a passing run too, also where an agent
+    // runs the tests and Vitest would otherwise print the console of failing tests only.
+    silent: false,
     unstubGlobals: true,
   },
 });

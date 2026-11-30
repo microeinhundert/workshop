@@ -1,6 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, HashSet, Number, Path, pipe, type PlatformError, String } from 'effect';
+import { Array, Console, Effect, FileSystem, HashSet, Number, Order, Path, pipe, type PlatformError, Predicate, Result, String } from 'effect';
+
+import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 
 /**
  * A static import of another module of the bundle (`from"./x.mjs"`, `import"./x.mjs"`), as `vp pack` writes it; a
@@ -28,6 +30,19 @@ const EXCLUDED_TEXTS = ['Agent-harness guardrails for Claude Code', 'Answer a Cl
  * only what answering it needs").
  */
 const HOOK_PATH_BUDGET = 925_000;
+
+/**
+ * The most files of the bundle a hook call may load. Node resolves, links and evaluates each one on every hook, so a
+ * module split out of a chunk the hook path already loads costs more in its import and export lists than the code it
+ * moves: a built-in whose descriptor and rule share a module that rolldown cannot merge back (README, "A hook call
+ * loads only what answering it needs") fails here.
+ */
+const HOOK_PATH_FILES = 25;
+
+/**
+ * How many of the largest files of the hook path the suite names when it reports the hook path's size.
+ */
+const REPORTED_FILES = 5;
 
 /**
  * Encodes text as the bytes of its file.
@@ -108,17 +123,61 @@ const excludedTexts = (texts: readonly string[]) => {
 };
 
 /**
- * The texts of the files the bin loads for a hook call: its entry, the program the entry loads, and what they import
- * statically.
+ * The files the bin loads for a hook call: its entry, the program the entry loads, and what they import statically.
  */
-const hookPathTexts = Effect.gen(function* () {
+const hookPathFiles = Effect.gen(function* () {
   const bin = yield* bundleFile('cli.mjs');
   const files = yield* Effect.reduce(['cli.mjs', ...importedFiles(bin, DYNAMIC_IMPORT)], HashSet.empty<string>, withStaticImports);
 
-  return yield* bundleTexts(files);
+  return Array.fromIterable(files);
 });
 
-layer(NodeServices.layer)('Bundled bin import graph', (it) => {
+/**
+ * The texts of the files the bin loads for a hook call.
+ */
+const hookPathTexts = Effect.flatMap(hookPathFiles, bundleTexts);
+
+/**
+ * The size in bytes of a text as its file holds it.
+ */
+const byteSize = (text: string) => {
+  return UTF8.encode(text).length;
+};
+
+/**
+ * The files of the hook path with their sizes, the largest first, as the suite reports them.
+ */
+const hookPathSizes = Effect.gen(function* () {
+  const files = yield* hookPathFiles;
+  const texts = yield* bundleTexts(files);
+
+  const sizes = Array.zipWith(files, texts, (file, text) => {
+    return {
+      bytes: byteSize(text),
+      file,
+    };
+  });
+
+  return Array.sort(
+    sizes,
+    Order.mapInput(Order.flip(Number.Order), ({ bytes }: { readonly bytes: number }) => {
+      return bytes;
+    }),
+  );
+});
+
+/**
+ * Whether a file of the bundle is the chunk `vp pack` writes a built-in's rule module (`<constructor name>-rule.ts`)
+ * to: `<constructor name>-rule-<hash>.mjs`.
+ */
+const isRuleChunk = (constructorName: string) => {
+  return Predicate.and(String.startsWith(`${constructorName}-rule-`), String.endsWith('.mjs'));
+};
+
+// The live console, so the suite's report reaches the reporter.
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})('Bundled bin import graph', (it) => {
   it.effect('loads a hook call without the command line, effect/cli, effect/http or the adapters, which the bundle still holds', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -132,17 +191,56 @@ layer(NodeServices.layer)('Bundled bin import graph', (it) => {
     });
   });
 
-  it.effect(`loads at most ${HOOK_PATH_BUDGET} bytes of the bundle for a hook call`, () => {
+  it.effect(`loads at most ${HOOK_PATH_BUDGET} bytes in at most ${HOOK_PATH_FILES} files of the bundle for a hook call, and reports them`, () => {
     return Effect.gen(function* () {
-      const hookTexts = yield* hookPathTexts;
+      const sizes = yield* hookPathSizes;
 
       const bytes = Number.sumAll(
-        Array.map(hookTexts, (text) => {
-          return UTF8.encode(text).length;
+        Array.map(sizes, (size) => {
+          return size.bytes;
         }),
       );
 
-      assert.isAtMost(bytes, HOOK_PATH_BUDGET);
+      const largest = Array.map(Array.take(sizes, REPORTED_FILES), ({ bytes: fileBytes, file }) => {
+        return `${file} ${fileBytes}`;
+      });
+
+      const measured = `hook path: ${bytes} bytes in ${sizes.length} files (budget ${HOOK_PATH_BUDGET} bytes, ${HOOK_PATH_FILES} files); largest: ${Array.join(largest, ', ')}`;
+
+      // Printed on every run, so a passing run can be compared with a failing one.
+      yield* Console.log(measured);
+      assert.isAtMost(bytes, HOOK_PATH_BUDGET, measured);
+      assert.isAtMost(sizes.length, HOOK_PATH_FILES, measured);
+    });
+  });
+
+  it.effect("loads no built-in's rule for a hook call, only through a dynamic import once a call needs it", () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const dist = yield* bundleFolder;
+      const bundle = yield* fileSystem.readDirectory(dist);
+      const hookFiles = yield* hookPathFiles;
+      const hookTexts = yield* bundleTexts(hookFiles);
+
+      const loadedOnDemand = Array.flatMap(hookTexts, (text) => {
+        return importedFiles(text, DYNAMIC_IMPORT);
+      });
+
+      const misplaced = Array.filterMap(BUILT_IN_CONSTRUCTORS, ({ name }) => {
+        const chunks = Array.filter(bundle, isRuleChunk(name));
+
+        const onDemand = Array.every(chunks, (chunk) => {
+          return Array.contains(loadedOnDemand, chunk) && !Array.contains(hookFiles, chunk);
+        });
+
+        if (chunks.length === 1 && onDemand) {
+          return Result.failVoid;
+        }
+
+        return Result.succeed(`${name}: ${Array.join(chunks, ', ') || 'no rule chunk'}`);
+      });
+
+      assert.deepStrictEqual(misplaced, []);
     });
   });
 });

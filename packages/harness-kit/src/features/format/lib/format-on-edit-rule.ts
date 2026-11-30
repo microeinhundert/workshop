@@ -1,0 +1,211 @@
+import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
+
+import type { RuleAfterVerdict } from '#src/features/config/lib/built-in-constructor.ts';
+import { findProgram, runFormatter } from '#src/features/format/api/formatter-program.ts';
+import { formatCommand, formatDeadline, type FormatOnEditOptions, type Formatter, formatterOf, isProgramPath } from '#src/features/format/model/formatter.ts';
+import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { rootRelative } from '#src/features/paths/lib/tool-call-rule.ts';
+import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
+import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
+
+/**
+ * Writes a skip note on standard error, where Claude Code shows it to the user and never to the agent as a refusal.
+ */
+const skipNote = (note: string) => {
+  return Console.error(`format-on-edit: ${note}`);
+};
+
+/**
+ * The absolute path of the file an editing call changed, read from the call's folder; none for another call or an
+ * empty path.
+ */
+const editedPath = Effect.fnUntraced(function* (input: HookInput) {
+  const path = yield* Path.Path;
+
+  return pipe(
+    Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse'])),
+    Option.flatMap((call) => {
+      return call.toolInput.filePath;
+    }),
+    Option.filter(String.isNonEmpty),
+    Option.map((file) => {
+      return path.resolve(input.cwd, file);
+    }),
+  );
+});
+
+/**
+ * A path as the file system resolves it, every symbolic link followed; none for a path that cannot be resolved.
+ */
+const realPath = (file: string) => {
+  return FileSystem.FileSystem.use((fileSystem) => {
+    return fileSystem.realPath(file);
+  }).pipe(Effect.option);
+};
+
+/**
+ * The edited file as the Policy formats it: its path, and its path relative to the folder the Policy works in, both
+ * where the file system puts them, so a link out of the folder is not followed; none for a file that is no regular file
+ * or lies outside the folder.
+ */
+const fileInRoot = Effect.fnUntraced(function* (root: string, file: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  const regular = yield* fileSystem.stat(file).pipe(
+    Effect.map((info) => {
+      return info.type === 'File';
+    }),
+    Effect.orElseSucceed(Function.constFalse),
+  );
+
+  const realRoot = yield* realPath(root);
+  const realFile = yield* realPath(file);
+
+  if (!regular || Option.isNone(realRoot) || Option.isNone(realFile)) {
+    return Option.none<string>();
+  }
+
+  return yield* rootRelative(realRoot.value, realFile.value);
+});
+
+/**
+ * Whether the folder holds the given file.
+ */
+const rootHolds = (root: string) => {
+  return Effect.fnUntraced(function* (file: string) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+
+    return yield* fileSystem.exists(path.join(root, file)).pipe(Effect.orElseSucceed(Function.constFalse));
+  });
+};
+
+/**
+ * The first formatter that takes the file: its glob matches the file's path relative to the folder, and the folder
+ * holds its `whenFile`, if it names one.
+ */
+const chosenFormatter = (formatters: readonly Formatter[], root: string, relative: string) => {
+  const holds = rootHolds(root);
+
+  return Effect.findFirst(formatters, (formatter) => {
+    if (!matchesAnyGlob(formatter.globs)(relative)) {
+      return Effect.succeed(false);
+    }
+
+    return Option.match(formatter.whenFile, {
+      onNone: () => {
+        return Effect.succeed(true);
+      },
+      onSome: holds,
+    });
+  });
+};
+
+/**
+ * The note for a formatter whose program is not installed: where it was looked for, and its hint.
+ */
+const missingNote = (program: string, formatter: Formatter, prefixed: boolean) => {
+  const where = isProgramPath(program) ? `${program} is missing` : `${program} is not on PATH`;
+
+  const lockfile = Option.match(Option.filter(formatter.wrapIf, Function.constant(!prefixed)), {
+    onNone: Function.constant(''),
+    onSome: ({ file }) => {
+      return ` and the folder has no ${file}`;
+    },
+  });
+
+  const hint = Option.match(formatter.missingHint, {
+    onNone: Function.constant(''),
+    onSome: (text) => {
+      return `; ${text}`;
+    },
+  });
+
+  return `${where}${lockfile}, so the edited file was not formatted${hint}.`;
+};
+
+/**
+ * Formats the given file with the chosen formatter, in the folder: its command behind its prefix where the folder holds
+ * the prefix's file. A program that is not installed, a formatter that cannot be started, that a signal ends or that
+ * outlasts its deadline writes a skip note, each its own.
+ */
+const formatWith = Effect.fnUntraced(function* (formatter: Formatter, place: { readonly file: string; readonly root: string }, deadline: Duration.Duration) {
+  const prefixed = yield* Option.match(formatter.wrapIf, {
+    onNone: () => {
+      return Effect.succeed(false);
+    },
+    onSome: ({ file }) => {
+      return rootHolds(place.root)(file);
+    },
+  });
+
+  const [program, ...args] = formatCommand(formatter, place.file, prefixed);
+  const found = yield* findProgram(place.root, program);
+
+  if (Option.isNone(found)) {
+    yield* skipNote(missingNote(program, formatter, prefixed));
+
+    return;
+  }
+
+  const ended = yield* runFormatter(place.root, [found.value, ...args], deadline).pipe(
+    Effect.catchTags({
+      PlatformError: (error) => {
+        return Effect.as(skipNote(`${program} could not be started, so the edited file was not formatted: ${error.message}`), true);
+      },
+      ProcessSignalled: (signalled) => {
+        return Effect.as(skipNote(`${program} was ended by ${signalled.signal}; the edited file may be formatted in part.`), true);
+      },
+    }),
+  );
+
+  if (!ended) {
+    yield* skipNote(`${program} did not finish within ${Duration.format(deadline)} and was stopped; the edited file may be formatted in part.`);
+  }
+});
+
+/**
+ * Formats the file an editing call changed with the first formatter that takes it, when it is a regular file inside
+ * the folder the Policy works in; anything else is left alone without a word.
+ */
+const formatEdited = (formatters: readonly Formatter[], deadline: Duration.Duration) => {
+  return Effect.fnUntraced(function* (input: HookInput) {
+    const { root } = yield* PolicyRoot;
+    const file = yield* editedPath(input);
+
+    if (Option.isNone(file)) {
+      return;
+    }
+
+    const relative = yield* fileInRoot(root, file.value);
+
+    if (Option.isNone(relative)) {
+      return;
+    }
+
+    const formatter = yield* chosenFormatter(formatters, root, relative.value);
+
+    if (Option.isSome(formatter)) {
+      yield* formatWith(
+        formatter.value,
+        {
+          file: file.value,
+          root,
+        },
+        deadline,
+      );
+    }
+  });
+};
+
+/**
+ * The format-on-edit Policy's work after a Verdict for the given options (`format-on-edit-constructor.ts`): it formats
+ * the edited file once the call is answered, so `harness-kit explain` formats nothing.
+ */
+export const formatOnEditRule = (options: FormatOnEditOptions): RuleAfterVerdict => {
+  const format = formatEdited(Array.map(options.formatters, formatterOf), formatDeadline(options));
+
+  return (input) => {
+    return format(input);
+  };
+};

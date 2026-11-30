@@ -1,14 +1,11 @@
 import { type Location, parse, Partial } from '@studio/shell-syntax';
 import { Effect, Function, Option, Schema } from 'effect';
 
-import type { ConstructorServices, PolicyRule } from '#src/features/config/model/policy-constructor.ts';
-import { type GitReadFailed, GitReads } from '#src/features/git/api/git-reads.ts';
+import type { GitReadFailed } from '#src/features/git/api/git-reads.ts';
 import { commandStart } from '#src/features/git/lib/command-start.ts';
 import { type BashCall, bashCallOf } from '#src/features/git/model/bash-call.ts';
-import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
-import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 
 /**
  * The Decision of a call no guard objects to.
@@ -54,22 +51,20 @@ const notedDecision = (decision: Decision, command: string): Decision => {
 export type BashJudge<Requirements> = (call: BashCall, start: Location) => Effect.Effect<Option.Option<Decision>, GitReadFailed, Requirements>;
 
 /**
- * The rule of a guard over Bash command lines: the events it runs for, `Bash` as its only tool, and its `run`.
+ * The rule of a guard over Bash command lines: its `run`. The events it runs for, with `Bash` as its only tool, are its
+ * constructor's (`guard-constructors.ts`).
  */
 export interface BashRule<Requirements> {
-  readonly events: readonly HookEvent[];
   readonly run: Policy<Requirements>['run'];
-  readonly tools: readonly string[];
 }
 
 /**
- * The rule of a guard over Bash command lines for the given events: every other call is allowed, and a Bash call gets
- * the judge's Decision, or is allowed when the judge has none. A line the parser reads only in part is judged on the
- * commands it recovered, and a refusal of it says so.
+ * The rule of a guard over Bash command lines: every other call is allowed, and a Bash call gets the judge's Decision,
+ * or is allowed when the judge has none. A line the parser reads only in part is judged on the commands it recovered,
+ * and a refusal of it says so.
  */
-export const bashRule = <Requirements>(events: readonly HookEvent[], judge: BashJudge<Requirements>): BashRule<Requirements> => {
+export const bashRule = <Requirements>(judge: BashJudge<Requirements>): BashRule<Requirements> => {
   return {
-    events,
     run: (input) => {
       return Option.match(bashCallOf(input), {
         onNone: () => {
@@ -83,20 +78,6 @@ export const bashRule = <Requirements>(events: readonly HookEvent[], judge: Bash
         }),
       });
     },
-    tools: ['Bash'],
-  };
-};
-
-/**
- * A guard's rule as a constructor gives it: its git reads run git on the constructor's process spawner.
- */
-export const onLiveGit = (rule: BashRule<ConstructorServices | GitReads | PolicyServices>): PolicyRule => {
-  return {
-    events: rule.events,
-    run: (input) => {
-      return rule.run(input).pipe(Effect.provideServiceEffect(GitReads, GitReads.make));
-    },
-    tools: rule.tools,
   };
 };
 

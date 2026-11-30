@@ -3,15 +3,15 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Duration, Effect, Function, Option, Path, Result } from 'effect';
 
-import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-session-start.ts';
+import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
 import { configPolicies } from '#src/features/config/lib/config-loading.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { sessionCheckoutRoot, sessionStartDecision } from '#src/features/session/lib/session-start-check.ts';
 import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
-import { WORKSPACE_LINKS_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-links.ts';
-import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health.ts';
+import { WORKSPACE_LINKS_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-links-constructor.ts';
+import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health-constructor.ts';
 import { worktreeOfInstalledCheckout } from '#tests/helpers/workspace-checkout.ts';
 
 /**
