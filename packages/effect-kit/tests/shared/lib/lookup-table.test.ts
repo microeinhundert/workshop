@@ -89,7 +89,7 @@ describe('LookupTable', () => {
 
   describe('toEntries', () => {
     it('lists every entry as a key and value pair, in the order the table was made', () => {
-      assert.deepStrictEqual(LookupTable.toEntries(TONES), [
+      assert.deepStrictEqual(TONES.toEntries(), [
         ['error', 'red'],
         ['weight', 3],
       ]);

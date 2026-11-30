@@ -72,7 +72,7 @@ const isAnyDropped = (drop: SnapshotDrop) => {
  */
 const dropsOf = (scans: readonly SnapshotScan[]) => {
   return pipe(
-    LookupTable.toEntries(DROP_REASONS),
+    DROP_REASONS.toEntries(),
     Array.filterMap(([rule, reason]) => {
       const drop: SnapshotDrop = {
         count: Number.sumAll(
