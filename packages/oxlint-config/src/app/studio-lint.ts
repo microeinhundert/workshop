@@ -181,6 +181,10 @@ export const STUDIO_LINT: OxlintConfig = {
     'perfectionist/sort-union-types': 'error',
     'perfectionist/sort-variable-declarations': 'error',
     'promise/avoid-new': 'off',
+    // Matches the parameter name `callback` or `cb` and calls of it, whatever the function is: an AST visitor, a stream
+    // `pull` or an Effect handler is flagged as much as a Node-style callback, and no option scopes it. The codebase has
+    // no Node-style callbacks (Promises appear only at foreign boundaries, which `effecttsgo/async-function` enforces).
+    'promise/prefer-await-to-callbacks': 'off',
     // Read Effect's `Effect.catch(effect, f)` as a Promise `.catch` call; Promises appear only at foreign boundaries and `await` is banned by `effecttsgo/async-function`.
     'promise/prefer-await-to-then': 'off',
     'promise/valid-params': 'off',
