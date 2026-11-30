@@ -2,7 +2,7 @@ import { Array, type Duration, type FileSystem, type Path, Predicate, Result, Sc
 import type { ChildProcessSpawner } from 'effect/process';
 
 import type { PolicyConstructorName } from '#src/features/config/model/harness-config.ts';
-import type { FailMode, Policy } from '#src/features/hook/model/policy.ts';
+import type { FailMode, Policy, PolicyId } from '#src/features/hook/model/policy.ts';
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import type { SessionState } from '#src/features/session/api/session-state.ts';
 
@@ -29,7 +29,7 @@ type WrittenOptions = Schema.Json;
  *
  * - `name`: what an entry's `use` names it by.
  * - `failMode`, `timeout`: the defaults an entry may override.
- * - `requireRule`: decodes the entry's options and builds the Policy's rule from them.
+ * - `requireRule`: decodes the entry's options and builds the Policy's rule from them and the entry's `id`.
  * - `requireLoosenings`: decodes the options of an extended configuration's entry and of the entry that overrides it,
  *   and names each way the second loosens the first; none when it only tightens it.
  *
@@ -39,7 +39,7 @@ export interface PolicyConstructor {
   readonly failMode: FailMode;
   readonly name: PolicyConstructorName;
   readonly requireLoosenings: (central: WrittenOptions, local: WrittenOptions) => Result.Result<readonly string[], Schema.SchemaError>;
-  readonly requireRule: (options: WrittenOptions) => Result.Result<PolicyRule, Schema.SchemaError>;
+  readonly requireRule: (options: WrittenOptions, id: PolicyId) => Result.Result<PolicyRule, Schema.SchemaError>;
   readonly timeout: Duration.Duration;
 }
 
@@ -47,7 +47,8 @@ export interface PolicyConstructor {
  * How a constructor is defined, typed by its options:
  *
  * - `options`: the Schema of its options.
- * - `make`: builds the Policy's rule from decoded options.
+ * - `make`: builds the Policy's rule from decoded options and the entry's `id`, which a stop check keys its marker by
+ *   (`stopCheck`).
  * - `loosenings`: names each way the local options loosen the central ones (narrower allows are fine, wider ones are
  *   not). Without it, a local entry must keep the central options unchanged, since nothing can tell a change that
  *   tightens from one that loosens.
@@ -55,7 +56,7 @@ export interface PolicyConstructor {
 export interface PolicyConstructorDefinition<Options> {
   readonly failMode: FailMode;
   readonly loosenings?: (central: Options, local: Options) => readonly string[];
-  readonly make: (options: Options) => PolicyRule;
+  readonly make: (options: Options, id: PolicyId) => PolicyRule;
   readonly name: PolicyConstructorName;
   readonly options: Schema.Decoder<Options>;
   readonly timeout: Duration.Duration;
@@ -101,8 +102,10 @@ export const policyConstructor = <Options>(definition: PolicyConstructorDefiniti
         return loosenings(centralOptions, localOptions);
       });
     },
-    requireRule: (options) => {
-      return Result.map(decodeOptions(options), definition.make);
+    requireRule: (options, id) => {
+      return Result.map(decodeOptions(options), (decoded) => {
+        return definition.make(decoded, id);
+      });
     },
     timeout: definition.timeout,
   };

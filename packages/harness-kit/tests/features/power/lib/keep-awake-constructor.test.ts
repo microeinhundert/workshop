@@ -3,6 +3,7 @@ import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.
 import { Array, Effect, FileSystem, Function, Layer, Option, pipe, Result, String } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
+import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { mergeDecisions } from '#src/features/hook/model/verdict.ts';
 import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes.ts';
 import { KEEP_AWAKE_CONSTRUCTOR } from '#src/features/power/lib/keep-awake-constructor.ts';
@@ -51,9 +52,12 @@ layer(KeepAwakeProcesses.layerNoDeps.pipe(Layer.provideMerge(SESSION_STATE_LAYER
       });
 
       const rule = yield* Effect.fromResult(
-        KEEP_AWAKE_CONSTRUCTOR.requireRule({
-          command: ['sleep', '39'],
-        }),
+        KEEP_AWAKE_CONSTRUCTOR.requireRule(
+          {
+            command: ['sleep', '39'],
+          },
+          PolicyIdSchema.make('keep-awake'),
+        ),
       );
 
       const afterVerdict = rule.afterVerdict ?? Function.constant(Effect.void);
@@ -91,9 +95,12 @@ layer(KeepAwakeProcesses.layerNoDeps.pipe(Layer.provideMerge(SESSION_STATE_LAYER
 
   it.effect('refuses a command without a program', () => {
     return Effect.sync(() => {
-      const rule = KEEP_AWAKE_CONSTRUCTOR.requireRule({
-        command: [],
-      });
+      const rule = KEEP_AWAKE_CONSTRUCTOR.requireRule(
+        {
+          command: [],
+        },
+        PolicyIdSchema.make('keep-awake'),
+      );
 
       assert.isTrue(Result.isFailure(rule));
     });
