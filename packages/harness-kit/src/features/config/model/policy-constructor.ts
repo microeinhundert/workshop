@@ -97,6 +97,20 @@ const unchangedOptions = (central: WrittenOptions, local: WrittenOptions) => {
 };
 
 /**
+ * How a constructor builds a Policy's rule: it decodes the entry's options and makes the rule from them and the entry's
+ * override.
+ */
+const ruleBuilder = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor['requireRule'] => {
+  const decodeOptions = Schema.decodeUnknownResult(definition.options);
+
+  return (options, override) => {
+    return Result.map(decodeOptions(options), (decoded) => {
+      return definition.make(decoded, Option.fromUndefinedOr(override));
+    });
+  };
+};
+
+/**
  * Builds a constructor the configuration loader can use from its typed definition.
  */
 export const policyConstructor = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor => {
@@ -116,11 +130,7 @@ export const policyConstructor = <Options>(definition: PolicyConstructorDefiniti
         return loosenings(centralOptions, localOptions);
       });
     },
-    requireRule: (options, override) => {
-      return Result.map(decodeOptions(options), (decoded) => {
-        return definition.make(decoded, Option.fromUndefinedOr(override));
-      });
-    },
+    requireRule: ruleBuilder(definition),
     timeoutFor: (options) => {
       if (Predicate.isUndefined(timeoutOf)) {
         return definition.timeout;
