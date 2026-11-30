@@ -3,17 +3,13 @@ import { Array, DateTime, Effect, Option, pipe, Predicate, Result, Schema } from
 import { type CaptureWindow, captureWindowAt } from '#src/shared/model/capture-window.ts';
 import { type FilterRule, rankSnapshots, requireEligibleSnapshot } from '#src/shared/model/eligibility.ts';
 import { searchAreaOf } from '#src/shared/model/location-filter.ts';
+import { searchQueryOf } from '#src/shared/model/search-query.ts';
 import { CursorPositionSchema } from '#src/shared/model/snapshot-cursor.ts';
 import { ProviderResponseInvalid, SnapshotCursorError, SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotFilters } from '#src/shared/model/snapshot-filters.ts';
 import { SnapshotPageSchema, type SnapshotSearchStart } from '#src/shared/model/snapshot-page.ts';
 import { type ProviderContinuation, SnapshotProvider, type SnapshotProviderPort } from '#src/shared/model/snapshot-provider.ts';
 import type { Snapshot } from '#src/shared/model/snapshot.ts';
-
-/**
- * The words a search sends the provider: the place the gallery shows by default, Germany.
- */
-const DEFAULT_QUERY = 'Germany';
 
 /**
  * Decodes a cursor into where the search continues.
@@ -110,11 +106,12 @@ interface Scan {
 }
 
 /**
- * What a scan is run by: the provider, the filters and the capture window.
+ * What a scan is run by: the provider, the filters, the words it searches for and the capture window.
  */
 interface Scope {
   readonly filters: SnapshotFilters;
   readonly provider: SnapshotProviderPort;
+  readonly query: string;
   readonly window: CaptureWindow;
 }
 
@@ -168,6 +165,7 @@ const NO_DROPS: { readonly [Key in FilterRule]: number } = {
   location: 0,
   orientation: 0,
   resolution: 0,
+  setting: 0,
   unreadable: 0,
 };
 
@@ -207,7 +205,7 @@ const scanProvider: (scope: Scope, scan: Scan) => Effect.Effect<Scan, SnapshotPr
   const page = yield* scope.provider.search({
     area: searchAreaOf(scope.filters),
     continuation: scan.continuation,
-    query: DEFAULT_QUERY,
+    query: scope.query,
   });
 
   const unreadable = page.unreadable ?? 0;
@@ -235,6 +233,18 @@ const scanProvider: (scope: Scope, scan: Scan) => Effect.Effect<Scan, SnapshotPr
 });
 
 /**
+ * What the search of a start runs by: its filters and the words they make, on the provider, in the window of today.
+ */
+const scopeOf = (start: SnapshotSearchStart, provider: SnapshotProviderPort, now: DateTime.DateTime): Scope => {
+  return {
+    filters: start.filters,
+    provider,
+    query: searchQueryOf(start.filters),
+    window: captureWindowAt(now),
+  };
+};
+
+/**
  * One page of the gallery's search: provider pages requested, each continuing the last, until the page holds
  * {@link PAGE_TARGET} snapshots that pass the filters, the provider's results end or {@link REQUEST_BUDGET} requests
  * are made; the passing snapshots ranked, what the scan judged and dropped, and the cursor of the page after the last
@@ -246,20 +256,13 @@ export const searchSnapshots = Effect.fn('SnapshotSearch.searchSnapshots')(funct
   const continuation = yield* continuationAfter(start);
   const now = yield* DateTime.now;
 
-  const scan = yield* scanProvider(
-    {
-      filters: start.filters,
-      provider: snapshotProvider,
-      window: captureWindowAt(now),
-    },
-    {
-      candidates: 0,
-      continuation,
-      dropped: NO_DROPS,
-      kept: [],
-      requests: 0,
-    },
-  );
+  const scan = yield* scanProvider(scopeOf(start, snapshotProvider, now), {
+    candidates: 0,
+    continuation,
+    dropped: NO_DROPS,
+    kept: [],
+    requests: 0,
+  });
 
   const cursor = yield* nextCursorField(snapshotProvider, scan.continuation);
 

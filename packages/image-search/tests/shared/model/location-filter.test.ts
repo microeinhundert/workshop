@@ -163,7 +163,7 @@ describe('Location filter', () => {
     );
   });
 
-  it('asks the provider for the box of a place, else the box of a country, else for no area', () => {
+  it('asks the provider for the box of a place', () => {
     assert.deepStrictEqual(
       searchAreaOf({
         country: 'DE',
@@ -176,28 +176,17 @@ describe('Location filter', () => {
         west: 2.3,
       }),
     );
+  });
 
+  it('asks the provider for no area for a country, whose name is a word of the search, or for no place', () => {
     assert.isTrue(
-      Option.isSome(
+      Option.isNone(
         searchAreaOf({
-          country: 'DE',
+          country: 'ES',
         }),
       ),
     );
 
     assert.isTrue(Option.isNone(searchAreaOf({})));
-  });
-
-  it('bounds a country by its islands and separated territories too', () => {
-    const area = searchAreaOf({
-      country: 'ES',
-    });
-
-    assert.deepStrictEqual(
-      Option.map(area, (box) => {
-        return box.west;
-      }),
-      Option.some(-18.3),
-    );
   });
 });

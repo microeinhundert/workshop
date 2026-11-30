@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array } from 'effect';
 
-import { constraintsOf, relaxationsOf, type SnapshotRelaxation, withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
+import { constraintsOf, relaxationsOf, withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
+import type { SnapshotRelaxation } from '#src/features/snapshots/model/snapshot-relaxation.ts';
 import { DEFAULT_SNAPSHOT_QUERY, type SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
 /**
@@ -121,6 +122,8 @@ describe('Snapshot filter choices', () => {
         'Orientation: Any orientation',
         'Aspect ratio: Any aspect ratio',
         'Camera: Any camera',
+        'Setting: Indoors or outdoors',
+        'Photos with no setting evidence: Keep them',
         'Authenticity: Reviewable: no AI, stylized or heavily processed photos',
         'Camera model: X100V',
       ],
@@ -172,5 +175,29 @@ describe('Snapshot filter choices', () => {
     );
 
     assert.deepStrictEqual(relaxationsOf(included), []);
+  });
+
+  it('sets a scene from its chip and clears it with an empty value', () => {
+    const chosen = withChoice(DEFAULT_SNAPSHOT_QUERY, 'scene', 'gastronomy');
+
+    assert.deepStrictEqual([chosen.scene, withChoice(chosen, 'scene', '').scene], ['gastronomy', undefined]);
+  });
+
+  it('keeps the free text when the scene is cleared, and the scene when the text is cleared', () => {
+    const both = withChoice(withChoice(DEFAULT_SNAPSHOT_QUERY, 'scene', 'events'), 'text', 'Sommer');
+
+    assert.deepStrictEqual(
+      [withChoice(both, 'scene', ''), withChoice(both, 'text', '')],
+      [
+        {
+          ...DEFAULT_SNAPSHOT_QUERY,
+          text: 'Sommer',
+        },
+        {
+          ...DEFAULT_SNAPSHOT_QUERY,
+          scene: 'events',
+        },
+      ],
+    );
   });
 });

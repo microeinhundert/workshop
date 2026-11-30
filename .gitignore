@@ -5,3 +5,6 @@ node_modules
 
 # Coverage reports of `npm run test:coverage`.
 coverage/
+
+# Checkouts of Claude Code's worktree-isolated agents.
+.claude/worktrees/

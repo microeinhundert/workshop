@@ -1,6 +1,5 @@
 import { Function, Match, Option, Predicate, Schema } from 'effect';
 
-import { boxOfCountry } from '#src/shared/model/geography/country-boundaries.ts';
 import type { CountryCode } from '#src/shared/model/geography/country-code.ts';
 import { type GeoBox, isPointInBox } from '#src/shared/model/geography/geo-point.ts';
 import type { PlaceId } from '#src/shared/model/geography/place-id.ts';
@@ -111,18 +110,12 @@ export const isLocationAllowed = (filter: LocationFilter, location: SnapshotLoca
 };
 
 /**
- * The area a search asks a provider for, so a shortcut narrows the provider's answer instead of only the gallery's: the
- * place's box, else the country's, else none.
+ * The area a search asks a provider for: the box of the shortcut place, which is small enough for a provider's
+ * geosearch. A country asks for none: its name is a word of the search, and the camera's coordinates are checked on
+ * every candidate.
  */
 export const searchAreaOf = (target: LocationTarget): Option.Option<GeoBox> => {
-  const place = Option.flatMap(Option.fromUndefinedOr(target.place), placeOf);
-
-  return Option.match(place, {
-    onNone: () => {
-      return Option.flatMap(Option.fromUndefinedOr(target.country), boxOfCountry);
-    },
-    onSome: (found) => {
-      return Option.some(found.box);
-    },
+  return Option.map(Option.flatMap(Option.fromUndefinedOr(target.place), placeOf), (place) => {
+    return place.box;
   });
 };

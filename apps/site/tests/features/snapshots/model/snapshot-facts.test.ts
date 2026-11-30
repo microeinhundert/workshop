@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-date.ts';
 import type { LicenceKind } from '@studio/image-search/shared/model/licence.ts';
-import type { SnapshotLocation } from '@studio/image-search/shared/model/snapshot-location.ts';
+import { Option } from 'effect';
 
-import { authenticityLabel, captureLabel, licenceLabel, locationLabel, obligationsLabel, resolutionLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
+import { authenticityLabel, captureLabel, licenceLabel, obligationsLabel, resolutionLabel, settingLabel, sourceLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
 
 describe('Snapshot facts', () => {
   it.each<{
@@ -105,43 +105,23 @@ describe('Snapshot facts', () => {
     assert.strictEqual(authenticityLabel('creator-declared-sooc'), 'Creator-declared SOOC');
   });
 
-  it.each<{
-    readonly label: string;
-    readonly location: SnapshotLocation;
-  }>([
-    {
-      label: 'Germany · GPS-supported',
-      location: {
-        country: 'DE',
-        evidence: 'gps',
-        point: {
-          lat: 52.52,
-          lon: 13.4,
-        },
-      },
-    },
-    {
-      label: 'Germany · Metadata-supported',
-      location: {
-        country: 'DE',
-        evidence: 'metadata',
-      },
-    },
-    {
-      label: 'Hamburg, Germany · Inferred',
-      location: {
-        country: 'DE',
-        evidence: 'inferred',
-        place: 'hamburg',
-      },
-    },
-    {
-      label: 'Location unknown',
-      location: {
-        evidence: 'unknown',
-      },
-    },
-  ])('reads a location as "$label"', ({ label, location }) => {
-    assert.strictEqual(locationLabel(location), label);
+  it('reads a known setting with the first category that evidences it', () => {
+    assert.deepStrictEqual(
+      settingLabel({
+        reasons: ['Category: Beer gardens in Bavaria', 'Category: Parks in Munich'],
+        status: 'outdoor',
+      }),
+      Option.some('Outdoors · Category: Beer gardens in Bavaria'),
+    );
+  });
+
+  it('says nothing of a setting the categories leave unknown', () => {
+    assert.deepStrictEqual(
+      settingLabel({
+        reasons: ['Category: Kitchens', 'Category: Parks'],
+        status: 'unknown',
+      }),
+      Option.none(),
+    );
   });
 });

@@ -4,6 +4,7 @@ import { SnapshotAuthenticitySchema } from '#src/shared/model/authenticity.ts';
 import { SnapshotCameraSchema } from '#src/shared/model/camera.ts';
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
 import { LicenceKindSchema } from '#src/shared/model/licence.ts';
+import { SnapshotSettingSchema } from '#src/shared/model/setting.ts';
 import { SnapshotIdSchema, SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
 import { SnapshotLocationSchema } from '#src/shared/model/snapshot-location.ts';
 
@@ -49,7 +50,7 @@ export const SnapshotLicenceSchema = Schema.Struct({
 
 /**
  * A snapshot: a provider photograph the finder found, as one canonical record whatever its provider. It names its
- * provider and the page that describes it there, its title, its creator when the provider states one, its licence, the device its EXIF names, how far it can be taken as unprocessed, what is known of when it was
+ * provider and the page that describes it there, its title, its creator when the provider states one, its licence, the device its EXIF names, how far it can be taken as unprocessed, whether it was taken indoors or outdoors with its evidence, what is known of when it was
  * taken, where it was taken with the evidence for that, its original's size and a preview. It is not a Studio image: the finder stores none of its bytes.
  */
 export const SnapshotSchema = Schema.Struct({
@@ -62,6 +63,7 @@ export const SnapshotSchema = Schema.Struct({
   location: SnapshotLocationSchema,
   original: SnapshotOriginalSchema,
   provider: SnapshotProviderNameSchema,
+  setting: SnapshotSettingSchema,
   sourceUrl: Schema.String,
   thumbnail: SnapshotThumbnailSchema,
   title: Schema.String,

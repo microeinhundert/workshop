@@ -1,135 +1,11 @@
-import { Array, Function, Match, Option, pipe, Predicate, Record, Schema, Struct } from 'effect';
+import { Array, Function, Match, Option, pipe, Record, Schema, Struct } from 'effect';
 
 import type { SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choice.ts';
-import { LOCATION_FILTER_CHOICES } from '#src/features/snapshots/model/snapshot-location-choices.ts';
+import { SNAPSHOT_FILTER_CHOICES } from '#src/features/snapshots/model/snapshot-filter-table.ts';
+import { locationRelaxationOf } from '#src/features/snapshots/model/snapshot-location-relaxation.ts';
+import type { SnapshotRelaxation } from '#src/features/snapshots/model/snapshot-relaxation.ts';
+import { wordConstraintsOf, wordRelaxationsOf } from '#src/features/snapshots/model/snapshot-words.ts';
 import { DEFAULT_SNAPSHOT_QUERY, type SnapshotFilterName, type SnapshotQuery, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
-
-/**
- * The filters the sidebar offers as choices, in the order it shows them.
- */
-export const SNAPSHOT_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
-  ...LOCATION_FILTER_CHOICES,
-  {
-    label: 'Licence',
-    name: 'licenceMode',
-    options: [
-      {
-        label: 'Commercial use with changes (CC0, public domain, CC BY, CC BY-SA)',
-        value: 'commercial',
-      },
-      {
-        label: 'Noncommercial too (adds CC BY-NC, CC BY-NC-SA)',
-        value: 'noncommercial',
-      },
-    ],
-  },
-  {
-    label: 'Original size',
-    name: 'minMegapixels',
-    options: [
-      {
-        label: 'Any size',
-        value: '',
-      },
-      {
-        label: 'At least 2 MP',
-        value: '2',
-      },
-      {
-        label: 'At least 6 MP',
-        value: '6',
-      },
-      {
-        label: 'At least 12 MP',
-        value: '12',
-      },
-      {
-        label: 'At least 24 MP',
-        value: '24',
-      },
-    ],
-  },
-  {
-    label: 'Orientation',
-    name: 'orientation',
-    options: [
-      {
-        label: 'Any orientation',
-        value: 'any',
-      },
-      {
-        label: 'Landscape',
-        value: 'landscape',
-      },
-      {
-        label: 'Portrait',
-        value: 'portrait',
-      },
-      {
-        label: 'Square',
-        value: 'square',
-      },
-    ],
-  },
-  {
-    label: 'Aspect ratio',
-    name: 'aspect',
-    options: [
-      {
-        label: 'Any aspect ratio',
-        value: 'any',
-      },
-      {
-        label: '3:2',
-        value: '3:2',
-      },
-      {
-        label: '4:3',
-        value: '4:3',
-      },
-      {
-        label: '16:9',
-        value: '16:9',
-      },
-      {
-        label: '1:1',
-        value: '1:1',
-      },
-    ],
-  },
-  {
-    label: 'Camera',
-    name: 'camera',
-    options: [
-      {
-        label: 'Any camera',
-        value: 'any',
-      },
-      {
-        label: 'A camera',
-        value: 'camera',
-      },
-      {
-        label: 'A phone',
-        value: 'phone',
-      },
-    ],
-  },
-  {
-    label: 'Authenticity',
-    name: 'authenticity',
-    options: [
-      {
-        label: 'Reviewable: no AI, stylized or heavily processed photos',
-        value: 'reviewable',
-      },
-      {
-        label: 'Only photos the creator declares straight out of camera',
-        value: 'sooc-declared',
-      },
-    ],
-  },
-];
 
 /**
  * Decodes the filters an address carries; a filter it leaves out takes its default.
@@ -174,14 +50,6 @@ export const choiceValue = (query: SnapshotQuery, name: SnapshotFilterName) => {
 };
 
 /**
- * One way out of an empty search: what it relaxes, and the filters without it.
- */
-export interface SnapshotRelaxation {
-  readonly label: string;
-  readonly relaxed: SnapshotQuery;
-}
-
-/**
  * The value of a filter's default choice, as the search before a person narrows it holds it.
  */
 const defaultValue = (choice: SnapshotFilterChoice) => {
@@ -224,7 +92,7 @@ export const constraintsOf = (query: SnapshotQuery): readonly string[] => {
     Option.toArray,
   );
 
-  return ['Capture date: in the last five years', ...choices, ...model];
+  return ['Capture date: in the last five years', ...choices, ...model, ...wordConstraintsOf(query)];
 };
 
 /**
@@ -262,25 +130,6 @@ const licenceRelaxation = (query: SnapshotQuery): readonly SnapshotRelaxation[] 
 };
 
 /**
- * The relaxation that includes locations inferred from categories and tags, while a country or a place is asked for
- * and only the camera's coordinates and capture-location metadata count. A location nothing supports is never let in.
- */
-const locationRelaxation = (query: SnapshotQuery): readonly SnapshotRelaxation[] => {
-  const isAsking = Predicate.isNotUndefined(query.country) || Predicate.isNotUndefined(query.place);
-
-  if (!isAsking || query.locationEvidence !== 'strict') {
-    return [];
-  }
-
-  return [
-    {
-      label: 'Include locations inferred from categories and tags',
-      relaxed: withChoice(query, 'locationEvidence', 'with-inferred'),
-    },
-  ];
-};
-
-/**
  * The filters whose non-default choice widens the search (noncommercial licences, inferred locations): a relaxation
  * includes them, and never drops them.
  */
@@ -303,5 +152,5 @@ export const relaxationsOf = (query: SnapshotQuery): readonly SnapshotRelaxation
     };
   });
 
-  return [...filters, ...modelRelaxation(query), ...licenceRelaxation(query), ...locationRelaxation(query)];
+  return [...filters, ...modelRelaxation(query), ...wordRelaxationsOf(query), ...licenceRelaxation(query), ...locationRelaxationOf(query)];
 };

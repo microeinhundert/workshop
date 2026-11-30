@@ -1,11 +1,9 @@
 import { LookupTable } from '@studio/effect-kit';
 import type { AuthenticityStatus } from '@studio/image-search/shared/model/authenticity.ts';
 import { CaptureDateEvidence, type CaptureDatePrecision } from '@studio/image-search/shared/model/capture-date.ts';
-import { boundaryOf } from '@studio/image-search/shared/model/geography/country-boundaries.ts';
-import { placeOf } from '@studio/image-search/shared/model/geography/places.ts';
 import { type LicenceKind, licenceObligations } from '@studio/image-search/shared/model/licence.ts';
+import type { SettingStatus, SnapshotSetting } from '@studio/image-search/shared/model/setting.ts';
 import type { SnapshotProviderName } from '@studio/image-search/shared/model/snapshot-id.ts';
-import type { LocationEvidence, SnapshotLocation } from '@studio/image-search/shared/model/snapshot-location.ts';
 import type { PixelSizeSchema, SnapshotLicenceSchema } from '@studio/image-search/shared/model/snapshot.ts';
 import { Array, DateTime, Function, Match, Number, Option } from 'effect';
 
@@ -147,42 +145,23 @@ export const authenticityLabel = (status: AuthenticityStatus) => {
 };
 
 /**
- * How each evidence class of a location reads: the camera's own coordinates, explicit capture-location metadata, only
- * what categories and tags suggest, or nothing.
+ * How each setting status reads.
  */
-const LOCATION_EVIDENCE_LABELS = LookupTable.make<LocationEvidence, string>({
-  gps: 'GPS-supported',
-  inferred: 'Inferred',
-  metadata: 'Metadata-supported',
-  unknown: 'Unknown',
+const SETTING_LABELS = LookupTable.make<SettingStatus, string>({
+  indoor: 'Indoors',
+  outdoor: 'Outdoors',
+  unknown: 'Setting unknown',
 });
 
 /**
- * The names of the places a location says, the shortcut place before its country.
+ * A snapshot's setting with the first category that evidences it, as its tile reads it; none while the categories say
+ * nothing of it.
  */
-const placeNamesOf = (location: SnapshotLocation) => {
-  const place = Option.flatMap(Option.fromUndefinedOr(location.place), placeOf);
-  const country = Option.flatMap(Option.fromUndefinedOr(location.country), boundaryOf);
-
-  return Array.getSomes([
-    Option.map(place, (found) => {
-      return found.label;
-    }),
-    Option.map(country, (found) => {
-      return found.name;
-    }),
-  ]);
-};
-
-/**
- * Where a snapshot was taken as its tile reads it, with its evidence class: `Germany · GPS-supported`,
- * `Hamburg, Germany · Inferred`, or `Location unknown`.
- */
-export const locationLabel = (location: SnapshotLocation) => {
-  return Match.value(location.evidence).pipe(
-    Match.when('unknown', Function.constant('Location unknown')),
-    Match.orElse((evidence) => {
-      return `${Array.join(placeNamesOf(location), ', ')} · ${LookupTable.get(LOCATION_EVIDENCE_LABELS, evidence)}`;
+export const settingLabel = (setting: SnapshotSetting): Option.Option<string> => {
+  return Match.value(setting.status).pipe(
+    Match.when('unknown', Function.constant(Option.none())),
+    Match.orElse((status) => {
+      return Option.some(Array.join([LookupTable.get(SETTING_LABELS, status), ...Array.take(setting.reasons, 1)], ' · '));
     }),
   );
 };
