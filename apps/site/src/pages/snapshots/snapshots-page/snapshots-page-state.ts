@@ -20,6 +20,7 @@ import type { SnapshotFilterChange } from '#src/features/snapshots/ui/snapshot-f
 import { galleryItems } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { SnapshotsPageMessage, type SnapshotsPageModel, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { type CallFailure, settleCall } from '#src/shared/model/call-failure.ts';
+import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
 import { adoptedSnapshots, filteredSnapshots, type SnapshotCollectionRoute, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY, type SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
@@ -187,15 +188,21 @@ export const searchedQueryOf = (props: typeof SnapshotsPageProps.Type, model: ty
  */
 const placeSnapshots = (route: typeof SnapshotsPageProps.Type.route, model: typeof SnapshotsPageModel.Type, results: SnapshotsPageResults): readonly Snapshot[] => {
   const listed = shownSnapshots(route, results);
+  const shownId = Option.orElse(namedSnapshotId(snapshotAddress(route.search.snapshot)), Function.constant(model.shown));
 
-  return Option.match(model.card, {
-    onNone: Function.constant(listed),
-    onSome: (card) => {
-      return Array.unionWith(listed, [card], (first, second) => {
-        return first.id === second.id;
-      });
+  return Option.match(
+    Option.filter(model.card, (card) => {
+      return Option.contains(shownId, card.id);
+    }),
+    {
+      onNone: Function.constant(listed),
+      onSome: (card) => {
+        return Array.unionWith(listed, [card], (first, second) => {
+          return first.id === second.id;
+        });
+      },
     },
-  });
+  );
 };
 
 /**
@@ -237,6 +244,7 @@ export const initialModel = (route: typeof StudioRoute.Type): typeof SnapshotsPa
     assessments: {},
     card: Option.none(),
     isTouched: false,
+    lastCreatedId: Option.none(),
     path: StudioRoute.printPath(route),
     shown: Option.none(),
   };
@@ -255,6 +263,7 @@ export const pathChange = (model: typeof SnapshotsPageModel.Type, path: string):
   return {
     card: Option.none(),
     isTouched: false,
+    lastCreatedId: Option.none(),
     path,
     shown: Option.none(),
   };
@@ -268,6 +277,7 @@ export const restoredSnapshotsPageModel = (model: typeof SnapshotsPageModel.Type
   return {
     ...model,
     assessments: {},
+    card: Option.none(),
   };
 };
 
@@ -282,6 +292,17 @@ export const deletedShownCollection = (props: typeof SnapshotsPageProps.Type, ch
   }
 
   return Predicate.isTagged(choice.change, 'Delete') && choice.change.id === route.params.collectionId;
+};
+
+/**
+ * The id of the collection a save made, none for another choice and for a save that failed.
+ */
+export const madeCollectionId = (choice: SnapshotChoice, failure: Option.Option<string>): Option.Option<SnapshotCollectionId> => {
+  if (!Predicate.isTagged(choice, 'Collection') || !Predicate.isTagged(choice.change, 'Create') || Option.isSome(failure)) {
+    return Option.none();
+  }
+
+  return Option.some(choice.change.id);
 };
 
 /**

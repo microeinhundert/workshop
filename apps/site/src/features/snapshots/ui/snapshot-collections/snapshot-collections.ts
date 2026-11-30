@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
-import { Array, Function, Option } from 'effect';
+import { Array, Function, Option, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ListSnapshotCollections } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
@@ -8,6 +8,7 @@ import type { SnapshotCollectionChoice } from '#src/features/snapshots/client/sn
 import type { SnapshotCollection } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SnapshotCollectionCreate } from '#src/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create.ts';
 import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-failure.ts';
+import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-collections/snapshot-collections.module.css';
@@ -24,6 +25,7 @@ type CollectionsResult = AsyncResult.AsyncResult<typeof ListSnapshotCollections.
 export interface SnapshotCollectionsOptions<Msg> {
   readonly onRequest: (change: SnapshotCollectionChoice) => Msg;
   readonly props: {
+    readonly lastCreatedId: Option.Option<SnapshotCollectionId>;
     readonly result: CollectionsResult;
   };
 }
@@ -36,6 +38,7 @@ interface SnapshotCollectionsRowsOptions<Msg> {
   readonly onRequest: (change: SnapshotCollectionChoice) => Msg;
   readonly props: {
     readonly collections: readonly SnapshotCollection[];
+    readonly lastCreatedId: Option.Option<SnapshotCollectionId>;
   };
 }
 
@@ -52,18 +55,20 @@ interface SnapshotCollectionsItemOptions {
 const EMPTY = 'No collections yet. Name one above, then add snapshots to it from a snapshot’s details.';
 
 /**
- * The form that makes a collection, keyed by how many collections there are, so once the new one is listed the form
- * starts again with an empty box and no id minted.
+ * The form that makes a collection, keyed by the collection the page last saw made, so the next one starts again with an
+ * empty box and nothing held, and given the ids that are listed.
  */
 const SnapshotCollectionsCreate = <Msg>(h: Html.H<Msg>, options: SnapshotCollectionsRowsOptions<Msg>) => {
   return SnapshotCollectionCreate(h, {
-    key: `create-${options.props.collections.length}`,
+    key: `create-${Option.getOrElse(options.props.lastCreatedId, Function.constant('none'))}`,
     onEmit: {
       RequestedCollection: ({ change }) => {
         return options.onRequest(change);
       },
     },
-    props: {},
+    props: {
+      listedIds: Array.map(options.props.collections, Struct.get('id')),
+    },
   });
 };
 
@@ -141,6 +146,7 @@ export const SnapshotCollections = <Msg>(h: Html.H<Msg>, options: SnapshotCollec
             onRequest: options.onRequest,
             props: {
               collections,
+              lastCreatedId: options.props.lastCreatedId,
             },
           });
         },

@@ -31,6 +31,7 @@ const modelWith = (assessments: typeof SnapshotsPageModel.Type.assessments): typ
     assessments,
     card: Option.none(),
     isTouched: false,
+    lastCreatedId: Option.none(),
     path: '/snapshots',
     shown: Option.none(),
   };

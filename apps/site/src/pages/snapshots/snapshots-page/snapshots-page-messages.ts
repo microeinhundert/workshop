@@ -7,6 +7,7 @@ import { SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-ch
 import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
 import { AssessmentRunsSchema } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { SnapshotAssessmentDraftSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { SnapshotFilterNameSchema } from '#src/shared/model/snapshot-query.ts';
 
@@ -88,7 +89,8 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
  * screen until its close has played out, how the saves of the ratings and notes stand by snapshot (`assessments`),
  * which history never restores, the lightbox's snapshot as the page last listed it (`card`), which it keeps while a
  * save that takes the snapshot off the page's list (out of its collection, out of the favorites) leaves it open, so the
- * person can put it back, the path the page shows (`path`), and whether the person changed a filter on this path
+ * person can put it back, only while it is the snapshot shown, the collection the page last saw made
+ * (`lastCreatedId`), which keys the form that makes the next one, the path the page shows (`path`), and whether the person changed a filter on this path
  * (`isTouched`), after which the address's filters, not their saved defaults, are the search's; the address names the
  * open snapshot, never the Model.
  */
@@ -96,6 +98,7 @@ export const SnapshotsPageModel = Schema.Struct({
   assessments: AssessmentRunsSchema,
   card: Schema.Option(SnapshotSchema),
   isTouched: Schema.Boolean,
+  lastCreatedId: Schema.Option(SnapshotCollectionIdSchema),
   path: Schema.String,
   shown: Schema.Option(SnapshotIdSchema),
 });

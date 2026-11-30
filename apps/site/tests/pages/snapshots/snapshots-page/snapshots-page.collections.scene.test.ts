@@ -83,7 +83,43 @@ describe('Snapshots page of the collections', () => {
         route: StudioRoute.SnapshotCollections(),
       });
 
-      scene.childEmit(SnapshotCollectionCreate, 'create-0', MAKE_AUTUMN_REQUEST).expectExact(saving(MAKE_AUTUMN)).resolve(saving(MAKE_AUTUMN), saved(MAKE_AUTUMN));
+      scene.childEmit(SnapshotCollectionCreate, 'create-none', MAKE_AUTUMN_REQUEST).expectExact(saving(MAKE_AUTUMN)).resolve(saving(MAKE_AUTUMN), saved(MAKE_AUTUMN));
+    });
+  });
+
+  it.effect('starts the form again, with no id held, once a collection it asked for is saved', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsPageScene({
+        route: StudioRoute.SnapshotCollections(),
+      });
+
+      scene
+        .childEmit(SnapshotCollectionCreate, 'create-none', MAKE_AUTUMN_REQUEST)
+        .resolve(saving(MAKE_AUTUMN), saved(MAKE_AUTUMN))
+        .childEmit(SnapshotCollectionCreate, 'create-autumn', MAKE_AUTUMN_REQUEST)
+        .expectExact(saving(MAKE_AUTUMN))
+        .resolve(saving(MAKE_AUTUMN), saved(MAKE_AUTUMN));
+    });
+  });
+
+  it.effect('keeps the form, and the id it holds, while the list of collections changes under it', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsPageScene({
+        route: StudioRoute.SnapshotCollections(),
+      });
+
+      scene
+        .loaded('collections', {
+          collections: [WINTER, SUMMER],
+        })
+        .loaded('collections', {
+          collections: [WINTER],
+        })
+        .childEmit(SnapshotCollectionCreate, 'create-none', MAKE_AUTUMN_REQUEST)
+        .resolve(saving(MAKE_AUTUMN), failedSaving(MAKE_AUTUMN, 'Studio could not make the collection'))
+        .sent(ToastProvider, choiceFailureToast('Studio could not make the collection'))
+        .childEmit(SnapshotCollectionCreate, 'create-none', MAKE_AUTUMN_REQUEST)
+        .resolve(saving(MAKE_AUTUMN), saved(MAKE_AUTUMN));
     });
   });
 
@@ -94,7 +130,7 @@ describe('Snapshots page of the collections', () => {
       });
 
       scene
-        .childEmit(SnapshotCollectionCreate, 'create-0', MAKE_AUTUMN_REQUEST)
+        .childEmit(SnapshotCollectionCreate, 'create-none', MAKE_AUTUMN_REQUEST)
         .resolve(saving(MAKE_AUTUMN), failedSaving(MAKE_AUTUMN, 'Name the collection in 1 to 80 characters'))
         .sent(ToastProvider, choiceFailureToast('Name the collection in 1 to 80 characters'));
     });

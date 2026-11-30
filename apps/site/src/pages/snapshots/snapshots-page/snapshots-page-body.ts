@@ -10,6 +10,7 @@ import { SnapshotList } from '#src/features/snapshots/ui/snapshot-list/snapshot-
 import { SnapshotsPageContent } from '#src/pages/snapshots/snapshots-page/snapshots-page-content.ts';
 import { SnapshotsPageMessage, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { favoritesOf, isCollectionRoute, isFavoritesRoute, rejectedIdsOf, shownSnapshots, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
 import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 
@@ -19,6 +20,7 @@ import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 export interface SnapshotsPageBodyOptions {
   readonly props: {
     readonly isSavedAsDefaults: boolean;
+    readonly lastCreatedId: Option.Option<SnapshotCollectionId>;
     readonly query: SnapshotQuery;
     readonly results: SnapshotsPageResults;
     readonly route: typeof SnapshotsPageProps.Type.route;
@@ -160,6 +162,7 @@ const SnapshotsPageCollectionsBody = (h: Html.H<typeof SnapshotsPageMessage.Type
     SnapshotCollections(h, {
       onRequest: changedCollections,
       props: {
+        lastCreatedId: options.props.lastCreatedId,
         result: options.props.results.collections,
       },
     }),

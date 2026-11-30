@@ -34,7 +34,7 @@ export const SnapshotsPageShell = (h: Html.H<typeof SnapshotsPageMessage.Type>, 
         props: props.route.search.snapshot,
       }),
       SnapshotsPageBody(h, {
-        props: bodyProps(props, queries, query),
+        props: bodyProps(options.props, query),
       }),
       SnapshotsPageLightbox(h, {
         props: lightboxProps(props, model, queries),

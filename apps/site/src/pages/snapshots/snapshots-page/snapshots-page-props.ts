@@ -6,7 +6,7 @@ import { statusOfRun } from '#src/features/snapshots/model/snapshot-assessment-r
 import { type CollectionMark, collectionMarks } from '#src/features/snapshots/model/snapshot-collection-marks.ts';
 import { favoriteOf } from '#src/features/snapshots/model/snapshot-visible.ts';
 import type { SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { favoritesOf, isSavedAsDefaults, placeOf, shownQuery, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { favoritesOf, isSavedAsDefaults, placeOf, shownQuery, type SnapshotsPageResults, type SnapshotsPageUpdate } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
@@ -49,13 +49,14 @@ export const lightboxProps = (props: typeof SnapshotsPageProps.Type, model: type
 
 /**
  * What the page's body is given: the filters the search runs with, whether they are the person's saved defaults, the
- * results of the page's queries and its route.
+ * collection the page last saw made, the results of the page's queries and its route.
  */
-export const bodyProps = (props: typeof SnapshotsPageProps.Type, results: SnapshotsPageResults, query: SnapshotQuery) => {
+export const bodyProps = (page: SnapshotsPageUpdate, query: SnapshotQuery) => {
   return {
-    isSavedAsDefaults: isSavedAsDefaults(query, results),
+    isSavedAsDefaults: isSavedAsDefaults(query, page.queries),
+    lastCreatedId: page.model.lastCreatedId,
     query,
-    results,
-    route: props.route,
+    results: page.queries,
+    route: page.props.route,
   };
 };

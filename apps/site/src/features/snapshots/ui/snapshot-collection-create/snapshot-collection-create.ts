@@ -8,6 +8,7 @@ import { Effect, Function, Option, Record, Schema } from 'effect';
 import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
 import { MAX_COLLECTION_NAME_LENGTH } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SnapshotCollectionCreateEvents, SnapshotCollectionCreateMessage, SnapshotCollectionCreateModel, SnapshotCollectionCreateProps } from '#src/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create-messages.ts';
+import { heldIdFor } from '#src/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create-state.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { freshId } from '#src/shared/ui/request-intent.ts';
@@ -72,10 +73,11 @@ const SnapshotCollectionCreateName = <Msg>(h: Html.H<Msg>) => {
 };
 
 /**
- * The form that makes a collection. The id of the collection is minted once, when the person first submits a name, and
- * every later submit, as after a failed save, asks for that same collection, so a save whose answer was lost makes
- * one collection. The page saves it (`RequestedCollection`) and keys the form by how many collections there are, so
- * once the new one is listed the form starts empty again, with no id.
+ * The form that makes a collection. The id of the collection is minted once per intent: when the person first submits a
+ * name, and again only for another name or when the id it holds is listed already (a save whose answer was lost made
+ * it). Every other submit, as after a failed save, asks for that same collection, so a save that is tried again makes
+ * one collection; a submit while the id is being minted does nothing. The page saves it (`RequestedCollection`) and
+ * keys the form by the collection it last saw made, so the next one starts empty with nothing held.
  */
 export const SnapshotCollectionCreate = Html.component({
   events: SnapshotCollectionCreateEvents,
@@ -85,18 +87,33 @@ export const SnapshotCollectionCreate = Html.component({
   props: SnapshotCollectionCreateProps,
 }).make({
   init: Function.constant({
-    id: Option.none(),
+    held: Option.none(),
+    minting: false,
   }),
   update: {
     CompletedMintCollectionId: ($, { id, name }) => {
+      if (!$.model.minting) {
+        return $.model;
+      }
+
       return $.evolve({
-        id: Option.some(id),
+        held: Option.some({
+          id,
+          name,
+        }),
+        minting: false,
       }).emit(requestToMake(id, name));
     },
     SubmittedName: ($, { name }) => {
-      return Option.match($.model.id, {
+      if ($.model.minting) {
+        return $.model;
+      }
+
+      return Option.match(heldIdFor($.model.held, name, $.props.listedIds), {
         onNone: () => {
-          return $.run(
+          return $.evolve({
+            minting: true,
+          }).run(
             MintCollectionId.make({
               name,
             }),

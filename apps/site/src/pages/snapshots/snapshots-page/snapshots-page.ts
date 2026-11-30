@@ -19,6 +19,7 @@ import {
   favoriteChoiceOf,
   filterWrite,
   initialModel,
+  madeCollectionId,
   pageTitle,
   pathChange,
   placeOf,
@@ -147,6 +148,7 @@ export const SnapshotsPageNoDeps = Html.component({
     },
     ClosedSnapshot: ($) => {
       return $.evolve({
+        card: Option.none(),
         shown: Option.none(),
       });
     },
@@ -168,6 +170,12 @@ export const SnapshotsPageNoDeps = Html.component({
 
       if (deletedShownCollection($.props, choice, failure)) {
         return $.run(leftCollection());
+      }
+
+      if (Option.isSome(madeCollectionId(choice, failure))) {
+        return $.evolve({
+          lastCreatedId: madeCollectionId(choice, failure),
+        });
       }
 
       return Option.match(choiceToast(choice, failure), {
@@ -222,6 +230,7 @@ export const SnapshotsPageNoDeps = Html.component({
         onNone: Function.constant($.model),
         onSome: ({ id }) => {
           return $.evolve({
+            card: Option.none(),
             shown: Option.some(id),
           }).run(namedSnapshot($.props.route, id));
         },

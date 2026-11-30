@@ -1,7 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { assertNone } from '@effect/vitest/utils';
-import { Array, Effect, Struct } from 'effect';
+import { assertNone, assertSome } from '@effect/vitest/utils';
+import { Array, Effect, Option, Struct } from 'effect';
 
+import { MAX_COLLECTIONS } from '#src/features/snapshots/model/snapshot-collections.ts';
+import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { SUMMER_ID } from '#tests/helpers/snapshot-collection-fixtures.ts';
 import { ADA, addition, FIRST, MISSING, SECOND, withTwoCollections } from '#tests/helpers/snapshot-collection-stores.ts';
 
@@ -77,6 +79,29 @@ describe('SQL snapshot collections of several users', () => {
 
       assert.lengthOf(listed, 2);
       assert.lengthOf(memberships, 1);
+    });
+  });
+
+  it.effect('count only the owner’s collections against the most a person may keep', () => {
+    return Effect.gen(function* () {
+      const { other, owner } = yield* withTwoCollections;
+
+      yield* Effect.forEach(
+        Array.range(1, MAX_COLLECTIONS),
+        (number) => {
+          return other.create(SnapshotCollectionIdSchema.make(`c${number}`), `Collection ${number}`, FIRST);
+        },
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      );
+
+      const made = yield* owner.create(MISSING, 'Mine too', SECOND);
+      const listed = yield* owner.list;
+
+      assertSome(Option.map(made, Struct.get('name')), 'Mine too');
+      assert.lengthOf(listed, 3);
     });
   });
 });
