@@ -1,6 +1,6 @@
 import { Array, Effect, Function, Option, Record, Schema, Tuple } from 'effect';
 
-import { CursorPositionSchema, type SearchPosition } from '#src/shared/model/snapshot-cursor.ts';
+import { CursorPositionSchema, type ResumedRound, type SearchPosition } from '#src/shared/model/snapshot-cursor.ts';
 import { ProviderResponseInvalid, SnapshotCursorError, SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
 import type { SnapshotSearchStart } from '#src/shared/model/snapshot-page.ts';
@@ -82,34 +82,35 @@ const isEveryEnded = (positions: readonly ProviderPositionEntry[]) => {
 };
 
 /**
- * The cursor's entry of the merged candidates shown already, or no entry when none are.
+ * The cursor's entry of the round a page ended inside, or no entry when it ended between rounds.
  */
-const skippedEntries = (skipped: number): readonly (readonly [string, number])[] => {
-  if (skipped === 0) {
+const resumedEntries = (resumed: ResumedRound): readonly (readonly [string, ResumedRound])[] => {
+  if (resumed.skipped === 0) {
     return [];
   }
 
-  return [Tuple.make('skipped', skipped)];
+  return [Tuple.make('resumed', resumed)];
 };
 
 /**
  * The cursor of the page after a scan, as a field of the page, or no field once every provider's results end: the
- * positions of all providers in one cursor, and how many merged candidates of the round the scan ended inside were shown,
- * so the next page asks the same pages and continues right after the last snapshot of this one. A provider's position that
+ * positions of all providers in one cursor, and the round the scan ended inside with how many of its merged candidates
+ * were shown, so the next page asks the same providers and continues right after the last snapshot of this one. A provider's position that
  * failed stays where it was, so the next page asks it again.
  */
-export const nextCursorField = (positions: readonly ProviderPositionEntry[], skipped: number) => {
+export const nextCursorField = (positions: readonly ProviderPositionEntry[], resumed: ResumedRound) => {
   if (isEveryEnded(positions)) {
     return Effect.succeed({});
   }
 
-  return encodeCursor(Record.fromEntries([...positions, ...skippedEntries(skipped)])).pipe(
+  return encodeCursor(Record.fromEntries([...positions, ...resumedEntries(resumed)])).pipe(
     Effect.map((nextCursor) => {
       return {
         nextCursor,
       };
     }),
-    // A position is a fixed shape of short values (the longest, a Commons parameter, is 200 characters), so the cursor never outgrows its length.
+    // A position is a fixed shape of short values (the longest, a Commons parameter, is 200 characters), and the round is at most
+    // three provider names and a number, so the cursor never outgrows its length.
     Effect.orDie,
   );
 };

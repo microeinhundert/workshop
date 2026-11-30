@@ -1,8 +1,17 @@
 import { Schema } from 'effect';
 
+import { COMMONS_PAGE_SIZE } from '#src/features/commons/api/commons-requests.ts';
 import { CommonsContinuationSchema } from '#src/features/commons/model/commons-continuation.ts';
+import { FLICKR_PAGE_SIZE } from '#src/features/flickr/api/flickr-requests.ts';
 import { FlickrContinuationSchema } from '#src/features/flickr/model/flickr-continuation.ts';
+import { OPENVERSE_PAGE_SIZE } from '#src/features/openverse/api/openverse-requests.ts';
 import { OpenverseContinuationSchema } from '#src/features/openverse/model/openverse-continuation.ts';
+import { SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
+
+/**
+ * The most providers one round holds: Commons, Openverse and Flickr.
+ */
+const MAX_ROUND_PROVIDERS = 3;
 
 /**
  * Longest search cursor accepted, rejecting oversized values before they are decoded.
@@ -30,28 +39,41 @@ const providerPositionOf = <Continuation extends Schema.Top>(continuation: Conti
 };
 
 /**
- * The most merged candidates one round of a search holds: the pages of the three providers together (Commons 50, Openverse
- * 20, Flickr 50), which bounds how far into a round a cursor can claim a page got.
+ * The most merged candidates one round of a search holds: the pages of the three providers together, which bounds how far
+ * into a round a cursor can claim a page got.
  */
-export const MAX_ROUND_CANDIDATES = 120;
+export const MAX_ROUND_CANDIDATES = COMMONS_PAGE_SIZE + OPENVERSE_PAGE_SIZE + FLICKR_PAGE_SIZE;
 
 /**
- * Where a search continues at each provider, and how far into the round it asks again the page got. A provider the cursor
- * does not name starts at its first page. `skipped` is the number of merged candidates of that round already shown, which
- * the next search, asking the same pages, passes over; it is at most {@link MAX_ROUND_CANDIDATES}.
+ * The round a page ended inside: the providers whose pages formed it, which the next search asks again at the positions of
+ * the cursor and merges the same way, and how many of the round's merged candidates the page showed, at most
+ * {@link MAX_ROUND_CANDIDATES}, which the next search passes over. A round is rebuilt from exactly these providers, so a
+ * provider that failed or recovered since cannot move the candidates.
+ */
+export const ResumedRoundSchema = Schema.Struct({
+  providers: Schema.Array(SnapshotProviderNameSchema).check(Schema.isMinLength(1), Schema.isMaxLength(MAX_ROUND_PROVIDERS)),
+  skipped: Schema.Int.check(
+    Schema.isBetween({
+      maximum: MAX_ROUND_CANDIDATES,
+      minimum: 1,
+    }),
+  ),
+});
+
+/**
+ * The round a page ended inside, as {@link ResumedRoundSchema} decodes it.
+ */
+export type ResumedRound = typeof ResumedRoundSchema.Type;
+
+/**
+ * Where a search continues at each provider, and the round the page it follows ended inside, if it did. A provider the
+ * cursor does not name starts at its first page.
  */
 export const SearchPositionSchema = Schema.Struct({
   commons: Schema.optionalKey(CommonsContinuationSchema.pipe(providerPositionOf)),
   flickr: Schema.optionalKey(FlickrContinuationSchema.pipe(providerPositionOf)),
   openverse: Schema.optionalKey(OpenverseContinuationSchema.pipe(providerPositionOf)),
-  skipped: Schema.optionalKey(
-    Schema.Int.check(
-      Schema.isBetween({
-        maximum: MAX_ROUND_CANDIDATES,
-        minimum: 1,
-      }),
-    ),
-  ),
+  resumed: Schema.optionalKey(ResumedRoundSchema),
 });
 
 /**

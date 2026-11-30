@@ -3,9 +3,10 @@ import { Array, Option, pipe, Predicate, Result } from 'effect';
 import type { ProviderPosition } from '#src/shared/lib/search-position.ts';
 import type { CaptureWindow } from '#src/shared/model/capture-window.ts';
 import { type FilterRule, requireEligibleSnapshot } from '#src/shared/model/eligibility.ts';
-import type { SearchPosition } from '#src/shared/model/snapshot-cursor.ts';
+import type { ResumedRound, SearchPosition } from '#src/shared/model/snapshot-cursor.ts';
 import type { SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotFilters } from '#src/shared/model/snapshot-filters.ts';
+import type { SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
 import { originKeyOf, withOriginsOf } from '#src/shared/model/snapshot-origins.ts';
 import { type ProviderScan, ProviderStatusSchema } from '#src/shared/model/snapshot-page.ts';
 import type { ProviderPage, SnapshotProviderPort } from '#src/shared/model/snapshot-provider.ts';
@@ -28,8 +29,10 @@ export interface Track {
 
 /**
  * What a search holds between two rounds: the eligible snapshots so far and how many a page holds at most, the candidates
- * judged, the drops per rule, the rounds and the requests made, how many merged candidates of the next round to pass over
- * (`skip`) and every provider's track.
+ * judged, the drops per rule, the rounds and the requests made, the round a resumed scan asks again (`round`, the providers
+ * whose pages formed it, none when the scan starts a new one) with how many of its merged candidates to pass over (`skip`),
+ * whether that round could not be asked as it was (`stalled`: a provider of it did not answer, so nothing of it is taken) and
+ * every provider's track.
  */
 export interface Scan {
   readonly candidates: number;
@@ -37,8 +40,10 @@ export interface Scan {
   readonly kept: readonly Snapshot[];
   readonly pageSize: number;
   readonly requests: number;
+  readonly round: readonly SnapshotProviderName[];
   readonly rounds: number;
   readonly skip: number;
+  readonly stalled: boolean;
   readonly tracks: readonly Track[];
 }
 
@@ -89,9 +94,28 @@ const isOutOfBudget = (scan: Scan) => {
 };
 
 /**
+ * Whether the scan could not take the round it resumes, because a provider that formed it did not answer.
+ */
+const isStalled = (scan: Scan) => {
+  return scan.stalled;
+};
+
+/**
+ * Whether a track is asked in the next round: it is still active and, while the scan resumes a round, one of the providers
+ * that formed it.
+ */
+export const isAsked = (scan: Scan, track: Track) => {
+  if (!isActive(track)) {
+    return false;
+  }
+
+  return Array.isReadonlyArrayEmpty(scan.round) || Array.contains(scan.round, track.port.name);
+};
+
+/**
  * Whether the scan stops after a round: it holds a page's worth, no provider is left to ask or the budget is spent.
  */
-const isStopping = pipe(isFull, Predicate.or(isExhausted), Predicate.or(isOutOfBudget));
+const isStopping = pipe(isFull, Predicate.or(isExhausted), Predicate.or(isOutOfBudget), Predicate.or(isStalled));
 
 /**
  * Whether the scan stopped on the budget while a provider has more: not full and not exhausted, yet out of budget.
@@ -203,12 +227,12 @@ export const providerScanOf = (track: Track): ProviderScan => {
 };
 
 /**
- * How a scan is sized: how many snapshots its page holds at most, and how many merged candidates of its first round it
- * passes over.
+ * How a scan is sized: how many snapshots its page holds at most, and the round it resumes, none when `resumed` holds no
+ * providers.
  */
 export interface ScanSizes {
   readonly pageSize: number;
-  readonly skip: number;
+  readonly resumed: ResumedRound;
 }
 
 /**
@@ -221,8 +245,10 @@ export const firstScan = (providers: readonly SnapshotProviderPort[], position: 
     kept: [],
     pageSize: sizes.pageSize,
     requests: 0,
+    round: sizes.resumed.providers,
     rounds: 0,
-    skip: sizes.skip,
+    skip: sizes.resumed.skipped,
+    stalled: false,
     tracks: Array.map(providers, (port) => {
       return {
         failure: Option.none(),

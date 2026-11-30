@@ -92,6 +92,7 @@ const finishRound = (scan: Scan, pages: AnsweredPages): Scan => {
       ...scan.dropped,
       unreadable: scan.dropped.unreadable + unreadable,
     },
+    round: [],
     skip: 0,
     tracks: Array.map(scan.tracks, (track) => {
       return advanceTrack(track, pages);
@@ -115,7 +116,21 @@ const roundOf = (scan: Scan, answers: readonly Answer[]): Scan => {
 };
 
 /**
- * Takes a round's answers into the scan. The pages of every provider are merged first, each photograph once, led by the
+ * Whether every provider that formed the resumed round answered with a page; a scan that resumes no round has none to
+ * wait for.
+ */
+const hasEveryAnswered = (scan: Scan, pages: AnsweredPages) => {
+  return Array.every(scan.round, (name) => {
+    return Array.some(pages, ([answered]) => {
+      return answered === name;
+    });
+  });
+};
+
+/**
+ * Takes a round's answers into the scan. A round the scan resumes is rebuilt from exactly the providers that formed it: when
+ * one of them did not answer, nothing of the round is taken and the scan stalls, so its page holds nothing, names the
+ * provider that failed and carries the cursor it was given. Otherwise the pages of every provider are merged first, each photograph once, led by the
  * most trusted provider's record with every origin kept, and the merged candidates are judged in order after the
  * `skip` the scan resumes past, until the scan holds its page size. A round the scan ends inside leaves every provider
  * at the position it asked, and `skip` counts the merged candidates taken, so the next search asks the same pages and
@@ -134,12 +149,22 @@ export const takeAnswers = (scope: ScanScope, scan: Scan, answers: readonly Answ
     }),
   );
 
+  if (!hasEveryAnswered(scan, pages)) {
+    return {
+      ...roundOf(scan, answers),
+      stalled: true,
+    };
+  }
+
   const candidates = Array.drop(merged, scan.skip);
   const [judged, taken] = takeCandidates(scope, roundOf(scan, answers), candidates);
 
   if (taken < candidates.length) {
     return {
       ...judged,
+      round: Array.map(pages, ([name]) => {
+        return name;
+      }),
       skip: scan.skip + taken,
     };
   }

@@ -96,7 +96,7 @@ describe('Snapshot search over rounds of several providers', () => {
     return Effect.gen(function* () {
       yield* onTestDay;
       const commons = yield* providerAnswering(eligible(1, 5), Option.none());
-      const cursor = yield* cursorOf('{"skipped":120}');
+      const cursor = yield* cursorOf('{"resumed":{"providers":["commons"],"skipped":120}}');
 
       const page = yield* searchSnapshots({
         ...FIRST_PAGE,
@@ -110,7 +110,7 @@ describe('Snapshot search over rounds of several providers', () => {
   it.effect('refuses a cursor that claims more candidates than a round holds', () => {
     return Effect.gen(function* () {
       const commons = yield* providerAnswering([], Option.none());
-      const cursor = yield* cursorOf('{"skipped":999999999}');
+      const cursor = yield* cursorOf('{"resumed":{"providers":["commons"],"skipped":999999999}}');
 
       const failure = yield* searchSnapshots({
         ...FIRST_PAGE,
@@ -118,6 +118,59 @@ describe('Snapshot search over rounds of several providers', () => {
       }).pipe(withProviders(commons.provider), Effect.flip);
 
       assert.strictEqual(failure._tag, 'SnapshotCursorError');
+    });
+  });
+
+  it.effect('refuses a cursor that names more providers than a round holds, or none', () => {
+    return Effect.gen(function* () {
+      const commons = yield* providerAnswering([], Option.none());
+      const tooMany = yield* cursorOf('{"resumed":{"providers":["commons","flickr","openverse","commons"],"skipped":1}}');
+      const none = yield* cursorOf('{"resumed":{"providers":[],"skipped":1}}');
+
+      const failures = yield* Effect.forEach(
+        [tooMany, none],
+        (cursor) => {
+          return searchSnapshots({
+            ...FIRST_PAGE,
+            cursor,
+          }).pipe(withProviders(commons.provider), Effect.flip);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(
+        Array.map(failures, (failure) => {
+          return failure._tag;
+        }),
+        ['SnapshotCursorError', 'SnapshotCursorError'],
+      );
+    });
+  });
+
+  it.effect('counts the candidates and the unreadable files of a round over the pages it spans, each once', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+
+      const commons = yield* providerAnswering(eligible(1, 5), Option.none(), {
+        unreadable: 3,
+      });
+
+      const first = yield* searchSnapshots({
+        ...FIRST_PAGE,
+        pageSize: 3,
+      }).pipe(withProviders(commons.provider));
+
+      const cursor = yield* Effect.fromNullishOr(first.nextCursor);
+
+      const second = yield* searchSnapshots({
+        ...FIRST_PAGE,
+        cursor,
+        pageSize: 3,
+      }).pipe(withProviders(commons.provider));
+
+      assert.deepStrictEqual([first.scan.candidates + second.scan.candidates, first.scan.dropped.unreadable + second.scan.dropped.unreadable], [8, 3]);
     });
   });
 });

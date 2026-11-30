@@ -81,9 +81,12 @@ describe('SQL snapshot choices', () => {
       });
     });
 
-    it.effect('read only the newest up to the limit asked for, with how many there are in all', () => {
+    it.effect('read only the newest up to the limit asked for, with how many the user has in all, whatever others saved', () => {
       return Effect.gen(function* () {
-        const { owner } = yield* choices;
+        const { other, owner } = yield* choices;
+        yield* other.favorite(commonsSnapshotTakenOn(3, '2026-05-03'), FIRST);
+        yield* other.favorite(commonsSnapshotTakenOn(4, '2026-05-04'), SECOND);
+        yield* other.favorite(commonsSnapshotTakenOn(5, '2026-05-05'), SECOND);
         yield* owner.favorite(ADA, FIRST);
         yield* owner.favorite(BEN, SECOND);
 

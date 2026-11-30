@@ -3,7 +3,7 @@ import { Array, DateTime, Effect, Option, Predicate, Tuple } from 'effect';
 import { answeredTracks, applyBlocks, rememberBlocks } from '#src/shared/lib/provider-blocking.ts';
 import { nextCursorField, positionAfter, requireContinuationFits } from '#src/shared/lib/search-position.ts';
 import { takeAnswers } from '#src/shared/lib/snapshot-round.ts';
-import { type Answer, firstScan, isActive, isBudgetSpent, isScanDone, providerScanOf, type Scan, type ScanScope, type Track } from '#src/shared/lib/snapshot-scan.ts';
+import { type Answer, firstScan, isAsked, isBudgetSpent, isScanDone, providerScanOf, type Scan, type ScanScope, type Track } from '#src/shared/lib/snapshot-scan.ts';
 import { captureWindowAt } from '#src/shared/model/capture-window.ts';
 import { rankSnapshots } from '#src/shared/model/eligibility.ts';
 import { searchQueryOf } from '#src/shared/model/search-query.ts';
@@ -43,7 +43,9 @@ const scanProviders: (scope: ScanScope, scan: Scan) => Effect.Effect<Scan> = Eff
     return scan;
   }
 
-  const active = Array.filter(scan.tracks, isActive);
+  const active = Array.filter(scan.tracks, (track) => {
+    return isAsked(scan, track);
+  });
 
   const answers = yield* Effect.all(
     Array.map(active, (track) => {
@@ -66,7 +68,10 @@ const pageOf = Effect.fnUntraced(function* (scan: Scan) {
     Array.map(scan.tracks, (track) => {
       return Tuple.make(track.port.name, track.position);
     }),
-    scan.skip,
+    {
+      providers: scan.round,
+      skipped: scan.skip,
+    },
   );
 
   return SnapshotPageSchema.make({
@@ -131,7 +136,10 @@ export const searchSnapshots = Effect.fn('SnapshotSearch.searchSnapshots')(funct
     start,
     firstScan(snapshotProviders.providers, position, {
       pageSize: start.pageSize ?? PAGE_TARGET,
-      skip: position.skipped ?? 0,
+      resumed: position.resumed ?? {
+        providers: [],
+        skipped: 0,
+      },
     }),
     now,
   );
