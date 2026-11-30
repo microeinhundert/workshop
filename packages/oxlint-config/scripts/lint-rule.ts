@@ -126,20 +126,20 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
  * outputs labelled when the report did not decode. `runMain` prints the message, and a field of the failure would stay
  * out of the report.
  */
-const runFailed = (directory: string, printed: string, cause: unknown) => {
+const runFailed = (name: string, printed: string, cause: unknown) => {
   return LintRunFailed.make({
     cause,
-    message: `The lint run of ${directory} printed no readable report:\n${printed}`,
+    message: `The lint run of ${name} printed no readable report:\n${printed}`,
   });
 };
 
 /**
- * Runs the lint of one package and returns both outputs it wrote. The process is scoped to this call, which stops it when
+ * Runs the lint of one package, named in its failure, and returns both outputs it wrote. The process is scoped to this call, which stops it when
  * the call is interrupted, and both outputs are read to their end at once, so a tool that writes more than a pipe holds to
  * either is never blocked. A command that cannot be run fails with the lint run's failure.
  */
 const runLint = Effect.fn('runLint')(
-  function* (directory: string) {
+  function* (directory: string, _name: string) {
     const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
     const handle = yield* childProcessSpawner.spawn(
@@ -160,9 +160,9 @@ const runLint = Effect.fn('runLint')(
     };
   },
   Effect.scoped,
-  (effect, directory) => {
+  (effect, _directory, name) => {
     return Effect.mapError(effect, (cause) => {
-      return runFailed(directory, 'the tool could not be run', cause);
+      return runFailed(name, 'the tool could not be run', cause);
     });
   },
 );
@@ -181,7 +181,7 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, code: str
 
   yield* Console.error(`linting ${name}...`);
 
-  const { stderr, stdout: output } = yield* runLint(directory);
+  const { stderr, stdout: output } = yield* runLint(directory, name);
 
   // Printed whole in one call, so the runs that overlap never mix their lines.
   if (stderr !== '') {
