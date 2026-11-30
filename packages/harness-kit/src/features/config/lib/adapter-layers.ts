@@ -37,6 +37,7 @@ const TRACKER_OPERATIONS = LookupTable.make<keyof TrackerPort, string>({
   createIssue: 'create_issue',
   fields: 'fields',
   findRecent: 'find_recent',
+  getComments: 'get_comments',
   getIssue: 'get_issue',
   link: 'link',
   rank: 'rank',

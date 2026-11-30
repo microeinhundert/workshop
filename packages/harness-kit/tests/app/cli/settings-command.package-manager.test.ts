@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { readJson } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { readJson, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -119,6 +119,29 @@ layer(SESSION_STATE_LAYER, {
       const message = String(lines);
       assert.include(message, 'holds the lockfiles of several package managers (package-lock.json, pnpm-lock.yaml)');
       assert.include(message, 'Fix: Remove the lockfiles');
+    });
+  });
+
+  it.effect('refuses to sync or check a yarn-only project, naming the package manager and the fix, and writes nothing', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'harness.config.json': JSON_GUARD_CONFIG,
+        'package.json': {
+          name: 'fixture',
+          packageManager: 'yarn@4.5.0',
+        },
+      });
+
+      const sync = yield* Effect.flip(harnessKitIn(root, ['settings', 'sync']));
+      const check = yield* Effect.flip(harnessKitIn(root, ['settings', 'check']));
+
+      const lines = yield* TestConsole.errorLines;
+      const written = yield* fileSystem.exists(path.join(root, '.claude', 'settings.json'));
+      assert.deepStrictEqual([sync._tag, check._tag, lines.length, written], ['SettingsConfigBroken', 'SettingsConfigBroken', 2, false]);
+      assert.include(String(lines), `The \`packageManager\` field of ${root}/package.json names the package manager yarn, which harness-kit does not run under.\nFix: Use npm, pnpm or bun`);
     });
   });
 
