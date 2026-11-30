@@ -150,3 +150,36 @@ export const TrackerCapabilitiesSchema = Schema.Struct({
  * What a tracker says of itself in `capabilities`.
  */
 export type TrackerCapabilities = typeof TrackerCapabilitiesSchema.Type;
+
+/**
+ * An issue `find_recent` found: its key, its title and its URL.
+ */
+export const FoundIssueSchema = Schema.Struct({
+  key: Schema.String,
+  title: Schema.String,
+  url: Schema.String,
+});
+
+/**
+ * An issue `find_recent` found.
+ */
+export type FoundIssue = typeof FoundIssueSchema.Type;
+
+/**
+ * The id a tracker gives a sprint.
+ */
+export const SprintIdSchema = Schema.Int.pipe(Schema.brand('SprintId'));
+
+/**
+ * A sprint of a board: its id, its name and its state, such as `active`.
+ */
+export const SprintSchema = Schema.Struct({
+  id: SprintIdSchema,
+  name: Schema.String,
+  state: Schema.String,
+});
+
+/**
+ * A sprint of a board.
+ */
+export type Sprint = typeof SprintSchema.Type;
