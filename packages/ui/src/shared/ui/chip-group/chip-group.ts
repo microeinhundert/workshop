@@ -2,6 +2,8 @@ import { RadioGroup } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { Array, Struct } from 'effect';
 
+import { Chip } from '#src/shared/ui/chip/chip.ts';
+
 import styles from '#src/shared/ui/chip-group/chip-group.module.css';
 
 /**
@@ -32,6 +34,25 @@ export interface ChipGroupOptions<Msg> {
 }
 
 /**
+ * Options of {@link ChipGroupChip}: the item it draws, as its `props`.
+ */
+interface ChipGroupChipOptions {
+  readonly props: ChipGroupItem;
+}
+
+/**
+ * The chip of an item: its words, with a tick that shows while it is chosen.
+ */
+const ChipGroupChip = <Msg>(h: Html.H<Msg>, options: ChipGroupChipOptions) => {
+  return Chip(h, {
+    props: {
+      label: options.props.label,
+      mark: 'check',
+    },
+  });
+};
+
+/**
  * A row of chips of which one is chosen, or none, on Effect UI kit's `RadioGroup`: the chosen chip's value is a form
  * value under `name`, so a form that holds the group submits it without JavaScript, and the arrow keys move focus and
  * the choice between the chips, one of which holds the tab stop. Choosing a chip sends `onPick`; the owner keeps the
@@ -57,12 +78,12 @@ export const ChipGroup = <Msg>(h: Html.H<Msg>, options: ChipGroupOptions<Msg>) =
         .class(styles.chips)
         .children(
           ...Array.map(items, (item) => {
-            return radioGroup
-              .radio({
-                element: h.button.class(styles.chip),
-                value: item.value,
-              })
-              .children(item.label);
+            return radioGroup.radio({
+              element: ChipGroupChip(h, {
+                props: item,
+              }),
+              value: item.value,
+            });
           }),
         );
     },

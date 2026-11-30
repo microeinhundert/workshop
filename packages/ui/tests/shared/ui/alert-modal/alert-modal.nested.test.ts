@@ -59,7 +59,6 @@ const Viewer = Html.component({
               props: {
                 confirmLabel: 'Delete image',
                 description: 'The image goes for good.',
-                eyebrow: 'MANAGE GENERATION',
                 failure: Option.none(),
                 id: ModalIdSchema.make('delete-dialog'),
                 isBusy: false,
