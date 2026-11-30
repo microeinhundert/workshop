@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Array, Effect, Option, Schema } from 'effect';
 
 import { decodeReport, hitsOf, lintRunMessage, parseErrorsOf, readHits, withoutRule } from '#src/shared/lib/lint-report.ts';
 import { LintRunFailed } from '#src/shared/lib/lint-run-failed.ts';
@@ -80,10 +80,19 @@ describe('the report of a lint run', () => {
       assert.include(failure.message, 'a diagnostic without a rule (usually a parse error)');
       assert.include(failure.message, 'site/src/bad.ts:1:7 Unexpected token');
       assert.isUndefined(failure.cause);
-      assert.lengthOf(failure.diagnostics ?? [], 1);
-      assert.strictEqual(failure.diagnostics?.[0]?.filename, 'src/bad.ts');
-      assert.strictEqual(failure.diagnostics?.[0]?.message, 'Unexpected token');
-      assert.strictEqual(failure.diagnostics?.[0]?.labels[0]?.span.column, 7);
+      const diagnostics = failure.diagnostics ?? [];
+      const first = Array.head(diagnostics);
+
+      assert.lengthOf(diagnostics, 1);
+      assert.deepStrictEqual(
+        Option.map(first, ({ filename }) => filename),
+        Option.some('src/bad.ts'),
+      );
+      assert.deepStrictEqual(
+        Option.map(first, ({ message }) => message),
+        Option.some('Unexpected token'),
+      );
+      assert.deepStrictEqual(Option.flatMap(first, ({ labels }) => Array.head(labels)).pipe(Option.map(({ span }) => span.column)), Option.some(7));
     });
   });
 
