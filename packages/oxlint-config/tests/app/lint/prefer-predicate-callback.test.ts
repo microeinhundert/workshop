@@ -32,11 +32,32 @@ const fixedSearch = (code: string, output: string) => {
 
 ruleTester.run('studio/prefer-predicate-callback', preferPredicateCallback, {
   invalid: [
-    fixedSearch("import { Array, Boolean, Predicate } from 'effect';\nconst found = Array.some([a, b, c], Predicate.isTruthy);", "import { Array, Boolean, Predicate } from 'effect';\nconst found = Boolean.some([a, b, c]);"),
-    fixedSearch("import { Array, Boolean, Predicate } from 'effect';\nconst all = Array.every([a, b], Predicate.isTruthy);", "import { Array, Boolean, Predicate } from 'effect';\nconst all = Boolean.every([a, b]);"),
-    fixedSearch("import { Array, Boolean as Bool, Predicate } from 'effect';\nconst found = Array.some([a, b], Predicate.isTruthy);", "import { Array, Boolean as Bool, Predicate } from 'effect';\nconst found = Bool.some([a, b]);"),
+    fixedSearch("import { Array, Boolean, Predicate } from 'effect';\nconst found = Array.some([a > 1, !b, true], Predicate.isTruthy);", "import { Array, Boolean, Predicate } from 'effect';\nconst found = Boolean.some([a > 1, !b, true]);"),
+    fixedSearch("import { Array, Boolean, Predicate } from 'effect';\nconst all = Array.every([a === 1, b > 0 && !c], Predicate.isTruthy);", "import { Array, Boolean, Predicate } from 'effect';\nconst all = Boolean.every([a === 1, b > 0 && !c]);"),
+    fixedSearch(
+      "import { Array, Boolean as Bool, Predicate } from 'effect';\nconst found = Array.some([a === b, Predicate.isString(c), Option.isSome(d)], Predicate.isTruthy);",
+      "import { Array, Boolean as Bool, Predicate } from 'effect';\nconst found = Bool.some([a === b, Predicate.isString(c), Option.isSome(d)]);",
+    ),
     {
-      code: "import { Array, Predicate } from 'effect';\nconst found = Array.some([a, b, c], Predicate.isTruthy);",
+      code: "import { Array, Boolean, Predicate } from 'effect';\nconst found = Array.some([count, name], Predicate.isTruthy);",
+      errors: [
+        {
+          messageId: 'booleanArray',
+        },
+      ],
+      output: null,
+    },
+    {
+      code: "import { Array, Boolean, Predicate } from 'effect';\nconst found = Array.every([a === 1, ...rest], Predicate.isTruthy);",
+      errors: [
+        {
+          messageId: 'booleanArray',
+        },
+      ],
+      output: null,
+    },
+    {
+      code: "import { Array, Predicate } from 'effect';\nconst found = Array.some([a === 1, b === 2], Predicate.isTruthy);",
       errors: [
         {
           messageId: 'booleanArray',

@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isBooleanExpression } from '../../shared/lib/boolean-matches.ts';
 import { declarationPaths } from '../../shared/lib/module-imports.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { guardCallOn, returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
@@ -107,6 +108,14 @@ const truthinessSearch = (references: References, node: ESTree.CallExpression): 
 };
 
 /**
+ * Whether an element of an array literal is a boolean as written, which `Boolean.some` and `Boolean.every` of `effect`
+ * take: a hole or a spread is not.
+ */
+const isBooleanElement = (element: ESTree.ArrayExpression['elements'][number]): boolean => {
+  return Predicate.isNotNull(element) && element.type !== 'SpreadElement' && isBooleanExpression(element);
+};
+
+/**
  * Reports an `Array.some` or `Array.every` of an array literal with `Predicate.isTruthy`, fixed where the file imports
  * `Boolean` from `effect`.
  */
@@ -124,6 +133,10 @@ const reportTruthinessSearch = (context: Context, references: References, node: 
           return Option.match(effectBooleanName(context, node), {
             onNone: Function.constant(null),
             onSome: (local) => {
+              if (!Array.every(literal.elements, isBooleanElement)) {
+                return null;
+              }
+
               return fixer.replaceText(node, `${local}.${name}(${context.sourceCode.getText(literal)})`);
             },
           });
@@ -154,8 +167,9 @@ const reportBooleanCallbacks = (context: Context, node: ESTree.CallExpression): 
 /**
  * Requires `Predicate.isTruthy` for `Boolean` passed as a callback, the guard itself for a lambda that only passes its
  * parameter on to one (`(value) => isFoo(value)`), and `Boolean.some` or `Boolean.every` of `effect` for an array
- * literal of booleans searched with `Predicate.isTruthy`. The last is fixed only where the file already imports
- * `Boolean` from `effect`, since the fix adds no import.
+ * literal searched with `Predicate.isTruthy`. The last is fixed only where every element is a boolean as written
+ * (`Boolean.some` takes booleans, not any truthy value) and the file already imports `Boolean` from `effect`, since the
+ * fix adds no import.
  */
 export const preferPredicateCallback = defineRule({
   create: (context) => {

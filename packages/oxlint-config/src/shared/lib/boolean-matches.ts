@@ -1,6 +1,7 @@
-import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
+import { Array, Function, HashSet, Match, Option, Predicate, String } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { memberName } from './member-name.ts';
 import { pipeline } from './pipelines.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { unwrapParentheses } from './typed-wrappers.ts';
@@ -26,10 +27,10 @@ const MATCH_WHEN = ['Match.when'];
 const BOOLEAN_OPERATORS = HashSet.make('!=', '!==', '<', '<=', '==', '===', '>', '>=', 'in', 'instanceof');
 
 /**
- * Whether an expression is a boolean as written: a comparison, a `!`, a logical expression of booleans or a boolean
- * literal.
+ * Whether an expression is a boolean as written: a comparison, a `!`, a logical expression of booleans, a boolean
+ * literal or a call of a guard named `is…` on an owner (`Predicate.isString(value)`, `Option.isSome(value)`).
  */
-const isBooleanExpression = (expression: ESTree.Node): boolean => {
+export const isBooleanExpression = (expression: ESTree.Node): boolean => {
   return Match.value(unwrapParentheses(expression)).pipe(
     Match.discriminator('type')('BinaryExpression', ({ operator }) => {
       return HashSet.has(BOOLEAN_OPERATORS, operator);
@@ -42,6 +43,9 @@ const isBooleanExpression = (expression: ESTree.Node): boolean => {
     }),
     Match.discriminator('type')('Literal', ({ value }) => {
       return Predicate.isBoolean(value);
+    }),
+    Match.discriminator('type')('CallExpression', ({ callee }) => {
+      return callee.type === 'MemberExpression' && Option.exists(memberName(callee), String.startsWith('is'));
     }),
     Match.orElse(Function.constFalse),
   );
