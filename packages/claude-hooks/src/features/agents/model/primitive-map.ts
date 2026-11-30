@@ -1,9 +1,9 @@
 import { Array, Filter, Function, Option, pipe, RegExp, String } from 'effect';
 
 /**
- * The header of the table in the primitive map whose second column names the modules to check.
+ * The line of a task in the primitive map that names the modules to check, its specifiers following the label.
  */
-const TABLE_HEADER = /^\|\s*Task\s*\|\s*Modules to check\s*\|\s*Where\s*\|$/u;
+const MODULES_LINE = /^\s*- Modules to check:(.*)$/u;
 
 /**
  * A backticked path below `node_modules/`, without spaces, placeholders (`<`, `>`) or wildcards.
@@ -44,37 +44,6 @@ const captures = (text: string, pattern: RegExp) => {
 };
 
 /**
- * The cells of one row of a Markdown table, trimmed.
- */
-const cells = (row: string) => {
-  return pipe(
-    row,
-    String.split('|'),
-    Array.drop(1),
-    Array.dropRight(1),
-    Array.map((cell) => {
-      return String.trim(cell);
-    }),
-  );
-};
-
-/**
- * The rows of the primitive map's table, below its header and separator.
- */
-const tableRows = (text: string) => {
-  const lines = pipe(text, String.split('\n'));
-
-  return pipe(
-    lines,
-    Array.dropWhile((line) => {
-      return !TABLE_HEADER.test(line);
-    }),
-    Array.drop(2),
-    Array.takeWhile(String.startsWith('|')),
-  );
-};
-
-/**
  * Every backticked `node_modules/` path of the map, in order and without duplicates.
  */
 export const mapPaths = (text: string) => {
@@ -82,17 +51,19 @@ export const mapPaths = (text: string) => {
 };
 
 /**
- * Every module specifier of the map's second column, in order and without duplicates.
+ * Every module specifier the map's tasks list after "Modules to check", in order and without duplicates.
  */
 export const mapSpecifiers = (text: string) => {
   return pipe(
-    tableRows(text),
-    Array.flatMap((row) => {
+    text,
+    String.split('\n'),
+    Array.flatMap((line) => {
       return pipe(
-        cells(row),
-        Array.get(1),
-        Option.map((cell) => {
-          return captures(cell, BACKTICKED);
+        line,
+        String.match(MODULES_LINE),
+        Option.flatMap(Array.get(1)),
+        Option.map((modules) => {
+          return captures(modules, BACKTICKED);
         }),
         Option.getOrElse(Array.empty<string>),
       );

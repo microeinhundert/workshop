@@ -15,9 +15,6 @@ const REPOSITORY_ROOT = ['..', '..', '..', '..', '..', '..'];
 const PRIMITIVE_MAP = ['.agents', 'skills', 'effect', 'references', 'primitive-map.md'];
 
 /**
- * A map with one row, a path in a command-free cell and a placeholder path that is not checked.
- */
-/**
  * A command the auditor's read-only shell runs: one `grep`, `find` or `sed -n`, with no pipe, redirect, chaining, command substitution or
  * `find` action that writes or runs something.
  */
@@ -29,15 +26,15 @@ const READ_ONLY_COMMAND = /^(?:grep|find|sed -n) (?!.*(?:[|;&`]|\$\(|\s[<>]))(?!
 const COMMANDS = Array.join(['```sh', 'grep -n x a.ts', '```', '', '```bash', '  find src -maxdepth 1', '```', '', '```', 'sed -n 1,2p b.ts', '```', ''], '\n');
 
 /**
- * A map with one table row and module names before and after the table.
+ * A map with one task and module names before and after it.
  */
 const SAMPLE = `Intro with \`node_modules/effect/src/\` and \`node_modules/effect/src/<Module>.ts\`.
 
-| Task | Modules to check | Where |
-| ---- | ---------------- | ----- |
-| Absence | \`effect/Option\`, \`@effect/ui\` | \`node_modules/effect/AGENTS.md\` |
+- **Absence**
+  - Modules to check: \`effect/Option\`, \`@effect/ui\`
+  - Where: \`node_modules/effect/AGENTS.md\`
 
-After the table, \`effect/Ignored\` is not a module of the table.
+After the map, \`effect/Ignored\` is not a module to check.
 `;
 
 /**
@@ -105,7 +102,7 @@ layer(NodeServices.layer)('Primitive map', (it) => {
     assert.deepStrictEqual(mapPaths(SAMPLE), ['node_modules/effect/src/', 'node_modules/effect/AGENTS.md']);
   });
 
-  it('reads the specifiers of the table column only', () => {
+  it('reads the specifiers of the modules lines only', () => {
     assert.deepStrictEqual(mapSpecifiers(SAMPLE), ['effect/Option', '@effect/ui']);
   });
 
