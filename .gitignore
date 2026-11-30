@@ -5,3 +5,6 @@ node_modules
 
 # Coverage reports of `npm run test:coverage`.
 coverage/
+
+# Local specs and notes, not committed.
+.scratch/
