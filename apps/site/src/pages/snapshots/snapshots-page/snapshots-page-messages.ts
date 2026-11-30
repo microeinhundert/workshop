@@ -32,7 +32,7 @@ export const SnapshotsPageProps = Schema.Struct({
  * "Show more" or "Try again" was pressed; the person changed one of its filters, named as its address carries it; or
  * the person pressed to save the filters as their defaults or asked to save a rating and notes, and each save ended,
  * with the failure that ended it, if it failed; the person opened a snapshot's lightbox, the lightbox asked to close,
- * to show the next or the previous snapshot, or finished closing; a tile, the lightbox or a key asked to favorite a
+ * to show the next or the previous snapshot, or finished closing; the gallery's pages changed (`LoadedSnapshots`); a tile, the lightbox or a key asked to favorite a
  * snapshot (or take its favorite back) or to reject it; a snapshot's ID was asked to be copied (from a tile, or from
  * the open lightbox), and its copy succeeded or failed; or a person chose something of the collections (made, renamed or
  * deleted one, or put a snapshot in one or took it out), which the page saves like every other choice.
@@ -57,6 +57,7 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
     failure: Schema.Option(Schema.String),
   },
   FailedCopySnapshotId: {},
+  LoadedSnapshots: {},
   OpenedSnapshot: {
     id: SnapshotIdSchema,
   },
@@ -90,7 +91,8 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
  * which history never restores, the lightbox's snapshot as the page last listed it (`card`), which it keeps while a
  * save that takes the snapshot off the page's list (out of its collection, out of the favorites) leaves it open, so the
  * person can put it back, only while it is the snapshot shown, the collection the page last saw made
- * (`lastCreatedId`), which keys the form that makes the next one, the path the page shows (`path`), and whether the person changed a filter on this path
+ * (`lastCreatedId`), which keys the form that makes the next one, the snapshot the lightbox was moved on from while the
+ * next page loads (`loadingAfter`), which opens the first snapshot of that page once it arrives, the path the page shows (`path`), and whether the person changed a filter on this path
  * (`isTouched`), after which the address's filters, not their saved defaults, are the search's; the address names the
  * open snapshot, never the Model.
  */
@@ -99,6 +101,7 @@ export const SnapshotsPageModel = Schema.Struct({
   card: Schema.Option(SnapshotSchema),
   isTouched: Schema.Boolean,
   lastCreatedId: Schema.Option(SnapshotCollectionIdSchema),
+  loadingAfter: Schema.Option(SnapshotIdSchema),
   path: Schema.String,
   shown: Schema.Option(SnapshotIdSchema),
 });

@@ -6,21 +6,25 @@ import { neighboursOf, type SnapshotNeighbours } from '#src/features/snapshots/m
 
 /**
  * What the page knows of the lightbox: the snapshot its address names (`?snapshot=`), the one it remembers showing last,
- * which stays on screen while the lightbox closes, and the snapshots the gallery holds.
+ * which stays on screen while the lightbox closes, the snapshots the gallery holds and whether the gallery has a next
+ * page to load.
  */
 export interface LightboxMemory {
   readonly address: Option.Option<SnapshotId>;
+  readonly hasMoreToLoad: boolean;
   readonly remembered: Option.Option<SnapshotId>;
   readonly snapshots: readonly Snapshot[];
 }
 
 /**
  * Where the lightbox is: whether it is open (the address names a snapshot), the snapshot it shows, the gallery's own
- * record of it and of its neighbours.
+ * record of it and of its neighbours, and whether the snapshot after the last one the gallery holds is yet to load
+ * (`loadsNext`: the lightbox shows the last snapshot and the gallery has a next page).
  */
 export interface LightboxPlace extends SnapshotNeighbours {
   readonly id: Option.Option<SnapshotId>;
   readonly isOpen: boolean;
+  readonly loadsNext: boolean;
 }
 
 /**
@@ -34,7 +38,8 @@ const NO_NEIGHBOURS: SnapshotNeighbours = {
 
 /**
  * Where the lightbox is: open while the address names a snapshot, which it shows, else the one it showed last until its
- * close has played out. The neighbours are those of the snapshot the gallery holds, none for one it does not.
+ * close has played out. The neighbours are those of the snapshot the gallery holds, none for one it does not; the
+ * snapshot after the last one is yet to load while the gallery has a next page.
  */
 export const lightboxPlace = (memory: LightboxMemory): LightboxPlace => {
   const id = Option.orElse(memory.address, () => {
@@ -52,6 +57,7 @@ export const lightboxPlace = (memory: LightboxMemory): LightboxPlace => {
     ...neighbours,
     id,
     isOpen: Option.isSome(memory.address),
+    loadsNext: memory.hasMoreToLoad && Option.isSome(neighbours.shown) && Option.isNone(neighbours.next),
   };
 };
 
@@ -73,4 +79,34 @@ export const leavingTo = (place: LightboxPlace, id: SnapshotId): Option.Option<O
     Option.map(Struct.get('id')),
     Option.some,
   );
+};
+
+/**
+ * Where the lightbox goes once the gallery's pages changed, while it waits for the next page after the snapshot it was
+ * moved on from (`loadingAfter`): none while the page is still on its way, else the move: none when the lightbox left
+ * that snapshot or the page came without a snapshot after it, the snapshot after it otherwise.
+ */
+export const awaitedNext = (place: LightboxPlace, isLoading: boolean) => {
+  return (loadingAfter: SnapshotId): Option.Option<Option.Option<Snapshot>> => {
+    if (!place.isOpen || !Option.contains(place.id, loadingAfter)) {
+      return Option.some(Option.none());
+    }
+
+    if (Option.isNone(place.next) && isLoading) {
+      return Option.none();
+    }
+
+    return Option.some(place.next);
+  };
+};
+
+/**
+ * The snapshot the lightbox shows once a rejection moved it: the one it moved to, or none when it closed, else the one
+ * it showed.
+ */
+export const shownAfterReject = (shown: Option.Option<SnapshotId>, moved: Option.Option<Option.Option<SnapshotId>>) => {
+  return Option.match(moved, {
+    onNone: Function.constant(shown),
+    onSome: Function.identity,
+  });
 };

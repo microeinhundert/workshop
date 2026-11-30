@@ -34,8 +34,15 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The polling schedule turns a reading it already took from the clock into a DateTime without reading the clock
-    // again; the stand-ins give their placeholder cards a fixed creation instant, with no clock to read.
-    files: ['src/features/generations/lib/generation-wait.ts', 'src/features/generations/ui/group-folders/group-folders-stand-in.ts', 'src/features/results/ui/library-images/library-images-stand-in.ts', 'src/pages/groups/group-page/group-page-stand-in.ts'],
+    // again; the stand-ins give their placeholder cards a fixed creation instant, with no clock to read, as the pending favorite
+    // does for the times the Worker sets.
+    files: [
+      'src/features/generations/lib/generation-wait.ts',
+      'src/features/snapshots/model/snapshot-pending-favorite.ts',
+      'src/features/generations/ui/group-folders/group-folders-stand-in.ts',
+      'src/features/results/ui/library-images/library-images-stand-in.ts',
+      'src/pages/groups/group-page/group-page-stand-in.ts',
+    ],
     rules: {
       'studio/no-unsafe-effect-apis': [
         'error',

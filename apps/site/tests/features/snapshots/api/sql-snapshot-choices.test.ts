@@ -3,7 +3,7 @@ import { assertNone } from '@effect/vitest/utils';
 import { Array, DateTime, Effect, Option } from 'effect';
 
 import { SqlSnapshotChoices } from '#src/features/snapshots/api/sql-snapshot-choices.ts';
-import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { DEFAULT_SNAPSHOT_PREFERENCES, MAX_FAVORITES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { UserIdSchema } from '#src/shared/model/identifiers.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { migratedDatabase } from '#tests/helpers/memory-database.ts';
@@ -78,6 +78,28 @@ describe('SQL snapshot choices', () => {
         );
         assert.strictEqual(DateTime.toEpochMillis(listed[1]?.licenceCheckedAt ?? SECOND), DateTime.toEpochMillis(FIRST));
         assert.strictEqual(listed[1]?.snapshot.creator, 'Ada Example');
+      });
+    });
+
+    it.effect('keep at most MAX_FAVORITES: a new one is refused past it, a saved one still refreshes', () => {
+      return Effect.gen(function* () {
+        const { owner } = yield* choices;
+
+        yield* Effect.forEach(
+          Array.range(1, MAX_FAVORITES),
+          (pageId) => {
+            return owner.favorite(commonsSnapshotTakenOn(pageId, '2026-05-01'), FIRST);
+          },
+          {
+            concurrency: 1,
+          },
+        );
+
+        const refused = yield* owner.favorite(commonsSnapshotTakenOn(MAX_FAVORITES + 1, '2026-05-01'), SECOND);
+        const refreshed = yield* owner.favorite(commonsSnapshotTakenOn(1, '2026-05-01'), SECOND);
+        const newest = yield* owner.newestFavorites(1);
+
+        assert.deepStrictEqual([refused, refreshed, newest.count], [false, true, MAX_FAVORITES]);
       });
     });
 

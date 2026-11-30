@@ -29,9 +29,9 @@ export const SnapshotNotesSchema = Schema.String.check(
 );
 
 /**
- * The most favorites the favorites view lists.
+ * The most favorites a person keeps, which the favorites view lists in full: saving a new one past it is refused.
  */
-export const MAX_LISTED_FAVORITES = 500;
+export const MAX_FAVORITES = 500;
 
 /**
  * A snapshot a person saved: the finder's own record of it, which holds the attribution (creator, licence and the
