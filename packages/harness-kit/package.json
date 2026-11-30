@@ -58,12 +58,12 @@
   },
   "dependencies": {
     "@effect/platform-node": "4.1.6",
+    "@studio/effect-kit": "*",
     "effect": "4.1.6"
   },
   "devDependencies": {
     "@effect/tsgo": "0.73.4",
     "@effect/vitest": "4.1.6",
-    "@studio/effect-kit": "*",
     "@studio/oxlint-config": "*",
     "@studio/test-kit": "*",
     "@studio/typescript-config": "*",
