@@ -93,6 +93,7 @@ import { preferFunctionConstant } from './lint/prefer-function-constant.ts';
 import { preferLookupTable } from './lint/prefer-lookup-table.ts';
 import { preferMutableRefStep } from './lint/prefer-mutable-ref-step.ts';
 import { preferNonEmptyElement } from './lint/prefer-non-empty-element.ts';
+import { preferNumberStep } from './lint/prefer-number-step.ts';
 import { preferPipe } from './lint/prefer-pipe.ts';
 import { preferPredicateCallback } from './lint/prefer-predicate-callback.ts';
 import { preferPredicateCombinators } from './lint/prefer-predicate-combinators.ts';
@@ -224,6 +225,7 @@ export default definePlugin({
     'prefer-lookup-table': preferLookupTable,
     'prefer-mutable-ref-step': preferMutableRefStep,
     'prefer-non-empty-element': preferNonEmptyElement,
+    'prefer-number-step': preferNumberStep,
     'prefer-pipe': preferPipe,
     'prefer-predicate-callback': preferPredicateCallback,
     'prefer-predicate-combinators': preferPredicateCombinators,
