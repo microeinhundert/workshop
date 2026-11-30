@@ -42,9 +42,10 @@ const uprightScene = Effect.fnUntraced(function* ({ normalizer, snapshotFiles }:
 
 /**
  * Attaches the snapshot the request names as the scene of its owned draft and answers the updated draft. The snapshot
- * is resolved from its provider, saved or not. Before anything is fetched, its stated sizes choose the original, or the
- * preview when the original is over the attachment limits, and its rights are checked again under the request's licence
- * mode; the file is then read under the attachment size cap, and the scene keeps where it came from and which file it is.
+ * is resolved from its provider, saved or not. Before anything is fetched, its rights are checked under the request's
+ * licence mode, then its stated sizes choose the original, or the preview when the original is over the attachment
+ * limits, and the rights are checked again for that file; the file is then read under the attachment size cap, and the
+ * scene keeps where it came from and which file it is.
  * The writes that finish the attach run to their end once the file is read, normalized and validated.
  */
 const attachScene = Effect.fn('Snapshots.attachScene')(function* (services: SceneServices, request: SnapshotSceneRequest) {
