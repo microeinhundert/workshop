@@ -49,6 +49,28 @@ const NOTHING_FITS: SnapshotDetail = {
   },
 };
 
+/**
+ * A body of the given number of 1 MiB chunks that counts the chunks pulled from it and notes when its transfer is
+ * released, however it ends.
+ */
+const countedBody = Effect.fnUntraced(function* (chunks: number) {
+  const pulled = yield* Ref.make(0);
+  const released = yield* Ref.make(false);
+
+  const body = Stream.fromIterable(Array.replicate(new Uint8Array(MEBIBYTE), chunks)).pipe(
+    Stream.tap(() => {
+      return Ref.update(pulled, Number.increment);
+    }),
+    Stream.ensuring(Ref.set(released, true)),
+  );
+
+  return {
+    body,
+    pulled,
+    released,
+  };
+});
+
 layer(applicationLayer, {
   buildPerTest: true,
 })('Attaching a snapshot whose original is over the attachment limits', (it) => {
@@ -119,14 +141,7 @@ layer(applicationLayer, {
 
   it.effect('cuts off a body that streams past the attachment limit without declaring a length', () => {
     return Effect.gen(function* () {
-      const pulled = yield* Ref.make(0);
-      const chunk = new Uint8Array(MEBIBYTE);
-
-      const body = Stream.fromIterable(Array.replicate(chunk, 100)).pipe(
-        Stream.tap(() => {
-          return Ref.update(pulled, Number.increment);
-        }),
-      );
+      const { body, pulled, released } = yield* countedBody(100);
 
       yield* providerDelivers(CC_BY, body, Option.none());
       const studio = yield* StudioService;
@@ -139,11 +154,48 @@ layer(applicationLayer, {
       });
 
       const pulledChunks = yield* Ref.get(pulled);
+      const isReleased = yield* Ref.get(released);
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
       assert.deepStrictEqual(failure.reason, DownloadTooLarge.make());
       assert.isBelow(pulledChunks, 20);
+      assert.isTrue(isReleased);
       assert.isUndefined(saved.scene);
+    });
+  });
+
+  it.effect('refuses a file whose declared size is over the limit without pulling a byte', () => {
+    return Effect.gen(function* () {
+      const { body, pulled } = yield* countedBody(30);
+
+      yield* providerDelivers(CC_BY, body, Option.some(20 * MEBIBYTE));
+      const studio = yield* StudioService;
+      const draft = yield* studio.create();
+
+      const failure = yield* Effect.flip(studio.attachSnapshotScene(sceneOf(draft.id, 'commons:1')));
+      const pulledChunks = yield* Ref.get(pulled);
+
+      assert.instanceOf(failure, SnapshotDownloadRefusedError);
+      assert.deepStrictEqual(failure.reason, DownloadTooLarge.make());
+      assert.strictEqual(pulledChunks, 0);
+    });
+  });
+
+  it.effect('reports a licence refusal over a size refusal when every file is too large', () => {
+    return Effect.gen(function* () {
+      const ports = yield* providerHolds({
+        ...NOTHING_FITS,
+        licence: CC_BY_NC.licence,
+      });
+
+      const studio = yield* StudioService;
+      const draft = yield* studio.create();
+
+      const failure = yield* Effect.flip(studio.attachSnapshotScene(sceneOf(draft.id, 'commons:1')));
+
+      assert.instanceOf(failure, SnapshotDownloadRefusedError);
+      assert.deepStrictEqual(failure.reason, LicenceNotPermitted.make());
+      assert.lengthOf(recordedCalls(ports.snapshotFile), 0);
     });
   });
 });

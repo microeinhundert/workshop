@@ -4,7 +4,7 @@ import { Context, DateTime, Effect, Layer } from 'effect';
 import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import { ImageNormalizer } from '#src/features/drafts/model/image-normalizer.ts';
 import { MAX_ATTACHMENT_BYTES } from '#src/features/drafts/model/image-size-limits.ts';
-import { downloadTarget } from '#src/features/snapshots/lib/snapshot-download-plan.ts';
+import { downloadTarget, requireRights } from '#src/features/snapshots/lib/snapshot-download-plan.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 import { SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
 import { snapshotProvenance } from '#src/features/snapshots/model/snapshot-provenance.ts';
@@ -54,6 +54,7 @@ const attachScene = Effect.fn('Snapshots.attachScene')(function* (services: Scen
 
   yield* services.draft.state(request);
   const detail = yield* services.snapshot.detail(id);
+  yield* requireRights(detail, request.licenceMode);
 
   const variant = yield* domain(() => {
     return requireSceneVariant(detail);

@@ -2,6 +2,7 @@ import type { LicenceMode } from '@studio/image-search/shared/model/licence.ts';
 import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
 import { requireDownloadTarget, type SnapshotDownloadVariant } from '@studio/image-search/shared/model/snapshot-download-target.ts';
 import type { SnapshotDownloadRefusal } from '@studio/image-search/shared/model/snapshot-failures.ts';
+import { requireDownloadRights } from '@studio/image-search/shared/model/snapshot-rights.ts';
 import { Effect } from 'effect';
 
 import type { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
@@ -18,6 +19,16 @@ const refused = (reason: SnapshotDownloadRefusal) => {
     message: refusalNote(reason),
     reason,
   });
+};
+
+/**
+ * The photograph's reuse rights checked under the licence mode before anything of it is fetched or judged by size, so a
+ * licence refusal outranks every other.
+ */
+export const requireRights = (detail: SnapshotDetail, mode: LicenceMode) => {
+  return domain(() => {
+    return requireDownloadRights(detail, mode);
+  }).pipe(Effect.mapError(refused));
 };
 
 /**

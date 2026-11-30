@@ -73,7 +73,9 @@ layer(applicationLayer, {
       const puts = yield* Ref.make(0);
       const { ports } = yield* ApplicationFixture;
 
-      const stalledBody = Deferred.succeed(reached, undefined).pipe(Effect.andThen(Effect.never), Stream.fromEffect);
+      const released = yield* Ref.make(false);
+
+      const stalledBody = Deferred.succeed(reached, undefined).pipe(Effect.andThen(Effect.never), Stream.fromEffect, Stream.ensuring(Ref.set(released, true)));
 
       yield* providerDelivers(CC_BY, stalledBody, Option.none());
       const studio = yield* StudioService;
@@ -96,7 +98,10 @@ layer(applicationLayer, {
 
       const stored = yield* Ref.get(puts);
 
+      const isReleased = yield* Ref.get(released);
+
       assert.strictEqual(stored, 0);
+      assert.isTrue(isReleased);
       assert.isUndefined(saved.scene);
     });
   });
