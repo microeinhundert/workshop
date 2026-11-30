@@ -2,7 +2,7 @@ import { type ProcessRun, runProcess } from '@studio/effect-kit';
 import { Duration, Effect, Match, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { ExternalNotFound, ExternalProtocolViolated, ExternalRefused, ExternalSetupFailed, ExternalTimedOut, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
+import { callFailureFields, ExternalNotFound, ExternalProtocolViolated, ExternalRefused, ExternalSetupFailed, ExternalTimedOut, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 import { decodeRefusalResponse, type ExternalExecutable, type Operation, PROTOCOL_VERSION, type RefusalResponse } from '#src/shared/model/protocol-message.ts';
 
 /**
@@ -12,39 +12,19 @@ import { decodeRefusalResponse, type ExternalExecutable, type Operation, PROTOCO
 export const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
- * The executable and operation of one call, as its failures name them, with the given message.
- */
-interface CallFailure {
-  readonly executable: string;
-  readonly message: string;
-  readonly operation: string;
-}
-
-/**
- * The fields of a failure of the given call, with the given problem after the executable and the operation.
- */
-const failureFields = (external: ExternalExecutable, operation: string, problem: string): CallFailure => {
-  return {
-    executable: external.executable,
-    message: `${external.executable} ${operation}: ${problem}`,
-    operation,
-  };
-};
-
-/**
  * The failure of a refusal of the given kind and message: `not_found` and `unsupported` have their own failures.
  */
 const refusal = (external: ExternalExecutable, operation: string, error: RefusalResponse['error']) => {
   return Match.value(error.kind).pipe(
     Match.when('not_found', () => {
-      return ExternalNotFound.make(failureFields(external, operation, `not found: ${error.message}`));
+      return ExternalNotFound.make(callFailureFields(external.executable, operation, `not found: ${error.message}`));
     }),
     Match.when('unsupported', () => {
-      return ExternalUnsupported.make(failureFields(external, operation, `unsupported: ${error.message}`));
+      return ExternalUnsupported.make(callFailureFields(external.executable, operation, `unsupported: ${error.message}`));
     }),
     Match.orElse((kind) => {
       return ExternalRefused.make({
-        ...failureFields(external, operation, `refused (${kind}): ${error.message}`),
+        ...callFailureFields(external.executable, operation, `refused (${kind}): ${error.message}`),
         kind,
       });
     }),
@@ -55,7 +35,7 @@ const refusal = (external: ExternalExecutable, operation: string, error: Refusal
  * The failure of an executable that broke the protocol, with the given problem.
  */
 const violated = (external: ExternalExecutable, operation: string, problem: string) => {
-  return ExternalProtocolViolated.make(failureFields(external, operation, `protocol violated: ${problem}`));
+  return ExternalProtocolViolated.make(callFailureFields(external.executable, operation, `protocol violated: ${problem}`));
 };
 
 /**
@@ -91,7 +71,7 @@ const answer = <Input, InputEncoded, Output, OutputEncoded>(external: ExternalEx
       return refused(external, operation.name, run.stdout);
     }),
     Match.when(2, () => {
-      return Effect.fail(ExternalSetupFailed.make(failureFields(external, operation.name, `setup failed: ${String.trim(run.stderr)}`)));
+      return Effect.fail(ExternalSetupFailed.make(callFailureFields(external.executable, operation.name, `setup failed: ${String.trim(run.stderr)}`)));
     }),
     Match.orElse((code) => {
       return Effect.fail(violated(external, operation.name, `it exited with ${code}, not 0, 1 or 2`));
@@ -115,7 +95,7 @@ const runOperation = (external: ExternalExecutable, operation: string, request: 
       PlatformError: (error) => {
         return Effect.fail(
           ExternalSetupFailed.make({
-            ...failureFields(external, operation, `it could not be run: ${error.message}`),
+            ...callFailureFields(external.executable, operation, `it could not be run: ${error.message}`),
             cause: error,
           }),
         );
@@ -127,7 +107,7 @@ const runOperation = (external: ExternalExecutable, operation: string, request: 
     Effect.timeoutOrElse({
       duration: external.timeout,
       orElse: () => {
-        return Effect.fail(ExternalTimedOut.make(failureFields(external, operation, `no answer within ${Duration.format(external.timeout)}`)));
+        return Effect.fail(ExternalTimedOut.make(callFailureFields(external.executable, operation, `no answer within ${Duration.format(external.timeout)}`)));
       },
     }),
   );

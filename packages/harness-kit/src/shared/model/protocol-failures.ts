@@ -10,6 +10,18 @@ const CALL_FIELDS = {
 };
 
 /**
+ * The fields of a failure of an external call: the executable and the operation it was called with, and a message that
+ * names both before the given problem (`<executable> <operation>: <problem>`).
+ */
+export const callFailureFields = (executable: string, operation: string, problem: string) => {
+  return {
+    executable,
+    message: `${executable} ${operation}: ${problem}`,
+    operation,
+  };
+};
+
+/**
  * The remote said that what the input names does not exist (exit 1, kind `not_found`). Kept apart from every other
  * refusal, so a caller can read it as "missing" and anything else as "cannot tell".
  */
