@@ -7,7 +7,7 @@ export { checkoutAt, inMemorySessionState } from '#src/features/testing/api/in-m
 
 export { fixedHookPolicies, fixedPolicySource } from '#src/features/testing/lib/fixed-policies.ts';
 
-export { hookInputOf, hookPayload, hookPayloadOf, postToolUseEdit, preToolUse, stop } from '#src/features/testing/lib/hook-payloads.ts';
+export { hookInputOf, hookPayload, hookPayloadOf, postToolUseEdit, preToolUse, sessionStartIn, stop } from '#src/features/testing/lib/hook-payloads.ts';
 
 export { type HookRun, runHook } from '#src/features/testing/lib/hook-run.ts';
 
