@@ -269,7 +269,7 @@ export const noKnownValueWidening = defineRule({
     messages: {
       literalsWidening: 'A `Schema.Literals` argument that is a call or a name may be a widened array, which it does not support: write the literals inline as an array and check a table against them with `satisfies`.',
       recordWidening:
-        'The explicit type arguments of `{{callee}}` widen a table of known keys to a dictionary. Make the table a `LookupTable` (`LookupTable.make({ … })`) and read it with `LookupTable.lookup(table, key)` from `@studio/effect-kit` instead of widening it.',
+        'The explicit type arguments of `{{callee}}` widen a table of known keys to a dictionary. Make the table a `LookupTable` (`LookupTable.make({ … })`) and read it with `LookupTable.lookup(table, key)` from `@studio/effect-kit` instead of widening it. Inside @studio/oxlint-config, which cannot import `LookupTable`, see `LOOKUP_TABLE_EXEMPTIONS` in its vite.config.ts: keep the table a `satisfies` table, or list the file in `WIDENED_LOOKUP_EXEMPTIONS`.',
       widening: 'The explicit {{target}} type on {{subject}} discards known type evidence. Keep inference, validate with `satisfies`, or use a named owner contract; a table read by a key is a `LookupTable`, read with `LookupTable.lookup`.',
     },
     type: 'problem',
