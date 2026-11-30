@@ -40,8 +40,44 @@ ruleTester.run('studio/no-swallowed-config-error', noSwallowedConfigError, {
       errors: [ERROR],
       name: 'aliased imports',
     },
+    {
+      code: "const agent = Config.string('NAME').pipe(Effect.option);",
+      errors: [ERROR],
+      name: 'a Config piped into option',
+    },
+    {
+      code: "const agent = Config.string('NAME').pipe(Effect.result);",
+      errors: [ERROR],
+      name: 'a Config piped into result',
+    },
+    {
+      code: "const agent = Config.string('NAME').pipe(Effect.catchCause(() => Effect.succeed('')));",
+      errors: [ERROR],
+      name: 'a Config piped into catchCause',
+    },
+    {
+      code: "const agent = Config.string('NAME').pipe(Effect.ignoreCause);",
+      errors: [ERROR],
+      name: 'a Config piped into ignoreCause',
+    },
+    {
+      code: "const agent = Config.string('NAME').pipe(Effect.catchTags({ ConfigError: () => Effect.succeed('') }));",
+      errors: [ERROR],
+      name: 'a Config piped into catchTags with a ConfigError handler',
+    },
+    {
+      code: "const agent = Config.orElse(Config.string('NAME'), () => Config.succeed(''));",
+      errors: [ERROR],
+      name: 'Config.orElse, which catches every error',
+    },
+    {
+      code: "const agent = Config.string('NAME').pipe(Config.orElse(() => Config.succeed('')));",
+      errors: [ERROR],
+      name: 'Config.orElse as a pipe step',
+    },
   ],
   valid: [
+    "const agent = Config.string('NAME').pipe(Effect.catchTags({ Other: () => Effect.succeed('') }));",
     "const agent = Config.option(Config.string('NAME')).pipe(Effect.mapError(toConfigurationError));",
     "const agent = Config.string('NAME').pipe(Config.withDefault(''));",
     "const agent = Config.string('NAME').pipe(Effect.catchTag('Other', () => Effect.succeed('')));",

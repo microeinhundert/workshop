@@ -8,23 +8,30 @@ const ERROR = {
   messageId: 'manualPermit',
 };
 
+/**
+ * The diagnostic each constructed semaphore reports.
+ */
+const CONSTRUCTION = {
+  messageId: 'semaphoreConstruction',
+};
+
 ruleTester.run('studio/no-manual-semaphore-permits', noManualSemaphorePermits, {
   invalid: [
     {
       code: "import { Semaphore } from 'effect'; const permit = Semaphore.makeUnsafe(1); const held = permit.take(1);",
-      errors: [ERROR],
+      errors: [CONSTRUCTION, ERROR],
     },
     {
       code: "import { Semaphore } from 'effect'; const permit = Semaphore.makeUnsafe(1); const held = permit.takeIfAvailable(1);",
-      errors: [ERROR],
+      errors: [CONSTRUCTION, ERROR],
     },
     {
       code: "import { Semaphore } from 'effect'; const permit = Semaphore.makeUnsafe(1); const freed = permit['release'](1);",
-      errors: [ERROR],
+      errors: [CONSTRUCTION, ERROR],
     },
     {
       code: "import { Effect, Semaphore } from 'effect'; const program = Effect.gen(function* () { const permit = yield* Semaphore.make(2); yield* permit.take(1); yield* permit.releaseAll; });",
-      errors: [ERROR, ERROR],
+      errors: [CONSTRUCTION, ERROR, ERROR],
     },
     {
       code: "import { Semaphore } from 'effect'; const held = Semaphore.take(permit, 1); const freed = Semaphore.release(1)(permit);",
@@ -40,14 +47,26 @@ ruleTester.run('studio/no-manual-semaphore-permits', noManualSemaphorePermits, {
       errors: [ERROR],
       name: 'a destructured module function',
     },
+    {
+      code: "import { Semaphore } from 'effect'; const permit = Semaphore.makeUnsafe(1); const guarded = permit.withPermits(1)(work);",
+      errors: [CONSTRUCTION],
+      name: 'a constructed semaphore is reported where it is built, whatever is done with it',
+    },
+    {
+      code: "import { Semaphore } from 'effect'; const permit = Semaphore.makeUnsafe(1); const guarded = permit.withPermitsIfAvailable(1)(work);",
+      errors: [CONSTRUCTION],
+      name: 'a constructed semaphore is reported where it is built, whatever is done with it',
+    },
+    {
+      code: "import { Semaphore } from 'effect'; let permit = Semaphore.makeUnsafe(1); permit = other; const held = permit.take(1);",
+      errors: [CONSTRUCTION],
+      name: 'a constructed semaphore is reported where it is built, whatever is done with it',
+    },
   ],
   valid: [
-    "import { Semaphore } from 'effect'; const permit = Semaphore.makeUnsafe(1); const guarded = permit.withPermits(1)(work);",
-    "import { Semaphore } from 'effect'; const permit = Semaphore.makeUnsafe(1); const guarded = permit.withPermitsIfAvailable(1)(work);",
     "import { Semaphore } from 'effect'; const guarded = Semaphore.withPermits(permit, 1)(work);",
     "import { Semaphore } from 'effect'; const held = Semaphore.takeScoped(permit, 1);",
     'const first = queue.take(1); const rest = stream.release(1);',
-    "import { Semaphore } from 'effect'; let permit = Semaphore.makeUnsafe(1); permit = other; const held = permit.take(1);",
     "import { Semaphore } from 'other'; const held = Semaphore.take(permit, 1);",
   ],
 });
