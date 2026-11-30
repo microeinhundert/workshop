@@ -32,6 +32,19 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The session state is refused when another user owns it, and Effect has no API for the user the process runs as.
+    files: ['src/features/session/api/state-entry.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:process'],
+        },
+      ],
+    },
+  },
+  {
     // The `/effect` exports are the pinned Effect itself, all of it, so that a custom policy has every module of the copy the
     // bin runs on. Its cost is paid once, in `vp pack`, which bundles the modules into shared chunks: nothing loads the
     // barrel's modules one by one.
