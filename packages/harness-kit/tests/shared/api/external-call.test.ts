@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import type { FileTree } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, Schema } from 'effect';
+import { Duration, Effect, Predicate, Schema } from 'effect';
 
 import { callExternal } from '#src/shared/api/external-call.ts';
 import { ExternalNotFound, ExternalRefused, ExternalSetupFailed, ExternalTimedOut } from '#src/shared/model/protocol-failures.ts';
@@ -195,7 +195,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('fails with ExternalSetupFailed when the executable cannot be run', () => {
+  it.effect('fails with ExternalSetupFailed with the platform error as its cause when the executable cannot be run', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(
         callCount({
@@ -204,7 +204,7 @@ layer(NodeServices.layer, {
         }),
       );
 
-      assert.strictEqual(failure._tag, 'ExternalSetupFailed');
+      assert.isTrue(Predicate.isTagged(failure, 'ExternalSetupFailed') && Predicate.isTagged(failure.cause, 'PlatformError'));
     });
   });
 

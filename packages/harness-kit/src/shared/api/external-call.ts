@@ -6,9 +6,10 @@ import { ExternalNotFound, ExternalProtocolViolated, ExternalRefused, ExternalSe
 import { decodeRefusalResponse, type ExternalExecutable, type Operation, PROTOCOL_VERSION, type RefusalResponse } from '#src/shared/model/protocol-message.ts';
 
 /**
- * How long a stopped executable may take to end before it is killed.
+ * How long a stopped executable may take to end before it is killed; a call that runs out of time ends within its timeout
+ * and this grace.
  */
-const SHUTDOWN_GRACE = Duration.seconds(1);
+export const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
  * The executable and operation of one call, as its failures name them, with the given message.
@@ -112,7 +113,12 @@ const runOperation = (external: ExternalExecutable, operation: string, request: 
   ).pipe(
     Effect.catchTags({
       PlatformError: (error) => {
-        return Effect.fail(ExternalSetupFailed.make(failureFields(external, operation, `it could not be run: ${error.message}`)));
+        return Effect.fail(
+          ExternalSetupFailed.make({
+            ...failureFields(external, operation, `it could not be run: ${error.message}`),
+            cause: error,
+          }),
+        );
       },
       ProcessSignalled: (error) => {
         return Effect.fail(violated(external, operation, `it was ended by ${error.signal}`));

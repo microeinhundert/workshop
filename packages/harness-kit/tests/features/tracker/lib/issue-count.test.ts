@@ -101,7 +101,10 @@ const countRefusal = (kind: string) => {
   };
 };
 
-layer(NodeServices.layer)('Issue count', (it) => {
+// A live clock, so a fixture that hangs fails the call with ExternalTimedOut instead of waiting on the test clock.
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})('Issue count', (it) => {
   it.effect('asks the adapter for the count when it supports count', () => {
     return Effect.gen(function* () {
       const adapter = yield* tracker(

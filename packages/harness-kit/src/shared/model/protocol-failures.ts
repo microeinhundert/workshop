@@ -46,14 +46,17 @@ export class ExternalRefused extends Schema.TaggedError<
 
 /**
  * The executable could not do its work on this machine (exit 2), such as a missing CLI or credentials, or could not be
- * run at all; the message is what it wrote on standard error.
+ * run at all; the message is what it wrote on standard error, and the `cause` the platform's error when it could not be run.
  */
 export class ExternalSetupFailed extends Schema.TaggedError<
   ExternalSetupFailed,
   {
     readonly brand: unique symbol;
   }
->()('ExternalSetupFailed', CALL_FIELDS) {}
+>()('ExternalSetupFailed', {
+  ...CALL_FIELDS,
+  cause: Schema.optionalKey(Schema.Defect()),
+}) {}
 
 /**
  * The executable broke the protocol: an exit code other than 0, 1 and 2, a signal, or a response that is not the JSON

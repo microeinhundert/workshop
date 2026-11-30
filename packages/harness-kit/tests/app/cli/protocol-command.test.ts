@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Function, Option, Record, Schema } from 'effect';
+import { Effect, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
@@ -18,23 +18,27 @@ const PrintedSchemasSchema = Schema.fromJsonString(
 );
 
 /**
- * Reads what `protocol schema` printed.
+ * Reads what `protocol schema` printed: one line, the JSON Schemas.
  */
-const decodePrintedSchemas = Schema.decodeUnknownEffect(PrintedSchemasSchema);
+const decodePrintedSchemas = Schema.decodeUnknownEffect(Schema.Tuple([PrintedSchemasSchema]));
 
 /**
- * What `protocol schema` printed last, read back as JSON; the suite shares its test console, so earlier cases' prints
- * come first.
+ * What `protocol schema` printed, read back as JSON.
  */
 const printedSchemas = Effect.gen(function* () {
   yield* runHarnessKit(['protocol', 'schema'], Effect.succeed(''));
 
   const printed = yield* TestConsole.logLines;
 
-  return yield* decodePrintedSchemas(Option.getOrElse(Array.last(printed), Function.constant('')));
+  const [schemas] = yield* decodePrintedSchemas(printed);
+
+  return schemas;
 });
 
-layer(NodeServices.layer)('Protocol command', (it) => {
+// A test console per case, so each reads only what its own run printed.
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('Protocol command', (it) => {
   it.effect('prints the JSON Schema of a refusal, with every kind of refusal', () => {
     return Effect.gen(function* () {
       const schemas = yield* printedSchemas;
@@ -42,6 +46,14 @@ layer(NodeServices.layer)('Protocol command', (it) => {
       assert.strictEqual(schemas.protocol, 1);
       assert.deepNestedPropertyVal(schemas, 'refusal.$schema', 'https://json-schema.org/draft/2020-12/schema');
       assert.deepNestedPropertyVal(schemas, 'refusal.properties.error.properties.kind.enum', ['auth', 'invalid', 'network', 'not_found', 'unsupported']);
+    });
+  });
+
+  it.effect('prints the input of an operation without one as an empty object', () => {
+    return Effect.gen(function* () {
+      const schemas = yield* printedSchemas;
+
+      assert.deepNestedPropertyVal(schemas, 'operations.capabilities.request.properties.input.type', 'object');
     });
   });
 

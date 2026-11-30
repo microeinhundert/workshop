@@ -126,7 +126,8 @@ export interface ExternalExecutable {
  */
 export const CAPABILITIES_OPERATION = defineOperation(
   'capabilities',
-  Schema.Struct({}),
+  // An empty object; a record of no values, since the JSON Schema of an empty struct reads "anything but null".
+  Schema.Record(Schema.String, Schema.Never),
   Schema.Struct({
     operations: Schema.Array(OperationNameSchema),
   }),

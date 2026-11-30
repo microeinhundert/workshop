@@ -163,6 +163,15 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('denies by its closed fail mode, naming the call that ran out of time, when it does not answer within its timeout', () => {
+    return Effect.gen(function* () {
+      const verdict = yield* verdictOf('closed', ['exec sleep 10', {}], Duration.millis(300));
+
+      assert.isTrue(Option.exists(verdict.denial, String.includes('could not decide (ExternalTimedOut: ')));
+      assert.isTrue(Option.exists(verdict.denial, String.includes(' decide: no answer within 300ms)')));
+    });
+  });
+
   it.effect('allows by its open fail mode when it does not answer within its timeout', () => {
     return Effect.gen(function* () {
       const verdict = yield* verdictOf('open', ['exec sleep 10', {}], Duration.millis(300));
