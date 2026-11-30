@@ -131,9 +131,11 @@ export const SheetPanel = <Msg, Requirements>(h: Html.H<Msg>, options: SheetPane
 };
 
 /**
- * Options of {@link Sheet}: the messages it sends, its props and its view.
+ * Options of {@link Sheet}: the key that tells it apart from the other drawers of its parent, if it has any (a scene
+ * addresses it by that key); the messages it sends, its props and its view.
  */
 export interface SheetOptions<Msg, Requirements> {
+  readonly key?: string;
   readonly onClose: Msg;
   readonly onOpen?: Msg;
   readonly props: SheetProps;
@@ -150,6 +152,7 @@ export interface SheetOptions<Msg, Requirements> {
  */
 export const Sheet = <Msg, Requirements>(h: Html.H<Msg>, options: SheetOptions<Msg, Requirements>) => {
   return Drawer(h, {
+    key: options.key,
     onEmit: {
       RequestedClose: () => {
         return options.onClose;

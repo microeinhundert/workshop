@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { Dialog, DialogEvents, Drawer, DrawerEvents } from '@effect/ui-kit';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
@@ -7,7 +8,7 @@ import { InertPage } from '@studio/ui/shared/ui/modal/inert-page.ts';
 import { TrackZoomGestures } from '@studio/ui/shared/ui/pan-zoom/zoom-gestures.ts';
 import { Effect, Option } from 'effect';
 
-import { SnapshotLightboxEvents, type SnapshotLightboxProps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
+import { LIGHTBOX_ID, LIGHTBOX_SHEET_KEY, SnapshotLightboxEvents, type SnapshotLightboxProps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightboxNoDeps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
 import { commonsSnapshotDetail, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
@@ -63,6 +64,13 @@ const lightboxScene = (props: typeof OPEN_AT_FIRST) => {
  */
 const DIALOG = HtmlLocator.role('dialog', {
   name: 'Snapshot detail',
+});
+
+/**
+ * The lightbox's details sheet, which is open until it is closed.
+ */
+const DETAILS_SHEET = HtmlLocator.role('dialog', {
+  name: 'Details',
 });
 
 describe('Snapshot lightbox scene', () => {
@@ -213,6 +221,43 @@ describe('Snapshot lightbox scene', () => {
       const scene = yield* lightboxScene(OPEN_AT_FIRST);
 
       scene.loaded('detail', commonsSnapshotDetail(1)).expect(DIALOG).toExist();
+    });
+  });
+
+  it.effect('asks to close when its dialog, found by its key, is dismissed', () => {
+    return Effect.gen(function* () {
+      const scene = yield* lightboxScene(OPEN_AT_FIRST);
+
+      scene
+        .keepPending('detail')
+        .childEmit(
+          Dialog,
+          LIGHTBOX_ID,
+          DialogEvents.RequestedClose({
+            reason: 'escape-key',
+          }),
+        )
+        .emitted(SnapshotLightboxEvents.RequestedClose());
+    });
+  });
+
+  it.effect('closes its details sheet, found by its key, without asking to close the snapshot', () => {
+    return Effect.gen(function* () {
+      const scene = yield* lightboxScene(OPEN_AT_FIRST);
+
+      scene
+        .keepPending('detail')
+        .expect(DETAILS_SHEET)
+        .toExist()
+        .childEmit(
+          Drawer,
+          LIGHTBOX_SHEET_KEY,
+          DrawerEvents.RequestedClose({
+            reason: 'close-press',
+          }),
+        )
+        .expect(DETAILS_SHEET)
+        .toBeAbsent();
     });
   });
 });
