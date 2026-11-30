@@ -8,7 +8,7 @@ import type { SettingsScope } from '#src/features/settings/lib/settings-sync.ts'
 /**
  * Checks the configuration `--config` names, or the one of the scope.
  */
-const checkConfigured = Effect.fn('checkConfigured')(function* (scope: SettingsScope) {
+const checkScopeConfig = Effect.fn('checkScopeConfig')(function* (scope: SettingsScope) {
   const configFlag = yield* ConfigFlag;
 
   return yield* checkConfig(scope, configFlag);
@@ -25,7 +25,7 @@ const checkCommand = Command.make(
     }).pipe(Flag.optional, Flag.withDescription("The plugin folder whose configuration and hooks/hooks.json to check instead of the project's")),
   },
   ({ plugin }) => {
-    return checkConfigured(plugin);
+    return checkScopeConfig(plugin);
   },
 ).pipe(Command.withDescription('Decode the harness configuration, ask each adapter for its capabilities and check the hook entries of the settings, naming every problem and its fix'));
 

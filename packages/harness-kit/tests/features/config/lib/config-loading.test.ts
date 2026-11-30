@@ -106,7 +106,7 @@ layer(NodeServices.layer)('Config loading', (it) => {
       const failure = yield* policyIds(path.join(root, 'harness.config.json')).pipe(Effect.flip);
 
       assert.strictEqual(failure._tag, 'ConfigInvalid');
-      assert.include(failure.message, 'kubectl, which is not a Policy constructor of harness-kit (it has deny-commands, notice, throwing, tracker-account)');
+      assert.include(failure.message, 'kubectl, which is not a Policy constructor of harness-kit (it has deny-commands, notice, throwing, working-folder, project-notice, tracker-account)');
     });
   });
 

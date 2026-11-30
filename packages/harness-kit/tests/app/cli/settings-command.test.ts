@@ -124,7 +124,7 @@ layer(SESSION_STATE_LAYER, {
               type: 'command',
             },
           ],
-          matcher: 'Bash',
+          matcher: 'Bash|Edit|MultiEdit|NotebookEdit|Write',
         },
       ]);
       assert.deepStrictEqual(settings.permissions, {

@@ -1,9 +1,13 @@
-import { Array, Duration, Effect, Option, pipe, Schema, String } from 'effect';
+import { Array, Duration, Effect, Option, pipe, Result, Schema, String } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
+import type { Project } from '#src/features/project/model/project-catalog.ts';
+import type { NotListed, ProjectUnresolved } from '#src/features/project/model/project-failures.ts';
+import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 
 /**
@@ -104,6 +108,71 @@ export const THROWING = policyConstructor({
 });
 
 /**
+ * A stand-in that names where it works, `working-folder`: gives `works in <root>` as context on every Bash call, from
+ * the `PolicyRoot` the kit gives it.
+ */
+export const WORKING_FOLDER = policyConstructor({
+  failMode: 'open',
+  make: () => {
+    return {
+      events: ['PreToolUse'],
+      run: Effect.fn('workingFolder.run')(function* () {
+        const { root } = yield* PolicyRoot;
+
+        return DecisionSchema.cases.Context.make({
+          text: `works in ${root}`,
+        });
+      }),
+      tools: ['Bash'],
+    };
+  },
+  name: PolicyConstructorNameSchema.make('working-folder'),
+  options: Schema.Struct({}),
+  timeout: Duration.seconds(5),
+});
+
+/**
+ * The context the {@link PROJECT_NOTICE} stand-in gives for a resolution: the project's name and group, or the
+ * failure's tag.
+ */
+const projectText = (resolved: Result.Result<Project, NotListed | ProjectUnresolved>) => {
+  return Result.match(resolved, {
+    onFailure: (failure) => {
+      return `cannot resolve: ${failure._tag}`;
+    },
+    onSuccess: (project) => {
+      return `project ${project.name} of ${project.group}`;
+    },
+  });
+};
+
+/**
+ * A stand-in that names the project it works in, `project-notice`: gives the project its root resolves to as context
+ * on every Bash call, through the `ProjectResolver` the kit gives it.
+ */
+export const PROJECT_NOTICE = policyConstructor({
+  failMode: 'open',
+  make: () => {
+    return {
+      events: ['PreToolUse'],
+      run: Effect.fn('projectNotice.run')(function* () {
+        const { root } = yield* PolicyRoot;
+        const projectResolver = yield* ProjectResolver;
+        const resolved = yield* Effect.result(projectResolver.resolve(root));
+
+        return DecisionSchema.cases.Context.make({
+          text: projectText(resolved),
+        });
+      }),
+      tools: ['Bash'],
+    };
+  },
+  name: PolicyConstructorNameSchema.make('project-notice'),
+  options: Schema.Struct({}),
+  timeout: Duration.seconds(5),
+});
+
+/**
  * A stand-in Policy that reads the tracker, `tracker-account`: gives the account the configured tracker is signed in as
  * as context at a session start.
  */
@@ -133,4 +202,4 @@ export const TRACKER_ACCOUNT = policyConstructor({
 /**
  * Every stand-in constructor.
  */
-export const STAND_IN_CONSTRUCTORS = [DENY_COMMANDS, NOTICE, THROWING, TRACKER_ACCOUNT];
+export const STAND_IN_CONSTRUCTORS = [DENY_COMMANDS, NOTICE, THROWING, WORKING_FOLDER, PROJECT_NOTICE, TRACKER_ACCOUNT];

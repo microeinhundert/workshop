@@ -5,7 +5,7 @@ export { adapterLayer, forgeLayer, trackerLayer } from '#src/features/config/lib
 
 export { CONFIG_FILE_NAMES, configPath } from '#src/features/config/lib/config-discovery.ts';
 
-export { configPolicies } from '#src/features/config/lib/config-loading.ts';
+export { configPolicies, loadConfig, type UsableConfig } from '#src/features/config/lib/config-loading.ts';
 
 export { configuredAdapterLayer } from '#src/features/config/lib/configured-adapters.ts';
 
@@ -95,6 +95,28 @@ export { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook
 export { appliesTo, type FailMode, FailModeSchema, type Policy, type PolicyId, PolicyIdSchema, providePolicy } from '#src/features/hook/model/policy.ts';
 
 export { mergeDecisions, type Verdict } from '#src/features/hook/model/verdict.ts';
+
+export { repositoryRoot, sessionFolder } from '#src/features/project/api/repository-root.ts';
+
+export { detectStack, scopeRoot } from '#src/features/project/api/stack-detection.ts';
+
+export { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+
+export { placePolicy } from '#src/features/project/lib/placed-policy.ts';
+
+export { type ConfiguredPolicy, PolicyRoot, type PolicyRootValue, type PolicyServices } from '#src/features/project/model/policy-root.ts';
+
+export { type Project, type ProjectCatalog, type ProjectCatalogInput, ProjectCatalogSchema, ProjectSchema } from '#src/features/project/model/project-catalog.ts';
+
+export { NotListed, ProjectCatalogInvalid, ProjectSourceFailed, type ProjectUnresolved } from '#src/features/project/model/project-failures.ts';
+
+export { RESOLVE_PROJECT_OPERATION } from '#src/features/project/model/project-operations.ts';
+
+export { ProjectResolver, type ProjectResolverApi } from '#src/features/project/model/project-resolver.ts';
+
+export { DEFAULT_PROJECT_SETTINGS, type ProjectIdentity, type ProjectSettings, ProjectSource } from '#src/features/project/model/project-settings.ts';
+
+export { DEFAULT_STACKS, type DetectRule, type PolicyScope, type Stacks } from '#src/features/project/model/stacks.ts';
 
 export { type Checkout } from '#src/features/session/api/git-checkout.ts';
 

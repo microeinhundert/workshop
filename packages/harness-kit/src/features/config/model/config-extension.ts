@@ -1,7 +1,9 @@
-import { Array, Duration, Function, Option, pipe, Result } from 'effect';
+import { Array, Duration, Function, Option, pipe, Predicate, Result } from 'effect';
 
-import type { ConfigEntry } from '#src/features/config/model/harness-config.ts';
-import type { FailMode } from '#src/features/hook/model/policy.ts';
+import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
+import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import type { FailMode, PolicyOverride } from '#src/features/hook/model/policy.ts';
+import type { ScopeFields } from '#src/features/project/model/stacks.ts';
 
 /**
  * The settings of a Policy an entry configures once the constructor's defaults are applied: what a fail mode and a
@@ -119,4 +121,94 @@ export const overriddenEntries = (central: readonly ConfigEntry[], local: readon
       Option.getOrElse(Array.empty),
     );
   });
+};
+
+/**
+ * Each way a local entry's override loosens the extended configuration's Policy: an environment variable or an allow
+ * file the extended entry does not declare, since either lets through what the Policy refuses.
+ */
+export const overrideLoosenings = (central: PolicyOverride | undefined, local: PolicyOverride | undefined) => {
+  const loosenings = [
+    {
+      added: Option.filter(Option.fromUndefinedOr(local?.env), (env) => {
+        return env !== central?.env;
+      }),
+      loosening: (env: string) => {
+        return `declares the override variable ${env}`;
+      },
+    },
+    {
+      added: Option.filter(Option.fromUndefinedOr(local?.allowFile), (file) => {
+        return file !== central?.allowFile;
+      }),
+      loosening: (file: string) => {
+        return `declares the override allow file ${file}`;
+      },
+    },
+  ];
+
+  return Array.filterMap(loosenings, ({ added, loosening }) => {
+    return Result.fromOption(Option.map(added, loosening), Function.constVoid);
+  });
+};
+
+/**
+ * The entries of the root of an `extend` chain with the Policies that are on by default: for each constructor with a
+ * `defaultId` that no entry uses, an entry with its default options. A configuration switches one off or changes it
+ * with an entry of its own that uses the constructor.
+ */
+export const withDefaultEntries = (constructors: readonly PolicyConstructor[], entries: readonly ConfigEntry[]): readonly ConfigEntry[] => {
+  const used = Array.filterMap(entries, (entry) => {
+    if (!isPolicyEntry(entry)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(entry.use);
+  });
+
+  const defaults = Array.filterMap(constructors, (constructor) => {
+    if (Array.contains(used, constructor.name)) {
+      return Result.failVoid;
+    }
+
+    return Result.fromOption(
+      Option.map(constructor.defaultId, (id): PolicyEntry => {
+        return {
+          id,
+          use: constructor.name,
+        };
+      }),
+      Function.constVoid,
+    );
+  });
+
+  return Array.appendAll(entries, defaults);
+};
+
+/**
+ * Whether an entry runs everywhere: it gives neither `stack` nor `whenFile`.
+ */
+const unscoped = (fields: ScopeFields) => {
+  return Predicate.isUndefined(fields.stack ?? fields.whenFile);
+};
+
+/**
+ * Whether two entries run in the same place.
+ */
+const sameScope = (central: ScopeFields, local: ScopeFields) => {
+  return central.stack === local.stack && central.whenFile === local.whenFile;
+};
+
+/**
+ * Each way a local entry loosens where the extended configuration's entry runs: a `stack` or `whenFile` it adds or
+ * changes runs the Policy in fewer places. Dropping the scope runs it everywhere, which tightens it.
+ */
+export const scopeLoosenings = (central: ScopeFields, local: ScopeFields) => {
+  if (unscoped(local) || sameScope(central, local)) {
+    return Array.empty<string>();
+  }
+
+  const scope = Predicate.isUndefined(local.whenFile) ? `stack ${local.stack ?? ''}` : `file ${local.whenFile}`;
+
+  return [`narrows where it runs to ${scope}`];
 };

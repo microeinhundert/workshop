@@ -14,7 +14,8 @@ import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
 const STARTUP_BUDGET = Duration.millis(200);
 
 /**
- * The measured runs after the warm-up; the fastest counts, so a machine busy with other suites does not fail the budget.
+ * The measured runs after the warm-up; the fastest counts, so one run slowed by something outside the suite does not fail
+ * the budget. The package's other suites do not compete: this one runs alone after them (`TIMING_SUITES` in vite.config.ts).
  */
 const MEASURED_RUNS = 5;
 

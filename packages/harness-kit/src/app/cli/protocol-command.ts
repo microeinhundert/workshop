@@ -2,6 +2,7 @@ import { Command } from 'effect/cli';
 
 import { CLASSIFY_COMMAND_OPERATION, COMPARE_OPERATION, PR_COMMITS_OPERATION, PR_FILES_OPERATION, PR_GET_OPERATION, PR_LIST_OPERATION, PR_THREADS_OPERATION, REPO_GET_OPERATION, WHOAMI_OPERATION } from '#src/features/forge/model/forge-operations.ts';
 import { DECIDE_OPERATION } from '#src/features/hook/model/decide-operation.ts';
+import { RESOLVE_PROJECT_OPERATION } from '#src/features/project/model/project-operations.ts';
 import {
   ACTIVE_SPRINT_OPERATION,
   CHILDREN_OPERATION,
@@ -21,7 +22,7 @@ import { CAPABILITIES_OPERATION } from '#src/shared/model/protocol-message.ts';
 
 /**
  * Every operation the kit calls an external executable with: the `capabilities` every adapter answers, an external
- * Policy's `decide`, and the tracker and forge operations.
+ * Policy's `decide`, the tracker and forge operations, and a project source command's `resolve_project`.
  */
 const PROTOCOL_OPERATIONS = [
   CAPABILITIES_OPERATION,
@@ -47,6 +48,7 @@ const PROTOCOL_OPERATIONS = [
   REPO_GET_OPERATION,
   WHOAMI_OPERATION,
   CLASSIFY_COMMAND_OPERATION,
+  RESOLVE_PROJECT_OPERATION,
 ];
 
 /**

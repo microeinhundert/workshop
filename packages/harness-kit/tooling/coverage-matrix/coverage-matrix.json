@@ -201,49 +201,66 @@
           "id": "core-hooks/lib-sh/26",
           "fingerprint": "6f8b31425a74",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/configured-resolver.test.ts > the kind default answers, and an entry’s stack beats the files"]
           }
         },
         {
           "id": "core-hooks/lib-sh/27",
           "fingerprint": "2f14d8e28c7b",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/project/api/stack-detection.test.ts > a Gemfile beside a package.json is the first default stack, and a pnpm lockfile alone the second",
+              "tests/features/project/api/stack-detection.test.ts > a kustomization.yaml two levels down is the third default stack, three levels down none",
+              "tests/features/project/api/stack-detection.test.ts > a folder with no marker has no stack"
+            ]
           }
         },
         {
           "id": "core-hooks/lib-sh/28",
           "fingerprint": "970fb7935ca7",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/configured-resolver.test.ts > a listed repository gives its group, an unlisted one none, and an escaping name matches no project"]
           }
         },
         {
           "id": "core-hooks/lib-sh/29",
           "fingerprint": "63ce79b27ceb",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/project/api/repository-root.test.ts > climbs from a subfolder to the repository root",
+              "tests/features/project/api/repository-root.test.ts > keeps a folder outside any repository",
+              "tests/features/project/api/repository-root.test.ts > ignores a repository rooted at $HOME"
+            ]
           }
         },
         {
           "id": "core-hooks/lib-sh/30",
           "fingerprint": "6a617dcd7de9",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/project/api/repository-root.test.ts > resolves CLAUDE_PROJECT_DIR to its repository root before the payload cwd",
+              "tests/features/project/api/repository-root.test.ts > resolves the payload cwd to its repository root without CLAUDE_PROJECT_DIR"
+            ]
           }
         },
         {
           "id": "core-hooks/lib-sh/31",
           "fingerprint": "1df6a61f116f",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/session/api/session-state.test.ts > places the state by CLAUDE_PROJECT_DIR before the call’s folder",
+              "tests/features/project/lib/configured-resolver.sources.test.ts > roots a scope from CLAUDE_PROJECT_DIR before the payload cwd, and the repository root likewise"
+            ]
           }
         },
         {
           "id": "core-hooks/lib-sh/32",
           "fingerprint": "6d2c6ffcd29e",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/project/api/stack-detection.test.ts > a session subfolder that holds the marker keeps that folder as the root",
+              "tests/features/project/api/stack-detection.test.ts > a scope found at the repository root is rooted there when the session works in a subfolder"
+            ]
           }
         },
         {
@@ -1275,98 +1292,104 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "8a83a67c5261",
       "coverage": {
-        "planned": 653
+        "tests": [
+          "tests/features/protection/lib/hook-bypass-policy.test.ts > refuses --no-verify, -n, -nm, -an, --amend --no-verify and -C ., also after git add &&",
+          "tests/features/protection/lib/hook-bypass-policy.test.ts > a configuration switches a route off, and an extending one may not"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-commit-hooks/1",
           "fingerprint": "94f2c59e7571",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > refuses --no-verify, -n, -nm, -an, --amend --no-verify and -C ., also after git add &&"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/2",
           "fingerprint": "9b691f562e88",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > refuses a hooks path with any value or case: -c core.hooksPath=.husky, -ccore…, a quoted value with spaces and --config-env"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/3",
           "fingerprint": "20d8db938ce1",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > refuses the config route in a line that commits, git config set --global core.hooksPath included"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/4",
           "fingerprint": "0cb8f3fec0ee",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > refuses a bypass inside zsh -ic, sh -c and bash -lc"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/5",
           "fingerprint": "ed3d2d8d73df",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > refuses -m 'wip' '--no-verify'"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/6",
           "fingerprint": "a9fb08eaeaf4",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > refuses a heredoc commit followed by --amend --no-verify, and a here-string followed by --no-verify"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/7",
           "fingerprint": "64aa74068ac4",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > matches --no-verify and the -c hooks path in the raw text of a command it cannot parse, saying so"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/8",
           "fingerprint": "f89510baccaf",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > lets -c user.name, -c core.pager on log, a hooks path on status or log, and one on a command before && git commit through"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/9",
           "fingerprint": "3e6478cbbf89",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > lets config --get, --unset, get, unset, config user.name and a hooks-path config without a commit through"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/10",
           "fingerprint": "ee3234750eb7",
           "coverage": {
-            "planned": 653
+            "tests": [
+              "tests/features/protection/lib/hook-bypass-policy.test.ts > refuses HUSKY=0 before a commit, an exported HUSKY=0 and one the session started with, in a husky repository",
+              "tests/features/protection/lib/hook-bypass-policy.test.ts > lets HUSKY=0 in a repository without husky, before another command than the commit, and HUSKY=1 in the environment through"
+            ]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/11",
           "fingerprint": "c577b35964de",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > lets messages that quote a route through: single, double, -am, --amend -m, -m attached, --message=, escaped, multi-line, ANSI-C and spliced"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/12",
           "fingerprint": "709e5886b5ca",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/hook-bypass-policy.test.ts > lets backticked prose, grep, rg and echo mentions and a heredoc message through"]
           }
         },
         {
           "id": "core-hooks/check-commit-hooks/13",
           "fingerprint": "6057d93d82c2",
           "coverage": {
-            "planned": 653
+            "waived": "No sourced shell library: the parser is a bundled dependency of the bin, and a Policy that fails or dies is answered by its declared fail mode (tests/features/hook/lib/hook-dispatch.test.ts); hook-bypass fails closed by default, where the reference failed open."
           }
         }
       ]
@@ -1376,98 +1399,101 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "53dbfddada75",
       "coverage": {
-        "planned": 653
+        "tests": [
+          "tests/features/protection/lib/self-protection-policy.test.ts > refuses a redirect onto the settings: >, >>, >|, &> and 1>",
+          "tests/features/protection/lib/self-protection-policy.areas.test.ts > refuses every write form onto each protected area: the edit tools, redirections, tee, sed -i, cp, mv, dd and rm"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-settings-write/1",
           "fingerprint": "11011cb4720c",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > refuses a redirect onto the settings: >, >>, >|, &> and 1>"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/2",
           "fingerprint": "c1815c651ef2",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > refuses tee and tee -a onto the settings"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/3",
           "fingerprint": "93935b1fe0e0",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > refuses in-place edits of the settings: sed -i, sed -i.bak, gsed -i, perl -pi -e and ruby -i -pe"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/4",
           "fingerprint": "9cc9f3541f6b",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > refuses cp, mv, install -m, rsync and dd of= onto the settings"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/5",
           "fingerprint": "6ffd18431a66",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > refuses the settings named as ./.claude/settings.json and through $CLAUDE_PROJECT_DIR, quoted or not"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/6",
           "fingerprint": "573e639126dd",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > lets reads of the settings through: cat, grep -i, grep -n and jq"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/7",
           "fingerprint": "c55a16713229",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > lets the settings be the source of a copy, also before && cat, and diff them"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/8",
           "fingerprint": "c75311da28ee",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > lets git checkout -- and git restore of the settings through"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/9",
           "fingerprint": "0ae760196974",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > lets an echo that mentions the settings without a redirect through"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/10",
           "fingerprint": "035334d8d11c",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > lets writes to a .bak or .orig copy and reads of settings.local.json through"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/11",
           "fingerprint": "6065e87f0d3e",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > lets the reference harness's documented over-matches through: a quoted sed -i or > mention and a grep for one"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/12",
           "fingerprint": "53cc360cc590",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > keeps a heredoc commit message quoting the settings inert, refuses a write after a heredoc, and names the file and the way out"]
           }
         },
         {
           "id": "core-hooks/check-settings-write/13",
           "fingerprint": "b0d7321e7c78",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/protection/lib/self-protection-policy.test.ts > matches the raw text of a command it cannot parse, saying so, and lets an unparseable read through"]
           }
         }
       ]
@@ -6642,35 +6668,42 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "25ff6ae430e2",
       "coverage": {
-        "planned": 652
+        "tests": [
+          "tests/features/project/lib/placed-policy.test.ts > a scoped Policy runs from a subfolder with the scope’s root as the folder it works in",
+          "tests/features/project/lib/placed-policy.test.ts > a scoped Policy whose marker no folder holds allows without running",
+          "tests/features/project/lib/placed-policy.test.ts > a closed scoped Policy stays closed when the dispatcher degrades, and an open one allows"
+        ]
       },
       "cases": [
         {
           "id": "stacks/in-pnpm-copy/1",
           "fingerprint": "326253e7923f",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/placed-policy.test.ts > a scoped Policy runs from a subfolder with the scope’s root as the folder it works in"]
           }
         },
         {
           "id": "stacks/in-pnpm-copy/2",
           "fingerprint": "748ed341583c",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/placed-policy.test.ts > a session subfolder that holds the marker is the scoped Policy’s root"]
           }
         },
         {
           "id": "stacks/in-pnpm-copy/3",
           "fingerprint": "00d81f876c92",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/project/lib/placed-policy.test.ts > a scoped Policy whose marker no folder holds allows without running",
+              "tests/features/project/lib/placed-policy.test.ts > an entry naming a stack the configuration does not have, or both a stack and a file, is a named configuration error"
+            ]
           }
         },
         {
           "id": "stacks/in-pnpm-copy/4",
           "fingerprint": "05261cf63bd7",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/placed-policy.test.ts > a closed scoped Policy stays closed when the dispatcher degrades, and an open one allows"]
           }
         }
       ]
@@ -7218,35 +7251,39 @@
       "inventory": "05-ops.md",
       "fingerprint": "a7f8802e77eb",
       "coverage": {
-        "planned": 653
+        "tests": [
+          "tests/features/config/lib/policy-override.test.ts > a user-level allow file that lists the Policy's id lets it through, in the home folder named by ~/",
+          "tests/features/config/lib/policy-override.test.ts > an override loosens only its own Policy",
+          "tests/features/config/lib/policy-override.test.ts > an allow file inside the project is never read"
+        ]
       },
       "cases": [
         {
           "id": "ops/guard-kubectl-user-override/1",
           "fingerprint": "49b330922b29",
           "coverage": {
-            "planned": 653
+            "planned": 654
           }
         },
         {
           "id": "ops/guard-kubectl-user-override/2",
           "fingerprint": "9f63724161fa",
           "coverage": {
-            "planned": 653
+            "planned": 654
           }
         },
         {
           "id": "ops/guard-kubectl-user-override/3",
           "fingerprint": "cb0c0fb6ec3f",
           "coverage": {
-            "planned": 653
+            "planned": 654
           }
         },
         {
           "id": "ops/guard-kubectl-user-override/4",
           "fingerprint": "0a52989af08b",
           "coverage": {
-            "planned": 653
+            "tests": ["tests/features/config/lib/policy-override.test.ts > a junk line in the allow file changes nothing"]
           }
         }
       ]
@@ -8431,70 +8468,70 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "fc807293c30b",
       "coverage": {
-        "planned": 652
+        "tests": ["tests/features/project/model/catalog-rules.test.ts > passes a valid catalog", "tests/features/project/lib/configured-resolver.sources.test.ts > a catalog with problems fails every resolve with all of them"]
       },
       "cases": [
         {
           "id": "bin-tooling/manifest-validate/1",
           "fingerprint": "9e6c60fc8033",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.test.ts > names a duplicate name, also one listed both in projects and excluded"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/2",
           "fingerprint": "cc84ea94c1a2",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.test.ts > names a group the catalog does not declare and a group key it does not know"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/3",
           "fingerprint": "04a90f6bb84a",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.test.ts > names a kind the catalog does not declare, and a deprecated that is not a boolean"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/4",
           "fingerprint": "0c993a8116c2",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.fields.test.ts > names a gates override or default that is not a list or is empty, each kind holding its own defaults"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/5",
           "fingerprint": "6f6bc4abe128",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.fields.test.ts > names deploy branches that are not a list or empty, and passes a project override"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/6",
           "fingerprint": "4aceaad2aab3",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.test.ts > names every stack problem and passes a stack override from the configured stacks"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/7",
           "fingerprint": "5613d1d95fdc",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.fields.test.ts > names an error tracker field without a project, one that is not an object, and an unknown key"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/8",
           "fingerprint": "ed6922107c91",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/model/catalog-rules.fields.test.ts > names a notify field without a channel, a channel that is not a text, one that is not an object, and an unknown key"]
           }
         },
         {
           "id": "bin-tooling/manifest-validate/9",
           "fingerprint": "91c36bcc020b",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/configured-resolver.sources.test.ts > a catalog file that does not parse is named, and so is a missing one"]
           }
         }
       ]
@@ -8504,14 +8541,14 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "11cdf80b35a7",
       "coverage": {
-        "planned": 652
+        "waived": "Out of v1 scope: the flat listing feeds the maintenance commands `harness projects diff` and `harness clone` (spec.md §6); the catalog it reads is checked by ProjectResolver, whose parse failure is proven under manifest-tsv/1."
       },
       "cases": [
         {
           "id": "bin-tooling/manifest-tsv/1",
           "fingerprint": "0ee243aa910c",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/configured-resolver.sources.test.ts > a catalog file that does not parse is named, and so is a missing one"]
           }
         }
       ]
@@ -8521,14 +8558,18 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "4cfbea383b9f",
       "coverage": {
-        "planned": 652
+        "tests": ["tests/features/project/lib/configured-resolver.test.ts > resolves a listed project with its kind’s defaults and its group’s fields filled in"]
       },
       "cases": [
         {
           "id": "bin-tooling/manifest-repo/1",
           "fingerprint": "fb82fa623871",
           "coverage": {
-            "planned": 652
+            "tests": [
+              "tests/features/project/lib/configured-resolver.test.ts > an unlisted repository fails with NotListed, carrying the stack detected at its root",
+              "tests/features/project/lib/configured-resolver.test.ts > a project of a stackless kind has no stack, and a deprecated project says so",
+              "tests/features/project/lib/configured-resolver.test.ts > resolves a listed project with its kind’s defaults and its group’s fields filled in"
+            ]
           }
         }
       ]
@@ -8538,14 +8579,17 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "f2b274a8ca60",
       "coverage": {
-        "planned": 652
+        "tests": [
+          "tests/features/project/lib/configured-resolver.test.ts > names a repository by its origin remote, not by its folder",
+          "tests/features/project/lib/configured-resolver.test.ts > names a repository by its folder, by its remote URL, or by an explicit name, and by its folder without an origin"
+        ]
       },
       "cases": [
         {
           "id": "bin-tooling/repository-name/1",
           "fingerprint": "b88f990ee6d4",
           "coverage": {
-            "planned": 652
+            "tests": ["tests/features/project/lib/configured-resolver.test.ts > names a repository by its origin remote, not by its folder"]
           }
         }
       ]
@@ -8555,14 +8599,19 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "7376488216af",
       "coverage": {
-        "planned": 652
+        "tests": [
+          "tests/features/project/api/stack-detection.test.ts > a Gemfile beside a package.json is the first default stack, and a pnpm lockfile alone the second",
+          "tests/features/project/api/stack-detection.test.ts > a kustomization.yaml two levels down is the third default stack, three levels down none",
+          "tests/features/project/api/stack-detection.test.ts > a folder with no marker has no stack",
+          "tests/features/project/api/stack-detection.test.ts > configured stacks replace the defaults and are detected in the order they are written"
+        ]
       },
       "cases": [
         {
           "id": "bin-tooling/detected-stack/1",
           "fingerprint": "0fa9e156e502",
           "coverage": {
-            "planned": 652
+            "waived": "Out of v1 scope: kind detection (a gemspec with an engine.rb) and the interactive stack prompt belong to `harness scaffold` (spec.md §6); stack detection itself is proven under bin-tooling/detected-stack."
           }
         }
       ]

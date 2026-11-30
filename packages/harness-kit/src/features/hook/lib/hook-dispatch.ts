@@ -162,7 +162,7 @@ const logOutcome = (policy: PolicyId, decision: Decision, duration: Duration.Dur
 
 /**
  * Runs every Policy that applies to a hook call concurrently, each under its own timeout, and gives what each decided
- * and how long it took, in the order the Policies are given.
+ * and how long it took, in the order the Policies are given. Nothing runs after the Verdict.
  */
 export const decideEach = Effect.fn('decideEach')(function* <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput) {
   return yield* Effect.forEach(
@@ -190,7 +190,11 @@ export const decideEach = Effect.fn('decideEach')(function* <Requirements>(polic
  * them that acts after the Verdict (`afterVerdict`) gets it, concurrently, before the call is answered.
  */
 export const dispatchHook = Effect.fn('dispatchHook')(function* <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput) {
-  const outcomes = yield* decideEach(policies, input);
+  const applying = Array.filter(policies, (policy) => {
+    return appliesTo(policy, input);
+  });
+
+  const outcomes = yield* decideEach(applying, input);
 
   const verdict = mergeDecisions(
     Array.map(outcomes, (outcome) => {
@@ -199,9 +203,7 @@ export const dispatchHook = Effect.fn('dispatchHook')(function* <Requirements>(p
   );
 
   yield* Effect.forEach(
-    Array.filter(policies, (policy) => {
-      return appliesTo(policy, input);
-    }),
+    applying,
     (policy) => {
       return settle(policy, input, verdict);
     },

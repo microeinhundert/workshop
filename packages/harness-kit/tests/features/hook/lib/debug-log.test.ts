@@ -39,6 +39,16 @@ const BROKEN: Policy = {
 };
 
 /**
+ * The session state of the context, except that every write dies.
+ */
+const DYING_WRITES = SessionState.useSync((sessionState) => {
+  return SessionState.of({
+    ...sessionState,
+    write: Function.constant(Effect.die(new Error('the disk is gone'))),
+  });
+});
+
+/**
  * Runs a `PreToolUse` hook in a repository with the given environment, and gives the session's debug log entries.
  */
 const debugRun = Effect.fn('debugRun')(function* (env: { readonly [Name in string]: string }) {
@@ -83,6 +93,32 @@ layer(SESSION_STATE_LAYER)('Debug log', (it) => {
   it.effect('writes no debug log without HARNESS_KIT_DEBUG=1', () => {
     return Effect.gen(function* () {
       const entries = yield* debugRun({});
+
+      assert.deepStrictEqual(entries, []);
+    });
+  });
+
+  it.effect('answers as it would without the log when writing the debug log dies', () => {
+    return Effect.gen(function* () {
+      const call = preToolUse('git status');
+
+      const failure = yield* runHarnessKitWith([DENY_ALL], ['hook', 'PreToolUse'], hookPayloadOf(call)).pipe(
+        withEnvironment({
+          HARNESS_KIT_DEBUG: 'true',
+        }),
+        Effect.provideServiceEffect(SessionState, DYING_WRITES),
+        Effect.flip,
+      );
+
+      assert.deepStrictEqual([failure._tag, failure.message], ['HookRefused', 'Nothing runs here.\nFix: Ask first.']);
+    });
+  });
+
+  it.effect('writes no debug log when HARNESS_KIT_DEBUG is not a boolean', () => {
+    return Effect.gen(function* () {
+      const entries = yield* debugRun({
+        HARNESS_KIT_DEBUG: 'verbose',
+      });
 
       assert.deepStrictEqual(entries, []);
     });

@@ -56,9 +56,17 @@ _Avoid_: Check, step, job
 One guardrail: the hook events and matchers it applies to, an effect that returns a Decision, a fail mode (open or closed) and a timeout. Config entries and custom code both produce Policies.
 _Avoid_: Hook, rule, guard, primitive
 
+**Project**:
+What the project catalog (or a project source command) says about a repository, looked up by its name: group, kind, stack, gates, deploy branches and the group's tracker, docs, notify and errors fields. A repository the catalog does not list is not listed, a failure of its own, never a project without fields.
+_Avoid_: Repo entry, manifest entry, working copy
+
 **Preset**:
 A ready-made config value for a common tool (kubectl, a package manager, a formatter, git conventions) that a user spreads into their config and overrides; data over the built-in Policies, never a code path of its own.
 _Avoid_: Profile, template, recipe
+
+**Stack**:
+The ecosystem a folder belongs to (`ruby`, `node`, `kustomize` by default), detected by the first configured stack whose marker file the folder holds; a Policy scoped to a stack runs only where the nearest folder up to the repository root holds its marker, and works in that folder.
+_Avoid_: Language, toolchain, plugin
 
 **Touch**:
 A harness's record that the session changed a branch in a working copy, written by post hooks; stop checks judge only what the session touched, so a session with no Touch is never blocked. Unrelated to a draft's Claim.

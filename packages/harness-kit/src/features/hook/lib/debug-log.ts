@@ -4,20 +4,15 @@ import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-
 import { SessionState } from '#src/features/session/api/session-state.ts';
 
 /**
- * The environment variable that turns the debug log on when it is `1`.
+ * The environment variable that turns the debug log on when it is true, such as `1`.
  */
 const DEBUG_VARIABLE = 'HARNESS_KIT_DEBUG';
 
 /**
- * Whether the debug log is on: `HARNESS_KIT_DEBUG=1` in the hook's environment.
+ * Whether the debug log is on: `HARNESS_KIT_DEBUG` set to a true value (`1`, `true`, `yes`, `on`) in the hook's
+ * environment; off when it is unset or not a boolean.
  */
-const debugEnabled = Config.String(DEBUG_VARIABLE).pipe(
-  Config.withDefault(''),
-  Effect.map((value) => {
-    return value === '1';
-  }),
-  Effect.orElseSucceed(Function.constFalse),
-);
+const debugEnabled = Config.Boolean(DEBUG_VARIABLE).pipe(Config.withDefault(false), Effect.orElseSucceed(Function.constFalse));
 
 /**
  * Effect's default logger without debug lines, which only the debug log takes: the command line logs through it, so
@@ -41,8 +36,17 @@ const debugEntryName = Effect.fn('debugEntryName')(function* (input: HookInput) 
 });
 
 /**
+ * Runs the write of a debug log with any failure or defect dropped: the debug log is a diagnosis, never part of the
+ * answer. An interruption still interrupts.
+ */
+const dropFailures = <Failure>(write: Effect.Effect<void, Failure>) => {
+  return write.pipe(Effect.ignore, Effect.catchDefect(Function.constant(Effect.void)));
+};
+
+/**
  * Runs the effect with every log line, debug lines included, collected in logfmt and written as one entry of the
- * call's session state once it ends; a debug log that cannot be written is dropped, so it never changes the answer.
+ * call's session state once it ends; a debug log that cannot be written, even one whose write dies, is dropped, so it
+ * never changes the answer.
  */
 const debugLogged = Effect.fn('debugLogged')(function* <Value, Failure, Requirements>(input: HookInput, effect: Effect.Effect<Value, Failure, Requirements>) {
   const sessionState = yield* SessionState;
@@ -56,7 +60,7 @@ const debugLogged = Effect.fn('debugLogged')(function* <Value, Failure, Requirem
     return sessionState.write(input, name, Array.join(MutableRef.get(lines), '\n'));
   });
 
-  return yield* Effect.withLogger(effect, collector).pipe(Effect.provideService(References.MinimumLogLevel, 'Debug'), Effect.ensuring(Effect.ignore(write)));
+  return yield* Effect.withLogger(effect, collector).pipe(Effect.provideService(References.MinimumLogLevel, 'Debug'), Effect.ensuring(dropFailures(write)));
 });
 
 /**
