@@ -47,6 +47,13 @@ export const FUNCTION_CONSTRUCTORS: HashSet.HashSet<string> = HashSet.make(
 );
 
 /**
+ * The helpers that take their configuration first and return a `dual`, which accepts its data first or last:
+ * `Option.containsWith(equivalence)(self, a)` and `pipe(self, Option.containsWith(equivalence)(a))` both type-check, so
+ * applying the helper to its configuration and then to its data is how they are written.
+ */
+export const CONFIGURED_DUALS: HashSet.HashSet<string> = HashSet.make('Array.containsWith', 'Chunk.containsWith', 'Iterable.containsWith', 'Option.containsWith');
+
+/**
  * The diagnostic for the helper a call applies on the spot.
  */
 const messageIdFor = (helper: string): string => {
@@ -81,6 +88,14 @@ const passesData = (path: string, argumentCount: number): boolean => {
 };
 
 /**
+ * Whether a helper of an Effect data module is data-last, so applying it on the spot is a mistake: not a helper that
+ * takes its configuration first and returns a `dual`.
+ */
+const isDataLast = (path: string): boolean => {
+  return HashSet.has(DATA_MODULES, moduleOf(path)) && !HashSet.has(CONFIGURED_DUALS, path);
+};
+
+/**
  * The data-module helper a call's callee is itself a call to, such as `String.endsWith` of `String.endsWith('.ts')(file)`,
  * unless that inner call passes the data of a known `dual` already.
  */
@@ -99,7 +114,7 @@ const appliedHelper = (node: ESTree.CallExpression, references: References): Opt
       });
     }),
     Option.filter(({ argumentCount, path }) => {
-      return HashSet.has(DATA_MODULES, moduleOf(path)) && !passesData(path, argumentCount);
+      return isDataLast(path) && !passesData(path, argumentCount);
     }),
     Option.map(({ path }) => {
       return path;
@@ -110,7 +125,7 @@ const appliedHelper = (node: ESTree.CallExpression, references: References): Opt
 /**
  * Rejects a data-last helper of an Effect data module applied on the spot, such as `String.endsWith('.ts')(file)`: the
  * helper builds a function only to call it once; write `pipe(file, String.endsWith('.ts'))`. A `dual` called with its data
- * (`Option.getOrElse(maybe, f)(…)`) is not applied on the spot, whatever function it returns. The data-last form stays where a function value is needed (an argument,
+ * (`Option.getOrElse(maybe, f)(…)`) is not applied on the spot, whatever function it returns, and neither is a helper that takes its configuration first and returns a `dual` (`CONFIGURED_DUALS`, such as `Option.containsWith(equivalence)(self, a)`). The data-last form stays where a function value is needed (an argument,
  * a `pipe` step, a variable). Builders of other modules (`Effect.fn('name')(…)`, `Context.Service<…>()(…)`) are not data
  * helpers and pass.
  */

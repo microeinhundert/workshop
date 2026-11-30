@@ -125,6 +125,14 @@ ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
     },
   ],
   valid: [
+    {
+      code: "import { Equivalence, Option } from 'effect';\nconst same = Option.containsWith(Equivalence.strictEqual<string>())(maybe, 'a');",
+      name: 'a configured dual called with its data',
+    },
+    {
+      code: "import { Equivalence, Option, pipe } from 'effect';\nconst same = pipe(maybe, Option.containsWith(Equivalence.strictEqual<string>())('a'));",
+      name: 'a configured dual called with its data in a pipe',
+    },
     "import { Option } from 'effect';\nconst next = Option.getOrElse(scripted, () => usual)(...parameters);",
     "import { Option } from 'effect';\nconst next = Option.map(scripted, (f) => f)(value);",
     "import { String } from 'effect';\nconst parts = String.split(value, '/')(index);",
