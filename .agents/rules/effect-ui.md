@@ -43,7 +43,7 @@ Wrap a kit component once in `packages/ui/src/shared/ui/` (as `modal/modal.ts` w
   - Studio status: **Ready** for the first group of related disclosures. A lone disclosure stays native `<details>`.
 - **`Switch`, `Toggle`, `ToggleGroup`, `Checkbox`, `RadioGroup`**
   - Job: On/off and choice form values
-  - Studio status: **In use** for `RadioGroup` through `chip-group/chip-group.ts` (`ChipGroup` of `@studio/ui`: chips of which one is chosen or none, the choice a form value under its `name`, with the kit's roving focus), the Snapshot Finder's scene chips. **Ready** for the first on/off setting submitted with a form. An action that runs a command on press (the favourite star) stays a button with `aria-pressed`.
+  - Studio status: **In use** for `RadioGroup` through `chip-group/chip-group.ts` (`ChipGroup` of `@studio/ui`: chips of which one is chosen or none, the choice a form value under its `name`, with the kit's roving focus, its tick the kit's `indicator` part passed to the shared `Chip` of `chip/chip.ts`, which also draws the removable filter chips), the Snapshot Finder's scene chips. **Ready** for the first on/off setting submitted with a form. An action that runs a command on press (the favourite star) stays a button with `aria-pressed`.
 - **`Field`**
   - Job: A labelled control with its description and its error, marked invalid
   - Studio status: **In use** through `form-field/form-field.ts` (`FormField`, with `FORM_FIELD_CONTROL` for a text box and an optional `icon` in front of the control, drawn in a `FormFieldWell` that `Select` shares): the Snapshot Finder's filters, the group-addition count and the connection key. A form that validates with `Validation` of `@effect/ui` passes the kit's `fieldValidationProps`.
