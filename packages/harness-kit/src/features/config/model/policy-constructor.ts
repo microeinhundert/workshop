@@ -1,14 +1,15 @@
-import { Array, type Duration, type FileSystem, type Path, Predicate, Result, Schema } from 'effect';
+import { Array, type Duration, type FileSystem, Function, Option, type Path, Predicate, Result, Schema } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 
 import type { PolicyConstructorName } from '#src/features/config/model/harness-config.ts';
-import type { FailMode, Policy } from '#src/features/hook/model/policy.ts';
+import type { FailMode, Policy, PolicyId } from '#src/features/hook/model/policy.ts';
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import type { SessionState } from '#src/features/session/api/session-state.ts';
 
 /**
  * The services a constructor's Policy may use in its `run` and `afterVerdict`: processes, files, paths and the session
- * state. `PolicySource` provides them where the configured Policies are listed, so a rule only names what it uses.
+ * state. `PolicySource` provides them where the configured Policies are listed, so a rule only names what it uses; it
+ * also provides the loaded configuration's files as the reference `ConfigChain`.
  */
 export type ConstructorServices = ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path | SessionState;
 
@@ -17,7 +18,7 @@ export type ConstructorServices = ChildProcessSpawner.ChildProcessSpawner | File
  * use the {@link ConstructorServices}, the folder it works in (`PolicyRoot`) and the repository's project
  * (`ProjectResolver`).
  */
-export type PolicyRule = Omit<Policy<ConstructorServices | PolicyServices>, 'failMode' | 'id' | 'timeout'>;
+export type PolicyRule = Omit<Policy<ConstructorServices | PolicyServices>, 'failMode' | 'id' | 'override' | 'timeout'>;
 
 /**
  * Configuration options as they are written: JSON, which the constructor decodes.
@@ -28,7 +29,12 @@ type WrittenOptions = Schema.Json;
  * A Policy constructor, as the configuration loader uses it:
  *
  * - `name`: what an entry's `use` names it by.
- * - `failMode`, `timeout`: the defaults an entry may override.
+ * - `failMode`: the default an entry may override.
+ * - `timeoutFor`: the timeout of the Policy built from the given options, which an entry's `timeoutMillis` overrides;
+ *   the constructor's `timeout` unless it derives one from its options (`timeoutOf`).
+ * - `defaultId`: the id of the entry with its default options that every configuration holds, added to the root of its
+ *   `extend` chain when no entry of that file uses the constructor; none for a constructor that runs only where an entry
+ *   names it.
  * - `requireRule`: decodes the entry's options and builds the Policy's rule from them.
  * - `requireLoosenings`: decodes the options of an extended configuration's entry and of the entry that overrides it,
  *   and names each way the second loosens the first; none when it only tightens it.
@@ -36,29 +42,36 @@ type WrittenOptions = Schema.Json;
  * Build one with {@link policyConstructor}.
  */
 export interface PolicyConstructor {
+  readonly defaultId: Option.Option<PolicyId>;
   readonly failMode: FailMode;
   readonly name: PolicyConstructorName;
   readonly requireLoosenings: (central: WrittenOptions, local: WrittenOptions) => Result.Result<readonly string[], Schema.SchemaError>;
   readonly requireRule: (options: WrittenOptions) => Result.Result<PolicyRule, Schema.SchemaError>;
-  readonly timeout: Duration.Duration;
+  readonly timeoutFor: (options: WrittenOptions) => Duration.Duration;
 }
 
 /**
  * How a constructor is defined, typed by its options:
  *
- * - `options`: the Schema of its options.
+ * - `options`: the Schema of its options, whose defaults an entry without options gets.
+ * - `defaultId`: makes the Policy on by default under this id (see {@link PolicyConstructor}).
  * - `make`: builds the Policy's rule from decoded options.
  * - `loosenings`: names each way the local options loosen the central ones (narrower allows are fine, wider ones are
  *   not). Without it, a local entry must keep the central options unchanged, since nothing can tell a change that
  *   tightens from one that loosens.
+ * - `timeout`: the Policy's timeout; with `timeoutOf`, only for options that do not decode.
+ * - `timeoutOf`: derives the Policy's timeout from decoded options, such as a deadline of its own that the timeout
+ *   must cover, so the Policy says why it could not finish before the dispatcher stops it.
  */
 export interface PolicyConstructorDefinition<Options> {
+  readonly defaultId?: PolicyId;
   readonly failMode: FailMode;
   readonly loosenings?: (central: Options, local: Options) => readonly string[];
   readonly make: (options: Options) => PolicyRule;
   readonly name: PolicyConstructorName;
   readonly options: Schema.Decoder<Options>;
   readonly timeout: Duration.Duration;
+  readonly timeoutOf?: (options: Options) => Duration.Duration;
 }
 
 /**
@@ -87,9 +100,10 @@ const unchangedOptions = (central: WrittenOptions, local: WrittenOptions) => {
  */
 export const policyConstructor = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor => {
   const decodeOptions = Schema.decodeUnknownResult(definition.options);
-  const { loosenings } = definition;
+  const { loosenings, timeoutOf } = definition;
 
   return {
+    defaultId: Option.fromUndefinedOr(definition.defaultId),
     failMode: definition.failMode,
     name: definition.name,
     requireLoosenings: (central, local) => {
@@ -104,6 +118,15 @@ export const policyConstructor = <Options>(definition: PolicyConstructorDefiniti
     requireRule: (options) => {
       return Result.map(decodeOptions(options), definition.make);
     },
-    timeout: definition.timeout,
+    timeoutFor: (options) => {
+      if (Predicate.isUndefined(timeoutOf)) {
+        return definition.timeout;
+      }
+
+      return Result.match(decodeOptions(options), {
+        onFailure: Function.constant(definition.timeout),
+        onSuccess: timeoutOf,
+      });
+    },
   };
 };

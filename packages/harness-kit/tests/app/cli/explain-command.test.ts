@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@studio/effect-kit';
 import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Option } from 'effect';
+import { Array, Effect, Option, pipe, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -106,11 +106,19 @@ layer(SESSION_STATE_LAYER, {
 
       yield* runHarnessKit(['explain'], hookPayloadOf(preToolUse('git push origin main'))).pipe(inProject(root));
 
-      const printed = yield* TestConsole.logLines;
+      const lines = yield* TestConsole.logLines;
+
+      // The Policies on by default look at the file system, so their timings vary.
+      const printed = Array.map(lines, (line) => {
+        return pipe(globalThis.String(line), String.replace(/\(\d+ ms\)/u, '(n ms)'));
+      });
+
       assert.deepStrictEqual(printed, [
         'PreToolUse of Bash in session session-1',
-        '- no-push denies (0 ms): Pushing is not allowed here.\nFix: Open a pull request instead.',
-        '- release-notes adds context (0 ms): Mind the release freeze.',
+        '- no-push denies (n ms): Pushing is not allowed here.\nFix: Open a pull request instead.',
+        '- release-notes adds context (n ms): Mind the release freeze.',
+        '- self-protection allows (n ms)',
+        '- hook-bypass allows (n ms)',
         'Not run: stop-check, touches',
         'The hook exits with 2 and writes to standard error:\nPushing is not allowed here.\nFix: Open a pull request instead.',
       ]);
@@ -127,7 +135,7 @@ layer(SESSION_STATE_LAYER, {
 
       const lines = yield* TestConsole.logLines;
       assert.include(lines, '- no-push allows (0 ms)');
-      assert.include(String(lines), 'The hook exits with 0 and writes to standard output:\n{"hookSpecificOutput"');
+      assert.include(globalThis.String(lines), 'The hook exits with 0 and writes to standard output:\n{"hookSpecificOutput"');
     });
   });
 
@@ -150,7 +158,7 @@ layer(SESSION_STATE_LAYER, {
 
       const touches = yield* sessionTouches(edit).pipe(inProject(root));
       const printed = yield* TestConsole.logLines;
-      assert.include(String(printed), '- touches allows');
+      assert.include(globalThis.String(printed), '- touches allows');
       assert.deepStrictEqual(touches, []);
     });
   });
@@ -164,7 +172,7 @@ layer(SESSION_STATE_LAYER, {
       yield* runHarnessKit(['explain'], Effect.succeed('not json')).pipe(inProject(root), Effect.flip);
 
       const errors = yield* TestConsole.errorLines;
-      assert.include(String(errors), 'not JSON with a known hook_event_name');
+      assert.include(globalThis.String(errors), 'not JSON with a known hook_event_name');
     });
   });
 
