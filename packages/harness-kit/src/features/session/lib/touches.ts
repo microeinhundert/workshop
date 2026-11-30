@@ -1,0 +1,120 @@
+import { Array, Duration, Effect, Option, Path, pipe, String } from 'effect';
+
+import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { SessionState } from '#src/features/session/api/session-state.ts';
+import type { SessionCall } from '#src/features/session/api/state-entry.ts';
+import { decodeTouch, encodeTouch, type Touch } from '#src/features/session/model/touch.ts';
+
+/**
+ * The folder of the session state that holds its Touches, one entry each.
+ */
+const TOUCHES = 'touches';
+
+/**
+ * How many hexadecimal digits of a Touch's fingerprint name its entry.
+ */
+const ENTRY_NAME_LENGTH = 16;
+
+/**
+ * The tools that change a file whose path the call names.
+ */
+const EDIT_TOOLS = ['Edit', 'MultiEdit', 'NotebookEdit', 'Write'];
+
+/**
+ * How long recording a Touch may take: a few small file reads and one write.
+ */
+const TOUCH_TIMEOUT = Duration.seconds(2);
+
+/**
+ * Records that the call's session touched the branch checked out in the working copy the given folder lies in, and
+ * returns the Touch; records nothing outside a repository or on a detached `HEAD`. A Touch is one state entry named by
+ * its fingerprint, so recording it again, or from two hooks at once, keeps one.
+ */
+export const recordTouch = Effect.fn('recordTouch')(function* (call: SessionCall, folder: string) {
+  const sessionState = yield* SessionState;
+  const checkout = yield* sessionState.checkout(folder);
+
+  const touch = Option.flatMap(checkout, (found) => {
+    return Option.map(found.branch, (branch): Touch => {
+      return {
+        branch,
+        root: found.root,
+      };
+    });
+  });
+
+  if (Option.isNone(touch)) {
+    return touch;
+  }
+
+  const text = yield* encodeTouch(touch.value);
+  const fingerprint = yield* sessionState.fingerprint(text);
+  yield* sessionState.write(call, `${TOUCHES}/${pipe(fingerprint, String.slice(0, ENTRY_NAME_LENGTH))}`, text);
+
+  return touch;
+});
+
+/**
+ * Every Touch the call's session recorded; an entry that is no Touch is skipped.
+ */
+export const sessionTouches = Effect.fn('sessionTouches')(function* (call: SessionCall) {
+  const sessionState = yield* SessionState;
+  const texts = yield* sessionState.list(call, TOUCHES);
+
+  const touches = yield* Effect.forEach(
+    texts,
+    (text) => {
+      return Effect.option(decodeTouch(text));
+    },
+    {
+      concurrency: 'unbounded',
+    },
+  );
+
+  return Array.getSomes(touches);
+});
+
+/**
+ * The file an edit tool call changed, by its `file_path` or `notebook_path`.
+ */
+const editedFile = (input: HookInput) => {
+  return pipe(
+    Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse'])),
+    Option.flatMap((call) => {
+      return Option.orElse(call.toolInput.filePath, () => {
+        return call.toolInput.notebookPath;
+      });
+    }),
+  );
+};
+
+/**
+ * Records the Touch of an edit: the branch of the working copy the edited file lies in, a relative path read from the
+ * call's folder. The edit is always allowed.
+ */
+const recordEditTouch = Effect.fn('recordEditTouch')(function* (input: HookInput) {
+  const path = yield* Path.Path;
+  const file = editedFile(input);
+
+  if (Option.isSome(file)) {
+    yield* recordTouch(input, path.dirname(path.resolve(input.cwd, file.value)));
+  }
+
+  return DecisionSchema.cases.Allow.make({});
+});
+
+/**
+ * The Policy that records Touches after every edit tool (`Edit`, `MultiEdit`, `NotebookEdit`, `Write`), for stop checks
+ * to judge; it never objects and fails open, so a Touch it cannot record only spares the session a stop check. A
+ * `git commit` through Bash is a Touch too, which the Policy that reads commands records with `recordTouch`.
+ */
+export const touchPolicy: Policy<Path.Path | SessionState> = {
+  events: ['PostToolUse'],
+  failMode: 'open',
+  id: PolicyIdSchema.make('touches'),
+  run: recordEditTouch,
+  timeout: TOUCH_TIMEOUT,
+  tools: EDIT_TOOLS,
+};

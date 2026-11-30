@@ -33,12 +33,45 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The session state is refused when another user owns it, and Effect has no API for the user the process runs as. It
+    // reads Node's `process` global rather than importing `node:process`, whose module facade reads every property of
+    // `process`, standard input included, when the bin loads.
+    files: ['src/features/session/api/state-entry.ts'],
+    rules: {
+      'no-restricted-properties': 'off',
+    },
+  },
+  {
     // The `/effect` exports are the pinned Effect itself, all of it, so that a custom policy has every module of the copy the
     // bin runs on. Its cost is paid once, in `vp pack`, which bundles the modules into shared chunks: nothing loads the
     // barrel's modules one by one.
     files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts'],
     rules: {
       'oxc/no-barrel-file': 'off',
+    },
+  },
+  {
+    // The bin turns on Node's compile cache before it loads the command line, so a warm hook does not compile the bundle
+    // and the type-stripped configuration on every tool call; only Node's `node:module` offers it.
+    files: ['src/app/bin.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:module'],
+        },
+      ],
+    },
+  },
+  {
+    // The command line ends its process once it has answered, also with 0, which Effect's `runMain` leaves to the event
+    // loop: a configuration module that keeps a timer would otherwise hold the hook. Only Node's `process` ends a process,
+    // and importing `node:process` would read standard input when the module loads.
+    files: ['src/app/process-exit.ts'],
+    rules: {
+      'no-restricted-properties': 'off',
+      'unicorn/no-process-exit': 'off',
     },
   },
 ];
