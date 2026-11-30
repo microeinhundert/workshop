@@ -8,7 +8,8 @@ import { Effect } from 'effect';
 import { SnapshotLightboxEvents } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightbox } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
-import { ADA_FAVORITE, ADA_SAVED, ADA_UNFAVORITE, BEN_SAVED, saved, saving, tileOf } from '#tests/helpers/snapshot-choice-fixtures.ts';
+import { ADA_FAVORITE, ADA_SAVED, ADA_UNFAVORITE, BEN_SAVED, saved, saving } from '#tests/helpers/snapshot-choice-fixtures.ts';
+import { tileOf } from '#tests/helpers/snapshot-tile-locator.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 describe('Snapshots page favorites page', () => {
