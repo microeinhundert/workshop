@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
+import { printedBy } from '@studio/test-kit/features/logs/lib/console-output.ts';
 import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, type Schema } from 'effect';
-import { TestConsole } from 'effect/testing';
 
 import { inProject } from '#tests/helpers/config-files.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
@@ -107,21 +107,20 @@ const repository = (project: string, derived: readonly Schema.Json[], files: Fil
  * with.
  */
 const resolveIn = Effect.fn('resolveIn')(function* (root: string, args: readonly string[]) {
-  const code = yield* runHarnessKit(['gates', 'resolve', ...args], Effect.succeed('')).pipe(
-    inProject(root),
-    Effect.as(0),
-    Effect.catchTag('CommandExited', (failure) => {
-      return Effect.succeed(failure.exitCode);
-    }),
+  const { errorLines, logLines, value } = yield* printedBy(
+    runHarnessKit(['gates', 'resolve', ...args], Effect.succeed('')).pipe(
+      inProject(root),
+      Effect.as(0),
+      Effect.catchTag('CommandExited', (failure) => {
+        return Effect.succeed(failure.exitCode);
+      }),
+    ),
   );
 
-  const lines = yield* TestConsole.logLines;
-  const errors = yield* TestConsole.errorLines;
-
   return {
-    code,
-    errors: Array.join(Array.map(errors, String), '\n'),
-    lines: Array.map(lines, String),
+    code: value,
+    errors: Array.join(Array.map(errorLines, String), '\n'),
+    lines: Array.map(logLines, String),
   };
 });
 
@@ -231,9 +230,9 @@ layer(SESSION_STATE_LAYER, {
 
       assert.deepStrictEqual(
         Array.map(resolved, (each) => {
-          return each.lines.at(-1);
+          return each.lines;
         }),
-        ['bin/rails test', 'bin/rails test', 'bin/rails test'],
+        [['bin/rails test'], ['bin/rails test'], ['bin/rails test']],
       );
     });
   });
