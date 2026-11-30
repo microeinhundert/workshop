@@ -1,5 +1,6 @@
 import { Command } from '@effect/ui';
 import { Html } from '@effect/ui/html';
+import { GroupsIcon } from '@studio/icons/shared/ui/groups.ts';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/form-field.ts';
 import { Form } from '@studio/ui/shared/ui/form/form.ts';
@@ -65,6 +66,7 @@ const SnapshotCollectionCreateName = <Msg>(h: Html.H<Msg>) => {
         })
         .class(FORM_FIELD_CONTROL);
     },
+    icon: GroupsIcon(h),
     key: 'name',
     props: {
       label: 'New collection',
@@ -146,7 +148,7 @@ export const SnapshotCollectionCreate = Html.component({
             Button(h, {
               props: {
                 type: 'submit',
-                variant: 'secondary',
+                variant: 'primary',
               },
             }).children('Make collection'),
           );

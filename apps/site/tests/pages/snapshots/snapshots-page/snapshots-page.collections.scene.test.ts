@@ -73,7 +73,15 @@ describe('Snapshots page of the collections', () => {
         route: StudioRoute.SnapshotCollections(),
       });
 
-      scene.expect(Locator.text('No collections yet. Name one above, then add snapshots to it from a snapshot’s details.')).toExist();
+      scene
+        .expect(
+          HtmlLocator.role('heading', {
+            name: 'No collections yet',
+          }),
+        )
+        .toExist()
+        .expect(Locator.text('Make a collection above, then add snapshots to it from a snapshot’s details.'))
+        .toExist();
     });
   });
 

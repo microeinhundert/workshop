@@ -1,4 +1,6 @@
 import type { Html } from '@effect/ui/html';
+import { ChevronRightIcon } from '@studio/icons/shared/ui/chevron-right.ts';
+import { GroupsIcon } from '@studio/icons/shared/ui/groups.ts';
 import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
 import { Array, Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
@@ -7,9 +9,11 @@ import type { ListSnapshotCollections } from '#src/features/snapshots/client/sna
 import type { SnapshotCollectionChoice } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
 import type { SnapshotCollection } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SnapshotCollectionCreate } from '#src/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create.ts';
+import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-failure.ts';
 import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { ListingEmptyState, type ListingEmptyStateProps } from '#src/shared/ui/listing-empty-state/listing-empty-state.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-collections/snapshot-collections.module.css';
 
@@ -50,9 +54,14 @@ interface SnapshotCollectionsItemOptions {
 }
 
 /**
- * What the list says while there is no collection.
+ * What the placeholder says while there is no collection.
  */
-const EMPTY = 'No collections yet. Name one above, then add snapshots to it from a snapshot’s details.';
+const EMPTY_COPY: ListingEmptyStateProps = {
+  isBelowContent: true,
+  note: 'Name one above',
+  text: 'Make a collection above, then add snapshots to it from a snapshot’s details.',
+  title: 'No collections yet',
+};
 
 /**
  * The form that makes a collection, keyed by the collection the page last saw made, so the next one starts again with an
@@ -88,7 +97,7 @@ const SnapshotCollectionsItem = <Msg>(h: Html.H<Msg>, options: SnapshotCollectio
     h.a
       .attr('href', href)
       .class(styles.item)
-      .children(h.span.children(name), h.span.class(styles.size).children(`${size} snapshots`)),
+      .children(h.span.class(styles.itemText).children(h.span.class(styles.name).children(name), h.span.class(styles.size).children(countedNoun(size, 'snapshot'))), h.span.attr('aria-hidden', 'true').class(styles.chevron).children(ChevronRightIcon(h))),
   );
 };
 
@@ -98,7 +107,10 @@ const SnapshotCollectionsItem = <Msg>(h: Html.H<Msg>, options: SnapshotCollectio
 const SnapshotCollectionsList = <Msg>(h: Html.H<Msg>, options: SnapshotCollectionsRowsOptions<Msg>) => {
   return Array.match(options.props.collections, {
     onEmpty: () => {
-      return h.p.class(styles.empty).children(EMPTY);
+      return ListingEmptyState(h, {
+        icon: [GroupsIcon(h)],
+        props: EMPTY_COPY,
+      });
     },
     onNonEmpty: (items) => {
       return h.ul.class(styles.list).children(

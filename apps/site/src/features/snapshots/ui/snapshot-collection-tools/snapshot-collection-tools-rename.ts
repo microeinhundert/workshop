@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import { GroupsIcon } from '@studio/icons/shared/ui/groups.ts';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/form-field.ts';
 import { Form } from '@studio/ui/shared/ui/form/form.ts';
@@ -41,6 +42,7 @@ const SnapshotCollectionToolsName = (h: Html.H<typeof SnapshotCollectionToolsMes
           });
         });
     },
+    icon: GroupsIcon(h),
     key: 'name',
     props: {
       label: 'Name',

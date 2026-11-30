@@ -5,6 +5,7 @@ import { AsyncResult } from 'effect/reactivity';
 
 import type { SnapshotCollectionChoice } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
 import { favoritesOf, rejectedIdsOf } from '#src/features/snapshots/model/snapshot-query-values.ts';
+import type { SnapshotSavedListKind } from '#src/features/snapshots/model/snapshot-saved-empty-copy.ts';
 import { SnapshotCollectionTools } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools.ts';
 import { SnapshotCollections } from '#src/features/snapshots/ui/snapshot-collections/snapshot-collections.ts';
 import { SnapshotList } from '#src/features/snapshots/ui/snapshot-list/snapshot-list.ts';
@@ -73,20 +74,29 @@ const changedCollections = (change: SnapshotCollectionChoice) => {
 };
 
 /**
- * What a saved list says while it is empty, the label of its loading region and the query result it waits for: the
- * favorites', or the collection's.
+ * A saved list as the page shows it: which list it is, which says how to fill it while it is empty, the label of its
+ * loading region and the query result it waits for.
  */
-const listingOf = (route: typeof SnapshotsPageProps.Type.route, results: SnapshotsPageResults) => {
+interface SavedListing {
+  readonly empty: SnapshotSavedListKind;
+  readonly label: string;
+  readonly result: SnapshotsPageResults['collectionMembers'] | SnapshotsPageResults['favorites'];
+}
+
+/**
+ * The saved list the route shows: the favorites', or the collection's.
+ */
+const listingOf = (route: typeof SnapshotsPageProps.Type.route, results: SnapshotsPageResults): SavedListing => {
   if (isFavoritesRoute(route)) {
     return {
-      empty: 'No favorites yet. Press F on a snapshot to save it here.',
+      empty: 'favorites',
       label: 'Loading favorites',
       result: results.favorites,
     };
   }
 
   return {
-    empty: 'No snapshots in this collection yet. Open a snapshot, then press the collection to add it.',
+    empty: 'collection',
     label: 'Loading the collection',
     result: results.collectionMembers,
   };

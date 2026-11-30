@@ -8,6 +8,24 @@
 }
 
 /**
+ * Below a form or tools the placeholder needs no room for the heading: it keeps a step of space above and clears the dock
+ * beneath, takes the height of its content and draws its ghost tiles smaller, so it fits the screen with what is above.
+ */
+.below {
+  min-height: auto;
+  padding-top: var(--space-8);
+  padding-bottom: var(--size-dock);
+}
+
+.below .art {
+  margin-bottom: var(--space-6);
+}
+
+.below .ghosts {
+  width: calc(var(--size-empty-ghosts) * 0.75);
+}
+
+/**
  * The lens sits on the middle tile of the faded grid, over a soft accent glow that reaches past the grid; both fall off
  * along eased stops, so neither ends in a visible edge.
  */

@@ -1,20 +1,35 @@
 import type { Html } from '@effect/ui/html';
+import { LookupTable } from '@studio/effect-kit';
+import { SnapshotsIcon } from '@studio/icons/shared/ui/snapshots.ts';
+import { StarIcon } from '@studio/icons/shared/ui/star.ts';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import { ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
 import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
 import { Array, Function, Option, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
+import { SNAPSHOT_SAVED_EMPTY_COPY, type SnapshotSavedListKind } from '#src/features/snapshots/model/snapshot-saved-empty-copy.ts';
 import { SnapshotGrid } from '#src/features/snapshots/ui/snapshot-grid/snapshot-grid.ts';
 import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-failure.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { ListingEmptyState } from '#src/shared/ui/listing-empty-state/listing-empty-state.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-list/snapshot-list.module.css';
+
+/**
+ * The icon in the placeholder of each empty list of saved snapshots.
+ */
+const SNAPSHOT_SAVED_EMPTY_ICONS = LookupTable.make<SnapshotSavedListKind, typeof StarIcon>({
+  collection: SnapshotsIcon,
+  favorites: StarIcon,
+});
 
 /**
  * Options of {@link SnapshotList}: the messages a press on a snapshot (`onOpen`) and its
  * favorite and reject keys (`onFavorite`, `onReject`) send, the message the grid sends when it reaches its end
  * (`onRequestMore`), and, as its `props`, the snapshots to show, the saved list's result as its query holds it (a
- * saved snapshot's list is favorites or one collection's), what it says while it is empty, the label of its loading
+ * saved snapshot's list is favorites or one collection's), which list it is, so that it says how to fill it while it is empty, the label of its loading
  * region and the ids of the snapshots that are favorites.
  */
 export interface SnapshotListOptions<Msg> {
@@ -23,7 +38,7 @@ export interface SnapshotListOptions<Msg> {
   readonly onReject: (id: SnapshotId) => Msg;
   readonly onRequestMore: Msg;
   readonly props: {
-    readonly empty: string;
+    readonly empty: SnapshotSavedListKind;
     readonly favoriteIds: readonly SnapshotId[];
     readonly items: readonly Snapshot[];
     readonly label: string;
@@ -32,13 +47,45 @@ export interface SnapshotListOptions<Msg> {
 }
 
 /**
+ * Options of {@link SnapshotListEmpty}: which list is empty, as its `props`.
+ */
+interface SnapshotListEmptyOptions {
+  readonly props: SnapshotSavedListKind;
+}
+
+/**
+ * What the list shows while it is empty: the shared placeholder of an empty listing, with the list's own words and icon
+ * and a way back to the gallery, where snapshots are found.
+ */
+const SnapshotListEmpty = <Msg>(h: Html.H<Msg>, options: SnapshotListEmptyOptions) => {
+  const kind = options.props;
+
+  return ListingEmptyState(h, {
+    action: [
+      ButtonLink(h, {
+        props: {
+          href: StudioRoute.print(StudioRoute.Snapshots()),
+          variant: 'secondary',
+        },
+      }).children('Browse snapshots'),
+    ],
+    icon: [SNAPSHOT_SAVED_EMPTY_ICONS.get(kind)(h)],
+    props: SNAPSHOT_SAVED_EMPTY_COPY.get(kind),
+  });
+};
+
+/**
  * The list once it is read: a note while there are none, otherwise the snapshots in justified rows.
  */
 const SnapshotListRows = <Msg>(h: Html.H<Msg>, options: SnapshotListOptions<Msg>) => {
   const { empty, favoriteIds, items } = options.props;
 
   if (Array.isReadonlyArrayEmpty(items)) {
-    return [h.p.class(styles.empty).children(empty)];
+    return [
+      SnapshotListEmpty(h, {
+        props: empty,
+      }),
+    ];
   }
 
   return [
