@@ -84,11 +84,7 @@ const loadedServices = Effect.fnUntraced(function* (loaded: LoadedPolicies, serv
     files: loaded.files,
   };
 
-  return pipe(
-    services,
-    Context.add(ConfigChain, chain),
-    Context.add(ConfigProvider.ConfigProvider, configProvider),
-  );
+  return pipe(services, Context.add(ConfigChain, chain), Context.add(ConfigProvider.ConfigProvider, configProvider));
 });
 
 /**

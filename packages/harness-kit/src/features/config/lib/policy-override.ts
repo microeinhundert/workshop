@@ -1,8 +1,9 @@
-import { Array, Config, Effect, FileSystem, Function, Match, Option, Path, pipe, Predicate, Result, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, Predicate, Result, String } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { Policy, PolicyOverride } from '#src/features/hook/model/policy.ts';
+import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
  * The values of an override variable that leave it off.
@@ -34,22 +35,10 @@ const refusalReason = (decision: Decision) => {
 };
 
 /**
- * A variable of the environment the hook runs in, which Claude Code gives it from the session's start: never one a
- * screened command sets, which is only text to the hook.
- */
-const variable = (name: string) => {
-  return Config.option(Config.String(name)).pipe(
-    Effect.orElseSucceed(() => {
-      return Option.none<string>();
-    }),
-  );
-};
-
-/**
  * The override an environment variable gives: on when it is set to anything but nothing or `0`.
  */
 const variableSource = (name: string) => {
-  return Effect.map(variable(name), (value) => {
+  return Effect.map(sessionVariable(name), (value) => {
     return pipe(
       value,
       Option.filter((text) => {
@@ -65,7 +54,7 @@ const variableSource = (name: string) => {
  */
 export const allowFilePath = Effect.fnUntraced(function* (file: string) {
   const path = yield* Path.Path;
-  const home = yield* Effect.map(variable('HOME'), Option.getOrElse(Function.constant('/')));
+  const home = yield* Effect.map(sessionVariable('HOME'), Option.getOrElse(Function.constant('/')));
 
   if (pipe(file, String.startsWith(HOME_PREFIX))) {
     return path.join(home, pipe(file, String.slice(HOME_PREFIX.length)));
@@ -110,7 +99,7 @@ const allowFileSource = Effect.fnUntraced(function* (policy: Pick<Policy, 'id'>,
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const allowFile = yield* allowFilePath(file);
-  const project = yield* Effect.map(variable('CLAUDE_PROJECT_DIR'), Option.getOrElse(Function.constant(input.cwd)));
+  const project = yield* Effect.map(sessionVariable('CLAUDE_PROJECT_DIR'), Option.getOrElse(Function.constant(input.cwd)));
 
   if (inside(path, path.resolve(project), allowFile)) {
     return Option.none<string>();

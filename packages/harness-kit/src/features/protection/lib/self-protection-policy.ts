@@ -1,4 +1,4 @@
-import { Array, Config, Duration, Effect, Function, Match, Option, Path, pipe, Result, Schema } from 'effect';
+import { Array, Duration, Effect, Function, Match, Option, Path, pipe, Result, Schema } from 'effect';
 
 import { ConfigChain } from '#src/features/config/model/config-chain.ts';
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
@@ -10,6 +10,7 @@ import { type FileWrite, mentionsArea, PROTECTED_AREAS, type ProtectedArea, type
 import { type ShellWrites, shellWrites } from '#src/features/protection/model/shell-writes.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { STATE_FOLDER, temporaryStateRoot } from '#src/features/session/api/state-entry.ts';
+import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
  * The tools that edit one file, named by `file_path` or `notebook_path`.
@@ -63,18 +64,11 @@ const describeArea = Match.type<ProtectedArea>().pipe(
 );
 
 /**
- * A variable of the environment the hook runs in, if it is set.
- */
-const variable = (name: string) => {
-  return Config.option(Config.String(name)).pipe(Effect.orElseSucceed(Option.none<string>));
-};
-
-/**
  * The folder the session works in: `CLAUDE_PROJECT_DIR`, else the call's folder.
  */
 const projectFolder = Effect.fnUntraced(function* (input: HookInput) {
   const path = yield* Path.Path;
-  const project = yield* variable('CLAUDE_PROJECT_DIR');
+  const project = yield* sessionVariable('CLAUDE_PROJECT_DIR');
 
   return path.resolve(Option.getOrElse(project, Function.constant(input.cwd)));
 });
@@ -84,8 +78,8 @@ const projectFolder = Effect.fnUntraced(function* (input: HookInput) {
  */
 const settingsFiles = Effect.fnUntraced(function* (project: string) {
   const path = yield* Path.Path;
-  const home = yield* variable('HOME');
-  const configured = yield* variable('CLAUDE_CONFIG_DIR');
+  const home = yield* sessionVariable('HOME');
+  const configured = yield* sessionVariable('CLAUDE_CONFIG_DIR');
 
   const userFolder = Option.orElse(configured, () => {
     return Option.map(home, (folder) => {
@@ -121,7 +115,7 @@ const protectedPlaces = Effect.fnUntraced(function* (input: HookInput) {
   const path = yield* Path.Path;
   const configChain = yield* ConfigChain;
   const project = yield* projectFolder(input);
-  const pluginRoot = yield* variable('CLAUDE_PLUGIN_ROOT');
+  const pluginRoot = yield* sessionVariable('CLAUDE_PLUGIN_ROOT');
   const settings = yield* settingsFiles(project);
   const state = yield* stateFolders(project);
 
@@ -142,7 +136,7 @@ const protectedPlaces = Effect.fnUntraced(function* (input: HookInput) {
  */
 const lineEnvironment = Effect.fnUntraced(function* (call: ToolCall) {
   const project = yield* projectFolder(call);
-  const home = yield* variable('HOME');
+  const home = yield* sessionVariable('HOME');
 
   return Option.match(home, {
     onNone: () => {

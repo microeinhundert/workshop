@@ -1,4 +1,4 @@
-import { Array, Config, Duration, Effect, FileSystem, Function, Option, Path, Predicate, Record, Result, Schema, Tuple } from 'effect';
+import { Array, Duration, Effect, FileSystem, Function, Option, Path, Predicate, Record, Result, Schema, Tuple } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
@@ -7,6 +7,7 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { hookBypass, type HookDisableEnv } from '#src/features/protection/model/hook-bypass.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
+import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
  * A route that is refused unless the configuration switches it off.
@@ -46,17 +47,6 @@ const HookBypassOptionsSchema = Schema.Struct({
  * The decoded options of `hook-bypass`.
  */
 type HookBypassOptions = typeof HookBypassOptionsSchema.Type;
-
-/**
- * A variable of the environment the hook runs in, which Claude Code gives it from the session's start.
- */
-const variable = (name: string) => {
-  return Config.option(Config.String(name)).pipe(
-    Effect.orElseSucceed(() => {
-      return Option.none<string>();
-    }),
-  );
-};
 
 /**
  * Whether two hook-disable variables are the same rule.
@@ -99,7 +89,7 @@ const sessionEnvironment = Effect.fnUntraced(function* (envs: readonly HookDisab
     envs,
     (env) => {
       return Effect.map(
-        variable(env.name),
+        sessionVariable(env.name),
         Option.map((text) => {
           return Tuple.make(env.name, text);
         }),
@@ -117,7 +107,7 @@ const sessionEnvironment = Effect.fnUntraced(function* (envs: readonly HookDisab
  * The Decision of `hook-bypass` for a Bash command run from the given folder.
  */
 const bypassDecision = Effect.fnUntraced(function* (options: HookBypassOptions, call: { readonly command: string; readonly cwd: string }) {
-  const project = yield* Effect.map(variable('CLAUDE_PROJECT_DIR'), Option.getOrElse(Function.constant(call.cwd)));
+  const project = yield* Effect.map(sessionVariable('CLAUDE_PROJECT_DIR'), Option.getOrElse(Function.constant(call.cwd)));
   const disableEnvs = yield* applyingDisableEnvs(project, options.disableEnvs);
   const environment = yield* sessionEnvironment(disableEnvs);
 
