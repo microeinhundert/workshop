@@ -134,22 +134,29 @@ const isWrapperOption = (node: ESTree.Node): boolean => {
 };
 
 /**
- * The prefix of the parent's message for an option of a wrapper that carries a request; none for any other option.
+ * The prefix of the parent's message for an option that carries a request; none for any other option.
  */
 const requestPrefix = (option: string): Option.Option<string> => {
   return Match.value(option).pipe(Match.when('onClose', Function.constant(REQUESTED_CLOSE)), Match.when('onOpen', Function.constant(REQUESTED_OPEN)), Match.option);
 };
 
 /**
- * Reports a child's `onOpen` or `onClose` message unless it is `RequestedOpen` or `RequestedClose` followed by the
- * parent's name for the child.
+ * Reports a child's `onClose` message, on any call, and its `onOpen` message, on the {@link REQUEST_WRAPPERS}, unless
+ * it is `RequestedClose` or `RequestedOpen` followed by the parent's name for the child. An `onOpen` of another
+ * component may report a fact the component owns, so only the wrappers of the kit's `Dialog` are judged.
  */
 const reportRequestMessage = (context: Context, node: ESTree.Node): void => {
-  if (node.type !== 'Property' || !isWrapperOption(node)) {
+  if (node.type !== 'Property') {
     return;
   }
 
-  const prefix = Option.flatMap(staticKeyName(node), requestPrefix);
+  const prefix = pipe(
+    staticKeyName(node),
+    Option.flatMap(requestPrefix),
+    Option.filter((requested) => {
+      return requested === REQUESTED_CLOSE || isWrapperOption(node);
+    }),
+  );
 
   if (Option.isNone(prefix)) {
     return;

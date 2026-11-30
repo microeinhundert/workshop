@@ -56,6 +56,19 @@ ruleTester.run('studio/child-named-messages', childNamedMessages, {
       ],
     },
     {
+      code: 'ImageViewer(h, { onClose: PageMessage.ClosedViewer() });',
+      errors: [
+        {
+          data: {
+            prefix: 'RequestedClose',
+            tag: 'ClosedViewer',
+          },
+          messageId: 'requestNotNamed',
+        },
+      ],
+      name: 'an onClose of any component, not only the dialog wrappers',
+    },
+    {
       code: 'Sheet(h, { onClose: PageMessage.RequestedClose() });',
       errors: [
         {

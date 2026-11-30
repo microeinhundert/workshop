@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 
+import { View } from '@effect/ui';
 import { assert, describe, it } from '@effect/vitest';
 import { ProviderRateLimited } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { ProviderStatusSchema, type SnapshotPage } from '@studio/image-search/shared/model/snapshot-page.ts';
-import { Cause, Effect, Exit } from 'effect';
+import { Array, Effect, pipe, Predicate } from 'effect';
 
 import { SnapshotNoticesDialog } from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-notices-dialog.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
@@ -52,32 +53,30 @@ const QUIET_PAGE: SnapshotPage = {
 };
 
 /**
- * Whether the page's view holds the notices dialog: the scene's step on that child throws while it is not drawn.
+ * How many notices dialogs a view of the page draws: the child nodes of the dialog's component among the view's nodes.
  */
-const drawsNoticesDialog = (step: () => object) => {
-  return Effect.sync(step).pipe(Effect.exit, Effect.map(Exit.isSuccess));
+const noticesDialogsIn = (view: View.Node<unknown, unknown>): number => {
+  return pipe(
+    Array.fromIterable(View.nodes(view)),
+    Array.filter((node) => {
+      return Predicate.isTagged(node, 'Child') && node.component === SnapshotNoticesDialog;
+    }),
+    Array.length,
+  );
 };
 
 describe('Snapshots page notices dialog scene', () => {
-  it.effect('draws the dialog only while the search has notices, and draws it afresh when they return', () => {
+  it.effect('draws the dialog only while the search has notices', () => {
     return Effect.gen(function* () {
       const scene = yield* snapshotsPageScene({
         route: StudioRoute.Snapshots(),
       });
 
-      const noticed = yield* drawsNoticesDialog(() => {
-        return scene.loaded('snapshots', [NOTICED_PAGE]).childFailure(SnapshotNoticesDialog, Cause.empty);
-      });
+      const noticed = noticesDialogsIn(scene.loaded('snapshots', [NOTICED_PAGE]).view);
+      const quiet = noticesDialogsIn(scene.loaded('snapshots', [QUIET_PAGE]).view);
+      const noticedAgain = noticesDialogsIn(scene.loaded('snapshots', [NOTICED_PAGE]).view);
 
-      const quiet = yield* drawsNoticesDialog(() => {
-        return scene.loaded('snapshots', [QUIET_PAGE]).childFailure(SnapshotNoticesDialog, Cause.empty);
-      });
-
-      const noticedAgain = yield* drawsNoticesDialog(() => {
-        return scene.loaded('snapshots', [NOTICED_PAGE]).childFailure(SnapshotNoticesDialog, Cause.empty);
-      });
-
-      assert.deepStrictEqual([noticed, quiet, noticedAgain], [true, false, true]);
+      assert.deepStrictEqual([noticed, quiet, noticedAgain], [1, 0, 1]);
     });
   });
 });
