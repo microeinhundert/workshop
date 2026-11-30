@@ -52,17 +52,20 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The bin turns on Node's compile cache before it loads the command line, so a warm hook does not compile the bundle
-    // and the type-stripped configuration on every tool call; only Node's `node:module` offers it.
-    files: ['src/app/bin.ts'],
+    // The bin checks the platform and Node version before it loads anything else, on whatever Node starts it, so neither
+    // it nor its check may import Effect or a module that does: they read Node's `process` global and use the language's
+    // own arrays, strings, numbers and comparisons. Only once the check has passed does the bin turn on Node's compile
+    // cache, which only `node:module` offers, through `process.getBuiltinModule`, since an old Node fails to link a
+    // static import of an export it lacks before any code runs.
+    files: ['src/app/bin.ts', 'src/app/supported-environment.ts'],
     rules: {
-      'effecttsgo/node-builtin-import': 'off',
-      'import/no-nodejs-modules': [
-        'error',
-        {
-          allow: ['node:module'],
-        },
-      ],
+      'effecttsgo/prefer-effect-array': 'off',
+      'effecttsgo/prefer-effect-string': 'off',
+      'no-restricted-properties': 'off',
+      'studio/no-mutation': 'off',
+      'studio/no-number-constructor': 'off',
+      'studio/prefer-effect-match': 'off',
+      'studio/prefer-predicate-guard': 'off',
     },
   },
   {

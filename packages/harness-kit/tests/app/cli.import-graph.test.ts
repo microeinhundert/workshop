@@ -185,6 +185,14 @@ const isRuleChunk = (constructorName: string) => {
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('Bundled bin import graph', (it) => {
+  it.effect("imports nothing statically from the bin's entry, so an old Node runs its environment check before it parses the rest", () => {
+    return Effect.gen(function* () {
+      const bin = yield* bundleFile('cli.mjs');
+
+      assert.deepStrictEqual([importedFiles(bin, STATIC_IMPORT), pipe(bin, String.includes('from"node:'))], [[], false]);
+    });
+  });
+
   it.effect('loads a hook call without the command line, effect/cli, effect/http, the adapters, the shell parser or the package-manager detection, which the bundle still holds', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
