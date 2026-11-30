@@ -37,6 +37,7 @@ const fileCall = (toolName: string, file: string) => {
     toolInput: {
       command: Option.none(),
       filePath: Option.some(file),
+      issueIdOrKey: Option.none(),
       notebookPath: Option.none(),
     },
     toolName,
@@ -52,6 +53,7 @@ const toolCall = (toolName: string) => {
     toolInput: {
       command: Option.none(),
       filePath: Option.none(),
+      issueIdOrKey: Option.none(),
       notebookPath: Option.none(),
     },
     toolName,

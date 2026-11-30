@@ -1,10 +1,12 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Function, Option, pipe, Predicate, Record } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Record, Schema, Tuple } from 'effect';
 
 import { type AdfNode, adfToMarkdown } from '#src/features/jira/model/adf-markdown.ts';
 import type { JiraConfig } from '#src/features/jira/model/jira-config.ts';
+import { projectFieldIds } from '#src/features/jira/model/jira-fields.ts';
 import type { JiraIssue, JiraIssueLink, JiraStatus } from '#src/features/jira/model/jira-records.ts';
-import type { IssueDetails, IssueLink, IssueStatus, StatusCategory } from '#src/features/tracker/model/tracker-records.ts';
+import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
+import { type IssueDetails, type IssueFields, type IssueLink, type IssueStatus, SprintSchema, type StatusCategory } from '#src/features/tracker/model/tracker-records.ts';
 
 /**
  * The fields `get_issue` asks Jira for, before the ones its caller adds.
@@ -90,10 +92,104 @@ const issueLink = (config: JiraConfig, key: string, link: JiraIssueLink): Option
 };
 
 /**
- * A Jira issue as `get_issue` gives it: the description converted to Markdown, so the core never reads rich text, the
- * links with their direction, and the type with its level in the hierarchy.
+ * Reads a field's value as JSON; a value of another form reads as `null`.
  */
-export const issueDetails = (config: JiraConfig, issue: JiraIssue): IssueDetails => {
+const decodeJsonValue = Schema.decodeUnknownOption(Schema.Json);
+
+/**
+ * Reads the keys of a sub-tasks field.
+ */
+const decodeSubtasks = Schema.decodeUnknownOption(
+  Schema.Array(
+    Schema.Struct({
+      key: Schema.String,
+    }),
+  ),
+);
+
+/**
+ * The value of a field of a Jira issue as Jira sends it, read where it is needed.
+ */
+type JiraFieldValue = JiraIssue['fields'][string];
+
+/**
+ * Reads the sprints of a sprint field.
+ */
+const decodeSprints = Schema.decodeUnknownOption(SprintSchema.pipe(Schema.Array));
+
+/**
+ * The sprints of a sprint field as the kit gives them, `[{id, name, state}]`; none for an empty field.
+ */
+const sprintsValue = (value: JiraFieldValue): Schema.Json => {
+  return pipe(
+    decodeSprints(value),
+    Option.map(
+      Array.map((sprint) => {
+        return {
+          id: sprint.id,
+          name: sprint.name,
+          state: sprint.state,
+        };
+      }),
+    ),
+    Option.getOrElse(Array.empty),
+  );
+};
+
+/**
+ * The keys of a sub-tasks field; none for an empty field.
+ */
+const subtasksValue = (value: JiraFieldValue): Schema.Json => {
+  return pipe(
+    decodeSubtasks(value),
+    Option.map(
+      Array.map((subtask) => {
+        return subtask.key;
+      }),
+    ),
+    Option.getOrElse(Array.empty),
+  );
+};
+
+/**
+ * A named field's value in the kit's shape: `sprint` as the sprints the issue is in, `subtasks` as their keys, any
+ * other field as Jira sends it; `null` (`[]` for the lists) when the issue has none.
+ */
+const namedValue = (name: string, value: JiraFieldValue): Schema.Json => {
+  return Match.value(name).pipe(
+    Match.when('sprint', () => {
+      return sprintsValue(value);
+    }),
+    Match.when('subtasks', () => {
+      return subtasksValue(value);
+    }),
+    Match.orElse(() => {
+      return Option.getOrNull(decodeJsonValue(value));
+    }),
+  );
+};
+
+/**
+ * The values of the fields a caller named, by the names it used: a kit name (`estimate`, `sprint`) is read from the
+ * field id the configuration gives the issue's project, any other name from the field of that id.
+ */
+const namedFields = (config: JiraConfig, issue: JiraIssue, names: readonly string[]): IssueFields => {
+  const ids = projectFieldIds(config, issueKeyProject(issue.key));
+
+  const entries = Array.map(names, (name) => {
+    const id = Option.getOrElse(Record.get(ids, name), Function.constant(name));
+
+    return Tuple.make(name, namedValue(name, issue.fields[id]));
+  });
+
+  return Record.fromEntries(entries);
+};
+
+/**
+ * A Jira issue as `get_issue` gives it: the description converted to Markdown, so the core never reads rich text, the
+ * links with their direction, the type with its level in the hierarchy, and the values of the fields the caller named.
+ */
+export const issueDetails = (config: JiraConfig, issue: JiraIssue, names: readonly string[] = []): IssueDetails => {
   const { fields } = issue;
 
   return {
@@ -104,6 +200,7 @@ export const issueDetails = (config: JiraConfig, issue: JiraIssue): IssueDetails
       };
     }),
     descriptionMd: richTextMarkdown(fields.description),
+    fields: namedFields(config, issue, names),
     key: issue.key,
     links: Array.getSomes(
       Array.map(fields.issuelinks ?? [], (link) => {

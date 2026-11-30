@@ -19,18 +19,20 @@ describe('Hook input codec', () => {
           toolInput: {
             command: Option.some('git push'),
             filePath: Option.none(),
+            issueIdOrKey: Option.none(),
             notebookPath: Option.none(),
           },
           toolName: 'Bash',
+          toolResponse: Option.none(),
           transcriptPath: '/tmp/t.jsonl',
         }),
       );
     });
   });
 
-  it.effect('reads the file of an Edit call after it ran', () => {
+  it.effect('reads the file of an Edit call after it ran, with what the tool answered', () => {
     return Effect.gen(function* () {
-      const input = yield* decodeHookInput('{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"/work/repo/a.ts"},"tool_response":{}}');
+      const input = yield* decodeHookInput('{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PostToolUse","tool_name":"Edit","tool_input":{"file_path":"/work/repo/a.ts"},"tool_response":{"success":true}}');
 
       assert.deepStrictEqual(
         input,
@@ -43,12 +45,26 @@ describe('Hook input codec', () => {
           toolInput: {
             command: Option.none(),
             filePath: Option.some('/work/repo/a.ts'),
+            issueIdOrKey: Option.none(),
             notebookPath: Option.none(),
           },
           toolName: 'Edit',
+          toolResponse: Option.some({
+            success: true,
+          }),
           transcriptPath: '/tmp/t.jsonl',
         }),
       );
+    });
+  });
+
+  it.effect('reads the issue an MCP tracker tool names in its input', () => {
+    return Effect.gen(function* () {
+      const input = yield* decodeHookInput(
+        '{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PostToolUse","tool_name":"mcp__atlassian__transitionJiraIssue","tool_input":{"issueIdOrKey":"T-12","transition":{"id":"31"}},"tool_response":"done"}',
+      );
+
+      assert.deepStrictEqual(HookInputSchema.guards.PostToolUse(input) ? [input.toolInput.issueIdOrKey, input.toolResponse] : [], [Option.some('T-12'), Option.some('done')]);
     });
   });
 

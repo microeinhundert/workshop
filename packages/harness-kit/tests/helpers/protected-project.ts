@@ -100,9 +100,11 @@ export const bashIn = (cwd: string, command: string): ToolCall => {
     toolInput: {
       command: Option.some(command),
       filePath: Option.none(),
+      issueIdOrKey: Option.none(),
       notebookPath: Option.none(),
     },
     toolName: 'Bash',
+    toolResponse: Option.none(),
   });
 };
 
@@ -115,6 +117,7 @@ export const editIn = (cwd: string, toolName: string, file: string): ToolCall =>
       return {
         command: Option.none(),
         filePath: Option.none(),
+        issueIdOrKey: Option.none(),
         notebookPath: Option.some(file),
       };
     }),
@@ -122,6 +125,7 @@ export const editIn = (cwd: string, toolName: string, file: string): ToolCall =>
       return {
         command: Option.none(),
         filePath: Option.some(file),
+        issueIdOrKey: Option.none(),
         notebookPath: Option.none(),
       };
     }),
@@ -132,6 +136,7 @@ export const editIn = (cwd: string, toolName: string, file: string): ToolCall =>
     event: 'PreToolUse',
     toolInput,
     toolName,
+    toolResponse: Option.none(),
   });
 };
 

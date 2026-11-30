@@ -88,13 +88,27 @@ export const IssueLinkSchema = Schema.Struct({
 export type IssueLink = typeof IssueLinkSchema.Type;
 
 /**
+ * The fields of an issue by their tracker-specific names, such as `labels` or a custom field's id, with JSON values.
+ */
+export const IssueFieldsSchema = Schema.Record(Schema.String, Schema.Json);
+
+/**
+ * The fields of an issue by their tracker-specific names.
+ */
+export type IssueFields = typeof IssueFieldsSchema.Type;
+
+/**
  * An issue as `get_issue` reads it: its key and title, status, type and assignee (`null` when it has none), its
  * description as Markdown (`description_md`; the adapter converts a tracker's rich text, so the core never sees it), the
- * key of its parent (`null` when it has none) and its links.
+ * key of its parent (`null` when it has none), its links, and the values of the fields the caller named (`fields`, by the
+ * names it used; an adapter may leave it out when the caller named none). The kit's own names have values of the kit's shapes: `estimate` a number or
+ * `null`, `sprint` the sprints the issue is in (`[{id, name, state}]`), `subtasks` the keys of its sub-tasks; any other
+ * name holds the tracker's own JSON value, `null` when the issue has none.
  */
 export const IssueDetailsSchema = Schema.Struct({
   assignee: Schema.OptionFromNullOr(PersonSchema),
   descriptionMd: Schema.String,
+  fields: Schema.optionalKey(IssueFieldsSchema),
   key: Schema.String,
   links: Schema.Array(IssueLinkSchema),
   parent: Schema.OptionFromNullOr(Schema.String),
@@ -132,17 +146,6 @@ export const IssueCommentSchema = Schema.Struct({
  * A comment on an issue.
  */
 export type IssueComment = typeof IssueCommentSchema.Type;
-
-/**
- * The fields of an issue a tracker sets by their tracker-specific names, such as `labels` or a custom field's id, with
- * JSON values.
- */
-export const IssueFieldsSchema = Schema.Record(Schema.String, Schema.Json);
-
-/**
- * The fields of an issue by their tracker-specific names.
- */
-export type IssueFields = typeof IssueFieldsSchema.Type;
 
 /**
  * What a tracker says of itself in `capabilities`, beside the operations it supports: the pattern of its issue keys
