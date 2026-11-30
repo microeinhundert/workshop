@@ -9,7 +9,7 @@
   },
   "exports": {
     "./*": "./src/*",
-    "./tests/*": "./tests/*"
+    "./tests/helpers/*": "./tests/helpers/*"
   },
   "scripts": {
     "fmt": "vp fmt",

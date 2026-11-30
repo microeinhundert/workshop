@@ -28,6 +28,11 @@ const capture = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'install
  */
 const decodeBudget = Schema.decodeEffect(PerformanceBudgetFileSchema);
 
+/**
+ * Writes a budget as a budget file holds it.
+ */
+const encodeBudget = Schema.encodeEffect(PerformanceBudgetFileSchema);
+
 layer(NodeServices.layer)('Capture command', (it) => {
   it.effect('writes the budget of what every state measured and a baseline folder per state', () => {
     return Effect.gen(function* () {
@@ -53,6 +58,49 @@ layer(NodeServices.layer)('Capture command', (it) => {
           return state.name;
         }),
       );
+    });
+  });
+
+  it.effect('replaces the whole budget and baseline on a capture of every state, leaving nothing of states it no longer captures', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
+      const budgetFile = path.join(folder, BUDGET_FILE);
+
+      yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const measured = yield* Effect.flatMap(fileSystem.readFileString(budgetFile), decodeBudget);
+
+      const stale = yield* encodeBudget({
+        ...measured,
+        bundle: {
+          cssGzipBytes: 1,
+          jsGzipBytes: 1,
+        },
+        loads: {
+          ...measured.loads,
+          'gone/home': {
+            cls: 0,
+            fcp: 1,
+            lcp: 1,
+            tbt: 0,
+            ttfb: 1,
+          },
+        },
+      });
+
+      yield* fileSystem.writeFileString(budgetFile, stale);
+      yield* fileSystem.makeDirectory(path.join(folder, BASELINE_FOLDER, 'gone'));
+      yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const budget = yield* Effect.flatMap(fileSystem.readFileString(budgetFile), decodeBudget);
+      const baselines = yield* fileSystem.readDirectory(path.join(folder, BASELINE_FOLDER));
+
+      assert.deepStrictEqual(budget.bundle, measured.bundle);
+      assert.notInclude(Record.keys(budget.loads), 'gone/home');
+      assert.notInclude([...baselines], 'gone');
     });
   });
 

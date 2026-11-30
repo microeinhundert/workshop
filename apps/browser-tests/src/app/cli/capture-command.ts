@@ -1,4 +1,4 @@
-import { Array, Console, Effect, FileSystem, Option, Path, Schema, Struct } from 'effect';
+import { Array, Console, Effect, FileSystem, Function, Option, Path, Schema, Struct } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { portFlag } from '#src/app/cli/port-flag.ts';
@@ -131,15 +131,15 @@ const earlierBudget = Effect.fnUntraced(function* (budgetFile: string) {
 
 /**
  * Writes the performance budget of what the capture measured into the capture folder, ended by a line break, and
- * returns its path. A capture of some states only keeps the earlier budget's totals and the entries of the states it
- * did not capture.
+ * returns its path. A capture of every state writes the budget it measured whole; a capture of some states only
+ * (`states`) keeps the earlier budget's totals and the entries of the states it did not capture.
  */
-const writeBudget = Effect.fnUntraced(function* (folder: string, captured: readonly CapturedPage[], states: readonly string[]) {
+const writeBudget = Effect.fnUntraced(function* (folder: string, captured: readonly CapturedPage[], states: Option.Option<readonly string[]>) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const budgetFile = path.join(folder, BUDGET_FILE);
-  const earlier = yield* earlierBudget(budgetFile);
-  const budget = yield* encodeBudget(mergedBudget(performanceBudget(captured), earlier, states));
+  const earlier = Option.isSome(states) ? yield* earlierBudget(budgetFile) : Option.none<PerformanceBudget>();
+  const budget = yield* encodeBudget(mergedBudget(performanceBudget(captured), earlier, Option.getOrElse(states, Function.constant([]))));
 
   yield* fileSystem.writeFileString(budgetFile, `${budget}\n`);
 
@@ -197,15 +197,26 @@ const selectedStates = (names: readonly string[]) => {
  */
 interface CaptureStatesOptions {
   readonly baseline: string;
+  readonly isWhole: boolean;
   readonly port: number;
 }
 
 /**
- * Removes the baseline folder of each state, which its capture then writes anew.
+ * Removes the baseline folder of each state, which its capture then writes anew; a capture of every state removes the
+ * whole baseline folder, so a state no longer captured leaves no screenshots behind.
  */
-const clearBaselines = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES, baseline: string) {
+const clearBaselines = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES, baseline: string, isWhole: boolean) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+
+  if (isWhole) {
+    yield* fileSystem.remove(baseline, {
+      force: true,
+      recursive: true,
+    });
+
+    return;
+  }
 
   yield* Effect.forEach(
     states,
@@ -225,11 +236,11 @@ const clearBaselines = Effect.fnUntraced(function* (states: typeof CAPTURE_STATE
  * Replaces the baseline folder of each state with a capture of it, one state after the other, and returns what the
  * specs measured.
  */
-const captureStates = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES, { baseline, port }: CaptureStatesOptions) {
+const captureStates = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES, { baseline, isWhole, port }: CaptureStatesOptions) {
   const fileSystem = yield* FileSystem.FileSystem;
   const outputs = yield* fileSystem.makeTempDirectoryScoped();
 
-  yield* clearBaselines(states, baseline);
+  yield* clearBaselines(states, baseline, isWhole);
 
   const captured = yield* Effect.forEach(
     states,
@@ -261,12 +272,15 @@ const capture = Effect.fn('capture')(
     const folder = yield* captureFolder(out);
     const baseline = path.join(folder, BASELINE_FOLDER);
 
+    const isWhole = Array.isReadonlyArrayEmpty(state);
+
     const captured = yield* captureStates(states, {
       baseline,
+      isWhole,
       port,
     });
 
-    const budgetFile = yield* writeBudget(folder, captured, Array.map(states, Struct.get('name')));
+    const budgetFile = yield* writeBudget(folder, captured, isWhole ? Option.none() : Option.some(Array.map(states, Struct.get('name'))));
 
     yield* Console.log(`Wrote the screenshots to ${baseline} and the performance budget to ${budgetFile}.`);
   },
