@@ -12,8 +12,21 @@ export interface E2eFlow extends SeededState {
 }
 
 /**
+ * The library of the virtualized grid: 36 images, since one builder seeds at most 6 (`MAX_GENERATIONS`, issue #339):
+ * more than the 24 tiles (`FIRST_SCREEN_TILES`) a server render draws, so the grid leaves tiles out; more than a narrow
+ * window shows at once; and fewer than the 50 a listing page holds (`PAGE_LIMIT` of `listing-rows.ts`), so the library
+ * stays on its one page.
+ */
+const GRID_LIBRARY: readonly ScenarioStep[] = Array.makeBy(6, (): ScenarioStep => {
+  return {
+    builder: 'completed-generations',
+    count: 6,
+  };
+});
+
+/**
  * The flows the Site must keep working, each on a Site of its own: connecting, keeping and removing a key; favoriting
- * and deleting images of the library; resizing the window under the viewer of its virtualized grid and switching its filter; and repeating a result into a group whose images complete.
+ * and deleting images of the library; resizing the window under the viewer of its virtualized grid; listing the favorites of a scrolled library from their top; and repeating a result into a group whose images complete.
  */
 export const E2E_FLOWS: readonly E2eFlow[] = [
   {
@@ -37,16 +50,13 @@ export const E2E_FLOWS: readonly E2eFlow[] = [
   {
     bflBehaviour: 'success',
     name: 'grid',
-    // 36 images, since one builder seeds at most 6 (`MAX_GENERATIONS`, issue #339): more than the 24 tiles
-    // (`FIRST_SCREEN_TILES`) a server render draws, so the virtualized grid leaves tiles out; more than a narrow window
-    // shows at once; and fewer than the 50 a listing page holds (`PAGE_LIMIT` of `listing-rows.ts`), so the library
-    // stays on its one page.
-    scenario: Array.makeBy(6, (): ScenarioStep => {
-      return {
-        builder: 'completed-generations',
-        count: 6,
-      };
-    }),
+    scenario: GRID_LIBRARY,
+  },
+  {
+    // The grid's library on a Site of its own: the favorites its test sets never reach a grid test.
+    bflBehaviour: 'success',
+    name: 'favorites',
+    scenario: GRID_LIBRARY,
   },
   {
     bflBehaviour: 'success',
