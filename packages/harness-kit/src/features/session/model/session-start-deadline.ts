@@ -16,10 +16,11 @@ export const SESSION_START_DEADLINE = Duration.seconds(6);
 export const COMMAND_SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
- * What a session-start Policy's timeout adds to its check's deadline: the grace of an interrupted command, a second for
- * its kill and a second of margin for the context to be built.
+ * What the timeout of a Policy that runs a command under a deadline adds to that deadline: the grace of an interrupted
+ * command ({@link COMMAND_SHUTDOWN_GRACE}), a second for its kill and a second of margin for the Policy to say why it
+ * stopped, as a session-start check builds its context.
  */
-const CLEANUP_ALLOWANCE = Duration.sum(COMMAND_SHUTDOWN_GRACE, Duration.seconds(2));
+export const COMMAND_CLEANUP_ALLOWANCE = Duration.sum(COMMAND_SHUTDOWN_GRACE, Duration.seconds(2));
 
 /**
  * The deadline of a session-start check whose options give `deadlineMillis`, else {@link SESSION_START_DEADLINE}.
@@ -36,7 +37,7 @@ export const sessionStartDeadline = (deadlineMillis: Option.Option<number>): Dur
  * check, not the dispatcher, says why it could not finish, whatever deadline the options give.
  */
 export const sessionStartTimeout = (deadline: Duration.Duration): Duration.Duration => {
-  return Duration.sum(deadline, CLEANUP_ALLOWANCE);
+  return Duration.sum(deadline, COMMAND_CLEANUP_ALLOWANCE);
 };
 
 /**
