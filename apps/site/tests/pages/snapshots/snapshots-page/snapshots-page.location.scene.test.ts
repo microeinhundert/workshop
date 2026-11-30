@@ -8,16 +8,8 @@ import { Effect } from 'effect';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY } from '#src/shared/model/snapshot-query.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
+import { tileFactsOf } from '#tests/helpers/snapshot-tile-facts.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
-
-/**
- * The tile of a snapshot, by its title.
- */
-const tileOf = (title: string) => {
-  return HtmlLocator.role('button', {
-    name: `Open ${title}`,
-  });
-};
 
 /**
  * A scene of the Snapshot Finder's page, at the address of the default search.
@@ -52,9 +44,9 @@ describe('Snapshots page scene, by location', () => {
             ],
           },
         ])
-        .expect(tileOf('Photo 1'))
+        .expect(tileFactsOf('Photo 1'))
         .toHaveText('Wikimedia CommonsTaken Jun 2, 2024 · 4000 × 3000 · 12 MPSpain · GPS-supportedCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee')
-        .expect(tileOf('Photo 2'))
+        .expect(tileFactsOf('Photo 2'))
         .toHaveText('Wikimedia CommonsTaken Jun 2, 2024 · 4000 × 3000 · 12 MPHamburg, Germany · InferredCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee');
     });
   });

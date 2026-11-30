@@ -116,7 +116,8 @@ const ImageTileState = <Msg>(h: Html.H<Msg>, options: ImageTileStateOptions) => 
 };
 
 /**
- * What the tile shows: the image's preview, its state overlay and, on a favorite, the star.
+ * What the tile shows: the image's preview, its state overlay and, on a favorite, the star. A preview that could not be
+ * loaded shows the crossed-out picture unlabelled, since the tile is named by its own label.
  */
 const ImageTileContent = <Msg>(h: Html.H<Msg>, options: ImageTileContentOptions) => {
   const { props } = options;
@@ -131,7 +132,7 @@ const ImageTileContent = <Msg>(h: Html.H<Msg>, options: ImageTileContentOptions)
           props: {
             alt: '',
             class: styles.picture,
-            fallback: 'labelled',
+            fallback: 'icon',
             priority: props.priority,
             sizes: props.sizes,
             src,

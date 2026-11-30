@@ -109,7 +109,7 @@ interface SnapshotTilePictureOptions {
 
 /**
  * The tile's preview: the snapshot's thumbnail, with the loading sweep while it loads and a crossed-out picture once it
- * could not be loaded.
+ * could not be loaded, unlabelled, since the Open button it lies in is named after the snapshot alone.
  */
 const SnapshotTilePicture = <Msg>(h: Html.H<Msg>, options: SnapshotTilePictureOptions) => {
   const snapshot = options.props;
@@ -119,7 +119,7 @@ const SnapshotTilePicture = <Msg>(h: Html.H<Msg>, options: SnapshotTilePictureOp
     props: {
       alt: '',
       class: styles.picture,
-      fallback: 'labelled',
+      fallback: 'icon',
       sizes: TILE_SIZES,
       src: snapshot.thumbnail.url,
       srcset: '',
@@ -128,7 +128,8 @@ const SnapshotTilePicture = <Msg>(h: Html.H<Msg>, options: SnapshotTilePictureOp
 };
 
 /**
- * The button that opens the snapshot's lightbox: it covers the tile with the preview and the facts.
+ * The button that opens the snapshot's lightbox: it covers the tile with the preview, named "Open" and the snapshot's
+ * title only, since its facts lie over it outside it.
  */
 const SnapshotTileOpen = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
   const { snapshot } = options.props;
@@ -149,9 +150,6 @@ const SnapshotTileOpen = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>
         props: snapshot,
       }),
       ...SnapshotTileStar(h, options),
-      SnapshotTileFacts(h, {
-        props: snapshot,
-      }),
     );
 };
 
@@ -194,8 +192,23 @@ const SnapshotTileCollect = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<M
  * asks of a reuser, and its authenticity status. It holds three sibling buttons, never one in the other: one named
  * "Open" and its title, which fills the tile and opens the snapshot's lightbox, "Copy ID", which copies the snapshot's
  * ID, and "Collections", which opens the lightbox, whose panel lists the collections to put it in; the last two show over the
- * tile's corner; the grid loads only the thumbnail.
+ * tile's corner; the grid loads only the thumbnail. The facts lie over the Open button's foot outside it, so the
+ * button's name holds the text it shows, and a press on them reaches the button; the tile is a group named after the
+ * snapshot's title, which holds its facts and its buttons together.
  */
 export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
-  return h.div.class(styles.tile, IMAGE_SHEEN).children(SnapshotTileOpen(h, options), SnapshotTileCopyId(h, options), SnapshotTileCollect(h, options));
+  return h.div
+    .attrs({
+      'aria-label': options.props.snapshot.title,
+      role: 'group',
+    })
+    .class(styles.tile, IMAGE_SHEEN)
+    .children(
+      SnapshotTileOpen(h, options),
+      SnapshotTileFacts(h, {
+        props: options.props.snapshot,
+      }),
+      SnapshotTileCopyId(h, options),
+      SnapshotTileCollect(h, options),
+    );
 };
