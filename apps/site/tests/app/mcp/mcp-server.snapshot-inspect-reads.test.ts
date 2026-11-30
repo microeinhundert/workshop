@@ -199,4 +199,47 @@ describe('Reads of snapshot previews', () => {
       assert.strictEqual(held, FILE_BYTES);
     });
   });
+
+  it.live('fails a preview whose file read outlasts its deadline, naming the snapshot, so its ticket never goes stale', () => {
+    return Effect.gen(function* () {
+      const elapsed = MutableRef.make(0);
+
+      const advancing = Layer.succeed(
+        Clock.Clock,
+        controlledClock({
+          now: Effect.sync(() => {
+            return MutableRef.get(elapsed);
+          }),
+          nowUnsafe: () => {
+            return MutableRef.get(elapsed);
+          },
+          sleep: (duration) => {
+            return Effect.sync(() => {
+              MutableRef.update(elapsed, Number.sum(Duration.toMillis(duration)));
+            });
+          },
+        }),
+      );
+
+      const stalled = Layer.succeed(
+        SnapshotFiles,
+        SnapshotFiles.of({
+          download: () => {
+            return Effect.die('the preview reads the file whole');
+          },
+          read: () => {
+            return Effect.never;
+          },
+        }),
+      );
+
+      const { fixture } = yield* inspectingFixture(Layer.merge(advancing, stalled));
+
+      const failure = yield* fixture.toolError('snapshot_inspect', {
+        ids: ['commons:1'],
+      });
+
+      assert.include(failure.message, 'The preview of snapshot commons:1 could not be prepared');
+    });
+  });
 });
