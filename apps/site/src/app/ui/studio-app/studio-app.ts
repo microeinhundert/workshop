@@ -9,6 +9,8 @@ import { StudioAppMessage, StudioAppModel, StudioAppProps } from '#src/app/ui/st
 import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
 import { connectionPageProps, type GroupRoute, groupsPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
 import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
+import { SetSnapshotRejection } from '#src/features/snapshots/client/snapshot-choice-commands.ts';
+import { rejectedSnapshotOf } from '#src/features/snapshots/model/snapshot-undo-toast.ts';
 import { ConnectionPage } from '#src/pages/connect/connection-page/connection-page.ts';
 import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';
 import { GroupsPage } from '#src/pages/groups/groups-page/groups-page.ts';
@@ -201,7 +203,7 @@ const StudioAppRouteContent = (h: Html.H<typeof StudioAppMessage.Type>, options:
  * The root of the Effect UI Studio: it holds the route, titles every page "{title} · FLUX Person Compose Studio" in
  * English and renders the route's page between the skip link and the dock that every Studio page shares, in a
  * `PageTransition` that lets every page after the first rise in, followed by
- * the stack of toasts that every update beneath it posts to with `$.send(ToastProvider, Toasts.show(…))`; it prefetches the
+ * the stack of toasts, whose Undo button of a rejected snapshot takes the rejection back, that every update beneath it posts to with `$.send(ToastProvider, Toasts.show(…))`; it prefetches the
  * queries of the page a link or a push leads to (`studioPrefetch`). Without the query layers that prefetch needs.
  */
 export const StudioAppNoDeps = Html.component({
@@ -245,6 +247,21 @@ export const StudioAppNoDeps = Html.component({
     },
     FailedLookupGroupPage: failedLookup,
     FailedLookupResultPage: failedLookup,
+    PressedToastUndo: ($, { id }) => {
+      return Option.match(rejectedSnapshotOf(id), {
+        onNone: () => {
+          return $.model;
+        },
+        onSome: (snapshotId) => {
+          return $.run(
+            SetSnapshotRejection.make({
+              id: snapshotId,
+              isRejected: false,
+            }),
+          );
+        },
+      });
+    },
     RequestedGroupsGroupPage: ($) => {
       return $.run(Router.push(StudioRoute, StudioRoute.Groups()).pipe(Command.asNoop));
     },
@@ -254,6 +271,11 @@ export const StudioAppNoDeps = Html.component({
   },
   view: (h, model) => {
     return StudioToasts(h, {
+      onUndo: (id) => {
+        return StudioAppMessage.PressedToastUndo({
+          id,
+        });
+      },
       view: (stack) => {
         return h.div(
           SkipLink(h),
@@ -282,4 +304,4 @@ export const StudioAppNoDeps = Html.component({
 /**
  * The root of the Effect UI Studio with the query layers of the pages it prefetches (`STUDIO_PAGE_QUERIES`).
  */
-export const StudioApp = StudioAppNoDeps.pipe(Component.provide(STUDIO_PAGE_QUERIES));
+export const StudioApp = StudioAppNoDeps.pipe(Component.provide([...STUDIO_PAGE_QUERIES, SetSnapshotRejection.layer]));

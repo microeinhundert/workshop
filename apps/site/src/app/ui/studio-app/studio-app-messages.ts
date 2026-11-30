@@ -6,7 +6,7 @@ import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * What the Studio root is told: the route the Router moved to, the group page's request to leave for the groups, the
- * result page's request to leave for the library, and the report of the group page and of the result page that its
+ * result page's request to leave for the library, the press of the Undo button of a toast, and the report of the group page and of the result page that its
  * record could not be loaded.
  */
 export const StudioAppMessage = UiSchema.TaggedEnum({
@@ -18,6 +18,9 @@ export const StudioAppMessage = UiSchema.TaggedEnum({
   },
   FailedLookupResultPage: {
     failure: LookupFailureSchema,
+  },
+  PressedToastUndo: {
+    id: Schema.String,
   },
   RequestedGroupsGroupPage: {},
   RequestedLibraryResultPage: {},

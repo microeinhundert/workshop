@@ -8,6 +8,7 @@ import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { ListFavorites, ListGroups, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
+import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { ConnectionPage } from '#src/pages/connect/connection-page/connection-page.ts';
 import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';
@@ -20,7 +21,7 @@ import { SnapshotsPage } from '#src/pages/snapshots/snapshots-page/snapshots-pag
  * The query layers of every page `studioPrefetch` names, which `Router.prefetch` runs in the declaring root's context:
  * the root provides them, and the pages, which provide them too, read the same cache entries, keyed by query and args.
  */
-export const STUDIO_PAGE_QUERIES = [ConnectionStatus.layer, GroupProgress.layer, GroupStatus.layer, ListFavorites.layer, ListGroups.layer, ListImages.layer, ResultInfo.layer, SearchSnapshots.layer];
+export const STUDIO_PAGE_QUERIES = [ConnectionStatus.layer, GroupProgress.layer, GroupStatus.layer, ListFavorites.layer, ListGroups.layer, ListImages.layer, ResultInfo.layer, SearchSnapshots.layer, ListSnapshotFavorites.layer, ListSnapshotRejections.layer, ReadSnapshotPreferences.layer];
 
 /**
  * The prefetch of every route the browser Router takes over, with the props `StudioApp` gives its page: hovering,
