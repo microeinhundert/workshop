@@ -1,5 +1,5 @@
 import { runProcess } from '@studio/effect-kit';
-import { Effect, FileSystem, String } from 'effect';
+import { Effect, FileSystem, Option, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { CodeGraphSyncFailed } from '#src/features/codegraph/model/codegraph-failures.ts';
@@ -51,20 +51,23 @@ const runSync = Effect.fnUntraced(function* (bin: string, root: string) {
 });
 
 /**
- * Brings the CodeGraph index of the repository at `root` up to date with its working tree, with the `codegraph`
- * command at `bin`, absorbing every edit made while no CodeGraph MCP server watched it; a checkout without that command
- * (a git worktree without `node_modules`) is skipped. A sync that exits with an error fails with `CodeGraphSyncFailed`;
- * one that cannot be run or that a signal ends fails as its process does.
+ * Brings the CodeGraph index of the repository at `root` up to date with its working tree, with the first `codegraph`
+ * command of `bins` that exists, absorbing every edit made while no CodeGraph MCP server watched it; a checkout without
+ * any (a git worktree without `node_modules`) is skipped. A sync that exits with an error fails with
+ * `CodeGraphSyncFailed`; one that cannot be run or that a signal ends fails as its process does.
  */
-export const syncCodeGraph = Effect.fn('syncCodeGraph')(function* (bin: string, root: string) {
+export const syncCodeGraph = Effect.fn('syncCodeGraph')(function* (bins: readonly string[], root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const installed = yield* fileSystem.exists(bin);
 
-  if (!installed) {
+  const installed = yield* Effect.findFirst(bins, (bin) => {
+    return fileSystem.exists(bin);
+  });
+
+  if (Option.isNone(installed)) {
     return SKIPPED;
   }
 
-  yield* runSync(bin, root);
+  yield* runSync(installed.value, root);
 
   return SYNCED;
 });

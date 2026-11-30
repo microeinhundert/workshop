@@ -2,6 +2,8 @@ import { Array, Effect, FileSystem, Option, Path } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
+import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
+import type { ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
 import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
 import { resolvedPackageDirectory } from '#src/features/workspace/api/package-resolution.ts';
@@ -9,14 +11,25 @@ import { type WorkspacePackage, workspacePackages } from '#src/features/workspac
 import { misresolvedContext, type MisresolvedPackage, uncheckedContext, type WorkspaceLinksOptions, WorkspaceLinksOptionsSchema, type WorkspaceLinksSettings, workspaceLinksSettings } from '#src/features/workspace/model/workspace-links.ts';
 
 /**
- * The package as misresolved when Node, importing it from the checkout at `root`, finds a folder other than its own.
+ * How the check resolves the checkout's packages: in the package manager's module folders (pnpm links a workspace
+ * package into `node_modules/.pnpm/node_modules`), and whether a package that resolves nowhere is fine, as it is where
+ * the manager links a workspace package only into its dependents and the checkout has its own `node_modules`.
  */
-const misresolution = Effect.fnUntraced(function* (root: string, { directory, name }: WorkspacePackage) {
+interface Resolution {
+  readonly moduleFolders: readonly string[];
+  readonly unlinkedFine: boolean;
+}
+
+/**
+ * The package as misresolved when Node, importing it from the checkout at `root`, finds a folder other than its own,
+ * or none where that is not fine.
+ */
+const misresolution = Effect.fnUntraced(function* (root: string, resolution: Resolution, { directory, name }: WorkspacePackage) {
   const fileSystem = yield* FileSystem.FileSystem;
   const own = yield* fileSystem.realPath(directory);
-  const resolved = yield* resolvedPackageDirectory(root, name);
+  const resolved = yield* resolvedPackageDirectory(root, name, resolution.moduleFolders);
 
-  if (Option.contains(resolved, own)) {
+  if (Option.contains(resolved, own) || (Option.isNone(resolved) && resolution.unlinkedFine)) {
     return Option.none<MisresolvedPackage>();
   }
 
@@ -49,17 +62,38 @@ const foreignModules = Effect.fnUntraced(function* (root: string) {
 });
 
 /**
+ * How the check resolves the packages of the checkout at `root` under the package manager: in its module folders, an
+ * unlinked package being fine where the manager links a workspace only into its dependents and the checkout has a
+ * `node_modules` of its own (none foreign).
+ */
+const resolutionIn = Effect.fnUntraced(function* (root: string, manager: ProjectPackageManager, modules: Option.Option<string>) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const installed = yield* fileSystem.exists(path.join(root, 'node_modules'));
+
+  const resolution: Resolution = {
+    moduleFolders: manager.moduleFolders,
+    unlinkedFine: !manager.linksEveryWorkspace && installed && Option.isNone(modules),
+  };
+
+  return resolution;
+});
+
+/**
  * The contexts for the checkout at `root`: the warning when its `node_modules` is another checkout's or one of its
- * workspace packages resolves elsewhere or not at all, none when it loads all of its own.
+ * workspace packages resolves elsewhere or not at all under the project's package manager's layout, naming the install
+ * command of the settings or that manager's; none when it loads all of its own.
  */
 export const workspaceLinkContexts = Effect.fn('workspaceLinkContexts')(function* (root: string, settings: WorkspaceLinksSettings) {
+  const manager = yield* projectPackageManager(root);
   const modules = yield* foreignModules(root);
+  const resolution = yield* resolutionIn(root, manager, modules);
   const packages = yield* workspacePackages(root, settings);
 
   const resolutions = yield* Effect.forEach(
     packages,
     (workspace) => {
-      return misresolution(root, workspace);
+      return misresolution(root, resolution, workspace);
     },
     {
       concurrency: 1,
@@ -72,7 +106,9 @@ export const workspaceLinkContexts = Effect.fn('workspaceLinkContexts')(function
       foreignModules: modules,
       misresolved: Array.getSomes(resolutions),
     },
-    settings.installCommand,
+    Option.getOrElse(settings.installCommand, () => {
+      return manager.install;
+    }),
   );
 
   return Option.toArray(context);

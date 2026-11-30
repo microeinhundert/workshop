@@ -7,6 +7,7 @@ import { TestClock } from 'effect/testing';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { WORKSPACE_LINKS_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-links.ts';
 import type { WorkspaceLinksOptions } from '#src/features/workspace/model/workspace-links.ts';
+import { linkIntoPnpmStore, managerCheckout, writeManagerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { installedCheckout, uninstalledCheckout, worktreeOfInstalledCheckout, writeCheckout } from '#tests/helpers/workspace-checkout.ts';
@@ -165,6 +166,53 @@ layer(SESSION_STATE_LAYER)('WORKSPACE_LINKS_CONSTRUCTOR', (it) => {
     });
   });
 
+  it.effect('treats pnpm’s links into node_modules/.pnpm/node_modules as the checkout’s own, and an unlinked workspace as normal', () => {
+    return Effect.gen(function* () {
+      const root = yield* managerCheckout('pnpm');
+      yield* writeCheckout(root);
+      yield* linkIntoPnpmStore(root, '@acme/ui', 'packages/ui');
+
+      const context = yield* startIn(root);
+
+      assert.strictEqual(context, '');
+    });
+  });
+
+  it.effect('still warns about a pnpm worktree that loads the main checkout’s packages through its hidden module folder, naming pnpm’s install', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const main = yield* managerCheckout('pnpm');
+      const worktree = path.join(main, '.claude', 'worktrees', 'agent');
+      yield* writeCheckout(main);
+      yield* linkIntoPnpmStore(main, '@acme/ui', 'packages/ui');
+      yield* writeManagerCheckout(worktree, 'pnpm');
+      yield* writeCheckout(worktree);
+      const mainUi = yield* fileSystem.realPath(path.join(main, 'packages', 'ui'));
+
+      const context = yield* startIn(worktree, {
+        manifests: 'packages/ui/package.json',
+      });
+
+      assert.include(context, `This checkout (${worktree}) does not load its own workspace packages: \`@acme/ui\` resolves to ${mainUi}`);
+      assert.include(context, `Run \`pnpm install --frozen-lockfile\` in ${worktree}`);
+    });
+  });
+
+  it.effect('keeps naming an unlinked workspace of an installed npm checkout, which links every workspace', () => {
+    return Effect.gen(function* () {
+      const root = yield* managerCheckout('npm', {
+        'node_modules/.package-lock.json': {},
+      });
+
+      yield* writeCheckout(root);
+
+      const context = yield* startIn(root);
+
+      assert.include(context, '`@acme/site` is not installed');
+    });
+  });
+
   it.effect('says why when a workspace manifest has no name', () => {
     return Effect.gen(function* () {
       const root = yield* installedCheckout;
@@ -253,7 +301,7 @@ layer(SESSION_STATE_LAYER)('WORKSPACE_LINKS_CONSTRUCTOR', (it) => {
       const context = yield* Fiber.join(session);
 
       assert.include(context, 'the check took longer than 6s');
-      assert.include(context, 'run `npm ci` in it first');
+      assert.include(context, "run the project's install command in it first");
     });
   });
 });

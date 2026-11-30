@@ -124,10 +124,12 @@ const installedFrom = (line: string) => {
 
 /**
  * Measures the folders with one `du -sk`; a folder `du` could not read is left out, and the others keep their size.
+ * With `hardLinked`, as the installs of a package manager that hard-links them from its store share their files, `-l`
+ * counts each folder's files whole, so the first folder measured does not take every shared file's size.
  */
-const measured = Effect.fnUntraced(function* (folders: readonly string[]) {
+const measured = Effect.fnUntraced(function* (folders: readonly string[], hardLinked: boolean) {
   const { stdout } = yield* runProcess(
-    ChildProcess.make('du', ['-sk', '--', ...folders], {
+    ChildProcess.make('du', [hardLinked ? '-skl' : '-sk', '--', ...folders], {
       forceKillAfter: COMMAND_SHUTDOWN_GRACE,
       stdin: 'ignore',
     }),
@@ -137,18 +139,18 @@ const measured = Effect.fnUntraced(function* (folders: readonly string[]) {
 });
 
 /**
- * The `node_modules` folders of the checkout's other worktrees (see {@link worktreeModules}) with their sizes; without
- * sizes when measuring them fails or takes longer than `measureTimeout`, since `du` over gigabytes of small files is the
- * slow step.
+ * The `node_modules` folders of the checkout's other worktrees (see {@link worktreeModules}) with their sizes, each
+ * counted whole when the package manager hard-links them (`hardLinked`); without sizes when measuring them fails or
+ * takes longer than `measureTimeout`, since `du` over gigabytes of small files is the slow step.
  */
-export const installedModules = Effect.fn('installedModules')(function* (search: InstallSearch, measureTimeout: Duration.Duration) {
+export const installedModules = Effect.fn('installedModules')(function* (search: InstallSearch, measureTimeout: Duration.Duration, hardLinked: boolean = false) {
   const folders = yield* worktreeModules(search);
 
   if (!Array.isReadonlyArrayNonEmpty(folders)) {
     return Array.empty<InstalledModules>();
   }
 
-  return yield* measured(folders).pipe(
+  return yield* measured(folders, hardLinked).pipe(
     Effect.timeout(measureTimeout),
     Effect.orElseSucceed(() => {
       return Array.map(folders, (path): InstalledModules => {

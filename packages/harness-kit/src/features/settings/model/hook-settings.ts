@@ -59,18 +59,26 @@ export type SettingsFile = typeof SettingsFileSchema.Type;
 
 /**
  * Where the hook entries of a settings file find the kit: the variable that names the folder the settings belong to,
- * and the configuration to pass with `--config`, relative to that folder, when the hook cannot find it on its own.
+ * the kit's installed package relative to that folder (`kit`, as the project's package manager lays it out), and the
+ * configuration to pass with `--config`, relative to that folder, when the hook cannot find it on its own.
  */
 export interface HookTarget {
   readonly config: Option.Option<string>;
+  readonly kit: string;
   readonly root: string;
 }
+
+/**
+ * Where the kit's package is installed below a folder when nothing tells otherwise: in its `node_modules`.
+ */
+export const KIT_PACKAGE = 'node_modules/@studio/harness-kit';
 
 /**
  * The hook entries of a project's `.claude/settings.json`, whose hooks find the configuration at the project root.
  */
 export const PROJECT_TARGET: HookTarget = {
   config: Option.none(),
+  kit: KIT_PACKAGE,
   root: '$CLAUDE_PROJECT_DIR',
 };
 
@@ -81,6 +89,7 @@ export const PROJECT_TARGET: HookTarget = {
 export const pluginTarget = (config: string): HookTarget => {
   return {
     config: Option.some(config),
+    kit: KIT_PACKAGE,
     root: `\${CLAUDE_PLUGIN_ROOT}`,
   };
 };
@@ -89,6 +98,11 @@ export const pluginTarget = (config: string): HookTarget => {
  * What tells a handler the kit wrote from every other: its command runs the kit's bundled bin.
  */
 const BIN_MARKER = 'harness-kit/dist/cli.mjs';
+
+/**
+ * The kit's bundled bin, relative to its package.
+ */
+export const KIT_BIN = 'dist/cli.mjs';
 
 /**
  * The Node options a hook runs the bin with. `--min-semi-space-size=16` starts V8's young generation at 16 MB, so the
@@ -111,7 +125,7 @@ export const hookCommand = (target: HookTarget, event: HookEvent) => {
     },
   });
 
-  return `node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} "${target.root}/node_modules/@studio/${BIN_MARKER}" hook ${event}${config} || exit 2`;
+  return `node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} "${target.root}/${target.kit}/${KIT_BIN}" hook ${event}${config} || exit 2`;
 };
 
 /**

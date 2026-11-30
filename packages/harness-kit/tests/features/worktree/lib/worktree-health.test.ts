@@ -9,6 +9,7 @@ import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-const
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health.ts';
 import type { WorktreeHealthOptions } from '#src/features/worktree/model/worktree-health.ts';
 import { git, installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
+import { writeManagerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { signalledSpawner, startedHangingSpawner } from '#tests/helpers/scripted-spawner.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -136,6 +137,23 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
       assert.include(context, `${worktree}/node_modules (`);
       assert.include(context, 'rm -rf <worktree>/node_modules');
       assert.include(context, 'git worktree remove --force');
+    });
+  });
+
+  it.effect('adds the store prune of pnpm and bun to the cleanup, since removing a hard-linked install alone frees little', () => {
+    return Effect.gen(function* () {
+      const pnpm = yield* repositoryWithWorktree(false);
+      const bun = yield* repositoryWithWorktree(false);
+      yield* writeManagerCheckout(pnpm.main, 'pnpm');
+      yield* writeManagerCheckout(bun.main, 'bun');
+      yield* installModules(pnpm.worktree, 1);
+      yield* installModules(bun.worktree, 1);
+
+      const inPnpm = yield* startIn(pnpm.main, ALWAYS_LOW);
+      const inBun = yield* startIn(bun.main, ALWAYS_LOW);
+
+      assert.include(inPnpm, 'then `pnpm store prune`: the sizes count the files the package manager hard-links from its store, which only that frees.');
+      assert.include(inBun, 'then `bun pm cache rm`');
     });
   });
 

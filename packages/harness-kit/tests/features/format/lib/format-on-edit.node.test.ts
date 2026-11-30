@@ -73,8 +73,56 @@ layer(SESSION_STATE_LAYER)('format-on-edit for Node', (it) => {
 
       const text = yield* fileSystem.readFileString(`${outcome.root}/src/app.ts`);
 
-      assert.deepStrictEqual(outcome.stderr, ["format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run the project's install command; a fresh worktree has no node_modules."]);
+      assert.deepStrictEqual(outcome.stderr, ['format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.']);
       assert.strictEqual(text, 'export {}\n');
+    });
+  });
+
+  it.effect('Prettier runs from pnpm’s hidden module folder, and a missing one names pnpm’s install command', () => {
+    return Effect.gen(function* () {
+      const installed = yield* afterEdit(
+        PRETTIER_CONFIG,
+        {
+          files: {
+            ...SOURCE,
+            'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+          },
+          inRepository: ['node_modules/.pnpm/node_modules/.bin/prettier'],
+        },
+        'src/app.ts',
+      );
+
+      const missing = yield* afterEdit(
+        PRETTIER_CONFIG,
+        {
+          files: {
+            ...SOURCE,
+            'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+          },
+        },
+        'src/app.ts',
+      );
+
+      assert.deepStrictEqual(installed.calls, [`prettier in ${installed.root}: --write --ignore-unknown --log-level warn ${installed.root}/src/app.ts`]);
+      assert.deepStrictEqual(missing.stderr, ['format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `pnpm install --frozen-lockfile`; a fresh worktree has no node_modules.']);
+    });
+  });
+
+  it.effect('a missing Prettier names the project’s install command in words where the package manager cannot be named', () => {
+    return Effect.gen(function* () {
+      const outcome = yield* afterEdit(
+        PRETTIER_CONFIG,
+        {
+          files: {
+            ...SOURCE,
+            'bun.lock': '{}',
+            'package-lock.json': '{}',
+          },
+        },
+        'src/app.ts',
+      );
+
+      assert.deepStrictEqual(outcome.stderr, ["format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run the project's install command; a fresh worktree has no node_modules."]);
     });
   });
 

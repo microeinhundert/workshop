@@ -1,4 +1,4 @@
-import { Predicate, Result, Schema } from 'effect';
+import { Result, Schema } from 'effect';
 
 /**
  * A regular expression as a configuration writes it, checked to compile (with the `u` flag).
@@ -201,24 +201,15 @@ export type CommandPresetName = typeof CommandPresetNameSchema.Type;
 
 /**
  * The options of the command Policy: a command table, or `preset`, a preset of the kit, whose fields the ones written
- * beside it replace (`{ "preset": "kubectl", "production": ["^prod-"] }`). The preset `package-manager` takes
- * `packageManager`, the repository's own manager: `{ "preset": "package-manager", "packageManager": "pnpm" }` refuses
- * the install commands of npm, yarn and bun.
+ * beside it replace (`{ "preset": "kubectl", "production": ["^prod-"] }`). The preset `package-manager` refuses the
+ * commands of every package manager but the repository's own: `packageManager` names it (`{ "preset":
+ * "package-manager", "packageManager": "yarn" }` refuses those of npm, pnpm and bun), or the kit detects it.
  */
 export const CommandPolicyOptionsSchema = Schema.Struct({
   ...COMMAND_TABLE_FIELDS,
   packageManager: Schema.optionalKey(PackageManagerNameSchema),
   preset: Schema.optionalKey(CommandPresetNameSchema),
-}).check(
-  Schema.makeFilter(
-    (options) => {
-      return options.preset !== 'package-manager' || Predicate.isNotUndefined(options.packageManager);
-    },
-    {
-      expected: "the preset package-manager with the repository's packageManager",
-    },
-  ),
-);
+});
 
 /**
  * The options of the command Policy.

@@ -1,11 +1,15 @@
-import { Array, Console, Effect, Option, Path, pipe } from 'effect';
+import { Array, Console, Effect, FileSystem, Function, Option, Path, pipe } from 'effect';
 
 import { CONFIG_FILE_NAMES, configPathIn } from '#src/features/config/lib/config-discovery.ts';
 import { activeConfig } from '#src/features/config/lib/policy-source.ts';
 import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
+import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
+import { PackageManagerChoice } from '#src/features/package-manager/model/package-manager-choice.ts';
+import type { PackageManagerFailure } from '#src/features/package-manager/model/package-manager-failures.ts';
+import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
-import { hookDrift, type HookTarget, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
+import { hookDrift, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
 import { SettingsConfigBroken, SettingsDrifted } from '#src/features/settings/model/settings-failures.ts';
 
 /**
@@ -15,18 +19,21 @@ import { SettingsConfigBroken, SettingsDrifted } from '#src/features/settings/mo
 export type SettingsScope = Option.Option<string>;
 
 /**
- * A settings file, the harness configuration it is synced with, and how its entries reach the kit.
+ * A settings file, the harness configuration it is synced with, the folder its hooks run the kit from, and how its
+ * entries reach the kit.
  */
 interface SettingsPlace {
   readonly configFile: string;
   readonly file: string;
+  readonly root: string;
   readonly target: HookTarget;
 }
 
 /**
- * The failure for a configuration the settings cannot be synced with.
+ * The failure for a configuration the settings cannot be synced with, or a project whose package manager the kit cannot
+ * name.
  */
-const configBroken = (failure: ConfigFailure) => {
+const configBroken = (failure: ConfigFailure | PackageManagerFailure) => {
   return SettingsConfigBroken.make({
     message: `${failure.message}\nFix: ${failure.fix}`,
   });
@@ -45,6 +52,7 @@ const projectPlace = Effect.fn('projectPlace')(function* (flag: Option.Option<st
   const place: SettingsPlace = {
     configFile,
     file: path.join(root, '.claude', 'settings.json'),
+    root,
     target: Array.contains(CONFIG_FILE_NAMES, config)
       ? PROJECT_TARGET
       : {
@@ -68,6 +76,7 @@ const pluginPlace = Effect.fn('pluginPlace')(function* (plugin: string, flag: Op
   const place: SettingsPlace = {
     configFile,
     file: path.join(root, 'hooks', 'hooks.json'),
+    root,
     target: pluginTarget(path.relative(root, configFile)),
   };
 
@@ -75,8 +84,31 @@ const pluginPlace = Effect.fn('pluginPlace')(function* (plugin: string, flag: Op
 });
 
 /**
+ * Where the kit is installed below `root` under the package manager's layout: the first of its module folders whose
+ * `@studio/harness-kit` holds the bundled bin (pnpm's `node_modules/.pnpm/node_modules` too), else `node_modules`, and
+ * whether it is installed there at all.
+ */
+const kitInstall = Effect.fnUntraced(function* (root: string, manager: ProjectPackageManager) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const candidates = modulePaths(manager, KIT_PACKAGE);
+
+  const found = yield* Effect.findFirst(candidates, (candidate) => {
+    return fileSystem.exists(path.join(root, candidate, KIT_BIN)).pipe(Effect.orElseSucceed(Function.constFalse));
+  });
+
+  return {
+    installed: Option.isSome(found),
+    kit: Option.getOrElse(found, () => {
+      return Array.headNonEmpty(candidates);
+    }),
+  };
+});
+
+/**
  * The settings file of the scope, as it is and as it is once synced with its configuration, beside the configuration
- * itself; fails with `SettingsConfigBroken` when the configuration cannot be used.
+ * itself and the project's package manager, which lays out where the hooks find the kit; fails with
+ * `SettingsConfigBroken` when the configuration cannot be used or the package manager cannot be named.
  */
 export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScope, flag: Option.Option<string>) {
   const place = yield* Option.match(scope, {
@@ -89,13 +121,24 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
   }).pipe(Effect.mapError(configBroken));
 
   const config = yield* activeConfig(place.configFile).pipe(Effect.mapError(configBroken));
+  const manager = yield* projectPackageManager(place.root).pipe(Effect.provideService(PackageManagerChoice, config.packageManager), Effect.mapError(configBroken));
+  const install = yield* kitInstall(place.root, manager);
   const current = yield* readSettings(place.file);
+
+  const target: HookTarget = {
+    ...place.target,
+    kit: install.kit,
+  };
 
   return {
     config,
     current,
+    kit: {
+      ...install,
+      manager,
+    },
     place,
-    synced: syncHooks(current, place.target, config.policies),
+    synced: syncHooks(current, target, config.policies),
   };
 });
 
@@ -105,7 +148,11 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
  * as it is.
  */
 export const syncSettings = Effect.fn('syncSettings')(function* (scope: SettingsScope, flag: Option.Option<string>) {
-  const { current, place, synced } = yield* settingsOf(scope, flag);
+  const { current, kit, place, synced } = yield* settingsOf(scope, flag);
+
+  if (!kit.installed) {
+    yield* Console.log(`${place.root} has no ${kit.kit}/${KIT_BIN} yet, which the hook entries run: run \`${kit.manager.install}\` there before the hooks run.`);
+  }
 
   if (Array.isReadonlyArrayEmpty(hookDrift(current, synced))) {
     return yield* Console.log(`${place.file} already has the hook entries ${place.configFile} needs.`);

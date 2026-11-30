@@ -171,7 +171,7 @@ const RAILS_DB: CommandTable = {
 const PRISMA_DB: CommandTable = {
   deny: ['migrate reset'],
   denyArgs: ['--force-reset', '--accept-data-loss'],
-  launchers: ['bun x', 'bunx', 'npm exec', 'npx', 'pnpm exec', 'pnpm', 'yarn'],
+  launchers: ['bun x', 'bunx', 'npm exec', 'npx', 'pnpm dlx', 'pnpm exec', 'pnpm', 'yarn'],
   message: 'It drops a database or loses its data, and an agent never destroys local data: write a migration, or ask the developer to run it by hand.',
   tool: 'prisma',
 };
@@ -253,8 +253,8 @@ export const PACKAGE_MANAGER_TABLES: { readonly [name in PackageManagerName]: Co
 
 /**
  * The package-manager enforcement for a repository that uses the given manager: the tables of every other manager, each
- * telling the agent which one to use. Whoever knows the repository's manager (the configuration, or a detection that
- * feeds it) passes it in; nothing here detects it.
+ * telling the agent which one to use. The entry names the manager, or the command Policy detects the project's own
+ * (`projectPackageManager`) and passes it in.
  */
 export const packageManagerTables = (allowed: PackageManagerName) => {
   const message = `This repository uses ${allowed}: run the command with ${allowed} instead.`;

@@ -3,9 +3,11 @@ import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path, p
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { findProgram, runFormatter } from '#src/features/format/api/formatter-program.ts';
-import { FORMAT_TIMEOUT, formatCommand, formatDeadline, type FormatOnEditOptions, FormatOnEditOptionsSchema, type Formatter, formatterOf, formatTimeout, isProgramPath } from '#src/features/format/model/formatter.ts';
+import { FORMAT_TIMEOUT, formatCommand, formatDeadline, type FormatOnEditOptions, FormatOnEditOptionsSchema, type Formatter, formatterOf, formatTimeout, INSTALL_PLACEHOLDER, isProgramPath } from '#src/features/format/model/formatter.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
+import type { ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { rootRelative } from '#src/features/paths/lib/tool-call-rule.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
@@ -109,9 +111,23 @@ const chosenFormatter = (formatters: readonly Formatter[], root: string, relativ
 };
 
 /**
- * The note for a formatter whose program is not installed: where it was looked for, and its hint.
+ * The install command a hint names: the project's package manager's, where the kit could name it.
  */
-const missingNote = (program: string, formatter: Formatter, prefixed: boolean) => {
+const installCommand = (manager: Option.Option<ProjectPackageManager>) => {
+  return Option.match(manager, {
+    onNone: Function.constant("the project's install command"),
+    onSome: ({ install }) => {
+      return `\`${install}\``;
+    },
+  });
+};
+
+/**
+ * The note for a formatter whose program is not installed: where it was looked for, and its hint, with `{install}`
+ * replaced by the project's install command.
+ */
+const missingNote = (program: string, formatter: Formatter, context: { readonly manager: Option.Option<ProjectPackageManager>; readonly prefixed: boolean }) => {
+  const { manager, prefixed } = context;
   const where = isProgramPath(program) ? `${program} is missing` : `${program} is not on PATH`;
 
   const lockfile = Option.match(Option.filter(formatter.wrapIf, Function.constant(!prefixed)), {
@@ -124,11 +140,54 @@ const missingNote = (program: string, formatter: Formatter, prefixed: boolean) =
   const hint = Option.match(formatter.missingHint, {
     onNone: Function.constant(''),
     onSome: (text) => {
-      return `; ${text}`;
+      return `; ${pipe(text, String.replaceAll(INSTALL_PLACEHOLDER, installCommand(manager)))}`;
     },
   });
 
   return `${where}${lockfile}, so the edited file was not formatted${hint}.`;
+};
+
+/**
+ * The program a formatter's command runs, with the formatter and whether its command runs behind its prefix.
+ */
+interface FormatterProgram {
+  readonly formatter: Formatter;
+  readonly prefixed: boolean;
+  readonly program: string;
+}
+
+/**
+ * Where the formatter's program is installed, looked up under the project's package manager where it can be named;
+ * none, after a skip note naming the project's install command, when it is missing.
+ */
+const installedProgram = Effect.fnUntraced(function* (root: string, { formatter, prefixed, program }: FormatterProgram) {
+  const manager = yield* Effect.option(projectPackageManager(root));
+  const found = yield* findProgram(root, program, manager);
+
+  if (Option.isNone(found)) {
+    yield* skipNote(
+      missingNote(program, formatter, {
+        manager,
+        prefixed,
+      }),
+    );
+  }
+
+  return found;
+});
+
+/**
+ * Whether the formatter's command runs behind its prefix: the folder holds the prefix's file.
+ */
+const isPrefixed = (formatter: Formatter, root: string) => {
+  return Option.match(formatter.wrapIf, {
+    onNone: () => {
+      return Effect.succeed(false);
+    },
+    onSome: ({ file }) => {
+      return rootHolds(root)(file);
+    },
+  });
 };
 
 /**
@@ -137,21 +196,17 @@ const missingNote = (program: string, formatter: Formatter, prefixed: boolean) =
  * outlasts its deadline writes a skip note, each its own.
  */
 const formatWith = Effect.fnUntraced(function* (formatter: Formatter, place: { readonly file: string; readonly root: string }, deadline: Duration.Duration) {
-  const prefixed = yield* Option.match(formatter.wrapIf, {
-    onNone: () => {
-      return Effect.succeed(false);
-    },
-    onSome: ({ file }) => {
-      return rootHolds(place.root)(file);
-    },
-  });
+  const prefixed = yield* isPrefixed(formatter, place.root);
 
   const [program, ...args] = formatCommand(formatter, place.file, prefixed);
-  const found = yield* findProgram(place.root, program);
+
+  const found = yield* installedProgram(place.root, {
+    formatter,
+    prefixed,
+    program,
+  });
 
   if (Option.isNone(found)) {
-    yield* skipNote(missingNote(program, formatter, prefixed));
-
     return;
   }
 
