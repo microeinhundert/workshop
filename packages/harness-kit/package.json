@@ -10,6 +10,10 @@
   "bin": {
     "harness-kit": "./dist/cli.mjs"
   },
+  "os": [
+    "darwin",
+    "linux"
+  ],
   "type": "module",
   "imports": {
     "#src/*": "./src/*",

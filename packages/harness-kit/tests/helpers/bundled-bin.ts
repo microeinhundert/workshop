@@ -144,6 +144,40 @@ export const runBundledBinWithBrokenStdin = (args: readonly string[], input: Eff
 };
 
 /**
+ * The platform and Node version a run of the bin simulates, as Node names them (`process.platform`,
+ * `process.versions.node`).
+ */
+export interface SimulatedEnvironment {
+  readonly node: string;
+  readonly platform: string;
+}
+
+/**
+ * A Node option that loads, before the bin, a module that makes the process report the given platform and Node version.
+ */
+const simulatedEnvironment = (environment: SimulatedEnvironment) => {
+  return `--import=data:text/javascript,Object.defineProperty(process,'platform',{value:'${environment.platform}'});Object.defineProperty(process,'versions',{value:{...process.versions,node:'${environment.node}'}})`;
+};
+
+/**
+ * Runs the bundled bin as {@link runBundledBinIn} does, in a Node that reports the given platform and Node version, such
+ * as one the kit does not run on.
+ */
+export const runBundledBinOn = (environment: SimulatedEnvironment) => {
+  return (project: string, args: readonly string[], input: Effect.Effect<string>) => {
+    return runNode(
+      {
+        env: {},
+        nodeOptions: [simulatedEnvironment(environment)],
+        project: Option.some(project),
+      },
+      args,
+      input,
+    );
+  };
+};
+
+/**
  * Runs the bundled bin as {@link runBundledBinIn} does, with its debug log on (`HARNESS_KIT_DEBUG=1`).
  */
 export const runBundledBinDebugIn = (project: string, args: readonly string[], input: Effect.Effect<string>) => {
