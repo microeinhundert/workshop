@@ -18,58 +18,28 @@ import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 import styles from '#src/pages/connect/connection-page/connection-page.module.css';
 
 /**
- * What a change of the saved key writes once the Worker answers: the state a success answered with goes into the
- * connection status, which is therefore not fetched again.
- */
-const writtenState = (succeeded: 'SucceededConnectKey' | 'SucceededDisconnect') => {
-  return (message: typeof ConnectionPageMessage.Type) => {
-    if (!Predicate.isTagged(message, succeeded)) {
-      return [];
-    }
-
-    return [ConnectionStatus.set({}, message.state)];
-  };
-};
-
-/**
- * The connection status a change of the saved key leaves stale.
- */
-const invalidatedStatus = () => {
-  return [ConnectionStatus];
-};
-
-/**
- * Answers a call that changes the saved key with the page's own message: the failure's message or the new state.
- */
-const settleChange = (failed: (fields: { readonly message: string }) => typeof ConnectionPageMessage.Type, succeeded: (fields: { readonly state: typeof ConnectionStateSchema.Type }) => typeof ConnectionPageMessage.Type) => {
-  return settleCall({
-    onFailure: (message) => {
-      return failed({
-        message,
-      });
-    },
-    onSuccess: (state: typeof ConnectionStateSchema.Type) => {
-      return succeeded({
-        state,
-      });
-    },
-  });
-};
-
-/**
  * Saves the key the key form submitted for the signed-in user. The key is redacted in its arguments, so the message log
  * never records it. Runs queue, one at a time, and the page starts one only while none is pending, so a form submitted
  * during a run is ignored. The Worker verifies a key before it saves it, so the page shows the new state only once it
- * answers, a failure included.
+ * answers: a saved key writes that state into the connection status, which is therefore not fetched again. It answers
+ * with the page's own message, a failure included.
  */
 export class ConnectKey extends Command.Service<ConnectKey>()('@studio/site/pages/connect/connection-page/connection-page/ConnectKey', {
   args: {
     key: Schema.Redacted(Schema.String),
   },
-  invalidates: invalidatedStatus,
+  invalidates: () => {
+    return [ConnectionStatus];
+  },
   mode: 'queue',
   success: ConnectionPageMessage,
-  writes: writtenState('SucceededConnectKey'),
+  writes: (message) => {
+    if (!Predicate.isTagged(message, 'SucceededConnectKey')) {
+      return [];
+    }
+
+    return [ConnectionStatus.set({}, message.state)];
+  },
 }) {
   /**
    * The command answered by the Studio RPC client: it connects the key its arguments carry.
@@ -81,7 +51,20 @@ export class ConnectKey extends Command.Service<ConnectKey>()('@studio/site/page
           .Connect({
             key,
           })
-          .pipe(settleChange(ConnectionPageMessage.FailedConnectKey, ConnectionPageMessage.SucceededConnectKey));
+          .pipe(
+            settleCall({
+              onFailure: (message) => {
+                return ConnectionPageMessage.FailedConnectKey({
+                  message,
+                });
+              },
+              onSuccess: (state: typeof ConnectionStateSchema.Type) => {
+                return ConnectionPageMessage.SucceededConnectKey({
+                  state,
+                });
+              },
+            }),
+          );
       };
     }),
   );
@@ -93,10 +76,18 @@ export class ConnectKey extends Command.Service<ConnectKey>()('@studio/site/page
  */
 export class Disconnect extends Command.Service<Disconnect>()('@studio/site/pages/connect/connection-page/connection-page/Disconnect', {
   args: {},
-  invalidates: invalidatedStatus,
+  invalidates: () => {
+    return [ConnectionStatus];
+  },
   mode: 'queue',
   success: ConnectionPageMessage,
-  writes: writtenState('SucceededDisconnect'),
+  writes: (message) => {
+    if (!Predicate.isTagged(message, 'SucceededDisconnect')) {
+      return [];
+    }
+
+    return [ConnectionStatus.set({}, message.state)];
+  },
 }) {
   /**
    * The command answered by the Studio RPC client.
@@ -104,7 +95,20 @@ export class Disconnect extends Command.Service<Disconnect>()('@studio/site/page
   static readonly layer = this.toLayer(
     StudioRpcClient.useSync((studioRpcClient) => {
       return () => {
-        return studioRpcClient.Disconnect().pipe(settleChange(ConnectionPageMessage.FailedDisconnect, ConnectionPageMessage.SucceededDisconnect));
+        return studioRpcClient.Disconnect().pipe(
+          settleCall({
+            onFailure: (message) => {
+              return ConnectionPageMessage.FailedDisconnect({
+                message,
+              });
+            },
+            onSuccess: (state: typeof ConnectionStateSchema.Type) => {
+              return ConnectionPageMessage.SucceededDisconnect({
+                state,
+              });
+            },
+          }),
+        );
       };
     }),
   );

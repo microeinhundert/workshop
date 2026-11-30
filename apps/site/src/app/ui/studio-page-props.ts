@@ -1,4 +1,4 @@
-import { Function, Option } from 'effect';
+import { Struct } from 'effect';
 
 import type { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
@@ -75,12 +75,7 @@ type ConnectionRoute = Extract<
  * `initialNotice` that seeds the page.
  */
 export const connectionPageProps = (connection: ConnectionRoute) => {
-  return Option.match(Option.fromUndefinedOr(connection.search.notice), {
-    onNone: Function.constant({}),
-    onSome: (notice) => {
-      return {
-        initialNotice: notice,
-      };
-    },
+  return Struct.renameKeys(connection.search, {
+    notice: 'initialNotice',
   });
 };
