@@ -109,7 +109,7 @@ const lineBreakAfter = (brace: ESTree.Token, sourceCode: SourceCode): string => 
  * The range between an opening brace and the token or comment after it, which the line break replaces.
  */
 const spaceAfter = (brace: ESTree.Token, sourceCode: SourceCode): Types.Mutable<readonly [number, number]> => {
-  const end = brace.range[1];
+  const braceEnd = brace.range[1];
 
   const next = Option.fromNullishOr(
     sourceCode.getTokenAfter(brace, {
@@ -117,21 +117,22 @@ const spaceAfter = (brace: ESTree.Token, sourceCode: SourceCode): Types.Mutable<
     }),
   );
 
-  const start = Option.match(next, {
-    onNone: Function.constant(end),
+  const nextStart = Option.match(next, {
+    onNone: Function.constant(braceEnd),
     onSome: (token) => {
       return token.range[0];
     },
   });
 
-  return [end, start];
+  return [braceEnd, nextStart];
 };
 
 /**
  * Requires a line break after the opening brace of every non-empty object literal, object type and interface body,
  * so that the formatter, which keeps such objects expanded, prints one member per line. Object types that annotate a
- * function parameter are exempt: the formatter collapses them onto the parameter's line. The fix puts the first member on a
- * new line indented one level deeper than the brace's line, and the formatter then prints one member per line.
+ * function parameter are exempt: the formatter collapses them onto the parameter's line. The fix replaces the white space after the
+ * brace with a line break and the indentation of the brace's line plus two spaces; it relies on the formatter to indent
+ * the members of nested braces and to print one member per line.
  */
 export const requireMultilineObjects = defineRule({
   create: (context) => {
