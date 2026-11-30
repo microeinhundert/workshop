@@ -127,13 +127,14 @@ const workerClients = (handler: Handler, state: ProviderState) => {
 };
 
 /**
- * The Worker bindings of the fixture: its bucket, credential encryption key and the configured migration token.
+ * The Worker bindings of the fixture: its bucket, credential encryption key, the configured migration token and the user agent the Commons requests carry.
  */
 const fixtureEnvironment = (bucket: Environment['BUCKET'], migrationToken: string): Environment => {
   return {
     BUCKET: bucket,
     CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY,
     MIGRATION_TOKEN: migrationToken,
+    WIKIMEDIA_USER_AGENT: 'studio-tests/1.0',
   };
 };
 

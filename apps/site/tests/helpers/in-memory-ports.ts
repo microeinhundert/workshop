@@ -26,7 +26,7 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { type ScriptedGenerations, scriptedGenerations } from '#tests/helpers/scripted-generations.ts';
-import { type ScriptedSnapshotDetail, scriptedSnapshotDetail, type ScriptedSnapshotSearch, scriptedSnapshotSearch } from '#tests/helpers/scripted-snapshot-provider.ts';
+import { type ScriptedSnapshotDetail, type ScriptedSnapshotFile, scriptedSnapshotDetail, scriptedSnapshotFile, type ScriptedSnapshotSearch, scriptedSnapshotSearch } from '#tests/helpers/scripted-snapshot-provider.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
 /**
@@ -129,6 +129,7 @@ export interface Ports {
   readonly random: SecureRandom.SecureRandom['Service'];
   readonly results: R2Results;
   readonly snapshotDetail: ScriptedSnapshotDetail;
+  readonly snapshotFile: ScriptedSnapshotFile;
   readonly snapshotSearch: ScriptedSnapshotSearch;
 }
 
@@ -289,6 +290,7 @@ export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports 
     random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
     results: new R2Results(storage, new SqlPreviewDimensions(records)),
     snapshotDetail: scriptedSnapshotDetail(),
+    snapshotFile: scriptedSnapshotFile(),
     snapshotSearch: scriptedSnapshotSearch(),
   };
 };

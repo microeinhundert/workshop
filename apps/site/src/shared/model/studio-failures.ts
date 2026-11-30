@@ -3,6 +3,7 @@ import { Schema } from 'effect';
 import { AttachmentError } from '#src/shared/model/attachment-failures.ts';
 import { BflError } from '#src/shared/model/bfl-failures.ts';
 import { FAILURE_FIELDS } from '#src/shared/model/failure-fields.ts';
+import { SnapshotDownloadFailedError, SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';
 import { SnapshotSearchError } from '#src/shared/model/snapshot-search-failures.ts';
 
 /**
@@ -152,6 +153,8 @@ export const StudioFailureSchema = Schema.Union([
   PreviewUnavailableError,
   ResultUnavailableError,
   SchemaUpdatingError,
+  SnapshotDownloadFailedError,
+  SnapshotDownloadRefusedError,
   SnapshotSearchError,
   StorageConflictError,
   ValidationError,

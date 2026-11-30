@@ -24,6 +24,7 @@ import { GroupMemberships } from '#src/features/generations/model/group-membersh
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { PreviewImages } from '#src/features/results/model/preview-renderer.ts';
+import { SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
 import { UserIdSchema } from '#src/shared/model/identifiers.ts';
@@ -69,6 +70,18 @@ const requestLayer = (ports: Ports) => {
         userId: UserIdSchema.make('alice'),
       }),
     ),
+  );
+};
+
+/**
+ * The snapshot file source as the fixture scripts it.
+ */
+const snapshotFiles = (ports: Ports) => {
+  return Layer.succeed(
+    SnapshotFiles,
+    SnapshotFiles.of({
+      fetch: ports.snapshotFile.run,
+    }),
   );
 };
 
@@ -126,7 +139,9 @@ const snapshotProvider = (ports: Ports) => {
  */
 const fixtureLayer = (ports: Ports) => {
   return studioLayer.pipe(
-    Layer.provide(Layer.mergeAll(imageAdapters(ports), snapshotProvider(ports), MemoryProviderBlocks.layer, Layer.succeed(KeyVerification, ports.keyVerifier), Layer.succeed(SecureRandom.SecureRandom, ports.random), Digest.layerWebCrypto)),
+    Layer.provide(
+      Layer.mergeAll(imageAdapters(ports), snapshotProvider(ports), snapshotFiles(ports), MemoryProviderBlocks.layer, Layer.succeed(KeyVerification, ports.keyVerifier), Layer.succeed(SecureRandom.SecureRandom, ports.random), Digest.layerWebCrypto),
+    ),
     Layer.provideMerge(Layer.mergeAll(loggedDomainEvents(ConnectionEvents, ConnectionEventSchema), loggedDomainEvents(GenerationEvents, GenerationEventSchema))),
   );
 };
