@@ -13,47 +13,47 @@ ruleTester.run('studio/require-multiline-objects', requireMultilineObjects, {
     {
       code: 'const a = { b: 1, c: 2 };',
       errors: [ERROR],
-      output: 'const a = {\n b: 1, c: 2 };',
+      output: 'const a = {\n  b: 1, c: 2 };',
     },
     {
       code: 'run({ concurrency: 8 });',
       errors: [ERROR],
-      output: 'run({\n concurrency: 8 });',
+      output: 'run({\n  concurrency: 8 });',
     },
     {
       code: 'const a = { ...b };',
       errors: [ERROR],
-      output: 'const a = {\n ...b };',
+      output: 'const a = {\n  ...b };',
     },
     {
       code: 'const a = { /* note */ b: 1 };',
       errors: [ERROR],
-      output: 'const a = {\n /* note */ b: 1 };',
+      output: 'const a = {\n  /* note */ b: 1 };',
     },
     {
       code: 'const a = { b: { c: 1 } };',
       errors: [ERROR, ERROR],
-      output: 'const a = {\n b: {\n c: 1 } };',
+      output: 'const a = {\n  b: {\n  c: 1 } };',
     },
     {
       code: 'type A = { readonly b: string };',
       errors: [ERROR],
-      output: 'type A = {\n readonly b: string };',
+      output: 'type A = {\n  readonly b: string };',
     },
     {
       code: 'const f = (handle: Handle<{ readonly item: Item }>) => handle;',
       errors: [ERROR],
-      output: 'const f = (handle: Handle<{\n readonly item: Item }>) => handle;',
+      output: 'const f = (handle: Handle<{\n  readonly item: Item }>) => handle;',
     },
     {
       code: 'class A {\n  readonly options: { readonly ref: Ref } = make();\n}',
       errors: [ERROR],
-      output: 'class A {\n  readonly options: {\n readonly ref: Ref } = make();\n}',
+      output: 'class A {\n  readonly options: {\n    readonly ref: Ref } = make();\n}',
     },
     {
       code: 'interface A { readonly b: string }',
       errors: [ERROR],
-      output: 'interface A {\n readonly b: string }',
+      output: 'interface A {\n  readonly b: string }',
     },
   ],
   valid: [
