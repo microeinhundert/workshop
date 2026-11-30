@@ -1,9 +1,11 @@
-import { Context, Duration, Effect, FileSystem, Layer, type Option, Path } from 'effect';
+import { Array, ConfigProvider, Context, Duration, Effect, FileSystem, Layer, Option, Path, pipe } from 'effect';
 
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
 import { configPolicies } from '#src/features/config/lib/config-loading.ts';
+import { allowFilePath, withOverride } from '#src/features/config/lib/policy-override.ts';
 import { brokenConfigPolicies } from '#src/features/config/model/broken-config-policy.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
+import { ConfigChain, type PolicyServices } from '#src/features/config/model/config-chain.ts';
 import { ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
@@ -48,6 +50,64 @@ const loadedPolicies = (constructors: readonly PolicyConstructor[], configFile: 
 };
 
 /**
+ * A loaded configuration: its Policies and the files of its `extend` chain.
+ */
+interface LoadedPolicies {
+  readonly files: readonly string[];
+  readonly policies: readonly Policy<PolicyServices>[];
+}
+
+/**
+ * The services the Policy source gives a loaded configuration's Policies: the configuration's files and the allow files
+ * of its overrides, the file system, paths and the environment the hook started with.
+ */
+const policyServices = Effect.fnUntraced(function* (loaded: LoadedPolicies) {
+  const allowFiles = yield* Effect.forEach(
+    Array.flatMap(loaded.policies, (policy) => {
+      return Option.toArray(Option.fromUndefinedOr(policy.override?.allowFile));
+    }),
+    allowFilePath,
+    {
+      concurrency: 1,
+    },
+  );
+
+  const configProvider = yield* ConfigProvider.ConfigProvider;
+  const fileServices = yield* Effect.map(Effect.context<FileSystem.FileSystem | Path.Path>(), Context.pick(FileSystem.FileSystem, Path.Path));
+
+  return pipe(
+    fileServices,
+    Context.add(
+      ConfigChain,
+      ConfigChain.of({
+        allowFiles: Array.dedupe(allowFiles),
+        files: loaded.files,
+      }),
+    ),
+    Context.add(ConfigProvider.ConfigProvider, configProvider),
+  );
+});
+
+/**
+ * The configured Policies ready to run: each with its override applied, and with the services the Policy source
+ * provides.
+ */
+const readyPolicies = Effect.fnUntraced(function* (loaded: LoadedPolicies) {
+  const services = yield* policyServices(loaded);
+
+  return Array.map(loaded.policies, (policy): Policy => {
+    const overridden = withOverride(policy);
+
+    return {
+      ...overridden,
+      run: (input) => {
+        return Effect.provideContext(overridden.run(input), services);
+      },
+    };
+  });
+});
+
+/**
  * The Policies a hook runs for the configuration `--config` names, or the one at the repository root: its configured
  * Policies, or, when it cannot be used, the broken configuration's Policies, which deny tool calls with the problem and
  * its fix. It never fails.
@@ -57,8 +117,9 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
 
   const policies = yield* Effect.gen(function* () {
     const configFile = yield* configPath(flag);
+    const loaded = yield* loadedPolicies(constructors, configFile);
 
-    return yield* loadedPolicies(constructors, configFile);
+    return yield* readyPolicies(loaded);
   }).pipe(
     Effect.catch((error) => {
       return Effect.succeed(

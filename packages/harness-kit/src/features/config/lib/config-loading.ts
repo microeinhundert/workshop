@@ -1,7 +1,8 @@
-import { Array, Effect, type FileSystem, Option, Path } from 'effect';
+import { Array, Effect, type FileSystem, Option, Path, Predicate } from 'effect';
 
 import { configModule } from '#src/features/config/api/config-module.ts';
 import { entryPolicies, extendEntries, uniqueEntries } from '#src/features/config/lib/config-entries.ts';
+import { withDefaultEntries } from '#src/features/config/model/config-extension.ts';
 import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
 import type { ConfigEntry } from '#src/features/config/model/harness-config.ts';
@@ -41,7 +42,8 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
 
 /**
  * Loads the configuration file at the given path, reached through the `extend` chain of the given files, and every
- * configuration it extends, checking that each one only tightens the one it extends.
+ * configuration it extends, checking that each one only tightens the one it extends. The root of the chain, which
+ * extends none, holds the Policies that are on by default unless it configures them itself.
  */
 const loadConfigFile = Effect.fnUntraced(function* (constructors: readonly PolicyConstructor[], chain: readonly string[], configFile: string): Effect.fn.Return<LoadedConfig, ConfigFailure, FileSystem.FileSystem | Path.Path> {
   const path = yield* Path.Path;
@@ -57,7 +59,8 @@ const loadConfigFile = Effect.fnUntraced(function* (constructors: readonly Polic
 
   const config = yield* configModule(file);
 
-  const local = yield* uniqueEntries(file, config.policies);
+  const own = Predicate.isUndefined(config.extend) ? withDefaultEntries(constructors, config.policies) : config.policies;
+  const local = yield* uniqueEntries(file, own);
 
   return yield* Option.match(Option.fromUndefinedOr(config.extend), {
     onNone: () => {
@@ -78,13 +81,14 @@ const loadConfigFile = Effect.fnUntraced(function* (constructors: readonly Polic
 });
 
 /**
- * The Policies of the configuration at the given path, built with the given constructors: fails with the
- * configuration's failure when it cannot be loaded, is invalid or loosens the configuration it extends.
+ * The Policies of the configuration at the given path, built with the given constructors, and the files of its `extend`
+ * chain: fails with the configuration's failure when it cannot be loaded, is invalid or loosens the configuration it
+ * extends.
  */
 export const configPolicies = Effect.fn('configPolicies')(function* (constructors: readonly PolicyConstructor[], configFile: string) {
   const loaded = yield* loadConfigFile(constructors, [], configFile);
 
-  return yield* entryPolicies(
+  const policies = yield* entryPolicies(
     constructors,
     {
       files: loaded.files,
@@ -92,4 +96,9 @@ export const configPolicies = Effect.fn('configPolicies')(function* (constructor
     },
     loaded.entries,
   );
+
+  return {
+    files: loaded.files,
+    policies,
+  };
 });

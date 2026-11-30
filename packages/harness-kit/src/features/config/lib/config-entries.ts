@@ -1,6 +1,7 @@
 import { Array, Duration, Effect, Function, Option, pipe, Predicate, Result } from 'effect';
 
-import { mergeEntries, overriddenEntries, type PolicySettings, requireUniqueIds, settingLoosenings } from '#src/features/config/model/config-extension.ts';
+import type { PolicyServices } from '#src/features/config/model/config-chain.ts';
+import { mergeEntries, overriddenEntries, overrideLoosenings, type PolicySettings, requireUniqueIds, settingLoosenings } from '#src/features/config/model/config-extension.ts';
 import { ConfigLoosened } from '#src/features/config/model/config-failures.ts';
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
 import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
@@ -64,7 +65,7 @@ const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: re
     }),
   );
 
-  return Array.map(Array.appendAll(settingLoosenings(entrySettings(constructor, central), entrySettings(constructor, local)), options), (loosening) => {
+  return Array.map([...settingLoosenings(entrySettings(constructor, central), entrySettings(constructor, local)), ...overrideLoosenings(central.override, local.override), ...options], (loosening) => {
     return `Policy ${central.id} ${loosening}`;
   });
 });
@@ -126,7 +127,15 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
     ...rule,
     ...entrySettings(constructor, entry),
     id: entry.id,
-  } satisfies Policy;
+    ...Option.match(Option.fromUndefinedOr(entry.override), {
+      onNone: Function.constant({}),
+      onSome: (override) => {
+        return {
+          override,
+        };
+      },
+    }),
+  } satisfies Policy<PolicyServices>;
 });
 
 /**

@@ -33,12 +33,11 @@ export default { policies: [notice] };
  * The ids of the Policies of the configuration at the given path.
  */
 const policyIds = (configFile: string) => {
-  return Effect.map(
-    configPolicies(STAND_IN_CONSTRUCTORS, configFile),
-    Array.map((policy) => {
+  return Effect.map(configPolicies(STAND_IN_CONSTRUCTORS, configFile), ({ policies }) => {
+    return Array.map(policies, (policy) => {
       return policy.id;
-    }),
-  );
+    });
+  });
 };
 
 layer(NodeServices.layer)('Config loading', (it) => {

@@ -62,7 +62,9 @@ const extendingConfig = Effect.fn('extendingConfig')(function* (policies: readon
 const extending = Effect.fn('extending')(function* (policies: readonly Schema.Json[]) {
   const configFile = yield* extendingConfig(policies);
 
-  return yield* configPolicies(STAND_IN_CONSTRUCTORS, configFile).pipe(Effect.orDie);
+  const loaded = yield* configPolicies(STAND_IN_CONSTRUCTORS, configFile).pipe(Effect.orDie);
+
+  return loaded.policies;
 });
 
 /**

@@ -1,7 +1,7 @@
 import { Predicate, Schema } from 'effect';
 
 import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { FailModeSchema, type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { FailModeSchema, type Policy, PolicyIdSchema, PolicyOverrideSchema } from '#src/features/hook/model/policy.ts';
 
 /**
  * The name a Policy constructor is known by in a configuration entry's `use`, such as `command`.
@@ -22,11 +22,13 @@ export type PolicyConstructorName = typeof PolicyConstructorNameSchema.Type;
  *   id of one of its Policies tightens that Policy.
  * - `failMode`, `timeoutMillis`: override the constructor's defaults.
  * - `options`: the constructor's options, which it decodes.
+ * - `override`: how a person may loosen the Policy on purpose (`PolicyOverrideSchema`).
  */
 export const PolicyEntrySchema = Schema.Struct({
   failMode: Schema.optionalKey(FailModeSchema),
   id: PolicyIdSchema,
   options: Schema.optionalKey(Schema.Json),
+  override: Schema.optionalKey(PolicyOverrideSchema),
   timeoutMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
   use: PolicyConstructorNameSchema,
 });
@@ -51,6 +53,7 @@ export const CustomPolicySchema = Schema.Struct({
   events: Schema.Array(HookEventSchema),
   failMode: FailModeSchema,
   id: PolicyIdSchema,
+  override: Schema.optionalKey(PolicyOverrideSchema),
   run: Schema.declare(isPolicyRun, {
     title: 'a function from a hook call to an Effect of a Decision',
   }),
