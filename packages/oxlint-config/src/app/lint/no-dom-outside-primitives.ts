@@ -3,7 +3,7 @@ import { type Context, defineRule, type ESTree, type Reference, type SourceCode 
 
 import { isAbortSignal } from '../../shared/lib/abort-signal.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
-import { destructuredPath, globalReferences, isReferenceTo, referencePath, type References } from '../../shared/lib/references.ts';
+import { destructuredPath, globalReferences, isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
  * The browser globals that reach the document, the window or their observers.
@@ -62,6 +62,12 @@ const DOM_METHODS: readonly string[] = [
  * The properties only DOM nodes have.
  */
 const DOM_PROPERTIES: readonly string[] = ['classList', 'innerHTML'];
+
+/**
+ * The `HtmlCommand` functions of Effect UI that share a name with a DOM method: they are Commands the runtime runs
+ * against the element a ref names, so a component that calls them touches no DOM.
+ */
+const HTML_COMMANDS: readonly string[] = ['HtmlCommand.focus', 'HtmlCommand.scrollIntoView', 'focus', 'scrollIntoView'];
 
 /**
  * Whether a member reads one of the given names.
@@ -134,13 +140,21 @@ const memberDomGlobal = (references: References, member: ESTree.MemberExpression
 };
 
 /**
+ * Whether a callee is `focus` or `scrollIntoView` of Effect UI's `HtmlCommand`, as `HtmlCommand.focus(ref, …)` or under
+ * a local name of the module or the function.
+ */
+const isHtmlCommand = (sourceCode: SourceCode, callee: ESTree.MemberExpression): boolean => {
+  return isReferenceTo(packageReferences(sourceCode, '@effect/ui/html', '@effect/ui/html/HtmlCommand'), callee, HTML_COMMANDS);
+};
+
+/**
  * The name of the method a call calls when only DOM nodes and event targets have it, at the member that names it; none
  * for an abort signal's listener.
  */
 const domMethod = (sourceCode: SourceCode, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   const { callee } = call;
 
-  if (callee.type !== 'MemberExpression' || !readsMemberIn(callee, DOM_METHODS) || isSignalListener(sourceCode, callee)) {
+  if (callee.type !== 'MemberExpression' || !readsMemberIn(callee, DOM_METHODS) || isSignalListener(sourceCode, callee) || isHtmlCommand(sourceCode, callee)) {
     return Option.none();
   }
 

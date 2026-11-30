@@ -106,8 +106,22 @@ ruleTester.run('studio/no-dom-outside-primitives', noDomOutsidePrimitives, {
       errors: [METHOD_ERROR],
       name: 'a listener of an element',
     },
+    {
+      code: "import { HtmlCommand } from 'other';\nHtmlCommand.focus(ref);",
+      errors: [METHOD_ERROR],
+      name: 'an HtmlCommand of another package',
+    },
+    {
+      code: "import { HtmlCommand } from '@effect/ui/html';\nHtmlCommand.scrollIntoView(ref);\nelement.scrollIntoView();",
+      errors: [METHOD_ERROR],
+      name: 'scrollIntoView of an element beside the command',
+    },
   ],
   valid: [
+    "import { HtmlCommand } from '@effect/ui/html';\nconst command = HtmlCommand.focus(ref, { preventScroll: true });",
+    "import { HtmlCommand } from '@effect/ui/html';\nconst command = HtmlCommand.scrollIntoView(ref);",
+    "import { HtmlCommand as Focus } from '@effect/ui/html';\nconst command = Focus.focus(ref);",
+    "import * as HtmlCommand from '@effect/ui/html/HtmlCommand';\nconst command = HtmlCommand.focus(ref);",
     'const document = parse(text);\nconst name = document.schema;',
     'const wait = (window) => window.deadline;',
     'const fields = { document: text, window: range };',
