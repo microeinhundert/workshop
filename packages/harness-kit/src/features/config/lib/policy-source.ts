@@ -1,15 +1,15 @@
-import { Context, Duration, Effect, FileSystem, Layer, type Option, Path } from 'effect';
+import { Array, Context, Duration, Effect, FileSystem, Layer, type Option, Path } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 
 import { configPath } from '#src/features/config/lib/config-discovery.ts';
 import { configPolicies } from '#src/features/config/lib/config-loading.ts';
 import { brokenConfigPolicies } from '#src/features/config/model/broken-config-policy.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
-import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
-import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
-import type { Policy } from '#src/features/hook/model/policy.ts';
+import { type Policy, providePolicy } from '#src/features/hook/model/policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { touchPolicy } from '#src/features/session/lib/touches.ts';
 
@@ -48,12 +48,18 @@ const loadedPolicies = (constructors: readonly PolicyConstructor[], configFile: 
 };
 
 /**
+ * The services a constructor's Policy may use, from the context.
+ */
+const constructorServices = Effect.map(Effect.context<ConstructorServices>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path, SessionState));
+
+/**
  * The Policies a hook runs for the configuration `--config` names, or the one at the repository root: its configured
  * Policies, or, when it cannot be used, the broken configuration's Policies, which deny tool calls with the problem and
- * its fix. It never fails.
+ * its fix, each with the {@link ConstructorServices} its rule may use. It never fails.
  */
 export const configuredPolicies = Effect.fn('configuredPolicies')(function* (constructors: readonly PolicyConstructor[], flag: Option.Option<string>) {
   const path = yield* Path.Path;
+  const services = yield* constructorServices;
 
   const policies = yield* Effect.gen(function* () {
     const configFile = yield* configPath(flag);
@@ -70,7 +76,9 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
   );
 
   return HookPolicies.of({
-    policies,
+    policies: Array.map(policies, (policy: Policy<ConstructorServices>) => {
+      return providePolicy(policy, services);
+    }),
   }) satisfies HookPolicyList;
 });
 
@@ -79,17 +87,9 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
  * `touchPolicy` records the working copy and branch of every edit, for stop checks to judge.
  */
 const builtInPolicies = Effect.gen(function* () {
-  const path = yield* Path.Path;
-  const sessionState = yield* SessionState;
+  const services = yield* Effect.map(Effect.context<Path.Path | SessionState>(), Context.pick(Path.Path, SessionState));
 
-  return [
-    {
-      ...touchPolicy,
-      run: (input: HookInput) => {
-        return touchPolicy.run(input).pipe(Effect.provideService(Path.Path, path), Effect.provideService(SessionState, sessionState));
-      },
-    },
-  ] satisfies readonly Policy[];
+  return [providePolicy(touchPolicy, services)] satisfies readonly Policy[];
 });
 
 /**
@@ -97,8 +97,7 @@ const builtInPolicies = Effect.gen(function* () {
  * with, followed by the kit's own Policies.
  */
 const make = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+  const services = yield* constructorServices;
   const builtIn = yield* builtInPolicies;
 
   return {
@@ -109,8 +108,7 @@ const make = Effect.gen(function* () {
             policies: [...configured.policies, ...builtIn],
           });
         }),
-        Effect.provideService(FileSystem.FileSystem, fileSystem),
-        Effect.provideService(Path.Path, path),
+        Effect.provideContext(services),
       );
     },
   };

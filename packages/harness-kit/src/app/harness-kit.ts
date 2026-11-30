@@ -11,7 +11,7 @@ export { type ConfigFailure, ConfigInvalid, ConfigLoosened, ConfigNotFound, Conf
 
 export { type ConfigEntry, defineConfig, type HarnessConfig, type HarnessConfigInput, HarnessConfigSchema, type PolicyConstructorName, PolicyConstructorNameSchema, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
 
-export { type PolicyConstructor, policyConstructor, type PolicyConstructorDefinition, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
+export { type ConstructorServices, type PolicyConstructor, policyConstructor, type PolicyConstructorDefinition, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 
 export {
   CLASSIFY_COMMAND_OPERATION,
@@ -65,7 +65,7 @@ export { type Decision, DecisionSchema } from '#src/features/hook/model/decision
 
 export { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
 
-export { appliesTo, type FailMode, FailModeSchema, type Policy, type PolicyId, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+export { appliesTo, type FailMode, FailModeSchema, type Policy, type PolicyId, PolicyIdSchema, providePolicy } from '#src/features/hook/model/policy.ts';
 
 export { mergeDecisions, type Verdict } from '#src/features/hook/model/verdict.ts';
 
