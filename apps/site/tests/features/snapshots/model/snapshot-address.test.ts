@@ -15,6 +15,10 @@ describe('Snapshot address', () => {
       pasted: 'openverse:9070e62d-f73b-41f9-b7aa-28f35a5ee13c',
     },
     {
+      expected: 'flickr:53812345678',
+      pasted: 'flickr:53812345678',
+    },
+    {
       expected: 'commons:1',
       pasted: '  commons:1\n',
     },
@@ -42,7 +46,7 @@ describe('Snapshot address', () => {
       pasted: 'commons:0',
     },
     {
-      pasted: 'flickr:1',
+      pasted: 'flickr:0',
     },
     {
       pasted: 'openverse:not-a-uuid',
