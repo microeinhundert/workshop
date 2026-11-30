@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { IssueDetailsSchema, IssueFieldsSchema, IssueStatusSchema, LinkIdSchema, TrackerCapabilitiesSchema } from '#src/features/tracker/model/tracker-records.ts';
+import { FoundIssueSchema, IssueDetailsSchema, IssueFieldsSchema, IssueStatusSchema, LinkIdSchema, PersonSchema, SprintSchema, TrackerCapabilitiesSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { defineOperation } from '#src/shared/model/protocol-message.ts';
 
 /**
@@ -142,3 +142,89 @@ export const RemoveLinkSchema = Schema.Struct({
  * `link`: adds a link between two issues, `{from, to, type}`, or removes one, `{remove: id}` → `{}`.
  */
 export const LINK_OPERATION = defineOperation('link', Schema.Union([AddLinkSchema, RemoveLinkSchema]), NothingSchema);
+
+/**
+ * `children`: which of the given issues are parents, `{keys[]}` → `{parents[]}`, the keys among them that some other
+ * issue names as its parent, in their given order.
+ */
+export const CHILDREN_OPERATION = defineOperation(
+  'children',
+  Schema.Struct({
+    keys: Schema.Array(Schema.String),
+  }),
+  Schema.Struct({
+    parents: Schema.Array(Schema.String),
+  }),
+);
+
+/**
+ * `find_recent`: the issues of a project with exactly the given title created in the last `since_minutes` minutes,
+ * oldest first, `{project, title, since_minutes}` → `{issues[]}`; the search before a create is retried, so an issue is
+ * never created twice. A title that only contains the given one does not count.
+ */
+export const FIND_RECENT_OPERATION = defineOperation(
+  'find_recent',
+  Schema.Struct({
+    project: Schema.String,
+    sinceMinutes: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+    title: Schema.String,
+  }).pipe(
+    Schema.encodeKeys({
+      sinceMinutes: 'since_minutes',
+    }),
+  ),
+  Schema.Struct({
+    issues: Schema.Array(FoundIssueSchema),
+  }),
+);
+
+/**
+ * The input of `rank` that puts the issues, in their order, right after the issue `after`.
+ */
+export const RankAfterSchema = Schema.Struct({
+  after: Schema.String,
+  keys: Schema.NonEmptyArray(Schema.String),
+});
+
+/**
+ * The input of `rank` that puts the issues, in their order, right before the issue `before`.
+ */
+export const RankBeforeSchema = Schema.Struct({
+  before: Schema.String,
+  keys: Schema.NonEmptyArray(Schema.String),
+});
+
+/**
+ * `rank`: orders issues on the board, `{keys[], after}` or `{keys[], before}` → `{}`. An issue the tracker could not
+ * move fails the call, named with the tracker's reason.
+ */
+export const RANK_OPERATION = defineOperation('rank', Schema.Union([RankAfterSchema, RankBeforeSchema]), NothingSchema);
+
+/**
+ * `active_sprint`: the sprint of a project that is running now, `{project}` → `{sprint}`, `null` when none is.
+ */
+export const ACTIVE_SPRINT_OPERATION = defineOperation(
+  'active_sprint',
+  Schema.Struct({
+    project: Schema.String,
+  }),
+  Schema.Struct({
+    sprint: Schema.OptionFromNullOr(SprintSchema),
+  }),
+);
+
+/**
+ * `fields`: the tracker's ids of the fields the kit names, for a project, `{project}` → `{estimate: id, sprint: id, …}`.
+ */
+export const FIELDS_OPERATION = defineOperation(
+  'fields',
+  Schema.Struct({
+    project: Schema.String,
+  }),
+  Schema.Record(Schema.String, Schema.String),
+);
+
+/**
+ * `whoami`: the account the tracker acts as, `{}` → `{account_id, name}`.
+ */
+export const WHOAMI_OPERATION = defineOperation('whoami', NothingSchema, PersonSchema);

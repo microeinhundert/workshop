@@ -22,22 +22,32 @@ export { mergeDecisions, type Verdict } from '#src/features/hook/model/verdict.t
 export { countIssues } from '#src/features/tracker/lib/issue-count.ts';
 
 export {
+  ACTIVE_SPRINT_OPERATION,
   AddLinkSchema,
+  CHILDREN_OPERATION,
   COUNT_OPERATION,
   CREATE_ISSUE_OPERATION,
+  FIELDS_OPERATION,
+  FIND_RECENT_OPERATION,
   GET_ISSUE_OPERATION,
   LINK_OPERATION,
+  RANK_OPERATION,
+  RankAfterSchema,
+  RankBeforeSchema,
   RemoveLinkSchema,
   SEARCH_OPERATION,
   TRACKER_CAPABILITIES_OPERATION,
   TrackerIssueSchema,
   TRANSITION_OPERATION,
   UPDATE_OPERATION,
+  WHOAMI_OPERATION,
 } from '#src/features/tracker/model/tracker-operations.ts';
 
 export {
   type AccountId,
   AccountIdSchema,
+  type FoundIssue,
+  FoundIssueSchema,
   type IssueDetails,
   IssueDetailsSchema,
   type IssueFields,
@@ -51,6 +61,9 @@ export {
   LinkIdSchema,
   type Person,
   PersonSchema,
+  type Sprint,
+  SprintIdSchema,
+  SprintSchema,
   type StatusCategory,
   StatusCategorySchema,
   type TrackerCapabilities,

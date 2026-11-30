@@ -13,6 +13,7 @@ A configurable kit for agent-harness guardrails on Effect: Claude Code hooks ans
 | `effect`          | `src/app/effect.ts`          | `@studio/harness-kit/effect`, the pinned Effect                                                                     |
 | `effect/<module>` | `src/app/effect-<module>.ts` | `@studio/harness-kit/effect/<module>` for `cli`, `process`, `testing` and `platform-node` (`@effect/platform-node`) |
 | `testing`         | `src/app/testing.ts`         | `@studio/harness-kit/testing`                                                                                       |
+| `jira`            | `src/app/jira-adapter.ts`    | `@studio/harness-kit/jira`, the Jira Cloud tracker                                                                  |
 
 Because the entries are built together, Effect sits in chunks they share: a configuration or custom policy that imports `@studio/harness-kit/effect` or one of its subpaths, instead of `effect` itself, runs on the copy the bin has already loaded, never a second one (`tests/app/effect.test.ts`). A policy that needs another Effect subpath gets it as one more `effect/<module>` entry. The entries re-export, which `studio/no-re-export` forbids elsewhere; they are exempt in `vite.config.ts` as the entry of `@studio/effect-kit` is, and the `effect` entries are exempt from `oxc/no-barrel-file` too, since the bundle, not Node, resolves its modules.
 
@@ -66,6 +67,17 @@ The request is `{"protocol": 1, "input": …}`; secrets the operation needs, suc
 - **`harness-kit protocol schema`** prints the JSON Schemas (draft 2020-12) generated from these Effect Schemas: the refusal and the request and response of every operation the kit calls, listed in `src/app/cli/protocol-command.ts`.
 
 An adapter (#657, #658) adds its operations to `src/features/<kind>/model/<kind>-operations.ts` with `defineOperation`, lists them in `src/app/cli/protocol-command.ts`, and calls them with `callExternal`, or with `callOrFallback` where the core has a fallback.
+
+## The Jira tracker runs in process over Jira's REST API
+
+`jiraTrackerLayer(config)` (`@studio/harness-kit/jira`, `src/features/jira/lib/jira-tracker.ts`) provides the `Tracker` port (`src/features/tracker/model/tracker.ts`) for a Jira Cloud site, on the `HttpClient` the caller provides (`FetchHttpClient.layer` on Node). It answers every operation of `spec.md` §4 and fails as an executable adapter would, with the protocol failures (`jira get_issue: not found: …`): 401 and 403 are `auth` and name the variables to check, 404 is `not_found`, 429, 5xx and an unreachable site are `network`, anything else `invalid`, with Jira's own messages; a call takes at most 30 seconds.
+
+- **The configuration** (`JiraConfigSchema`, `src/features/jira/model/jira-config.ts`) names the site, the environment variables of the account's email address and API token, field ids by the kit's names (`estimate`, `sprint`, overridden per project), link types and status words by the caller's names, and the MCP tools and command-line patterns `capabilities` reports as writes. The key pattern, page cap (500) and rank batch (50) default to Jira's own.
+- **Credentials** are read once from the environment and go only into each request's `Authorization` header; without them every call fails with `ExternalSetupFailed` before any request (`tests/features/jira/lib/jira-tracker.test.ts`).
+- **Rich text stays inside**: `get_issue` converts the description from Atlassian Document Format to Markdown (`adf-markdown.ts`), and `create_issue` and `update` convert Markdown back (`markdown-adf.ts`), so the core never reads ADF.
+- **Paging** (`count`, `children`, `find_recent`) reads every page of `POST /rest/api/3/search/jql`, counts a key sent twice once, and stops on a page cursor Jira sends twice or leaves out, or at the page cap. `rank` sends batches of 50, each after the last issue of the batch before it.
+
+Tests run the adapter against recorded Jira responses (`tests/helpers/jira-recordings.ts`) through an in-memory `HttpClient` that records every request (`tests/helpers/jira-http.ts`); nothing reaches the network.
 
 ## The coverage matrix tracks every case of the reference harness
 

@@ -1,6 +1,21 @@
 import { Context, type Effect } from 'effect';
 
-import type { CREATE_ISSUE_OPERATION, GET_ISSUE_OPERATION, LINK_OPERATION, SEARCH_OPERATION, TRACKER_CAPABILITIES_OPERATION, TRANSITION_OPERATION, UPDATE_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
+import type {
+  ACTIVE_SPRINT_OPERATION,
+  CHILDREN_OPERATION,
+  COUNT_OPERATION,
+  CREATE_ISSUE_OPERATION,
+  FIELDS_OPERATION,
+  FIND_RECENT_OPERATION,
+  GET_ISSUE_OPERATION,
+  LINK_OPERATION,
+  RANK_OPERATION,
+  SEARCH_OPERATION,
+  TRACKER_CAPABILITIES_OPERATION,
+  TRANSITION_OPERATION,
+  UPDATE_OPERATION,
+  WHOAMI_OPERATION,
+} from '#src/features/tracker/model/tracker-operations.ts';
 import type { ExternalFailure } from '#src/shared/model/protocol-failures.ts';
 
 /**
@@ -30,13 +45,20 @@ export type TrackerCall<Definition extends OperationMessageTypes> = (input: Defi
  * not support one fails it with `ExternalUnsupported`.
  */
 export interface TrackerPort {
+  readonly activeSprint: TrackerCall<typeof ACTIVE_SPRINT_OPERATION>;
   readonly capabilities: TrackerCall<typeof TRACKER_CAPABILITIES_OPERATION>;
+  readonly children: TrackerCall<typeof CHILDREN_OPERATION>;
+  readonly count: TrackerCall<typeof COUNT_OPERATION>;
   readonly createIssue: TrackerCall<typeof CREATE_ISSUE_OPERATION>;
+  readonly fields: TrackerCall<typeof FIELDS_OPERATION>;
+  readonly findRecent: TrackerCall<typeof FIND_RECENT_OPERATION>;
   readonly getIssue: TrackerCall<typeof GET_ISSUE_OPERATION>;
   readonly link: TrackerCall<typeof LINK_OPERATION>;
+  readonly rank: TrackerCall<typeof RANK_OPERATION>;
   readonly search: TrackerCall<typeof SEARCH_OPERATION>;
   readonly transition: TrackerCall<typeof TRANSITION_OPERATION>;
   readonly update: TrackerCall<typeof UPDATE_OPERATION>;
+  readonly whoami: TrackerCall<typeof WHOAMI_OPERATION>;
 }
 
 /**

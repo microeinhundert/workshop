@@ -20,5 +20,6 @@ export const PACKAGE_ENTRIES = {
   'effect/process': 'src/app/effect-process.ts',
   'effect/testing': 'src/app/effect-testing.ts',
   'harness-kit': 'src/app/harness-kit.ts',
+  jira: 'src/app/jira-adapter.ts',
   testing: 'src/app/testing.ts',
 } satisfies PackageEntries;
