@@ -1,4 +1,4 @@
-import { Cause, Effect, ErrorReporter, Layer, Match, Number, Option, Struct } from 'effect';
+import { ByteSize, Cause, Effect, ErrorReporter, Layer, Match, Number, Option, Struct } from 'effect';
 import type { Image, ImageMetadata } from 'purejsimage/browser';
 
 import { bufferedSource } from '#src/features/results/api/buffered-range-source.ts';
@@ -16,7 +16,7 @@ import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
 /**
  * Originals up to this size are served unchanged when they fit and are no larger than the rendered preview.
  */
-const MAX_PASSTHROUGH_BYTES = 256 * 1024;
+const MAX_PASSTHROUGH_BYTES = ByteSize.toNumberUnsafe(ByteSize.kibibytes(256));
 
 /**
  * The typed failure for any decode or encode problem; the original stays downloadable.

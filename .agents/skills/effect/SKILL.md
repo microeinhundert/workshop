@@ -100,6 +100,9 @@ Project rules that shape every snippet below: arrow functions with block bodies 
 - **Time**
   - Use: `DateTime.now`, `Clock`, `Duration` constructors (`Duration.seconds(2)`; a span constant holds a `Duration`, converted with `Duration.toSeconds`/`toMillis` only at the wire), `Effect.sleep`
   - Not: `Date.now()`, `setTimeout`, duration strings (`studio/no-duration-string`), numbers named for a unit
+- **Sizes in bytes**
+  - Use: `ByteSize` constructors (`ByteSize.mebibytes(9)`, `ByteSize.kibibytes(64)`), compared with `ByteSize.isLessThanOrEqualTo`, `ByteSize.min` and the other orderings, and printed with `ByteSize.format` (`system: 'binary'` labels a power of 1024 `KiB`, `MiB`, `GiB`); a configured size is text decoded by `Schema.ByteSizeFromString` (`'10 GiB'`, `'1.5 GB'`). `FileSystem.File.Info.size` is already a `ByteSize` (a `bigint`): a number of bytes an API or arithmetic takes comes from `ByteSize.toNumber` (an `Option`, none above `Number.MAX_SAFE_INTEGER`), or from `ByteSize.toNumberUnsafe` of a constant or of a size bounded first, such as a read length `ByteSize.toNumberUnsafe(ByteSize.min(info.size, MAX_ENTRY_SIZE))` for `file.readAlloc`
+  - Not: arithmetic on 1024 or `1_048_576` spelled out (`studio/no-byte-arithmetic`), `toFixed` labels, a `KB` or `MB` that means a power of 1024, `Number(size)` of a `bigint` (`studio/no-number-constructor`), a fixed read cap where the file's own size is known
 - **Retry/repeat/poll**
   - Use: `Effect.retry(Schedule…)`, `Effect.repeat`, `Stream.fromEffectSchedule`
   - Not: loops with sleeps

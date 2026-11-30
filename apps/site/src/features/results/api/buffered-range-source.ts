@@ -1,4 +1,4 @@
-import { Cache, Effect, Number } from 'effect';
+import { ByteSize, Cache, Effect, Number } from 'effect';
 import type { ImageSource, ImageSourceReadOptions } from 'purejsimage/browser';
 
 import type { RangeImageSource } from '#src/shared/model/stored-asset.ts';
@@ -13,7 +13,7 @@ const MAX_CACHED_BLOCKS = 2;
  * Size of one buffered range read from storage: large enough that a typical FLUX original of about 5 MiB is read in
  * one storage request, small enough that the cached blocks stay far below the decoder's memory limit.
  */
-const READ_BLOCK_BYTES = 8 * 1024 * 1024;
+const READ_BLOCK_BYTES = ByteSize.toNumberUnsafe(ByteSize.mebibytes(8));
 
 /**
  * A source together with the cache of its blocks, keyed by block start offset.

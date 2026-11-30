@@ -1,5 +1,5 @@
 import { describe, it } from '@effect/vitest';
-import { Result, Schema } from 'effect';
+import { ByteSize, Result, Schema } from 'effect';
 
 import { ATTACHMENT_LIMIT } from '#src/features/drafts/api/attachment-download-limit.ts';
 import { requireDownloadSize } from '#src/shared/api/bounded-download.ts';
@@ -7,7 +7,7 @@ import { requireDownloadSize } from '#src/shared/api/bounded-download.ts';
 /**
  * Largest attachment the limit accepts, in bytes.
  */
-const UPLOAD_LIMIT = 9 * 1024 * 1024;
+const UPLOAD_LIMIT = ByteSize.toNumberUnsafe(ByteSize.mebibytes(9));
 
 /**
  * Attachment sizes up to twice the upload limit.

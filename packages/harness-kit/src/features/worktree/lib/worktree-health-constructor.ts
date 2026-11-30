@@ -7,7 +7,7 @@ import { WorktreeHealthOptionsSchema, worktreeHealthSettings } from '#src/featur
 
 /**
  * The constructor `worktree-health`: `{ "use": "worktree-health", "id": "worktree-health", "options": {
- * "lowDiskGibibytes": 10 } }` warns at a session start when the worktree the session works in (the payload's `cwd`)
+ * "lowDisk": "10 GiB" } }` warns at a session start when the worktree the session works in (the payload's `cwd`)
  * is neither at the main checkout's HEAD nor a descendant of it, naming the `git merge --ff-only` that brings it up, and
  * when the disk holding it has less free space than the limit, listing the other worktrees' `node_modules` with their
  * sizes and the commands that clear them. A healthy checkout adds nothing, and a check that cannot finish says why. It

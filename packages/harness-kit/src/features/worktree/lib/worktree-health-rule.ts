@@ -1,10 +1,10 @@
-import { Array, Effect, Function, Option } from 'effect';
+import { Array, ByteSize, Effect, Function, Option } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
 import { checkoutBase } from '#src/features/worktree/api/checkout-heads.ts';
-import { freeKilobytes, installedModules } from '#src/features/worktree/api/worktree-disk.ts';
+import { freeSpace, installedModules } from '#src/features/worktree/api/worktree-disk.ts';
 import { lowDiskContext, staleBaseContext, uncheckedWorktreeContext, type WorktreeHealthOptions, type WorktreeHealthSettings, worktreeHealthSettings } from '#src/features/worktree/model/worktree-health.ts';
 
 /**
@@ -13,9 +13,9 @@ import { lowDiskContext, staleBaseContext, uncheckedWorktreeContext, type Worktr
  * and cleared as the project's package manager lays them out.
  */
 const diskContext = Effect.fnUntraced(function* (root: string, mainRoot: string, settings: WorktreeHealthSettings) {
-  const free = yield* freeKilobytes(root);
+  const free = yield* freeSpace(root);
 
-  if (Option.isNone(free) || free.value >= settings.lowKilobytes) {
+  if (Option.isNone(free) || ByteSize.isGreaterThanOrEqualTo(free.value, settings.lowDisk)) {
     return Option.none<string>();
   }
 

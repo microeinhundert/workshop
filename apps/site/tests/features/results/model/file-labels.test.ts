@@ -1,17 +1,17 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Equal, Number, Option, pipe, Predicate, Schema, String } from 'effect';
+import { Array, ByteSize, Equal, Number, Option, pipe, Predicate, Schema, String } from 'effect';
 
 import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
 
 /**
  * Bytes in a kilobyte.
  */
-const KILOBYTE = 1024;
+const KILOBYTE = ByteSize.toNumberUnsafe(ByteSize.kibibytes(1));
 
 /**
  * Bytes in a megabyte.
  */
-const MEGABYTE = 1_048_576;
+const MEGABYTE = ByteSize.toNumberUnsafe(ByteSize.mebibytes(1));
 
 /**
  * Download sizes below one megabyte.

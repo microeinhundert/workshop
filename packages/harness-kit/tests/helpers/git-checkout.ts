@@ -1,6 +1,6 @@
 import { runProcess } from '@studio/effect-kit';
 import { temporaryDirectory, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect, Path, pipe, String } from 'effect';
+import { Array, ByteSize, Duration, Effect, Path, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -50,10 +50,10 @@ export const repositoryWithWorktree = Effect.fnUntraced(function* (behind: boole
 });
 
 /**
- * Gives the worktree an installed `node_modules` holding one file of `bytes` characters.
+ * Gives the worktree an installed `node_modules` holding one file of the given size, in one-byte characters.
  */
-export const installModules = (worktree: string, bytes: number) => {
+export const installModules = (worktree: string, size: ByteSize.ByteSize) => {
   return writeFiles(worktree, {
-    'node_modules/pkg/index.js': pipe('x', String.repeat(bytes)),
+    'node_modules/pkg/index.js': pipe('x', String.repeat(ByteSize.toNumberUnsafe(size))),
   });
 };

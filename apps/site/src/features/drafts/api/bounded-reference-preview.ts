@@ -1,4 +1,4 @@
-import { Effect, Layer, Number } from 'effect';
+import { ByteSize, Effect, Layer, Number } from 'effect';
 
 import { MAX_IMAGE_PIXELS } from '#src/features/drafts/model/image-size-limits.ts';
 import { MAX_PREVIEW_SIDE, type ReferencePreviewRenderer, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
@@ -15,7 +15,7 @@ const PREVIEW_QUALITY = 80;
 /**
  * Stored references up to this size are delivered unchanged when they already fit the preview.
  */
-const MAX_PASSTHROUGH_BYTES = 256 * 1024;
+const MAX_PASSTHROUGH_BYTES = ByteSize.toNumberUnsafe(ByteSize.kibibytes(256));
 
 /**
  * Decoding limits of a stored reference, which the upload limits already bound.

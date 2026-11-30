@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, FileSystem, Option, Path } from 'effect';
+import { Array, ByteSize, Duration, Effect, FileSystem, Option, Path } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { freeKilobytes, type InstalledModules, installedModules } from '#src/features/worktree/api/worktree-disk.ts';
+import { freeSpace, type InstalledModules, installedModules } from '#src/features/worktree/api/worktree-disk.ts';
 import { git, installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { printingSpawner } from '#tests/helpers/scripted-spawner.ts';
 
@@ -13,12 +13,10 @@ import { printingSpawner } from '#tests/helpers/scripted-spawner.ts';
 const MEASURE = Duration.seconds(4);
 
 /**
- * Whether an install measured at least the 256 KB of the file every install of the case holds.
+ * Whether an install measured at least the 256 KiB of the file every install of the case holds.
  */
-const isWhole = ({ kilobytes }: InstalledModules) => {
-  return Option.exists(kilobytes, (size) => {
-    return size >= 256;
-  });
+const isWhole = ({ size }: InstalledModules) => {
+  return Option.exists(size, ByteSize.isGreaterThanOrEqualTo(ByteSize.kibibytes(256)));
 };
 
 /**
@@ -36,33 +34,33 @@ const search = (mainRoot: string, root: string) => {
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Worktree disk', (it) => {
-  it.effect('reads the free kilobytes from the fourth column of the second line of df', () => {
+  it.effect('reads the free space from the fourth column of the second line of df, in kibibytes', () => {
     return Effect.gen(function* () {
-      const free = yield* freeKilobytes('/').pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner('Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 100 40 60 40% /\n')));
+      const free = yield* freeSpace('/').pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner('Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 100 40 60 40% /\n')));
 
-      assert.deepStrictEqual(free, Option.some(60));
+      assert.deepStrictEqual(free, Option.some(ByteSize.kibibytes(60)));
     });
   });
 
-  it.effect('has no free kilobytes when the column is not a number', () => {
+  it.effect('has no free space when the column is not a number', () => {
     return Effect.gen(function* () {
-      const free = yield* freeKilobytes('/').pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner('Filesystem\n/dev/sda1 100 40  40% /\n')));
+      const free = yield* freeSpace('/').pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner('Filesystem\n/dev/sda1 100 40  40% /\n')));
 
       assert.deepStrictEqual(free, Option.none());
     });
   });
 
-  it.effect('lists an install whose du size is empty as unmeasured, not as 0 kilobytes', () => {
+  it.effect('lists an install whose du size is empty as unmeasured, not as 0 bytes', () => {
     return Effect.gen(function* () {
       const { main, worktree } = yield* repositoryWithWorktree(false);
-      yield* installModules(worktree, 1);
+      yield* installModules(worktree, ByteSize.bytes(1));
 
       const modules = yield* installedModules(search(main, main), MEASURE).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner(`\t${worktree}/node_modules\n`)));
 
       assert.deepStrictEqual(modules, [
         {
-          kilobytes: Option.none(),
           path: `${worktree}/node_modules`,
+          size: Option.none(),
         },
       ]);
     });
@@ -71,7 +69,7 @@ layer(NodeServices.layer, {
   it.effect('leaves out the install of the worktree the session runs in', () => {
     return Effect.gen(function* () {
       const { main, worktree } = yield* repositoryWithWorktree(false);
-      yield* installModules(worktree, 1);
+      yield* installModules(worktree, ByteSize.bytes(1));
 
       const modules = yield* installedModules(search(main, worktree), MEASURE).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner('')));
 
@@ -85,8 +83,8 @@ layer(NodeServices.layer, {
       const { main, worktree } = yield* repositoryWithWorktree(false);
       const outside = path.join(main, 'elsewhere');
       yield* git(main, ['worktree', 'add', '--quiet', '--detach', outside]);
-      yield* installModules(worktree, 1);
-      yield* installModules(outside, 1);
+      yield* installModules(worktree, ByteSize.bytes(1));
+      yield* installModules(outside, ByteSize.bytes(1));
 
       const modules = yield* installedModules(search(main, main), MEASURE);
 
@@ -105,7 +103,7 @@ layer(NodeServices.layer, {
       const { main, worktree } = yield* repositoryWithWorktree(false);
       const other = path.join(main, '.claude', 'worktrees', 'other');
       yield* git(main, ['worktree', 'add', '--quiet', '--detach', other]);
-      yield* installModules(worktree, 256 * 1024);
+      yield* installModules(worktree, ByteSize.kibibytes(256));
       yield* fileSystem.makeDirectory(path.join(other, 'node_modules', 'pkg'), {
         recursive: true,
       });

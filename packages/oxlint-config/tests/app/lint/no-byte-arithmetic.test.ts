@@ -1,0 +1,48 @@
+import { noByteArithmetic } from '#src/app/lint/no-byte-arithmetic.ts';
+import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+
+ruleTester.run('studio/no-byte-arithmetic', noByteArithmetic, {
+  invalid: [
+    {
+      code: 'const limit = 9 * 1024 * 1024;',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
+    {
+      code: 'const preview = 1024 * 256;',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
+    {
+      code: 'const kibibytes = size / 1024;',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
+    {
+      code: 'const megabyte = 1_048_576;',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
+    {
+      code: 'const gibibyte = 1073741824;',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
+  ],
+  valid: ['const limit = ByteSize.mebibytes(9);', 'const bytes = ByteSize.toNumberUnsafe(ByteSize.kibibytes(256));', 'const viewport = { height: 768, width: 1024 };', 'const area = width * 1000;', 'const next = size + 1024;', "const label = '1024 KiB';"],
+});

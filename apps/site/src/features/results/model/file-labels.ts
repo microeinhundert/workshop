@@ -1,15 +1,15 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Function, Number, Option } from 'effect';
+import { ByteSize, Function, Number, Option } from 'effect';
 
 /**
  * Bytes in a kilobyte, used to label small downloads.
  */
-const BYTES_PER_KILOBYTE = 1024;
+const BYTES_PER_KILOBYTE = ByteSize.toNumberUnsafe(ByteSize.kibibytes(1));
 
 /**
  * Bytes in a megabyte, used to label downloads of at least one megabyte.
  */
-const BYTES_PER_MEGABYTE = 1_048_576;
+const BYTES_PER_MEGABYTE = ByteSize.toNumberUnsafe(ByteSize.mebibytes(1));
 
 /**
  * Display names of the image formats a result can have.

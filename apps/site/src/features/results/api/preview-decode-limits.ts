@@ -1,4 +1,4 @@
-import { Array, Number } from 'effect';
+import { Array, ByteSize, Number } from 'effect';
 
 import { MAX_RESULT_BYTES } from '#src/features/generations/api/bfl-result-download-limit.ts';
 import { DETAIL_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
@@ -6,14 +6,14 @@ import { DETAIL_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
 /**
  * The memory of a Workers isolate, in bytes (128 MiB), which every request of the isolate shares.
  */
-export const WORKER_MEMORY_BYTES = 128 * 1024 * 1024;
+export const WORKER_MEMORY_BYTES = ByteSize.toNumberUnsafe(ByteSize.mebibytes(128));
 
 /**
  * What one preview render may hold in memory at its worst, in bytes (96 MiB): the isolate's memory minus 32 MiB of
  * headroom for the runtime, the bundle and the other requests' working sets, which the codec permit keeps from
  * decoding at the same time.
  */
-export const CODEC_MEMORY_BUDGET_BYTES = 96 * 1024 * 1024;
+export const CODEC_MEMORY_BUDGET_BYTES = ByteSize.toNumberUnsafe(ByteSize.mebibytes(96));
 
 /**
  * Bytes a decoded pixel takes: four channels of eight bits.

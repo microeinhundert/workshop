@@ -1,4 +1,4 @@
-import { Array, Duration, Function, Option, pipe, Schema, String } from 'effect';
+import { Array, ByteSize, Duration, Function, Option, pipe, Predicate, Schema, String } from 'effect';
 
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 import type { CheckoutBase } from '#src/features/worktree/api/checkout-heads.ts';
@@ -10,10 +10,19 @@ import type { InstalledModules } from '#src/features/worktree/api/worktree-disk.
 const MillisSchema = Schema.Int.check(Schema.isGreaterThan(0));
 
 /**
+ * A size of at least one byte, as a configuration writes it with its unit (`"10 GiB"`).
+ */
+const LowDiskSchema = Schema.ByteSizeFromString.check(
+  Schema.makeFilter(Predicate.not(ByteSize.isZero), {
+    expected: 'a size of at least one byte',
+  }),
+);
+
+/**
  * The options of the worktree-health Policy, as a configuration writes them; each is optional:
  *
- * - `lowDiskGibibytes`: the free space below which the disk counts as low (default 10, about five installs of a
- *   JavaScript workspace).
+ * - `lowDisk`: the free space below which the disk counts as low, a size with its unit (`Schema.ByteSizeFromString`:
+ *   `"10 GiB"`, `"1.5 GB"`; default `"10 GiB"`, about five installs of a JavaScript workspace).
  * - `measureMillis`: how long measuring the other worktrees' `node_modules` with `du` may take before they are listed
  *   without sizes (default 4000).
  * - `deadlineMillis`: how long the whole check may take before it says why it could not finish (default 6000).
@@ -22,7 +31,7 @@ const MillisSchema = Schema.Int.check(Schema.isGreaterThan(0));
  */
 export const WorktreeHealthOptionsSchema = Schema.Struct({
   deadlineMillis: Schema.optionalKey(MillisSchema),
-  lowDiskGibibytes: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(0))),
+  lowDisk: Schema.optionalKey(LowDiskSchema),
   measureMillis: Schema.optionalKey(MillisSchema),
   worktreesFolder: Schema.optionalKey(Schema.NonEmptyString),
 });
@@ -33,25 +42,24 @@ export const WorktreeHealthOptionsSchema = Schema.Struct({
 export type WorktreeHealthOptions = typeof WorktreeHealthOptionsSchema.Type;
 
 /**
- * The worktree-health options with their defaults filled in: the low-disk limit in kilobytes, as `df -Pk` reports
- * free space.
+ * The options of the worktree-health Policy as a configuration writes them, the low-disk limit as text.
+ */
+export type WrittenWorktreeHealthOptions = typeof WorktreeHealthOptionsSchema.Encoded;
+
+/**
+ * The worktree-health options with their defaults filled in.
  */
 export interface WorktreeHealthSettings {
   readonly deadline: Duration.Duration;
-  readonly lowKilobytes: number;
+  readonly lowDisk: ByteSize.ByteSize;
   readonly measureTimeout: Duration.Duration;
   readonly worktreesFolder: string;
 }
 
 /**
- * Kilobytes in a gibibyte.
+ * The free space below which the disk counts as low when the options name none.
  */
-const KILOBYTES_PER_GIBIBYTE = 1024 * 1024;
-
-/**
- * The free space below which the disk counts as low when the options name none, in gibibytes.
- */
-const DEFAULT_LOW_DISK_GIBIBYTES = 10;
+const DEFAULT_LOW_DISK = ByteSize.gibibytes(10);
 
 /**
  * How long measuring the installs may take when the options name no time.
@@ -69,7 +77,7 @@ const DEFAULT_WORKTREES_FOLDER = '.claude/worktrees';
 export const worktreeHealthSettings = (options: WorktreeHealthOptions): WorktreeHealthSettings => {
   return {
     deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
-    lowKilobytes: (options.lowDiskGibibytes ?? DEFAULT_LOW_DISK_GIBIBYTES) * KILOBYTES_PER_GIBIBYTE,
+    lowDisk: options.lowDisk ?? DEFAULT_LOW_DISK,
     measureTimeout: Duration.millis(options.measureMillis ?? DEFAULT_MEASURE_MILLIS),
     worktreesFolder: options.worktreesFolder ?? DEFAULT_WORKTREES_FOLDER,
   };
@@ -81,10 +89,13 @@ export const worktreeHealthSettings = (options: WorktreeHealthOptions): Worktree
 const LISTED_MODULES = 10;
 
 /**
- * A size in kilobytes as gigabytes with one decimal.
+ * A size in the largest binary unit below it, with at most one decimal: `9.5 GiB`, `812 KiB`.
  */
-const gigabytes = (kilobytes: number) => {
-  return `${(kilobytes / KILOBYTES_PER_GIBIBYTE).toFixed(1)} GB`;
+const sizeLabel = (size: ByteSize.ByteSize) => {
+  return ByteSize.format(size, {
+    precision: 1,
+    system: 'binary',
+  });
 };
 
 /**
@@ -113,11 +124,11 @@ export const staleBaseContext = (root: string, { head, mainHead, mainRoot }: Che
 /**
  * One installed `node_modules` as a list entry: its path and its size when known.
  */
-const describeModules = ({ kilobytes, path }: InstalledModules) => {
-  return Option.match(kilobytes, {
+const describeModules = ({ path, size }: InstalledModules) => {
+  return Option.match(size, {
     onNone: Function.constant(path),
-    onSome: (size) => {
-      return `${path} (${gigabytes(size)})`;
+    onSome: (measured) => {
+      return `${path} (${sizeLabel(measured)})`;
     },
   });
 };
@@ -159,8 +170,8 @@ const cleanupSentence = (storePrune: Option.Option<string>) => {
  * other worktrees' installs (`modules`) with their sizes, and how to clear them under the project's package manager
  * (`storePrune`, see `ProjectPackageManager`). A failed install or tests that fail at random are what a full disk looks like.
  */
-export const lowDiskContext = (root: string, freeKilobytes: number, { modules, storePrune }: { readonly modules: readonly InstalledModules[]; readonly storePrune: Option.Option<string> }) => {
-  return Array.join([`Only ${gigabytes(freeKilobytes)} are free on the disk of ${root}; an install in a worktree fails with a bare "Disk full" and gates that run meanwhile fail tests at random.`, installsSentence(modules), cleanupSentence(storePrune)], ' ');
+export const lowDiskContext = (root: string, free: ByteSize.ByteSize, { modules, storePrune }: { readonly modules: readonly InstalledModules[]; readonly storePrune: Option.Option<string> }) => {
+  return Array.join([`Only ${sizeLabel(free)} are free on the disk of ${root}; an install in a worktree fails with a bare "Disk full" and gates that run meanwhile fail tests at random.`, installsSentence(modules), cleanupSentence(storePrune)], ' ');
 };
 
 /**
