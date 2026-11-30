@@ -48,9 +48,10 @@ ruleTester.run('studio/child-named-messages', childNamedMessages, {
       errors: [
         {
           data: {
+            prefix: 'RequestedClose',
             tag: 'ClosedSettings',
           },
-          messageId: 'closeNotRequested',
+          messageId: 'requestNotNamed',
         },
       ],
     },
@@ -58,7 +59,7 @@ ruleTester.run('studio/child-named-messages', childNamedMessages, {
       code: 'Sheet(h, { onClose: PageMessage.RequestedClose() });',
       errors: [
         {
-          messageId: 'closeNotRequested',
+          messageId: 'requestNotNamed',
         },
       ],
     },
@@ -154,15 +155,50 @@ ruleTester.run('studio/child-named-messages', childNamedMessages, {
       errors: [
         {
           data: {
+            prefix: 'RequestedClose',
             tag: 'ClosedSettings',
           },
-          messageId: 'closeNotRequested',
+          messageId: 'requestNotNamed',
         },
       ],
       name: 'a ternary close message',
     },
+    {
+      code: 'Modal(h, { onOpen: PageMessage.ClickedOpen() });',
+      errors: [
+        {
+          data: {
+            prefix: 'RequestedOpen',
+            tag: 'ClickedOpen',
+          },
+          messageId: 'requestNotNamed',
+        },
+      ],
+      name: 'a modal open message that is a click',
+    },
+    {
+      code: 'AlertModal(h, { onOpen: PageMessage.RequestedOpen() });',
+      errors: [
+        {
+          messageId: 'requestNotNamed',
+        },
+      ],
+      name: 'an open message that names no child',
+    },
+    {
+      code: 'Sheet(h, { onOpen: PageMessage.OpenedSettings() });',
+      errors: [
+        {
+          messageId: 'requestNotNamed',
+        },
+      ],
+      name: 'a sheet open message that is a fact',
+    },
   ],
   valid: [
+    'Modal(h, { onOpen: PageMessage.RequestedOpenNotices(), onClose: PageMessage.RequestedCloseNotices() });',
+    'Sheet(h, { onOpen: options.onOpen });',
+    'ImageTile(h, { onOpen: PageMessage.OpenedImage() });',
     'Select(h, { onEmit: { RequestedOpen: () => PageMessage.RequestedOpenSelect(), RequestedClose: () => PageMessage.RequestedCloseSelect(), Picked: () => PageMessage.PickedSelectChoice() } });',
     'Select(h, { onEmit: { Picked: () => PageMessage.PickedSelectChoice(), RequestedOpen: () => PageMessage.RequestedOpenSelect(), RequestedClose: () => PageMessage.RequestedCloseSelect() } });',
     'Viewer(h, { onEmit: { RequestedClose: () => { return PageMessage.RequestedCloseViewer(); }, Showed: ({ index }) => PageMessage.ShowedViewer({ index }) } });',
