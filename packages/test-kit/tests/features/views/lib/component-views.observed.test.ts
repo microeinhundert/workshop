@@ -3,7 +3,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Duration, Effect, Predicate } from 'effect';
 
-import { heldAtAnyMoment, settled } from '#src/features/views/lib/component-views.ts';
+import { heldAtAnyMoment, quiet, settled } from '#src/features/views/lib/component-views.ts';
 
 /**
  * Whether the page holds an element marked as closing.
@@ -20,7 +20,7 @@ describe('Component views, a passing state', () => {
       const closed = yield* heldAtAnyMoment(isClosing);
 
       panel.toggleAttribute('data-closing', true);
-      // The page's change notices arrive a task later; a transition's style lasts far longer.
+      // The page reports its changes a microtask later; a timer task lets that notice run, as a transition's style does.
       yield* Effect.sleep(Duration.millis(1));
       panel.toggleAttribute('data-closing', false);
       yield* settled(() => {
@@ -46,9 +46,7 @@ describe('Component views, a passing state', () => {
       const closed = yield* heldAtAnyMoment(isClosing);
 
       document.body.append(document.createElement('span'));
-      yield* settled(() => {
-        return document.querySelectorAll('span').length === 1;
-      });
+      yield* quiet(closed);
 
       assert.isFalse(closed());
     });

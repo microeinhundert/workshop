@@ -51,7 +51,7 @@ export const quiet = (happened: () => boolean) => {
  * Records whether a condition on the page held at any moment from the call until the scope closes, looking again on
  * every change of the document. A state that lasts one transition, such as a closing style, can come and go between two
  * looks of `settled` on a busy machine; read the result once the state it leads to has settled. The document reports
- * its changes a microtask after they happen, so a state undone in the same task as it was set is not seen.
+ * its changes a microtask after they happen, so a state undone before that notice runs is not seen.
  */
 export const heldAtAnyMoment = Effect.fnUntraced(function* (holds: () => boolean) {
   const held = MutableRef.make(holds());

@@ -105,7 +105,7 @@ const hasContent: Predicate.Predicate<SheetState> = ({ hasContent: content }) =>
 /**
  * Mounts the viewer under the Studio's tokens for as long as the scope lives, and records the page's state each time
  * the browser delivers the changes made to it: a `MutationObserver` reports once per microtask checkpoint, so a state
- * the page passes through and leaves within one task is not recorded, while every state a frame could paint is.
+ * the page passes through and leaves before that checkpoint is not recorded, while every state a frame could paint is.
  */
 const watchedViewer = Effect.gen(function* () {
   yield* studioTokens;
