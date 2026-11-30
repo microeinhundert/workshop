@@ -1,5 +1,5 @@
-import { existsSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { existsSync, readdirSync } from 'node:fs';
+import { basename, join, relative, sep } from 'node:path';
 
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
@@ -56,10 +56,11 @@ const MAX_DEPTH = 2;
 interface Violation {
   readonly data: {
     readonly allowed: string;
+    readonly found: string;
     readonly name: string;
     readonly path: string;
   };
-  readonly messageId: 'looseFile' | 'misplaced' | 'notKebabCase' | 'tooDeep' | 'unknownAdapter' | 'unknownSegment' | 'unmirrored' | 'wrongLayer';
+  readonly messageId: 'looseFile' | 'misfiled' | 'misplaced' | 'notKebabCase' | 'tooDeep' | 'unknownAdapter' | 'unknownSegment' | 'unmirrored' | 'wrongLayer';
 }
 
 /**
@@ -94,6 +95,7 @@ const violated = (messageId: Violation['messageId'], data: Partial<Violation['da
   return Option.some({
     data: {
       allowed: '',
+      found: '',
       name: '',
       path: '',
       ...data,
@@ -254,6 +256,51 @@ const violation = (relativePath: string): Option.Option<Violation> => {
 };
 
 /**
+ * The folders of a package whose modules a test can mirror.
+ */
+const MIRRORED_FOLDERS: readonly string[] = ['scripts', 'src', 'tooling'];
+
+/**
+ * The paths, relative to the package, of the modules named `name.ts` in the folders a test mirrors.
+ */
+const modulesNamed = (root: string, name: string): readonly string[] => {
+  return Array.flatMap(MIRRORED_FOLDERS, (folder) => {
+    if (!existsSync(join(root, folder))) {
+      return [];
+    }
+
+    const paths = readdirSync(join(root, folder), {
+      encoding: 'utf8',
+      recursive: true,
+    });
+
+    return Array.flatMap(paths, (path) => {
+      if (basename(path) !== `${name}.ts`) {
+        return [];
+      }
+
+      return [pipe(join(folder, path), String.split(sep), Array.join('/'))];
+    });
+  });
+};
+
+/**
+ * The path a test file belongs at when its module exists elsewhere: the test's own file name, in the folder that mirrors
+ * the module (`src/shared/lib/format.ts` is tested in `tests/shared/lib/`, `tooling/lint/plugin.ts` in
+ * `tests/tooling/lint/`).
+ */
+const mirroredTestPaths = (root: string, relativePath: string): readonly string[] => {
+  const testName = basename(relativePath);
+  const moduleName = pipe(testName, String.split('.'), Array.headNonEmpty);
+
+  return Array.map(modulesNamed(root, moduleName), (modulePath) => {
+    const folder = pipe(modulePath, String.replace(/^src\//u, ''), String.split('/'), Array.dropRight(1), Array.join('/'));
+
+    return Array.join(Array.filter(['tests', folder, testName], String.isNonEmpty), '/');
+  });
+};
+
+/**
  * The violation of a test file with no source module at its mirrored path: none for a file that is no test file, or
  * whose mirrored module exists in the package.
  */
@@ -266,6 +313,16 @@ const mirrorViolation = (root: string, relativePath: string): Option.Option<Viol
 
   if (mirrored || !Array.isReadonlyArrayNonEmpty(candidates)) {
     return Option.none();
+  }
+
+  const belongsAt = mirroredTestPaths(root, relativePath);
+
+  if (Array.isReadonlyArrayNonEmpty(belongsAt)) {
+    return violated('misfiled', {
+      allowed: Array.join(candidates, ', '),
+      found: Array.join(belongsAt, ' or '),
+      path: relativePath,
+    });
   }
 
   return violated('unmirrored', {
@@ -321,6 +378,7 @@ export const packageLayout = defineRule({
     },
     messages: {
       looseFile: '`src/{{path}}` sits loose in `shared/` or a slice. Put it in a segment folder: {{allowed}}.',
+      misfiled: "`{{path}}` is in the wrong test folder: none of {{allowed}} exists, but a module of that name does, and its test belongs at {{found}}. Move the file there, mirroring the module's path.",
       misplaced: '`{{path}}` is outside the package layout. Keep source in `src/`, tests in `tests/`, commands in `scripts/` and modules that configuration files import in `tooling/`; only `*.config.ts` files sit at the package root.',
       notKebabCase: '`{{name}}` is not kebab-case. Name every folder and module with lowercase words joined by hyphens (dotted suffixes such as `.test.ts` are allowed).',
       tooDeep: '`{{path}}` nests too deep. Below a segment, an adapter, `scripts/` or `tooling/` a module sits directly or in exactly one folder.',

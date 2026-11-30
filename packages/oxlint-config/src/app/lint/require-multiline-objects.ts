@@ -1,4 +1,4 @@
-import { Array, Function, HashSet, Match, Option, pipe, Record } from 'effect';
+import { Array, Function, HashSet, Match, Option, pipe, Record, String, type Types } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
@@ -95,9 +95,44 @@ const braceOnMemberLine = (node: BracedNode, sourceCode: SourceCode) => {
 };
 
 /**
+ * The line break a fix inserts after an opening brace: a new line indented one level (two spaces) deeper than the line
+ * the brace is on, where the formatter keeps the first member, then prints the rest one per line.
+ */
+const lineBreakAfter = (brace: ESTree.Token, sourceCode: SourceCode): string => {
+  const line = Option.getOrElse(Array.get(sourceCode.lines, brace.loc.start.line - 1), Function.constant(''));
+  const indentation = pipe(line, String.match(/^\s*/u), Option.flatMap(Array.head), Option.getOrElse(Function.constant('')));
+
+  return `\n${indentation}  `;
+};
+
+/**
+ * The range between an opening brace and the token or comment after it, which the line break replaces.
+ */
+const spaceAfter = (brace: ESTree.Token, sourceCode: SourceCode): Types.Mutable<readonly [number, number]> => {
+  const braceEnd = brace.range[1];
+
+  const next = Option.fromNullishOr(
+    sourceCode.getTokenAfter(brace, {
+      includeComments: true,
+    }),
+  );
+
+  const nextStart = Option.match(next, {
+    onNone: Function.constant(braceEnd),
+    onSome: (token) => {
+      return token.range[0];
+    },
+  });
+
+  return [braceEnd, nextStart];
+};
+
+/**
  * Requires a line break after the opening brace of every non-empty object literal, object type and interface body,
  * so that the formatter, which keeps such objects expanded, prints one member per line. Object types that annotate a
- * function parameter are exempt: the formatter collapses them onto the parameter's line.
+ * function parameter are exempt: the formatter collapses them onto the parameter's line. The fix replaces the white
+ * space after the brace with a line break and the indentation of the brace's line plus two spaces; it relies on the
+ * formatter to indent the members of nested braces and to print one member per line.
  */
 export const requireMultilineObjects = defineRule({
   create: (context) => {
@@ -113,7 +148,7 @@ export const requireMultilineObjects = defineRule({
 
       context.report({
         fix: (fixer) => {
-          return fixer.insertTextAfter(openBrace.value, '\n');
+          return fixer.replaceTextRange(spaceAfter(openBrace.value, context.sourceCode), lineBreakAfter(openBrace.value, context.sourceCode));
         },
         loc: openBrace.value.loc,
         messageId: 'expectedLineBreak',

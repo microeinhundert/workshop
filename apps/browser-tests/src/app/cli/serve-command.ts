@@ -17,11 +17,12 @@ import { commandFailed } from '#src/shared/model/tool-failed.ts';
 const SIGN_IN_PATH = '/signin-with-chatgpt?return_to=/connect';
 
 /**
- * What `serve` is started with: the dev server's port, how the fake BFL treats generations and the scenario the app
- * starts from.
+ * What `serve` is started with: the dev server's port, whether it runs the DevTools, how the fake BFL treats generations
+ * and the scenario the app starts from.
  */
 interface ServeCommandOptions {
   readonly bflBehaviour: BflBehaviour;
+  readonly devTools: boolean;
   readonly port: number;
   readonly scenario: Scenario;
 }
@@ -39,14 +40,14 @@ const preparingState = (scenario: Scenario) => {
  * interrupted. The chosen BFL behaviour applies to what the user does after the seeding.
  */
 const serve = Effect.fn('serve')(
-  function* ({ bflBehaviour, port, scenario }: ServeCommandOptions) {
+  function* ({ bflBehaviour, devTools, port, scenario }: ServeCommandOptions) {
     const bflScript = yield* BflScript;
     const standIn = yield* standInOrigin;
 
     yield* preparingState(scenario);
 
     const site = yield* siteDevServer({
-      devTools: true,
+      devTools,
       fixedClock: false,
       port,
       standInOrigin: standIn,
@@ -78,6 +79,7 @@ export const serveCommand = Command.make(
   'serve',
   {
     bflBehaviour: Flag.Literals('bfl-behaviour', BflBehaviourSchema.literals).pipe(Flag.withDescription('How the fake BFL treats generations'), Flag.withDefault('success')),
+    devTools: Flag.Boolean('dev-tools').pipe(Flag.withDescription("Run the Site's Effect UI DevTools, whose MCP server holds 127.0.0.1:4774; --no-dev-tools starts the Site without them, beside another dev server that holds the port"), Flag.withDefault(true)),
     port: portFlag,
     scenario: Flag.String('scenario').pipe(
       Flag.withDescription('Builders that seed the app, as JSON, for example [{"builder":"completed-generations","count":2}]; seeding empties the local storage first'),

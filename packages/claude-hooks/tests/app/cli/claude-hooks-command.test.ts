@@ -54,6 +54,16 @@ layer(NodeServices.layer)('Claude hooks command', (it) => {
     });
   });
 
+  describe('worktree-session-start', () => {
+    it.effect('fails when its input has no working directory', () => {
+      return Effect.gen(function* () {
+        const failure = yield* Effect.flip(runClaudeHooks(['worktree-session-start'], 'npm run check'));
+
+        assert.strictEqual(failure._tag, 'HookInputInvalid');
+      });
+    });
+  });
+
   it.effect('fails with its help when no hook is named', () => {
     return Effect.gen(function* () {
       const failure = yield* Effect.flip(runClaudeHooks([], 'npm run check'));

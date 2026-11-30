@@ -167,7 +167,8 @@ export const noUnsafeDictionaryType = defineRule({
       description: 'Disallow object-dictionary contracts whose direct value type is unknown, any, object, {}, or a union/alias containing one of those escape hatches.',
     },
     messages: {
-      unsafeDictionary: "This dictionary's {{value}} value type gives callers no concrete value contract. Use an owner/schema-derived value type; parse external payloads before insertion.",
+      unsafeDictionary:
+        "This dictionary's {{value}} value type gives callers no concrete value contract. Use an owner/schema-derived value type (`{ readonly [Key in string]: V }` with a concrete `V`, such as `Schema.Json` for a decoded JSON payload); parse external payloads before insertion.",
     },
     type: 'problem',
   },

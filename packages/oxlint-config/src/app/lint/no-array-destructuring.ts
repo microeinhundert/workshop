@@ -43,7 +43,7 @@ const hasDefault = (pattern: ESTree.ArrayPattern): boolean => {
  *
  * The rule sees only the syntax tree, not types, so it reports no call, identifier or parameter pattern, whose tuple
  * or list type it cannot tell (`const [width, height] = yield* size`, `([name, value]) => …`), and a property read
- * that holds a tuple is reported too; read such a tuple through a function that returns it.
+ * that holds a tuple is reported too; bind it to a local name, narrow that name (`Predicate.isTupleOf`) and destructure it.
  */
 export const noArrayDestructuring = defineRule({
   create: (context) => {
@@ -71,7 +71,8 @@ export const noArrayDestructuring = defineRule({
       description: 'Disallow destructuring an array that is not a tuple; read it with Array.head or Array.get.',
     },
     messages: {
-      destructure: 'Do not destructure a list that may be shorter than the pattern. Read the element with `Array.head` or `Array.get` from `effect` and handle the `Option`.',
+      destructure:
+        'Do not destructure a list that may be shorter than the pattern. Read the element with `Array.head` or `Array.get` from `effect` and handle the `Option`. A list narrowed to a tuple (`Predicate.isTupleOf(list, 1)`) destructures from a local name: bind it first (`const callArguments = node.arguments`), narrow that name, then `const [first] = callArguments`.',
     },
     type: 'suggestion',
   },

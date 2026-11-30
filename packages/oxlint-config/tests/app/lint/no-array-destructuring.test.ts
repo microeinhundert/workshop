@@ -37,6 +37,7 @@ ruleTester.run('studio/no-array-destructuring', noArrayDestructuring, {
   ],
   valid: [
     'const [width, height] = size;',
+    'const callArguments = node.arguments;\nif (Predicate.isTupleOf(callArguments, 1)) {\n  const [argument] = callArguments;\n}',
     'const [width, height] = measure(image);',
     'const run = function* () { const [stdout, stderr] = yield* Effect.all([a, b]); };',
     'const [first] = node.arguments as readonly [Foo];',

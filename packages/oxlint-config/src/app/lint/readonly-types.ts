@@ -1,6 +1,7 @@
-import { Function, HashMap, HashSet, Match, Option, pipe } from 'effect';
+import { HashMap, HashSet, Match, Option, pipe } from 'effect';
 import { type Context, defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
 
+import { isAmbient } from '../../shared/lib/ambient-modules.ts';
 import { checkWrapper, globalTypeName, TIGHT_PARENTS, wrapperKind } from '../../shared/lib/readonly-wrappers.ts';
 
 /**
@@ -24,23 +25,6 @@ const OBJECT_TYPE_BODIES = HashSet.make('TSInterfaceBody', 'TSTypeLiteral');
  * `ReadonlyArray` only where a type is extended: elsewhere the wrappers replace it with `readonly T[]`.
  */
 const READONLY_COLLECTIONS = HashMap.make(['Array', 'ReadonlyArray'], ['Map', 'ReadonlyMap'], ['Set', 'ReadonlySet']);
-
-/**
- * Whether a node lies inside an ambient module (`declare module '…'`, `declare global`, `declare namespace`).
- * Such declarations describe or augment types owned by another package and must keep that package's shape.
- */
-const isAmbient = (node: ESTree.Node): boolean => {
-  if (node.type === 'TSModuleDeclaration' && node.declare) {
-    return true;
-  }
-
-  return Match.value(node).pipe(
-    Match.discriminator('type')('Program', Function.constFalse),
-    Match.orElse((child) => {
-      return isAmbient(child.parent);
-    }),
-  );
-};
 
 /**
  * Whether a sequence type is already the operand of a `readonly` type operator.
@@ -259,6 +243,8 @@ export const readonlyTypes = defineRule({
       readonlyCollection: 'Declare this collection type as `{{replacement}}`.',
       readonlyGeneric: 'Declare this type with the `readonly` modifier, as `{ readonly [K in keyof T]: T[K] }`, not `{{wrapper}}<T>`.',
       readonlyMember: 'Declare interface and object type members as `readonly`.',
+      readonlyRecordWrapper:
+        'Declare this record type as `{ readonly [key: string]: V }` (`string`, `number` or `symbol` keys) or `{ readonly [Key in K]: V }`, not `{{wrapper}}<Record<K, V>>`; a named dictionary is the alias `type Name = { readonly [Key in string]: V }`.',
       readonlySequence: 'Declare array and tuple types as readonly (`readonly T[]`, `readonly [A, B]`).',
       readonlyWrapper: 'Declare the members of this type as `readonly`, not through `{{wrapper}}<…>`.',
       recordWrapper: 'Declare this record type as `{ readonly [key: string]: V }` (`string`, `number` or `symbol` keys) or `{ readonly [Key in K]: V }`, not `{{wrapper}}<K, V>`.',

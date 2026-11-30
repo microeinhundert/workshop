@@ -2,7 +2,7 @@ import { Router } from '@effect/ui';
 import { Function } from 'effect';
 
 import { STUDIO_CLIENT_ROUTES } from '#src/app/ui/studio-client-routes.ts';
-import { groupsPageProps, resultPageProps } from '#src/app/ui/studio-page-props.ts';
+import { connectionPageProps, groupsPageProps, resultPageProps } from '#src/app/ui/studio-page-props.ts';
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { ListFavorites, ListGroups, ListImages } from '#src/features/generations/client/listing-queries.ts';
@@ -27,7 +27,7 @@ export const STUDIO_PAGE_QUERIES = [ConnectionStatus.layer, GroupProgress.layer,
  */
 export const studioPrefetch = Router.prefetch(STUDIO_CLIENT_ROUTES, {
   Connection: (connection) => {
-    return [Router.page(ConnectionPage, connection.search)];
+    return [Router.page(ConnectionPage, connectionPageProps(connection))];
   },
   ConnectionAnswer: Function.constant([]),
   Group: (group) => {

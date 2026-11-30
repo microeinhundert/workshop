@@ -2,7 +2,7 @@ import { Array, Number, Option, pipe, Record, Tuple } from 'effect';
 
 import { proofOfName } from './effect-dual-call.ts';
 import type { DualProof } from './effect-dual-predicate.ts';
-import { isUnary, type Overload, overloadsOfName, requiredCount, signatureThreshold } from './effect-overloads.ts';
+import { isUnary, type Overload, overloadsOfName, requiredCount, returnsDual, signatureThreshold } from './effect-overloads.ts';
 import { hasPlainDataLast } from './effect-plain-types.ts';
 import { type ModuleFile, type Resolve, scopeOf } from './effect-source-scope.ts';
 
@@ -10,6 +10,11 @@ import { type ModuleFile, type Resolve, scopeOf } from './effect-source-scope.ts
  * What a helper's overloads and `dual` predicate make it.
  */
 export interface Classification {
+  /**
+   * Whether the helper takes its configuration first and returns a `dual`: a call with the configuration alone is not a
+   * data-last step, since the function it returns takes the data first or last.
+   */
+  readonly configured: boolean;
   /**
    * Whether a call of this helper with a `pipe` as its first argument is data-first: its `dual` is told by the first
    * argument (`isX(args[0])`) and the data-last form never takes a `pipe` there.
@@ -160,6 +165,7 @@ const classify = (overloads: readonly Overload[], proof: DualProof, name: string
   const firstArgument = reviewedFirst || isProvenFirstArgument(proof, overloads);
 
   return {
+    configured: Array.some(overloads, returnsDual),
     firstArgument,
     functionAt: proof.functionAt,
     numberAt: Option.flatMapNullishOr(review, ({ numberAt }) => {

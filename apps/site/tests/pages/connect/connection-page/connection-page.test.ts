@@ -8,7 +8,7 @@ import { Array, Effect, Layer, Option, Predicate, Redacted, Schema } from 'effec
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { ConnectionPageModel } from '#src/pages/connect/connection-page/connection-page-messages.ts';
-import { ConnectionPage, ConnectionPageNoDeps, SetConnection } from '#src/pages/connect/connection-page/connection-page.ts';
+import { ConnectionPage, ConnectionPageNoDeps, ConnectKey, Disconnect } from '#src/pages/connect/connection-page/connection-page.ts';
 import { pageWithStatus } from '#tests/helpers/connection-fixtures.ts';
 import { fixtureClientLayer } from '#tests/helpers/studio-client-layer.ts';
 import { TEST_KEY } from '#tests/helpers/studio-network.ts';
@@ -42,14 +42,16 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
     });
   });
 
-  it('keeps the key out of the arguments it logs and queues the choices', () => {
-    const connecting = SetConnection.make({
+  it('keeps the key out of the arguments it logs and queues both changes', () => {
+    const connecting = ConnectKey.make({
       key: Redacted.make(TEST_KEY),
     });
 
+    const disconnecting = Disconnect.make();
+
     assert.isTrue(Predicate.hasProperty(connecting.args, 'key') && Redacted.isRedacted(connecting.args.key));
-    assert.deepStrictEqual([connecting.invalidates, SetConnection.make().invalidates], [[ConnectionStatus], [ConnectionStatus]]);
-    assert.strictEqual(connecting.mode, 'queue');
+    assert.deepStrictEqual([connecting.invalidates, disconnecting.invalidates], [[ConnectionStatus], [ConnectionStatus]]);
+    assert.deepStrictEqual([connecting.mode, disconnecting.mode], ['queue', 'queue']);
   });
 
   it.effect('saves the submitted keys for history without a pending change', () => {

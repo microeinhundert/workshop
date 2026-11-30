@@ -7,7 +7,7 @@ import { ListFavorites, ListImages } from '#src/features/generations/client/list
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
 import { type LibraryListing, listedImages, settledPage, shownListing, startUnder } from '#src/features/results/model/library-listings.ts';
-import { keyAt, openedViewer, openerOf, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
+import { closingTile, keyAt, openedViewer, openerOf, openingTile, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
 import { imageGridState } from '#src/features/results/ui/image-grid/image-grid-state.ts';
 import { LibraryImages, libraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
 import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-image.ts';
@@ -72,9 +72,8 @@ export const LibraryPageNoDeps = Html.component({
   restore: (model) => {
     return LibraryPageModel.make({
       ...model,
-      isClosing: false,
       listed: 'never',
-      openedFrom: Option.none(),
+      opener: Option.none(),
     });
   },
 }).make({
@@ -84,9 +83,8 @@ export const LibraryPageNoDeps = Html.component({
   init: ($) => {
     return {
       heldQuery: libraryQuery($.props),
-      isClosing: false,
       listed: 'never',
-      openedFrom: Option.none(),
+      opener: Option.none(),
       opening: 0,
       shownAt: Option.none(),
     };
@@ -131,8 +129,7 @@ export const LibraryPageNoDeps = Html.component({
     },
     ClosedViewer: ($) => {
       return $.evolve({
-        isClosing: false,
-        openedFrom: Option.none(),
+        opener: Option.none(),
       });
     },
     OpenedImage: ($, { index }) => {
@@ -148,8 +145,7 @@ export const LibraryPageNoDeps = Html.component({
         },
         onSome: (image) => {
           return $.evolve({
-            isClosing: false,
-            openedFrom: Option.some(image),
+            opener: Option.some(openingTile(image)),
             opening: Number.increment,
             shownAt: Option.some(index),
           }).run(namedImage($.props.route, image));
@@ -163,7 +159,7 @@ export const LibraryPageNoDeps = Html.component({
     },
     RequestedCloseViewer: ($) => {
       return $.evolve({
-        isClosing: true,
+        opener: Option.map(closingTile),
         opening: Number.increment,
       }).run(namedImage($.props.route, undefined));
     },

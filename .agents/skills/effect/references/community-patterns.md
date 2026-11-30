@@ -151,7 +151,7 @@ export class StorageFailure extends Schema.TaggedError<StorageFailure>()('Storag
 }) {}
 ```
 
-- Keep a foreign error as the failure's `cause` (Niser's warning is "don't swallow the cause"). The sources use a `cause: Schema.Defect()` field; the Studio spreads `FAILURE_FIELDS` instead, whose `cause` stays on the server (`studio/no-encoded-failure-cause`).
+- Keep a foreign error as the failure's `cause` (Niser's warning is "don't swallow the cause"). The sources use a `cause: Schema.Defect()` field; the Studio spreads `FAILURE_FIELDS` instead, whose `cause` stays on the server (`studio/no-encoded-failure-cause`, which also reports a string or template-literal `cause` in `X.make({…})` or `new X({…})`).
 - **Edge gotcha (cloudstash v4 migration).** `Effect.runPromise` rejects with the typed error itself, and its `message` is empty.
   - Add `override get message()` on errors that can reach a Worker or HTTP boundary (huly-mcp, t3code).
   - Alternatively, map every error to a response before running.
@@ -254,10 +254,14 @@ export const GenerationState = Schema.Union([Queued, Running, Succeeded, Failed]
 
 The community is split between two runtime strategies. Know both before choosing.
 
-| Strategy                                        | Who                                                                                                       | Pro                                                  | Con                                                                                                                                    |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| **Isolate-cached** (build at module scope once) | Effect 4.1 `HttpRouter.toWebHandler` JSDoc ✅, surveybeat research, alchemy, effect-cf `makeFetchHandler` | Cold-start cost paid once; matches official guidance | Nothing request-bound (I/O objects, `ctx`, request) may live in the cached graph; cached finalizers never run                          |
-| **Per-event build**                             | peterpme `effect-v4` skill, bunli, liminal, Mattrax (Cloudflare path), effect-cf `Worker.make`            | No cross-request leakage; per-request finalizers run | Rebuild cost (~40 µs for six cheap layers, per peterpme); must `dispose` or use `Effect.provide` (Mattrax leaks finalizers without it) |
+- **Isolate-cached** (build at module scope once)
+  - Who: Effect 4.1 `HttpRouter.toWebHandler` JSDoc ✅, surveybeat research, alchemy, effect-cf `makeFetchHandler`
+  - Pro: Cold-start cost paid once; matches official guidance
+  - Con: Nothing request-bound (I/O objects, `ctx`, request) may live in the cached graph; cached finalizers never run
+- **Per-event build**
+  - Who: peterpme `effect-v4` skill, bunli, liminal, Mattrax (Cloudflare path), effect-cf `Worker.make`
+  - Pro: No cross-request leakage; per-request finalizers run
+  - Con: Rebuild cost (~40 µs for six cheap layers, per peterpme); must `dispose` or use `Effect.provide` (Mattrax leaks finalizers without it)
 
 The two camps agree on these rules:
 

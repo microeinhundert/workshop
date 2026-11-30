@@ -32,6 +32,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-duration-string': 'error',
   'studio/no-effect-fn-pipe': 'error',
   'studio/no-effect-gen-wrapper': 'error',
+  'studio/no-effect-number-globals': 'error',
   'studio/no-effect-promise': 'error',
   'studio/no-effect-run-in-components': 'error',
   'studio/no-encoded-failure-cause': 'error',
@@ -56,6 +57,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   // Enabled for tests below; an entry point or a configuration module runs its effect as it loads.
   'studio/no-module-scope-run': 'off',
   'studio/no-mutation': 'error',
+  'studio/no-number-constructor': 'error',
   'studio/no-object-parameters': 'error',
   'studio/no-optional-undefined': 'error',
   'studio/no-pipe-flat-map': 'error',
@@ -95,6 +97,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   ],
   'studio/no-untyped-option-none-fallback': 'error',
   'studio/no-url-constructor': 'error',
+  'studio/no-variadic-callback': 'error',
   // Enabled for tests below; source has no spies to ban.
   'studio/no-vitest-spies': 'off',
   'studio/no-widen-then-assert': 'error',

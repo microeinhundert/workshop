@@ -7,10 +7,14 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 ## Adding a rule
 
 1. Write the rule in `src/app/lint/<rule-name>.ts`.
-2. Register it in `src/app/studio-plugin.ts`.
+2. Register it in the module of its area in `src/app/lint/registry/` (`effect-rules.ts`, `project-rules.ts`, `style-rules.ts`, `tests-rules.ts`, `types-rules.ts` or `ui-rules.ts`), which `src/app/studio-plugin.ts` merges; a new area is a new module there and one spread in the plugin.
 3. Enable it as an error in `HOUSE_RULES` of `src/app/house-rules.ts`, or, for a rule that checks only source or only tests, in the override of `HOUSE_RULE_EXEMPTIONS` that covers those files (`src/**` or `tests/**`), where it does not run on the others; exempt files where it legitimately does not apply, with the reason, in `HOUSE_RULE_EXEMPTIONS` or in the configuration of the package the files belong to.
 4. Test it in `tests/app/lint/<rule-name>.test.ts` with `ruleTester` (or `scriptRuleTester` for cases parsed as JavaScript) from `#src/shared/lib/rule-tester.ts`.
-5. Fix what it reports across the workspace in the same change; `npm run lint:rule` lists what it reports (below).
+5. Fix what it reports across the workspace in the same change; `npm run lint:rule -- <rule> [package...]` lists what it reports, naming packages by directory such as `site ui` (below).
+
+## Asserting a message in a rule test
+
+The `RuleTester` refuses an error that gives both `message` and `messageId`, so one case cannot check the id and the rendered text of a report. Assert the id by default: `messageId` names the message, and `data` gives the values its placeholders fill (`tests/app/lint/child-named-messages.test.ts`). When the text is the point (a message that must name its fix), add a separate case with `message:` alone, whose string is the whole rendered message (`tests/app/lint/no-long-boolean-expression.test.ts`).
 
 ## Writing rule code against the node types
 
@@ -20,7 +24,15 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 
 ## Running one rule over the workspace
 
-`npm run lint:rule -- <rule> [package...]` (in `packages/oxlint-config`) lints every package of `apps/` and `packages/` with its own configuration and prints only the reports of the named rule (`no-throw` or `studio/no-throw`), each as `<package>/<file>:<line>:<column> <message>`, with a count first. The exemptions of `HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and the package's own configuration apply, so every report is a file the rule really checks. Name the packages by directory (`npm run lint:rule -- no-throw site ui`) to run fewer. The rule has to be enabled in the configuration first (step 3 above). A run of the whole workspace takes about a minute and a half, since each package is linted in full: Oxlint's command line cannot switch on a plugin rule alone.
+`npm run lint:rule -- <rule> [package...]` (in `packages/oxlint-config`) lints every package of `apps/` and `packages/` with its own configuration and prints only the reports of the named rule (`no-throw` or `studio/no-throw`), each as `<package>/<file>:<line>:<column> <message>`, with a count first. The exemptions of `HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and the package's own configuration apply, so every report is a file the rule really checks. Name the packages by directory (`npm run lint:rule -- no-throw site ui`) to run fewer. The rule has to be enabled in the configuration first (step 3 above). A run of the whole workspace takes about half a minute (three packages are linted at once) and prints one progress line per package to standard error while it runs, since each package is linted in full: Oxlint's command line cannot switch on a plugin rule alone.
+
+## Applying every lint fix
+
+`npm run lint:fix -- [package...]` (in `packages/oxlint-config`) fixes the packages of `apps/` and `packages/` named by directory name, all of them without a name, in one run: it repeats `effect-tsgo --tsrs-lint vp lint --fix --fix-suggestions .` in each package until the report stops changing (at most six passes), since one fix can orphan an import or unlock another rule's fix, and then runs `vp fmt` over the package. It prints what no fix could repair. A plain `vp lint --fix` drops no orphaned import (`--fix-suggestions` does), fixes nothing outside its path arguments (`.` is needed), and leaves the output unformatted. Suggested fixes can change behavior, so review the diff it leaves.
+
+## A rule that crashes
+
+The plugin registers every rule through `guardedRule` (`src/shared/lib/guarded-rule.ts`): when a rule throws in `create` or in a visitor, the first crash becomes one diagnostic on the file being linted, with the cause first, then the cause it wraps and the first stack frame outside `node_modules`, and the rule does nothing for as long as the process lives: the rest of a lint run, or until an editor's language server restarts. Without it, Oxlint prints the full stack once for every linted file.
 
 ## After an Effect update
 

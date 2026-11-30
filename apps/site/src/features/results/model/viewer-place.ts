@@ -1,7 +1,7 @@
-import { Array, Function, Number, Option } from 'effect';
+import { Array, Function, Number, Option, Schema } from 'effect';
 
 import { imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
-import type { ImageKey } from '#src/shared/model/image-key.ts';
+import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 
 /**
  * Where a viewer is: the key of the image it shows, which the address names (`?image=`), and the position it last
@@ -70,13 +70,45 @@ export const viewerPlace = (address: ViewerAddress, memory: ViewerMemory): Viewe
 };
 
 /**
- * What a page remembers of the tile that opened its viewer: the image it showed, until the viewer's close has played
- * out, how many times the viewer opened, moved to another image or was asked to close, which tells one request to keep
- * that tile drawn from the next, and whether the viewer is closing.
+ * The tile that opened a viewer, which a page remembers: the image it showed and whether the viewer is closing.
+ */
+export const OpenerTileSchema = Schema.Struct({
+  image: ImageKeySchema,
+  isClosing: Schema.Boolean,
+});
+
+/**
+ * The tile that opened a viewer, as {@link OpenerTileSchema} reads it.
+ */
+export type OpenerTile = typeof OpenerTileSchema.Type;
+
+/**
+ * The tile of an image that opens a viewer, whose close has not been asked for.
+ */
+export const openingTile = (image: ImageKey): OpenerTile => {
+  return {
+    image,
+    isClosing: false,
+  };
+};
+
+/**
+ * The tile that opened a viewer once its close was asked for.
+ */
+export const closingTile = (tile: OpenerTile): OpenerTile => {
+  return {
+    ...tile,
+    isClosing: true,
+  };
+};
+
+/**
+ * What a page remembers of the tile that opened its viewer: the tile, until the viewer's close has played out, and how
+ * many times the viewer opened, moved to another image or was asked to close, which tells one request to keep that
+ * tile drawn from the next.
  */
 export interface OpenerMemory {
-  readonly isClosing: boolean;
-  readonly openedFrom: Option.Option<ImageKey>;
+  readonly opener: Option.Option<OpenerTile>;
   readonly opening: number;
 }
 
@@ -84,9 +116,7 @@ export interface OpenerMemory {
  * The tile that opened the viewer now over a grid, which the grid keeps drawn: its image, the opening it was kept for
  * and whether the viewer is closing, as the tile takes focus once it is drawn.
  */
-export interface Opener {
-  readonly image: ImageKey;
-  readonly isClosing: boolean;
+export interface Opener extends OpenerTile {
   readonly opening: number;
 }
 
@@ -95,10 +125,9 @@ export interface Opener {
  * close, which gives focus back to that tile as it starts, finds it; none once the close has played out.
  */
 export const openerOf = (memory: OpenerMemory): Option.Option<Opener> => {
-  return Option.map(memory.openedFrom, (image) => {
+  return Option.map(memory.opener, (tile) => {
     return {
-      image,
-      isClosing: memory.isClosing,
+      ...tile,
       opening: memory.opening,
     };
   });

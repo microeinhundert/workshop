@@ -10,7 +10,7 @@ import { isReferenceTo, type References } from './references.ts';
  */
 export interface PipeCall {
   readonly steps: readonly ESTree.Node[];
-  readonly value: ESTree.Node;
+  readonly value: ESTree.Expression;
 }
 
 /**
@@ -41,12 +41,17 @@ export const pipeCall = (references: References, call: ESTree.CallExpression): O
   const { arguments: args, callee } = call;
 
   if (isPipeFunction(references, callee)) {
-    return Option.map(Array.head(args), (value) => {
-      return {
-        steps: Array.drop(args, 1),
-        value,
-      };
-    });
+    return Array.head(args).pipe(
+      Option.filter((value): value is ESTree.Expression => {
+        return value.type !== 'SpreadElement';
+      }),
+      Option.map((value) => {
+        return {
+          steps: Array.drop(args, 1),
+          value,
+        };
+      }),
+    );
   }
 
   return Option.map(Option.liftPredicate(callee, isPipeMethod), (method) => {

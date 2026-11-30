@@ -38,7 +38,7 @@ const settled = settleCall({
  */
 const UNREACHABLE = RpcClientError.RpcClientError.make({
   reason: RpcClientError.RpcClientDefect.make({
-    cause: '<html>private diagnostic</html>',
+    cause: new Error('<html>private diagnostic</html>'),
     message: 'Unexpected response',
   }),
 });

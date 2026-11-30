@@ -4,16 +4,19 @@ import type { OxlintConfig } from 'vite-plus/lint';
 import { EFFECT_REPLACEMENT_RULES } from '../shared/model/effect-replacements.ts';
 import { FILE_EXEMPTIONS } from '../shared/model/file-exemptions.ts';
 import { RELATIVE_IMPORT_GLOBS } from '../shared/model/relative-imports.ts';
+import { checkWrapper } from './check-wrapper.ts';
 import { HOUSE_RULE_EXEMPTIONS, HOUSE_RULES } from './house-rules.ts';
 
 /**
- * Import pattern that bans relative paths in favor of the package's subpath imports (`#src/`, `#tests/`), which Node
+ * Import pattern that bans relative paths in favor of the package's subpath imports (`#src/`, `#tests/`, and `#scripts/` or `#tooling/` for a package that has such a folder), which Node
  * resolves natively. The preset applies it to every package, so a package's configuration repeats none of it.
  */
 export const RELATIVE_IMPORT_PATTERN = {
   group: RELATIVE_IMPORT_GLOBS,
-  message: 'Import through #src/ or #tests/ instead of a relative path.',
+  message: 'Import through #src/, #tests/, or #scripts/ or #tooling/ where the package defines them, instead of a relative path.',
 };
+
+checkWrapper();
 
 /**
  * The Studio's Oxlint configuration: every stable category (all but `nursery`) as an error, Effect's strict preset, the Studio's house rules, and
@@ -181,6 +184,10 @@ export const STUDIO_LINT: OxlintConfig = {
     'perfectionist/sort-union-types': 'error',
     'perfectionist/sort-variable-declarations': 'error',
     'promise/avoid-new': 'off',
+    // Matches the parameter name `callback` or `cb` and calls of it, whatever the function is: an AST visitor, a stream
+    // `pull` or an Effect handler is flagged as much as a Node-style callback, and no option scopes it. The codebase has
+    // no Node-style callbacks (Promises appear only at foreign boundaries, which `effecttsgo/async-function` enforces).
+    'promise/prefer-await-to-callbacks': 'off',
     // Read Effect's `Effect.catch(effect, f)` as a Promise `.catch` call; Promises appear only at foreign boundaries and `await` is banned by `effecttsgo/async-function`.
     'promise/prefer-await-to-then': 'off',
     'promise/valid-params': 'off',
@@ -204,6 +211,15 @@ export const STUDIO_LINT: OxlintConfig = {
     'typescript/explicit-function-return-type': 'off',
     'typescript/explicit-member-accessibility': 'off',
     'typescript/explicit-module-boundary-types': 'off',
+    // A defaulted parameter of an `Effect.fn` generator is typed `any` inside the body unless it is annotated, which
+    // `typescript/no-unsafe-assignment` and `typescript/no-unsafe-return` report; the annotation (`unreadable: number = 0`)
+    // is the one lint-clean form, so a parameter's trivially inferrable type is allowed.
+    'typescript/no-inferrable-types': [
+      'error',
+      {
+        ignoreParameters: true,
+      },
+    ],
     'typescript/no-invalid-void-type': 'off',
     // Demands deeply read-only parameter types, including types the project cannot change (`Uint8Array`, `Request`, Effect
     // data types, ESTree nodes); `studio/readonly-types` checks the declarations the project owns instead.
@@ -237,7 +253,8 @@ export const STUDIO_LINT: OxlintConfig = {
     'unicorn/number-literal-case': 'off',
     // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already rejects calling a class without `new`.
     'unicorn/throw-new-error': 'off',
-    // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's assertions.
+    // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's assertions;
+    // `expect*` and `assert*` also match `expectTypeOf` and `assertType`, which a type-only case asserts with.
     'vitest/expect-expect': [
       'error',
       {

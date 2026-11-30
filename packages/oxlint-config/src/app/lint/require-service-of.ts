@@ -101,7 +101,7 @@ const curriedServiceCall = (call: ESTree.CallExpression): Option.Option<ServiceC
   return pipe(
     Option.liftPredicate(call.callee, isNodeOfType('CallExpression')),
     Option.filter(({ arguments: keys }) => {
-      return keys.length === 1;
+      return Predicate.isTupleOf(keys, 1);
     }),
     Option.flatMap(({ callee }) => {
       return Option.map(Array.head(call.arguments), (value) => {

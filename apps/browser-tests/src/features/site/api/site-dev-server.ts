@@ -101,7 +101,7 @@ const startFailed = Effect.fnUntraced(function* (output: Ref.Ref<readonly string
  * could not take its port, and the readiness probe would mistake the other server for the Site.
  */
 const checkFreePort = (origin: string, output: Ref.Ref<readonly string[]>) => {
-  const inUse = startFailed(output, `${origin} is already in use`);
+  const inUse = startFailed(output, `${origin} is already in use: pass --port <a free port>`);
 
   return Effect.matchEffect(HttpClient.get(origin), {
     onFailure: Function.constant(Effect.void),

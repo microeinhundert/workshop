@@ -1,6 +1,8 @@
 import { Array, Function, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isAmbient } from '../../shared/lib/ambient-modules.ts';
+
 /**
  * The key types a mapped dictionary can range over: the keyword types an index signature admits.
  */
@@ -50,14 +52,24 @@ const mappedAlias = (context: Context, declaration: ESTree.TSInterfaceDeclaratio
 };
 
 /**
- * Reports an interface whose only member is an index signature, which Effect's `Record` functions reject: they infer
- * the key type from the record, and an interface with an index signature makes it `string | symbol`. The fix writes the
- * mapped alias, the form `typescript/consistent-type-definitions` leaves alone.
+ * Reports an interface whose only member is an index signature, which Effect's keyed `Record` functions (`get`, `has`,
+ * `keys`, `set`, `remove`, `pop`, `modify`, `replace`, `findFirst`) reject: they constrain the key to `string | symbol`,
+ * and an interface has no `symbol` index signature (`Record.keys` and `Record.get` fail with "Index signature for type
+ * 'symbol' is missing"), where a type alias of the same index signature, written as a type literal or as a mapped type,
+ * is accepted. The functions that constrain the key to `string` (`map`, `values`, `collect`, `filter`, `reduce`) accept
+ * either form; `tests/app/lint/dictionary-type-alias.types.test.ts` pins both claims against Effect upgrades. The fix
+ * writes the mapped alias, the form `typescript/consistent-type-definitions` leaves alone. An interface inside an
+ * ambient declaration (`declare global`, `declare module`, `declare namespace`) merges with the one it augments, so it
+ * stays an interface and is not reported.
  */
 export const dictionaryTypeAlias = defineRule({
   create: (context) => {
     return {
       TSInterfaceDeclaration: (declaration) => {
+        if (isAmbient(declaration)) {
+          return;
+        }
+
         const signature = Option.filter(soleIndexSignature(declaration.body), () => {
           return (declaration.extends?.length ?? 0) === 0;
         });
@@ -86,7 +98,8 @@ export const dictionaryTypeAlias = defineRule({
     },
     fixable: 'code',
     messages: {
-      dictionaryAlias: 'An interface with an index signature makes the key of Effect `Record` functions `string | symbol`. Write the dictionary as `type Name = { readonly [Key in string]: V }`.',
+      dictionaryAlias:
+        "Effect's keyed `Record` functions (`get`, `has`, `keys`, `set`, `remove`, `pop`, `modify`, `replace`, `findFirst`) constrain the key to `string | symbol`, which an interface with an index signature does not satisfy (`Index signature for type 'symbol' is missing`). Write the dictionary as a type alias, `type Name = { readonly [Key in string]: V }`.",
     },
     type: 'suggestion',
   },

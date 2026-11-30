@@ -76,6 +76,41 @@ describe('Spec outcome', () => {
     assertSome(outcome.failure, 'a test: Error: locator not found');
   });
 
+  it('names the innermost step a failed run ended in, after the steps around it', () => {
+    const outcome = specOutcome({
+      errors: [],
+      results: [
+        {
+          ...FAILED,
+          steps: [
+            {
+              title: 'open the viewer',
+            },
+            {
+              error: {
+                message: 'Step timeout of 10000ms exceeded.',
+              },
+              steps: [
+                {
+                  title: 'inner and fine',
+                },
+                {
+                  error: {
+                    message: 'Step timeout of 10000ms exceeded.',
+                  },
+                  title: 'close the viewer',
+                },
+              ],
+              title: 'finish',
+            },
+          ],
+        },
+      ],
+    });
+
+    assertSome(outcome.failure, 'a test, in the step "finish > close the viewer": Error: locator not found');
+  });
+
   it('lists every failed run of a spec, each under the title of its test, and none that passed', () => {
     const outcome = specOutcome({
       errors: [],

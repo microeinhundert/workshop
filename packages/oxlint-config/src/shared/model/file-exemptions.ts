@@ -51,7 +51,7 @@ export const FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
           patterns: [
             {
               group: RELATIVE_IMPORT_GLOBS,
-              message: 'Import source through #src/ and tests, scripts or tooling through #tests/, #scripts/ or #tooling/.',
+              message: 'Import source through #src/, tests through #tests/, and scripts or tooling through #scripts/ or #tooling/ in a package whose `imports` defines them.',
             },
           ],
         },

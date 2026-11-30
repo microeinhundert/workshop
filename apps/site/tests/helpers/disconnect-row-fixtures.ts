@@ -1,5 +1,6 @@
+import { submissionHost } from '@studio/test-kit/features/views/lib/submission-host.ts';
+
 import { DisconnectRow } from '#src/features/connections/ui/disconnect-row/disconnect-row.ts';
-import { submissionHost } from '#tests/helpers/submission-host.ts';
 
 /**
  * The disconnect row, busy or not.

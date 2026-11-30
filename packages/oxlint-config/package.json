@@ -4,6 +4,7 @@
   "description": "The Studio's Oxlint configuration: the house rules (the `studio` plugin) and the shared preset every package lints with.",
   "type": "module",
   "imports": {
+    "#scripts/*": "./scripts/*",
     "#src/*": "./src/*",
     "#tests/*": "./tests/*"
   },
@@ -19,6 +20,7 @@
     "fmt:check": "vp fmt --check",
     "generate:effect-helpers": "node scripts/generate-effect-helpers.ts && vp fmt src/shared/lib/effect-helper-names.ts",
     "lint": "effect-tsgo --tsrs-lint vp lint",
+    "lint:fix": "node scripts/lint-fix.ts",
     "lint:rule": "node scripts/lint-rule.ts",
     "test": "vp test",
     "test:coverage": "vp test --coverage",

@@ -1,6 +1,7 @@
 import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
+import { OpenerTileSchema } from '#src/features/results/model/viewer-place.ts';
 import { type ImageKey, ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { LibraryQuerySchema } from '#src/shared/model/library-query.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
@@ -47,16 +48,15 @@ export const LibraryPageProps = Schema.Struct({
  * library query of the page its listing holds or first fetches (`heldQuery`), so a press on a page held while another
  * query's page loads is told apart from one on the page the query names, and the position the viewer last showed an
  * image at (`shownAt`), never a copy of it: the address names the image, and the image whose tile opened the viewer
- * (`openedFrom`), which the grid keeps drawn until the viewer's close has played out so its close gives focus back to that tile, and how
+ * (`opener`, with whether the viewer is closing), which the grid keeps drawn until the viewer's close has played out so its close gives focus back to that tile, and how
  * many times the viewer opened, moved to another image or was asked to close (`opening`), which makes each of them a new request to keep that tile in range. The images of the first page shown are simply
  * there; an image that joins a later one rises into place. A closed viewer keeps its position, so it shows its images
  * while its close plays out, and the neighbour of an image that left the listing takes its place.
  */
 export const LibraryPageModel = Schema.Struct({
   heldQuery: LibraryQuerySchema,
-  isClosing: Schema.Boolean,
   listed: ListingAnswersSchema,
-  openedFrom: Schema.Option(ImageKeySchema),
+  opener: Schema.Option(OpenerTileSchema),
   opening: Schema.Int,
   shownAt: Schema.Option(Schema.Int),
 });

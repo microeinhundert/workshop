@@ -1,3 +1,5 @@
+import { Struct } from 'effect';
+
 import type { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
@@ -56,4 +58,24 @@ export const resultPageProps = (result: ResultRoute) => {
   return {
     address: result.params,
   };
+};
+
+/**
+ * The route of the connection page, with the confirmation it shows after a change without JavaScript in its search.
+ */
+type ConnectionRoute = Extract<
+  typeof StudioRoute.Type,
+  {
+    readonly _tag: 'Connection';
+  }
+>;
+
+/**
+ * The props of the connection page at its route: the confirmation its `notice` search parameter names, if any, as the
+ * `initialNotice` that seeds the page.
+ */
+export const connectionPageProps = (connection: ConnectionRoute) => {
+  return Struct.renameKeys(connection.search, {
+    notice: 'initialNotice',
+  });
 };

@@ -4,6 +4,15 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
   invalid: [
     {
+      code: "import { Equivalence, Option } from 'effect';\nconst same = Option.containsWith(Equivalence.strictEqual<string>())('a')(maybe);",
+      errors: [
+        {
+          messageId: 'configured',
+        },
+      ],
+      name: 'a configured dual applied to its configuration, a value and then its data',
+    },
+    {
       code: "import { String } from 'effect';\nconst ts = String.endsWith('.ts')(file);",
       errors: [
         {
@@ -125,6 +134,18 @@ ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
     },
   ],
   valid: [
+    {
+      code: "import { Order } from 'effect';\nconst lowest = Order.min(Order.Number)(first, second);",
+      name: 'a configured dual of the Order module called with its data',
+    },
+    {
+      code: "import { Equivalence, Option } from 'effect';\nconst same = Option.containsWith(Equivalence.strictEqual<string>())(maybe, 'a');",
+      name: 'a configured dual called with its data',
+    },
+    {
+      code: "import { Equivalence, Option, pipe } from 'effect';\nconst same = pipe(maybe, Option.containsWith(Equivalence.strictEqual<string>())('a'));",
+      name: 'a configured dual called with its data in a pipe',
+    },
     "import { Option } from 'effect';\nconst next = Option.getOrElse(scripted, () => usual)(...parameters);",
     "import { Option } from 'effect';\nconst next = Option.map(scripted, (f) => f)(value);",
     "import { String } from 'effect';\nconst parts = String.split(value, '/')(index);",

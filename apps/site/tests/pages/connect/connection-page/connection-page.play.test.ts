@@ -8,7 +8,7 @@ import { Array, Effect, Layer, Predicate } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import { CONNECTED_NOTICE, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
-import { ConnectionPage, ConnectionPageNoDeps, SetConnection } from '#src/pages/connect/connection-page/connection-page.ts';
+import { ConnectionPage, ConnectionPageNoDeps, ConnectKey, Disconnect } from '#src/pages/connect/connection-page/connection-page.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { pageWithStatus } from '#tests/helpers/connection-fixtures.ts';
 import { KEY_FORM, submitted } from '#tests/helpers/connection-harness.ts';
@@ -22,7 +22,12 @@ import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 const pageNeverSaving = ConnectionPageNoDeps.pipe(
   Component.provide([
     ConnectionStatus.layer,
-    SetConnection.toLayer(
+    ConnectKey.toLayer(
+      Effect.succeed(() => {
+        return Effect.never;
+      }),
+    ),
+    Disconnect.toLayer(
       Effect.succeed(() => {
         return Effect.never;
       }),
@@ -166,7 +171,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
   it.effect('confirms the change its notice names after a submission without JavaScript', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ConnectionPage, {
-        notice: 'removed',
+        initialNotice: 'removed',
       });
 
       yield* settledRuns(play.root.pending);
@@ -179,7 +184,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
   it.effect('shows nothing for a notice it does not know', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ConnectionPage, {
-        notice: 'unknown',
+        initialNotice: 'unknown',
       });
 
       yield* settledRuns(play.root.pending);
@@ -191,7 +196,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
   it.effect('shows the failure the server answered a key posted without JavaScript with', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ConnectionPage, {
-        rejection: 'Enter a valid BFL key',
+        initialRejection: 'Enter a valid BFL key',
       });
 
       yield* settledRuns(play.root.pending);

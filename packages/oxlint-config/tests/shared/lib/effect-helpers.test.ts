@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Context, Duration, Effect, Filter, Function, HashMap, Layer, Option, Order, pipe, Predicate, Record, Result, Tuple } from 'effect';
+import { Array, Context, Duration, Effect, Filter, Function, HashMap, HashSet, Layer, Option, Order, pipe, Predicate, Record, Result, Tuple } from 'effect';
 
-import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '#src/shared/lib/effect-helpers.ts';
+import { CONFIGURED_DUALS, DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '#src/shared/lib/effect-helpers.ts';
 import { installedHelpers } from '#src/shared/lib/effect-installed-helpers.ts';
 import type { Classification } from '#src/shared/lib/effect-signatures.ts';
-import { countedDuals, type Numbered, returnsFunction, runtimeExport, runtimeModules } from '#tests/helpers/effect-runtime-probe.ts';
+import { countedDuals, type Numbered, returnsConfiguredDual, returnsFunction, runtimeExport, runtimeModules } from '#tests/helpers/effect-runtime-probe.ts';
 
 /**
  * The classification of every helper, by `Module.helper`.
@@ -35,6 +35,18 @@ const PURE_MODULES: readonly string[] = ['Array', 'BigInt', 'Boolean', 'Chunk', 
  * command name first and dispatch on it.
  */
 const SENTINEL_EXEMPT: readonly string[] = ['Effect.withSpan', 'Effect.withSpanScoped', 'Layer.withSpan', 'Semaphore.withPermit', 'Semaphore.withPermits', 'Semaphore.withPermitsIfAvailable', 'process.ChildProcess.make'];
+
+/**
+ * The configured duals that take a Schema as their configuration, which a sentinel does not stand in for: they build their
+ * codec from it as they are called.
+ */
+const SCHEMA_CONFIGURED: readonly string[] = ['http.HttpClientRequest.schemaBodyJson', 'http.Multipart.schemaJson'];
+
+/**
+ * Helpers that return a type literal of two call signatures that only overload one call, not a dual that takes its data
+ * first or last.
+ */
+const OVERLOADED_ONLY: readonly string[] = ['Schema.Class', 'Schema.Error', 'Schema.TaggedClass', 'Schema.TaggedError', 'http-api.HttpApiEndpoint.make', 'reactivity.Atom.fnSync'];
 
 /**
  * The entries of a table of numbers, sorted by name.
@@ -143,9 +155,40 @@ layer(Layer.provideMerge(Layer.effect(HelperClassifications, installedHelpers), 
     });
   });
 
+  it.effect('lists the helpers that take their configuration first and return a dual', () => {
+    return Effect.gen(function* () {
+      const helperClassifications = yield* HelperClassifications;
+
+      const configured = namesWhere(helperClassifications, (helper) => {
+        return helper.configured;
+      });
+
+      assert.deepStrictEqual(Array.sort(Array.fromIterable(CONFIGURED_DUALS), Order.String), configured);
+      assert.isTrue(HashSet.has(CONFIGURED_DUALS, 'Option.containsWith'));
+      assert.isTrue(HashSet.has(CONFIGURED_DUALS, 'Order.min'));
+    });
+  });
+
+  it.effect('lists no helper that only overloads one call as a configured dual, and each member returns a dual at runtime', () => {
+    return Effect.gen(function* () {
+      const members = Array.fromIterable(CONFIGURED_DUALS);
+      const runtime = yield* runtimeModules(members);
+
+      const notDual = Array.filter(members, (name) => {
+        return !Array.contains(SCHEMA_CONFIGURED, name) && !returnsConfiguredDual(runtimeExport(runtime, name));
+      });
+
+      assert.deepStrictEqual(notDual, []);
+
+      Array.forEach(OVERLOADED_ONLY, (name) => {
+        assert.isFalse(HashSet.has(CONFIGURED_DUALS, name));
+      });
+    });
+  });
+
   it.effect('names only functions the installed Effect exports, and each dual returns a function from one argument fewer', () => {
     return Effect.gen(function* () {
-      const listed = [...HashMap.keys(DUAL_THRESHOLDS), ...HashMap.keys(FUNCTION_ARGUMENTS), ...HashMap.keys(STRING_ARGUMENTS), ...HashMap.keys(NUMBER_ARGUMENTS), ...FIRST_ARGUMENTS, ...UNARY_STEPS];
+      const listed = [...HashMap.keys(DUAL_THRESHOLDS), ...HashMap.keys(FUNCTION_ARGUMENTS), ...HashMap.keys(STRING_ARGUMENTS), ...HashMap.keys(NUMBER_ARGUMENTS), ...CONFIGURED_DUALS, ...FIRST_ARGUMENTS, ...UNARY_STEPS];
       const runtime = yield* runtimeModules(listed);
 
       const missing = Array.filter(listed, (name) => {

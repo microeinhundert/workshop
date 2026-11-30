@@ -1,7 +1,6 @@
-import { Effect } from 'effect';
 import { Command } from 'effect/cli';
 
-import { sessionCheckout } from '#src/features/checkout/lib/session-checkout.ts';
+import { withSessionCheckout } from '#src/features/checkout/lib/session-checkout.ts';
 import { startWorkspaceSession } from '#src/features/workspace/lib/workspace-session-start.ts';
 
 /**
@@ -10,5 +9,5 @@ import { startWorkspaceSession } from '#src/features/workspace/lib/workspace-ses
  * does.
  */
 export const workspaceSessionStartCommand = Command.make('workspace-session-start', {}, () => {
-  return Effect.flatMap(sessionCheckout, startWorkspaceSession);
+  return withSessionCheckout(startWorkspaceSession);
 }).pipe(Command.withDescription("Warn at session start when the checkout's apps would load another checkout's @studio packages"));

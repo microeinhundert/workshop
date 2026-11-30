@@ -1,6 +1,8 @@
 import { Array, HashSet, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { bindingNamedAt } from '../../shared/lib/scope.ts';
+
 /**
  * The name of a props or options interface: the component it serves, then `Props` or `Options`.
  */
@@ -64,7 +66,7 @@ const moduleStatement = (declaration: ESTree.TSInterfaceDeclaration): Option.Opt
  * Whether the module declares a value named `name` as a constant, function or class.
  */
 const declaresValue = (context: Context, statement: ESTree.Node, name: string): boolean => {
-  return Option.exists(Option.fromUndefinedOr(context.sourceCode.getScope(statement).set.get(name)), (variable) => {
+  return Option.exists(bindingNamedAt(context.sourceCode, statement, name), (variable) => {
     return Array.some(variable.defs, (definition) => {
       return HashSet.has(VALUE_DEFINITIONS, definition.type);
     });

@@ -14,10 +14,17 @@ const ROOT = join(import.meta.dirname, '..', '..', '..');
 const OTHER_ROOT = join(ROOT, '..', 'test-kit');
 
 /**
+ * The root of the fixture package under `tests/fixtures/`, whose own modules (`src/shared/lib/boolean-matches.ts`,
+ * `scripts/lint-run.ts`) a misfiled test is found beside, so that no case depends on the modules of this package.
+ */
+const FIXTURE_ROOT = join(ROOT, 'tests', 'fixtures', 'layout-package');
+
+/**
  * The data of a rejected report, which its message interpolates: what a message does not name is empty.
  */
 interface ReportData {
   readonly allowed?: string;
+  readonly found?: string;
   readonly name?: string;
   readonly path?: string;
 }
@@ -112,6 +119,20 @@ const unmirrored = (path: string, source: string) => {
 };
 
 /**
+ * A test file whose module exists at another path: the message names the path the test belongs at.
+ */
+const misfiled = (path: string, source: string, found: string) => {
+  return {
+    ...rejected(path, 'misfiled', {
+      allowed: source,
+      found,
+      path,
+    }),
+    filename: join(FIXTURE_ROOT, path),
+  };
+};
+
+/**
  * A module with a folder or file name that is not kebab-case.
  */
 const notKebabCase = (path: string, name: string) => {
@@ -168,6 +189,9 @@ ruleTester.run('studio/package-layout', packageLayout, {
     unmirrored('tests/app/lint/ghost.aspect.test.ts', 'src/app/lint/ghost.ts'),
     unmirrored('tests/tooling/lint/ghost.test.ts', 'tooling/lint/ghost.ts'),
     unmirrored('tests/scripts/ghost.test.ts', 'scripts/ghost.ts'),
+    misfiled('tests/shared/model/boolean-matches.test.ts', 'src/shared/model/boolean-matches.ts', 'tests/shared/lib/boolean-matches.test.ts'),
+    misfiled('tests/app/lint/boolean-matches.aspect.test.ts', 'src/app/lint/boolean-matches.ts', 'tests/shared/lib/boolean-matches.aspect.test.ts'),
+    misfiled('tests/lint-run.test.ts', 'src/lint-run.ts', 'tests/scripts/lint-run.test.ts'),
     {
       ...unmirrored('tests/shared/lib/effect-helper-names.test.ts', 'src/shared/lib/effect-helper-names.ts'),
       filename: join(OTHER_ROOT, 'tests/shared/lib/effect-helper-names.test.ts'),

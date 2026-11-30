@@ -5,18 +5,18 @@ import type { ConnectionPageProps } from '#src/pages/connect/connection-page/con
 
 /**
  * The notice the page opens with: the failure the server answered a posted key with, else the confirmation its
- * `notice` search parameter names, else none.
+ * `initialNotice` prop names, else none.
  */
-export const initialNotice = (props: typeof ConnectionPageProps.Type) => {
-  if (Predicate.isNotUndefined(props.rejection)) {
+export const openingNotice = (props: typeof ConnectionPageProps.Type) => {
+  if (Predicate.isNotUndefined(props.initialRejection)) {
     return Option.some({
       failed: true,
-      message: props.rejection,
+      message: props.initialRejection,
     });
   }
 
   return pipe(
-    Option.fromUndefinedOr(props.notice),
+    Option.fromUndefinedOr(props.initialNotice),
     Option.flatMap(connectionNotice),
     Option.map((message) => {
       return {

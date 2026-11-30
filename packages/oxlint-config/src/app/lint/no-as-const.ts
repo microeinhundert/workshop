@@ -11,7 +11,7 @@ const reportConstAssertion = (context: Context, node: TypeAssertion) => {
   }
 
   context.report({
-    messageId: 'asConst',
+    messageId: node.parent.type === 'CallExpression' && node.parent.arguments.includes(node) ? 'asConstArgument' : 'asConst',
     node,
   });
 };
@@ -38,6 +38,7 @@ export const noAsConst = defineRule({
     messages: {
       asConst:
         'Do not assert `as const`. Build a tuple or a fixed list with `Tuple.make(…)` from `effect`, read a list of literals from its `Schema.Literals(…).literals`, build a value with literal fields with its schema’s `make` (or type it by its schema), and drop it where a `const` binding already has the literal type.',
+      asConstArgument: "Do not assert `as const` on an argument. Name the literal type as a type argument instead: `Function.constant<'x'>('x')` rather than `Function.constant('x' as const)`.",
     },
     type: 'suggestion',
   },

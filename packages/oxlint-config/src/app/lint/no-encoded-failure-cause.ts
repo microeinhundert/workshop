@@ -1,6 +1,7 @@
-import { Array, Function, Match, Option, pipe } from 'effect';
-import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
+import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType, parentOfType } from '../../shared/lib/node-types.ts';
 import { isPipeMethod, pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
@@ -158,9 +159,81 @@ const causeOf = (references: References, node: ESTree.Node): Option.Option<ESTre
 };
 
 /**
+ * Whether an expression is a string as written: a string literal or a template literal.
+ */
+const isStringText = (node: ESTree.Node): boolean => {
+  return Match.value(node).pipe(
+    Match.discriminator('type')('Literal', ({ value }) => {
+      return Predicate.isString(value);
+    }),
+    Match.discriminator('type')('TemplateLiteral', Function.constTrue),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Whether an object is the argument of a failure's construction: `Failed.make({ … })` or `new Failed({ … })`.
+ */
+const isConstructionArgument = (object: ESTree.Node): boolean => {
+  return pipe(
+    Option.fromNullishOr(object.parent),
+    Option.exists((holder) => {
+      return Match.value(holder).pipe(
+        Match.discriminator('type')('CallExpression', ({ callee }) => {
+          return callee.type === 'MemberExpression' && isMemberNamed(callee, 'make');
+        }),
+        Match.discriminator('type')('NewExpression', Function.constTrue),
+        Match.orElse(Function.constFalse),
+      );
+    }),
+  );
+};
+
+/**
+ * The `cause` property of a failure's construction whose value is a string: text is no error, and a failure's cause holds
+ * the error it wraps.
+ */
+const textCauseOf = (node: ESTree.Node): Option.Option<ESTree.Node> => {
+  return pipe(
+    Option.liftPredicate(node, isCauseProperty),
+    Option.filter((property) => {
+      return property.type === 'Property' && isStringText(property.value);
+    }),
+    Option.filter((property) => {
+      return Option.exists(Option.fromNullishOr(property.parent), isConstructionArgument);
+    }),
+  );
+};
+
+/**
+ * The path of the encoding schema a node references, such as `Schema.Defect`.
+ */
+const encodingSchemaOf = (references: References, node: ESTree.Node): Option.Option<string> => {
+  return Option.filter(referencePath(references, node), (path) => {
+    return Array.contains(ENCODING_SCHEMAS, path);
+  });
+};
+
+/**
+ * Reports the property when it is the text `cause` of a failure's construction.
+ */
+const reportTextCause = (context: Context, node: ESTree.Node): void => {
+  Option.match(textCauseOf(node), {
+    onNone: Function.constVoid,
+    onSome: (cause) => {
+      context.report({
+        messageId: 'textCause',
+        node: cause,
+      });
+    },
+  });
+};
+
+/**
  * Bans a `cause` field declared with `Schema.Any`, `Schema.Defect`, `Schema.ErrorInstance`, `Schema.Json`,
  * `Schema.MutableJson` or `Schema.Unknown`, which encode the wrapped error or value and so send them to whoever
- * receives the failure. A failure spreads `FAILURE_FIELDS`, whose cause never encodes.
+ * receives the failure, and a string or template literal passed as the `cause` of a failure's construction, which holds
+ * text where the wrapped error belongs. A failure spreads `FAILURE_FIELDS`, whose cause never encodes.
  */
 export const noEncodedFailureCause = defineRule({
   create: (context) => {
@@ -170,9 +243,7 @@ export const noEncodedFailureCause = defineRule({
      * Reports the `cause` property a reference to one of the encoding schemas is declared in.
      */
     const reportCause = (callee: ESTree.Node) => {
-      const schema = Option.filter(referencePath(references, callee), (path) => {
-        return Array.contains(ENCODING_SCHEMAS, path);
-      });
+      const schema = encodingSchemaOf(references, callee);
 
       if (Option.isNone(schema)) {
         return;
@@ -196,15 +267,19 @@ export const noEncodedFailureCause = defineRule({
       MemberExpression: (node) => {
         reportCause(node);
       },
+      Property: (node) => {
+        reportTextCause(context, node);
+      },
     };
   },
   meta: {
     docs: {
-      description: 'Disallow a cause field declared with Schema.Any, Defect, ErrorInstance, Json, MutableJson or Unknown, which encode the wrapped error for the receiver.',
+      description: 'Disallow a cause field declared with Schema.Any, Defect, ErrorInstance, Json, MutableJson or Unknown, which encode the wrapped error for the receiver, and a string or template literal passed as the cause of a failure.',
     },
     messages: {
       encodedCause:
         '`{{schema}}` encodes the wrapped error or value into the wire form of this failure; so do `Schema.Any`, `Schema.Defect`, `Schema.ErrorInstance`, `Schema.Json`, `Schema.MutableJson` and `Schema.Unknown`. Spread `FAILURE_FIELDS`, whose `cause` stays on the server.',
+      textCause: "A `cause` holds the error a failure wraps, not text. Put the text in the failure's `message`, or in a field of its own (an exit code, a list of diagnostics).",
     },
     type: 'problem',
   },

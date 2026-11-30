@@ -1,15 +1,14 @@
 // @vitest-environment happy-dom
 
-import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { renderedSendingView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
 import { Effect, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ConnectionStatusCard, type ConnectionStatusCardProps } from '#src/features/connections/ui/connection-status-card/connection-status-card.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
-import { submissionHost } from '#tests/helpers/submission-host.ts';
 
 /**
  * The card over a status that has not loaded yet, with no notice and nothing in flight.
@@ -35,20 +34,15 @@ const CONNECTED: ConnectionStatusCardProps = {
  * The card for the given props, rendered on the server.
  */
 const cardFor = Effect.fnUntraced(function* (props: ConnectionStatusCardProps) {
-  const { container } = yield* ssr(
-    submissionHost((h, sent) => {
-      return ConnectionStatusCard(h, {
-        onConnect: () => {
-          return sent('connect');
-        },
-        onDisconnect: sent('disconnect'),
-        props,
-      });
-    }),
-    {},
-  );
-
-  return container;
+  return yield* renderedSendingView((h, sent) => {
+    return ConnectionStatusCard(h, {
+      onConnect: () => {
+        return sent('connect');
+      },
+      onDisconnect: sent('disconnect'),
+      props,
+    });
+  });
 });
 
 layer(TestHost.layer())('Connection status card', (it) => {

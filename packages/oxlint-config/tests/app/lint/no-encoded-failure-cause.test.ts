@@ -8,6 +8,13 @@ const ERROR = {
   messageId: 'encodedCause',
 };
 
+/**
+ * The diagnostic each rejected text cause reports.
+ */
+const TEXT_ERROR = {
+  messageId: 'textCause',
+};
+
 ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
   invalid: [
     {
@@ -88,8 +95,33 @@ ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
       errors: [ERROR],
       name: 'a schema in a pipe function',
     },
+    {
+      code: 'const failure = Failed.make({ cause: `exit code`, message });',
+      errors: [TEXT_ERROR],
+      name: 'a template literal cause of make',
+    },
+    {
+      code: "const failure = LintRunFailed.make({ cause: 'exit code 2', message });",
+      errors: [TEXT_ERROR],
+      name: 'a string cause of make',
+    },
+    {
+      code: "const failure = new Failed({ cause: 'gone', message });",
+      errors: [TEXT_ERROR],
+      name: 'a string cause of new',
+    },
+    {
+      code: "const failure = new Failed({ 'cause': `gone`, message });",
+      errors: [TEXT_ERROR],
+      name: 'a quoted key with a template literal',
+    },
   ],
   valid: [
+    'const failure = Failed.make({ cause: error, message: `exit code` });',
+    'const failure = Failed.make({ cause: wrapped(`exit code`), message });',
+    'const failure = Failed.make({ cause: new Error(`exit code`), message });',
+    "const record = { cause: 'text' };",
+    "const failure = build({ cause: 'text' });",
     "class Failed extends Schema.TaggedError<Failed>()('Failed', { ...FAILURE_FIELDS }) {}",
     'const FIELDS = { cause: ServerOnlyCause, message: Schema.String };',
     'const failure = new Failed({ cause: Schema.decodeUnknownSync(Schema.Unknown)(input) });',

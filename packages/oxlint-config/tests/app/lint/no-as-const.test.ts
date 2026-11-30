@@ -8,6 +8,13 @@ const ERROR = {
   messageId: 'asConst',
 };
 
+/**
+ * The diagnostic a rejected call argument reports: it names the type-argument form.
+ */
+const ARGUMENT_ERROR = {
+  messageId: 'asConstArgument',
+};
+
 ruleTester.run('studio/no-as-const', noAsConst, {
   invalid: [
     {
@@ -26,6 +33,11 @@ ruleTester.run('studio/no-as-const', noAsConst, {
       code: 'const pair = <const>[key, value];',
       errors: [ERROR],
       name: 'an angle-bracket const assertion',
+    },
+    {
+      code: "const answer = Function.constant('x' as const);",
+      errors: [ARGUMENT_ERROR],
+      name: 'a call argument',
     },
   ],
   valid: ['const pair = Tuple.make(key, value);', "const STAGE = 'review';", 'const user = input as User;', 'const user = <User>input;', 'type Pair = readonly [string, number];'],
