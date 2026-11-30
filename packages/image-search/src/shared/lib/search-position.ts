@@ -1,6 +1,7 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Effect, Function, Option, Record, Schema, Tuple } from 'effect';
 
-import { CursorPositionSchema, type ResumedRound, type SearchPosition } from '#src/shared/model/snapshot-cursor.ts';
+import { CursorPositionSchema, PROVIDER_PAGE_SIZES, type ResumedRound, type SearchPosition } from '#src/shared/model/snapshot-cursor.ts';
 import { ProviderResponseInvalid, SnapshotCursorError, SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
 import type { SnapshotSearchStart } from '#src/shared/model/snapshot-page.ts';
@@ -55,10 +56,19 @@ export const positionAfterPage = (page: ProviderPage): ProviderPosition => {
 };
 
 /**
- * Checks that the continuation of a provider's page fits a search cursor: one that does not (past its longest length, or
- * not what the provider continues with) fails as an invalid response of that provider.
+ * Checks that a provider's page fits a search cursor: one holding more candidates than the page size the finder asks for,
+ * or whose continuation does not fit (past its longest length, or not what the provider continues with), fails as an
+ * invalid response of that provider, so the round it joins never outgrows what a cursor holds.
  */
 export const requireContinuationFits = (provider: SnapshotProviderPort, page: ProviderPage) => {
+  if (page.candidates.length > LookupTable.get(PROVIDER_PAGE_SIZES, provider.name)) {
+    return SnapshotProviderError.make({
+      message: `${provider.name} answered with more candidates than the page size the finder asked for`,
+      provider: provider.name,
+      reason: ProviderResponseInvalid.make(),
+    }).pipe(Effect.fail);
+  }
+
   return encodeCursor(Record.singleton(provider.name, positionAfterPage(page))).pipe(
     Effect.mapError((cause) => {
       return SnapshotProviderError.make({
@@ -111,7 +121,8 @@ export const nextCursorField = (positions: readonly ProviderPositionEntry[], res
       };
     }),
     // A position is a fixed shape of short values (the longest, a Commons parameter, is 200 characters), and the round is at most
-    // three provider names and a number, so the cursor never outgrows its length.
+    // three provider names and the origin keys of at most MAX_ROUND_CANDIDATES photographs, which every provider page is held
+    // to by requireContinuationFits, so the cursor never outgrows its length.
     Effect.orDie,
   );
 };

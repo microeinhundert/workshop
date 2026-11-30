@@ -1,3 +1,4 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Schema } from 'effect';
 
 import { CommonsContinuationSchema } from '#src/features/commons/model/commons-continuation.ts';
@@ -6,7 +7,7 @@ import { FlickrContinuationSchema } from '#src/features/flickr/model/flickr-cont
 import { FLICKR_PAGE_SIZE } from '#src/features/flickr/model/flickr-page-size.ts';
 import { OpenverseContinuationSchema } from '#src/features/openverse/model/openverse-continuation.ts';
 import { OPENVERSE_PAGE_SIZE } from '#src/features/openverse/model/openverse-page-size.ts';
-import { SnapshotIdSchema, SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
+import { SnapshotIdSchema, type SnapshotProviderName, SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
 
 /**
  * The most providers one round holds: Commons, Openverse and Flickr.
@@ -43,6 +44,16 @@ const providerPositionOf = <Continuation extends Schema.Top>(continuation: Conti
  * into a round a cursor can claim a page got.
  */
 export const MAX_ROUND_CANDIDATES = COMMONS_PAGE_SIZE + OPENVERSE_PAGE_SIZE + FLICKR_PAGE_SIZE;
+
+/**
+ * The most candidates each provider's page holds, the page size the finder asks it for: a page with more is no answer the
+ * finder can page through, since its round would outgrow what a cursor can hold.
+ */
+export const PROVIDER_PAGE_SIZES = LookupTable.make<SnapshotProviderName, number>({
+  commons: COMMONS_PAGE_SIZE,
+  flickr: FLICKR_PAGE_SIZE,
+  openverse: OPENVERSE_PAGE_SIZE,
+});
 
 /**
  * The round a page ended inside: the providers whose pages formed it, which the next search asks again at the positions of

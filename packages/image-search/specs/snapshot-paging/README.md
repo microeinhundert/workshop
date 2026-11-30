@@ -66,6 +66,10 @@ All paths are under `packages/image-search/src/shared/`.
   cursor older than that may repeat or skip a few results; the model does not cover it.
 - `ProviderBlocks` (a wait a provider asked for) is a transient failure of that request. The model does not advance time.
 - The search fails when every provider failed; the client retries the same cursor.
+- `Terminates` assumes every transient failure ends. A provider that stays unavailable for good keeps its position, so once the others
+  have ended, every page is empty with the same `nextCursor` until it answers again; the model bounds transient failures (`MaxTrans`).
+- A provider's page holds at most the page size it is asked for; a longer one is refused as an invalid response (`requireContinuationFits`),
+  so a round never holds more than `MAX_ROUND_CANDIDATES` keys.
 
 ## Last confirmed against the code
 

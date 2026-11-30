@@ -62,6 +62,25 @@ describe('Snapshot search over rounds of several providers', () => {
     });
   });
 
+  it.effect('refuses a provider page longer than the page size it was asked for, and keeps the other providers', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+
+      const commons = yield* providerAnswering(eligible(1, 2), Option.none());
+
+      const openverse = yield* providerAnswering(
+        Array.makeBy(21, (index) => {
+          return openverseSnapshotWith(100 + index);
+        }),
+        Option.none(),
+      );
+
+      const page = yield* searchSnapshots(FIRST_PAGE).pipe(withProviders(commons.provider, openverse.provider));
+
+      assert.deepStrictEqual(idsOf(page.snapshots), idsOf(eligible(1, 2)));
+    });
+  });
+
   it.effect('judges an ineligible record with its twin, so the twin is not kept and nothing is counted twice', () => {
     return Effect.gen(function* () {
       yield* onTestDay;
