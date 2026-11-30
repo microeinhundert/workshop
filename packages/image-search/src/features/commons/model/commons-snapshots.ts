@@ -5,6 +5,7 @@ import { commonsCamera } from '#src/features/commons/model/commons-camera.ts';
 import { commonsCaptureDate } from '#src/features/commons/model/commons-capture-date.ts';
 import { isCommonsImageUrl } from '#src/features/commons/model/commons-image-hosts.ts';
 import { commonsLicenceKind } from '#src/features/commons/model/commons-licence.ts';
+import { commonsLocation } from '#src/features/commons/model/commons-location.ts';
 import { fileMetadataText, metadataMarkup, metadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsImageInfo, CommonsPage, CommonsSearchResponse } from '#src/features/commons/model/commons-responses.ts';
 import { optionalField } from '#src/features/commons/model/optional-field.ts';
@@ -91,6 +92,7 @@ const snapshotOf = (page: CommonsPage, info: CommonsImageInfo): Option.Option<Sn
         captureDate: captureDateOf(info),
         id: SnapshotIdSchema.make(`commons:${page.pageid}`),
         licence: licenceOf(info),
+        location: commonsLocation(page, info),
         original: {
           height: info.height,
           mediaType: info.mime,

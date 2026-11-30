@@ -4,6 +4,7 @@ import type { AuthenticityStatus } from '#src/shared/model/authenticity.ts';
 import type { CameraKind } from '#src/shared/model/camera.ts';
 import { type CaptureWindow, requireCaptureInWindow } from '#src/shared/model/capture-window.ts';
 import { isLicenceAllowed } from '#src/shared/model/licence.ts';
+import { isLocationAllowed } from '#src/shared/model/location-filter.ts';
 import type { AspectFilter, AuthenticityFilter, CameraFilter, OrientationFilter, SnapshotFilters } from '#src/shared/model/snapshot-filters.ts';
 import type { PixelSize, Snapshot } from '#src/shared/model/snapshot.ts';
 
@@ -11,7 +12,7 @@ import type { PixelSize, Snapshot } from '#src/shared/model/snapshot.ts';
  * The rules that drop a candidate, in the order they are judged, and `unreadable` last: a file the provider reported
  * that could not become a snapshot (no usable size, not an image, no allowed preview), which no filter judges.
  */
-export const FilterRuleSchema = Schema.Literals(['capture-date', 'licence', 'resolution', 'orientation', 'aspect', 'camera', 'authenticity', 'unreadable']);
+export const FilterRuleSchema = Schema.Literals(['capture-date', 'licence', 'resolution', 'orientation', 'aspect', 'camera', 'authenticity', 'location', 'unreadable']);
 
 /**
  * A rule that drops a snapshot, as {@link FilterRuleSchema} decodes it.
@@ -185,6 +186,12 @@ const RULES: readonly Rule[] = [
     name: 'authenticity',
     passes: ({ filters, snapshot }) => {
       return Array.contains(authenticityStatusesOf(filters.authenticity), snapshot.authenticity.status);
+    },
+  },
+  {
+    name: 'location',
+    passes: ({ filters, snapshot }) => {
+      return isLocationAllowed(filters, snapshot.location);
     },
   },
 ];

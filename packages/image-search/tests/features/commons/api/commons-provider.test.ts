@@ -40,6 +40,9 @@ layer(NodeServices.layer)('Commons provider', (it) => {
               name: 'CC BY-SA 3.0',
               url: 'https://creativecommons.org/licenses/by-sa/3.0',
             },
+            location: {
+              evidence: 'unknown',
+            },
             original: {
               height: 2816,
               mediaType: 'image/jpeg',

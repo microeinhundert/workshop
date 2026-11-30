@@ -130,6 +130,7 @@ describe('Snapshot search paging', () => {
           camera: 0,
           'capture-date': 2,
           licence: 1,
+          location: 0,
           orientation: 0,
           resolution: 0,
           unreadable: 0,

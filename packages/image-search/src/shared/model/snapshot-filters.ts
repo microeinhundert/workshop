@@ -1,6 +1,9 @@
 import { Schema } from 'effect';
 
+import { CountryCodeSchema } from '#src/shared/model/geography/country-code.ts';
+import { PlaceIdSchema } from '#src/shared/model/geography/place-id.ts';
 import { LicenceModeSchema } from '#src/shared/model/licence.ts';
+import { LocationEvidenceFilterSchema } from '#src/shared/model/location-filter.ts';
 
 /**
  * The shape of the original: any, wider than tall, taller than wide, or square (a ratio within 5% of one).
@@ -44,16 +47,20 @@ export const AuthenticityFilterSchema = Schema.Literals(['reviewable', 'sooc-dec
 export type AuthenticityFilter = typeof AuthenticityFilterSchema.Type;
 
 /**
- * The filters of a search, on top of the capture-date rule that always holds.
+ * The filters of a search, on top of the capture-date rule that always holds. A country and a shortcut place ask for
+ * where the photograph was taken; `locationEvidence` says whether inferred locations count too.
  */
 export const SnapshotFiltersSchema = Schema.Struct({
   aspect: AspectFilterSchema,
   authenticity: AuthenticityFilterSchema,
   camera: CameraFilterSchema,
   cameraModel: Schema.optionalKey(Schema.NonEmptyString),
+  country: Schema.optionalKey(CountryCodeSchema),
   licenceMode: LicenceModeSchema,
+  locationEvidence: LocationEvidenceFilterSchema,
   minMegapixels: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(0))),
   orientation: OrientationFilterSchema,
+  place: Schema.optionalKey(PlaceIdSchema),
 });
 
 /**
@@ -69,5 +76,6 @@ export const DEFAULT_SNAPSHOT_FILTERS: SnapshotFilters = {
   authenticity: 'reviewable',
   camera: 'any',
   licenceMode: 'commercial',
+  locationEvidence: 'strict',
   orientation: 'any',
 };

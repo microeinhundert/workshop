@@ -1,5 +1,6 @@
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
+import { UNKNOWN_LOCATION } from '#src/shared/model/snapshot-location.ts';
 import { type Snapshot, SnapshotSchema } from '#src/shared/model/snapshot.ts';
 
 /**
@@ -40,6 +41,7 @@ export const snapshotWith = (pageId: number, overrides: Partial<Snapshot> = {}):
     licence: {
       kind: 'cc-by-sa',
     },
+    location: UNKNOWN_LOCATION,
     original: ORIGINAL,
     provider: 'commons',
     sourceUrl: `https://commons.wikimedia.org/wiki/File:${pageId}.jpg`,

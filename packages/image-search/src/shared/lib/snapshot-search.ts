@@ -2,6 +2,7 @@ import { Array, DateTime, Effect, Option, pipe, Predicate, Result, Schema } from
 
 import { type CaptureWindow, captureWindowAt } from '#src/shared/model/capture-window.ts';
 import { type FilterRule, rankSnapshots, requireEligibleSnapshot } from '#src/shared/model/eligibility.ts';
+import { searchAreaOf } from '#src/shared/model/location-filter.ts';
 import { CursorPositionSchema } from '#src/shared/model/snapshot-cursor.ts';
 import { ProviderResponseInvalid, SnapshotCursorError, SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotFilters } from '#src/shared/model/snapshot-filters.ts';
@@ -164,6 +165,7 @@ const NO_DROPS: { readonly [Key in FilterRule]: number } = {
   camera: 0,
   'capture-date': 0,
   licence: 0,
+  location: 0,
   orientation: 0,
   resolution: 0,
   unreadable: 0,
@@ -203,6 +205,7 @@ const scanProvider: (scope: Scope, scan: Scan) => Effect.Effect<Scan, SnapshotPr
   }
 
   const page = yield* scope.provider.search({
+    area: searchAreaOf(scope.filters),
     continuation: scan.continuation,
     query: DEFAULT_QUERY,
   });
