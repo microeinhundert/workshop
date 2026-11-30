@@ -1,13 +1,14 @@
 import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import type { References } from '../../shared/lib/references.ts';
 import { isSuiteCallee } from '../../shared/lib/vitest-suites.ts';
-import { type VitestReferences, vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { vitestReferences } from '../../shared/lib/vitest-testers.ts';
 
 /**
  * Whether a top-level statement opens a suite.
  */
-const isSuiteStatement = (references: VitestReferences, statement: ESTree.Node): boolean => {
+const isSuiteStatement = (references: References, statement: ESTree.Node): boolean => {
   if (statement.type !== 'ExpressionStatement' || statement.expression.type !== 'CallExpression') {
     return false;
   }

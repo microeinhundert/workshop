@@ -52,12 +52,6 @@ export const ImageBytesSchema = Schema.Struct({
 export type ImageBytes = typeof ImageBytesSchema.Type;
 
 /**
- * The `file` argument of an attachment call as decoded: whatever JSON the host sent. The attachment adapter validates
- * it as a native file reference, so it can report a precise diagnostic.
- */
-export const AttachmentFileInputSchema = Schema.Json;
-
-/**
  * The `file` argument of an attachment call: absent, or whatever JSON the host sent.
  */
-export type AttachmentFileInput = typeof AttachmentFileInputSchema.Type | undefined;
+export type AttachmentFileInput = Schema.Json | undefined;

@@ -1,9 +1,9 @@
+import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { ChevronLeftIcon } from '@studio/icons/shared/ui/chevron-left.ts';
 import { ChevronRightIcon } from '@studio/icons/shared/ui/chevron-right.ts';
 import { CloseIcon } from '@studio/icons/shared/ui/close.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
-import type { ModalParts } from '@studio/ui/shared/ui/modal/modal.ts';
 
 import { SnapshotLightboxMessage } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 
@@ -14,7 +14,7 @@ import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightb
  * after the one shown, as its `props`.
  */
 export interface SnapshotLightboxControlsOptions {
-  readonly parts: ModalParts;
+  readonly parts: AlertDialogParts;
   readonly props: {
     readonly hasNext: boolean;
     readonly hasPrevious: boolean;

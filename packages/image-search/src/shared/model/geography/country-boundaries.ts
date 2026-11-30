@@ -5,12 +5,6 @@ import { type CountryCode, CountryCodeSchema } from '#src/shared/model/geography
 import { COUNTRY_TABLE } from '#src/shared/model/geography/country-table.ts';
 
 /**
- * The countries in the order a point is tried against their boundaries: the first that holds it names its country. A
- * country that borders smaller ones comes after them, since they overlap it along the border.
- */
-export const COUNTRY_ORDER = CountryCodeSchema.literals;
-
-/**
  * The bundled boundary of a country.
  */
 export const boundaryOf = (code: CountryCode): CountryBoundary => {
@@ -23,4 +17,4 @@ export const boundaryOf = (code: CountryCode): CountryBoundary => {
 /**
  * Every bundled boundary, in the order a point is tried against them.
  */
-export const COUNTRY_BOUNDARIES: readonly CountryBoundary[] = Array.map(COUNTRY_ORDER, boundaryOf);
+export const COUNTRY_BOUNDARIES: readonly CountryBoundary[] = Array.map(CountryCodeSchema.literals, boundaryOf);

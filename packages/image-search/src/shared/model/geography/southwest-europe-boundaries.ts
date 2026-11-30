@@ -5,7 +5,7 @@ import type { CountryCode } from '#src/shared/model/geography/country-code.ts';
  * Simplified boundaries of south-western Europe's countries with their islands and separated territories (the Balearic
  * and Canary Islands, Madeira and the Azores, Corsica, Sicily and Sardinia), each ring as flat longitude and latitude
  * pairs. They are as coarse as the ones of `central-europe-boundaries.ts`. The order a point is tried against them is
- * `COUNTRY_ORDER` of `country-boundaries.ts`.
+ * `CountryCodeSchema.literals` of `country-boundaries.ts`.
  */
 export const SOUTHWEST_EUROPE_BOUNDARIES = {
   ES: {

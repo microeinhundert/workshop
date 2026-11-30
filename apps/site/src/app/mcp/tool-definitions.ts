@@ -18,18 +18,13 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 
 /**
- * Shorthand for an optional struct key, which keeps the parameter schemas below readable.
- */
-const optional = Schema.optionalKey;
-
-/**
  * The native file reference the ChatGPT host passes for an uploaded image.
  */
 const NativeFileSchema = Schema.Struct({
   download_url: Schema.String,
   file_id: Schema.String,
-  file_name: optional(Schema.String),
-  mime_type: optional(Schema.String),
+  file_name: Schema.optionalKey(Schema.String),
+  mime_type: Schema.optionalKey(Schema.String),
 });
 
 /**

@@ -1,11 +1,12 @@
 import { Array, Config, Duration, Effect, Option, pipe, Schema } from 'effect';
 import { HttpClient, HttpIncomingMessage } from 'effect/http';
 
-import { answerTo, type CommonsClient, commonsFailure, readerOf } from '#src/features/commons/api/commons-answers.ts';
+import { answerTo, commonsFailure, readerOf } from '#src/features/commons/api/commons-answers.ts';
 import { commonsDetailRequest, commonsSearchRequest } from '#src/features/commons/api/commons-requests.ts';
 import { commonsDetail } from '#src/features/commons/model/commons-details.ts';
 import { type CommonsDetailResponse, CommonsDetailResponseSchema, CommonsSearchResponseSchema } from '#src/features/commons/model/commons-responses.ts';
 import { commonsPage } from '#src/features/commons/model/commons-snapshots.ts';
+import type { ScopedHttpClient } from '#src/shared/lib/provider-answers.ts';
 import { ProviderNotConfigured, ProviderUnavailable, SnapshotNotFoundError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotId } from '#src/shared/model/snapshot-id.ts';
 import type { ProviderSearch, SnapshotProviderPort } from '#src/shared/model/snapshot-provider.ts';
@@ -86,7 +87,7 @@ const withinDeadline = <Value, Failure, Requirements>(request: Effect.Effect<Val
 /**
  * Searches Commons for one page of files, under a deadline.
  */
-const searchWith = (client: CommonsClient) => {
+const searchWith = (client: ScopedHttpClient) => {
   return Effect.fn('CommonsProvider.search')(function* (search: ProviderSearch) {
     const userAgent = yield* USER_AGENT;
 
@@ -98,7 +99,7 @@ const searchWith = (client: CommonsClient) => {
  * Asks Commons for one file's detail by its snapshot id, under a deadline; a file it does not hold, or that the finder
  * may not show, fails not found.
  */
-const detailWith = (client: CommonsClient) => {
+const detailWith = (client: ScopedHttpClient) => {
   return Effect.fn('CommonsProvider.detail')(function* (id: SnapshotId) {
     const userAgent = yield* USER_AGENT;
 

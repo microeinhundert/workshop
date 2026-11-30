@@ -27,16 +27,10 @@ export interface ModalProps {
 }
 
 /**
- * What the view of a {@link Modal} or an {@link AlertModal} gets: the parts and plain values of Effect UI kit's
- * `Dialog`, such as `trigger`, `title`, `description`, `close` and `initialFocus`.
- */
-export type ModalParts = AlertDialogParts;
-
-/**
  * Options of {@link ModalPopup}: the kit's `parts`.
  */
 export interface ModalPopupOptions {
-  readonly parts: ModalParts;
+  readonly parts: AlertDialogParts;
 }
 
 /**
@@ -59,7 +53,7 @@ export const ModalPopup = <Msg>(h: Html.H<Msg>, options: ModalPopupOptions) => {
  * Options of {@link ModalPanel}: the kit's `parts` and the content of the panel, its `view`.
  */
 export interface ModalPanelOptions<Msg, Requirements> {
-  readonly parts: ModalParts;
+  readonly parts: AlertDialogParts;
   readonly view: View.Children<Msg, Requirements>;
 }
 
@@ -100,7 +94,7 @@ export interface ModalOptions<Msg, Requirements> {
   readonly onClosed?: Msg;
   readonly onOpen?: Msg;
   readonly props: ModalProps;
-  readonly view: (dialog: ModalParts) => View.Content<Msg, Requirements>;
+  readonly view: (dialog: AlertDialogParts) => View.Content<Msg, Requirements>;
 }
 
 /**

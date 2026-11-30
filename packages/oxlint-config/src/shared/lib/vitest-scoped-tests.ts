@@ -3,8 +3,8 @@ import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
 import { isNodeOfType } from './node-types.ts';
-import { isReferenceTo } from './references.ts';
-import { isVitestIt, type VitestReferences } from './vitest-testers.ts';
+import { isReferenceTo, type References } from './references.ts';
+import { isVitestIt } from './vitest-testers.ts';
 
 /**
  * The testers of `@effect/vitest` that run their body in a scope that closes when the run ends: when the test finishes,
@@ -47,7 +47,7 @@ const isMemberOf = (node: ESTree.Node, names: readonly string[], isOwner: Predic
  * or `<it>.effect` of the `it` a `layer(…)` block passes its body, as `nodeIt.effect` (that `it` is `MethodsNonLive` and
  * has no `live`).
  */
-const isScopedTester = (references: VitestReferences, node: ESTree.Node): boolean => {
+const isScopedTester = (references: References, node: ESTree.Node): boolean => {
   return (
     isReferenceTo(references, node, SCOPED_TESTERS) ||
     isMemberOf(node, SCOPED_TESTERS, (owner) => {
@@ -60,7 +60,7 @@ const isScopedTester = (references: VitestReferences, node: ESTree.Node): boolea
  * Whether a callee registers a scoped Effect test: a scoped tester itself, one of its modifiers (`.skip`, `.only`,
  * `.fails`), or the function one of its factories returns (`.skipIf(c)`, `.runIf(c)`, `.each(cases)`).
  */
-const isScopedTestRegistration = (references: VitestReferences, callee: ESTree.Node): boolean => {
+const isScopedTestRegistration = (references: References, callee: ESTree.Node): boolean => {
   /**
    * Whether a node reads a scoped tester of this file.
    */
@@ -88,7 +88,7 @@ const isScopedTestRegistration = (references: VitestReferences, callee: ESTree.N
 /**
  * Whether a callee registers a scoped property test: `<it>.effect.prop(name, arbitraries, body)`.
  */
-const isScopedPropRegistration = (references: VitestReferences, callee: ESTree.Node): boolean => {
+const isScopedPropRegistration = (references: References, callee: ESTree.Node): boolean => {
   return isMemberOf(callee, ['prop'], (node) => {
     return isScopedTester(references, node);
   });
@@ -105,7 +105,7 @@ const isTestName: Predicate.Predicate<ESTree.Node> = pipe(isNodeOfType('Literal'
  * `nodeIt.effect('name', () => …)` of a `layer(…)`, or its `prop` called with the name, the arbitraries and the body,
  * as `it.effect.prop('name', [arbitrary], (values) => …)`; none for any other call.
  */
-export const scopedTestBody = (references: VitestReferences, node: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+export const scopedTestBody = (references: References, node: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   const isNamed = Option.exists(Array.head(node.arguments), isTestName);
 
   const isProp = isScopedPropRegistration(references, node.callee);

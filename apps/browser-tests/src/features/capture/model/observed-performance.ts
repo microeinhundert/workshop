@@ -3,16 +3,11 @@ import { Array, Filter, Function, Number, Option, Order, pipe, Result, Schema, S
 import type { LoadVitals } from '#src/features/capture/model/captured-page.ts';
 
 /**
- * A time or duration in milliseconds since the page's navigation began, or a layout shift's score.
- */
-const TimeSchema = Schema.Finite;
-
-/**
  * A Largest Contentful Paint candidate, painted at its start time.
  */
 const ContentfulPaintEntrySchema = Schema.Struct({
   entryType: Schema.Literal('largest-contentful-paint'),
-  startTime: TimeSchema,
+  startTime: Schema.Finite,
 });
 
 /**
@@ -21,8 +16,8 @@ const ContentfulPaintEntrySchema = Schema.Struct({
 const LayoutShiftEntrySchema = Schema.Struct({
   entryType: Schema.Literal('layout-shift'),
   hadRecentInput: Schema.Boolean,
-  startTime: TimeSchema,
-  value: TimeSchema,
+  startTime: Schema.Finite,
+  value: Schema.Finite,
 });
 
 /**
@@ -31,16 +26,16 @@ const LayoutShiftEntrySchema = Schema.Struct({
 const PaintEntrySchema = Schema.Struct({
   entryType: Schema.Literal('paint'),
   name: Schema.String,
-  startTime: TimeSchema,
+  startTime: Schema.Finite,
 });
 
 /**
  * A task that kept the main thread busy for longer than 50 ms.
  */
 const LongTaskEntrySchema = Schema.Struct({
-  duration: TimeSchema,
+  duration: Schema.Finite,
   entryType: Schema.Literal('longtask'),
-  startTime: TimeSchema,
+  startTime: Schema.Finite,
 });
 
 /**
@@ -48,10 +43,10 @@ const LongTaskEntrySchema = Schema.Struct({
  * interaction ID is not zero.
  */
 const EventEntrySchema = Schema.Struct({
-  duration: TimeSchema,
+  duration: Schema.Finite,
   entryType: Schema.Literal('event'),
   interactionId: Schema.Finite,
-  startTime: TimeSchema,
+  startTime: Schema.Finite,
 });
 
 /**
@@ -66,7 +61,7 @@ const ObservedPerformanceSchema = Schema.Struct({
   ),
   navigation: Schema.Array(
     Schema.Struct({
-      responseStart: TimeSchema,
+      responseStart: Schema.Finite,
     }),
   ),
   resources: Schema.Array(

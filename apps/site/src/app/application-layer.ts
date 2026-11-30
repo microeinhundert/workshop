@@ -80,15 +80,9 @@ const SNAPSHOT_PROVIDERS = Layer.effect(
 ).pipe(Layer.provide(PROVIDER_CLIENT));
 
 /**
- * The Snapshot Finder's file source, on the outbound client without the response cache: a downloaded file is never
- * stored, and every redirect is answered to its vetting.
- */
-const SNAPSHOT_FILES = SnapshotFileSource.layerNoDeps;
-
-/**
  * The application-wide adapters: the BFL provider, the image adapters, the Snapshot Finder's providers and its file source and the blocks of the providers that asked it to wait.
  */
-const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, IMAGE_ADAPTERS, SNAPSHOT_PROVIDERS, SNAPSHOT_FILES, MemoryProviderBlocks.layer);
+const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, IMAGE_ADAPTERS, SNAPSHOT_PROVIDERS, SnapshotFileSource.layerNoDeps, MemoryProviderBlocks.layer);
 
 /**
  * The event buses of the slices that announce domain events; each logs the events it publishes.

@@ -64,8 +64,3 @@ export const ContentToolkit = Toolkit.make(SnapshotInspect, ComposeInspectImage,
  * handler. The server, its tests and every test that needs the full tool list derive from it.
  */
 export const StudioToolkit = Toolkit.merge(JsonTools, ContentToolkit);
-
-/**
- * Every public tool by its name.
- */
-export const STUDIO_TOOLS = StudioToolkit.tools;

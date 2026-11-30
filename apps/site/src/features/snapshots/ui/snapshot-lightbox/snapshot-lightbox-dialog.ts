@@ -1,6 +1,7 @@
 import { View } from '@effect/ui';
+import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { type ModalParts, ModalPopup } from '@studio/ui/shared/ui/modal/modal.ts';
+import { ModalPopup } from '@studio/ui/shared/ui/modal/modal.ts';
 import { Option } from 'effect';
 
 import { SnapshotLightboxControls } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-controls.ts';
@@ -23,7 +24,7 @@ export interface SnapshotLightboxDialogProps extends SnapshotLightboxSheetProps 
  * Options of {@link SnapshotLightboxDialog}: the dialog's parts and its `props`.
  */
 export interface SnapshotLightboxDialogOptions {
-  readonly parts: ModalParts;
+  readonly parts: AlertDialogParts;
   readonly props: SnapshotLightboxDialogProps;
 }
 

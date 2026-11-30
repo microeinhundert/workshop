@@ -1,8 +1,9 @@
+import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { isBusy, type MutationProgress, progressFailure } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { Form } from '@studio/ui/shared/ui/form/form.ts';
-import { Modal, ModalIdSchema, ModalPanel, type ModalParts } from '@studio/ui/shared/ui/modal/modal.ts';
+import { Modal, ModalIdSchema, ModalPanel } from '@studio/ui/shared/ui/modal/modal.ts';
 import { Spinner } from '@studio/ui/shared/ui/spinner/spinner.ts';
 import { Option } from 'effect';
 
@@ -40,7 +41,7 @@ export interface GroupAdditionDialogOptions<Msg> {
  * Options of the dialog's parts: the dialog's, and the parts of the kit's `Dialog` they draw with.
  */
 interface GroupAdditionDialogPartOptions<Msg> extends GroupAdditionDialogOptions<Msg> {
-  readonly parts: ModalParts;
+  readonly parts: AlertDialogParts;
 }
 
 /**

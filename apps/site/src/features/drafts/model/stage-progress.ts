@@ -2,7 +2,7 @@ import { Array, Filter, Function, Option, pipe, Predicate, Result, Struct } from
 
 import type { ReferenceImages, ReferenceSet } from '#src/features/drafts/model/reference-images.ts';
 import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
-import { FINAL_STAGE, STAGE_CATALOG, StageConditionSchema, StageDefinitionSchema, type StageId } from '#src/features/drafts/model/stage-catalog.ts';
+import { FinalStageIdSchema, STAGE_CATALOG, StageConditionSchema, StageDefinitionSchema, type StageId } from '#src/features/drafts/model/stage-catalog.ts';
 import type { StageOption } from '#src/features/drafts/model/stage-option.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -112,7 +112,7 @@ export const nextStage = (state: QuestionnaireState): StageId => {
       return stage.id;
     }),
     Option.getOrElse(() => {
-      return FINAL_STAGE;
+      return FinalStageIdSchema.literal;
     }),
   );
 };

@@ -13,11 +13,6 @@ export const COMMONS: ProviderVoice = {
 };
 
 /**
- * The HTTP client the Commons requests go out on: its responses are released with the scope of the request.
- */
-export type CommonsClient = ScopedHttpClient;
-
-/**
  * What every answer of the Commons API may hold besides its result: the error it reports instead.
  */
 export interface CommonsAnswer {
@@ -61,7 +56,7 @@ export const readerOf = <Answer extends CommonsAnswer, DecodeFailure, Value, Fai
  * Sends a request and reads the answer to it with `read`: a refusal to go faster (429) is `rate-limited`, any other
  * status than success `unavailable`, and a request that cannot be sent `unavailable` too.
  */
-export const answerTo = <Value, Failure>(client: CommonsClient, request: HttpClientRequest.HttpClientRequest, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure>) => {
+export const answerTo = <Value, Failure>(client: ScopedHttpClient, request: HttpClientRequest.HttpClientRequest, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure>) => {
   return sendToProvider(COMMONS, client, {
     readAnswer: HttpClientResponse.matchStatus({
       '2xx': read,

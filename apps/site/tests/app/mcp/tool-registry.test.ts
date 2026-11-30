@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Order, Record } from 'effect';
 
-import { STUDIO_TOOLS } from '#src/app/mcp/tool-registry.ts';
+import { StudioToolkit } from '#src/app/mcp/tool-registry.ts';
 import { publishedTools } from '#tests/helpers/tool-contracts.ts';
 
 describe('Tool registry', () => {
@@ -16,7 +16,7 @@ describe('Tool registry', () => {
           }),
           Order.String,
         ),
-        Array.sort(Record.keys(STUDIO_TOOLS), Order.String),
+        Array.sort(Record.keys(StudioToolkit.tools), Order.String),
       );
     });
   });

@@ -61,11 +61,6 @@ interface GroupFolderStackOptions {
 }
 
 /**
- * Options of {@link GroupFolderLabel}: the group and whether it is a stand-in, as its `props`.
- */
-type GroupFolderLabelOptions = GroupFolderOptions;
-
-/**
  * One card of the pile: the group's cover, or, on the front card of a group still generating without one, the thinking
  * aura.
  */
@@ -131,7 +126,7 @@ const GroupFolderStack = <Msg>(h: Html.H<Msg>, options: GroupFolderStackOptions)
  * drawn as shimmering bars on a stand-in. A space parts the two, which the caption's grid does not draw, so they read
  * as the separate words the folder's name holds (WCAG 2.5.3, Label in Name).
  */
-const GroupFolderLabel = <Msg>(h: Html.H<Msg>, options: GroupFolderLabelOptions) => {
+const GroupFolderLabel = <Msg>(h: Html.H<Msg>, options: GroupFolderOptions) => {
   const { card, isPlaceholder } = options.props;
 
   const leaf = {

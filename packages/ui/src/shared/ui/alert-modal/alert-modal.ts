@@ -1,11 +1,11 @@
 import type { View } from '@effect/ui';
-import { AlertDialog } from '@effect/ui-kit';
+import { AlertDialog, type AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { Function, Option } from 'effect';
 
 import { Button } from '#src/shared/ui/button/button.ts';
 import { Eyebrow } from '#src/shared/ui/eyebrow/eyebrow.ts';
-import { type ModalId, ModalPanel, type ModalParts } from '#src/shared/ui/modal/modal.ts';
+import { type ModalId, ModalPanel } from '#src/shared/ui/modal/modal.ts';
 
 import styles from '#src/shared/ui/alert-modal/alert-modal.module.css';
 
@@ -49,7 +49,7 @@ export interface AlertModalOptions<Msg> {
  * Options of {@link AlertModalChoices} and {@link AlertModalContent}: the alert's options and the kit's `parts`.
  */
 interface AlertModalPartOptions<Msg> extends AlertModalOptions<Msg> {
-  readonly parts: ModalParts;
+  readonly parts: AlertDialogParts;
 }
 
 /**

@@ -12,12 +12,6 @@ export interface Place extends PlaceDefinition {
 }
 
 /**
- * The ids of the shortcuts in the order a search offers them, and tries their names in a text: Germany first, then the
- * European holiday destinations.
- */
-export const PLACE_ORDER = PlaceIdSchema.literals;
-
-/**
  * The shortcut an id names.
  */
 export const placeOf = (id: PlaceId): Place => {
@@ -30,4 +24,4 @@ export const placeOf = (id: PlaceId): Place => {
 /**
  * The shortcuts, in the order a search offers them.
  */
-export const PLACES: readonly Place[] = Array.map(PLACE_ORDER, placeOf);
+export const PLACES: readonly Place[] = Array.map(PlaceIdSchema.literals, placeOf);

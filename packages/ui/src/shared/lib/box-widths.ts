@@ -1,11 +1,6 @@
 import { Array, Effect, Queue, Stream } from 'effect';
 
 /**
- * The element whose box is watched: anything a `ResizeObserver` can observe.
- */
-type ObservedBox = Element;
-
-/**
  * How many widths wait to be read: only the latest, since a width the element has already left is of no use.
  */
 const LATEST_WIDTH = {
@@ -18,7 +13,7 @@ const LATEST_WIDTH = {
  * takes as it is resized, while the stream is read, leaving out a width of zero, which a hidden element has; the
  * observer goes when the stream ends.
  */
-export const boxWidths = (box: ObservedBox) => {
+export const boxWidths = (box: Element) => {
   return Stream.callback<number>((queue) => {
     return Effect.acquireRelease(
       Effect.sync(() => {

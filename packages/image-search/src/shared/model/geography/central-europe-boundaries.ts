@@ -4,7 +4,7 @@ import type { CountryCode } from '#src/shared/model/geography/country-code.ts';
 /**
  * Simplified boundaries of central Europe's countries, each ring as flat longitude and latitude pairs. They are coarse
  * on purpose (a few dozen vertices a country): good enough to name the country of a photograph's camera, not to survey
- * a border. The order a point is tried against them is `COUNTRY_ORDER` of `country-boundaries.ts`.
+ * a border. The order a point is tried against them is `CountryCodeSchema.literals` of `country-boundaries.ts`.
  */
 export const CENTRAL_EUROPE_BOUNDARIES = {
   AT: {

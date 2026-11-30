@@ -69,11 +69,6 @@ const CHOICES = [
   }),
 ];
 
-/**
- * The time of the press the rejection fixtures are chosen at, in milliseconds.
- */
-const PRESSED_AT_MILLIS = PRESSED_AT.epochMilliseconds;
-
 describe('Snapshot choice saves', () => {
   it.effect('end with the failure of the client, whatever the choice', () => {
     return Effect.gen(function* () {
@@ -236,7 +231,7 @@ describe('Snapshot choice saves', () => {
   describe('a press to reject a snapshot', () => {
     it.effect('carries the time of the press by the clock of the browser', () => {
       return Effect.gen(function* () {
-        yield* TestClock.setTime(PRESSED_AT_MILLIS);
+        yield* TestClock.setTime(PRESSED_AT.epochMilliseconds);
 
         const pressed = yield* pressedRejection({
           id: ADA.id,

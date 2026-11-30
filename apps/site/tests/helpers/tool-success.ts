@@ -2,17 +2,17 @@ import { LookupTable } from '@studio/effect-kit';
 import { Array, type Effect, Schema, Tuple } from 'effect';
 import type { McpSchema } from 'effect/ai';
 
-import { STUDIO_TOOLS } from '#src/app/mcp/tool-registry.ts';
+import { StudioToolkit } from '#src/app/mcp/tool-registry.ts';
 
 /**
  * The name of a public tool.
  */
-export type ToolName = keyof typeof STUDIO_TOOLS;
+export type ToolName = keyof typeof StudioToolkit.tools;
 
 /**
  * The structured content a tool answers a successful call with, as its success schema decodes it.
  */
-export type ToolSuccess<Name extends ToolName> = (typeof STUDIO_TOOLS)[Name]['successSchema']['Type'];
+export type ToolSuccess<Name extends ToolName> = (typeof StudioToolkit.tools)[Name]['successSchema']['Type'];
 
 /**
  * Decodes the structured content of each tool's successful result through that tool's success schema.
@@ -40,34 +40,34 @@ const structuredContentOf = <
  * The structured content decoder of every public tool.
  */
 const SUCCESS_DECODERS = LookupTable.make<SuccessDecoders>({
-  compose_attach_image: structuredContentOf(STUDIO_TOOLS.compose_attach_image),
-  compose_attach_image_url: structuredContentOf(STUDIO_TOOLS.compose_attach_image_url),
-  compose_attach_snapshot: structuredContentOf(STUDIO_TOOLS.compose_attach_snapshot),
-  compose_create: structuredContentOf(STUDIO_TOOLS.compose_create),
-  compose_delete_generation: structuredContentOf(STUDIO_TOOLS.compose_delete_generation),
-  compose_delete_group: structuredContentOf(STUDIO_TOOLS.compose_delete_group),
-  compose_draft_state: structuredContentOf(STUDIO_TOOLS.compose_draft_state),
-  compose_edit: structuredContentOf(STUDIO_TOOLS.compose_edit),
-  compose_generate: structuredContentOf(STUDIO_TOOLS.compose_generate),
-  compose_generate_group: structuredContentOf(STUDIO_TOOLS.compose_generate_group),
-  compose_generations: structuredContentOf(STUDIO_TOOLS.compose_generations),
-  compose_group_status: structuredContentOf(STUDIO_TOOLS.compose_group_status),
-  compose_history: structuredContentOf(STUDIO_TOOLS.compose_history),
-  compose_inspect_image: structuredContentOf(STUDIO_TOOLS.compose_inspect_image),
-  compose_open: structuredContentOf(STUDIO_TOOLS.compose_open),
-  compose_poll: structuredContentOf(STUDIO_TOOLS.compose_poll),
-  compose_poll_group: structuredContentOf(STUDIO_TOOLS.compose_poll_group),
-  compose_read: structuredContentOf(STUDIO_TOOLS.compose_read),
-  compose_remove_reference: structuredContentOf(STUDIO_TOOLS.compose_remove_reference),
-  compose_repeat: structuredContentOf(STUDIO_TOOLS.compose_repeat),
-  compose_result: structuredContentOf(STUDIO_TOOLS.compose_result),
-  compose_result_chunk: structuredContentOf(STUDIO_TOOLS.compose_result_chunk),
-  compose_stage_catalog: structuredContentOf(STUDIO_TOOLS.compose_stage_catalog),
-  compose_status: structuredContentOf(STUDIO_TOOLS.compose_status),
-  compose_update: structuredContentOf(STUDIO_TOOLS.compose_update),
-  snapshot_inspect: structuredContentOf(STUDIO_TOOLS.snapshot_inspect),
-  snapshot_saved: structuredContentOf(STUDIO_TOOLS.snapshot_saved),
-  snapshot_search: structuredContentOf(STUDIO_TOOLS.snapshot_search),
+  compose_attach_image: structuredContentOf(StudioToolkit.tools.compose_attach_image),
+  compose_attach_image_url: structuredContentOf(StudioToolkit.tools.compose_attach_image_url),
+  compose_attach_snapshot: structuredContentOf(StudioToolkit.tools.compose_attach_snapshot),
+  compose_create: structuredContentOf(StudioToolkit.tools.compose_create),
+  compose_delete_generation: structuredContentOf(StudioToolkit.tools.compose_delete_generation),
+  compose_delete_group: structuredContentOf(StudioToolkit.tools.compose_delete_group),
+  compose_draft_state: structuredContentOf(StudioToolkit.tools.compose_draft_state),
+  compose_edit: structuredContentOf(StudioToolkit.tools.compose_edit),
+  compose_generate: structuredContentOf(StudioToolkit.tools.compose_generate),
+  compose_generate_group: structuredContentOf(StudioToolkit.tools.compose_generate_group),
+  compose_generations: structuredContentOf(StudioToolkit.tools.compose_generations),
+  compose_group_status: structuredContentOf(StudioToolkit.tools.compose_group_status),
+  compose_history: structuredContentOf(StudioToolkit.tools.compose_history),
+  compose_inspect_image: structuredContentOf(StudioToolkit.tools.compose_inspect_image),
+  compose_open: structuredContentOf(StudioToolkit.tools.compose_open),
+  compose_poll: structuredContentOf(StudioToolkit.tools.compose_poll),
+  compose_poll_group: structuredContentOf(StudioToolkit.tools.compose_poll_group),
+  compose_read: structuredContentOf(StudioToolkit.tools.compose_read),
+  compose_remove_reference: structuredContentOf(StudioToolkit.tools.compose_remove_reference),
+  compose_repeat: structuredContentOf(StudioToolkit.tools.compose_repeat),
+  compose_result: structuredContentOf(StudioToolkit.tools.compose_result),
+  compose_result_chunk: structuredContentOf(StudioToolkit.tools.compose_result_chunk),
+  compose_stage_catalog: structuredContentOf(StudioToolkit.tools.compose_stage_catalog),
+  compose_status: structuredContentOf(StudioToolkit.tools.compose_status),
+  compose_update: structuredContentOf(StudioToolkit.tools.compose_update),
+  snapshot_inspect: structuredContentOf(StudioToolkit.tools.snapshot_inspect),
+  snapshot_saved: structuredContentOf(StudioToolkit.tools.snapshot_saved),
+  snapshot_search: structuredContentOf(StudioToolkit.tools.snapshot_search),
 });
 
 /**
