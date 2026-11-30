@@ -8,7 +8,7 @@ Follow the majority convention in all code: before writing, find how the codebas
 
 ### Issue tracker
 
-Issues and specs live as GitHub issues in `microeinhundert/flux-person-compose-studio`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and specs live as GitHub issues in `microeinhundert/flux-person-compose-studio`, managed with `gh api` on the REST endpoints (the GraphQL `gh issue` commands fail in cloud sessions). See `docs/agents/issue-tracker.md`.
 
 ### Work tracking
 
