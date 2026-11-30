@@ -1,13 +1,14 @@
+import { LookupTable } from '@studio/effect-kit';
 import type { FilterRule } from '@studio/image-search/shared/model/eligibility.ts';
 import type { SnapshotProviderFailureReason } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import type { SnapshotProviderName } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { SnapshotPage, SnapshotScan } from '@studio/image-search/shared/model/snapshot-page.ts';
-import { Array, Function, Number, Option, Order, pipe, Predicate, Record, Result } from 'effect';
+import { Array, Function, Number, Option, Order, pipe, Predicate, Result } from 'effect';
 
 /**
  * Why each rule dropped a candidate, as the gallery explains it.
  */
-const DROP_REASONS: { readonly [Key in FilterRule]: string } = {
+const DROP_REASONS = LookupTable.make<FilterRule, string>({
   aspect: 'another aspect ratio',
   authenticity: 'AI-generated, stylized, heavily processed or not declared straight out of camera',
   camera: 'another or an unknown camera',
@@ -18,7 +19,7 @@ const DROP_REASONS: { readonly [Key in FilterRule]: string } = {
   resolution: 'original too small or of unknown size',
   setting: 'another setting, or none that the categories evidence',
   unreadable: 'not an image, without a usable size or without an allowed preview',
-};
+});
 
 /**
  * How many candidates one rule dropped, and why it dropped them.
@@ -71,7 +72,7 @@ const isAnyDropped = (drop: SnapshotDrop) => {
  */
 const dropsOf = (scans: readonly SnapshotScan[]) => {
   return pipe(
-    Record.toEntries(DROP_REASONS),
+    LookupTable.toEntries(DROP_REASONS),
     Array.filterMap(([rule, reason]) => {
       const drop: SnapshotDrop = {
         count: Number.sumAll(
