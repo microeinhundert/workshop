@@ -1,7 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Match, Path, Ref } from 'effect';
+import { Array, Duration, Effect, FileSystem, Match, Path, pipe, Predicate, Ref, String } from 'effect';
 import { Command } from 'effect/cli';
+import { TestClock, TestConsole } from 'effect/testing';
 
 import { e2eCommand } from '#src/app/cli/e2e-command.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
@@ -37,6 +38,24 @@ layer(NodeServices.layer)('E2e command', (it) => {
       });
 
       yield* e2e([]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+    });
+  });
+
+  it.effect('prints each flow as it starts, and whether it passed with its time once it ends', () => {
+    return Effect.gen(function* () {
+      const siteSpecs = yield* siteSpecsStub(() => {
+        return Effect.as(TestClock.adjust(Duration.seconds(12)), PASSED);
+      });
+
+      yield* e2e(['--flow', 'grid']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const lines = yield* TestConsole.logLines;
+
+      const flowLines = Array.filter(lines, (line) => {
+        return Predicate.isString(line) && pipe(line, String.includes(': grid'));
+      });
+
+      assert.deepStrictEqual(Array.takeRight(flowLines, 2), ['Walking: grid', 'Passed: grid in 12s']);
     });
   });
 

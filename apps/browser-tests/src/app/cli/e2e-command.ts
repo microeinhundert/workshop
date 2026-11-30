@@ -1,4 +1,4 @@
-import { Array, Console, Effect, FileSystem, Option, Path } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Option, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { portFlag } from '#src/app/cli/port-flag.ts';
@@ -32,24 +32,29 @@ interface WalkOptions {
 }
 
 /**
- * Walks one flow on a Site of its own, prints whether it passed and returns why it failed, none when it passed.
+ * Walks one flow on a Site of its own, printing its name as it starts and, once it ends, whether it passed and how long
+ * it took; returns why it failed, none when it passed.
  */
 const walkFlow = Effect.fnUntraced(function* (flow: E2eFlow, { kept, outputs, port }: WalkOptions) {
   const path = yield* Path.Path;
   const siteSpecs = yield* SiteSpecs;
   const output = path.join(outputs, flow.name);
 
-  const outcome = yield* siteSpecs.run(flow, port, {
-    args: kept ? KEPT_OUTPUT_ARGS : [],
-    output,
-    spec: e2eSpec(flow),
-  });
+  yield* Console.log(`Walking: ${flow.name}`);
+
+  const [elapsed, outcome] = yield* Effect.timed(
+    siteSpecs.run(flow, port, {
+      args: kept ? KEPT_OUTPUT_ARGS : [],
+      output,
+      spec: e2eSpec(flow),
+    }),
+  );
 
   const failure = Option.map(outcome.failure, (reason) => {
     return `${flow.name}: ${reason}`;
   });
 
-  yield* Console.log(`${Option.isNone(failure) ? 'Passed' : 'Failed'}: ${flow.name}`);
+  yield* Console.log(`${Option.isNone(failure) ? 'Passed' : 'Failed'}: ${flow.name} in ${Duration.format(elapsed)}`);
 
   if (kept && Option.isSome(failure)) {
     yield* Console.log(`Trace, screenshot and video of ${flow.name}: ${output}`);

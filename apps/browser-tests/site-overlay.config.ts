@@ -10,11 +10,19 @@ import { STAND_IN_ORIGIN_VARIABLE } from './src/features/site/model/site-environ
 const STAND_IN_ORIGIN = Effect.runSync(Config.String(STAND_IN_ORIGIN_VARIABLE));
 
 /**
- * The Site's own Vite configuration plus the outbound redirect. The Site's `vp dev` loads this file with Node's
+ * Where the dev server keeps its optimized dependencies, relative to the Site: a folder of its own, so a Vite run of the
+ * Site at the same time (`vp test`, `npm run dev`) that re-optimizes its default `node_modules/.vite` does not delete
+ * the files this server loads.
+ */
+const CACHE_DIR = 'node_modules/.vite-browser-tests';
+
+/**
+ * The Site's own Vite configuration, with a dependency cache of its own, plus the outbound redirect. The Site's `vp dev` loads this file with Node's
  * native loader, so it resolves nothing through Vite and adds no second Vite to the Site's.
  */
 const SITE_OVERLAY = {
   ...siteConfig,
+  cacheDir: CACHE_DIR,
   plugins: [...(siteConfig.plugins ?? []), Effect.runSync(outboundRedirectPlugin(STAND_IN_ORIGIN))],
 };
 
