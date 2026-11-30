@@ -1,10 +1,10 @@
-import { NodeFileSystem } from '@effect/platform-node';
+import { NodeFileSystem, NodeStdio } from '@effect/platform-node';
 import { sites } from '@studio/sites-vite-plugin';
 import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
 import { studioAssets } from '@studio/vite-plugins/studio-assets';
 import { studioClock } from '@studio/vite-plugins/studio-clock';
 import { studioDevTools } from '@studio/vite-plugins/studio-devtools';
-import { Cause, Config, Effect, FileSystem, Option, Schema } from 'effect';
+import { Array, Cause, Config, Effect, FileSystem, Layer, Option, Schema, Stdio, String } from 'effect';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import { configDefaults } from 'vite-plus/test/config';
 
@@ -57,8 +57,18 @@ const IS_VITEST = Config.String('VITEST').pipe(Config.option, Effect.runSync, Op
 const ARTIFACT_SUITE = 'tests/app/worker.artifact.test.ts';
 
 /**
+ * Whether the command line names the artifact suite.
+ */
+const artifactSuiteNamed = Effect.gen(function* () {
+  const stdio = yield* Stdio.Stdio;
+  const args = yield* stdio.args;
+
+  return Array.some(args, String.includes(ARTIFACT_SUITE));
+});
+
+/**
  * The suites a run leaves out. Without a build the artifact suite would fail on a fresh checkout or worktree, which
- * reads as a regression, so Vitest skips it and says how to run it; `npx turbo run test` and `test:artifact` build first.
+ * reads as a regression, so a run of the whole suite skips it and says how to run it (a run that names the suite fails with that command instead); `npx turbo run test` and `test:artifact` build first.
  */
 const UNBUILT_SUITES = IS_VITEST
   ? await Effect.gen(function* () {
@@ -67,6 +77,13 @@ const UNBUILT_SUITES = IS_VITEST
 
       if (built) {
         return [];
+      }
+
+      // A run that names the suite asks for it, so it fails with the command that builds first instead of finding no test files.
+      const named = yield* artifactSuiteNamed;
+
+      if (named) {
+        return yield* Effect.die(new Error(`${ARTIFACT_SUITE} needs dist/server/index.js: run npm run test:artifact (builds first), or npx turbo run build`));
       }
 
       yield* Effect.logWarning('artifact_suite_skipped').pipe(
@@ -78,7 +95,7 @@ const UNBUILT_SUITES = IS_VITEST
       );
 
       return [ARTIFACT_SUITE];
-    }).pipe(Effect.provide(NodeFileSystem.layer), Effect.runPromise)
+    }).pipe(Effect.provide(Layer.merge(NodeFileSystem.layer, NodeStdio.layer)), Effect.runPromise)
   : [];
 
 /**
