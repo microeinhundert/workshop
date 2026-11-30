@@ -1,5 +1,6 @@
 import { type Route, Router } from '@effect/ui';
 import { HtmlServer } from '@effect/ui/html';
+import { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
 import { Array, Duration, Effect, Function, Layer, Option, Predicate, String, Struct } from 'effect';
 import { HttpServerResponse, Url, UrlParams } from 'effect/http';
 
@@ -230,6 +231,7 @@ export const renderEffectUiPage = Effect.fnUntraced(function* (page: EffectUiPag
         url,
       }),
       inProcessRpcClient.pipe(Layer.provide(openedUserData)),
+      Clipboard.layerBrowser,
     ]),
   );
 

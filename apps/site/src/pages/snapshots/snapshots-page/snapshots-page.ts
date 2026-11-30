@@ -4,12 +4,12 @@ import { Html } from '@effect/ui/html';
 import { placeNameOf } from '@studio/image-search/shared/model/search-query.ts';
 import { type SnapshotId, SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import { copyToClipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
+import { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
 import { ToastIdSchema, Toasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
 import { Duration, Effect, Function, Option, Struct } from 'effect';
 
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
-import { snapshotAddress } from '#src/features/snapshots/model/snapshot-address.ts';
+import { namedSnapshotId, snapshotAddress } from '#src/features/snapshots/model/snapshot-address.ts';
 import { withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
 import { lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
 import { galleryItems, hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
@@ -33,24 +33,32 @@ const SEARCH_PAUSE = Duration.millis(300);
 const COPY_TOAST = ToastIdSchema.make('snapshot-id-copy');
 
 /**
- * Puts a snapshot's ID, exactly as it is, on the clipboard, and answers with whether it worked.
+ * Puts a snapshot's ID, exactly as it is, on the clipboard, and answers with whether it worked. It reaches the
+ * clipboard through the `Clipboard` service, which the entry provides, so a test answers it with a layer of its own.
+ * A refused write is no page failure: it answers `FailedCopySnapshotId`, and the page tells the person to copy by hand.
  */
-export const CopySnapshotId = Command.make(
-  '@studio/site/pages/snapshots/snapshots-page/snapshots-page/CopySnapshotId',
-  {
-    args: {
-      id: SnapshotIdSchema,
-    },
+export class CopySnapshotId extends Command.Service<CopySnapshotId>()('@studio/site/pages/snapshots/snapshots-page/snapshots-page/CopySnapshotId', {
+  args: {
+    id: SnapshotIdSchema,
   },
-  ({ id }) => {
-    return copyToClipboard(id).pipe(
-      Effect.as(SnapshotsPageMessage.SucceededCopySnapshotId()),
-      Effect.catchTag('ClipboardRefused', () => {
-        return Effect.succeed(SnapshotsPageMessage.FailedCopySnapshotId());
-      }),
-    );
-  },
-);
+  success: SnapshotsPageMessage,
+}) {
+  /**
+   * The command answered by the Studio's clipboard.
+   */
+  static readonly layer = this.toLayer(
+    Clipboard.use((clipboard) => {
+      return Effect.succeed(({ id }) => {
+        return clipboard.writeText(id).pipe(
+          Effect.as(SnapshotsPageMessage.SucceededCopySnapshotId()),
+          Effect.catchTag('ClipboardRefused', () => {
+            return Effect.succeed(SnapshotsPageMessage.FailedCopySnapshotId());
+          }),
+        );
+      });
+    }),
+  );
+}
 
 /**
  * The filters the page's route names: its search but the snapshot its lightbox shows.
@@ -101,7 +109,7 @@ const copiedSnapshotId = (id: SnapshotId) => {
  */
 const placeOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsPageModel.Type, snapshots: readonly Snapshot[]) => {
   return lightboxPlace({
-    address: snapshotAddress(props.route.search.snapshot).id,
+    address: namedSnapshotId(snapshotAddress(props.route.search.snapshot)),
     remembered: model.shown,
     snapshots,
   });
@@ -268,4 +276,4 @@ export const SnapshotsPageNoDeps = Html.component({
  * The Snapshot Finder's page, answering its query through the Studio RPC client the entry provides: over HTTP in the
  * browser and in process on the server.
  */
-export const SnapshotsPage = SnapshotsPageNoDeps.pipe(Component.provide(SearchSnapshots.layer));
+export const SnapshotsPage = SnapshotsPageNoDeps.pipe(Component.provide([SearchSnapshots.layer, CopySnapshotId.layer]));

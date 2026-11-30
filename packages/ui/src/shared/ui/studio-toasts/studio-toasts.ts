@@ -70,7 +70,8 @@ const ToastRequestSchema = UiSchema.TaggedEnum({
 export type ToastRequest = Component.Shared.Receives<typeof ToastProvider>;
 
 /**
- * The request that shows `toast`, or replaces the toast that shows with its id, keeping it until it is closed.
+ * The request that shows `toast`, or replaces the toast that shows with its id, keeping it until it is closed; a toast
+ * of tone `success` closes itself after four seconds.
  */
 const show = (toast: ToastMessage): ToastRequest => {
   return ToastRequestSchema.RequestedAdd({

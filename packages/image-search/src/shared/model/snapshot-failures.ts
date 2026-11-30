@@ -1,6 +1,6 @@
+import { ServerOnlyCause } from '@studio/effect-kit';
 import { Schema } from 'effect';
 
-import { ServerOnlyCause } from '#src/shared/model/failure-cause.ts';
 import { SnapshotIdSchema, SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
 
 /**

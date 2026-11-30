@@ -26,9 +26,27 @@ const EMPTY_FAILURE_TAGS = HashSet.make('NoSuchElementError', 'TimeoutError');
 const MISSING_VALUE_CONSTRUCTORS = ['Effect.fromNullOr', 'Effect.fromNullishOr', 'Effect.fromOption', 'Effect.fromUndefinedOr'];
 
 /**
- * The functions that take an object of handlers: `Effect.mapBoth`'s `onFailure`, and `Effect.catchTags`' handler per tag.
+ * The functions that take an object of handlers: `Effect.mapBoth`'s `onFailure`, `Effect.try`'s and
+ * `Effect.tryPromise`'s `catch`, and `Effect.catchTags`' handler per tag.
  */
-const HANDLER_OBJECTS = ['Effect.catchTags', 'Effect.mapBoth'];
+const HANDLER_OBJECTS = ['Effect.catchTags', 'Effect.mapBoth', 'Effect.try', 'Effect.tryPromise'];
+
+/**
+ * The functions that take an object of handlers whose failure handler is one property.
+ */
+const FAILURE_PROPERTIES: readonly {
+  readonly callees: readonly string[];
+  readonly name: string;
+}[] = [
+  {
+    callees: ['Effect.mapBoth'],
+    name: 'onFailure',
+  },
+  {
+    callees: ['Effect.try', 'Effect.tryPromise'],
+    name: 'catch',
+  },
+];
 
 /**
  * The callee of `Effect.fail(…)`, which wraps the failure a handler returns.
@@ -43,15 +61,15 @@ const takesNoParameters = ({ params }: FunctionLike): boolean => {
 };
 
 /**
- * Whether a property key is `onFailure`.
+ * Whether a property key is the given name.
  */
-const isOnFailure = ({ computed, key }: Keyed): boolean => {
+const isKeyNamed = ({ computed, key }: Keyed, name: string): boolean => {
   return Option.contains(
     staticKeyName({
       computed,
       key,
     }),
-    'onFailure',
+    name,
   );
 };
 
@@ -118,11 +136,15 @@ const mapsMissingValue = (references: References, call: ESTree.CallExpression): 
 
 /**
  * Whether a call of an object-taking function reads its handler from the property: for `Effect.mapBoth` only
- * `onFailure`, for `Effect.catchTags` any.
+ * `onFailure`, for `Effect.try` and `Effect.tryPromise` only `catch`, for `Effect.catchTags` any.
  */
 const isFailureProperty = (references: References, call: ESTree.CallExpression, property: Keyed): boolean => {
-  if (isReferenceTo(references, call.callee, ['Effect.mapBoth'])) {
-    return isOnFailure(property);
+  const named = Array.findFirst(FAILURE_PROPERTIES, ({ callees }) => {
+    return isReferenceTo(references, call.callee, callees);
+  });
+
+  if (Option.isSome(named)) {
+    return isKeyNamed(property, named.value.name);
   }
 
   return !isEmptyFailureKey(property);
@@ -251,7 +273,7 @@ const discardsFailure = (references: References, handler: FunctionLike): boolean
 
 /**
  * Rejects a failure handler of `Effect.mapError`, `Effect.mapErrorEager`, `Stream.mapError`, `Effect.mapBoth`
- * (`onFailure`), `Effect.catch`, `Effect.catchEager`, `Effect.catchIf`, `Effect.catchFilter`, `Effect.catchTag` and
+ * (`onFailure`), `Effect.try` and `Effect.tryPromise` (`catch`), `Effect.catch`, `Effect.catchEager`, `Effect.catchIf`, `Effect.catchFilter`, `Effect.catchTag` and
  * `Effect.catchTags` that takes no parameter and returns a failure built with `X.make({ … })` or `new X({ … })`
  * (directly or as `Effect.fail(…)`): the failure it handles is thrown away, so the new one cannot name it as its
  * `cause`. Only the handler's own returned expressions are looked at; a failure built in a nested function, or from a

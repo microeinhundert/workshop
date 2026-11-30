@@ -202,8 +202,10 @@ const playedOut = (animation: Option.Option<Playing>) => {
     onNone: Function.constant(Effect.void),
     onSome: (started) => {
       return Effect.tryPromise({
-        catch: () => {
-          return MotionCutShort.make({});
+        catch: (cause) => {
+          return MotionCutShort.make({
+            cause,
+          });
         },
         try: () => {
           return started.finished;
