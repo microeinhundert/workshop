@@ -41,7 +41,7 @@ const NON_GUARD_MODULES = ['Order.', 'PubSub.', 'Schema.', 'Tx'];
 /**
  * The `is…` functions of `effect` outside those modules that return no boolean.
  */
-const NON_GUARD_FUNCTIONS = ['DateTime.isFuture', 'DateTime.isPast', 'LogLevel.isEnabled', 'Record.isSubrecordBy'];
+const NON_GUARD_FUNCTIONS = ['DateTime.isFuture', 'DateTime.isPast', 'Deferred.isDone', 'Effect.isFailure', 'Effect.isSuccess', 'LogLevel.isEnabled', 'Queue.isFull', 'Record.isSubrecordBy'];
 
 /**
  * Whether a callee is an `is…` function of `effect` that returns no boolean.

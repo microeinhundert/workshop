@@ -62,22 +62,17 @@ const walkFlow = Effect.fnUntraced(function* (flow: E2eFlow, { kept, outputs, po
  * The flows named by `--flow`, or every flow when none is named; fails when a name is no flow.
  */
 const selectedFlows = (names: readonly string[]) => {
-  const unknown = Array.filter(names, (name) => {
-    return !Array.some(E2E_FLOWS, (flow) => {
-      return flow.name === name;
-    });
+  const flowNames = Array.map(E2E_FLOWS, (flow) => {
+    return flow.name;
   });
+
+  const unknown = Array.difference(names, flowNames);
 
   if (Array.isReadonlyArrayNonEmpty(unknown)) {
     return Effect.fail(
       ToolFailed.make({
         message: `No such critical flow: ${Array.join(unknown, ', ')}.`,
-        output: `The flows are ${Array.join(
-          Array.map(E2E_FLOWS, (flow) => {
-            return flow.name;
-          }),
-          ', ',
-        )}.`,
+        output: `The flows are ${Array.join(flowNames, ', ')}.`,
       }),
     );
   }

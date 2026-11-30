@@ -94,6 +94,15 @@ ruleTester.run('studio/prefer-predicate-callback', preferPredicateCallback, {
       output: null,
     },
     {
+      code: "import { Array, Boolean, Effect, Predicate } from 'effect';\nconst found = Array.some([Effect.isSuccess(result), a === 1], Predicate.isTruthy);",
+      errors: [
+        {
+          messageId: 'mixedArray',
+        },
+      ],
+      output: null,
+    },
+    {
       code: "import { Array, Boolean, Order, Predicate } from 'effect';\nconst found = Array.some([Order.isBetween(Order.Number)(x), a === 1], Predicate.isTruthy);",
       errors: [
         {
