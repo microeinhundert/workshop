@@ -62,5 +62,5 @@ All paths are under `packages/image-search/src/shared/`.
 
 ## Last confirmed against the code
 
-Commit `COMMIT`. Change `lib/snapshot-round.ts`, `lib/snapshot-scan.ts`, `lib/snapshot-search.ts`, `lib/search-position.ts` or
+Commit `f0bc5de`. Change `lib/snapshot-round.ts`, `lib/snapshot-scan.ts`, `lib/snapshot-search.ts`, `lib/search-position.ts` or
 `model/snapshot-cursor.ts`, and run the configurations again.
