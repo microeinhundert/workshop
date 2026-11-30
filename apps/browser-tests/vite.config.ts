@@ -111,6 +111,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       ],
       'studio/no-runtime-typeof': 'off',
       'studio/no-unknown-returns': 'off',
+      'studio/prefer-nullish-predicate': 'off',
+      'studio/prefer-number-step': 'off',
       'studio/prefer-predicate-callback': 'off',
       'studio/prefer-predicate-combinators': 'off',
       'studio/prefer-predicate-guard': 'off',

@@ -56,13 +56,84 @@ ruleTester.run('studio/prefer-number-step', preferNumberStep, {
       code: 'MutableRef.update(cancels, (count) => count + 1);',
       errors: [
         {
+          data: {
+            replacement: 'MutableRef.increment',
+          },
           messageId: 'preferStep',
         },
       ],
-      name: 'a step passed as a callback',
+      name: 'an increment passed to MutableRef.update',
+    },
+    {
+      code: "import { MutableRef } from 'effect'; MutableRef.update(cancels, (count) => count - 1);",
+      errors: [
+        {
+          data: {
+            replacement: 'MutableRef.decrement',
+          },
+          messageId: 'preferStep',
+        },
+      ],
+      name: 'a decrement passed to MutableRef.update',
+    },
+    {
+      code: 'pipe(cancels, MutableRef.update((count) => count + 1));',
+      errors: [
+        {
+          data: {
+            replacement: 'MutableRef.increment',
+          },
+          messageId: 'preferStep',
+        },
+      ],
+      name: 'an increment passed to the data-last MutableRef.update',
+    },
+    {
+      code: 'Array.map(items, (count) => count + 1);',
+      errors: [
+        {
+          data: {
+            replacement: 'Number.increment',
+          },
+          messageId: 'preferStep',
+        },
+      ],
+      name: 'a step passed to another function',
+    },
+    {
+      code: 'const next = (count) => count + 1n;',
+      errors: [
+        {
+          data: {
+            replacement: 'BigInt.increment',
+          },
+          messageId: 'preferStep',
+        },
+      ],
+      name: 'a bigint increment',
+    },
+    {
+      code: 'const previous = (count) => count - 1n;',
+      errors: [
+        {
+          data: {
+            replacement: 'BigInt.decrement',
+          },
+          messageId: 'preferStep',
+        },
+      ],
+      name: 'a bigint decrement',
     },
   ],
   valid: [
+    {
+      code: 'const next = (count) => count + 2n;',
+      name: 'a bigint step of two',
+    },
+    {
+      code: 'const previous = (count) => 1n - count;',
+      name: 'one bigint minus the parameter',
+    },
     {
       code: 'const next = Number.increment;',
     },

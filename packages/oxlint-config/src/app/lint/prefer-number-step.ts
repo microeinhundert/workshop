@@ -1,27 +1,50 @@
-import { Match, Option, pipe, Predicate } from 'effect';
+import { Array, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { expressionBody, isNodeOfType } from '../../shared/lib/node-types.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * The `Number` function that does what a step of one does, by the operator of the step.
+ * The step of one an arrow function restates: the module that has it and whether it adds or subtracts.
  */
-const STEP_FUNCTIONS = {
-  '+': 'Number.increment',
-  '-': 'Number.decrement',
+interface Step {
+  readonly direction: 'decrement' | 'increment';
+  readonly module: 'BigInt' | 'Number';
+}
+
+/**
+ * The paths of Effect's `MutableRef.update`, as `referencePath` resolves them.
+ */
+const MUTABLE_REF_UPDATE = ['MutableRef.update'];
+
+/**
+ * The direction of a step, by the operator of the step.
+ */
+const DIRECTIONS = {
+  '+': 'increment',
+  '-': 'decrement',
 } satisfies {
-  readonly [operator: string]: string;
+  readonly [operator: string]: Step['direction'];
 };
 
 /**
- * Whether a node is the literal `1`.
+ * The module whose steps a literal one asks for: `1` is a number and `1n` a bigint; none for any other node.
  */
-const isOne = (node: ESTree.Node): boolean => {
+const moduleOfOne = (node: ESTree.Node): Option.Option<Step['module']> => {
   return pipe(
     Option.liftPredicate(node, isNodeOfType('Literal')),
-    Option.exists(({ value }) => {
-      return value === 1;
+    Option.flatMap(({ value }) => {
+      return Match.value(value).pipe(
+        Match.withReturnType<Option.Option<Step['module']>>(),
+        Match.when(1, () => {
+          return Option.some('Number');
+        }),
+        Match.when(1n, () => {
+          return Option.some('BigInt');
+        }),
+        Match.orElse(Option.none<Step['module']>),
+      );
     }),
   );
 };
@@ -81,40 +104,56 @@ const onlyParameter = (arrow: ESTree.ArrowFunctionExpression): Option.Option<str
 };
 
 /**
- * The `Number` function that a binary expression stands for when it adds or subtracts one from the parameter: `p + 1`,
- * `1 + p` and `p - 1`.
+ * The module of the one, when the parameter is the operand and a one the other.
  */
-const stepOf = (expression: ESTree.BinaryExpression | ESTree.PrivateInExpression, name: string): Option.Option<string> => {
+const oneAgainst = (name: string, operand: ESTree.Node, one: ESTree.Node): Option.Option<Step['module']> => {
+  return Option.filter(moduleOfOne(one), () => {
+    return readsParameter(operand, name);
+  });
+};
+
+/**
+ * The step of the given direction in a module.
+ */
+const stepIn = (direction: Step['direction']) => {
+  return (module: Step['module']): Step => {
+    return {
+      direction,
+      module,
+    };
+  };
+};
+
+/**
+ * The step a binary expression stands for when it adds or subtracts one from the parameter: `p + 1`, `1 + p` and
+ * `p - 1`, with `1n` for a bigint.
+ */
+const stepOf = (expression: ESTree.BinaryExpression | ESTree.PrivateInExpression, name: string): Option.Option<Step> => {
   const left = unwrapParentheses(expression.left);
   const right = unwrapParentheses(expression.right);
 
-  /**
-   * Whether the parameter is the first operand and one the second.
-   */
-  const isStep = (operand: ESTree.Node, one: ESTree.Node): boolean => {
-    return readsParameter(operand, name) && isOne(one);
-  };
-
   return Match.value(expression.operator).pipe(
-    Match.withReturnType<Option.Option<string>>(),
+    Match.withReturnType<Option.Option<Step>>(),
     Match.when('+', () => {
-      return Option.liftPredicate(STEP_FUNCTIONS['+'], () => {
-        return isStep(left, right) || isStep(right, left);
-      });
+      return pipe(
+        oneAgainst(name, left, right),
+        Option.orElse(() => {
+          return oneAgainst(name, right, left);
+        }),
+        Option.map(stepIn(DIRECTIONS['+'])),
+      );
     }),
     Match.when('-', () => {
-      return Option.liftPredicate(STEP_FUNCTIONS['-'], () => {
-        return isStep(left, right);
-      });
+      return Option.map(oneAgainst(name, left, right), stepIn(DIRECTIONS['-']));
     }),
-    Match.orElse(Option.none<string>),
+    Match.orElse(Option.none<Step>),
   );
 };
 
 /**
- * The `Number` function an arrow function is replaced by, when it only steps its parameter by one.
+ * The step an arrow function stands for, when it only steps its parameter by one.
  */
-const replacementOf = (arrow: ESTree.ArrowFunctionExpression): Option.Option<string> => {
+const stepOfArrow = (arrow: ESTree.ArrowFunctionExpression): Option.Option<Step> => {
   return Option.flatMap(onlyParameter(arrow), (name) => {
     return pipe(
       returnedExpression(arrow),
@@ -130,15 +169,45 @@ const replacementOf = (arrow: ESTree.ArrowFunctionExpression): Option.Option<str
 };
 
 /**
+ * Whether an arrow function is the last argument of `MutableRef.update`, whose step `MutableRef.increment` and
+ * `MutableRef.decrement` stand for.
+ */
+const isMutableRefUpdateStep = (references: References, arrow: ESTree.ArrowFunctionExpression): boolean => {
+  return pipe(
+    Option.liftPredicate(arrow.parent, isNodeOfType('CallExpression')),
+    Option.exists(({ arguments: args, callee }) => {
+      return Option.contains(Array.last(args), arrow) && isReferenceTo(references, callee, MUTABLE_REF_UPDATE);
+    }),
+  );
+};
+
+/**
+ * The function an arrow function is replaced by: the step of `Number` or `BigInt`, or of `MutableRef` where the arrow is
+ * the step of `MutableRef.update`, so that `studio/prefer-mutable-ref-step` has nothing left to report.
+ */
+const replacementOf = (references: References, arrow: ESTree.ArrowFunctionExpression): Option.Option<string> => {
+  return Option.map(stepOfArrow(arrow), ({ direction, module }) => {
+    const owner = module === 'Number' && isMutableRefUpdateStep(references, arrow) ? 'MutableRef' : module;
+
+    return `${owner}.${direction}`;
+  });
+};
+
+/**
  * Requires `Number.increment` and `Number.decrement` where a number is stepped by one, not an arrow function that only
  * returns its parameter plus one (`(count) => count + 1`, `(count) => 1 + count`) or minus one (`(count) => count - 1`),
- * which restate them.
+ * which restate them; `BigInt.increment` and `BigInt.decrement` for `1n`, and `MutableRef.increment` and
+ * `MutableRef.decrement` for the step of `MutableRef.update`. The rule has no type information: it also reports a
+ * string concatenation (`(s) => s + 1`), and on a branded or literal-typed number the replacement returns a plain
+ * `number`; disable such a case with a reason.
  */
 export const preferNumberStep = defineRule({
   create: (context) => {
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+
     return {
       ArrowFunctionExpression: (node) => {
-        const replacement = replacementOf(node);
+        const replacement = replacementOf(references, node);
 
         if (Option.isSome(replacement)) {
           context.report({
