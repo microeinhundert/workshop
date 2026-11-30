@@ -11,7 +11,7 @@ import type { PixelSize, Snapshot } from '#src/shared/model/snapshot.ts';
  * The rules that drop a candidate, in the order they are judged, and `unreadable` last: a file the provider reported
  * that could not become a snapshot (no usable size, not an image, no allowed preview), which no filter judges.
  */
-export const FilterRuleSchema = Schema.Literals(['capture-date', 'licence', 'resolution', 'orientation', 'aspect', 'camera', 'authenticity', 'unreadable']);
+export const FilterRuleSchema = Schema.Literals(['capture-date', 'licence', 'resolution', 'orientation', 'aspect', 'camera', 'setting', 'authenticity', 'unreadable']);
 
 /**
  * A rule that drops a snapshot, as {@link FilterRuleSchema} decodes it.
@@ -102,6 +102,20 @@ const cameraKindsOf: (camera: CameraFilter) => readonly CameraKind[] = Match.typ
 );
 
 /**
+ * Whether the evidence of the setting satisfies the filter: any setting always does, a named one needs its own
+ * evidence, and no evidence satisfies it only in the lenient mode, which keeps what it cannot tell.
+ */
+const hasSetting = ({ filters, snapshot }: Judgement) => {
+  const { status } = snapshot.setting;
+
+  if (filters.setting === 'any' || status === filters.setting) {
+    return true;
+  }
+
+  return status === 'unknown' && filters.settingMode === 'lenient';
+};
+
+/**
  * The statuses each authenticity filter accepts: never an AI-generated, stylized or heavily processed photograph, and
  * with the strict filter only the creator's own straight out of camera statement.
  */
@@ -180,6 +194,10 @@ const RULES: readonly Rule[] = [
     passes: (judgement) => {
       return Array.contains(cameraKindsOf(judgement.filters.camera), judgement.snapshot.camera.kind) && hasCameraModel(judgement);
     },
+  },
+  {
+    name: 'setting',
+    passes: hasSetting,
   },
   {
     name: 'authenticity',

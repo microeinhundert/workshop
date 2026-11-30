@@ -132,6 +132,7 @@ describe('Snapshot search paging', () => {
           licence: 1,
           orientation: 0,
           resolution: 0,
+          setting: 0,
           unreadable: 0,
         },
         isBudgetSpent: false,

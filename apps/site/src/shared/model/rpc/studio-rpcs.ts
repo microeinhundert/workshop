@@ -181,7 +181,8 @@ export const Disconnect = Rpc.make('Disconnect', {
 
 /**
  * One page of the Snapshot Finder's gallery: recent photographs from Germany whose capture date lies in the rolling
- * five-year window, from the cursor of its payload or from the first page when the payload has none.
+ * five-year window, narrowed by the scene preset and the free text of its filters, from the cursor of its payload or from
+ * the first page when the payload has none.
  */
 export const SearchSnapshots = Rpc.make('SearchSnapshots', {
   ...STUDIO_FAILURES,

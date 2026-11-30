@@ -1,6 +1,8 @@
 import { Schema } from 'effect';
 
 import { LicenceModeSchema } from '#src/shared/model/licence.ts';
+import { SceneSchema } from '#src/shared/model/scene.ts';
+import { SettingFilterSchema, SettingModeSchema } from '#src/shared/model/setting.ts';
 
 /**
  * The shape of the original: any, wider than tall, taller than wide, or square (a ratio within 5% of one).
@@ -44,7 +46,8 @@ export const AuthenticityFilterSchema = Schema.Literals(['reviewable', 'sooc-dec
 export type AuthenticityFilter = typeof AuthenticityFilterSchema.Type;
 
 /**
- * The filters of a search, on top of the capture-date rule that always holds.
+ * The filters of a search, on top of the capture-date rule that always holds: besides the rules that judge a photograph,
+ * the scene preset and the free text that become the words the provider searches for.
  */
 export const SnapshotFiltersSchema = Schema.Struct({
   aspect: AspectFilterSchema,
@@ -54,6 +57,10 @@ export const SnapshotFiltersSchema = Schema.Struct({
   licenceMode: LicenceModeSchema,
   minMegapixels: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThan(0))),
   orientation: OrientationFilterSchema,
+  scene: Schema.optionalKey(SceneSchema),
+  setting: SettingFilterSchema,
+  settingMode: SettingModeSchema,
+  text: Schema.optionalKey(Schema.NonEmptyString),
 });
 
 /**
@@ -70,4 +77,6 @@ export const DEFAULT_SNAPSHOT_FILTERS: SnapshotFilters = {
   camera: 'any',
   licenceMode: 'commercial',
   orientation: 'any',
+  setting: 'any',
+  settingMode: 'lenient',
 };

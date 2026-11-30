@@ -46,6 +46,10 @@ layer(NodeServices.layer)('Commons provider', (it) => {
               width: 4800,
             },
             provider: 'commons',
+            setting: {
+              reasons: [],
+              status: 'unknown',
+            },
             sourceUrl: 'https://commons.wikimedia.org/wiki/File:Biergarten_at_Night_2.JPG',
             thumbnail: {
               height: 375,
