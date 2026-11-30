@@ -90,7 +90,7 @@ describe('Snapshot lightbox panel scene', () => {
     return Effect.gen(function* () {
       const scene = yield* loadedPanel;
 
-      scene.expect(SHORTCUTS).toHaveText('← Previous snapshot→ Next snapshotEsc Close+ - 0 Zoom in, out and back (preview focused)');
+      scene.expect(SHORTCUTS).toHaveText('← Previous snapshot→ Next snapshotF Favorite, or take the favorite backR Reject, with a toast to undo itEsc Close+ - 0 Zoom in, out and back (preview focused)');
     });
   });
 
