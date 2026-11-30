@@ -12,6 +12,7 @@ import { SnapshotFilterDialog } from '#src/features/snapshots/ui/snapshot-filter
 import { SnapshotNoticesDialog } from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-notices-dialog.ts';
 import { SnapshotsPageMessage, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { isCollectionRoute, isFavoritesRoute, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
@@ -73,7 +74,7 @@ const SnapshotsPageCollectionHeading = <Msg>(h: Html.H<Msg>, options: SnapshotsP
     PageHeader(h, {
       facts: Option.toArray(
         Option.map(collection, ({ size }) => {
-          return h.span.children(`${size} snapshots, newest first`);
+          return h.span.children(`${countedNoun(size, 'snapshot')}, newest first`);
         }),
       ),
       props: {

@@ -4,10 +4,10 @@ import { AlertIcon } from '@studio/icons/shared/ui/alert.ts';
 import { CloseIcon } from '@studio/icons/shared/ui/close.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
 import { Modal, ModalIdSchema, ModalPanel } from '@studio/ui/shared/ui/modal/modal.ts';
-import { Array, Option, pipe } from 'effect';
+import { Array, Number, Option, pipe } from 'effect';
 
-import { noticeCountOf } from '#src/features/snapshots/model/snapshot-search-notices.ts';
-import { SnapshotNoticesDialogMessage, SnapshotNoticesDialogModel, SnapshotNoticesDialogProps } from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-notices-dialog-messages.ts';
+import { noticeCountOf, SnapshotSearchNoticesSchema } from '#src/features/snapshots/model/snapshot-search-notices.ts';
+import { SnapshotNoticesDialogMessage, SnapshotNoticesDialogModel } from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-notices-dialog-messages.ts';
 import { SnapshotNoticesDialogNotices } from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-notices-dialog-notices.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-notices-dialog.module.css';
@@ -23,7 +23,7 @@ const DIALOG_ID = ModalIdSchema.make('snapshot-notices-dialog');
  */
 interface SnapshotNoticesDialogPanelOptions {
   readonly parts: AlertDialogParts;
-  readonly props: typeof SnapshotNoticesDialogProps.Type;
+  readonly props: typeof SnapshotSearchNoticesSchema.Type;
 }
 
 /**
@@ -62,7 +62,7 @@ const SnapshotNoticesDialogPanel = (h: Html.H<typeof SnapshotNoticesDialogMessag
         }),
         ...SnapshotNoticesDialogNotices(h, {
           props: {
-            label: 'About this search',
+            label: 'Notes on this search',
             notices: options.props.about,
           },
         }),
@@ -72,32 +72,34 @@ const SnapshotNoticesDialogPanel = (h: Html.H<typeof SnapshotNoticesDialogMessag
 };
 
 /**
- * Options of {@link SnapshotNoticesDialogOpen}: the dialog's props.
+ * Options of {@link SnapshotNoticesDialogOpen}: the parts of the kit's `Dialog` it draws with, and the dialog's props
+ * as its `props`.
  */
 interface SnapshotNoticesDialogOpenOptions {
-  readonly props: typeof SnapshotNoticesDialogProps.Type;
+  readonly parts: AlertDialogParts;
+  readonly props: typeof SnapshotSearchNoticesSchema.Type;
 }
 
 /**
- * The orange warning button, named "Search notices (2)" with how many notices there are, that opens the dialog; nothing
- * while the search has none.
+ * The orange warning button, named "Search notices (2)" with how many notices there are, as the dialog's `trigger`
+ * part; nothing while the search has none.
  */
 const SnapshotNoticesDialogOpen = (h: Html.H<typeof SnapshotNoticesDialogMessage.Type>, options: SnapshotNoticesDialogOpenOptions) => {
   return pipe(
     noticeCountOf(options.props),
-    Option.liftPredicate((count) => {
-      return count > 0;
-    }),
+    Option.liftPredicate(Number.isGreaterThan(0)),
     Option.toArray,
     Array.map((count) => {
-      return IconButton(h, {
-        onPress: SnapshotNoticesDialogMessage.ClickedOpen(),
-        props: {
-          label: `Search notices (${count})`,
-          tone: 'warning',
-          type: 'button',
-        },
-      })
+      return options.parts
+        .trigger(
+          IconButton(h, {
+            props: {
+              label: `Search notices (${count})`,
+              tone: 'warning',
+              type: 'button',
+            },
+          }),
+        )
         .id('open-snapshot-notices')
         .children(AlertIcon(h));
     }),
@@ -108,13 +110,13 @@ const SnapshotNoticesDialogOpen = (h: Html.H<typeof SnapshotNoticesDialogMessage
  * The search notices dialog of the Snapshot Finder (`#snapshot-notices-dialog`): an orange warning button in the page's
  * header, there while the search has anything to say about itself, opens a modal dialog "About this search" that lists
  * the providers that could not answer and the notes about the search, each a quiet row. Escape and the close button
- * close it, and focus goes back to the button. A restored page shows the dialog closed.
+ * close it, and focus goes back to the button (the dialog's trigger part). With no notices it stays closed. A restored page shows the dialog closed.
  */
 export const SnapshotNoticesDialog = Html.component({
   message: SnapshotNoticesDialogMessage,
   model: SnapshotNoticesDialogModel,
   name: 'SnapshotNoticesDialog',
-  props: SnapshotNoticesDialogProps,
+  props: SnapshotSearchNoticesSchema,
   restore: () => {
     return {
       isOpen: false,
@@ -140,20 +142,24 @@ export const SnapshotNoticesDialog = Html.component({
   },
   view: (h, model) => {
     return h.div.class(styles.root).children(
-      ...SnapshotNoticesDialogOpen(h, {
-        props: h.props,
-      }),
       Modal(h, {
         onClose: SnapshotNoticesDialogMessage.RequestedCloseNotices(),
+        onOpen: SnapshotNoticesDialogMessage.ClickedOpen(),
         props: {
           id: DIALOG_ID,
-          open: model.isOpen,
+          open: model.isOpen && noticeCountOf(h.props) > 0,
         },
         view: (dialog) => {
-          return SnapshotNoticesDialogPanel(h, {
-            parts: dialog,
-            props: h.props,
-          });
+          return h.div.children(
+            ...SnapshotNoticesDialogOpen(h, {
+              parts: dialog,
+              props: h.props,
+            }),
+            SnapshotNoticesDialogPanel(h, {
+              parts: dialog,
+              props: h.props,
+            }),
+          );
         },
       }),
     );

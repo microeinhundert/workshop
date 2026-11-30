@@ -27,6 +27,13 @@ const OPEN = HtmlLocator.role('button', {
 });
 
 /**
+ * What the dialog asks for when its trigger is pressed.
+ */
+const REQUESTED_OPEN = DialogEvents.RequestedOpen({
+  triggerId: null,
+});
+
+/**
  * The mount that makes the page behind an open dialog inert.
  */
 const INERT = InertPage({
@@ -79,7 +86,7 @@ describe('Snapshot filter dialog scene', () => {
       const scene = yield* dialogScene;
 
       scene
-        .click(OPEN)
+        .childEmit(Dialog, REQUESTED_OPEN)
         .expectMount(INERT)
         .expect(HtmlLocator.role('dialog'))
         .toExist()
@@ -100,7 +107,7 @@ describe('Snapshot filter dialog scene', () => {
       const scene = yield* dialogScene;
 
       scene
-        .click(OPEN)
+        .childEmit(Dialog, REQUESTED_OPEN)
         .expectMount(INERT)
         .expect(controlOf('searchbox', 'Search'))
         .toExist()
@@ -141,7 +148,7 @@ describe('Snapshot filter dialog scene', () => {
     return Effect.gen(function* () {
       const scene = yield* dialogScene;
 
-      scene.click(OPEN).expectMount(INERT).expect(controlOf('combobox', 'Original size')).toHaveText('Any size').expect(controlOf('combobox', 'Orientation')).toHaveText('Any orientation');
+      scene.childEmit(Dialog, REQUESTED_OPEN).expectMount(INERT).expect(controlOf('combobox', 'Original size')).toHaveText('Any size').expect(controlOf('combobox', 'Orientation')).toHaveText('Any orientation');
     });
   });
 
@@ -149,7 +156,7 @@ describe('Snapshot filter dialog scene', () => {
     return Effect.gen(function* () {
       const scene = yield* dialogScene;
 
-      scene.click(OPEN).expectMount(INERT).type(controlOf('searchbox', 'Search'), 'Biergarten').emitted(requested('text', 'Biergarten'));
+      scene.childEmit(Dialog, REQUESTED_OPEN).expectMount(INERT).type(controlOf('searchbox', 'Search'), 'Biergarten').emitted(requested('text', 'Biergarten'));
     });
   });
 
@@ -157,7 +164,7 @@ describe('Snapshot filter dialog scene', () => {
     return Effect.gen(function* () {
       const scene = yield* dialogScene;
 
-      scene.click(OPEN).expectMount(INERT).type(controlOf('searchbox', 'Camera model'), 'X100V').emitted(requested('cameraModel', 'X100V'));
+      scene.childEmit(Dialog, REQUESTED_OPEN).expectMount(INERT).type(controlOf('searchbox', 'Camera model'), 'X100V').emitted(requested('cameraModel', 'X100V'));
     });
   });
 
@@ -166,7 +173,7 @@ describe('Snapshot filter dialog scene', () => {
       const scene = yield* dialogScene;
 
       scene
-        .click(OPEN)
+        .childEmit(Dialog, REQUESTED_OPEN)
         .expectMount(INERT)
         .childEmit(
           RadioGroup,
@@ -183,7 +190,7 @@ describe('Snapshot filter dialog scene', () => {
       const scene = yield* dialogScene;
 
       scene
-        .click(OPEN)
+        .childEmit(Dialog, REQUESTED_OPEN)
         .expectMount(INERT)
         .childEmit(
           Select,
@@ -202,7 +209,7 @@ describe('Snapshot filter dialog scene', () => {
       const scene = yield* dialogScene;
 
       scene
-        .click(OPEN)
+        .childEmit(Dialog, REQUESTED_OPEN)
         .expectMount(INERT)
         .childEmit(
           Select,
@@ -221,7 +228,7 @@ describe('Snapshot filter dialog scene', () => {
       const scene = yield* dialogScene;
 
       scene
-        .click(OPEN)
+        .childEmit(Dialog, REQUESTED_OPEN)
         .expectMount(INERT)
         .click(
           HtmlLocator.role('button', {
@@ -240,7 +247,7 @@ describe('Snapshot filter dialog scene', () => {
       });
 
       scene
-        .click(OPEN)
+        .childEmit(Dialog, REQUESTED_OPEN)
         .expectMount(INERT)
         .expect(
           HtmlLocator.role('button', {
@@ -256,7 +263,7 @@ describe('Snapshot filter dialog scene', () => {
       const scene = yield* dialogScene;
 
       scene
-        .click(OPEN)
+        .childEmit(Dialog, REQUESTED_OPEN)
         .expectMount(INERT)
         .childEmit(
           Dialog,
@@ -274,7 +281,7 @@ describe('Snapshot filter dialog scene', () => {
     return Effect.gen(function* () {
       const scene = yield* dialogScene;
 
-      scene.click(OPEN).expectMount(INERT).childEmit(Form, SUBMITTED).expect(FORM).toBeAbsent().expectNone();
+      scene.childEmit(Dialog, REQUESTED_OPEN).expectMount(INERT).childEmit(Form, SUBMITTED).expect(FORM).toBeAbsent().expectNone();
     });
   });
 

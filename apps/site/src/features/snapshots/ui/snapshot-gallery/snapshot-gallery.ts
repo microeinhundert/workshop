@@ -9,7 +9,6 @@ import { AsyncResult } from 'effect/reactivity';
 
 import type { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { coverageOf } from '#src/features/snapshots/model/snapshot-scan.ts';
-import { NO_SEARCH_NOTICES, searchNoticesOf } from '#src/features/snapshots/model/snapshot-search-notices.ts';
 import { withoutRejected } from '#src/features/snapshots/model/snapshot-visible.ts';
 import { SnapshotCoverage } from '#src/features/snapshots/ui/snapshot-coverage/snapshot-coverage.ts';
 import { SnapshotGrid } from '#src/features/snapshots/ui/snapshot-grid/snapshot-grid.ts';
@@ -79,18 +78,6 @@ export const galleryItems = (result: GalleryResult): readonly Snapshot[] => {
     onNone: Function.constant([]),
     onSome: (data) => {
       return data.items;
-    },
-  });
-};
-
-/**
- * What the gallery's search says about itself over the pages it holds; nothing while it has no page.
- */
-export const galleryNotices = (result: GalleryResult) => {
-  return Option.match(AsyncResult.value(result), {
-    onNone: Function.constant(NO_SEARCH_NOTICES),
-    onSome: (data) => {
-      return searchNoticesOf(coverageOf(data.pages));
     },
   });
 };

@@ -1,3 +1,4 @@
+import { SnapshotProviderNameSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Array, Schema } from 'effect';
 
 import { captureDateNotes, issueLabel } from '#src/features/snapshots/model/snapshot-provider-notes.ts';
@@ -8,7 +9,7 @@ import type { SnapshotCoverage } from '#src/features/snapshots/model/snapshot-sc
  * `budget`) and its words.
  */
 export const SnapshotNoticeSchema = Schema.Struct({
-  key: Schema.String,
+  key: Schema.Union([SnapshotProviderNameSchema, Schema.Literal('budget')]),
   text: Schema.String,
 });
 
@@ -22,11 +23,6 @@ export const SnapshotSearchNoticesSchema = Schema.Struct({
 });
 
 /**
- * The key of the warning that the request budget ended the scan.
- */
-const BUDGET_KEY = 'budget';
-
-/**
  * The warning that the request budget, not the provider, ended the scan, so more snapshots may match further on; none
  * while it did not.
  */
@@ -37,7 +33,7 @@ const budgetNotices = (coverage: SnapshotCoverage): readonly (typeof SnapshotNot
 
   return [
     {
-      key: BUDGET_KEY,
+      key: 'budget',
       text: `Filters may limit coverage: ${coverage.candidates} candidates checked in ${coverage.requests} requests, and more may match further on.`,
     },
   ];

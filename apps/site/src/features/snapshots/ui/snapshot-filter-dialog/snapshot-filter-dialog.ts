@@ -127,16 +127,27 @@ const SnapshotFilterDialogCount = (h: Html.H<typeof SnapshotFilterDialogMessage.
 };
 
 /**
- * The button named "Filters", or "Filters 2 active" with the count of the filters that narrow the search, that opens the dialog.
+ * Options of {@link SnapshotFilterDialogOpen}: the parts of the kit's `Dialog` it draws with, and the dialog's props as
+ * its `props`.
  */
-const SnapshotFilterDialogOpen = (h: Html.H<typeof SnapshotFilterDialogMessage.Type>, options: SnapshotFilterDialogCountOptions) => {
-  return Button(h, {
-    onPress: SnapshotFilterDialogMessage.ClickedOpen(),
-    props: {
-      type: 'button',
-      variant: 'secondary',
-    },
-  })
+interface SnapshotFilterDialogOpenOptions extends SnapshotFilterDialogCountOptions {
+  readonly parts: AlertDialogParts;
+}
+
+/**
+ * The button named "Filters", or "Filters 2 active" with the count of the filters that narrow the search, as the
+ * dialog's `trigger` part.
+ */
+const SnapshotFilterDialogOpen = (h: Html.H<typeof SnapshotFilterDialogMessage.Type>, options: SnapshotFilterDialogOpenOptions) => {
+  return options.parts
+    .trigger(
+      Button(h, {
+        props: {
+          type: 'button',
+          variant: 'secondary',
+        },
+      }),
+    )
     .id('open-snapshot-filters')
     .children(SlidersIcon(h), 'Filters ', ...SnapshotFilterDialogCount(h, options));
 };
@@ -209,23 +220,27 @@ export const SnapshotFilterDialog = Html.component({
   },
   view: (h, model) => {
     return h.div.class(styles.root).children(
-      SnapshotFilterDialogOpen(h, {
-        props: h.props,
-      }),
       Modal(h, {
         onClose: SnapshotFilterDialogMessage.RequestedCloseFilters(),
+        onOpen: SnapshotFilterDialogMessage.ClickedOpen(),
         props: {
           id: DIALOG_ID,
           open: model.isOpen,
         },
         view: (dialog) => {
-          return SnapshotFilterDialogPanel(h, {
-            parts: dialog,
-            props: {
-              ...h.props,
-              openChoice: model.openChoice,
-            },
-          });
+          return h.div.children(
+            SnapshotFilterDialogOpen(h, {
+              parts: dialog,
+              props: h.props,
+            }),
+            SnapshotFilterDialogPanel(h, {
+              parts: dialog,
+              props: {
+                ...h.props,
+                openChoice: model.openChoice,
+              },
+            }),
+          );
         },
       }),
     );
