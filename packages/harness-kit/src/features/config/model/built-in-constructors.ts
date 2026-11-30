@@ -1,4 +1,8 @@
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import { ALLOWED_PATHS } from '#src/features/paths/lib/allowed-paths-policy.ts';
+import { GENERATED_PATHS } from '#src/features/paths/lib/generated-paths-policy.ts';
+import { NEW_FILE } from '#src/features/paths/lib/new-file-policy.ts';
+import { PROTECTED_PATHS } from '#src/features/paths/lib/protected-paths-policy.ts';
 import { KEEP_AWAKE_CONSTRUCTOR } from '#src/features/power/lib/keep-awake-constructor.ts';
 import { HOOK_BYPASS } from '#src/features/protection/lib/hook-bypass-policy.ts';
 import { SELF_PROTECTION } from '#src/features/protection/lib/self-protection-policy.ts';
@@ -6,4 +10,4 @@ import { SELF_PROTECTION } from '#src/features/protection/lib/self-protection-po
 /**
  * The Policy constructors a configuration entry's `use` can name. Each built-in Policy adds its constructor here.
  */
-export const BUILT_IN_CONSTRUCTORS: readonly PolicyConstructor[] = [KEEP_AWAKE_CONSTRUCTOR, SELF_PROTECTION, HOOK_BYPASS];
+export const BUILT_IN_CONSTRUCTORS: readonly PolicyConstructor[] = [KEEP_AWAKE_CONSTRUCTOR, SELF_PROTECTION, HOOK_BYPASS, PROTECTED_PATHS, GENERATED_PATHS, ALLOWED_PATHS, NEW_FILE];
