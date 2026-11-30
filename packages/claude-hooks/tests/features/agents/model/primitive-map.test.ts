@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { Array, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 
 import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, parseSpecifier, tasksWithoutModules } from '#src/features/agents/model/primitive-map.ts';
@@ -28,13 +29,14 @@ const COMMANDS = Array.join(['```sh', 'grep -n x a.ts', '```', '', '```bash', ' 
 /**
  * A map with one task and module names before and after it.
  */
-const SAMPLE = `Intro with \`node_modules/effect/src/\` and \`node_modules/effect/src/<Module>.ts\`.
+const SAMPLE = unindent`
+  Intro with \`node_modules/effect/src/\` and \`node_modules/effect/src/<Module>.ts\`.
 
-- **Absence**
-  - Modules to check: \`effect/Option\`, \`@effect/ui\`
-  - Where: \`node_modules/effect/AGENTS.md\`
+  - **Absence**
+    - Modules to check: \`effect/Option\`, \`@effect/ui\`
+    - Where: \`node_modules/effect/AGENTS.md\`
 
-After the map, \`effect/Ignored\` is not a module to check.
+  After the map, \`effect/Ignored\` is not a module to check.
 `;
 
 /**

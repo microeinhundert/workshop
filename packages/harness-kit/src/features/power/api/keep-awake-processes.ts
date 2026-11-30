@@ -1,4 +1,4 @@
-import { runProcess } from '@studio/effect-kit';
+import { runProcess, unindent } from '@studio/effect-kit';
 import { Array, Context, Duration, Effect, Layer, Option, pipe, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
@@ -29,7 +29,15 @@ const SCRIPT_NAME = 'harness-kit-keep-awake';
  * installed, from the hook's session and process group too, so it outlives the hook and whatever stops the hook's
  * process group.
  */
-const START_SCRIPT = Array.join(['command -v "$1" >/dev/null 2>&1 || exit 3', 'if command -v setsid >/dev/null 2>&1; then', '  setsid nohup "$@" </dev/null >/dev/null 2>&1 &', 'else', '  nohup "$@" </dev/null >/dev/null 2>&1 &', 'fi', 'echo "$!"'], '\n');
+const START_SCRIPT = unindent`
+  command -v "$1" >/dev/null 2>&1 || exit 3
+  if command -v setsid >/dev/null 2>&1; then
+    setsid nohup "$@" </dev/null >/dev/null 2>&1 &
+  else
+    nohup "$@" </dev/null >/dev/null 2>&1 &
+  fi
+  echo "$!"
+`;
 
 /**
  * The exit code of {@link START_SCRIPT} for a program that is not installed.
@@ -46,21 +54,18 @@ const INSPECT_SCRIPT = 'ps -o lstart= -p "$1" && ps -ww -o args= -p "$1"';
  * Ends the process with the PID of its argument: a TERM, up to a second for it to end (a zombie, which no parent has
  * reaped yet, has ended), then a KILL. A process that is already gone is no failure.
  */
-const STOP_SCRIPT = Array.join(
-  [
-    'kill -TERM "$1" 2>/dev/null || exit 0',
-    'waited=0',
-    'while [ "$waited" -lt 10 ]; do',
-    '  state=$(ps -o stat= -p "$1") || exit 0',
-    '  case "$state" in *Z*) exit 0 ;; esac',
-    '  sleep 0.1',
-    '  waited=$((waited + 1))',
-    'done',
-    'kill -KILL "$1" 2>/dev/null',
-    'exit 0',
-  ],
-  '\n',
-);
+const STOP_SCRIPT = unindent`
+  kill -TERM "$1" 2>/dev/null || exit 0
+  waited=0
+  while [ "$waited" -lt 10 ]; do
+    state=$(ps -o stat= -p "$1") || exit 0
+    case "$state" in *Z*) exit 0 ;; esac
+    sleep 0.1
+    waited=$((waited + 1))
+  done
+  kill -KILL "$1" 2>/dev/null
+  exit 0
+`;
 
 /**
  * A PID as `sh` prints it.
