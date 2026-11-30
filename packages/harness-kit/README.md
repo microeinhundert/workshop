@@ -18,6 +18,8 @@ A configurable kit for agent-harness guardrails on Effect: Claude Code hooks ans
 
 Because the entries are built together, Effect sits in chunks they share: a configuration or custom policy that imports `@studio/harness-kit/effect` or one of its subpaths, instead of `effect` itself, runs on the copy the bin has already loaded, never a second one (`tests/app/effect.test.ts`). A policy that needs another Effect subpath gets it as one more `effect/<module>` entry. The entries re-export, which `studio/no-re-export` forbids elsewhere; they are exempt in `vite.config.ts` as the entry of `@studio/effect-kit` is, and the `effect` entries are exempt from `oxc/no-barrel-file` too, since the bundle, not Node, resolves its modules.
 
+`vp pack` runs only inside a package of the workspace: in any other folder it stops with "Package not found in workspace", and no option makes it bundle a scratch folder. To try a bundling option before it goes into `vite.config.ts`, call the bundler Vite+ wraps, tsdown, from a script in a scratch folder: `build` of `node_modules/vite/dist/tsdown/index.js` (the repository root's) takes the options of `vp pack`'s `pack` block, as in `await build({ config: false, entry: ['entry.ts'], outDir: 'out' })`.
+
 ## A hook call runs every Policy that applies to it
 
 `harness-kit hook <event>` (`answerHook`, `src/features/hook/lib/hook-answer.ts`) reads the payload, runs the Policies of the `HookPolicies` port (`src/features/hook/model/hook-policies.ts`, which the hook command fills from the configuration) and answers Claude Code.
