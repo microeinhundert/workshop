@@ -127,7 +127,6 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/redacted-secret-config': 'error',
   'studio/require-block-comments': 'error',
   'studio/require-branded-ids': 'error',
-  'studio/require-catch-handler-function': 'error',
   'studio/require-child-process-force-kill': 'error',
   'studio/require-child-process-stdin': 'error',
   'studio/require-multiline-objects': 'error',

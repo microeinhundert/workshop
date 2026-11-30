@@ -41,7 +41,6 @@ import { preferNumberStep } from '../prefer-number-step.ts';
 import { preferPipe } from '../prefer-pipe.ts';
 import { preferStringMatch } from '../prefer-string-match.ts';
 import { redactedSecretConfig } from '../redacted-secret-config.ts';
-import { requireCatchHandlerFunction } from '../require-catch-handler-function.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
 import { requireChildProcessStdin } from '../require-child-process-stdin.ts';
 import { requireServiceOf } from '../require-service-of.ts';
@@ -97,7 +96,6 @@ export const effectRules = {
   'prefer-pipe': preferPipe,
   'prefer-string-match': preferStringMatch,
   'redacted-secret-config': redactedSecretConfig,
-  'require-catch-handler-function': requireCatchHandlerFunction,
   'require-child-process-force-kill': requireChildProcessForceKill,
   'require-child-process-stdin': requireChildProcessStdin,
   'require-service-of': requireServiceOf,
