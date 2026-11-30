@@ -89,7 +89,7 @@ const OBLIGATIONS = LookupTable.make<LicenceKind, LicenceObligations>({
  * What a licence of this kind asks of its user.
  */
 export const licenceObligations = (kind: LicenceKind): LicenceObligations => {
-  return LookupTable.get(OBLIGATIONS, kind);
+  return OBLIGATIONS.get(kind);
 };
 
 /**
@@ -105,5 +105,5 @@ const ALLOWED_KINDS = LookupTable.make<LicenceMode, readonly LicenceKind[]>({
  * Whether a licence of this kind permits the use the mode names.
  */
 export const isLicenceAllowed = (kind: LicenceKind, mode: LicenceMode): boolean => {
-  return Array.contains(LookupTable.get(ALLOWED_KINDS, mode), kind);
+  return Array.contains(ALLOWED_KINDS.get(mode), kind);
 };

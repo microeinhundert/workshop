@@ -1,6 +1,5 @@
 import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { LookupTable } from '@studio/effect-kit';
 import { Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
@@ -57,7 +56,7 @@ export const GroupsPageNoDeps = Html.component({
       }
 
       const next = $.evolve({
-        listed: LookupTable.get(ANSWERS_AFTER, $.model.listed),
+        listed: ANSWERS_AFTER.get($.model.listed),
       });
 
       if (!isListingTransition($.model.listed, false)) {
@@ -68,7 +67,7 @@ export const GroupsPageNoDeps = Html.component({
     },
   },
   view: (h, model) => {
-    const groupFolders = groupFoldersProps(h.queries.groups, h.props.start, LookupTable.get(JOINED_ENTER, model.listed));
+    const groupFolders = groupFoldersProps(h.queries.groups, h.props.start, JOINED_ENTER.get(model.listed));
 
     return PageShell(h, {
       content: GroupFolders(h, {

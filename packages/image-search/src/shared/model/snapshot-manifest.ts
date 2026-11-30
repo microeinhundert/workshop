@@ -90,7 +90,7 @@ export const snapshotManifest = (detail: SnapshotDetail, variant: SnapshotDownlo
     ...optionalField('creator', Option.fromUndefinedOr(detail.creator)),
     id: detail.id,
     licence: detail.licence,
-    modification: LookupTable.get(MODIFICATIONS, variant),
+    modification: MODIFICATIONS.get(variant),
     modified: variant === 'preview',
     notice: RELEASES_NOTICE,
     provider: detail.provider,

@@ -66,7 +66,7 @@ export const flickrCaptureDate = (stated: FlickrTakenDate): CaptureDateEvidence 
   }
 
   return pipe(
-    LookupTable.lookup(READINGS, `${stated.granularity}`),
+    READINGS.lookup(`${stated.granularity}`),
     Option.flatMap((reading) => {
       return Option.map(datePartOf(reading, stated.taken), (date) => {
         return CaptureDateEvidence.cases.Known.make({

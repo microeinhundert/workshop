@@ -1,4 +1,3 @@
-import { LookupTable } from '@studio/effect-kit';
 import { Array, type Option } from 'effect';
 
 import type { PlaceDefinition } from '#src/shared/model/geography/place-definition.ts';
@@ -23,7 +22,7 @@ export const PLACE_ORDER = PlaceIdSchema.literals;
  */
 export const PLACES: readonly Place[] = Array.map(PLACE_ORDER, (id) => {
   return {
-    ...LookupTable.get(PLACE_TABLE, id),
+    ...PLACE_TABLE.get(id),
     id,
   };
 });

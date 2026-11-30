@@ -196,7 +196,7 @@ ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
     'const CONFIG = { retries: 3 }; const copy = { ...CONFIG };',
     'let tones = { error: 1 }; const read = (key) => tones[key];',
     'const TONES = makeTable(); const read = (key) => TONES[key];',
-    "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 }); const read = (key) => LookupTable.lookup(TONES, key);",
+    "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 }); const read = (key) => TONES.lookup(key);",
     'const TONES = { error: 1 }; const read = (key) => Record.get(other, key) ?? TONES.error;',
     'const TONES = { error: 1 }; const read = (key) => Object.hasOwn(other, key) && TONES.error;',
   ],

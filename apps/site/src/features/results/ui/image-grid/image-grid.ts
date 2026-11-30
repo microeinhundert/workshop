@@ -1,5 +1,4 @@
 import type { Html } from '@effect/ui/html';
-import { LookupTable } from '@studio/effect-kit';
 import { VirtualGrid, type VirtualGridKeep } from '@studio/ui/shared/ui/virtual-grid/virtual-grid.ts';
 import { Array, Function, Option } from 'effect';
 
@@ -117,7 +116,7 @@ const ImageGridTiles = <Msg>(h: Html.H<Msg>, options: ImageGridSectionOptions<Ms
           returnsFocus: Option.exists(state.opener, (opener) => {
             return opener.image === entryKey(entry);
           }),
-          sizes: LookupTable.get(TILE_GRID_SIZES, props.layout),
+          sizes: TILE_GRID_SIZES.get(props.layout),
         },
       });
     },

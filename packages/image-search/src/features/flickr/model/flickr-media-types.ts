@@ -29,7 +29,7 @@ export const mediaTypeOfFormat = (format: Option.Option<string>) => {
   return Option.match(format, {
     onNone: Function.constant(Option.some(SERVED_MEDIA_TYPE)),
     onSome: (reported) => {
-      return LookupTable.lookup(MEDIA_TYPES, String.toLowerCase(reported));
+      return MEDIA_TYPES.lookup(String.toLowerCase(reported));
     },
   });
 };

@@ -25,7 +25,7 @@ const EXTENSIONS = LookupTable.make<SnapshotFileMediaType, string>({
  * The extension a file of this media type is saved under, without the dot.
  */
 export const fileExtensionOf = (mediaType: SnapshotFileMediaType) => {
-  return LookupTable.get(EXTENSIONS, mediaType);
+  return EXTENSIONS.get(mediaType);
 };
 
 /**

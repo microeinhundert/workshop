@@ -1,5 +1,5 @@
 import { assert, describe, expectTypeOf, it } from '@effect/vitest';
-import { Effect, Option, pipe, Schema } from 'effect';
+import { Effect, Option, Schema } from 'effect';
 
 import { LookupTable } from '#src/shared/lib/lookup-table.ts';
 
@@ -48,42 +48,46 @@ describe('LookupTable', () => {
     });
 
     it('is pipeable through its own pipe method', () => {
-      assert.strictEqual(TONES.pipe(LookupTable.get('error')), 'red');
+      assert.strictEqual(
+        TONES.pipe((table) => {
+          return table.get('error');
+        }),
+        'red',
+      );
     });
   });
 
   describe('get', () => {
-    it('reads the value of a key, data-first', () => {
-      assert.strictEqual(LookupTable.get(TONES, 'weight'), 3);
+    it('reads the value of a key', () => {
+      assert.strictEqual(TONES.get('weight'), 3);
     });
 
-    it('reads the value of a key, data-last', () => {
-      assert.strictEqual(pipe(TONES, LookupTable.get('error')), 'red');
+    it('reads through a method that stays bound when passed as a callback', () => {
+      const { get } = TONES;
+
+      assert.strictEqual(get('error'), 'red');
     });
   });
 
   describe('lookup', () => {
-    it('reads the value of a key as an Option, data-first', () => {
-      assert.deepStrictEqual(LookupTable.lookup(TONES, 'error'), Option.some<3 | 'red'>('red'));
-    });
-
-    it('reads the value of a key as an Option, data-last', () => {
-      assert.deepStrictEqual(pipe(TONES, LookupTable.lookup('weight')), Option.some<3 | 'red'>(3));
+    it('reads the value of a key as an Option', () => {
+      assert.deepStrictEqual(TONES.lookup('error'), Option.some<3 | 'red'>('red'));
+      assert.deepStrictEqual(TONES.lookup('weight'), Option.some<3 | 'red'>(3));
     });
 
     it('is none for a string that is no key, including an inherited name', () => {
-      assert.isTrue(Option.isNone(LookupTable.lookup(TONES, 'info')));
-      assert.isTrue(Option.isNone(LookupTable.lookup(TONES, 'toString')));
+      assert.isTrue(Option.isNone(TONES.lookup('info')));
+      assert.isTrue(Option.isNone(TONES.lookup('toString')));
     });
   });
 
   describe('isKey', () => {
     it('is true for a key of the table', () => {
-      assert.isTrue(LookupTable.isKey(TONES)('error'));
+      assert.isTrue(TONES.isKey('error'));
     });
 
     it('is false for any other string', () => {
-      assert.isFalse(LookupTable.isKey(TONES)('info'));
+      assert.isFalse(TONES.isKey('info'));
     });
   });
 
@@ -137,9 +141,9 @@ describe('LookupTable', () => {
         },
       });
 
-      expectTypeOf(LookupTable.get(table, 'first')).toEqualTypeOf<'x'>();
-      expectTypeOf(LookupTable.get(table, 'second')).toEqualTypeOf<2>();
-      expectTypeOf(LookupTable.get(table, 'third')).toEqualTypeOf<{
+      expectTypeOf(table.get('first')).toEqualTypeOf<'x'>();
+      expectTypeOf(table.get('second')).toEqualTypeOf<2>();
+      expectTypeOf(table.get('third')).toEqualTypeOf<{
         readonly list: readonly [1, 'y'];
       }>();
       expectTypeOf(table.keys.Type).toEqualTypeOf<'first' | 'second' | 'third'>();
@@ -151,7 +155,7 @@ describe('LookupTable', () => {
         second: 'y',
       });
 
-      expectTypeOf(LookupTable.get(table, 'first')).toEqualTypeOf<string>();
+      expectTypeOf(table.get('first')).toEqualTypeOf<string>();
       expectTypeOf(table.keys.Type).toEqualTypeOf<'first' | 'second'>();
     });
 
@@ -174,9 +178,9 @@ describe('LookupTable', () => {
         second: 1,
       });
 
-      assert.isFalse(LookupTable.isKey(missing)('second'));
-      assert.isTrue(LookupTable.isKey(extra)('third'));
-      assert.isTrue(LookupTable.isKey(wrong)('second'));
+      assert.isFalse(missing.isKey('second'));
+      assert.isTrue(extra.isKey('third'));
+      assert.isTrue(wrong.isKey('second'));
     });
 
     it('rejects a table with a string index signature', () => {
@@ -189,7 +193,7 @@ describe('LookupTable', () => {
         1: 'x',
       });
 
-      assert.isTrue(LookupTable.isKey(table)('1'));
+      assert.isTrue(table.isKey('1'));
     });
 
     it('rejects a template-literal key, which is a pattern and not a key', () => {
@@ -203,8 +207,8 @@ describe('LookupTable', () => {
         a1: 1,
       });
 
-      assert.isTrue(LookupTable.isKey(pairs)('a1'));
-      assert.isTrue(LookupTable.isKey(entries)('a1'));
+      assert.isTrue(pairs.isKey('a1'));
+      assert.isTrue(entries.isKey('a1'));
     });
 
     it('rejects an optional key, which an object may lack', () => {
@@ -213,14 +217,14 @@ describe('LookupTable', () => {
         label: 'x',
       });
 
-      assert.isFalse(LookupTable.isKey(table)('maybe'));
+      assert.isFalse(table.isKey('maybe'));
     });
 
     it('rejects a table with no key', () => {
       // @ts-expect-error An empty table has no key to get.
       const table = LookupTable.make({});
 
-      assert.isFalse(LookupTable.isKey(table)('toString'));
+      assert.isFalse(table.isKey('toString'));
     });
 
     it('types each key of an entries type with its own value type', () => {
@@ -240,21 +244,21 @@ describe('LookupTable', () => {
         count: 1,
       });
 
-      expectTypeOf(LookupTable.get(table, 'count')).toEqualTypeOf<number>();
-      expectTypeOf(LookupTable.get(table, 'label')).toEqualTypeOf<string>();
-      assert.isTrue(LookupTable.isKey(extra)('extra'));
-      assert.isFalse(LookupTable.isKey(missing)('label'));
+      expectTypeOf(table.get('count')).toEqualTypeOf<number>();
+      expectTypeOf(table.get('label')).toEqualTypeOf<string>();
+      assert.isTrue(extra.isKey('extra'));
+      assert.isFalse(missing.isKey('label'));
     });
 
     it('keeps the exact keys and the value type of each key', () => {
-      expectTypeOf(LookupTable.get(TONES, 'error')).toEqualTypeOf<'red'>();
-      expectTypeOf(LookupTable.get(TONES, 'weight')).toEqualTypeOf<3>();
+      expectTypeOf(TONES.get('error')).toEqualTypeOf<'red'>();
+      expectTypeOf(TONES.get('weight')).toEqualTypeOf<3>();
       expectTypeOf(TONES.keys.Type).toEqualTypeOf<'error' | 'weight'>();
-      expectTypeOf(LookupTable.lookup(TONES, 'error')).toEqualTypeOf<Option.Option<3 | 'red'>>();
+      expectTypeOf(TONES.lookup('error')).toEqualTypeOf<Option.Option<3 | 'red'>>();
     });
 
     it('refines a string to the keys of the table', () => {
-      expectTypeOf(LookupTable.isKey(TONES)).guards.toEqualTypeOf<'error' | 'weight'>();
+      expectTypeOf(TONES.isKey).guards.toEqualTypeOf<'error' | 'weight'>();
     });
   });
 });

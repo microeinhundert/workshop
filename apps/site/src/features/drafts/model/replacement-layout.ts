@@ -32,7 +32,7 @@ const PRIMARY_INSTRUCTIONS = LookupTable.make({
  * How the model uses each primary image, scene first.
  */
 const PRIMARY_IMAGE_USES = Array.map(ReferenceImages.primarySlots(), (slot) => {
-  return LookupTable.get(PRIMARY_INSTRUCTIONS, slot.role)(cite(slot));
+  return PRIMARY_INSTRUCTIONS.get(slot.role)(cite(slot));
 });
 
 /**
@@ -57,7 +57,7 @@ const BLURRED_FACE_NOTES = LookupTable.make({
  */
 const BLURRED_FACE_LINE = `${Array.join(
   Array.map(ReferenceImages.primarySlots(), (slot) => {
-    return LookupTable.get(BLURRED_FACE_NOTES, slot.role)(cite(slot));
+    return BLURRED_FACE_NOTES.get(slot.role)(cite(slot));
   }),
   ' ',
 )}\n\n`;

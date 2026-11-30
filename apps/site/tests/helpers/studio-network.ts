@@ -94,7 +94,7 @@ const providerResponders = (state: ProviderState) => {
  * Answers BFL traffic from the provider state; any other request is a test defect.
  */
 const providerResponse = (state: ProviderState, url: string): Effect.Effect<Response> => {
-  const responder = LookupTable.lookup(providerResponders(state), url);
+  const responder = providerResponders(state).lookup(url);
 
   return Option.match(responder, {
     onNone: () => {

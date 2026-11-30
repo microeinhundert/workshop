@@ -82,7 +82,7 @@ const nameOf = (licence: KnownLicence, version: Option.Option<string>) => {
  * with the version, and the address of its terms, when Openverse gives them.
  */
 export const openverseLicence = (image: OpenverseLicenceFields) => {
-  const licence = LookupTable.lookup(KNOWN_LICENCES, image.license);
+  const licence = KNOWN_LICENCES.lookup(image.license);
   const version = Option.fromNullishOr(image.license_version);
 
   return {

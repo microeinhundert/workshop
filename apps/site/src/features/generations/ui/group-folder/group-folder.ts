@@ -1,6 +1,5 @@
 import { Component, Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { LookupTable } from '@studio/effect-kit';
 import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
 import { type Enter, Motion } from '@studio/ui/shared/ui/motion/motion.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
@@ -89,7 +88,7 @@ const GroupFolderCard = <Msg>(h: Html.H<Msg>, options: GroupFolderCardOptions) =
             alt: '',
             class: styles.cover,
             fallback: 'icon',
-            sizes: LookupTable.get(TILE_GRID_SIZES, 'folders'),
+            sizes: TILE_GRID_SIZES.get('folders'),
             src,
             srcset: previewSourceSet(src, 'tile'),
           },

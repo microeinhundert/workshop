@@ -48,14 +48,14 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
  * The timing of a spring, for `element.animate`.
  */
 const timing = (preset: SpringPreset) => {
-  return LookupTable.get(SPRINGS, preset);
+  return SPRINGS.get(preset);
 };
 
 /**
  * A spring as CSS reads it after a property in a transition or an animation: its duration, then its easing.
  */
 const css = (preset: SpringPreset) => {
-  const { duration, easing } = LookupTable.get(SPRINGS, preset);
+  const { duration, easing } = SPRINGS.get(preset);
 
   return `${duration}ms ${easing}`;
 };

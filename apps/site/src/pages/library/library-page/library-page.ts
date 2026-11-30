@@ -1,6 +1,5 @@
 import { Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { LookupTable } from '@studio/effect-kit';
 import { Number, Option, Predicate, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
@@ -112,7 +111,7 @@ export const LibraryPageNoDeps = Html.component({
 
       const shown = $.evolve({
         heldQuery: libraryQuery($.props),
-        listed: LookupTable.get(ANSWERS_AFTER, $.model.listed),
+        listed: ANSWERS_AFTER.get($.model.listed),
         shownAt: Option.orElse(viewerPosition(place, images), () => {
           return $.model.shownAt;
         }),
@@ -190,7 +189,7 @@ export const LibraryPageNoDeps = Html.component({
           onOpen: openedAt,
           props: {
             listing: libraryImages,
-            state: imageGridState(LookupTable.get(JOINED_ENTER, model.listed), openerOf(model)),
+            state: imageGridState(JOINED_ENTER.get(model.listed), openerOf(model)),
           },
         }),
         LibraryPageViewer(h, {

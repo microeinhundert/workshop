@@ -132,7 +132,7 @@ const diagnostic = (error: AttachmentFailure) => {
   return Option.match(attachmentReason(error), {
     onNone: Function.constant(DEFAULT_DIAGNOSTIC),
     onSome: (reason) => {
-      return LookupTable.get(ATTACHMENT_DIAGNOSTICS, reason._tag);
+      return ATTACHMENT_DIAGNOSTICS.get(reason._tag);
     },
   });
 };

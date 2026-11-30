@@ -90,7 +90,7 @@ const classified = (id: number, url: string): Option.Option<FlickrLicence> => {
       return Option.all([Array.get(match, 1), Array.get(match, 2)]);
     }),
     Option.flatMap(([code, version]) => {
-      return Option.map(LookupTable.lookup(KNOWN_LICENCES, code), (known) => {
+      return Option.map(KNOWN_LICENCES.lookup(code), (known) => {
         return {
           id,
           kind: known.kind,

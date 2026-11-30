@@ -104,7 +104,7 @@ const ViewerSlideState = <Msg>(h: Html.H<Msg>, options: ViewerSlideOptions) => {
     return [];
   }
 
-  const { note, title, tone } = LookupTable.get(SLIDE_STATES, slideState(image));
+  const { note, title, tone } = SLIDE_STATES.get(slideState(image));
 
   return [
     h.div.class(styles.placeholder).children(

@@ -75,8 +75,8 @@ const VIEW_POLICIES = LookupTable.make<PreviewView, ViewPolicy>({
  * Validates a preview request against the widths its view supports, using the view's default width when it names
  * none.
  */
-export const requirePreviewSpec = ({ view, width = LookupTable.get(VIEW_POLICIES, view).defaultWidth }: PreviewRequest): Result.Result<PreviewSpec, ValidationError> => {
-  const policy = LookupTable.get(VIEW_POLICIES, view);
+export const requirePreviewSpec = ({ view, width = VIEW_POLICIES.get(view).defaultWidth }: PreviewRequest): Result.Result<PreviewSpec, ValidationError> => {
+  const policy = VIEW_POLICIES.get(view);
 
   if (!Array.contains(policy.widths, width)) {
     return Result.fail(

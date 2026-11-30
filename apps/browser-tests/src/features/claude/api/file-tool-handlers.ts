@@ -117,7 +117,7 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
  * The image type of a file extension, if it is one Claude is shown as an image.
  */
 const imageTypeOf = (extension: string) => {
-  return LookupTable.lookup(IMAGE_TYPES, extension);
+  return IMAGE_TYPES.lookup(extension);
 };
 
 /**

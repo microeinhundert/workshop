@@ -55,7 +55,7 @@ export const SlideHost = Html.component({
     return h.main.children(
       ViewerSlide(h, {
         props: {
-          image: LookupTable.get(IMAGES, model.image),
+          image: IMAGES.get(model.image),
           isPlaceholder: model.isPlaceholder,
           isShown: model.isShown,
           position: '2 of 3',

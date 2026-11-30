@@ -40,7 +40,7 @@ const cell = (text: string) => {
  */
 const summaryTable = (cases: readonly CaseResult[], notTested: readonly NotTested[]) => {
   const ran = Array.map(cases, (result) => {
-    return `| ${cell(result.userStory)} | ${LookupTable.get(VERDICT_LABELS, result.verdict)} |`;
+    return `| ${cell(result.userStory)} | ${VERDICT_LABELS.get(result.verdict)} |`;
   });
 
   const left = Array.map(notTested, (planned) => {
@@ -68,10 +68,10 @@ const stepList = (result: CaseResult) => {
 const verdictLine = (result: CaseResult) => {
   return Option.match(result.explanation, {
     onNone: () => {
-      return `**Verdict:** ${LookupTable.get(VERDICT_LABELS, result.verdict)}`;
+      return `**Verdict:** ${VERDICT_LABELS.get(result.verdict)}`;
     },
     onSome: (explanation) => {
-      return `**Verdict:** ${LookupTable.get(VERDICT_LABELS, result.verdict)}\n\n${explanation}`;
+      return `**Verdict:** ${VERDICT_LABELS.get(result.verdict)}\n\n${explanation}`;
     },
   });
 };
@@ -122,7 +122,7 @@ const caseSection = (result: CaseResult, placement: Option.Option<VideoPlacement
 
   const paragraphs = [`**Seeded state:** ${result.seededState}`, ...Option.toArray(oneOffNote(result)), `**Steps**\n\n${stepList(result)}`, verdictLine(result), ...Option.toArray(videoParagraph(result, placement))];
 
-  return Array.join([`${opening}\n<summary>${LookupTable.get(VERDICT_LABELS, result.verdict)} · ${result.userStory}</summary>`, ...paragraphs, '</details>'], '\n\n');
+  return Array.join([`${opening}\n<summary>${VERDICT_LABELS.get(result.verdict)} · ${result.userStory}</summary>`, ...paragraphs, '</details>'], '\n\n');
 };
 
 /**

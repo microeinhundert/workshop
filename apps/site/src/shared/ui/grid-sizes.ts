@@ -20,7 +20,7 @@ export const TILE_GRID_SIZES = LookupTable.make<TileGridLayout, string>({
  * The width a viewer slide's ambient backdrop is drawn at: an edge-to-edge grid tile's width, so the blurred backdrop
  * reuses the preview the grid already loaded for that image instead of fetching another.
  */
-export const SLIDE_BACKDROP_SIZES = LookupTable.get(TILE_GRID_SIZES, 'images');
+export const SLIDE_BACKDROP_SIZES = TILE_GRID_SIZES.get('images');
 
 /**
  * The width an image of a group page's cover is drawn at: the whole screen for a single image, which the images that

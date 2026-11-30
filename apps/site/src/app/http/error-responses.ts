@@ -50,7 +50,7 @@ const ERROR_STATUSES = LookupTable.make<(InboundFailure | StudioFailure)['_tag']
  * The HTTP status of a typed failure.
  */
 export const failureStatus = (tag: (InboundFailure | StudioFailure)['_tag']) => {
-  return LookupTable.get(ERROR_STATUSES, tag);
+  return ERROR_STATUSES.get(tag);
 };
 
 /**

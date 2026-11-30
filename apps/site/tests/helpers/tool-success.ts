@@ -134,7 +134,7 @@ const SUCCESS_DECODERS = LookupTable.make<SuccessDecoders>({
  * Decodes the structured content of a successful call of the named tool.
  */
 export const decodeToolSuccess = <Name extends ToolName>(name: Name, result: McpSchema.CallToolResult) => {
-  const decode: SuccessDecoders[Name] = LookupTable.get(SUCCESS_DECODERS, name);
+  const decode: SuccessDecoders[Name] = SUCCESS_DECODERS.get(name);
 
   return decode(result);
 };

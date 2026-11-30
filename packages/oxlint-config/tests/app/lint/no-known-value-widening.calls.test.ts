@@ -44,7 +44,7 @@ ruleTester.run('studio/no-known-value-widening (calls)', noKnownValueWidening, {
       errors: [
         {
           message:
-            'The explicit type arguments of `Record.get` widen a table of known keys to a dictionary. Make the table a `LookupTable` (`LookupTable.make({ … })`) and read it with `LookupTable.lookup(table, key)` from `@studio/effect-kit` instead of widening it. Inside @studio/oxlint-config, which cannot import `LookupTable`, see `LOOKUP_TABLE_EXEMPTIONS` in its vite.config.ts: keep the table a `satisfies` table, or list the file in `WIDENED_LOOKUP_EXEMPTIONS`.',
+            'The explicit type arguments of `Record.get` widen a table of known keys to a dictionary. Make the table a `LookupTable` (`LookupTable.make({ … })`) and read it with `table.lookup(key)` from `@studio/effect-kit` instead of widening it. Inside @studio/oxlint-config, which cannot import `LookupTable`, see `LOOKUP_TABLE_EXEMPTIONS` in its vite.config.ts: keep the table a `satisfies` table, or list the file in `WIDENED_LOOKUP_EXEMPTIONS`.',
         },
       ],
       name: 'the message names the form that passes inside @studio/oxlint-config',

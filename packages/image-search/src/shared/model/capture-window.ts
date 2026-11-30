@@ -63,7 +63,7 @@ const PERIOD_ENDS = LookupTable.make<CaptureDatePrecision, DatePeriod>({
  * The days a date at its precision may stand for: the day itself, every day of its month, or every day of its year.
  */
 const periodOf = (date: string, precision: CaptureDatePrecision): DatePeriod => {
-  const ends = LookupTable.get(PERIOD_ENDS, precision);
+  const ends = PERIOD_ENDS.get(precision);
 
   return {
     first: date + ends.first,

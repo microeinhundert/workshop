@@ -83,7 +83,7 @@ const PreviewImagePicture = <Msg>(h: Html.H<Msg>, options: PreviewImagePictureOp
       sizes: props.sizes,
       src: props.src,
       srcset: props.srcset,
-      ...LookupTable.get(LOADING, props.priority ?? 'deferred'),
+      ...LOADING.get(props.priority ?? 'deferred'),
     })
     .class(props.class);
 

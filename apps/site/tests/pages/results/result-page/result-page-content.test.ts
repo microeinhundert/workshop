@@ -62,7 +62,7 @@ const ContentHost = Html.component({
   view: (h) => {
     return h.main.children(
       ResultPageContent(h, {
-        props: resultPageContentProps(LookupTable.get(CONTENT_RESULTS, h.props.state)),
+        props: resultPageContentProps(CONTENT_RESULTS.get(h.props.state)),
       }),
     );
   },

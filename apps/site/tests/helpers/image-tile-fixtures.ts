@@ -99,7 +99,7 @@ export const TileHost = Html.component({
         onOpen: TileHostMessage.OpenedImage(),
         props: {
           enter: h.props.enter,
-          image: LookupTable.get(IMAGES, h.props.image),
+          image: IMAGES.get(h.props.image),
           index: 0,
           priority: 'visible',
           returnsFocus: false,

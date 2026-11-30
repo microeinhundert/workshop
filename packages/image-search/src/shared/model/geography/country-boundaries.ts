@@ -1,4 +1,3 @@
-import { LookupTable } from '@studio/effect-kit';
 import { Array, type Option } from 'effect';
 
 import type { CountryBoundary } from '#src/shared/model/geography/country-boundary.ts';
@@ -16,7 +15,7 @@ export const COUNTRY_ORDER = CountryCodeSchema.literals;
  */
 export const COUNTRY_BOUNDARIES: readonly CountryBoundary[] = Array.map(COUNTRY_ORDER, (code) => {
   return {
-    ...LookupTable.get(COUNTRY_TABLE, code),
+    ...COUNTRY_TABLE.get(code),
     alpha2: code,
   };
 });

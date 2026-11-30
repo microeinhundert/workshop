@@ -60,7 +60,7 @@ const CONNECTION_NOTICES = LookupTable.make({
  * The confirmation a `notice` query parameter names, if it is a known one.
  */
 export const connectionNotice = (name: string) => {
-  return LookupTable.lookup(CONNECTION_NOTICES, name);
+  return CONNECTION_NOTICES.lookup(name);
 };
 
 /**

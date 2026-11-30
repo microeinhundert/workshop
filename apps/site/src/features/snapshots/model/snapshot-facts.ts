@@ -53,7 +53,7 @@ const PIXELS_PER_MEGAPIXEL = 1_000_000;
  * The name a snapshot's provider is shown under, as its source.
  */
 export const sourceLabel = (provider: SnapshotProviderName) => {
-  return LookupTable.get(PROVIDER_NAMES, provider);
+  return PROVIDER_NAMES.get(provider);
 };
 
 /**
@@ -81,7 +81,7 @@ export const captureLabel = (evidence: CaptureDateEvidence) => {
       return Option.match(DateTime.make(known.date), {
         onNone: Function.constant(UNKNOWN_CAPTURE),
         onSome: (date) => {
-          return `Taken ${DateTime.formatIntl(date, LookupTable.get(CAPTURE_FORMATS, known.precision))}`;
+          return `Taken ${DateTime.formatIntl(date, CAPTURE_FORMATS.get(known.precision))}`;
         },
       });
     },
@@ -118,7 +118,7 @@ const LICENCE_NAMES = LookupTable.make<LicenceKind, string>({
  */
 export const licenceLabel = (licence: typeof SnapshotLicenceSchema.Type) => {
   return Option.getOrElse(Option.fromUndefinedOr(licence.name), () => {
-    return LookupTable.get(LICENCE_NAMES, licence.kind);
+    return LICENCE_NAMES.get(licence.kind);
   });
 };
 
@@ -159,7 +159,7 @@ const AUTHENTICITY_LABELS = LookupTable.make<AuthenticityStatus, string>({
  * A snapshot's authenticity status as its tile reads it.
  */
 export const authenticityLabel = (status: AuthenticityStatus) => {
-  return LookupTable.get(AUTHENTICITY_LABELS, status);
+  return AUTHENTICITY_LABELS.get(status);
 };
 
 /**
@@ -179,7 +179,7 @@ export const settingLabel = (setting: SnapshotSetting): Option.Option<string> =>
   return Match.value(setting.status).pipe(
     Match.when('unknown', Function.constant(Option.none())),
     Match.orElse((status) => {
-      return Option.some(Array.join([LookupTable.get(SETTING_LABELS, status), ...Array.take(setting.reasons, 1)], ' · '));
+      return Option.some(Array.join([SETTING_LABELS.get(status), ...Array.take(setting.reasons, 1)], ' · '));
     }),
   );
 };

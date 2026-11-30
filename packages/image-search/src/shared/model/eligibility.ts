@@ -131,7 +131,7 @@ const settingStatusesOf: (setting: SettingFilter) => (untold: readonly SettingSt
  * Whether the evidence of the setting satisfies the filter.
  */
 const hasSetting = ({ filters, snapshot }: Judgement) => {
-  return Array.contains(settingStatusesOf(filters.setting)(LookupTable.get(UNTOLD_STATUSES, filters.settingMode)), snapshot.setting.status);
+  return Array.contains(settingStatusesOf(filters.setting)(UNTOLD_STATUSES.get(filters.settingMode)), snapshot.setting.status);
 };
 
 /**
@@ -198,19 +198,19 @@ const RULES: readonly Rule[] = [
   {
     name: 'orientation',
     passes: ({ filters, snapshot }) => {
-      return LookupTable.get(ORIENTATIONS, filters.orientation)(snapshot.original);
+      return ORIENTATIONS.get(filters.orientation)(snapshot.original);
     },
   },
   {
     name: 'aspect',
     passes: ({ filters, snapshot }) => {
-      return LookupTable.get(ASPECTS, filters.aspect)(snapshot.original);
+      return ASPECTS.get(filters.aspect)(snapshot.original);
     },
   },
   {
     name: 'camera',
     passes: (judgement) => {
-      return Array.contains(LookupTable.get(CAMERA_KINDS, judgement.filters.camera), judgement.snapshot.camera.kind) && hasCameraModel(judgement);
+      return Array.contains(CAMERA_KINDS.get(judgement.filters.camera), judgement.snapshot.camera.kind) && hasCameraModel(judgement);
     },
   },
   {
@@ -220,7 +220,7 @@ const RULES: readonly Rule[] = [
   {
     name: 'authenticity',
     passes: ({ filters, snapshot }) => {
-      return Array.contains(LookupTable.get(AUTHENTICITY_STATUSES, filters.authenticity), snapshot.authenticity.status);
+      return Array.contains(AUTHENTICITY_STATUSES.get(filters.authenticity), snapshot.authenticity.status);
     },
   },
   {

@@ -267,7 +267,7 @@ const enterPage = Effect.fn('Motion.enterPage')(function* (page: PageNode) {
     Effect.forEach(
       page.querySelectorAll(ENTERING_PARTS),
       (part) => {
-        return start(part, LookupTable.get(ENTERING, 'rise'));
+        return start(part, ENTERING.get('rise'));
       },
       {
         concurrency: 1,
@@ -297,7 +297,7 @@ const moveFrom = Effect.fn('Motion.moveFrom')(function* (node: MovingNode, last:
  */
 const follow = Effect.fn('Motion.follow')(function* (node: MovingNode, args: AnimateArgs, changes: Stream.Stream<AnimateArgs>) {
   if (args.enter !== 'none') {
-    yield* start(node, LookupTable.get(ENTERING, args.enter));
+    yield* start(node, ENTERING.get(args.enter));
   }
 
   const last = yield* Ref.make(offsetOf(node));

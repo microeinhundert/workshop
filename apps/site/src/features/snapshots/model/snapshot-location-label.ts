@@ -37,7 +37,7 @@ const placeNamesOf = (location: SnapshotLocation) => {
  * what categories and tags suggest, or nothing.
  */
 export const locationEvidenceLabel = (evidence: LocationEvidence) => {
-  return LookupTable.get(LOCATION_EVIDENCE_LABELS, evidence);
+  return LOCATION_EVIDENCE_LABELS.get(evidence);
 };
 
 /**
