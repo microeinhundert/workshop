@@ -10,19 +10,14 @@ import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 export const MAX_COLLECTION_NAME_LENGTH = 80;
 
 /**
- * The most collections the collections page lists.
+ * The most collections a person keeps, which the collections page lists in full: a creation past it is refused.
  */
-export const MAX_LISTED_COLLECTIONS = 200;
+export const MAX_COLLECTIONS = 200;
 
 /**
  * The most snapshots a collection's page lists.
  */
 export const MAX_LISTED_COLLECTION_MEMBERS = 500;
-
-/**
- * The most memberships the lightbox reads to mark the collections a snapshot is in.
- */
-export const MAX_LISTED_MEMBERSHIPS = 5000;
 
 /**
  * A collection's name: one to {@link MAX_COLLECTION_NAME_LENGTH} characters, without space around it.
@@ -104,7 +99,14 @@ export const SnapshotMembershipSchema = Schema.Struct({
 export type SnapshotMembership = typeof SnapshotMembershipSchema.Type;
 
 /**
- * The snapshots that are in a collection, by collection and snapshot.
+ * What a request for the collections a snapshot is in takes: the snapshot's id.
+ */
+export const SnapshotMembershipsRequestSchema = Schema.Struct({
+  snapshotId: SnapshotIdSchema,
+});
+
+/**
+ * The collections a snapshot is in, by collection and snapshot, at most {@link MAX_COLLECTIONS}.
  */
 export const SnapshotMembershipsSchema = Schema.Struct({
   memberships: Schema.Array(SnapshotMembershipSchema),

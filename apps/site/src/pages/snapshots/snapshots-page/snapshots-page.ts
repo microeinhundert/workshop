@@ -92,8 +92,10 @@ export class SaveSnapshotChoice extends Command.Service<SaveSnapshotChoice>()('@
 }
 
 /**
- * The Snapshot Finder's page without its query layer, on the search (`/snapshots`) and on the person's favorites
- * (`/snapshots/favorites`): recent photographs from the place its filters name (Germany until a country or a place is
+ * The Snapshot Finder's page without its query layer, on the search (`/snapshots`), on the person's favorites
+ * (`/snapshots/favorites`), on their collections (`/snapshots/collections`) and on one collection's snapshots
+ * (`/snapshots/collections/:collectionId`), which list their snapshots in the search's gallery and lightbox. The search
+ * shows recent photographs from the place its filters name (Germany until a country or a place is
  * chosen), taken in the last five years, from Wikimedia Commons and Openverse, in a gallery that loads its next page as
  * the page scrolls to its end, narrowed by filters that live in the address; while the address names no filter, the
  * filters the person saved as their defaults apply, and the first filter they change writes them all to the address.
@@ -101,7 +103,9 @@ export class SaveSnapshotChoice extends Command.Service<SaveSnapshotChoice>()('@
  * interrupted and their results are dropped. Pressing a snapshot opens its lightbox over the gallery, which stays where
  * it is: which snapshot is open is the address's `?snapshot=`, never the Model's. F favorites a snapshot (or takes its
  * favorite back) and R rejects it, from a focused tile or the lightbox; a rejected snapshot leaves the view at once and
- * its toast offers to undo it.
+ * its toast offers to undo it. The lightbox lists the collections, each a button that puts the snapshot in it or takes it
+ * out, and keeps the snapshot a save took off the list (`card`), so the person can put it back. Every save of a choice,
+ * of a collection included, is the one `SaveSnapshotChoice` command.
  */
 export const SnapshotsPageNoDeps = Html.component({
   message: SnapshotsPageMessage,
@@ -122,24 +126,14 @@ export const SnapshotsPageNoDeps = Html.component({
   },
   update: {
     ChangedSnapshotFilter: ($, change) => {
-      return Option.match(
-        filterWrite(
-          {
-            model: $.model,
-            props: $.props,
-            results: $.queries,
-          },
-          change,
-        ),
-        {
-          onNone: Function.constant($.model),
-          onSome: (write) => {
-            return $.evolve({
-              isTouched: true,
-            }).run(write);
-          },
+      return Option.match(filterWrite($, change), {
+        onNone: Function.constant($.model),
+        onSome: (write) => {
+          return $.evolve({
+            isTouched: true,
+          }).run(write);
         },
-      );
+      });
     },
     ChangedSnapshotsPath: ($, { path }) => {
       return $.evolve(pathChange($.model, path));
@@ -199,7 +193,9 @@ export const SnapshotsPageNoDeps = Html.component({
       }).run(namedSnapshot($.props.route, undefined));
     },
     RequestedCollectionChoice: ($, { change }) => {
-      return $.run(
+      return $.evolve({
+        card: placeOf($.props, $.model, $.queries).shown,
+      }).run(
         SaveSnapshotChoice.make({
           choice: SnapshotChoiceSchema.cases.Collection.make({
             change,
@@ -264,10 +260,12 @@ export const SnapshotsPageNoDeps = Html.component({
       );
     },
     RequestedToggleFavoriteSnapshot: ($, { id }) => {
-      return Option.match(favoriteChoiceOf(id, $.props, $.queries), {
+      return Option.match(favoriteChoiceOf(id, $), {
         onNone: Function.constant($.model),
         onSome: (choice) => {
-          return $.run(
+          return $.evolve({
+            card: placeOf($.props, $.model, $.queries).shown,
+          }).run(
             SaveSnapshotChoice.make({
               choice: SnapshotChoiceSchema.cases.Favorite.make(choice),
             }),

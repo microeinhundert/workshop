@@ -79,7 +79,7 @@ export type FailureReportId = typeof FailureReportIdSchema.Type;
 /**
  * The id schema a fresh id is made by: any id kind's schema.
  */
-interface IdMaker<Id> {
+export interface IdMaker<Id> {
   readonly make: (uuid: string) => Id;
 }
 

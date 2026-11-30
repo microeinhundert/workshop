@@ -64,6 +64,11 @@ export const SUMMER_MEMBERS = {
 export const SUMMER_ID = SnapshotCollectionIdSchema.make('summer');
 
 /**
+ * The id minted for the collection "Autumn", which is being made.
+ */
+export const AUTUMN_ID = SnapshotCollectionIdSchema.make('autumn');
+
+/**
  * The id of a second collection of the examples, "Winter lights".
  */
 export const WINTER_ID = SnapshotCollectionIdSchema.make('winter');
@@ -132,6 +137,7 @@ export const BEN_IN_WINTER = collectionChoice(
  */
 export const MAKE_AUTUMN = collectionChoice(
   SnapshotCollectionChoiceSchema.cases.Create.make({
+    id: AUTUMN_ID,
     name: 'Autumn',
   }),
 );

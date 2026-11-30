@@ -2,6 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 import { RpcTest } from 'effect/rpc';
 
+import { MAX_COLLECTIONS } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
@@ -79,7 +80,9 @@ layer(handlersLayer, {
         id: SUMMER_ID,
       });
 
-      const { memberships } = yield* client.ListSnapshotMemberships();
+      const { memberships } = yield* client.ListSnapshotMemberships({
+        snapshotId: ADA.id,
+      });
 
       assert.deepStrictEqual(
         Array.map(summer.members, (member) => {
@@ -111,7 +114,10 @@ layer(handlersLayer, {
         snapshotId: ADA.id,
       });
 
-      const { memberships } = yield* client.ListSnapshotMemberships();
+      const { memberships } = yield* client.ListSnapshotMemberships({
+        snapshotId: ADA.id,
+      });
+
       const { favorites } = yield* client.ListSnapshotFavorites();
 
       assert.deepStrictEqual(memberships, [
@@ -121,6 +127,37 @@ layer(handlersLayer, {
         },
       ]);
       assert.lengthOf(favorites, 1);
+    });
+  });
+
+  it.effect('refuse the creation of a collection past the most a person may keep', () => {
+    return Effect.gen(function* () {
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+
+      yield* Effect.forEach(
+        Array.range(1, MAX_COLLECTIONS),
+        (number) => {
+          return client.CreateSnapshotCollection({
+            id: SnapshotCollectionIdSchema.make(`c${number}`),
+            name: `Collection ${number}`,
+          });
+        },
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      );
+
+      const failure = yield* client
+        .CreateSnapshotCollection({
+          id: MISSING,
+          name: 'One too many',
+        })
+        .pipe(Effect.flip);
+
+      const { collections } = yield* client.ListSnapshotCollections();
+
+      assert.deepStrictEqual([failure._tag, failure.message, collections.length], ['ValidationError', 'You can keep at most 200 collections', MAX_COLLECTIONS]);
     });
   });
 
@@ -182,7 +219,11 @@ layer(handlersLayer, {
       });
 
       const { collections } = yield* client.ListSnapshotCollections();
-      const { memberships } = yield* client.ListSnapshotMemberships();
+
+      const { memberships } = yield* client.ListSnapshotMemberships({
+        snapshotId: ADA.id,
+      });
+
       const { favorites } = yield* client.ListSnapshotFavorites();
 
       assert.deepStrictEqual(

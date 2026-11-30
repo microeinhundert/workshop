@@ -1,6 +1,6 @@
 import { type Option, Result, Schema } from 'effect';
 
-import { MAX_COLLECTION_NAME_LENGTH, SnapshotCollectionNameSchema } from '#src/features/snapshots/model/snapshot-collections.ts';
+import { MAX_COLLECTION_NAME_LENGTH, MAX_COLLECTIONS, SnapshotCollectionNameSchema } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { NotFoundError, ValidationError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -27,6 +27,22 @@ const notCollection = () => {
   return NotFoundError.make({
     message: 'That collection does not exist',
   });
+};
+
+/**
+ * The failure of making a collection once the person keeps the most there may be.
+ */
+const noRoom = () => {
+  return ValidationError.make({
+    message: `You can keep at most ${MAX_COLLECTIONS} collections`,
+  });
+};
+
+/**
+ * The collection a creation answered, failing with a validation failure when the person keeps the most there may be.
+ */
+export const requireRoomForCollection = <Value>(created: Option.Option<Value>): Result.Result<Value, ValidationError> => {
+  return Result.fromOption(created, noRoom);
 };
 
 /**

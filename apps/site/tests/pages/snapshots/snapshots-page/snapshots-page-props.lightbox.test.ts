@@ -5,7 +5,8 @@ import { AsyncResult } from 'effect/reactivity';
 import { endedRun, startedRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
 import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
 import type { SnapshotsPageModel } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { lightboxProps, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { lightboxProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-props.ts';
+import type { SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { ADA, BEN } from '#tests/helpers/snapshot-choice-fixtures.ts';
 
@@ -28,6 +29,7 @@ const LOADING: SnapshotsPageResults = {
 const modelWith = (assessments: typeof SnapshotsPageModel.Type.assessments): typeof SnapshotsPageModel.Type => {
   return {
     assessments,
+    card: Option.none(),
     isTouched: false,
     path: '/snapshots',
     shown: Option.none(),

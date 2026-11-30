@@ -1,10 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Function, pipe, Ref, Schema, String } from 'effect';
+import { Array, Effect, Function, pipe, Ref, String } from 'effect';
 
 import { saveCollectionChoice, SnapshotCollectionChoiceSchema, type SnapshotCollectionClient } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
-import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { ADA } from '#tests/helpers/snapshot-choice-fixtures.ts';
-import { COLLECTIONS_GONE, SUMMER_ID } from '#tests/helpers/snapshot-collection-fixtures.ts';
+import { AUTUMN_ID, COLLECTIONS_GONE, SUMMER_ID } from '#tests/helpers/snapshot-collection-fixtures.ts';
 
 /**
  * A name of eighty-one characters, longer than a collection's name may be.
@@ -47,6 +46,7 @@ const CHANGES = [
     snapshot: ADA,
   }),
   SnapshotCollectionChoiceSchema.cases.Create.make({
+    id: AUTUMN_ID,
     name: 'Autumn',
   }),
   SnapshotCollectionChoiceSchema.cases.Delete.make({
@@ -89,7 +89,7 @@ describe('Snapshot collection saves', () => {
     });
   });
 
-  it.effect('make a collection under a fresh id and the name without the space around it', () => {
+  it.effect('make a collection under the id its choice carries and the name without the space around it', () => {
     return Effect.gen(function* () {
       const created = yield* Ref.make<
         readonly {
@@ -115,6 +115,7 @@ describe('Snapshot collection saves', () => {
           },
         },
         SnapshotCollectionChoiceSchema.cases.Create.make({
+          id: AUTUMN_ID,
           name: '  Autumn  ',
         }),
       );
@@ -123,9 +124,9 @@ describe('Snapshot collection saves', () => {
 
       assert.deepStrictEqual(
         Array.map(made, (naming) => {
-          return [naming.name, Schema.is(SnapshotCollectionIdSchema)(naming.id)];
+          return [naming.name, naming.id];
         }),
-        [['Autumn', true]],
+        [['Autumn', AUTUMN_ID]],
       );
     });
   });
@@ -138,6 +139,7 @@ describe('Snapshot collection saves', () => {
         saveCollectionChoice(
           failingClient(calls),
           SnapshotCollectionChoiceSchema.cases.Create.make({
+            id: AUTUMN_ID,
             name: '   ',
           }),
         ),

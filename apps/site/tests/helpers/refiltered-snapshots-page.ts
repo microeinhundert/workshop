@@ -5,6 +5,7 @@ import { StudioToasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.t
 import { Duration, Effect, Function, Predicate, Schema } from 'effect';
 
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
+import { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { CopySnapshotId, SaveSnapshotChoice, SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
@@ -89,7 +90,19 @@ const scriptedSearch = (): SnapshotSearches => {
  * The snapshots page searching through `searches`.
  */
 const searchingPage = (searches: SnapshotSearches) => {
-  return SnapshotsPageNoDeps.pipe(Component.provide([SearchSnapshots.toLayer(Effect.succeed(searches.run)), CopySnapshotId.layer, ListSnapshotFavorites.layer, ListSnapshotRejections.layer, ReadSnapshotPreferences.layer, SaveSnapshotChoice.layer]));
+  return SnapshotsPageNoDeps.pipe(
+    Component.provide([
+      SearchSnapshots.toLayer(Effect.succeed(searches.run)),
+      CopySnapshotId.layer,
+      ListSnapshotCollectionMembers.layer,
+      ListSnapshotCollections.layer,
+      ListSnapshotFavorites.layer,
+      ListSnapshotMemberships.layer,
+      ListSnapshotRejections.layer,
+      ReadSnapshotPreferences.layer,
+      SaveSnapshotChoice.layer,
+    ]),
+  );
 };
 
 /**

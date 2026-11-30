@@ -1,0 +1,139 @@
+import { Command } from '@effect/ui';
+import { Html } from '@effect/ui/html';
+import { Button } from '@studio/ui/shared/ui/button/button.ts';
+import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/form-field.ts';
+import { Form } from '@studio/ui/shared/ui/form/form.ts';
+import { Effect, Function, Option, Record, Schema } from 'effect';
+
+import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
+import { MAX_COLLECTION_NAME_LENGTH } from '#src/features/snapshots/model/snapshot-collections.ts';
+import { SnapshotCollectionCreateEvents, SnapshotCollectionCreateMessage, SnapshotCollectionCreateModel, SnapshotCollectionCreateProps } from '#src/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create-messages.ts';
+import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { freshId } from '#src/shared/ui/request-intent.ts';
+
+import styles from '#src/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create.module.css';
+
+/**
+ * Mints the id of the collection a person makes from the platform's Web Crypto ({@link freshId}), with the name they
+ * submitted.
+ */
+export const MintCollectionId = Command.make(
+  '@studio/site/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create/MintCollectionId',
+  {
+    args: {
+      name: Schema.String,
+    },
+    mode: 'queue',
+  },
+  ({ name }) => {
+    return Effect.map(freshId(SnapshotCollectionIdSchema), (id) => {
+      return SnapshotCollectionCreateMessage.CompletedMintCollectionId({
+        id,
+        name,
+      });
+    });
+  },
+);
+
+/**
+ * The request to make the collection of an id under a name.
+ */
+const requestToMake = (id: typeof SnapshotCollectionIdSchema.Type, name: string) => {
+  return SnapshotCollectionCreateEvents.RequestedCollection({
+    change: SnapshotCollectionChoiceSchema.cases.Create.make({
+      id,
+      name,
+    }),
+  });
+};
+
+/**
+ * The text box of the name of a new collection.
+ */
+const SnapshotCollectionCreateName = <Msg>(h: Html.H<Msg>) => {
+  return FormField(h, {
+    control: (field) => {
+      return field
+        .control(h.input)
+        .attrs({
+          autocomplete: 'off',
+          maxlength: `${MAX_COLLECTION_NAME_LENGTH}`,
+          name: 'name',
+          placeholder: 'Summer streets',
+        })
+        .class(FORM_FIELD_CONTROL);
+    },
+    key: 'name',
+    props: {
+      label: 'New collection',
+    },
+  });
+};
+
+/**
+ * The form that makes a collection. The id of the collection is minted once, when the person first submits a name, and
+ * every later submit, as after a failed save, asks for that same collection, so a save whose answer was lost makes
+ * one collection. The page saves it (`RequestedCollection`) and keys the form by how many collections there are, so
+ * once the new one is listed the form starts empty again, with no id.
+ */
+export const SnapshotCollectionCreate = Html.component({
+  events: SnapshotCollectionCreateEvents,
+  message: SnapshotCollectionCreateMessage,
+  model: SnapshotCollectionCreateModel,
+  name: 'SnapshotCollectionCreate',
+  props: SnapshotCollectionCreateProps,
+}).make({
+  init: Function.constant({
+    id: Option.none(),
+  }),
+  update: {
+    CompletedMintCollectionId: ($, { id, name }) => {
+      return $.evolve({
+        id: Option.some(id),
+      }).emit(requestToMake(id, name));
+    },
+    SubmittedName: ($, { name }) => {
+      return Option.match($.model.id, {
+        onNone: () => {
+          return $.run(
+            MintCollectionId.make({
+              name,
+            }),
+          );
+        },
+        onSome: (id) => {
+          return $.emit(requestToMake(id, name));
+        },
+      });
+    },
+  },
+  view: (h) => {
+    return Form(h, {
+      onSubmit: ({ fields }) => {
+        return SnapshotCollectionCreateMessage.SubmittedName({
+          name: Option.getOrElse(Record.get(fields, 'name'), Function.constant('')),
+        });
+      },
+      view: (form) => {
+        return form
+          .root(h.form)
+          .attrs({
+            action: StudioRoute.print(StudioRoute.SnapshotCollections()),
+            'aria-label': 'Make a collection',
+            method: 'get',
+          })
+          .class(styles.create)
+          .children(
+            SnapshotCollectionCreateName(h),
+            Button(h, {
+              props: {
+                type: 'submit',
+                variant: 'secondary',
+              },
+            }).children('Make collection'),
+          );
+      },
+    });
+  },
+});

@@ -6,15 +6,15 @@ import { findAll, findOneOption, void as run } from 'effect/sql/SqlSchema';
 
 import type { SnapshotCollectionRepository } from '#src/features/snapshots/model/snapshot-collection-repository.ts';
 import {
+  MAX_COLLECTIONS,
   MAX_LISTED_COLLECTION_MEMBERS,
-  MAX_LISTED_COLLECTIONS,
-  MAX_LISTED_MEMBERSHIPS,
   type SnapshotCollection,
   type SnapshotCollectionAddition,
   SnapshotCollectionMemberSchema,
   SnapshotCollectionNameSchema,
   SnapshotCollectionSchema,
   SnapshotMembershipSchema,
+  SnapshotMembershipsRequestSchema,
 } from '#src/features/snapshots/model/snapshot-collections.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
@@ -120,26 +120,29 @@ export class SqlSnapshotCollections implements SnapshotCollectionRepository {
   readonly collectionRows = findAll({
     execute: () => {
       return this.sql`SELECT c.collection_id AS id, c.name, c.created_at, (SELECT COUNT(*) FROM snapshot_collection_members m WHERE m.user_id = c.user_id AND m.collection_id = c.collection_id) AS size
-        FROM snapshot_collections c WHERE c.user_id = ${this.userId} ORDER BY c.created_at DESC, c.collection_id DESC LIMIT ${MAX_LISTED_COLLECTIONS}`;
+        FROM snapshot_collections c WHERE c.user_id = ${this.userId} ORDER BY c.created_at DESC, c.collection_id DESC LIMIT ${MAX_COLLECTIONS}`;
     },
     Request: Schema.Void,
     Result: SnapshotCollectionSchema,
   });
 
   /**
-   * Makes a collection; one under the same id keeps its name and its time.
+   * Makes a collection while the user keeps fewer than {@link MAX_COLLECTIONS}; one under the same id keeps its name and
+   * its time. The count and the insert are one statement.
    */
   readonly createRow = run({
     execute: ({ createdAt, id, name }: typeof CreationWriteSchema.Encoded) => {
       return this.sql`INSERT INTO snapshot_collections (user_id, collection_id, name, created_at)
-        VALUES (${this.userId}, ${id}, ${name}, ${createdAt})
+        SELECT ${this.userId}, ${id}, ${name}, ${createdAt}
+        WHERE (SELECT COUNT(*) FROM snapshot_collections WHERE user_id = ${this.userId}) < ${MAX_COLLECTIONS}
         ON CONFLICT (user_id, collection_id) DO NOTHING`;
     },
     Request: CreationWriteSchema,
   });
 
   /**
-   * Makes a collection under an id.
+   * Makes a collection under an id, answering the collection kept under it, or none when the user keeps the most there
+   * may be and the id is new.
    */
   readonly create = Effect.fn('SqlSnapshotCollections.create')(
     {
@@ -150,6 +153,10 @@ export class SqlSnapshotCollections implements SnapshotCollectionRepository {
         createdAt: now,
         id,
         name,
+      });
+
+      return yield* this.collectionRow({
+        id,
       });
     },
     Effect.mapError(failure),
@@ -213,16 +220,31 @@ export class SqlSnapshotCollections implements SnapshotCollectionRepository {
   );
 
   /**
-   * Reads the user's memberships, by collection and snapshot, up to the listing limit.
+   * Reads the collections of the user that hold a snapshot, newest addition first.
    */
   readonly membershipRows = findAll({
-    execute: () => {
+    execute: ({ snapshotId }: typeof SnapshotMembershipsRequestSchema.Encoded) => {
       return this.sql`SELECT collection_id, snapshot_id FROM snapshot_collection_members
-        WHERE user_id = ${this.userId} ORDER BY added_at DESC, snapshot_id LIMIT ${MAX_LISTED_MEMBERSHIPS}`;
+        WHERE user_id = ${this.userId} AND snapshot_id = ${snapshotId} ORDER BY added_at DESC, collection_id`;
     },
-    Request: Schema.Void,
+    Request: SnapshotMembershipsRequestSchema,
     Result: SnapshotMembershipSchema,
   });
+
+  /**
+   * Reads the collections that hold a snapshot, by collection and snapshot.
+   */
+  readonly memberships = Effect.fn('SqlSnapshotCollections.memberships')(
+    {
+      self: this,
+    },
+    function* (snapshotId: SnapshotId) {
+      return yield* this.membershipRows({
+        snapshotId,
+      });
+    },
+    Effect.mapError(failure),
+  );
 
   /**
    * Removes a snapshot from one collection; the other collections and the favorites keep it.
@@ -279,13 +301,6 @@ export class SqlSnapshotCollections implements SnapshotCollectionRepository {
    */
   get list() {
     return this.collectionRows().pipe(Effect.mapError(failure), Effect.withSpan('SqlSnapshotCollections.list'));
-  }
-
-  /**
-   * Reads the user's memberships, by collection and snapshot.
-   */
-  get memberships() {
-    return this.membershipRows().pipe(Effect.mapError(failure), Effect.withSpan('SqlSnapshotCollections.memberships'));
   }
 
   /**

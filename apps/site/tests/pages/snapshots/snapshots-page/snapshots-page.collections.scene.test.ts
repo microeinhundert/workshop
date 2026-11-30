@@ -1,17 +1,20 @@
 // @vitest-environment happy-dom
 
-import { Form, FormEvents, ToastProvider } from '@effect/ui-kit';
+import { ToastProvider } from '@effect/ui-kit';
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { choiceFailureToast } from '#src/features/snapshots/client/snapshot-choice-toasts.ts';
+import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
+import { SnapshotCollectionCreateEvents } from '#src/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create-messages.ts';
+import { SnapshotCollectionCreate } from '#src/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create.ts';
 import { SnapshotLightboxEvents } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightbox } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { ADA, BEN, failedSaving, PAGE, saved, saving } from '#tests/helpers/snapshot-choice-fixtures.ts';
-import { ADA_IN_SUMMER, ADA_OUT_OF_SUMMER, MAKE_AUTUMN, SUMMER, SUMMER_ID, SUMMER_PATH, WINTER } from '#tests/helpers/snapshot-collection-fixtures.ts';
+import { ADA_IN_SUMMER, ADA_OUT_OF_SUMMER, AUTUMN_ID, MAKE_AUTUMN, SUMMER, SUMMER_ID, SUMMER_PATH, WINTER } from '#tests/helpers/snapshot-collection-fixtures.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
@@ -31,16 +34,14 @@ const TOGGLE_SUMMER = SnapshotLightboxEvents.RequestedToggleCollection({
 });
 
 /**
- * The submit of the form that makes a collection, with the name typed in it.
+ * The form's request to make Autumn.
  */
-const submitting = (name: string) => {
-  return FormEvents.Submitted({
-    entries: [['name', name]],
-    fields: {
-      name,
-    },
-  });
-};
+const MAKE_AUTUMN_REQUEST = SnapshotCollectionCreateEvents.RequestedCollection({
+  change: SnapshotCollectionChoiceSchema.cases.Create.make({
+    id: AUTUMN_ID,
+    name: 'Autumn',
+  }),
+});
 
 describe('Snapshots page of the collections', () => {
   it.effect('links each collection to its page, with how many snapshots it holds', () => {
@@ -82,7 +83,7 @@ describe('Snapshots page of the collections', () => {
         route: StudioRoute.SnapshotCollections(),
       });
 
-      scene.childEmit(Form, 'create-0', submitting('Autumn')).expectExact(saving(MAKE_AUTUMN)).resolve(saving(MAKE_AUTUMN), saved(MAKE_AUTUMN));
+      scene.childEmit(SnapshotCollectionCreate, 'create-0', MAKE_AUTUMN_REQUEST).expectExact(saving(MAKE_AUTUMN)).resolve(saving(MAKE_AUTUMN), saved(MAKE_AUTUMN));
     });
   });
 
@@ -92,7 +93,10 @@ describe('Snapshots page of the collections', () => {
         route: StudioRoute.SnapshotCollections(),
       });
 
-      scene.childEmit(Form, 'create-0', submitting('Autumn')).resolve(saving(MAKE_AUTUMN), failedSaving(MAKE_AUTUMN, 'Name the collection in 1 to 80 characters')).sent(ToastProvider, choiceFailureToast('Name the collection in 1 to 80 characters'));
+      scene
+        .childEmit(SnapshotCollectionCreate, 'create-0', MAKE_AUTUMN_REQUEST)
+        .resolve(saving(MAKE_AUTUMN), failedSaving(MAKE_AUTUMN, 'Name the collection in 1 to 80 characters'))
+        .sent(ToastProvider, choiceFailureToast('Name the collection in 1 to 80 characters'));
     });
   });
 

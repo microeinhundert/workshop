@@ -47,8 +47,8 @@ export const SNAPSHOT_COLLECTION_VIEWS = {
   }),
   listSnapshotMemberships: plainView({
     input: ListSnapshotMemberships.payloadSchema,
-    run: (studio) => {
-      return studio.listSnapshotMemberships();
+    run: (studio, input) => {
+      return studio.listSnapshotMemberships(input.snapshotId);
     },
   }),
   removeFromSnapshotCollection: plainView({

@@ -17,7 +17,7 @@ import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapsh
 import { CopySnapshotId } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { ADA, ADA_FAVORITE, BEN, failedSaving, saved, saving, tileOf } from '#tests/helpers/snapshot-choice-fixtures.ts';
-import { DELETE_SUMMER, RENAME_SUMMER, SUMMER, SUMMER_ID, SUMMER_MEMBERS, SUMMER_PAGE, SUMMER_PATH, summerAt } from '#tests/helpers/snapshot-collection-fixtures.ts';
+import { ADA_IN_SUMMER, ADA_OUT_OF_SUMMER, DELETE_SUMMER, RENAME_SUMMER, SUMMER, SUMMER_ID, SUMMER_MEMBERS, SUMMER_PAGE, SUMMER_PATH, summerAt } from '#tests/helpers/snapshot-collection-fixtures.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
@@ -32,6 +32,35 @@ const patching = (from: typeof ADA.id, to: typeof ADA.id) => {
     route: summerAt(from),
     scroll: false,
   });
+};
+
+/**
+ * The key of the tools of Summer streets: its id and its name.
+ */
+const SUMMER_TOOLS = 'summer:Summer streets';
+
+/**
+ * The key of the tools of Summer streets once it is named Long days.
+ */
+const RENAMED_TOOLS = 'summer:Long days';
+
+/**
+ * The lightbox's request to put the snapshot it shows in, or take it out of, Summer streets.
+ */
+const TOGGLE_SUMMER = SnapshotLightboxEvents.RequestedToggleCollection({
+  collectionId: SUMMER_ID,
+});
+
+/**
+ * Summer streets after it was renamed Long days, holding Ben's snapshot alone.
+ */
+const RENAMED_MEMBERS = {
+  collection: {
+    ...SUMMER,
+    name: 'Long days',
+    size: 1,
+  },
+  members: SUMMER_MEMBERS.members.slice(0, 1),
 };
 
 /**
@@ -160,7 +189,7 @@ describe('Snapshots page of a collection', () => {
         route: SUMMER_PAGE,
       });
 
-      scene.loaded('collectionMembers', SUMMER_MEMBERS).childEmit(SnapshotCollectionTools, RENAME_REQUEST).expectExact(saving(RENAME_SUMMER)).resolve(saving(RENAME_SUMMER), saved(RENAME_SUMMER));
+      scene.loaded('collectionMembers', SUMMER_MEMBERS).childEmit(SnapshotCollectionTools, SUMMER_TOOLS, RENAME_REQUEST).expectExact(saving(RENAME_SUMMER)).resolve(saving(RENAME_SUMMER), saved(RENAME_SUMMER));
     });
   });
 
@@ -172,7 +201,7 @@ describe('Snapshots page of a collection', () => {
 
       scene
         .loaded('collectionMembers', SUMMER_MEMBERS)
-        .childEmit(SnapshotCollectionTools, DELETE_REQUEST)
+        .childEmit(SnapshotCollectionTools, SUMMER_TOOLS, DELETE_REQUEST)
         .resolve(saving(DELETE_SUMMER), saved(DELETE_SUMMER))
         .resolve(
           Router.Push.make({
@@ -191,9 +220,63 @@ describe('Snapshots page of a collection', () => {
 
       scene
         .loaded('collectionMembers', SUMMER_MEMBERS)
-        .childEmit(SnapshotCollectionTools, DELETE_REQUEST)
+        .childEmit(SnapshotCollectionTools, SUMMER_TOOLS, DELETE_REQUEST)
         .resolve(saving(DELETE_SUMMER), failedSaving(DELETE_SUMMER, 'Studio could not delete the collection'))
         .sent(ToastProvider, choiceFailureToast('Studio could not delete the collection'));
+    });
+  });
+
+  it.effect('starts its tools again, from the name the collection has, once a rename is saved', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsPageScene({
+        route: SUMMER_PAGE,
+      });
+
+      scene
+        .loaded('collectionMembers', SUMMER_MEMBERS)
+        .childEmit(SnapshotCollectionTools, SUMMER_TOOLS, RENAME_REQUEST)
+        .resolve(saving(RENAME_SUMMER), saved(RENAME_SUMMER))
+        .loaded('collectionMembers', RENAMED_MEMBERS)
+        .childEmit(SnapshotCollectionTools, RENAMED_TOOLS, DELETE_REQUEST)
+        .resolve(saving(DELETE_SUMMER), saved(DELETE_SUMMER))
+        .resolve(
+          Router.Push.make({
+            route: StudioRoute.SnapshotCollections(),
+          }),
+          'navigated',
+        );
+    });
+  });
+
+  it.effect('keeps the lightbox usable for a snapshot taken out of its collection, so it can be put back', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsPageScene({
+        route: summerAt(ADA.id),
+      });
+
+      scene
+        .loaded('collectionMembers', SUMMER_MEMBERS)
+        .loaded('collections', {
+          collections: [SUMMER],
+        })
+        .loaded('memberships', {
+          memberships: [
+            {
+              collectionId: SUMMER_ID,
+              snapshotId: ADA.id,
+            },
+          ],
+        })
+        .childEmit(SnapshotLightbox, SUMMER_PATH, TOGGLE_SUMMER)
+        .expectExact(saving(ADA_OUT_OF_SUMMER))
+        .resolve(saving(ADA_OUT_OF_SUMMER), saved(ADA_OUT_OF_SUMMER))
+        .loaded('collectionMembers', RENAMED_MEMBERS)
+        .loaded('memberships', {
+          memberships: [],
+        })
+        .childEmit(SnapshotLightbox, SUMMER_PATH, TOGGLE_SUMMER)
+        .expectExact(saving(ADA_IN_SUMMER))
+        .resolve(saving(ADA_IN_SUMMER), saved(ADA_IN_SUMMER));
     });
   });
 });

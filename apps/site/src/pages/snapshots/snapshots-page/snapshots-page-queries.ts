@@ -4,6 +4,7 @@ import { Duration, Function, Option, pipe, Stream } from 'effect';
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
+import { namedSnapshotId, snapshotAddress } from '#src/features/snapshots/model/snapshot-address.ts';
 import { SnapshotsPageMessage, type SnapshotsPageModel, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { isCollectionRoute, searchedQueryOf, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
@@ -31,7 +32,7 @@ interface SnapshotsPageQueryArgs {
 
 /**
  * The queries the Snapshot Finder's page shows: the snapshots of the collection a collection page names, the
- * collections and which snapshots are in them, the favorites, the saved search defaults, the rejections and the search
+ * collections and which of them hold the snapshot its lightbox shows, the favorites, the saved search defaults, the rejections and the search
  * itself, which waits for the defaults while the address names no filter and finds nothing off the search.
  */
 export const SNAPSHOTS_PAGE_QUERIES = {
@@ -59,7 +60,20 @@ export const SNAPSHOTS_PAGE_QUERIES = {
     query: ListSnapshotFavorites,
   },
   memberships: {
-    args: Function.constant({}),
+    args: ({ model, props }: SnapshotsPageQueryArgs) => {
+      return pipe(
+        namedSnapshotId(snapshotAddress(props.route.search.snapshot)),
+        Option.orElse(() => {
+          return model.shown;
+        }),
+        Option.map((snapshotId) => {
+          return {
+            snapshotId,
+          };
+        }),
+        Option.getOrUndefined,
+      );
+    },
     query: ListSnapshotMemberships,
   },
   preferences: {
@@ -83,8 +97,8 @@ export const SNAPSHOTS_PAGE_QUERIES = {
 /**
  * The Subscription that tells the page which path it shows, once it runs in the browser (the page keeps its state when
  * that is the path it holds) and again whenever the path changes, so the page, which one instance serves on the
- * Snapshot Finder's search and on its favorites, starts a visit of its own on each; a change to the search of the same
- * path does not restart it.
+ * Snapshot Finder's search, its favorites, its collections and each collection, starts a visit of its own on each; a
+ * change to the search of the same path does not restart it.
  */
 export const snapshotsPathChange = (route: typeof SnapshotsPageProps.Type.route) => {
   return Subscription.make('SnapshotsPath', [StudioRoute.printPath(route)], ([path]) => {

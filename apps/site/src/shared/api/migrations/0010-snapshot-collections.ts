@@ -38,10 +38,17 @@ const snapshotCollectionMembersTable = (sql: SqlClient) => {
 };
 
 /**
+ * The index the lightbox reads the collections of one snapshot through.
+ */
+const snapshotCollectionMembersBySnapshotIndex = (sql: SqlClient) => {
+  return sql`CREATE INDEX snapshot_collection_members_by_snapshot ON snapshot_collection_members (user_id, snapshot_id)`;
+};
+
+/**
  * Snapshot collections: the named collections a person keeps and the snapshots in them.
  */
 export const snapshotCollectionsMigration = Effect.gen(function* () {
   const sqlClient = yield* SqlClient;
 
-  return [snapshotCollectionsTable(sqlClient), snapshotCollectionsIndex(sqlClient), snapshotCollectionMembersTable(sqlClient)];
+  return [snapshotCollectionsTable(sqlClient), snapshotCollectionsIndex(sqlClient), snapshotCollectionMembersTable(sqlClient), snapshotCollectionMembersBySnapshotIndex(sqlClient)];
 });

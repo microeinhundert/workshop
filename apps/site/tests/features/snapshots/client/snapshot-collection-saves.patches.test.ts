@@ -5,7 +5,7 @@ import { Array } from 'effect';
 import { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import { collectionPatchesOf, SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
 import { ADA, BEN } from '#tests/helpers/snapshot-choice-fixtures.ts';
-import { SUMMER, SUMMER_ID, WINTER, WINTER_ID } from '#tests/helpers/snapshot-collection-fixtures.ts';
+import { AUTUMN_ID, SUMMER, SUMMER_ID, WINTER, WINTER_ID } from '#tests/helpers/snapshot-collection-fixtures.ts';
 
 describe('Snapshot collection saves as they run', () => {
   it('show a snapshot in a collection from the moment it is added, once, at the front', () => {
@@ -17,7 +17,9 @@ describe('Snapshot collection saves as they run', () => {
         }),
       ),
       ListSnapshotMemberships,
-      {},
+      {
+        snapshotId: ADA.id,
+      },
       {
         memberships: [
           {
@@ -55,7 +57,9 @@ describe('Snapshot collection saves as they run', () => {
     const memberships = Query.applyPatches(
       remove,
       ListSnapshotMemberships,
-      {},
+      {
+        snapshotId: ADA.id,
+      },
       {
         memberships: [
           {
@@ -128,6 +132,7 @@ describe('Snapshot collection saves as they run', () => {
   it('leave a new or a renamed collection to the refetch', () => {
     const made = collectionPatchesOf(
       SnapshotCollectionChoiceSchema.cases.Create.make({
+        id: AUTUMN_ID,
         name: 'Autumn',
       }),
     );

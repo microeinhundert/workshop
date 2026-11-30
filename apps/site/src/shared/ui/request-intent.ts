@@ -1,20 +1,14 @@
 import { Effect } from 'effect';
 import { SecureRandom, WebCrypto } from 'effect/crypto';
 
-import { newId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
+import { type IdMaker, newId, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
- * Options of {@link freshId}: the id schema that brands the fresh id.
+ * A fresh id of the kind an id schema brands (`IdMaker`), from the platform's Web Crypto read from its Effect reference,
+ * since Effect UI commands run without a runtime that provides the `SecureRandom` service. An issuing component mints it
+ * once per intent, keeps it in its Model and sends it with every retry.
  */
-interface FreshIdOptions<Id> {
-  readonly make: (uuid: string) => Id;
-}
-
-/**
- * A fresh id of the kind its schema brands, from the platform's Web Crypto read from its Effect reference, since
- * Effect UI commands run without a runtime that provides the `SecureRandom` service.
- */
-export const freshId = Effect.fnUntraced(function* <Id>(schema: FreshIdOptions<Id>) {
+export const freshId = Effect.fnUntraced(function* <Id>(schema: IdMaker<Id>) {
   const webCrypto = yield* WebCrypto.WebCrypto;
 
   const random = SecureRandom.make((size) => {

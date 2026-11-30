@@ -1,5 +1,6 @@
 import { UiSchema } from '@effect/ui';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
 import { Schema } from 'effect';
 
 import { SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
@@ -85,12 +86,15 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
 /**
  * The Snapshot Finder page's UI state: the snapshot its lightbox showed last (`shown`), which the lightbox keeps on
  * screen until its close has played out, how the saves of the ratings and notes stand by snapshot (`assessments`),
- * which history never restores, the path the page shows (`path`), and whether the person changed a filter on this path
+ * which history never restores, the lightbox's snapshot as the page last listed it (`card`), which it keeps while a
+ * save that takes the snapshot off the page's list (out of its collection, out of the favorites) leaves it open, so the
+ * person can put it back, the path the page shows (`path`), and whether the person changed a filter on this path
  * (`isTouched`), after which the address's filters, not their saved defaults, are the search's; the address names the
  * open snapshot, never the Model.
  */
 export const SnapshotsPageModel = Schema.Struct({
   assessments: AssessmentRunsSchema,
+  card: Schema.Option(SnapshotSchema),
   isTouched: Schema.Boolean,
   path: Schema.String,
   shown: Schema.Option(SnapshotIdSchema),

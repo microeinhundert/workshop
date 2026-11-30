@@ -7,13 +7,16 @@ import { SnapshotCollectionAdditionSchema, type SnapshotCollectionNamingSchema, 
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
 import { type SnapshotCollectionId, SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
-import { freshId } from '#src/shared/ui/request-intent.ts';
 
 /**
- * A fresh collection ID from the platform's Web Crypto ({@link freshId}), minted as a creation is saved and sent with
- * it, so the Worker keeps one collection however often that request arrives.
+ * The id and the name a person typed for a collection they make or rename. The id of a new collection is minted once
+ * per intent, when the person submits the name, and sent with every try of it, so the Worker keeps one collection
+ * however often the request arrives.
  */
-const freshCollectionId = freshId(SnapshotCollectionIdSchema);
+const NAMING = {
+  id: SnapshotCollectionIdSchema,
+  name: Schema.String,
+};
 
 /**
  * What a person chose of the collections, by kind: a collection made (`Create`) under a name, renamed (`Rename`) or
@@ -23,15 +26,10 @@ const freshCollectionId = freshId(SnapshotCollectionIdSchema);
  */
 export const SnapshotCollectionChoiceSchema = Schema.TaggedUnion({
   Add: SnapshotCollectionAdditionSchema.fields,
-  Create: {
-    name: Schema.String,
-  },
+  Create: NAMING,
   Delete: SnapshotCollectionRequestSchema.fields,
   Remove: SnapshotMembershipSchema.fields,
-  Rename: {
-    id: SnapshotCollectionIdSchema,
-    name: Schema.String,
-  },
+  Rename: NAMING,
 });
 
 /**
@@ -52,30 +50,35 @@ export interface SnapshotCollectionClient {
 }
 
 /**
- * The memberships without the snapshot in the collection, then with it first when it is added.
+ * The collections the snapshot is in without the collection, then with it first when the snapshot is added.
  */
 const withMembership = (collectionId: SnapshotCollectionId, snapshotId: SnapshotId, isMember: boolean) => {
-  return ListSnapshotMemberships.patch({}, ({ memberships }) => {
-    const others = Array.filter(memberships, (membership) => {
-      return membership.collectionId !== collectionId || membership.snapshotId !== snapshotId;
-    });
+  return ListSnapshotMemberships.patch(
+    {
+      snapshotId,
+    },
+    ({ memberships }) => {
+      const others = Array.filter(memberships, (membership) => {
+        return membership.collectionId !== collectionId || membership.snapshotId !== snapshotId;
+      });
 
-    if (!isMember) {
+      if (!isMember) {
+        return {
+          memberships: others,
+        };
+      }
+
       return {
-        memberships: others,
+        memberships: [
+          {
+            collectionId,
+            snapshotId,
+          },
+          ...others,
+        ],
       };
-    }
-
-    return {
-      memberships: [
-        {
-          collectionId,
-          snapshotId,
-        },
-        ...others,
-      ],
-    };
-  });
+    },
+  );
 };
 
 /**
@@ -135,14 +138,12 @@ export const collectionPatchesOf = Match.type<SnapshotCollectionChoice>().pipe(
 );
 
 /**
- * Makes a collection under a freshly minted id, failing with a validation failure for a name that is none.
+ * Makes a collection under the id its choice carries, failing with a validation failure for a name that is none.
  */
-const createCollection = Effect.fnUntraced(function* (client: SnapshotCollectionClient, text: string) {
+const createCollection = Effect.fnUntraced(function* (client: SnapshotCollectionClient, id: SnapshotCollectionId, text: string) {
   const name = yield* domain(() => {
     return requireCollectionName(text);
   });
-
-  const id = yield* freshCollectionId;
 
   return yield* client.CreateSnapshotCollection({
     id,
@@ -172,8 +173,8 @@ export const saveCollectionChoice = (client: SnapshotCollectionClient, choice: S
     Match.tag('Add', (addition) => {
       return Effect.asVoid(client.AddToSnapshotCollection(Struct.omit(addition, ['_tag'])));
     }),
-    Match.tag('Create', ({ name }) => {
-      return Effect.asVoid(createCollection(client, name));
+    Match.tag('Create', ({ id, name }) => {
+      return Effect.asVoid(createCollection(client, id, name));
     }),
     Match.tag('Delete', (request) => {
       return Effect.asVoid(client.DeleteSnapshotCollection(Struct.omit(request, ['_tag'])));

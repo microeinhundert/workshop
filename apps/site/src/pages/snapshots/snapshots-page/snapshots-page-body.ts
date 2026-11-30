@@ -3,7 +3,7 @@ import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.t
 import { Array, Option, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
+import type { SnapshotCollectionChoice } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
 import { SnapshotCollectionTools } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools.ts';
 import { SnapshotCollections } from '#src/features/snapshots/ui/snapshot-collections/snapshot-collections.ts';
 import { SnapshotList } from '#src/features/snapshots/ui/snapshot-list/snapshot-list.ts';
@@ -71,13 +71,11 @@ const favoriteIdsOf = (results: SnapshotsPageResults) => {
 };
 
 /**
- * The message for the name of a new collection a person submitted.
+ * The message for a change of the collections a person asked for.
  */
-const madeCollection = (name: string) => {
+const changedCollections = (change: SnapshotCollectionChoice) => {
   return SnapshotsPageMessage.RequestedCollectionChoice({
-    change: SnapshotCollectionChoiceSchema.cases.Create.make({
-      name,
-    }),
+    change,
   });
 };
 
@@ -123,18 +121,18 @@ const SnapshotsPageList = (h: Html.H<typeof SnapshotsPageMessage.Type>, options:
 };
 
 /**
- * The tools of the collection a collection page lists, once it has loaded: none before.
+ * The tools of the collection a collection page lists, once it has loaded: none before. They are keyed by the
+ * collection's id and name, so another collection, or a rename that was saved, starts them again from the name it has.
  */
 const SnapshotsPageCollectionTools = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageBodyOptions) => {
   return options.props.results.collectionMembers.pipe(
     AsyncResult.value,
     Option.map(({ collection }) => {
       return SnapshotCollectionTools(h, {
+        key: `${collection.id}:${collection.name}`,
         onEmit: {
           RequestedCollection: ({ change }) => {
-            return SnapshotsPageMessage.RequestedCollectionChoice({
-              change,
-            });
+            return changedCollections(change);
           },
         },
         props: {
@@ -160,7 +158,7 @@ const SnapshotsPageSavedBody = (h: Html.H<typeof SnapshotsPageMessage.Type>, opt
 const SnapshotsPageCollectionsBody = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageBodyOptions) => {
   return PageInset(h, PAGE_INSET.full).children(
     SnapshotCollections(h, {
-      onCreate: madeCollection,
+      onRequest: changedCollections,
       props: {
         result: options.props.results.collections,
       },

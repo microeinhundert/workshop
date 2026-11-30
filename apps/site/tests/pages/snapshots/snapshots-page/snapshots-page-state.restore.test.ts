@@ -47,6 +47,7 @@ describe('Snapshots page model history restores', () => {
   it('keeps the rest of the model', () => {
     const saved = {
       assessments: startedRun({}, ADA.id),
+      card: Option.none(),
       isTouched: true,
       path: '/snapshots',
       shown: Option.some(BEN.id),
@@ -54,6 +55,7 @@ describe('Snapshots page model history restores', () => {
 
     assert.deepStrictEqual(restoredSnapshotsPageModel(saved), {
       assessments: {},
+      card: Option.none(),
       isTouched: true,
       path: '/snapshots',
       shown: Option.some(BEN.id),
@@ -63,6 +65,7 @@ describe('Snapshots page model history restores', () => {
   it('keeps a touched filter and the snapshot remembered when the Subscription reports the path the model holds', () => {
     const restored = {
       assessments: {},
+      card: Option.none(),
       isTouched: true,
       path: '/snapshots',
       shown: Option.some(BEN.id),
@@ -74,12 +77,14 @@ describe('Snapshots page model history restores', () => {
   it('starts a visit when the Subscription reports another path', () => {
     const touched = {
       assessments: {},
+      card: Option.none(),
       isTouched: true,
       path: '/snapshots',
       shown: Option.some(BEN.id),
     };
 
     assert.deepStrictEqual(pathChange(touched, '/snapshots/favorites'), {
+      card: Option.none(),
       isTouched: false,
       path: '/snapshots/favorites',
       shown: Option.none(),

@@ -1,7 +1,7 @@
 import { Query } from '@effect/ui';
 import { Duration } from 'effect';
 
-import { SnapshotCollectionMembersSchema, SnapshotCollectionRequestSchema, SnapshotCollectionsSchema, SnapshotMembershipsSchema } from '#src/features/snapshots/model/snapshot-collections.ts';
+import { SnapshotCollectionMembersSchema, SnapshotCollectionRequestSchema, SnapshotCollectionsSchema, SnapshotMembershipsRequestSchema, SnapshotMembershipsSchema } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SNAPSHOT_COLLECTIONS_TAG } from '#src/shared/client/rpc/query-tags.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
@@ -51,9 +51,10 @@ export class ListSnapshotCollectionMembers extends Query.Service<ListSnapshotCol
 }
 
 /**
- * Which snapshots are in which collections, which the lightbox reads to mark the collections of the snapshot it shows.
+ * The collections one snapshot is in, which the lightbox reads to mark the collections of the snapshot it shows.
  */
 export class ListSnapshotMemberships extends Query.Service<ListSnapshotMemberships>()('@studio/site/features/snapshots/client/snapshot-collection-queries/ListSnapshotMemberships', {
+  args: SnapshotMembershipsRequestSchema,
   error: CallFailureSchema,
   staleTime: Duration.infinity,
   success: SnapshotMembershipsSchema,
@@ -64,8 +65,8 @@ export class ListSnapshotMemberships extends Query.Service<ListSnapshotMembershi
    */
   static readonly layer = this.toLayer(
     StudioRpcClient.useSync((studioRpcClient) => {
-      return () => {
-        return studioRpcClient.ListSnapshotMemberships();
+      return (request) => {
+        return studioRpcClient.ListSnapshotMemberships(request);
       };
     }),
   );

@@ -8,6 +8,7 @@ import {
   SnapshotCollectionSchema,
   SnapshotCollectionsSchema,
   SnapshotMembershipSchema,
+  SnapshotMembershipsRequestSchema,
   SnapshotMembershipsSchema,
 } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { STUDIO_FAILURES } from '#src/shared/model/rpc/rpc-failure-options.ts';
@@ -31,15 +32,17 @@ export const ListSnapshotCollectionMembers = Rpc.make('ListSnapshotCollectionMem
 });
 
 /**
- * Which snapshots are in which collections, so a snapshot shows the collections it is in.
+ * The collections a snapshot is in, so the lightbox shows them.
  */
 export const ListSnapshotMemberships = Rpc.make('ListSnapshotMemberships', {
   ...STUDIO_FAILURES,
+  payload: SnapshotMembershipsRequestSchema,
   success: SnapshotMembershipsSchema,
 });
 
 /**
- * Makes a collection under the id the browser minted; making it again changes nothing.
+ * Makes a collection under the id the browser minted; making it again changes nothing. It fails with a validation
+ * failure once the person keeps the most collections there may be.
  */
 export const CreateSnapshotCollection = Rpc.make('CreateSnapshotCollection', {
   ...STUDIO_FAILURES,

@@ -1,7 +1,8 @@
+import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { DateTime, Effect } from 'effect';
 
 import { SnapshotCollections } from '#src/features/snapshots/model/snapshot-collection-repository.ts';
-import { requireSnapshotCollection } from '#src/features/snapshots/model/snapshot-collection-rule.ts';
+import { requireRoomForCollection, requireSnapshotCollection } from '#src/features/snapshots/model/snapshot-collection-rule.ts';
 import type { SnapshotCollectionAddition, SnapshotMembership } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
@@ -12,7 +13,11 @@ import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
 const createSnapshotCollection = Effect.fn('Snapshots.createSnapshotCollection')(function* (id: SnapshotCollectionId, name: string) {
   const snapshotCollections = yield* SnapshotCollections;
   const now = yield* DateTime.now;
-  yield* snapshotCollections.create(id, name, now);
+  const created = yield* snapshotCollections.create(id, name, now);
+
+  yield* domain(() => {
+    return requireRoomForCollection(created);
+  });
 
   return {
     id,
@@ -91,13 +96,13 @@ const listSnapshotCollectionMembers = Effect.fn('Snapshots.listSnapshotCollectio
 });
 
 /**
- * Which snapshots are in which collections.
+ * The collections a snapshot is in.
  */
-const listSnapshotMemberships = Effect.fn('Snapshots.listSnapshotMemberships')(function* () {
+const listSnapshotMemberships = Effect.fn('Snapshots.listSnapshotMemberships')(function* (snapshotId: SnapshotId) {
   const snapshotCollections = yield* SnapshotCollections;
 
   return {
-    memberships: yield* snapshotCollections.memberships,
+    memberships: yield* snapshotCollections.memberships(snapshotId),
   };
 });
 

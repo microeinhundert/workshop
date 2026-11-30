@@ -5,7 +5,8 @@ import { SnapshotsPageHeading } from '#src/pages/snapshots/snapshots-page/snapsh
 import { SnapshotsPageLightbox } from '#src/pages/snapshots/snapshots-page/snapshots-page-lightbox.ts';
 import type { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { SnapshotsPageNotice } from '#src/pages/snapshots/snapshots-page/snapshots-page-notice.ts';
-import { bodyProps, lightboxProps, shownQuery, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { bodyProps, lightboxProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-props.ts';
+import { shownQuery, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**

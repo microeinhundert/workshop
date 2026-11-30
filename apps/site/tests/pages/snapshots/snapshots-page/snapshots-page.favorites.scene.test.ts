@@ -8,7 +8,7 @@ import { Effect } from 'effect';
 import { SnapshotLightboxEvents } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightbox } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
-import { ADA_SAVED, ADA_UNFAVORITE, BEN_SAVED, saved, saving, tileOf } from '#tests/helpers/snapshot-choice-fixtures.ts';
+import { ADA_FAVORITE, ADA_SAVED, ADA_UNFAVORITE, BEN_SAVED, saved, saving, tileOf } from '#tests/helpers/snapshot-choice-fixtures.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 describe('Snapshots page favorites page', () => {
@@ -58,6 +58,31 @@ describe('Snapshots page favorites page', () => {
         .childEmit(SnapshotLightbox, '/snapshots/favorites', SnapshotLightboxEvents.RequestedToggleFavorite())
         .expectExact(saving(ADA_UNFAVORITE))
         .resolve(saving(ADA_UNFAVORITE), saved(ADA_UNFAVORITE));
+    });
+  });
+
+  it.effect('keeps the lightbox usable for a favorite taken back, so it can be saved again', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsPageScene({
+        route: StudioRoute.SnapshotFavorites({
+          search: {
+            snapshot: SnapshotIdSchema.make('commons:1'),
+          },
+        }),
+      });
+
+      scene
+        .loaded('favorites', {
+          favorites: [ADA_SAVED],
+        })
+        .childEmit(SnapshotLightbox, '/snapshots/favorites', SnapshotLightboxEvents.RequestedToggleFavorite())
+        .resolve(saving(ADA_UNFAVORITE), saved(ADA_UNFAVORITE))
+        .loaded('favorites', {
+          favorites: [],
+        })
+        .childEmit(SnapshotLightbox, '/snapshots/favorites', SnapshotLightboxEvents.RequestedToggleFavorite())
+        .expectExact(saving(ADA_FAVORITE))
+        .resolve(saving(ADA_FAVORITE), saved(ADA_FAVORITE));
     });
   });
 });
