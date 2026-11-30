@@ -2,7 +2,7 @@ import { Array, Effect, Option, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import type { PullRequest } from '#src/features/pull-request/api/pull-requests.ts';
-import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**

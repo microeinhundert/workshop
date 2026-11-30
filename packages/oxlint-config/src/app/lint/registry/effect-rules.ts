@@ -5,6 +5,7 @@ import { failureModuleName } from '../failure-module-name.ts';
 import { logEventName } from '../log-event-name.ts';
 import { noCatchCause } from '../no-catch-cause.ts';
 import { noDetachedEffectRun } from '../no-detached-effect-run.ts';
+import { noDiscardedFailureCause } from '../no-discarded-failure-cause.ts';
 import { noDiscardedOptionMap } from '../no-discarded-option-map.ts';
 import { noDurationString } from '../no-duration-string.ts';
 import { noEffectFnPipe } from '../no-effect-fn-pipe.ts';
@@ -36,6 +37,7 @@ import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.
 import { noUrlConstructor } from '../no-url-constructor.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
 import { preferLookupTable } from '../prefer-lookup-table.ts';
+import { preferMatchStatus } from '../prefer-match-status.ts';
 import { preferMutableRefStep } from '../prefer-mutable-ref-step.ts';
 import { preferNumberStep } from '../prefer-number-step.ts';
 import { preferPipe } from '../prefer-pipe.ts';
@@ -47,6 +49,7 @@ import { requireSettleCall } from '../require-settle-call.ts';
 import { resultFunctionName } from '../result-function-name.ts';
 import { serviceBindingName } from '../service-binding-name.ts';
 import { singleServiceModule } from '../single-service-module.ts';
+import { taggedErrorReasonUnion } from '../tagged-error-reason-union.ts';
 
 /**
  * Rules on Effect idioms: services, failures, pipelines, logging and child processes.
@@ -59,6 +62,7 @@ export const effectRules = {
   'log-event-name': logEventName,
   'no-catch-cause': noCatchCause,
   'no-detached-effect-run': noDetachedEffectRun,
+  'no-discarded-failure-cause': noDiscardedFailureCause,
   'no-discarded-option-map': noDiscardedOptionMap,
   'no-duration-string': noDurationString,
   'no-effect-fn-pipe': noEffectFnPipe,
@@ -90,6 +94,7 @@ export const effectRules = {
   'no-url-constructor': noUrlConstructor,
   'prefer-effect-match': preferEffectMatch,
   'prefer-lookup-table': preferLookupTable,
+  'prefer-match-status': preferMatchStatus,
   'prefer-mutable-ref-step': preferMutableRefStep,
   'prefer-number-step': preferNumberStep,
   'prefer-pipe': preferPipe,
@@ -101,4 +106,5 @@ export const effectRules = {
   'result-function-name': resultFunctionName,
   'service-binding-name': serviceBindingName,
   'single-service-module': singleServiceModule,
+  'tagged-error-reason-union': taggedErrorReasonUnion,
 };

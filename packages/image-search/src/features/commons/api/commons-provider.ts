@@ -137,10 +137,10 @@ const searchWith = (client: HttpClient.HttpClient.With<HttpClientError.HttpClien
  * `WIKIMEDIA_USER_AGENT`, and fails with a `ProviderNotConfigured` reason that names the setting while it is missing.
  * The deadline covers the whole search, and each search's responses are released when it ends.
  */
-const make = HttpClient.HttpClient.useSync((client) => {
+const make = HttpClient.HttpClient.useSync((httpClient) => {
   return SnapshotProvider.of({
     name: 'commons',
-    search: searchWith(HttpClient.withScope(client)),
+    search: searchWith(HttpClient.withScope(httpClient)),
   });
 });
 

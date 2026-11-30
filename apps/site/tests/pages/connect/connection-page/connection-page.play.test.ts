@@ -161,7 +161,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(INERT_HTML_HOST), Layer.provide
       yield* play.expect(KEY).toHaveAttribute('aria-invalid', 'true');
       assert.isFalse(
         Array.some(play.root.log(), (entry) => {
-          return Predicate.isTagged(entry, 'CommandStarted') && pipe(entry.name, String.endsWith('SetConnection'));
+          return Predicate.isTagged(entry, 'CommandStarted') && pipe(entry.name, String.endsWith('ConnectKey'));
         }),
       );
     });
@@ -209,7 +209,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(INERT_HTML_HOST), Layer.provide
   it.effect('shows the failure the server answered a key posted without JavaScript with', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(ConnectionPage, {
-        rejection: INVALID_KEY_NOTICE,
+        initialRejection: INVALID_KEY_NOTICE,
       });
 
       yield* settledRuns(play.root.pending);

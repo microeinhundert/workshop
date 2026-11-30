@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, String } from 'effect';
+import { Array, Function, Option, pipe, Predicate, String } from 'effect';
 
 import { CaptureDateEvidence, type CaptureDatePrecision, type CaptureDateSourceSchema } from '#src/shared/model/capture-date.ts';
 
@@ -59,11 +59,11 @@ const descriptionText = (stated: string) => {
  * The precision of a matched date: as fine as the parts it names.
  */
 const precisionOf = (match: RegExpExecArray): CaptureDatePrecision => {
-  if (Option.isSome(Option.fromUndefinedOr(match[3]))) {
+  if (Predicate.isNotUndefined(match[3])) {
     return 'day';
   }
 
-  if (Option.isSome(Option.fromUndefinedOr(match[2]))) {
+  if (Predicate.isNotUndefined(match[2])) {
     return 'month';
   }
 

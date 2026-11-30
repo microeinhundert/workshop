@@ -1,4 +1,4 @@
-import { Array, Schema } from 'effect';
+import { Array, Function, Match, Schema } from 'effect';
 
 /**
  * The licence a photograph is under, by kind: public dedications, the Creative Commons licences by their conditions,
@@ -36,75 +36,75 @@ export const LicenceObligationsSchema = Schema.Struct({
 export type LicenceObligations = typeof LicenceObligationsSchema.Type;
 
 /**
+ * The obligations of a licence that asks nothing.
+ */
+const NO_OBLIGATIONS: LicenceObligations = {
+  attribution: false,
+  noncommercial: false,
+  shareAlike: false,
+};
+
+/**
+ * The obligations of a licence that asks for credit only.
+ */
+const CREDIT_ONLY: LicenceObligations = {
+  ...NO_OBLIGATIONS,
+  attribution: true,
+};
+
+/**
+ * The obligations of a licence that asks for credit and noncommercial use.
+ */
+const CREDIT_NONCOMMERCIAL: LicenceObligations = {
+  ...CREDIT_ONLY,
+  noncommercial: true,
+};
+
+/**
  * The obligations of each kind. An unknown licence is held to every obligation, so nothing is assumed free.
  */
-const OBLIGATIONS: Record<LicenceKind, LicenceObligations> = {
-  cc0: {
-    attribution: false,
-    noncommercial: false,
-    shareAlike: false,
-  },
-  'cc-by': {
-    attribution: true,
-    noncommercial: false,
-    shareAlike: false,
-  },
-  'cc-by-nc': {
-    attribution: true,
-    noncommercial: true,
-    shareAlike: false,
-  },
-  'cc-by-nc-nd': {
-    attribution: true,
-    noncommercial: true,
-    shareAlike: false,
-  },
-  'cc-by-nc-sa': {
-    attribution: true,
-    noncommercial: true,
-    shareAlike: true,
-  },
-  'cc-by-nd': {
-    attribution: true,
-    noncommercial: false,
-    shareAlike: false,
-  },
-  'cc-by-sa': {
-    attribution: true,
-    noncommercial: false,
-    shareAlike: true,
-  },
-  'public-domain': {
-    attribution: false,
-    noncommercial: false,
-    shareAlike: false,
-  },
-  unknown: {
-    attribution: true,
-    noncommercial: true,
-    shareAlike: true,
-  },
-};
+const obligationsOf: (kind: LicenceKind) => LicenceObligations = Match.type<LicenceKind>().pipe(
+  Match.whenOr('cc0', 'public-domain', Function.constant(NO_OBLIGATIONS)),
+  Match.whenOr('cc-by', 'cc-by-nd', Function.constant(CREDIT_ONLY)),
+  Match.whenOr('cc-by-nc', 'cc-by-nc-nd', Function.constant(CREDIT_NONCOMMERCIAL)),
+  Match.when(
+    'cc-by-sa',
+    Function.constant<LicenceObligations>({
+      ...CREDIT_ONLY,
+      shareAlike: true,
+    }),
+  ),
+  Match.whenOr(
+    'cc-by-nc-sa',
+    'unknown',
+    Function.constant<LicenceObligations>({
+      ...CREDIT_NONCOMMERCIAL,
+      shareAlike: true,
+    }),
+  ),
+  Match.exhaustive,
+);
 
 /**
  * What a licence of this kind asks of its user.
  */
 export const licenceObligations = (kind: LicenceKind): LicenceObligations => {
-  return OBLIGATIONS[kind];
+  return obligationsOf(kind);
 };
 
 /**
  * The kinds each mode accepts. No-derivatives and unknown licences never pass, since the finder's photographs are
  * adapted into compositions.
  */
-const ALLOWED: Record<LicenceMode, readonly LicenceKind[]> = {
-  commercial: ['cc0', 'public-domain', 'cc-by', 'cc-by-sa'],
-  noncommercial: ['cc0', 'public-domain', 'cc-by', 'cc-by-sa', 'cc-by-nc', 'cc-by-nc-sa'],
-};
+const allowedKinds: (mode: LicenceMode) => readonly LicenceKind[] = Match.type<LicenceMode>().pipe(
+  Match.when('commercial', Function.constant<readonly LicenceKind[]>(['cc0', 'public-domain', 'cc-by', 'cc-by-sa'])),
+  Match.when('noncommercial', Function.constant<readonly LicenceKind[]>(['cc0', 'public-domain', 'cc-by', 'cc-by-sa', 'cc-by-nc', 'cc-by-nc-sa'])),
+  Match.exhaustive,
+);
 
 /**
  * Whether a licence of this kind permits the use the mode names.
  */
 export const isLicenceAllowed = (kind: LicenceKind, mode: LicenceMode): boolean => {
-  return Array.contains(ALLOWED[mode], kind);
+  return Array.contains(allowedKinds(mode), kind);
 };

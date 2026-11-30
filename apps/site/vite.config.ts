@@ -10,6 +10,7 @@ import { configDefaults } from 'vite-plus/test/config';
 
 import hosting from './.openai/hosting.json' with { type: 'json' };
 import { SITE_LINT } from './tooling/lint/oxlint.ts';
+import { ArtifactSuiteUnbuilt } from './tooling/vite/artifact-suite-failures.ts';
 
 /**
  * The Worker as the hosting platform runs it: the source entry plus the bindings declared in `.openai/hosting.json`.
@@ -61,18 +62,6 @@ const ARTIFACT_SUITE = 'tests/app/worker.artifact.test.ts';
  * contains a filter, so the full path, the file name and `worker.artifact` all name it.
  */
 const ARTIFACT_SUITE_NAME = 'worker.artifact';
-
-/**
- * A run named the artifact suite before the Worker it loads was built; `message` says how to build and run it.
- */
-class ArtifactSuiteUnbuilt extends Schema.TaggedError<
-  ArtifactSuiteUnbuilt,
-  {
-    readonly brand: unique symbol;
-  }
->()('ArtifactSuiteUnbuilt', {
-  message: Schema.String,
-}) {}
 
 /**
  * Whether the command line names the artifact suite: an argument holds its name.

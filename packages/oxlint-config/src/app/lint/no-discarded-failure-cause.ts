@@ -100,14 +100,17 @@ const mapsMissingValue = (references: References, call: ESTree.CallExpression): 
   });
 
   const pipeHead = Option.exists(Option.liftPredicate(call.parent, isNodeOfType('CallExpression')), (pipeCall) => {
-    return (
-      Option.exists(Array.head(pipeCall.arguments), (first) => {
-        return first === call;
-      }) &&
-      Option.exists(Option.liftPredicate(unwrapSyntax(pipeCall.callee), isNodeOfType('MemberExpression')), (member) => {
-        return isMemberNamed(member, 'pipe') && isMissingValueEffect(references, member.object);
-      })
-    );
+    const isFirstStep = Option.exists(Array.head(pipeCall.arguments), (first) => {
+      return first === call;
+    });
+
+    if (!isFirstStep) {
+      return false;
+    }
+
+    return Option.exists(Option.liftPredicate(unwrapSyntax(pipeCall.callee), isNodeOfType('MemberExpression')), (member) => {
+      return isMemberNamed(member, 'pipe') && isMissingValueEffect(references, member.object);
+    });
   });
 
   return dataFirst || pipeHead;

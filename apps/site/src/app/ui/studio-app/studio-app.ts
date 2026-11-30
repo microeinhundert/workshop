@@ -7,7 +7,7 @@ import { Function, Option } from 'effect';
 
 import { StudioAppMessage, StudioAppModel, StudioAppProps } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
-import { type GroupRoute, groupsPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
+import { connectionPageProps, type GroupRoute, groupsPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
 import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
 import { ConnectionPage } from '#src/pages/connect/connection-page/connection-page.ts';
 import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';

@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Option, Path, type Record } from 'effect';
+import { Effect, FileSystem, Option, Path } from 'effect';
 import { createServer, type Plugin, type ViteDevServer } from 'vite-plus';
 
 import { studioAssets } from '#src/app/vite/studio-assets.ts';

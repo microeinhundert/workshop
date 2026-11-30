@@ -4,10 +4,10 @@ import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { submissionHost } from '@studio/test-kit/features/views/lib/submission-host.ts';
 import { Array, Effect, Redacted } from 'effect';
 
 import { ConnectionKeyField, type ConnectionKeyFieldProps } from '#src/features/connections/ui/connection-key-field/connection-key-field.ts';
-import { submissionHost } from '#tests/helpers/submission-host.ts';
 
 /**
  * A field nobody typed in, not locked and not judged.

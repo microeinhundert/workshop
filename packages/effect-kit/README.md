@@ -46,6 +46,6 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 ## Adding a module
 
-1. Write it in `src/shared/lib/<module>.ts`, exporting what the module is named for: a namespace-like value (`LookupTable`) or the function and the types it takes and returns (`runProcess`, `ProcessRun`, `ProcessSignalled`).
+1. Write it in `src/shared/lib/<module>.ts`, exporting what the module is named for: a namespace-like value (`LookupTable`) or the function and the types it takes and returns (`runProcess`, `ProcessRun`); its failure classes go in a `<concern>-failures.ts` module beside it (`ProcessSignalled` in `process-failures.ts`).
 2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at.
 3. Test it in `tests/shared/lib/<module>.test.ts`; the package keeps 90% of its lines and branches (`npm run test:coverage`).

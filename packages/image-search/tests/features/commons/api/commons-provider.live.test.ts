@@ -25,9 +25,9 @@ layer(LIVE_COMMONS, {
 })('Commons provider, live', (it) => {
   it.effect('finds photographs of Germany with previews on the Commons image hosts', () => {
     return Effect.gen(function* () {
-      const provider = yield* SnapshotProvider;
+      const snapshotProvider = yield* SnapshotProvider;
 
-      const page = yield* provider.search({
+      const page = yield* snapshotProvider.search({
         continuation: Option.none(),
         query: 'Germany',
       });

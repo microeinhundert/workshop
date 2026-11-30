@@ -1,7 +1,7 @@
 import { Array, Effect, Function, Option, pipe, Predicate, Result, Schema, String } from 'effect';
 
 import { type Diagnostic, DiagnosticSchema } from './lint-diagnostic.ts';
-import { LintRunFailed } from './lint-run-failed.ts';
+import { LintRunFailed } from './lint-run-failures.ts';
 
 /**
  * The part of Oxlint's JSON report that `lint-rule` reads: each diagnostic's rule, message, file and positions.

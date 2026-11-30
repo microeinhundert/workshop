@@ -5,16 +5,16 @@ import { ConnectionStateSchema } from '#src/features/connections/model/connectio
 import { PageNoticeSchema } from '#src/shared/model/page-notice.ts';
 
 /**
- * What the connection page is told: the key form submitted a key or the disconnect form was submitted, and the
- * connection change they started was saved, with the state the Worker answered and the confirmation to show, or
- * failed with its message: the Worker's rejection of the key, which the key form shows, or the failure of the
- * disconnect, which the page's notice shows.
+ * What the connection page is told: the key form submitted a key or the disconnect form was submitted, and the key
+ * connection or the disconnection they started was saved, with the state the Worker answered, or failed with its
+ * message: the Worker's rejection of the key, which the key form shows, or the failure of the disconnect, which the
+ * page's notice shows.
  */
 export const ConnectionPageMessage = UiSchema.TaggedEnum({
   FailedConnectKey: {
     message: Schema.String,
   },
-  FailedSetConnection: {
+  FailedDisconnect: {
     message: Schema.String,
   },
   SubmittedDisconnect: {},

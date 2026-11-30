@@ -3,7 +3,8 @@ import { assert, layer } from '@effect/vitest';
 import { Duration, Effect, PlatformError, Ref, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { ProcessSignalled, runProcess } from '#src/shared/lib/run-process.ts';
+import { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
+import { runProcess } from '#src/shared/lib/run-process.ts';
 
 /**
  * More than a pipe buffer holds (64 KiB on Linux, 16 KiB elsewhere).

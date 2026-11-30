@@ -5,7 +5,7 @@ import { Array, Function, Number, Order, pipe, Record, Result } from 'effect';
 /**
  * Why each rule dropped a candidate, as the gallery explains it.
  */
-const DROP_REASONS: Record<FilterRule, string> = {
+const DROP_REASONS: { readonly [Key in FilterRule]: string } = {
   aspect: 'another aspect ratio',
   authenticity: 'AI-generated, stylized, heavily processed or not declared straight out of camera',
   camera: 'another or an unknown camera',

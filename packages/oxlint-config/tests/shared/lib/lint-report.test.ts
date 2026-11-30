@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Option, Schema } from 'effect';
 
 import { decodeReport, hitsOf, lintRunMessage, parseErrorsOf, readHits, withoutRule } from '#src/shared/lib/lint-report.ts';
-import { LintRunFailed } from '#src/shared/lib/lint-run-failed.ts';
+import { LintRunFailed } from '#src/shared/lib/lint-run-failures.ts';
 
 /**
  * Oxlint's report of a file it could not parse (`oxlint --format json` on `const = ;`): one diagnostic with no `code`,

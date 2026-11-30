@@ -1,3 +1,4 @@
+import { LookupTable } from '@studio/effect-kit';
 import type { AuthenticityStatus } from '@studio/image-search/shared/model/authenticity.ts';
 import { CaptureDateEvidence, type CaptureDatePrecision } from '@studio/image-search/shared/model/capture-date.ts';
 import { type LicenceKind, licenceObligations } from '@studio/image-search/shared/model/licence.ts';
@@ -9,7 +10,7 @@ import { Array, DateTime, Function, Number, Option } from 'effect';
  * How a capture date reads at each precision, told in UTC, where its ISO date lies. The formatters are built once,
  * since building one resolves its locale and zone and costs far more than formatting with it.
  */
-const CAPTURE_FORMATS: Record<CaptureDatePrecision, Intl.DateTimeFormat> = {
+const CAPTURE_FORMATS = LookupTable.make<CaptureDatePrecision, Intl.DateTimeFormat>({
   day: new Intl.DateTimeFormat('en-US', {
     day: 'numeric',
     month: 'short',
@@ -25,14 +26,14 @@ const CAPTURE_FORMATS: Record<CaptureDatePrecision, Intl.DateTimeFormat> = {
     timeZone: 'UTC',
     year: 'numeric',
   }),
-};
+});
 
 /**
  * The name each provider is shown under.
  */
-const PROVIDER_NAMES: Record<SnapshotProviderName, string> = {
+const PROVIDER_NAMES = LookupTable.make<SnapshotProviderName, string>({
   commons: 'Wikimedia Commons',
-};
+});
 
 /**
  * How a capture date nobody states reads.
@@ -48,7 +49,7 @@ const PIXELS_PER_MEGAPIXEL = 1_000_000;
  * The name a snapshot's provider is shown under, as its source.
  */
 export const sourceLabel = (provider: SnapshotProviderName) => {
-  return PROVIDER_NAMES[provider];
+  return LookupTable.get(PROVIDER_NAMES, provider);
 };
 
 /**
@@ -61,7 +62,7 @@ export const captureLabel = (evidence: CaptureDateEvidence) => {
       return Option.match(DateTime.make(known.date), {
         onNone: Function.constant(UNKNOWN_CAPTURE),
         onSome: (date) => {
-          return `Taken ${DateTime.formatIntl(date, CAPTURE_FORMATS[known.precision])}`;
+          return `Taken ${DateTime.formatIntl(date, LookupTable.get(CAPTURE_FORMATS, known.precision))}`;
         },
       });
     },
@@ -81,7 +82,7 @@ export const resolutionLabel = (size: typeof PixelSizeSchema.Type) => {
 /**
  * The name each kind of licence is shown under when the provider states no name of its own.
  */
-const LICENCE_NAMES: Record<LicenceKind, string> = {
+const LICENCE_NAMES = LookupTable.make<LicenceKind, string>({
   cc0: 'CC0',
   'cc-by': 'CC BY',
   'cc-by-nc': 'CC BY-NC',
@@ -91,14 +92,14 @@ const LICENCE_NAMES: Record<LicenceKind, string> = {
   'cc-by-sa': 'CC BY-SA',
   'public-domain': 'Public domain',
   unknown: 'Unknown licence',
-};
+});
 
 /**
  * A snapshot's licence as its tile reads it: the provider's name for it, or the name of its kind.
  */
 export const licenceLabel = (licence: typeof SnapshotLicenceSchema.Type) => {
   return Option.getOrElse(Option.fromUndefinedOr(licence.name), () => {
-    return LICENCE_NAMES[licence.kind];
+    return LookupTable.get(LICENCE_NAMES, licence.kind);
   });
 };
 
@@ -125,7 +126,7 @@ export const obligationsLabel = (kind: LicenceKind) => {
 /**
  * How each authenticity status reads; a creator's statement is never a verified camera original.
  */
-const AUTHENTICITY_LABELS: Record<AuthenticityStatus, string> = {
+const AUTHENTICITY_LABELS = LookupTable.make<AuthenticityStatus, string>({
   'ai-generated': 'AI-generated',
   'creator-declared-sooc': 'Creator-declared SOOC',
   edited: 'Edited',
@@ -133,11 +134,11 @@ const AUTHENTICITY_LABELS: Record<AuthenticityStatus, string> = {
   'no-guarantee': 'No authenticity guarantee',
   stylized: 'Stylized',
   unknown: 'Authenticity unknown',
-};
+});
 
 /**
  * A snapshot's authenticity status as its tile reads it.
  */
 export const authenticityLabel = (status: AuthenticityStatus) => {
-  return AUTHENTICITY_LABELS[status];
+  return LookupTable.get(AUTHENTICITY_LABELS, status);
 };

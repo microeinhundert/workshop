@@ -7,13 +7,13 @@ import type { ConnectionPageProps } from '#src/pages/connect/connection-page/con
  * The rejection the page opens with: the failure the server answered a key posted without JavaScript with, if any.
  */
 export const initialRejection = (props: typeof ConnectionPageProps.Type) => {
-  return Option.fromUndefinedOr(props.rejection);
+  return Option.fromUndefinedOr(props.initialRejection);
 };
 
 /**
- * The notice the page opens with: the confirmation its `notice` search parameter names, else none.
+ * The notice the page opens with: the confirmation its `initialNotice` prop names, else none.
  */
-export const initialNotice = (props: typeof ConnectionPageProps.Type) => {
+export const openingNotice = (props: typeof ConnectionPageProps.Type) => {
   return pipe(
     Option.fromUndefinedOr(props.initialNotice),
     Option.flatMap(connectionNotice),

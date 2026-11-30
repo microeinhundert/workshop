@@ -1,6 +1,6 @@
 import { LicenceModeSchema } from '@studio/image-search/shared/model/licence.ts';
 import { AspectFilterSchema, AuthenticityFilterSchema, CameraFilterSchema, DEFAULT_SNAPSHOT_FILTERS, OrientationFilterSchema } from '@studio/image-search/shared/model/snapshot-filters.ts';
-import { Effect, Schema, Struct } from 'effect';
+import { Effect, Schema } from 'effect';
 
 /**
  * The Snapshot Finder's filters as its address carries them: a filter the address leaves out, or carries with a value
@@ -33,7 +33,7 @@ export const DEFAULT_SNAPSHOT_QUERY: SnapshotQuery = DEFAULT_SNAPSHOT_FILTERS;
  * The filters of the Snapshot Finder, by the names its address carries them under: every field of
  * {@link SnapshotQuerySchema}.
  */
-export const SnapshotFilterNameSchema = Schema.Literals(Struct.keys(SnapshotQuerySchema.fields));
+export const SnapshotFilterNameSchema = Schema.Literals(['aspect', 'authenticity', 'camera', 'cameraModel', 'licenceMode', 'minMegapixels', 'orientation'] satisfies readonly (keyof typeof SnapshotQuerySchema.fields)[]);
 
 /**
  * A filter of the Snapshot Finder, by the name its address carries it under.

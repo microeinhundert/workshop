@@ -33,9 +33,9 @@ export class SearchSnapshots extends Query.InfiniteService<SearchSnapshots>()('@
    * The query answered by the Studio RPC client.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (filters, cursor) => {
-        return client.SearchSnapshots({
+        return studioRpcClient.SearchSnapshots({
           ...Option.match(cursor, {
             onNone: Function.constant({}),
             onSome: (start) => {

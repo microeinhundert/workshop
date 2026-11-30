@@ -3,6 +3,7 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { renderedSendingView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
 import { Effect, Option } from 'effect';
 
 import { CONNECTED_NOTICE, type ConnectionView } from '#src/features/connections/model/connection-view.ts';
@@ -22,23 +23,18 @@ const IDLE: ConnectionView = {
  * The card for the given page, rendered on the server.
  */
 const cardFor = Effect.fnUntraced(function* (view: ConnectionView) {
-  const { container } = yield* ssr(
-    submissionHost((h, sent) => {
-      return ConnectionCard(h, {
-        onConnect: () => {
-          return sent('connect');
-        },
-        onDisconnect: sent('disconnect'),
-        props: {
-          rejection: Option.none(),
-          view,
-        },
-      });
-    }),
-    {},
-  );
-
-  return container;
+  return yield* renderedSendingView((h, sent) => {
+    return ConnectionCard(h, {
+      onConnect: () => {
+        return sent('connect');
+      },
+      onDisconnect: sent('disconnect'),
+      props: {
+        rejection: Option.none(),
+        view,
+      },
+    });
+  });
 });
 
 layer(TestHost.layer())('Connection card', (it) => {

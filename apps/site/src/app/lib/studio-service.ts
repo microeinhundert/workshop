@@ -97,10 +97,10 @@ const makeResultOperations = Effect.gen(function* () {
  * The Snapshot Finder's operations.
  */
 const makeSnapshotOperations = Effect.gen(function* () {
-  const snapshots = yield* SnapshotService;
+  const snapshot = yield* SnapshotService;
 
   return {
-    searchSnapshots: snapshots.search,
+    searchSnapshots: snapshot.search,
   };
 });
 

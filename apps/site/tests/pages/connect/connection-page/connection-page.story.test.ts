@@ -39,6 +39,36 @@ describe('Connection page story', () => {
     });
   });
 
+  it.effect('removes the key with its own Command, and shows the confirmation of its answer', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(ConnectionPageNoDeps, {});
+
+      story
+        .loaded('status', {
+          connected: true,
+        })
+        .send(ConnectionPageMessage.SubmittedDisconnect())
+        .expectExact(Disconnect);
+      story.resolve(
+        Disconnect,
+        ConnectionPageMessage.SucceededDisconnect({
+          state: {
+            connected: false,
+          },
+        }),
+      );
+
+      assert.deepStrictEqual(story.model, {
+        busy: false,
+        notice: Option.some({
+          failed: false,
+          message: REMOVED_NOTICE,
+        }),
+        rejection: Option.none(),
+      });
+    });
+  });
+
   it.effect('keeps the Worker’s rejection of a key for the key form, not the notice, until a key is sent again', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(ConnectionPageNoDeps, {});
@@ -49,7 +79,7 @@ describe('Connection page story', () => {
         })
         .send(submitted(TEST_KEY))
         .resolve(
-          SetConnection,
+          ConnectKey,
           ConnectionPageMessage.FailedConnectKey({
             message: 'Enter a valid BFL key',
           }),
@@ -57,23 +87,46 @@ describe('Connection page story', () => {
 
       const rejected = story.model;
 
-      story.send(submitted(TEST_KEY)).expectExact(SetConnection);
+      story.send(submitted(TEST_KEY)).expectExact(ConnectKey);
 
       assert.deepStrictEqual([rejected.rejection, rejected.notice, rejected.busy], [Option.some('Enter a valid BFL key'), Option.none(), false]);
       assert.deepStrictEqual(story.model.rejection, Option.none());
       story.resolve(
-        SetConnection,
-        ConnectionPageMessage.FailedSetConnection({
+        ConnectKey,
+        ConnectionPageMessage.SucceededConnectKey({
+          state: {
+            connected: true,
+          },
+        }),
+      );
+    });
+  });
+
+  it.effect('shows the message of a failed disconnect in the notice and stops being busy', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(ConnectionPageNoDeps, {});
+
+      story
+        .loaded('status', {
+          connected: true,
+        })
+        .send(ConnectionPageMessage.SubmittedDisconnect())
+        .expectExact(Disconnect);
+      story.resolve(
+        Disconnect,
+        ConnectionPageMessage.FailedDisconnect({
           message: 'Studio could not remove the key',
         }),
       );
-      assert.deepStrictEqual(
-        story.model.notice,
-        Option.some({
+
+      assert.deepStrictEqual(story.model, {
+        busy: false,
+        notice: Option.some({
           failed: true,
           message: 'Studio could not remove the key',
         }),
-      );
+        rejection: Option.none(),
+      });
     });
   });
 });

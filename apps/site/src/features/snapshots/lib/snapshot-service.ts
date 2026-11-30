@@ -10,7 +10,7 @@ import { ValidationError } from '#src/shared/model/studio-failures.ts';
  * Builds the Snapshot Finder's use cases on the provider the application provides.
  */
 const make = Effect.gen(function* () {
-  const provider = yield* SnapshotProvider;
+  const snapshotProvider = yield* SnapshotProvider;
 
   /**
    * One page of the gallery's search from its start: a foreign cursor fails validation, and a provider that could not
@@ -18,7 +18,7 @@ const make = Effect.gen(function* () {
    */
   const search = Effect.fn('Snapshots.search')(function* (start: SnapshotSearchStart) {
     return yield* searchSnapshots(start).pipe(
-      Effect.provideService(SnapshotProvider, provider),
+      Effect.provideService(SnapshotProvider, snapshotProvider),
       Effect.catchTags({
         SnapshotCursorError: (failure) => {
           return ValidationError.make({

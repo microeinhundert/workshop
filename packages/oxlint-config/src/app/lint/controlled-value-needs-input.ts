@@ -120,7 +120,11 @@ const setsUntypedType = (call: ESTree.CallExpression): boolean => {
   }
 
   return Option.exists(Array.get(call.arguments, 0), (first) => {
-    return first.type === 'ObjectExpression' && Array.some(first.properties, isUntypedProperty);
+    if (first.type !== 'ObjectExpression') {
+      return false;
+    }
+
+    return Array.some(first.properties, isUntypedProperty);
   });
 };
 

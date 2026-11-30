@@ -3,7 +3,7 @@ import { ChildProcess } from 'effect/process';
 import ffmpegPath from 'ffmpeg-static';
 
 import { VIDEO_FRAME } from '#src/features/report/model/video-frame.ts';
-import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**

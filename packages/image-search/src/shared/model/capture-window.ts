@@ -1,4 +1,4 @@
-import { DateTime, Result, Schema } from 'effect';
+import { DateTime, Function, Match, Result, Schema } from 'effect';
 
 import { CaptureDateEvidence, type CaptureDatePrecision } from '#src/shared/model/capture-date.ts';
 
@@ -43,26 +43,36 @@ interface DatePeriod {
  * What a date at each precision is extended by to read its first and last day: nothing for a day, the first and 31st
  * for a month, which no real day of the month passes, and the first and last of the months for a year.
  */
-const PERIOD_ENDS: Record<CaptureDatePrecision, DatePeriod> = {
-  day: {
-    first: '',
-    last: '',
-  },
-  month: {
-    first: '-01',
-    last: '-31',
-  },
-  year: {
-    first: '-01-01',
-    last: '-12-31',
-  },
-};
+const periodEndsOf: (precision: CaptureDatePrecision) => DatePeriod = Match.type<CaptureDatePrecision>().pipe(
+  Match.when(
+    'day',
+    Function.constant<DatePeriod>({
+      first: '',
+      last: '',
+    }),
+  ),
+  Match.when(
+    'month',
+    Function.constant<DatePeriod>({
+      first: '-01',
+      last: '-31',
+    }),
+  ),
+  Match.when(
+    'year',
+    Function.constant<DatePeriod>({
+      first: '-01-01',
+      last: '-12-31',
+    }),
+  ),
+  Match.exhaustive,
+);
 
 /**
  * The days a date at its precision may stand for: the day itself, every day of its month, or every day of its year.
  */
 const periodOf = (date: string, precision: CaptureDatePrecision): DatePeriod => {
-  const ends = PERIOD_ENDS[precision];
+  const ends = periodEndsOf(precision);
 
   return {
     first: date + ends.first,
@@ -89,7 +99,7 @@ export const captureWindowAt = (now: DateTime.DateTime): CaptureWindow => {
 /**
  * Where a known date's period lies against the window: inside it, after today, before the window, or across an end.
  */
-const placeInWindow = (period: DatePeriod, window: CaptureWindow): Result.Result<string, CaptureExclusion> => {
+const requirePlaceInWindow = (period: DatePeriod, window: CaptureWindow): Result.Result<string, CaptureExclusion> => {
   if (period.first > window.last) {
     return Result.fail('future');
   }
@@ -115,7 +125,7 @@ export const requireCaptureInWindow = (evidence: CaptureDateEvidence, window: Ca
       return Result.fail('conflicting');
     },
     Known: (known) => {
-      return placeInWindow(periodOf(known.date, known.precision), window);
+      return requirePlaceInWindow(periodOf(known.date, known.precision), window);
     },
     Unknown: (): Result.Result<string, CaptureExclusion> => {
       return Result.fail('unknown');

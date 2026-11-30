@@ -1,7 +1,7 @@
-import { Array, DateTime, Effect, Option, pipe, Predicate, Record, Result, Schema } from 'effect';
+import { Array, DateTime, Effect, Option, pipe, Predicate, Result, Schema } from 'effect';
 
 import { type CaptureWindow, captureWindowAt } from '#src/shared/model/capture-window.ts';
-import { type FilterRule, FilterRuleSchema, judgeSnapshot, rankSnapshots } from '#src/shared/model/eligibility.ts';
+import { type FilterRule, rankSnapshots, requireEligibleSnapshot } from '#src/shared/model/eligibility.ts';
 import { CursorPositionSchema } from '#src/shared/model/snapshot-cursor.ts';
 import { ProviderResponseInvalid, SnapshotCursorError, SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotFilters } from '#src/shared/model/snapshot-filters.ts';
@@ -103,7 +103,7 @@ export const REQUEST_BUDGET = 4;
 interface Scan {
   readonly candidates: number;
   readonly continuation: Option.Option<ProviderContinuation>;
-  readonly dropped: Record<FilterRule, number>;
+  readonly dropped: { readonly [Key in FilterRule]: number };
   readonly kept: readonly Snapshot[];
   readonly requests: number;
 }
@@ -158,15 +158,22 @@ const isScanDone = (scan: Scan) => {
 /**
  * Every rule with no drop yet.
  */
-const NO_DROPS: Record<FilterRule, number> = Record.fromIterableWith(FilterRuleSchema.literals, (rule) => {
-  return [rule, 0];
-});
+const NO_DROPS: { readonly [Key in FilterRule]: number } = {
+  aspect: 0,
+  authenticity: 0,
+  camera: 0,
+  'capture-date': 0,
+  licence: 0,
+  orientation: 0,
+  resolution: 0,
+  unreadable: 0,
+};
 
 /**
  * Judges one snapshot into the scan: it joins the kept ones when it passes, or counts against the rule that dropped it.
  */
 const judgeInto = (scope: Scope, scan: Scan, snapshot: Snapshot): Scan => {
-  return Result.match(judgeSnapshot(snapshot, scope.filters, scope.window), {
+  return Result.match(requireEligibleSnapshot(snapshot, scope.filters, scope.window), {
     onFailure: (rule) => {
       return {
         ...scan,
@@ -232,14 +239,14 @@ const scanProvider: (scope: Scope, scan: Scan) => Effect.Effect<Scan, SnapshotPr
  * Berlin.
  */
 export const searchSnapshots = Effect.fn('SnapshotSearch.searchSnapshots')(function* (start: SnapshotSearchStart) {
-  const provider = yield* SnapshotProvider;
+  const snapshotProvider = yield* SnapshotProvider;
   const continuation = yield* continuationAfter(start);
   const now = yield* DateTime.now;
 
   const scan = yield* scanProvider(
     {
       filters: start.filters,
-      provider,
+      provider: snapshotProvider,
       window: captureWindowAt(now),
     },
     {
@@ -251,7 +258,7 @@ export const searchSnapshots = Effect.fn('SnapshotSearch.searchSnapshots')(funct
     },
   );
 
-  const cursor = yield* nextCursorField(provider, scan.continuation);
+  const cursor = yield* nextCursorField(snapshotProvider, scan.continuation);
 
   return SnapshotPageSchema.make({
     ...cursor,
