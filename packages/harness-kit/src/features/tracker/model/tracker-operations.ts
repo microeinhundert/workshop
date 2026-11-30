@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { FoundIssueSchema, IssueDetailsSchema, IssueFieldsSchema, IssueStatusSchema, LinkIdSchema, PersonSchema, SprintSchema, TrackerCapabilitiesSchema } from '#src/features/tracker/model/tracker-records.ts';
+import { FoundIssueSchema, IssueCommentSchema, IssueDetailsSchema, IssueFieldsSchema, IssueStatusSchema, LinkIdSchema, PersonSchema, SprintSchema, TrackerCapabilitiesSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { defineOperation } from '#src/shared/model/protocol-message.ts';
 
 /**
@@ -71,6 +71,20 @@ export const GET_ISSUE_OPERATION = defineOperation(
     key: Schema.String,
   }),
   IssueDetailsSchema,
+);
+
+/**
+ * `get_comments`: every comment on an issue, oldest first, `{key}` → `{comments[]}`, each `{author, created_at,
+ * body_md}`. An issue that does not exist is refused as `not_found`.
+ */
+export const GET_COMMENTS_OPERATION = defineOperation(
+  'get_comments',
+  Schema.Struct({
+    key: Schema.String,
+  }),
+  Schema.Struct({
+    comments: Schema.Array(IssueCommentSchema),
+  }),
 );
 
 /**
