@@ -8,6 +8,7 @@ import { harnessKitCommand } from '#src/app/cli/harness-kit-command.ts';
 import { exitProcess } from '#src/app/process-exit.ts';
 import { PolicySource } from '#src/features/config/lib/policy-source.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
+import { TrackerSource } from '#src/features/tracker/lib/tracker-source.ts';
 import { exitingTeardown } from '#src/shared/lib/exiting-teardown.ts';
 import { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
 import { withFailureReport } from '#src/shared/lib/failure-report.ts';
@@ -25,7 +26,7 @@ Command.run(harnessKitCommand, {
   version: VERSION,
 }).pipe(
   withFailureReport,
-  Effect.provide(PolicySource.layerNoDeps.pipe(Layer.provideMerge(SessionState.layerNoDeps), Layer.provideMerge(Layer.merge(NodeServices.layer, Digest.layerWebCrypto)))),
+  Effect.provide(Layer.merge(PolicySource.layerNoDeps, TrackerSource.layerNoDeps).pipe(Layer.provideMerge(SessionState.layerNoDeps), Layer.provideMerge(Layer.merge(NodeServices.layer, Digest.layerWebCrypto)))),
   NodeRuntime.runMain({
     disableErrorReporting: true,
     teardown: exitingTeardown(failClosedTeardown, exitProcess),

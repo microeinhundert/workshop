@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Exit, MutableRef } from 'effect';
 
 import { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
+import { CommandFailed } from '#src/shared/model/command-failures.ts';
 
 /**
  * The exit code the teardown chooses for an outcome.
@@ -27,6 +28,26 @@ describe('Fail-closed teardown', () => {
       exit: Exit.fail('refused'),
       expected: 2,
       outcome: 'failure',
+    },
+    {
+      exit: Exit.fail(
+        CommandFailed.make({
+          exitCode: 1,
+          message: 'The tracker refused the call.',
+        }),
+      ),
+      expected: 1,
+      outcome: 'a command failure the remote caused',
+    },
+    {
+      exit: Exit.fail(
+        CommandFailed.make({
+          exitCode: 2,
+          message: 'The title is too long.',
+        }),
+      ),
+      expected: 2,
+      outcome: 'a command failure of its usage',
     },
     {
       exit: Exit.die('crashed'),
