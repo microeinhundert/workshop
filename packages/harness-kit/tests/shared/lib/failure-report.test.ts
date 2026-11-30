@@ -1,9 +1,19 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
-import { CliError } from 'effect/cli';
+import { CliError, TerminalCapabilities } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { withFailureReport } from '#src/shared/lib/failure-report.ts';
+import { HookRefused } from '#src/shared/model/hook-failures.ts';
+
+/**
+ * A terminal without colors, as a hook's standard error is.
+ */
+const PLAIN_TERMINAL = {
+  canAnimate: false,
+  canColor: false,
+  canPrompt: false,
+};
 
 /**
  * What the program wrote to standard error after it ended with the given program's outcome.
@@ -33,6 +43,18 @@ describe('Failure report', () => {
       const lines = yield* reportOf(showHelp.pipe(Effect.fail));
 
       assert.deepStrictEqual(lines, []);
+    });
+  });
+
+  it.effect('reports a failure with a user message as the command line does, which no command line printed', () => {
+    return Effect.gen(function* () {
+      const refusal = HookRefused.make({
+        message: 'Pushing is not allowed here.',
+      });
+
+      const lines = yield* reportOf(refusal.pipe(Effect.fail)).pipe(Effect.provideService(TerminalCapabilities.TerminalCapabilities, PLAIN_TERMINAL));
+
+      assert.deepStrictEqual(lines, ['\nERROR\n  Pushing is not allowed here.']);
     });
   });
 

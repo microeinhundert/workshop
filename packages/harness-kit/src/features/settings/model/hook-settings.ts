@@ -91,8 +91,17 @@ export const pluginTarget = (config: string): HookTarget => {
 const BIN_MARKER = 'harness-kit/dist/cli.mjs';
 
 /**
- * The command a hook entry runs for the given event: the bundled bin, installed beside the settings, which fails
- * closed (`|| exit 2`) when it cannot even start.
+ * The Node options a hook runs the bin with. `--min-semi-space-size=16` starts V8's young generation at 16 MB, so the
+ * few megabytes a warm hook allocates while it loads the bundle need no garbage collection (about six scavenges
+ * otherwise); a V8 option set from inside the process comes too late for the heap. `tests/app/cli.startup.test.ts` runs
+ * the bin with the same options.
+ */
+export const HOOK_NODE_OPTIONS = ['--min-semi-space-size=16'];
+
+/**
+ * The command a hook entry runs for the given event: the bundled bin, installed beside the settings, with
+ * {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start. `settings check` reads an entry
+ * written in any other form, such as one without the options, as one that differs.
  */
 export const hookCommand = (target: HookTarget, event: HookEvent) => {
   const config = Option.match(target.config, {
@@ -102,7 +111,7 @@ export const hookCommand = (target: HookTarget, event: HookEvent) => {
     },
   });
 
-  return `node "${target.root}/node_modules/@studio/${BIN_MARKER}" hook ${event}${config} || exit 2`;
+  return `node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} "${target.root}/node_modules/@studio/${BIN_MARKER}" hook ${event}${config} || exit 2`;
 };
 
 /**
