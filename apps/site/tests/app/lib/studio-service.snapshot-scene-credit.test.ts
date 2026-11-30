@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
-import { Deferred, Effect, Fiber } from 'effect';
+import { Deferred, Effect, Fiber, Number, Option, Ref, Stream } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { Images } from '#src/features/drafts/model/image-store.ts';
-import { applicationLayer } from '#tests/helpers/application-fixture.ts';
-import { CC_BY, CC_BY_SA, completedFrom, providerHolds, sceneOf } from '#tests/helpers/snapshot-scenes.ts';
+import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
+import { CC_BY, CC_BY_SA, completedFrom, providerDelivers, providerHolds, sceneOf } from '#tests/helpers/snapshot-scenes.ts';
 
 layer(applicationLayer, {
   buildPerTest: true,
@@ -67,7 +67,41 @@ layer(applicationLayer, {
     });
   });
 
-  it.effect('finishes storing and placing the scene when the request is interrupted once the original is downloaded', () => {
+  it.effect('stores nothing and places no scene when the request is interrupted while the original is still downloading', () => {
+    return Effect.gen(function* () {
+      const reached = yield* Deferred.make<void>();
+      const puts = yield* Ref.make(0);
+      const { ports } = yield* ApplicationFixture;
+
+      const stalledBody = Deferred.succeed(reached, undefined).pipe(Effect.andThen(Effect.never), Stream.fromEffect);
+
+      yield* providerDelivers(CC_BY, stalledBody, Option.none());
+      const studio = yield* StudioService;
+      const draft = yield* studio.create();
+
+      const countingImages = Images.of({
+        ...ports.images,
+        put: (id, image) => {
+          return Ref.update(puts, Number.increment).pipe(Effect.andThen(ports.images.put(id, image)));
+        },
+      });
+
+      const attach = yield* studio.attachSnapshotScene(sceneOf(draft.id, 'commons:1')).pipe(Effect.provideService(Images, countingImages), Effect.forkChild);
+      yield* Deferred.await(reached);
+      yield* Fiber.interrupt(attach);
+
+      const saved = yield* studio.read({
+        draftId: draft.id,
+      });
+
+      const stored = yield* Ref.get(puts);
+
+      assert.strictEqual(stored, 0);
+      assert.isUndefined(saved.scene);
+    });
+  });
+
+  it.effect('finishes storing and placing the scene when the request is interrupted once storing has started', () => {
     return Effect.gen(function* () {
       const ports = yield* providerHolds(CC_BY);
       const studio = yield* StudioService;

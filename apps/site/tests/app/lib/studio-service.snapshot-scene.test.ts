@@ -53,6 +53,7 @@ layer(applicationLayer, {
         shareAlike: true,
         snapshotId: SnapshotIdSchema.make('commons:1'),
         sourceUrl: 'https://commons.wikimedia.org/wiki/File:Photo_1.jpg',
+        variant: 'original',
       });
     });
   });

@@ -19,6 +19,18 @@ describe('Credit headers of a download', () => {
     });
   });
 
+  it('replace a lone surrogate of the provider’s text instead of throwing', () => {
+    const headers = creditHeaders({
+      attribution: 'Ada \uD800 Example',
+      sourceUrl: 'https://example.org/a',
+    });
+
+    assert.deepStrictEqual(headers, {
+      'x-scene-attribution': 'Ada%20%EF%BF%BD%20Example',
+      'x-scene-source': 'https%3A%2F%2Fexample.org%2Fa',
+    });
+  });
+
   it('carry the share-alike warning of a share-alike scene', () => {
     const headers = creditHeaders({
       attribution: 'Ada',

@@ -1,5 +1,5 @@
 import { Effect, Function, Option, Predicate } from 'effect';
-import { type HttpServerRequest, HttpServerResponse, Mime } from 'effect/http';
+import { Headers, type HttpServerRequest, HttpServerResponse, Mime } from 'effect/http';
 
 import { contentTypeOf, isCompressible, PLAIN_TEXT } from '#src/app/http/content-types.ts';
 import { answerFileRequest, FILE_ANSWER } from '#src/app/http/file-conditions.ts';
@@ -17,9 +17,7 @@ export interface FileDelivery {
   readonly baseName: string;
   readonly cacheControl: string;
   readonly disposition: 'attachment' | 'inline';
-  readonly headers?: {
-    readonly [header: string]: string;
-  };
+  readonly headers?: Headers.Input;
 }
 
 /**
@@ -43,7 +41,7 @@ const storedBytes = (asset: StoredAsset, start: number, end: number) => {
  */
 const fileHeaders = (name: string, delivery: FileDelivery) => {
   return {
-    ...delivery.headers,
+    ...Headers.fromInput(delivery.headers),
     'content-disposition': `${delivery.disposition}; filename=${name}`,
     'x-content-type-options': 'nosniff',
   };

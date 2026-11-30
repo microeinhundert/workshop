@@ -5,6 +5,7 @@ import { HttpClient, HttpClientError } from 'effect/http';
 
 import { identifiedRequest } from '#src/features/snapshots/api/snapshot-file-identity.ts';
 import { SNAPSHOT_FILE_LIMIT } from '#src/features/snapshots/api/snapshot-file-limit.ts';
+import { readSnapshotFile } from '#src/features/snapshots/api/snapshot-file-read.ts';
 import { redirectsFor } from '#src/features/snapshots/api/snapshot-file-redirects.ts';
 import { fileHttpFailure, fileNotDelivered, mediaTypeRefused, type SnapshotFileFailure } from '#src/features/snapshots/api/snapshot-file-refusals.ts';
 import { SnapshotFiles, type SnapshotFilesPort } from '#src/features/snapshots/model/snapshot-files.ts';
@@ -130,5 +131,12 @@ export class SnapshotFileSource implements SnapshotFilesPort {
         return isSuccessOrRedirect(response.status);
       }, fileHttpFailure),
     );
+  }
+
+  /**
+   * Reads the target's file into memory, cancelling the transfer once more than `maxBytes` have streamed.
+   */
+  read(target: SnapshotDownloadTarget, maxBytes: number) {
+    return readSnapshotFile(this, target, maxBytes);
   }
 }

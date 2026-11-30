@@ -213,6 +213,14 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The bounded readers are the one place a stream is held in memory, after a size check on every chunk. A test reads
+    // the whole body of a stub it scripted itself.
+    files: ['src/shared/api/byte-stream.ts', 'tests/**'],
+    rules: {
+      'studio/no-unbounded-byte-buffer': 'off',
+    },
+  },
+  {
     // The use cases of the Site's `lib/` are the only code that takes the request's Worker bindings: these two modules
     // open the D1 database and the R2 bucket from them, and the entry hands the record on as the `ConfigProvider`
     // every `Config` reads. Tests build the record they pass in.
@@ -260,6 +268,8 @@ export const SITE_LINT: OxlintConfig = {
     ],
     // The Site lifts a `Result` with `domain(() => …)`, and no module reads configuration from the Worker's `env` record.
     'studio/no-effect-from-result': 'error',
+    // The Worker reads a body into memory only through the bounded readers of `src/shared/api/byte-stream.ts`.
+    'studio/no-unbounded-byte-buffer': 'error',
     'studio/no-worker-environment-import': 'error',
     // `settleCall` lives in the Site (`src/shared/model/call-failure.ts`), so only the Site's commands can settle with it.
     'studio/require-settle-call': 'error',

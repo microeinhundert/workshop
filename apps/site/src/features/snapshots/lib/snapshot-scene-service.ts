@@ -1,14 +1,16 @@
 import type { SnapshotDownloadTarget } from '@studio/image-search/shared/model/snapshot-download-target.ts';
-import { Context, DateTime, Effect, Layer, Stream } from 'effect';
+import { Context, DateTime, Effect, Layer } from 'effect';
 
 import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
 import { ImageNormalizer } from '#src/features/drafts/model/image-normalizer.ts';
-import { planDownload } from '#src/features/snapshots/lib/snapshot-download-plan.ts';
+import { MAX_ATTACHMENT_BYTES } from '#src/features/drafts/model/image-size-limits.ts';
+import { downloadTarget } from '#src/features/snapshots/lib/snapshot-download-plan.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 import { SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
 import { snapshotProvenance } from '#src/features/snapshots/model/snapshot-provenance.ts';
 import { requireSnapshotId } from '#src/features/snapshots/model/snapshot-scene-id.ts';
 import type { SnapshotSceneRequest } from '#src/features/snapshots/model/snapshot-scene-request.ts';
+import { requireSceneVariant } from '#src/features/snapshots/model/snapshot-scene-variant.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 
 /**
@@ -23,59 +25,48 @@ interface SceneServices {
 }
 
 /**
- * The file at the target, byte for byte, read within the scope of its download, which closes with it.
- */
-const originalBytes = Effect.fnUntraced(function* (snapshotFiles: SceneServices['snapshotFiles'], target: SnapshotDownloadTarget) {
-  return yield* Effect.scoped(
-    Effect.gen(function* () {
-      const file = yield* snapshotFiles.download(target);
-
-      return {
-        data: yield* Stream.mkUint8Array(file.body),
-        mime: file.mediaType,
-      };
-    }),
-  );
-});
-
-/**
- * The scene's stored image: the file at the target as an upright JPEG, which leaves the provider's original as it is.
+ * The scene's stored image: the file at the target, read into memory under the attachment size cap, as an upright JPEG,
+ * which leaves the provider's original as it is.
  */
 const uprightScene = Effect.fnUntraced(function* ({ normalizer, snapshotFiles }: SceneServices, target: SnapshotDownloadTarget) {
-  const original = yield* originalBytes(snapshotFiles, target);
+  const original = yield* snapshotFiles.read(target, MAX_ATTACHMENT_BYTES);
 
   return {
-    data: yield* normalizer.normalize(original),
+    data: yield* normalizer.normalize({
+      data: original.data,
+      mime: original.mediaType,
+    }),
     mime: 'image/jpeg',
   };
 });
 
 /**
  * Attaches the snapshot the request names as the scene of its owned draft and answers the updated draft. The snapshot
- * is resolved from its provider, saved or not, and its rights are checked again under the request's licence mode
- * before anything is fetched; the original is fetched under the download policy, and the scene keeps where it came
- * from. Only the writes that finish the attach run to their end once the original is downloaded.
+ * is resolved from its provider, saved or not. Before anything is fetched, its stated sizes choose the original, or the
+ * preview when the original is over the attachment limits, and its rights are checked again under the request's licence
+ * mode; the file is then read under the attachment size cap, and the scene keeps where it came from and which file it is.
+ * The writes that finish the attach run to their end once the file is read, normalized and validated.
  */
-const attachScene = Effect.fn('SnapshotScenes.attachScene')(function* (services: SceneServices, request: SnapshotSceneRequest) {
+const attachScene = Effect.fn('Snapshots.attachScene')(function* (services: SceneServices, request: SnapshotSceneRequest) {
   const id = yield* domain(() => {
     return requireSnapshotId(request.snapshotId);
   });
 
   yield* services.draft.state(request);
+  const detail = yield* services.snapshot.detail(id);
 
-  const { detail, target } = yield* planDownload(services.snapshot, {
-    id,
-    licenceMode: request.licenceMode,
-    variant: 'original',
+  const variant = yield* domain(() => {
+    return requireSceneVariant(detail);
   });
 
-  const image = yield* uprightScene(services, target);
+  const target = yield* downloadTarget(detail, request.licenceMode, variant);
   const now = yield* DateTime.now;
+  const image = yield* uprightScene(services, target);
 
   return yield* services.draft.attachScene({
     draftId: request.draftId,
     image,
-    provenance: snapshotProvenance(detail, DateTime.formatIsoDateUtc(now)),
+    provenance: snapshotProvenance(detail, DateTime.formatIsoDateUtc(now), variant),
   });
 });
 

@@ -68,6 +68,27 @@ export const providerHolds = Effect.fnUntraced(function* (detail: SnapshotDetail
 });
 
 /**
+ * Scripts the provider to hold the given detail and to deliver the given body as a PNG original of the given declared
+ * size.
+ */
+export const providerDelivers = Effect.fnUntraced(function* (detail: SnapshotDetail, body: Stream.Stream<Uint8Array>, size: Option.Option<number>) {
+  const { ports } = yield* ApplicationFixture;
+
+  answerAlways(ports.snapshotDetail, () => {
+    return Effect.succeed(detail);
+  });
+  answerAlways(ports.snapshotFile, () => {
+    return Effect.succeed({
+      body,
+      mediaType: 'image/png',
+      size,
+    });
+  });
+
+  return ports;
+});
+
+/**
  * A request to attach the given snapshot as the scene of the draft, under the commercial licence mode.
  */
 export const sceneOf = (draftId: DraftId, snapshotId: string): SnapshotSceneRequest => {

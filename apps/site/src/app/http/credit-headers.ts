@@ -1,7 +1,15 @@
-import { Option, Predicate } from 'effect';
+import { Option, Predicate, String } from 'effect';
 
 import { optionalHeader } from '#src/app/http/optional-header.ts';
 import type { SceneCredit } from '#src/shared/model/scene-credit.ts';
+
+/**
+ * A text as a header value: a lone surrogate, which a provider's text may hold and which `encodeURIComponent` throws on,
+ * becomes the replacement character first, and the text is percent-encoded.
+ */
+const encodeText = (text: string) => {
+  return encodeURIComponent(String.toWellFormed(text));
+};
 
 /**
  * The credit of a download's scene as response headers, percent-encoded since header values are ASCII: the credit line
@@ -14,8 +22,8 @@ export const creditHeaders = (credit: SceneCredit | undefined) => {
   }
 
   return {
-    'x-scene-attribution': encodeURIComponent(credit.attribution),
-    'x-scene-source': encodeURIComponent(credit.sourceUrl),
-    ...optionalHeader('x-scene-warning', Option.map(Option.fromUndefinedOr(credit.warning), encodeURIComponent)),
+    'x-scene-attribution': encodeText(credit.attribution),
+    'x-scene-source': encodeText(credit.sourceUrl),
+    ...optionalHeader('x-scene-warning', Option.map(Option.fromUndefinedOr(credit.warning), encodeText)),
   };
 };

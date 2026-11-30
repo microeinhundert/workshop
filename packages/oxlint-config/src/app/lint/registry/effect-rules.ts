@@ -33,6 +33,7 @@ import { noSchemaOptional } from '../no-schema-optional.ts';
 import { noSensitiveLogAnnotations } from '../no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from '../no-service-constructor-imports.ts';
 import { noSqlTransaction } from '../no-sql-transaction.ts';
+import { noUnboundedByteBuffer } from '../no-unbounded-byte-buffer.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
@@ -91,6 +92,7 @@ export const effectRules = {
   'no-sensitive-log-annotations': noSensitiveLogAnnotations,
   'no-service-constructor-imports': noServiceConstructorImports,
   'no-sql-transaction': noSqlTransaction,
+  'no-unbounded-byte-buffer': noUnboundedByteBuffer,
   'no-unsafe-effect-apis': noUnsafeEffectApis,
   'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
   'no-url-constructor': noUrlConstructor,
