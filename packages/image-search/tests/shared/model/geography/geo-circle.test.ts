@@ -47,6 +47,14 @@ describe('Geo circle', () => {
             lon: place.box.east,
           },
           {
+            lat: place.box.north,
+            lon: place.box.west,
+          },
+          {
+            lat: place.box.south,
+            lon: place.box.east,
+          },
+          {
             lat: place.box.south,
             lon: place.box.west,
           },

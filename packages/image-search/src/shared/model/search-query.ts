@@ -83,9 +83,10 @@ const anyOf = (synonyms: readonly string[]) => {
 };
 
 /**
- * The words of a search for a provider that reads CirrusSearch syntax: the place term (`placeTermOf`) and, for a place, its `nearcoord:` term, then the
- * scene's German and English synonyms OR-ed, then the free text as typed. The terms are ANDed, so a preset and free text narrow each other, and
- * clearing either leaves the other's results. The capture date is no search term: it is judged on every candidate.
+ * The words of a search for a provider that reads CirrusSearch syntax: the place term (`placeTermOf`) and, for a place,
+ * its `nearcoord:` term, then the scene's German and English synonyms OR-ed, then the free text as typed. The terms are
+ * ANDed, so a preset and free text narrow each other, and clearing either leaves the other's results. The capture date
+ * is no search term: it is judged on every candidate.
  */
 export const searchQueryOf = (words: SearchWords): string => {
   const scene = pipe(Option.fromUndefinedOr(words.scene), Option.map(sceneSynonyms), Option.map(anyOf));

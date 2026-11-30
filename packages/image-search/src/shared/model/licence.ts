@@ -1,4 +1,5 @@
-import { Array, Function, Match, Schema } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Array, Schema } from 'effect';
 
 /**
  * The licence a photograph is under, by kind: public dedications, the Creative Commons licences by their conditions,
@@ -63,48 +64,46 @@ const CREDIT_NONCOMMERCIAL: LicenceObligations = {
 /**
  * The obligations of each kind. An unknown licence is held to every obligation, so nothing is assumed free.
  */
-const obligationsOf: (kind: LicenceKind) => LicenceObligations = Match.type<LicenceKind>().pipe(
-  Match.whenOr('cc0', 'public-domain', Function.constant(NO_OBLIGATIONS)),
-  Match.whenOr('cc-by', 'cc-by-nd', Function.constant(CREDIT_ONLY)),
-  Match.whenOr('cc-by-nc', 'cc-by-nc-nd', Function.constant(CREDIT_NONCOMMERCIAL)),
-  Match.when(
-    'cc-by-sa',
-    Function.constant<LicenceObligations>({
-      ...CREDIT_ONLY,
-      shareAlike: true,
-    }),
-  ),
-  Match.whenOr(
-    'cc-by-nc-sa',
-    'unknown',
-    Function.constant<LicenceObligations>({
-      ...CREDIT_NONCOMMERCIAL,
-      shareAlike: true,
-    }),
-  ),
-  Match.exhaustive,
-);
+const OBLIGATIONS = LookupTable.make<LicenceKind, LicenceObligations>({
+  cc0: NO_OBLIGATIONS,
+  'cc-by': CREDIT_ONLY,
+  'cc-by-nc': CREDIT_NONCOMMERCIAL,
+  'cc-by-nc-nd': CREDIT_NONCOMMERCIAL,
+  'cc-by-nc-sa': {
+    ...CREDIT_NONCOMMERCIAL,
+    shareAlike: true,
+  },
+  'cc-by-nd': CREDIT_ONLY,
+  'cc-by-sa': {
+    ...CREDIT_ONLY,
+    shareAlike: true,
+  },
+  'public-domain': NO_OBLIGATIONS,
+  unknown: {
+    ...CREDIT_NONCOMMERCIAL,
+    shareAlike: true,
+  },
+});
 
 /**
  * What a licence of this kind asks of its user.
  */
 export const licenceObligations = (kind: LicenceKind): LicenceObligations => {
-  return obligationsOf(kind);
+  return LookupTable.get(OBLIGATIONS, kind);
 };
 
 /**
  * The kinds each mode accepts. No-derivatives and unknown licences never pass, since the finder's photographs are
  * adapted into compositions.
  */
-const allowedKinds: (mode: LicenceMode) => readonly LicenceKind[] = Match.type<LicenceMode>().pipe(
-  Match.when('commercial', Function.constant<readonly LicenceKind[]>(['cc0', 'public-domain', 'cc-by', 'cc-by-sa'])),
-  Match.when('noncommercial', Function.constant<readonly LicenceKind[]>(['cc0', 'public-domain', 'cc-by', 'cc-by-sa', 'cc-by-nc', 'cc-by-nc-sa'])),
-  Match.exhaustive,
-);
+const ALLOWED_KINDS = LookupTable.make<LicenceMode, readonly LicenceKind[]>({
+  commercial: ['cc0', 'public-domain', 'cc-by', 'cc-by-sa'],
+  noncommercial: ['cc0', 'public-domain', 'cc-by', 'cc-by-sa', 'cc-by-nc', 'cc-by-nc-sa'],
+});
 
 /**
  * Whether a licence of this kind permits the use the mode names.
  */
 export const isLicenceAllowed = (kind: LicenceKind, mode: LicenceMode): boolean => {
-  return Array.contains(allowedKinds(mode), kind);
+  return Array.contains(LookupTable.get(ALLOWED_KINDS, mode), kind);
 };

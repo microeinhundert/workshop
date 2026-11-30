@@ -1,3 +1,4 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Function, Match, Number, Option, Order, pipe, type Predicate, Result, Schema, String } from 'effect';
 
 import type { AuthenticityStatus } from '#src/shared/model/authenticity.ts';
@@ -63,54 +64,44 @@ const isNearRatio = (target: number) => {
 /**
  * What each orientation holds the original to.
  */
-const orientationHolds: (orientation: OrientationFilter) => Predicate.Predicate<PixelSize> = Match.type<OrientationFilter>().pipe(
-  Match.when('any', Function.constant(Function.constTrue)),
-  Match.when(
-    'landscape',
-    Function.constant((size: PixelSize) => {
-      return !isSquare(size) && size.width > size.height;
-    }),
-  ),
-  Match.when(
-    'portrait',
-    Function.constant((size: PixelSize) => {
-      return !isSquare(size) && size.height > size.width;
-    }),
-  ),
-  Match.when('square', Function.constant(isSquare)),
-  Match.exhaustive,
-);
+const ORIENTATIONS = LookupTable.make<OrientationFilter, Predicate.Predicate<PixelSize>>({
+  any: Function.constTrue,
+  landscape: (size) => {
+    return !isSquare(size) && size.width > size.height;
+  },
+  portrait: (size) => {
+    return !isSquare(size) && size.height > size.width;
+  },
+  square: isSquare,
+});
 
 /**
  * What each aspect holds the original to.
  */
-const aspectHolds: (aspect: AspectFilter) => Predicate.Predicate<PixelSize> = Match.type<AspectFilter>().pipe(
-  Match.when('1:1', Function.constant(isNearRatio(1))),
-  Match.when('3:2', Function.constant(isNearRatio(3 / 2))),
-  Match.when('4:3', Function.constant(isNearRatio(4 / 3))),
-  Match.when('16:9', Function.constant(isNearRatio(16 / 9))),
-  Match.when('any', Function.constant(Function.constTrue)),
-  Match.exhaustive,
-);
+const ASPECTS = LookupTable.make<AspectFilter, Predicate.Predicate<PixelSize>>({
+  '1:1': isNearRatio(1),
+  '3:2': isNearRatio(3 / 2),
+  '4:3': isNearRatio(4 / 3),
+  '16:9': isNearRatio(16 / 9),
+  any: Function.constTrue,
+});
 
 /**
  * The device kinds each camera filter accepts; an unknown kind fails a specific kind.
  */
-const cameraKindsOf: (camera: CameraFilter) => readonly CameraKind[] = Match.type<CameraFilter>().pipe(
-  Match.when('any', Function.constant<readonly CameraKind[]>(['camera', 'phone', 'unknown'])),
-  Match.when('camera', Function.constant<readonly CameraKind[]>(['camera'])),
-  Match.when('phone', Function.constant<readonly CameraKind[]>(['phone'])),
-  Match.exhaustive,
-);
+const CAMERA_KINDS = LookupTable.make<CameraFilter, readonly CameraKind[]>({
+  any: ['camera', 'phone', 'unknown'],
+  camera: ['camera'],
+  phone: ['phone'],
+});
 
 /**
  * The statuses with no evidence that a setting filter keeps in the lenient mode, and drops in the strict one.
  */
-const untoldStatusesOf: (mode: SettingMode) => readonly SettingStatus[] = Match.type<SettingMode>().pipe(
-  Match.when('lenient', Function.constant<readonly SettingStatus[]>(['unknown'])),
-  Match.when('strict', Function.constant<readonly SettingStatus[]>([])),
-  Match.exhaustive,
-);
+const UNTOLD_STATUSES = LookupTable.make<SettingMode, readonly SettingStatus[]>({
+  lenient: ['unknown'],
+  strict: [],
+});
 
 /**
  * The statuses each setting filter accepts, given the statuses with no evidence its mode keeps: any status, or the
@@ -140,18 +131,17 @@ const settingStatusesOf: (setting: SettingFilter) => (untold: readonly SettingSt
  * Whether the evidence of the setting satisfies the filter.
  */
 const hasSetting = ({ filters, snapshot }: Judgement) => {
-  return Array.contains(settingStatusesOf(filters.setting)(untoldStatusesOf(filters.settingMode)), snapshot.setting.status);
+  return Array.contains(settingStatusesOf(filters.setting)(LookupTable.get(UNTOLD_STATUSES, filters.settingMode)), snapshot.setting.status);
 };
 
 /**
  * The statuses each authenticity filter accepts: never an AI-generated, stylized or heavily processed photograph, and
  * with the strict filter only the creator's own straight out of camera statement.
  */
-const authenticityStatusesOf: (authenticity: AuthenticityFilter) => readonly AuthenticityStatus[] = Match.type<AuthenticityFilter>().pipe(
-  Match.when('reviewable', Function.constant<readonly AuthenticityStatus[]>(['creator-declared-sooc', 'no-guarantee', 'edited', 'unknown'])),
-  Match.when('sooc-declared', Function.constant<readonly AuthenticityStatus[]>(['creator-declared-sooc'])),
-  Match.exhaustive,
-);
+const AUTHENTICITY_STATUSES = LookupTable.make<AuthenticityFilter, readonly AuthenticityStatus[]>({
+  reviewable: ['creator-declared-sooc', 'no-guarantee', 'edited', 'unknown'],
+  'sooc-declared': ['creator-declared-sooc'],
+});
 
 /**
  * Whether the original is large enough, when the filter asks for a size; the preview never counts.
@@ -208,19 +198,19 @@ const RULES: readonly Rule[] = [
   {
     name: 'orientation',
     passes: ({ filters, snapshot }) => {
-      return orientationHolds(filters.orientation)(snapshot.original);
+      return LookupTable.get(ORIENTATIONS, filters.orientation)(snapshot.original);
     },
   },
   {
     name: 'aspect',
     passes: ({ filters, snapshot }) => {
-      return aspectHolds(filters.aspect)(snapshot.original);
+      return LookupTable.get(ASPECTS, filters.aspect)(snapshot.original);
     },
   },
   {
     name: 'camera',
     passes: (judgement) => {
-      return Array.contains(cameraKindsOf(judgement.filters.camera), judgement.snapshot.camera.kind) && hasCameraModel(judgement);
+      return Array.contains(LookupTable.get(CAMERA_KINDS, judgement.filters.camera), judgement.snapshot.camera.kind) && hasCameraModel(judgement);
     },
   },
   {
@@ -230,7 +220,7 @@ const RULES: readonly Rule[] = [
   {
     name: 'authenticity',
     passes: ({ filters, snapshot }) => {
-      return Array.contains(authenticityStatusesOf(filters.authenticity), snapshot.authenticity.status);
+      return Array.contains(LookupTable.get(AUTHENTICITY_STATUSES, filters.authenticity), snapshot.authenticity.status);
     },
   },
   {

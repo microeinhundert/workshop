@@ -1,7 +1,7 @@
 {
   "name": "@studio/image-search",
   "private": true,
-  "description": "The Snapshot Finder's search over photograph providers: the canonical snapshot record and its evidence schemas, the provider contract, the provider adapters on an injected HTTP client and the strict filter rules. It depends on nothing but Effect.",
+  "description": "The Snapshot Finder's search over photograph providers: the canonical snapshot record and its evidence schemas, the provider contract, the provider adapters on an injected HTTP client and the strict filter rules. It depends on nothing but Effect and `@studio/effect-kit`.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
@@ -20,6 +20,7 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {
+    "@studio/effect-kit": "*",
     "effect": "4.1.6"
   },
   "devDependencies": {
