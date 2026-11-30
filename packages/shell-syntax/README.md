@@ -1,0 +1,36 @@
+# @studio/shell-syntax
+
+A hand-written POSIX shell parser on Effect, the one every guard that screens shell commands reads (`docs/adr/0011-shell-syntax-is-hand-written-on-effect-process.md`). It knows shell semantics only: git's options, tool tables and policies stay with their callers. Its entry (`src/app/shell-syntax.ts`) names the public API once, and it is the package's only export:
+
+```ts
+import { invocations, parse } from '@studio/shell-syntax';
+
+const result = parse('sudo git push');
+const commands = invocations(result.script, { cwd: process.cwd(), environment: {} });
+```
+
+- `parse(source, { backticks })` gives the syntax tree of `Schema.TaggedClass` nodes (`Script`, `Statement`, `SimpleCommand`, `Word` and the rest, with `ParseResult`: `Parsed` or `Partial` with its `SyntaxFailure`s), each with the `Span` of its text.
+- `invocations(script, { cwd, environment })` gives the commands the text would run, as `effect/process` `ChildProcess` commands.
+- `liveText(result)` gives the text a line runs as code, for scans that read text rather than commands.
+- `requireCommandLine` writes a command back as a command line that runs it, through `CommandLine.join`: its `NAME=value` environment (after `env -i` when it replaces the inherited one), `(cd dir && …)` for its folder, and a pipe of standard error as a redirection onto the pipe; what no command line can say fails. `displayCommand` writes its words for a message, through `CommandLine.display`, without folder or environment.
+- The tree is a codec: `Schema.fromJsonString(ParseResult)` encodes and decodes a result with no services.
+
+## Unreadable text gives a partial result, never a throw
+
+Text the parser cannot read completely (an unterminated quote, a `$(` or `if` never closed, a `)` with no `(`) gives `Partial` with what it recovered, the raw text and the failures, so a guard can fall back to the raw text and say so. Text nested too deeply for the stack gives `Partial` with an empty script, and so does any other error thrown while the parser runs, named with its message.
+
+## A command matches only where a command starts
+
+Commands are read from the tree, so a mention inside a quoted string (`git commit -m "run git push"`), an escaped pipe or a jq filter never reads as a command, while a command after `;`, `&`, `&&`, `||`, `|`, `(`, `{`, `then`, `do`, inside `$(…)`, `<(…)` or a backtick pair does. A caller that passes `backticks: 'text'` reads backticks as plain text, which keeps backticked prose in a commit message inert at the cost of a real backtick substitution.
+
+## Each invocation carries its folder, environment and wrappers
+
+`invocations` follows `cd`, `pushd` and `popd` from the given folder, through `~`, `$HOME`, `$PWD` and variables the line assigns; a `cd` it cannot follow (a substitution, an unknown variable) leaves the folder out of later commands, and so does a remote host. `NAME=value` prefixes and `env` set the command's `env` on top of the inherited environment (`extendEnv`, false after `env -i`). The wrappers `sudo`, `doas`, `time`, `nohup`, `env`, `command`, `exec`, `nice`, `timeout N`, `xargs`, `watch`, `ssh host`, `sh -c` (and `bash`, `zsh`, `dash`, `ksh`), `eval`, and a shell reading a pipe, heredoc, here-string or process substitution are taken off and listed outermost first; the scripts of the last five are parsed again. A pipe whose commands all run as commands of their own is one `PipedCommand`.
+
+## Heredoc bodies are code only for an interpreter
+
+`liveText` drops a heredoc's body unless the heredoc feeds an interpreter (a shell, `ssh`, `python`, `ruby`, `node`, `perl`, `source`, `xargs`, `eval`), directly or through the rest of a pipe. A here-string opens no body, and a heredoc whose delimiter never arrives keeps its lines, which the parser reads as commands. Unlike the reference harness, every opener of a line has its body.
+
+## The tests hold the reference harness's edge cases
+
+The tests under `tests/features/invocation/model/` name each parser edge case of `docs/reference-harness/inventory/01-core-hooks.md` (`lib.sh`) and `05-ops.md` (`guard-kubectl`) after the case it covers. A property test checks that parsing the command line `CommandLine.join` writes for any words gives the words back.

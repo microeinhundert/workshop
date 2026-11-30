@@ -1,0 +1,209 @@
+import { Array, Chunk, Function, HashMap, Match, Option, pipe, Record, String } from 'effect';
+
+import type { Location } from '#src/features/invocation/model/invocation.ts';
+import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
+import type { Assignment, Word } from '#src/features/syntax/model/syntax-tree.ts';
+
+/**
+ * What the walk knows of the shell at a point of a command line: its folder (nothing once a `cd` went somewhere it
+ * cannot follow), the folder before the last `cd`, the `pushd` stack and the variables the line assigned.
+ */
+export interface Shell {
+  readonly cwd: Option.Option<string>;
+  readonly previous: Option.Option<string>;
+  readonly stack: readonly Option.Option<string>[];
+  readonly variables: HashMap.HashMap<string, Option.Option<string>>;
+}
+
+/**
+ * The options of `cd` and `pushd` that change how a path resolves but not which folder it names.
+ */
+const DIRECTORY_FLAGS = /^-[LPe@]+$/u;
+
+/**
+ * The shell at the start of a command line.
+ */
+export const startShell = (location: Location): Shell => {
+  return {
+    cwd: Option.some(location.cwd),
+    previous: Record.get(location.environment, 'OLDPWD'),
+    stack: [],
+    variables: HashMap.empty(),
+  };
+};
+
+/**
+ * The value of a variable at a point of the line: one the line assigned, the folder for `PWD` and `OLDPWD`, or one of
+ * the starting environment.
+ */
+export const variableLookup = (shell: Shell, location: Location): VariableLookup => {
+  return (name) => {
+    return Match.value(name).pipe(
+      Match.when('PWD', Function.constant(shell.cwd)),
+      Match.when('OLDPWD', Function.constant(shell.previous)),
+      Match.orElse(() => {
+        return Option.getOrElse(HashMap.get(shell.variables, name), () => {
+          return Record.get(location.environment, name);
+        });
+      }),
+    );
+  };
+};
+
+/**
+ * A path with its `.` and `..` segments resolved and its slashes collapsed.
+ */
+const normalize = (path: string) => {
+  const written = pipe(path, String.split('/'));
+
+  const segments = Array.reduce(written, Chunk.empty<string>(), (kept, segment) => {
+    return Match.value(segment).pipe(
+      Match.when('..', () => {
+        return Chunk.dropRight(kept, 1);
+      }),
+      Match.whenOr('', '.', Function.constant(kept)),
+      Match.orElse(() => {
+        return Chunk.append(kept, segment);
+      }),
+    );
+  });
+
+  return String.concat('/', Array.join(segments, '/'));
+};
+
+/**
+ * The folder a path names from a folder: an absolute path alone, a relative one below the folder.
+ */
+export const resolveFrom = (cwd: Option.Option<string>, path: string) => {
+  if (pipe(path, String.startsWith('/'))) {
+    return Option.some(normalize(path));
+  }
+
+  return Option.map(cwd, (folder) => {
+    return normalize(`${folder}/${path}`);
+  });
+};
+
+/**
+ * The folder the operand of a `cd` or `pushd` names: its home folder without one, the previous folder for `-`.
+ */
+const targetFolder = (shell: Shell, lookup: VariableLookup, operand: Option.Option<Word>) => {
+  return Option.match(operand, {
+    onNone: () => {
+      return lookup('HOME');
+    },
+    onSome: (word) => {
+      return Option.flatMap(wordValue(word, lookup), (path) => {
+        return Match.value(path).pipe(
+          Match.when('-', Function.constant(shell.previous)),
+          Match.orElse(() => {
+            return resolveFrom(shell.cwd, path);
+          }),
+        );
+      });
+    },
+  });
+};
+
+/**
+ * The operand of a `cd` or `pushd`: its first argument that is no option.
+ */
+const directoryOperand = (args: readonly Word[], texts: readonly string[]) => {
+  return pipe(
+    Array.findFirstIndex(texts, (text) => {
+      return !DIRECTORY_FLAGS.test(text) && text !== '--';
+    }),
+    Option.flatMap((index) => {
+      return Array.get(args, index);
+    }),
+  );
+};
+
+/**
+ * The shell after it moved to a folder.
+ */
+const moveTo = (shell: Shell, cwd: Option.Option<string>): Shell => {
+  return {
+    ...shell,
+    cwd,
+    previous: shell.cwd,
+  };
+};
+
+/**
+ * A command that may change the shell's folder: its program name, its argument words and their texts.
+ */
+export interface DirectoryCommand {
+  readonly args: readonly Word[];
+  readonly program: string;
+  readonly texts: readonly string[];
+}
+
+/**
+ * The shell after `popd`: back at the folder on top of the `pushd` stack, or where it was with an empty stack.
+ */
+const popDirectory = (shell: Shell): Shell => {
+  return Option.match(Array.head(shell.stack), {
+    onNone: Function.constant(shell),
+    onSome: (top) => {
+      return {
+        ...moveTo(shell, top),
+        stack: Array.drop(shell.stack, 1),
+      };
+    },
+  });
+};
+
+/**
+ * The shell after `pushd`: in the folder its operand names, or swapped with the top of the stack without one.
+ */
+const pushDirectory = (shell: Shell, lookup: VariableLookup, operand: Option.Option<Word>): Shell => {
+  const target = Option.match(operand, {
+    onNone: () => {
+      return Option.flatten(Array.head(shell.stack));
+    },
+    onSome: () => {
+      return targetFolder(shell, lookup, operand);
+    },
+  });
+
+  return {
+    ...moveTo(shell, target),
+    stack: Array.prepend(Option.isSome(operand) ? shell.stack : Array.drop(shell.stack, 1), shell.cwd),
+  };
+};
+
+/**
+ * The shell after `cd`, `pushd` or `popd`, or nothing for any other command.
+ */
+export const changeDirectory = (shell: Shell, lookup: VariableLookup, { args, program, texts }: DirectoryCommand) => {
+  const operand = directoryOperand(args, texts);
+
+  return Match.value(program).pipe(
+    Match.when('cd', () => {
+      return Option.some(moveTo(shell, targetFolder(shell, lookup, operand)));
+    }),
+    Match.when('pushd', () => {
+      return Option.some(pushDirectory(shell, lookup, operand));
+    }),
+    Match.when('popd', () => {
+      return Option.some(popDirectory(shell));
+    }),
+    Match.orElse(() => {
+      return Option.none<Shell>();
+    }),
+  );
+};
+
+/**
+ * The shell after assignments to its own variables (`DIR=/tmp` alone, or after `export`): a variable whose value the
+ * walk cannot know is known to be unknown, so that it no longer reads from the starting environment.
+ */
+export const assignVariables = (shell: Shell, lookup: VariableLookup, assignments: readonly Assignment[]): Shell => {
+  return {
+    ...shell,
+    variables: Array.reduce(assignments, shell.variables, (variables, assignment) => {
+      return HashMap.set(variables, assignment.name, assignment.append ? Option.none() : wordValue(assignment.value, lookup));
+    }),
+  };
+};
