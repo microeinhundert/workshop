@@ -3,6 +3,7 @@ import { Command, Flag } from 'effect/cli';
 
 import { BASELINE_FOLDER, captureFolder, captureState } from '#src/app/cli/capture-command.ts';
 import { portFlag } from '#src/app/cli/port-flag.ts';
+import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { BASELINE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { CAPTURE_STATES } from '#src/features/capture/model/capture-states.ts';
 import type { CapturedPage } from '#src/features/capture/model/captured-page.ts';
@@ -77,6 +78,8 @@ const judge = Effect.fnUntraced(function* (pages: readonly CapturedPage[], budge
  */
 const verify = Effect.fn('verify')(
   function* ({ baseline, port, timings }: VerifyCommandOptions) {
+    yield* requireFfmpegBuild;
+
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const folder = yield* captureFolder(baseline);

@@ -157,7 +157,7 @@ const previewReference = Effect.fnUntraced(function* (services: PreviewServices,
  * time to bound memory use.
  */
 export const previewDraftReferences = (services: PreviewServices) => {
-  return Effect.fn('Drafts.previewReferences')(function* (references: Record.ReadonlyRecord<string, LoadedReference>) {
+  return Effect.fn('Drafts.previewReferences')(function* (references: { readonly [key: string]: LoadedReference }) {
     const previewed = yield* Effect.forEach(
       Record.toEntries(references),
       (entry) => {

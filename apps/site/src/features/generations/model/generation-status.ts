@@ -1,4 +1,5 @@
-import { DateTime, Duration, type Record, Schema } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { DateTime, Duration, Schema } from 'effect';
 
 import { ProviderStatusSchema } from '#src/features/generations/model/provider-outcome.ts';
 
@@ -18,7 +19,7 @@ export type GenerationPhase = 'active' | 'deleted' | 'failed' | 'ready' | 'unkno
  * The one classification of every status. A submission in flight is still progressing; one whose outcome was never
  * saved stands at `Unknown` once it outlives the longest a submission takes (`standingStatus`).
  */
-const PHASES: Record.ReadonlyRecord<typeof GenerationStatusSchema.Type, GenerationPhase> = {
+const PHASES = LookupTable.make<typeof GenerationStatusSchema.Type, GenerationPhase>({
   'Content Moderated': 'failed',
   Deleted: 'deleted',
   Error: 'failed',
@@ -32,7 +33,7 @@ const PHASES: Record.ReadonlyRecord<typeof GenerationStatusSchema.Type, Generati
   Submitting: 'active',
   'Task not found': 'failed',
   Unknown: 'unknown',
-};
+});
 
 /**
  * How long a generation may stay `Submitting`: BFL answers or times out within 30 seconds.
@@ -71,7 +72,7 @@ export const standingStatus = ({ created, status }: DatedStatus, now: DateTime.U
  * The phase a status belongs to.
  */
 export const generationPhase = (status: typeof GenerationStatusSchema.Type): GenerationPhase => {
-  return PHASES[status];
+  return LookupTable.get(PHASES, status);
 };
 
 /**

@@ -7,7 +7,9 @@ import { createTypeAliasEnvironment, type TypeAliasEnvironment } from './type-al
  * Module-level interfaces by name, with the lexical type aliases and type bindings of a program.
  */
 export interface TypeEnvironment {
-  readonly interfaces: Readonly<Record<string, Array.NonEmptyReadonlyArray<ESTree.TSInterfaceDeclaration>>>;
+  readonly interfaces: {
+    readonly [key: string]: readonly [ESTree.TSInterfaceDeclaration, ...ESTree.TSInterfaceDeclaration[]];
+  };
   readonly sourceCode: SourceCode;
   readonly typeAliases: TypeAliasEnvironment;
 }

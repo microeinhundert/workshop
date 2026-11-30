@@ -16,7 +16,7 @@ const decodeLayoutLine = Schema.decodeUnknownOption(FluxPromptLayoutSchema);
  * The provider prompt of the default caption over the given layout rows, for a scene sent with or without a blurred
  * face.
  */
-const promptOf = (boxes: readonly LayoutRow[], sceneFace: SceneFace = 'visible') => {
+const requireReplacementPrompt = (boxes: readonly LayoutRow[], sceneFace: SceneFace = 'visible') => {
   return Result.map(
     requireReplacementLayout({
       boxes,
@@ -45,19 +45,19 @@ const mentionsPreservation = (prompt: string) => {
 
 describe('Replacement layout', () => {
   it('ends the provider prompt with the structured layout rows', () => {
-    const prompt = promptOf(layout());
+    const prompt = requireReplacementPrompt(layout());
 
     assert.deepStrictEqual(Result.map(prompt, promptedRows), Result.succeed(Option.some(layout())));
   });
 
   it('labels the scene as image 1', () => {
-    const prompt = promptOf(layout());
+    const prompt = requireReplacementPrompt(layout());
 
     assert.deepStrictEqual(Result.map(prompt, String.includes('<ref_image_0> (image 1)')), Result.succeed(true));
   });
 
   it('describes the edit without preservation instructions', () => {
-    const prompt = promptOf(layout());
+    const prompt = requireReplacementPrompt(layout());
 
     assert.deepStrictEqual(Result.map(prompt, mentionsPreservation), Result.succeed(false));
   });
@@ -91,19 +91,19 @@ describe('Replacement layout', () => {
       },
     },
   ])('instructs the provider to $instruction', ({ instruction, row }) => {
-    const prompt = promptOf([row]);
+    const prompt = requireReplacementPrompt([row]);
 
     assert.deepStrictEqual(Result.map(prompt, String.includes(instruction)), Result.succeed(true));
   });
 
   it('tells the model whose face is blurred when the scene face was blurred', () => {
-    const prompt = Result.getOrThrow(promptOf([REPLACEMENT_ROW], 'blurred'));
+    const prompt = Result.getOrThrow(requireReplacementPrompt([REPLACEMENT_ROW], 'blurred'));
 
     assert.include(prompt, 'The blurred face in <ref_image_0> (image 1) belongs to the person being replaced; their face and identity come from <ref_image_1> (image 2).');
   });
 
   it('says nothing about a blurred face for a scene sent as stored', () => {
-    const prompt = Result.getOrThrow(promptOf([REPLACEMENT_ROW]));
+    const prompt = Result.getOrThrow(requireReplacementPrompt([REPLACEMENT_ROW]));
 
     assert.notInclude(prompt, 'blurred face');
   });

@@ -2,14 +2,12 @@ import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.
 import { Effect, FileSystem, Function, Match, Path } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
-
 /**
- * How the fake `playwright` answers `install --dry-run ffmpeg`: `installed` and `missing` print the install location as
- * the pinned Playwright does (and `installed` leaves a build there), `unlocated` prints no location and `failing` exits
- * with code 1.
+ * How the fake `playwright` answers `install --dry-run ffmpeg`: `hollow`, `installed` and `missing` print the install
+ * location as the pinned Playwright does (`installed` leaves a build with its executable there, `hollow` an empty
+ * folder), `unlocated` prints no location and `failing` exits with code 1.
  */
-export type PlaywrightBehaviour = 'failing' | 'installed' | 'missing' | 'unlocated';
+export type PlaywrightBehaviour = 'failing' | 'hollow' | 'installed' | 'missing' | 'unlocated';
 
 /**
  * A `playwright` that answers `install --dry-run ffmpeg` as the behaviour says, with `location` as the folder it
@@ -19,7 +17,7 @@ const fakeScript = (location: string, behaviour: PlaywrightBehaviour) => {
   return Match.value(behaviour).pipe(
     Match.when('failing', Function.constant("#!/bin/sh\necho 'browsers are not installable here' >&2\nexit 1\n")),
     Match.when('unlocated', Function.constant("#!/bin/sh\necho 'nothing to install'\n")),
-    Match.whenOr('installed', 'missing', () => {
+    Match.whenOr('hollow', 'installed', 'missing', () => {
       return `#!/bin/sh
 echo 'FFmpeg (playwright ffmpeg v1013)'
 echo '  Install location:    ${location}'
@@ -40,7 +38,6 @@ const spawnerWithPlaywright = (spawner: (typeof ChildProcessSpawner.ChildProcess
       return spawner.spawn(
         ChildProcess.make(playwright, command.args, {
           ...command.options,
-          forceKillAfter: TOOL_SHUTDOWN_GRACE,
         }),
       );
     }
@@ -50,6 +47,23 @@ const spawnerWithPlaywright = (spawner: (typeof ChildProcessSpawner.ChildProcess
 };
 
 /**
+ * Leaves what the behaviour says is installed at `location`: nothing, an empty folder or a folder with the ffmpeg
+ * executable.
+ */
+const stockInstallFolder = Effect.fnUntraced(function* (location: string, behaviour: PlaywrightBehaviour) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  if (behaviour === 'installed' || behaviour === 'hollow') {
+    yield* fileSystem.makeDirectory(location);
+  }
+
+  if (behaviour === 'installed') {
+    yield* fileSystem.writeFileString(path.join(location, 'ffmpeg-linux'), '');
+  }
+});
+
+/**
  * A fake `playwright` whose ffmpeg install location is `location`, and a temporary folder, removed with the scope, that
  * holds a build when the behaviour is `installed`: `provide` runs an effect, and the services it builds, with the fake in place of
  * Playwright, and `location` is where the build is, or would be.
@@ -57,7 +71,7 @@ const spawnerWithPlaywright = (spawner: (typeof ChildProcessSpawner.ChildProcess
 export const fakePlaywright = Effect.fnUntraced(function* (behaviour: PlaywrightBehaviour) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const folder = yield* temporaryDirectory();
   const location = path.join(folder, 'ffmpeg-1013');
   const playwright = path.join(folder, 'playwright');
@@ -66,12 +80,20 @@ export const fakePlaywright = Effect.fnUntraced(function* (behaviour: Playwright
     mode: 0o755,
   });
 
-  if (behaviour === 'installed') {
-    yield* fileSystem.makeDirectory(location);
-  }
+  yield* stockInstallFolder(location, behaviour);
 
   return {
     location,
-    provide: Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerWithPlaywright(spawner, playwright)),
+    provide: Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerWithPlaywright(childProcessSpawner, playwright)),
   };
 });
+
+/**
+ * Runs the effect, and the services it builds, with a `playwright` that answers as the behaviour says, so a command that
+ * checks the ffmpeg build first runs without the machine's own Playwright.
+ */
+export const withPlaywright = <Success, Failure, Requirements>(behaviour: PlaywrightBehaviour, effect: Effect.Effect<Success, Failure, Requirements>) => {
+  return Effect.flatMap(fakePlaywright(behaviour), (playwright) => {
+    return playwright.provide(effect);
+  });
+};

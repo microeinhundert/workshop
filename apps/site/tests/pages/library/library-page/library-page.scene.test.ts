@@ -54,8 +54,10 @@ describe('Library page scene', () => {
               heldQuery: {
                 filter: 'favorites',
               },
+              isClosing: false,
               listed: 'once',
               openedFrom: Option.none(),
+              opening: 0,
               shownAt: Option.none(),
             }),
             newest('favorites'),
@@ -146,7 +148,7 @@ describe('Library page scene', () => {
       });
     });
 
-    it.effect('saves itself as never listed, so the page restored after Back draws in place', () => {
+    it.effect('saves itself as never listed and without the tile that opened the viewer, so the page restored after Back draws in place', () => {
       return Effect.gen(function* () {
         const { restore } = LibraryPageNoDeps.definition;
         const save = yield* Effect.fromNullishOr(restore === false ? undefined : restore);
@@ -155,15 +157,17 @@ describe('Library page scene', () => {
           save(
             {
               heldQuery: {},
+              isClosing: true,
               listed: 'again',
-              openedFrom: Option.none(),
+              openedFrom: Option.some(ImageKeySchema.make('a')),
+              opening: 0,
               shownAt: Option.some(0),
             },
             newest(),
           ),
         );
 
-        assert.deepStrictEqual([saved.listed, saved.shownAt], ['never', Option.some(0)]);
+        assert.deepStrictEqual([saved.listed, saved.isClosing, saved.openedFrom, saved.shownAt], ['never', false, Option.none(), Option.some(0)]);
 
         const scene = yield* libraryScene();
 

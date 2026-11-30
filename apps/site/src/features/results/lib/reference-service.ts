@@ -5,7 +5,7 @@ import { GenerationAccess } from '#src/features/generations/lib/generation-acces
 import { cachedPreview, type PreviewSlot } from '#src/features/results/lib/preview-cache.ts';
 import { originalBytes, storedOriginal } from '#src/features/results/lib/reference-original.ts';
 import { PreviewImages, type PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
-import { type PreviewRequest, type PreviewSpec, previewSpec } from '#src/features/results/model/preview-spec.ts';
+import { type PreviewRequest, type PreviewSpec, requirePreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { type ReferenceAddress, requireReferenceImage, requireStoredReference } from '#src/features/results/model/result-references.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { perCall } from '#src/shared/lib/per-call.ts';
@@ -58,7 +58,7 @@ const referenceSlot = ({ images, renderer }: ReferenceDependencies, id: ImageId,
 const imageOperation = (dependencies: ReferenceDependencies) => {
   return Effect.fn('References.image')(function* (address: ReferenceAddress, request: PreviewRequest) {
     const spec = yield* domain(() => {
-      return previewSpec(request);
+      return requirePreviewSpec(request);
     });
 
     const id = yield* referenceImageId(dependencies, address);
@@ -83,13 +83,13 @@ const downloadOperation = (dependencies: ReferenceDependencies) => {
  */
 const make = Effect.gen(function* () {
   const generationAccess = yield* GenerationAccess;
-  const renderer = yield* PreviewImages;
+  const previewImages = yield* PreviewImages;
 
   const dependencies = Effect.map(Effect.service(Images), (images): ReferenceDependencies => {
     return {
       generationAccess,
       images,
-      renderer,
+      renderer: previewImages,
     };
   });
 

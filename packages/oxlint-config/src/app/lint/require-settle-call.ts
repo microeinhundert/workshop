@@ -1,4 +1,4 @@
-import { Array } from 'effect';
+import { Array, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
@@ -54,16 +54,21 @@ const isInsideCommand = (references: References, node: ESTree.Node): boolean => 
  * `const mint = save.pipe(Effect.match(cases))` that `Command.make('notes/MintId', mint)` is given.
  */
 const isInHandlerOfCommand = (references: References, node: ESTree.Node): boolean => {
-  return Array.some(ancestorsBelowProgram(node), (ancestor) => {
-    return (
-      ancestor.type === 'VariableDeclarator' &&
-      Array.some(references.sourceCode.getDeclaredVariables(ancestor), (variable) => {
-        return Array.some(variable.references, (reference) => {
-          return isInsideCommand(references, reference.identifier);
-        });
-      })
-    );
-  });
+  return pipe(
+    ancestorsBelowProgram(node),
+    Array.filter((ancestor) => {
+      return ancestor.type === 'VariableDeclarator';
+    }),
+    Array.flatMap((ancestor) => {
+      return references.sourceCode.getDeclaredVariables(ancestor);
+    }),
+    Array.flatMap((variable) => {
+      return variable.references;
+    }),
+    Array.some((reference) => {
+      return isInsideCommand(references, reference.identifier);
+    }),
+  );
 };
 
 /**

@@ -27,13 +27,13 @@ const answerServerError = (error: HttpServerError.HttpServerError) => {
  * correlated 500 instead of a rejected Worker response.
  */
 const reportDefects = Effect.fnUntraced(function* <Failure, Requirements>(handler: Effect.Effect<HttpServerResponse.HttpServerResponse, Failure, Requirements>) {
-  const request = yield* HttpServerRequest.HttpServerRequest;
+  const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
 
   return yield* handler.pipe(
     Effect.catchDefect((defect) => {
       return defectResponse(Cause.die(defect)).pipe(
         Effect.annotateLogs({
-          method: request.method,
+          method: httpServerRequest.method,
           route: 'router',
         }),
       );

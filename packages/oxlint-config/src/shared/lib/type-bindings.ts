@@ -15,7 +15,9 @@ interface TypeBinding {
 /**
  * Type bindings of a program, grouped by the name they bind.
  */
-export type TypeBindingsByName = Readonly<Record<string, readonly TypeBinding[]>>;
+export type TypeBindingsByName = {
+  readonly [Key in string]: readonly TypeBinding[];
+};
 
 /**
  * Node types that open a lexical scope for type declarations.
@@ -118,9 +120,7 @@ const scopeDistance = (scope: ESTree.Node, node: ESTree.Node | null): Option.Opt
     return Option.some(0);
   }
 
-  return Option.map(scopeDistance(scope, node.parent), (distance) => {
-    return distance + 1;
-  });
+  return Option.map(scopeDistance(scope, node.parent), Number.increment);
 };
 
 /**

@@ -54,25 +54,45 @@ const isSynchronous: Predicate.Predicate<ESTree.ArrowFunctionExpression> = ({ as
  * Whether an arrow function declares no return type.
  */
 const hasNoReturnType: Predicate.Predicate<ESTree.ArrowFunctionExpression> = ({ returnType }) => {
-  return Predicate.isNull(returnType);
+  return Predicate.isNullish(returnType);
 };
 
 /**
- * Whether an arrow function takes one parameter, is not `async` and declares no return type.
+ * Whether an arrow function declares no return type, or declares `boolean`; a type predicate narrows to a type of its
+ * own, which a bare guard in its place would not.
  */
-const isPlainSoleParameter: Predicate.Predicate<ESTree.ArrowFunctionExpression> = pipe(takesOneParameter, Predicate.and(isSynchronous), Predicate.and(hasNoReturnType));
+const returnsPlainBoolean: Predicate.Predicate<ESTree.ArrowFunctionExpression> = ({ returnType }) => {
+  return Predicate.isNullish(returnType) || returnType.typeAnnotation.type === 'TSBooleanKeyword';
+};
 
 /**
- * The parameter an arrow function takes alone, when it is a plain identifier.
+ * The parameter an arrow function takes alone, when it is a plain identifier, the function is not `async` and its
+ * return type, declared or not, is one `returns` allows.
  */
-export const soleParameter = (arrow: ESTree.ArrowFunctionExpression): Option.Option<string> => {
+const soleParameterWith = (arrow: ESTree.ArrowFunctionExpression, returns: Predicate.Predicate<ESTree.ArrowFunctionExpression>): Option.Option<string> => {
   return pipe(
     Array.head(arrow.params),
     Option.filter(() => {
-      return isPlainSoleParameter(arrow);
+      return pipe(takesOneParameter, Predicate.and(isSynchronous), Predicate.and(returns))(arrow);
     }),
     Option.flatMap(identifierName),
   );
+};
+
+/**
+ * The parameter an arrow function takes alone, when it is a plain identifier, the function is not `async` and it
+ * declares no return type.
+ */
+export const soleParameter = (arrow: ESTree.ArrowFunctionExpression): Option.Option<string> => {
+  return soleParameterWith(arrow, hasNoReturnType);
+};
+
+/**
+ * The parameter an arrow function takes alone, when it is a plain identifier, the function is not `async` and it
+ * declares no return type or `boolean`, never a type predicate.
+ */
+export const booleanSoleParameter = (arrow: ESTree.ArrowFunctionExpression): Option.Option<string> => {
+  return soleParameterWith(arrow, returnsPlainBoolean);
 };
 
 /**

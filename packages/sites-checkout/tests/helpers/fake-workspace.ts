@@ -6,7 +6,9 @@ import { runTool } from '#src/shared/api/tool-run.ts';
 /**
  * A manifest's fields.
  */
-type Manifest = Readonly<Record<string, Schema.Json>>;
+type Manifest = {
+  readonly [Key in string]: Schema.Json;
+};
 
 /**
  * The files of a workspace with three packages: `@studio/alpha`, which depends on `@studio/beta` at runtime and on

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Function, Result, Tuple } from 'effect';
 
-import { type PreviewRequest, previewSpec } from '#src/features/results/model/preview-spec.ts';
+import { type PreviewRequest, requirePreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { rendersFromWorkingCopy } from '#src/features/results/model/working-copy.ts';
 import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
 import type { Dimensions } from '#src/shared/model/images.ts';
@@ -11,7 +11,7 @@ import type { Dimensions } from '#src/shared/model/images.ts';
  */
 const fromWorkingCopy = (original: Dimensions, view: PreviewRequest['view'], width: number) => {
   return Result.match(
-    previewSpec({
+    requirePreviewSpec({
       version: PREVIEW_VERSION,
       view,
       width,

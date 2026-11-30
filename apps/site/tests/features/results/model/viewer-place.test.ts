@@ -79,34 +79,30 @@ describe('Viewer place', () => {
     );
   });
 
-  it('names the image that opened the viewer while the address names an image', () => {
+  it('names the image that opened the viewer with the opening it was kept for and whether the viewer is closing', () => {
     const image = ImageKeySchema.make('a');
 
     assert.deepStrictEqual(
-      openerOf(
-        {
-          openedFrom: Option.some(image),
-        },
-        {
-          index: Option.some(0),
-          key: Option.some(ImageKeySchema.make('b')),
-        },
-      ),
-      Option.some(image),
+      openerOf({
+        isClosing: true,
+        openedFrom: Option.some(image),
+        opening: 3,
+      }),
+      Option.some({
+        image,
+        isClosing: true,
+        opening: 3,
+      }),
     );
   });
 
-  it('names no opener while the address names no image', () => {
+  it('names no opener once the page forgot the tile that opened the viewer', () => {
     assert.deepStrictEqual(
-      openerOf(
-        {
-          openedFrom: Option.some(ImageKeySchema.make('a')),
-        },
-        {
-          index: Option.some(0),
-          key: Option.none(),
-        },
-      ),
+      openerOf({
+        isClosing: false,
+        openedFrom: Option.none(),
+        opening: 3,
+      }),
       Option.none(),
     );
   });

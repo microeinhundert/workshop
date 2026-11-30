@@ -7,7 +7,7 @@ import { credentialEncryptionKey } from '#src/shared/lib/credential-encryption-k
 /**
  * Reads the credential encryption key from the given Worker bindings.
  */
-const readKey = (bindings: Readonly<Record<string, string>>) => {
+const readKey = (bindings: { readonly [key: string]: string }) => {
   return credentialEncryptionKey.parse(ConfigProvider.fromUnknown(bindings));
 };
 

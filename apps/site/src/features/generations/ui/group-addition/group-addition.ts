@@ -43,9 +43,9 @@ export class AddToGroup extends Command.Service<AddToGroup>()('@studio/site/feat
    * The command answered by the Studio RPC client.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (addition) => {
-        return client.AddToGroup(addition).pipe(
+        return studioRpcClient.AddToGroup(addition).pipe(
           settleCall({
             onFailure: (message) => {
               return GroupAdditionMessage.FailedAddToGroup({

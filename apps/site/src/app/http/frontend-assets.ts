@@ -5,7 +5,9 @@ import { Context } from 'effect';
  * pages Effect UI renders, the stylesheet's file name and the deployed version that versioned script URLs must name.
  */
 export interface FrontendAssets {
-  readonly files: Record<string, string>;
+  readonly files: {
+    readonly [key: string]: string;
+  };
   readonly hydrate: string;
   readonly stylesheet: string;
   readonly version: string;

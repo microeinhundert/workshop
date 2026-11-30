@@ -327,7 +327,7 @@ export const packageLayout = defineRule({
       unknownAdapter: '`{{name}}` is not an adapter of `app/`. Use one of: {{allowed}}, or put the module directly in `app/`.',
       unknownSegment: '`{{name}}` is not a segment. Use one of: {{allowed}}.',
       unmirrored:
-        '`{{path}}` tests no module: none of {{allowed}} exists. Name a test file after the module it tests (`tests/<path>/<module>[.<aspect>].test.ts` tests `src/<path>/<module>.ts`; `tests/tooling/…` and `tests/scripts/…` test `tooling/…` and `scripts/…`), or move or rename the file.',
+        '`{{path}}` tests no module: none of {{allowed}} exists. Name a test file after the module it tests (`tests/<path>/<module>[.<aspect>].test.ts` tests `src/<path>/<module>.ts`; `tests/tooling/…` and `tests/scripts/…` test `tooling/…` and `scripts/…`, `tests/helpers/<module>.test.ts` tests the helper `tests/helpers/<module>.ts`), or move or rename the file.',
       wrongLayer: '`src/{{path}}` is not in a layer of `src/`. Use one of: {{allowed}}, as `src/<layer>/…`.',
     },
     type: 'problem',

@@ -32,7 +32,7 @@ interface FaceBoxRow {
 /**
  * Fails with a ValidationError carrying the given message unless the condition holds.
  */
-const check = (isValid: boolean, message: string): Result.Result<void, ValidationError> => {
+const requireThat = (isValid: boolean, message: string): Result.Result<void, ValidationError> => {
   if (!isValid) {
     return Result.fail(
       ValidationError.make({
@@ -111,9 +111,9 @@ const isInside = (inner: BoundingBox, outer: BoundingBox) => {
  */
 const requireMeasuredFace = (faceBox: BoundingBox, targetBox: BoundingBox | null) => {
   return Result.gen(function* () {
-    yield* check(isValidBox(faceBox), 'faceBbox must be [top,left,bottom,right] integers on the 0–1000 grid with positive area');
-    yield* check(Predicate.isNotNull(targetBox) && isInside(faceBox, targetBox), 'faceBbox must lie inside the tgtBbox of its row; measure the face on the scene canvas');
-    yield* check(boxArea(faceBox) >= MIN_FACE_BOX_AREA, 'faceBbox is too small; measure a tight box around the whole face, without hair');
+    yield* requireThat(isValidBox(faceBox), 'faceBbox must be [top,left,bottom,right] integers on the 0–1000 grid with positive area');
+    yield* requireThat(Predicate.isNotNull(targetBox) && isInside(faceBox, targetBox), 'faceBbox must lie inside the tgtBbox of its row; measure the face on the scene canvas');
+    yield* requireThat(boxArea(faceBox) >= MIN_FACE_BOX_AREA, 'faceBbox is too small; measure a tight box around the whole face, without hair');
   });
 };
 
@@ -128,7 +128,7 @@ export const requireFaceBox = (row: FaceBoxRow) => {
     return Result.void;
   }
 
-  return Result.flatMap(check(isReplacementRow(row), 'faceBbox belongs only on the person_1 replacement row (from: null)'), () => {
+  return Result.flatMap(requireThat(isReplacementRow(row), 'faceBbox belongs only on the person_1 replacement row (from: null)'), () => {
     return requireMeasuredFace(faceBox, row.tgtBbox);
   });
 };

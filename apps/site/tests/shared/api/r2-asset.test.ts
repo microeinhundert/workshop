@@ -74,6 +74,56 @@ describe('Native R2 image streams', () => {
     });
   });
 
+  it.effect('reads a ranged body by the length of its range, cut at the object end', () => {
+    return Effect.gen(function* () {
+      const bucket = new MemoryBucket();
+      yield* storeObject(bucket, 'image', Uint8Array.of(1, 2, 3, 4, 5));
+
+      const range = {
+        length: 4,
+        offset: 3,
+      };
+
+      const found = yield* Effect.promise(() => {
+        return bucket.get('image', {
+          range,
+        });
+      });
+
+      const object = yield* Effect.fromNullishOr(found);
+      const stored = yield* Effect.flatMap(asset(Option.some(object), range), Effect.fromOption);
+
+      const read = yield* stored.readBytes;
+
+      assert.deepStrictEqual(read, Uint8Array.of(4, 5));
+    });
+  });
+
+  it.effect('reads nothing for a range that starts past the object end', () => {
+    return Effect.gen(function* () {
+      const bucket = new MemoryBucket();
+      yield* storeObject(bucket, 'image', Uint8Array.of(1, 2));
+
+      const range = {
+        length: 4,
+        offset: 5,
+      };
+
+      const found = yield* Effect.promise(() => {
+        return bucket.get('image', {
+          range,
+        });
+      });
+
+      const object = yield* Effect.fromNullishOr(found);
+      const stored = yield* Effect.flatMap(asset(Option.some(object), range), Effect.fromOption);
+
+      const read = yield* stored.readBytes;
+
+      assert.deepStrictEqual(read, new Uint8Array());
+    });
+  });
+
   it.effect('cancels the body stream when a read is interrupted', () => {
     return Effect.gen(function* () {
       const cancelled = MutableRef.make(false);

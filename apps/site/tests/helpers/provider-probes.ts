@@ -10,24 +10,24 @@ import { ApplicationFixture } from '#tests/helpers/application-fixture.ts';
  * interrupted while it was in flight, and a submission that was built but never run does not count.
  */
 export const expectSubmissions = (count: number) => {
-  return ApplicationFixture.useSync((fixture) => {
-    assert.strictEqual(recordedCalls(fixture.generator.submit).length, count);
+  return ApplicationFixture.useSync((applicationFixture) => {
+    assert.strictEqual(recordedCalls(applicationFixture.generator.submit).length, count);
   });
 };
 
 /**
  * How many status checks the provider received.
  */
-export const statusChecks = ApplicationFixture.useSync((fixture) => {
-  return recordedCalls(fixture.generator.poll).length;
+export const statusChecks = ApplicationFixture.useSync((applicationFixture) => {
+  return recordedCalls(applicationFixture.generator.poll).length;
 });
 
 /**
  * Makes the provider report every status check as still pending.
  */
-export const keepPending = ApplicationFixture.useSync((fixture) => {
+export const keepPending = ApplicationFixture.useSync((applicationFixture) => {
   answerAlways(
-    fixture.generator.poll,
+    applicationFixture.generator.poll,
     Function.constant(
       Effect.succeed(
         ProviderObservationSchema.make({

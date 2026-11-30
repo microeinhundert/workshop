@@ -112,6 +112,42 @@ describe('studio/no-unsafe-effect-apis', () => {
           ],
           name: 'an imported API named with the prefix',
         },
+        {
+          code: 'const state = fiber.pollUnsafe();',
+          errors: [
+            {
+              data: {
+                api: '.pollUnsafe',
+              },
+              messageId: 'unsafeApi',
+            },
+          ],
+          name: 'a method called on a value',
+        },
+        {
+          code: 'const clock = { currentTimeMillisUnsafe: time.nowUnsafe };',
+          errors: [
+            {
+              data: {
+                api: '.nowUnsafe',
+              },
+              messageId: 'unsafeApi',
+            },
+          ],
+          name: 'a method read from a value without a call',
+        },
+        {
+          code: "const now = clock['currentTimeMillisUnsafe']();",
+          errors: [
+            {
+              data: {
+                api: '.currentTimeMillisUnsafe',
+              },
+              messageId: 'unsafeApi',
+            },
+          ],
+          name: 'a method named by a string key',
+        },
       ],
       valid: [
         "import { make } from 'effect/Semaphore'; const permit = make(1);",
@@ -121,7 +157,6 @@ describe('studio/no-unsafe-effect-apis', () => {
         'const random = SecureRandom.SecureRandom;',
         'const permit = Semaphore.make(1);',
         'const clock = { currentTimeMillisUnsafe: now };',
-        'const now = clock.currentTimeMillisUnsafe();',
       ],
     });
   });
@@ -157,6 +192,24 @@ describe('studio/no-unsafe-effect-apis', () => {
           options: [
             {
               allow: ['Layer.makeMemoMapUnsafe'],
+            },
+          ],
+        },
+        {
+          code: 'const clock = { currentTimeMillisUnsafe: time.nowUnsafe };',
+          name: 'a method read from a value, allowed by its name',
+          options: [
+            {
+              allow: ['.nowUnsafe'],
+            },
+          ],
+        },
+        {
+          code: 'const state = fiber.pollUnsafe();',
+          name: 'a method called on a value, allowed by its name',
+          options: [
+            {
+              allow: ['.pollUnsafe'],
             },
           ],
         },

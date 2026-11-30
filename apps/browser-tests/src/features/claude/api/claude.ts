@@ -32,7 +32,9 @@ const API_KEY_VARIABLE = 'ANTHROPIC_API_KEY';
 /**
  * The JSON object an answer is written as.
  */
-type AnswerEncoded = Readonly<Record<string, Schema.Json>>;
+type AnswerEncoded = {
+  readonly [Key in string]: Schema.Json;
+};
 
 /**
  * One task for Claude: what to do, the rules it works under, the model that does it, what it may read, and the
@@ -51,7 +53,7 @@ export interface ClaudeTask<Answer> {
  * answer in the task's structure, decoded through the task's schema.
  */
 const converse = Effect.fnUntraced(function* <Answer>(task: ClaudeTask<Answer>) {
-  const tools = yield* FileTools;
+  const fileTools = yield* FileTools;
 
   const chat = yield* Chat.fromPrompt([
     {
@@ -68,7 +70,7 @@ const converse = Effect.fnUntraced(function* <Answer>(task: ClaudeTask<Answer>) 
     chat.streamText({
       maxSteps: MAX_TURNS,
       prompt: [],
-      toolkit: tools,
+      toolkit: fileTools,
     }),
   );
 
@@ -105,7 +107,7 @@ const claudeFailed = (error: AiError.AiError) => {
 /**
  * Fails before a task starts when the API key is missing, with what to do about it.
  */
-const requireApiKey = Effect.mapError(Config.Redacted(API_KEY_VARIABLE), () => {
+const readApiKey = Effect.mapError(Config.Redacted(API_KEY_VARIABLE), () => {
   return ToolFailed.make({
     message: `${API_KEY_VARIABLE} is not set; Claude plans and writes the test cases with an Anthropic API key.`,
     output: '',
@@ -195,7 +197,7 @@ const make = Effect.gen(function* () {
    * Runs one task with the task's model and decodes its answer.
    */
   const runTask = Effect.fn('Claude.runTask')(function* <Answer>(task: ClaudeTask<Answer>): Effect.fn.Return<Answer, ToolFailed> {
-    const apiKey = yield* requireApiKey;
+    const apiKey = yield* readApiKey;
     const model = yield* Effect.provideContext(anthropicModel(task.model, apiKey), services);
 
     return yield* answerTask(task).pipe(Effect.provideService(LanguageModel.LanguageModel, model), Effect.catchTag('AiError', claudeFailed), Effect.provideContext(services));

@@ -2,7 +2,7 @@ import { Array, Function, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { type ComponentBinding, componentBindings, componentName, isPartOfDirectory, modulePlace, pascalCase } from '../../shared/lib/component-files.ts';
-import { componentDefinitions } from '../../shared/lib/effect-ui-components.ts';
+import { componentConstructions } from '../../shared/lib/effect-ui-components.ts';
 
 /**
  * A capital letter, which starts the word after a component's head: `Card` in `ViewerStageCard`.
@@ -41,7 +41,7 @@ const startsWithHead = (name: string, head: string): boolean => {
  * The heads a module's components may start with: the module's name in PascalCase and, for a part of a component, the
  * name of its directory.
  */
-const moduleHeads = (filename: string): Array.NonEmptyReadonlyArray<string> => {
+const moduleHeads = (filename: string): readonly [string, ...string[]] => {
   const place = modulePlace(filename);
   const head = pascalCase(place.stem);
 
@@ -55,7 +55,7 @@ const moduleHeads = (filename: string): Array.NonEmptyReadonlyArray<string> => {
 /**
  * Reports a component whose name starts with none of the module's heads.
  */
-const checkBinding = (context: Context, heads: Array.NonEmptyReadonlyArray<string>, binding: ComponentBinding) => {
+const checkBinding = (context: Context, heads: readonly [string, ...string[]], binding: ComponentBinding) => {
   if (
     Array.some(heads, (candidate) => {
       return startsWithHead(binding.name, candidate);
@@ -77,12 +77,9 @@ const checkBinding = (context: Context, heads: Array.NonEmptyReadonlyArray<strin
 /**
  * Reports a component definition whose `name` is not the module's head.
  */
-const checkName = (context: Context, head: string, declarator: ESTree.VariableDeclarator) => {
+const checkName = (context: Context, head: string, construction: ESTree.CallExpression) => {
   pipe(
-    Option.fromNullishOr(declarator.init),
-    Option.flatMap((init) => {
-      return componentName(context.sourceCode, init);
-    }),
+    componentName(context.sourceCode, construction),
     Option.filter((name) => {
       return name.value !== head;
     }),
@@ -120,8 +117,8 @@ export const componentNamePrefix = defineRule({
         Array.forEach(componentBindings(context.sourceCode), (binding) => {
           checkBinding(context, heads, binding);
         });
-        Array.forEach(componentDefinitions(context.sourceCode), (declarator) => {
-          checkName(context, Array.headNonEmpty(heads), declarator);
+        Array.forEach(componentConstructions(context.sourceCode), (construction) => {
+          checkName(context, Array.headNonEmpty(heads), construction);
         });
       },
     };

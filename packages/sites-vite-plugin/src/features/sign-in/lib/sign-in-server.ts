@@ -1,7 +1,7 @@
 import { Result } from 'effect';
 import type { Cookies, HttpMethod } from 'effect/http';
 
-import { type SignInCookies, signInCookies } from '#src/features/sign-in/lib/sign-in-cookie.ts';
+import { requireSignInCookies, type SignInCookies } from '#src/features/sign-in/lib/sign-in-cookie.ts';
 
 /**
  * Methods the sign-in path answers: a navigation only.
@@ -53,8 +53,8 @@ const signInActions = (secure: boolean, cookies: SignInCookies): SignInServer =>
  * The sign-in emulation's view of a development server that serves HTTPS or plain HTTP; fails when the sign-in cookies
  * cannot be written.
  */
-export const signInServer = (secure: boolean): Result.Result<SignInServer, Cookies.CookiesError> => {
-  return Result.map(signInCookies(secure), (cookies) => {
+export const requireSignInServer = (secure: boolean): Result.Result<SignInServer, Cookies.CookiesError> => {
+  return Result.map(requireSignInCookies(secure), (cookies) => {
     return signInActions(secure, cookies);
   });
 };

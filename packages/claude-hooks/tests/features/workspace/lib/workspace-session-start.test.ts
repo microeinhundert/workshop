@@ -45,6 +45,22 @@ layer(NodeServices.layer, {
     });
   });
 
+  it.effect('warns about a worktree whose node_modules is a symlink to the main checkout, naming the copy that loads', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { main, worktree } = yield* worktreeOfInstalledCheckout;
+      const mainSite = yield* fileSystem.realPath(path.join(main, 'apps', 'site'));
+
+      yield* fileSystem.symlink(path.join(main, 'node_modules'), path.join(worktree, 'node_modules'));
+      yield* startWorkspaceSession(worktree);
+
+      const context = yield* printed;
+      assert.include(context, `\`@studio/site\` resolves to ${mainSite}`);
+      assert.include(context, 'a `node_modules` symlink to another checkout does not help');
+    });
+  });
+
   it.effect('names the first scoped package that resolves elsewhere and counts the rest', () => {
     return Effect.gen(function* () {
       const { worktree } = yield* worktreeOfInstalledCheckout;

@@ -16,7 +16,7 @@ type IncomingMessage = Connect.IncomingMessage;
 interface BareResponse {
   readonly writeHead: (
     status: number,
-    headers: Readonly<Record<string, string>>,
+    headers: { readonly [key: string]: string },
   ) => {
     readonly end: () => void;
   };
@@ -74,6 +74,6 @@ export const editHeaders = (request: IncomingMessage, edits: readonly HeaderEdit
 /**
  * Answers a Node request with a status and headers and no body.
  */
-export const answer = (response: BareResponse, status: number, headers: Readonly<Record<string, string>>) => {
+export const answer = (response: BareResponse, status: number, headers: { readonly [key: string]: string }) => {
   response.writeHead(status, headers).end();
 };

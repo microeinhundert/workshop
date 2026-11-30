@@ -1,4 +1,5 @@
-import { Array, Match, Number, Option, Predicate, Record } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Array, Match, Number, Option, Predicate } from 'effect';
 
 import type { Pointer, PointerMove, PressedPointers } from '#src/shared/model/pressed-pointers.ts';
 import { isZoomed, panBy, type ScreenPoint, UNZOOMED, zoomAround, type ZoomFrame, type ZoomView } from '#src/shared/model/zoom-view.ts';
@@ -21,7 +22,7 @@ const KEY_PAN = 48;
 /**
  * How each arrow key pans a zoomed view: the picture moves away from the arrow's side, showing more of it.
  */
-const PAN_KEYS: Readonly<Record<string, ScreenPoint>> = {
+const PAN_KEYS = LookupTable.make({
   ArrowDown: {
     x: 0,
     y: -KEY_PAN,
@@ -38,7 +39,7 @@ const PAN_KEYS: Readonly<Record<string, ScreenPoint>> = {
     x: 0,
     y: KEY_PAN,
   },
-};
+});
 
 /**
  * What a gesture changes: the host's view as it is, and the frame the host is zoomed in.
@@ -244,7 +245,7 @@ export const keyed = (gesture: Gesture, key: string): Option.Option<ZoomView> =>
       return Option.as(Option.liftPredicate(gesture.view, isZoomed), UNZOOMED);
     }),
     Match.orElse(() => {
-      return Option.flatMap(Record.get(PAN_KEYS, key), (movement) => {
+      return Option.flatMap(LookupTable.lookup(PAN_KEYS, key), (movement) => {
         return pannedBy(gesture, movement);
       });
     }),

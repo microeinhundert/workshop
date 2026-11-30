@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Effect, Ref, Struct } from 'effect';
+import { Array, Effect, Number, Ref, Struct } from 'effect';
 
 import { Images } from '#src/features/drafts/model/image-store.ts';
 import { SqlGenerationGroups } from '#src/features/generations/api/sql-generation-groups.ts';
@@ -105,12 +105,7 @@ layer(applicationLayer, {
       const counted = Images.of({
         ...ports.images,
         get: (id) => {
-          return Effect.andThen(
-            Ref.update(reads, (count) => {
-              return count + 1;
-            }),
-            ports.images.get(id),
-          );
+          return Effect.andThen(Ref.update(reads, Number.increment), ports.images.get(id));
         },
       });
 

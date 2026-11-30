@@ -4,9 +4,8 @@ import { allCodecs } from 'purejsimage/codecs/all';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 
 import { UprightJpegNormalizer } from '#src/features/drafts/api/upright-jpeg-normalizer.ts';
-import { imageDimensions } from '#src/features/drafts/model/image-header.ts';
+import { requireHeaderDimensions } from '#src/features/drafts/model/image-header.ts';
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
-import { codecCall } from '#tests/helpers/codec-call.ts';
 
 /**
  * Image codecs that decode and encode every stable format purejsimage supports.
@@ -56,14 +55,14 @@ export interface DecodedPixels {
  * Width and height of an encoded JPEG or PNG.
  */
 export const dimensionsOf = (bytes: Uint8Array) => {
-  return Result.getOrThrow(imageDimensions(bytes, 'image/jpeg'));
+  return Result.getOrThrow(requireHeaderDimensions(bytes, 'image/jpeg'));
 };
 
 /**
  * Decodes an encoded image for inspection or re-encoding.
  */
 export const openImage = (bytes: Uint8Array) => {
-  return codecCall(() => {
+  return Effect.promise(() => {
     return CODECS.open(bytes);
   });
 };
@@ -74,7 +73,7 @@ export const openImage = (bytes: Uint8Array) => {
 export const metadataOf = Effect.fn('metadataOf')(function* (bytes: Uint8Array) {
   const image = yield* openImage(bytes);
 
-  return yield* codecCall(() => {
+  return yield* Effect.promise(() => {
     return image.metadata();
   });
 });
@@ -85,7 +84,7 @@ export const metadataOf = Effect.fn('metadataOf')(function* (bytes: Uint8Array) 
 export const jpegOf = Effect.fn('jpegOf')(function* (bytes: Uint8Array, quality: number) {
   const image = yield* openImage(bytes);
 
-  return yield* codecCall(() => {
+  return yield* Effect.promise(() => {
     return image
       .jpeg({
         quality,
@@ -100,7 +99,7 @@ export const jpegOf = Effect.fn('jpegOf')(function* (bytes: Uint8Array, quality:
 export const iccProfileOf = Effect.fn('iccProfileOf')(function* (jpeg: Uint8Array) {
   const { preservedMetadata } = yield* JPEG_OPERATIONS;
 
-  const preserved = yield* codecCall(() => {
+  const preserved = yield* Effect.promise(() => {
     return preservedMetadata(new MemorySource(jpeg), INSPECTION_LIMITS, {
       exif: false,
       icc: true,
@@ -116,7 +115,7 @@ export const iccProfileOf = Effect.fn('iccProfileOf')(function* (jpeg: Uint8Arra
 export const pixelsOf = Effect.fn('pixelsOf')(function* (jpeg: Uint8Array) {
   const { createDecoder } = yield* JPEG_OPERATIONS;
 
-  const decoder = yield* codecCall(() => {
+  const decoder = yield* Effect.promise(() => {
     return createDecoder(new MemorySource(jpeg), INSPECTION_LIMITS, {
       preserveIcc: true,
     });

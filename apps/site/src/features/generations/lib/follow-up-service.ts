@@ -18,9 +18,9 @@ const SELECT_COMPLETED = 'Select a completed generation from this draft';
  * Builds the follow-up service from the draft service and generation access plus the secure random source for new ids.
  */
 const make = Effect.gen(function* () {
-  const drafts = yield* DraftService;
+  const draft = yield* DraftService;
   const generationAccess = yield* GenerationAccess;
-  const random = yield* SecureRandom.SecureRandom;
+  const secureRandom = yield* SecureRandom.SecureRandom;
 
   /**
    * Branches a new child draft that applies the request's instruction to its completed generation. The child starts from
@@ -38,11 +38,11 @@ const make = Effect.gen(function* () {
       return branchCorrection(generation, source, request.purpose);
     });
 
-    const id = yield* newId(DraftIdSchema, random);
+    const id = yield* newId(DraftIdSchema, secureRandom);
     const now = yield* DateTime.now;
 
     const child = yield* domain(() => {
-      return Composition.branch({
+      return Composition.requireBranch({
         correction,
         id,
         instruction: request.instruction,
@@ -52,7 +52,7 @@ const make = Effect.gen(function* () {
       });
     });
 
-    return yield* drafts.add(child);
+    return yield* draft.add(child);
   });
 
   return {

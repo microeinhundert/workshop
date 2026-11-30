@@ -1,4 +1,5 @@
-import { type Record, Schema } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Schema } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 
 import { UNCACHED } from '#src/app/http/cache-policies.ts';
@@ -20,7 +21,7 @@ export const UNCACHED_RESPONSE_OPTIONS = {
  * HTTP status of every typed failure. Listing every tag makes a new failure a compile-time error until its
  * status is chosen.
  */
-const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_tag'], number> = {
+const ERROR_STATUSES = LookupTable.make<(InboundFailure | StudioFailure)['_tag'], number>({
   AttachmentError: 400,
   AuthenticationError: 401,
   BflError: 502,
@@ -39,13 +40,13 @@ const ERROR_STATUSES: Record.ReadonlyRecord<(InboundFailure | StudioFailure)['_t
   SchemaUpdatingError: 503,
   StorageConflictError: 409,
   ValidationError: 400,
-};
+});
 
 /**
  * The HTTP status of a typed failure.
  */
 export const failureStatus = (tag: (InboundFailure | StudioFailure)['_tag']) => {
-  return ERROR_STATUSES[tag];
+  return LookupTable.get(ERROR_STATUSES, tag);
 };
 
 /**

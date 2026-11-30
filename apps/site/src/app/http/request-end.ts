@@ -19,8 +19,8 @@ export const RequestEnd = Context.Reference<Effect.Effect<void>>('@studio/site/a
  * interrupts the request, and only once the writes that must finish have finished.
  */
 export const reportRequestEnd = Effect.fnUntraced(function* <Failure, Requirements>(handler: Effect.Effect<HttpServerResponse.HttpServerResponse, Failure, Requirements>) {
-  const ended = yield* RequestEnd;
-  yield* ended.pipe(Function.constant, Effect.addFinalizer);
+  const requestEnd = yield* RequestEnd;
+  yield* requestEnd.pipe(Function.constant, Effect.addFinalizer);
 
   return yield* handler;
 });

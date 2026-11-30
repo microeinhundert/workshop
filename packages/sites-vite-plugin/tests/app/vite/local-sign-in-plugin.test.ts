@@ -79,7 +79,12 @@ const MANUAL_REDIRECTS = FetchHttpClient.layer.pipe(
 /**
  * Sends a request to the development server without following redirects.
  */
-const send = (url: string, headers: Readonly<Record<string, string>> = {}) => {
+const send = (
+  url: string,
+  headers: {
+    readonly [key: string]: string;
+  } = {},
+) => {
   return HttpClient.get(url, {
     headers,
   }).pipe(Effect.orDie);

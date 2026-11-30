@@ -1,4 +1,5 @@
-import { Function, Number, Option, Record } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Function, Number, Option } from 'effect';
 
 /**
  * Bytes in a kilobyte, used to label small downloads.
@@ -13,17 +14,17 @@ const BYTES_PER_MEGABYTE = 1_048_576;
 /**
  * Display names of the image formats a result can have.
  */
-const FORMAT_NAMES: Record.ReadonlyRecord<string, string> = {
+const FORMAT_NAMES = LookupTable.make({
   'image/jpeg': 'JPEG',
   'image/png': 'PNG',
   'image/webp': 'WebP',
-};
+});
 
 /**
  * The display name of an image MIME type, or `image` for an unknown type.
  */
 export const formatName = (mime: string) => {
-  return Option.getOrElse(Record.get(FORMAT_NAMES, mime), Function.constant('image'));
+  return Option.getOrElse(LookupTable.lookup(FORMAT_NAMES, mime), Function.constant('image'));
 };
 
 /**

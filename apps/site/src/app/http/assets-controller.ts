@@ -40,30 +40,30 @@ const assetResponse = (name: string, source: string, cacheControl: string) => {
  * valid, so a URL that is not is a defect of the platform.
  */
 const serveScript = Effect.gen(function* () {
-  const assets = yield* BrowserAssets;
+  const browserAssets = yield* BrowserAssets;
   const url = yield* Effect.orDie(requestUrl);
   const version = nonEmptySearchParam(url, 'v');
 
   if (Option.isNone(version)) {
-    return assetResponse(AssetRoute.printPath(AssetRoute.Hydrate()), assets.hydrate, UNCACHED);
+    return assetResponse(AssetRoute.printPath(AssetRoute.Hydrate()), browserAssets.hydrate, UNCACHED);
   }
 
-  if (version.value !== assets.version) {
+  if (version.value !== browserAssets.version) {
     return notFoundResponse();
   }
 
-  return assetResponse(AssetRoute.printPath(AssetRoute.Hydrate()), assets.hydrate, PUBLIC_IMMUTABLE);
+  return assetResponse(AssetRoute.printPath(AssetRoute.Hydrate()), browserAssets.hydrate, PUBLIC_IMMUTABLE);
 });
 
 /**
  * Serves a content-hashed shared chunk or the stylesheet by its file name, forever cacheable.
  */
 const serveBuiltFile = Effect.gen(function* () {
-  const assets = yield* BrowserAssets;
+  const browserAssets = yield* BrowserAssets;
   const params = yield* HttpRouter.params;
   const name = Record.get(params, WILDCARD).pipe(Option.flatMap(Option.fromNullishOr), Option.getOrElse(Function.constant('')));
 
-  return Option.match(Record.get(assets.files, name), {
+  return Option.match(Record.get(browserAssets.files, name), {
     onNone: notFoundResponse,
     onSome: (source) => {
       return assetResponse(name, source, PUBLIC_IMMUTABLE);

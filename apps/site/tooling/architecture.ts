@@ -1,5 +1,5 @@
 import type { Architecture, RoleRule } from '@studio/architecture-lint/architecture';
-import { HashMap, type Record, Tuple } from 'effect';
+import { HashMap, Tuple } from 'effect';
 
 /**
  * Source layers from lowest to highest.
@@ -19,9 +19,9 @@ export type SourceRole = 'application' | 'composition' | 'contract' | 'domain' |
  * Dependency rules of the hexagonal architecture.
  * Domain and application code stay free of infrastructure; adapters depend inward only.
  */
-const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule<SourceRole>> = {
+const ROLE_RULES: { readonly [Key in SourceRole]: RoleRule<SourceRole> } = {
   application: {
-    packages: ['effect'],
+    packages: ['@studio/effect-kit', 'effect'],
     roles: ['application', 'domain', 'kernel'],
   },
   composition: {
@@ -29,27 +29,27 @@ const ROLE_RULES: Record.ReadonlyRecord<SourceRole, RoleRule<SourceRole>> = {
     roles: ['application', 'composition', 'contract', 'domain', 'inbound', 'kernel', 'outbound', 'presentation'],
   },
   contract: {
-    packages: ['effect'],
+    packages: ['@studio/effect-kit', 'effect'],
     roles: ['contract', 'domain', 'kernel'],
   },
   domain: {
-    packages: ['effect'],
+    packages: ['@studio/effect-kit', 'effect'],
     roles: ['domain', 'kernel'],
   },
   inbound: {
-    packages: ['@effect/ui', 'effect'],
+    packages: ['@effect/ui', '@studio/effect-kit', 'effect'],
     roles: ['application', 'contract', 'domain', 'inbound', 'kernel', 'presentation'],
   },
   kernel: {
-    packages: ['effect'],
+    packages: ['@studio/effect-kit', 'effect'],
     roles: ['domain', 'kernel'],
   },
   outbound: {
-    packages: ['@cloudflare/workers-types', 'effect', 'purejsimage'],
+    packages: ['@cloudflare/workers-types', '@studio/effect-kit', 'effect', 'purejsimage'],
     roles: ['domain', 'kernel', 'outbound'],
   },
   presentation: {
-    packages: ['@effect/ui', '@effect/ui-devtools', '@effect/ui-kit', 'effect'],
+    packages: ['@effect/ui', '@effect/ui-devtools', '@effect/ui-kit', '@studio/effect-kit', 'effect'],
     roles: ['contract', 'domain', 'kernel', 'presentation'],
   },
 };

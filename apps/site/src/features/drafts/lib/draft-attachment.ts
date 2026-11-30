@@ -36,10 +36,10 @@ type ImageAttachment = AttachmentRequest | WebAttachmentRequest;
  * Places a stored image on the draft, either in its primary slot or as an optional
  * reference under the requested key and purpose.
  */
-const placeImage = (composition: Composition, request: ImageAttachment, image: ImageReference) => {
+const requirePlacedImage = (composition: Composition, request: ImageAttachment, image: ImageReference) => {
   return Match.value(request.role).pipe(
     Match.when('reference', () => {
-      return composition.attachReference(request.referenceKey, request.purpose, image);
+      return composition.requireAttachedReference(request.referenceKey, request.purpose, image);
     }),
     Match.orElse((role) => {
       return Result.succeed(composition.attach(role, image));
@@ -54,7 +54,7 @@ const downloadImage = Effect.fnUntraced(function* (attachments: AttachmentServic
   const bytes = yield* attachments.download(request);
 
   return yield* domain(() => {
-    return ImageUpload.make({
+    return ImageUpload.requireImageUpload({
       role: request.role,
       ...bytes,
     });
@@ -100,7 +100,7 @@ const placeUpload = <Failure, Requirements>(services: AttachmentServices, { refe
     });
 
     const placed = yield* domain(() => {
-      return placeImage(current, request, reference);
+      return requirePlacedImage(current, request, reference);
     });
 
     yield* store;
@@ -119,7 +119,7 @@ export const attachDraftImage = (services: AttachmentServices) => {
   return Effect.fn('Drafts.attachImage')(function* (request: ImageAttachment) {
     const composition = yield* services.access.composition(request.draftId);
     yield* domain(() => {
-      return composition.validateAttachment(request.role, request.referenceKey, request.purpose);
+      return composition.requireValidAttachment(request.role, request.referenceKey, request.purpose);
     });
     const upload = yield* pendingUpload(services, request);
 

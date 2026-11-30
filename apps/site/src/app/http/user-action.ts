@@ -24,7 +24,9 @@ export interface PageRequest {
 /**
  * The parameters the matched route captured, by name, as the text the URL holds.
  */
-export type RouteParams = Readonly<Record<string, string | undefined>>;
+export type RouteParams = {
+  readonly [Key in string]: string | undefined;
+};
 
 /**
  * Builds the program of one Studio action from its request and route parameters.
@@ -41,20 +43,20 @@ export const userAction = (route: StudioEndpoint, build: ProgramBuilder) => {
   return runStudioProgram(
     route.route.path,
     Effect.gen(function* () {
-      const request = yield* HttpServerRequest.HttpServerRequest;
+      const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
       const viewer = yield* requestViewer;
-      const assets = yield* BrowserAssets;
+      const browserAssets = yield* BrowserAssets;
       const url = yield* requestUrl;
       const params = yield* HttpRouter.params;
-      const form = yield* requestForm(request);
+      const form = yield* requestForm(httpServerRequest);
       const nonce = yield* newNonce;
 
       const response = yield* build(
         {
-          assets,
+          assets: browserAssets,
           form,
           nonce,
-          request,
+          request: httpServerRequest,
           url,
         },
         params,

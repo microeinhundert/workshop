@@ -99,8 +99,8 @@ interface UserDataSources {
 export const storedUserData = ({ crypto, databases, environment, gate }: UserDataSources) => {
   return UserData.of({
     open: Effect.fn('UserData.open')(function* (userId: UserId) {
-      const configuration = yield* ConfigProvider.ConfigProvider;
-      const encryptionKey = CREDENTIAL_KEY.pipe(Effect.provideService(ConfigProvider.ConfigProvider, configuration));
+      const configProvider = yield* ConfigProvider.ConfigProvider;
+      const encryptionKey = CREDENTIAL_KEY.pipe(Effect.provideService(ConfigProvider.ConfigProvider, configProvider));
       const database = yield* databases.open(environment);
       yield* gate(database.migrator);
 

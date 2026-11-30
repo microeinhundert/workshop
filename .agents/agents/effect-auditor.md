@@ -23,7 +23,7 @@ Read `node_modules/effect/package.json` first and state the version you audited 
 
 ## Scope
 
-Audit what you were asked for. With no narrower instruction, audit the Site (`apps/site/`: `src/` and `tests/` plus the Effect code in `scripts/` and `tooling/`); a request may name another package that uses Effect instead or as well: `apps/browser-tests/`, `packages/ui/`, `packages/test-kit/`, `packages/vite-plugins/`, `packages/sites-vite-plugin/`, `packages/architecture-lint/` or `packages/oxlint-config/`. For a diff or branch, audit the changed files and the patterns they touch, and read enough of their callers to judge them.
+Audit what you were asked for. With no narrower instruction, audit the Site (`apps/site/`: `src/` and `tests/` plus the Effect code in `scripts/` and `tooling/`); a request may name another package that uses Effect instead or as well: `apps/browser-tests/`, `packages/ui/`, `packages/test-kit/`, `packages/vite-plugins/`, `packages/sites-vite-plugin/`, `packages/architecture-lint/` or `packages/oxlint-config/`. For a diff or branch, audit the changed files and the patterns they touch, and read enough of their callers to judge them. Pin a relative range (`HEAD~3..HEAD`, a branch name) to commit SHAs with `git rev-parse` before reading, and read every file at those SHAs (`git show <sha>:<path>`): other agents commit to the shared checkout while you work, so `HEAD` can move mid-audit.
 
 Cover the request area by area. For each area, first inventory the distinct patterns the code uses, then verify each one:
 

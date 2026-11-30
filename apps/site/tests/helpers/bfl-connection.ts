@@ -7,13 +7,13 @@ import { ApplicationFixture } from '#tests/helpers/application-fixture.ts';
  * Runs a use case for a user who has not connected a BFL key.
  */
 export const withoutBflConnection = Effect.fn('withoutBflConnection')(function* <Value, Failure, Requirements>(useCase: Effect.Effect<Value, Failure, Requirements>) {
-  const fixture = yield* ApplicationFixture;
+  const applicationFixture = yield* ApplicationFixture;
 
   return yield* useCase.pipe(
     Effect.provideService(
       Credentials,
       Credentials.of({
-        ...fixture.ports.credentials,
+        ...applicationFixture.ports.credentials,
         get: Effect.succeedNone,
       }),
     ),

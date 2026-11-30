@@ -1,4 +1,4 @@
-import { Effect, Function, Option } from 'effect';
+import { Effect, Function, Predicate } from 'effect';
 
 import { HydrationChunkUnavailable } from '#src/app/ui/hydration-chunk-unavailable.ts';
 import { ReloadMarkUnavailable } from '#src/app/ui/reload-mark-unavailable.ts';
@@ -61,13 +61,7 @@ const accessStorage = <Value>(storage: StorageAccess, access: (store: Storage) =
 const isReloadMarked = (storage: StorageAccess) => {
   return accessStorage(storage, (store) => {
     return store.getItem(RELOAD_MARK);
-  }).pipe(
-    Effect.map((mark) => {
-      return Option.isSome(Option.fromNullishOr(mark));
-    }),
-    Effect.tapError(logUnavailable),
-    Effect.orElseSucceed(Function.constTrue),
-  );
+  }).pipe(Effect.map(Predicate.isNotNullish), Effect.tapError(logUnavailable), Effect.orElseSucceed(Function.constTrue));
 };
 
 /**

@@ -2,6 +2,7 @@ import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
 import type { FunctionLike } from '../../shared/lib/local-definitions.ts';
+import type { LiteralNode } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
@@ -149,16 +150,6 @@ const makesFreshValues = (references: References, arrow: FunctionLike): boolean 
 };
 
 /**
- * A literal expression: a boolean, `null`, a number, a string, a bigint or a regular expression.
- */
-type LiteralExpression = Extract<
-  ESTree.Expression,
-  {
-    readonly type: 'Literal';
-  }
->;
-
-/**
  * The helper that replaces an arrow function returning an array or object without members, unless a shared one would
  * be mutated.
  */
@@ -213,7 +204,7 @@ const helperForUnary = ({ argument, operator }: ESTree.UnaryExpression): Option.
  * The helper that replaces an arrow function returning this literal: `none` for a regular expression, which keeps its
  * `lastIndex` state.
  */
-const helperForLiteral = (literal: LiteralExpression): Option.Option<string> => {
+const helperForLiteral = (literal: LiteralNode): Option.Option<string> => {
   return Match.value(literal.value).pipe(
     Match.when(true, () => {
       return Option.some('Function.constTrue');

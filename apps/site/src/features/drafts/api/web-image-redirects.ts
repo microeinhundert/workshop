@@ -5,7 +5,7 @@ import { attachmentHttpFailure } from '#src/features/drafts/api/attachment-http-
 import { requireWebImageUrl } from '#src/features/drafts/api/web-image-url-policy.ts';
 import { isRedirectStatus } from '#src/shared/api/http-status.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import type { AttachmentError } from '#src/shared/model/attachment-errors.ts';
+import type { AttachmentError } from '#src/shared/model/attachment-failures.ts';
 
 /**
  * Most redirects Studio follows from a web image URL to the image file.
@@ -36,12 +36,12 @@ const redirectTarget = (response: HttpClientResponse.HttpClientResponse, url: st
 
 /**
  * Requests a web image URL, following each redirect to a target the web image URL policy allows, up to the hop limit.
- * Each hop's response lives in its own scope, forked from the download's, which a redirect closes before the next hop
+ * Each hop's response lives in its own scope, forked from the scope the download runs in, which a redirect closes before the next hop
  * so only the image response stays open.
  */
 const requestFollowing = Effect.fnUntraced(function* (client: WebImageClient, url: string, redirectsLeft: number): Effect.fn.Return<HttpClientResponse.HttpClientResponse, AttachmentError, Scope.Scope> {
-  const download = yield* Scope.Scope;
-  const hop = yield* Scope.fork(download);
+  const scope = yield* Scope.Scope;
+  const hop = yield* Scope.fork(scope);
   const response = yield* client.get(url).pipe(Scope.provide(hop));
 
   if (!isRedirectStatus(response.status)) {

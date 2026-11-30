@@ -29,6 +29,19 @@ const UI_LINT: OxlintConfig = {
       },
     },
     {
+      // The animation double of the exit test stops the leaving fiber the moment `animate` runs, inside the exit's
+      // uninterruptible acquire, where waiting on the fiber never ends.
+      files: ['tests/shared/ui/motion/motion.cut-short.test.ts'],
+      rules: {
+        'studio/no-unsafe-effect-apis': [
+          'error',
+          {
+            allow: ['.interruptUnsafe'],
+          },
+        ],
+      },
+    },
+    {
       // The kit's primitives and their event and gesture streams are where the DOM is read, so components need not.
       files: ['src/shared/ui/**', 'src/shared/lib/**'],
       rules: {
@@ -63,6 +76,7 @@ const BROWSER_SUITES = [
   'tests/shared/ui/sheet/sheet.deferral.test.ts',
   'tests/shared/ui/sheet/sheet.test.ts',
   'tests/shared/ui/snap-strip/follow-slides.test.ts',
+  'tests/shared/ui/virtual-grid/focus-cell.test.ts',
 ];
 
 /**

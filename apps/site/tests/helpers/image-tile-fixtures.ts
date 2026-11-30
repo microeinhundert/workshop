@@ -1,6 +1,7 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { DateTime, Option, Schema } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { DateTime, Number, Option, Schema } from 'effect';
 
 import { cardImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageTile } from '#src/features/results/ui/image-tile/image-tile.ts';
@@ -46,12 +47,12 @@ export const FAILED = cardImage(
 /**
  * The images a test draws a tile of, by name.
  */
-export const IMAGES: Readonly<Record<'failed' | 'favorite' | 'generating' | 'ready', ViewerImage>> = {
+export const IMAGES = LookupTable.make<'failed' | 'favorite' | 'generating' | 'ready', ViewerImage>({
   failed: FAILED,
   favorite: FAVORITE,
   generating: GENERATING,
   ready: READY,
-};
+});
 
 /**
  * Which of {@link IMAGES} the tile shows.
@@ -87,9 +88,7 @@ export const TileHost = Html.component({
   update: {
     OpenedImage: ($) => {
       return $.evolve({
-        opened: (opened) => {
-          return opened + 1;
-        },
+        opened: Number.increment,
       });
     },
   },
@@ -100,9 +99,10 @@ export const TileHost = Html.component({
         onOpen: TileHostMessage.OpenedImage(),
         props: {
           enter: h.props.enter,
-          image: IMAGES[h.props.image],
+          image: LookupTable.get(IMAGES, h.props.image),
           index: 0,
           priority: 'visible',
+          returnsFocus: false,
           sizes: '25vw',
         },
       }),

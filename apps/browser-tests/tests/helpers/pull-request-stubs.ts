@@ -3,7 +3,7 @@ import { ChildProcess } from 'effect/process';
 
 import { Claude, type ClaudeTask } from '#src/features/claude/api/claude.ts';
 import { type PullRequest, PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
-import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 
 /**
  * The commit the checkout the tests run in is at.
@@ -14,9 +14,10 @@ export const checkoutHead = Effect.map(
       'git',
       ChildProcess.make('git', ['rev-parse', 'HEAD'], {
         forceKillAfter: TOOL_SHUTDOWN_GRACE,
+        stdin: 'ignore',
       }),
     ),
-    requireSuccess,
+    checkSuccess,
   ),
   (run) => {
     return String.trim(run.stdout);

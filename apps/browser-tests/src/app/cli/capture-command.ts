@@ -2,6 +2,7 @@ import { Array, Console, Effect, FileSystem, Option, Path, Schema } from 'effect
 import { Command, Flag } from 'effect/cli';
 
 import { portFlag } from '#src/app/cli/port-flag.ts';
+import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { CAPTURE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { readCapturedPages } from '#src/features/capture/api/capture-files.ts';
 import { CAPTURE_STATES, captureSpec } from '#src/features/capture/model/capture-states.ts';
@@ -42,7 +43,9 @@ const encodeBudget = Schema.encodeEffect(PerformanceBudgetFileSchema);
 interface CaptureStateOptions {
   readonly outputs: string;
   readonly port: number;
-  readonly variables: Readonly<Record<string, string>>;
+  readonly variables: {
+    readonly [key: string]: string;
+  };
 }
 
 /**
@@ -139,6 +142,8 @@ export const captureFolder = Effect.fnUntraced(function* (out: Option.Option<str
  */
 const capture = Effect.fn('capture')(
   function* ({ out, port }: CaptureCommandOptions) {
+    yield* requireFfmpegBuild;
+
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const folder = yield* captureFolder(out);

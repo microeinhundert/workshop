@@ -42,6 +42,7 @@ const CoverAndTileHost = Html.component({
           image: READY,
           index: 0,
           priority: 'visible',
+          returnsFocus: false,
           sizes: '25vw',
         },
       }),

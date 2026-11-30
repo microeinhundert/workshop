@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import { LookupTable } from '@studio/effect-kit';
 import { classNames } from '@studio/ui/shared/model/class-names.ts';
 import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PanZoom } from '@studio/ui/shared/ui/pan-zoom/pan-zoom.ts';
@@ -72,7 +73,7 @@ interface SlideStateView {
 /**
  * What a slide without a picture shows of each state.
  */
-const SLIDE_STATES: Readonly<Record<SlideState, SlideStateView>> = {
+const SLIDE_STATES = LookupTable.make<SlideState, SlideStateView>({
   failed: {
     note: 'The image service sent no picture.',
     title: "This image didn't finish",
@@ -83,7 +84,7 @@ const SLIDE_STATES: Readonly<Record<SlideState, SlideStateView>> = {
     title: 'Generating',
     tone: 'thinking',
   },
-};
+});
 
 /**
  * The state the slide of an image without a picture shows.
@@ -103,7 +104,7 @@ const ViewerSlideState = <Msg>(h: Html.H<Msg>, options: ViewerSlideOptions) => {
     return [];
   }
 
-  const { note, title, tone } = SLIDE_STATES[slideState(image)];
+  const { note, title, tone } = LookupTable.get(SLIDE_STATES, slideState(image));
 
   return [
     h.div.class(styles.placeholder).children(

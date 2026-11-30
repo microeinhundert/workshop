@@ -98,6 +98,30 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The shifted clock implements the `Clock` interface, whose synchronous readings it answers from the underlying clock's.
+    files: ['src/app/dev-clock.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['.currentTimeMillisUnsafe', '.currentTimeNanosUnsafe', '.monotonicTimeNanosUnsafe'],
+        },
+      ],
+    },
+  },
+  {
+    // The controlled clock implements the `Clock` interface's synchronous reading from the time the test owns.
+    files: ['tests/helpers/controlled-clock.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': [
+        'error',
+        {
+          allow: ['.nowUnsafe'],
+        },
+      ],
+    },
+  },
+  {
     // The Vite configuration starts the build's effects itself, with no application runtime around it.
     files: ['vite.config.ts'],
     rules: {
@@ -113,7 +137,9 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The boot modules schedule the first paint, follow the page's lifecycle, hydrate the document and reload the page
-    // when hydration cannot go on, before and beneath every component.
+    // when hydration cannot go on, before and beneath every component. The reload stays here and in no `@studio/ui`
+    // primitive: the primitives are components of the hydrated tree, which exists only once hydration has succeeded,
+    // and `page-lifecycle.ts` and `first-paint.ts` need the page's events and frames in the same place anyway.
     files: ['src/app/ui/first-paint.ts', 'src/app/ui/hydrate-entry.ts', 'src/app/ui/page-lifecycle.ts', 'src/app/ui/studio-hydrate.ts'],
     rules: {
       'studio/no-dom-outside-primitives': 'off',

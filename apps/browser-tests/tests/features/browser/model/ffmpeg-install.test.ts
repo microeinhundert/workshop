@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
-import { ffmpegInstallLocation } from '#src/features/browser/model/ffmpeg-install.ts';
+import { ffmpegExecutableNames, ffmpegInstallLocation } from '#src/features/browser/model/ffmpeg-install.ts';
 
 describe('ffmpeg install location', () => {
   it('reads the folder from the dry-run output of Playwright', () => {
@@ -12,5 +12,15 @@ describe('ffmpeg install location', () => {
 
   it('is none for output that names no folder', () => {
     assert.deepStrictEqual(ffmpegInstallLocation('nothing to install\n'), Option.none());
+  });
+
+  it('reads the executable names from the archive of the download URL', () => {
+    const output = '  Download url:        https://cdn.playwright.dev/builds/ffmpeg/1013/ffmpeg-linux.zip\n';
+
+    assert.deepStrictEqual(ffmpegExecutableNames(output), Option.some(['ffmpeg-linux', 'ffmpeg-linux.exe']));
+  });
+
+  it('names no executable for output without a download URL', () => {
+    assert.deepStrictEqual(ffmpegExecutableNames('nothing to install\n'), Option.none());
   });
 });

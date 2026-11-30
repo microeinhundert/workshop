@@ -1,8 +1,9 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Option, Schema } from 'effect';
 
-import { cardImage, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { cardImage, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
 import { imageCard } from '#tests/helpers/listing-cards.ts';
 
@@ -63,19 +64,36 @@ const GridListingSchema = Schema.Literals(['few', 'crowded', 'interleaved']);
 /**
  * The images of each listing a {@link GridHost} can draw.
  */
-const LISTINGS: Readonly<Record<typeof GridListingSchema.Type, readonly ViewerImage[]>> = {
+const LISTINGS = LookupTable.make<typeof GridListingSchema.Type, readonly ViewerImage[]>({
   crowded: Array.appendAll(CROWD, IMAGES),
   few: IMAGES,
   interleaved: INTERLEAVED,
-};
+});
 
 /**
- * Whether the grid sections its images by day, and the listing it draws.
+ * Whether the grid sections its images by day, the listing it draws and, if a viewer covers it, whether that viewer is
+ * `kept` open or `closing`: the tile of the last image of {@link IMAGES} opened it.
  */
 export const GridHostProps = Schema.Struct({
   byDay: Schema.Boolean,
   listing: GridListingSchema,
+  viewer: Schema.optionalKey(Schema.Literals(['closing', 'kept'])),
 });
+
+/**
+ * The tile that opened the viewer a {@link GridHost} is told of: the last image of {@link IMAGES}.
+ */
+const openerFor = (viewer: typeof GridHostProps.Type.viewer) => {
+  return Option.flatMap(Option.fromUndefinedOr(viewer), (state) => {
+    return Option.map(Array.last(IMAGES), (image) => {
+      return {
+        image: imageKey(image),
+        isClosing: state === 'closing',
+        opening: 1,
+      };
+    });
+  });
+};
 
 /**
  * The message the grid sends to open the image at a position.
@@ -120,10 +138,12 @@ export const GridHost = Html.component({
         },
         props: {
           byDay: h.props.byDay,
-          enter: 'none',
-          images: LISTINGS[h.props.listing],
+          images: LookupTable.get(LISTINGS, h.props.listing),
           layout: 'images',
-          opener: Option.none(),
+          state: {
+            enter: 'none',
+            opener: openerFor(h.props.viewer),
+          },
         },
       }),
     );

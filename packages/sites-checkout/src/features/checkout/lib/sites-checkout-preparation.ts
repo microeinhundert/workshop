@@ -2,7 +2,7 @@ import { Console, Effect, FileSystem, Path } from 'effect';
 
 import { copyPackage } from '#src/features/checkout/api/package-copy.ts';
 import { readWorkspacePackages } from '#src/features/checkout/api/workspace-packages.ts';
-import { planVendoring, preparedSiteManifest, vendoredManifest, type VendoredPackage } from '#src/features/vendoring/model/vendoring-plan.ts';
+import { preparedSiteManifest, requireVendoringPlan, vendoredManifest, type VendoredPackage } from '#src/features/vendoring/model/vendoring-plan.ts';
 import { readManifest, writeManifest } from '#src/shared/api/package-manifest.ts';
 import { runTool } from '#src/shared/api/tool-run.ts';
 import { failedWith, preparationFailed } from '#src/shared/model/preparation-failed.ts';
@@ -15,7 +15,7 @@ const HOSTING_MANIFEST = '.openai/hosting.json';
 /**
  * Fails unless the directory is a checkout of the `apps/site/` subtree.
  */
-const requireSiteCheckout = Effect.fnUntraced(function* (checkout: string) {
+const checkSiteCheckout = Effect.fnUntraced(function* (checkout: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -68,11 +68,11 @@ const writeLockfile = (checkout: string) => {
 export const prepareSitesCheckout = Effect.fn('prepareSitesCheckout')(
   function* (repository: string, checkout: string) {
     const path = yield* Path.Path;
-    yield* requireSiteCheckout(checkout);
+    yield* checkSiteCheckout(checkout);
     const siteManifest = path.join(checkout, 'package.json');
     const site = yield* readManifest(siteManifest);
     const workspace = yield* readWorkspacePackages(repository);
-    const plan = yield* Effect.fromResult(planVendoring(site, workspace));
+    const plan = yield* Effect.fromResult(requireVendoringPlan(site, workspace));
 
     yield* Effect.forEach(
       plan,

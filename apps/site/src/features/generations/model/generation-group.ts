@@ -73,9 +73,9 @@ export class GenerationGroup extends Schema.Class<
   /**
    * Creates an empty group whose images are generated from the composition, validating the composition first.
    */
-  static create({ composition, now, ref }: GroupCreation) {
+  static requireNewGroup({ composition, now, ref }: GroupCreation) {
     return Result.gen(function* () {
-      const { layout } = yield* composition.generationInput();
+      const { layout } = yield* composition.requireGenerationInput();
 
       return GenerationGroup.make({
         ...ref,

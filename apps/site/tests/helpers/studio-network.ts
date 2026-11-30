@@ -1,6 +1,7 @@
+import { LookupTable } from '@studio/effect-kit';
 import { createRequests, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { Array, Effect, MutableRef, Option, Record, Tuple } from 'effect';
+import { Array, Effect, MutableRef, Option, Tuple } from 'effect';
 
 import { acceptedSubmission, BFL_CREDITS_URL, BFL_POLL_URL, BFL_RESULT_URL, BFL_SUBMIT_URL, imageResponse, pendingStatus, readyStatus } from '#tests/helpers/bfl-api.ts';
 import { createSubmissions } from '#tests/helpers/bfl-submissions.ts';
@@ -28,7 +29,7 @@ export interface ProviderState {
 /**
  * Chat attachment bytes by fixture file role.
  */
-type AttachmentImages = Readonly<Record<(typeof ATTACHMENT_ROLES)[number], Uint8Array<ArrayBuffer>>>;
+type AttachmentImages = { readonly [Key in (typeof ATTACHMENT_ROLES)[number]]: Uint8Array<ArrayBuffer> };
 
 /**
  * Chat attachment bytes served for each fixture file role.
@@ -72,8 +73,8 @@ const jobStatus = (state: ProviderState) => {
 /**
  * The BFL endpoints the fixture answers, each with the response it builds from the provider state.
  */
-const providerResponders = (state: ProviderState): Record.ReadonlyRecord<string, () => Response> => {
-  return {
+const providerResponders = (state: ProviderState) => {
+  return LookupTable.make({
     [BFL_CREDITS_URL]: () => {
       return Response.json({
         credits: 100,
@@ -86,14 +87,16 @@ const providerResponders = (state: ProviderState): Record.ReadonlyRecord<string,
       return imageResponse(state.result);
     },
     [BFL_SUBMIT_URL]: acceptedSubmission,
-  };
+  });
 };
 
 /**
  * Answers BFL traffic from the provider state; any other request is a test defect.
  */
 const providerResponse = (state: ProviderState, url: string): Effect.Effect<Response> => {
-  return Option.match(Record.get(providerResponders(state), url), {
+  const responder = LookupTable.lookup(providerResponders(state), url);
+
+  return Option.match(responder, {
     onNone: () => {
       return Effect.die(`Unexpected test network request: ${url}`);
     },

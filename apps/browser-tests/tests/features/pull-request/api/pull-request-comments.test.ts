@@ -79,8 +79,8 @@ const withComments = (existing: readonly string[]) => {
  * The bodies of the pull request's comments, in order.
  */
 const bodies = Effect.gen(function* () {
-  const comments = yield* PullRequestComments;
-  const listed = yield* comments.list(1);
+  const pullRequestComments = yield* PullRequestComments;
+  const listed = yield* pullRequestComments.list(1);
 
   return Array.map(listed, (comment) => {
     return comment.body;

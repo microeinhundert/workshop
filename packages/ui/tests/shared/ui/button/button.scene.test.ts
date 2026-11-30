@@ -4,7 +4,7 @@ import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Effect, Number, Schema } from 'effect';
 
 import { Button } from '#src/shared/ui/button/button.ts';
 
@@ -36,9 +36,7 @@ const SaveForm = Html.component({
   update: {
     PressedSave: ($) => {
       return $.evolve({
-        presses: (presses) => {
-          return presses + 1;
-        },
+        presses: Number.increment,
       });
     },
   },

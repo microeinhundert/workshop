@@ -1,10 +1,11 @@
-import { Array, Option, pipe, Predicate, String } from 'effect';
-import { defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
+import { Array, Function, Option, pipe, Predicate, String } from 'effect';
+import { type Context, defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
 
-import { destructuredPath, packageAndGlobalReferences, referencePath } from '../../shared/lib/references.ts';
+import { memberName } from '../../shared/lib/member-name.ts';
+import { destructuredPath, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 
 /**
- * The qualified unsafe APIs the rule options allow, such as `Layer.makeMemoMapUnsafe`.
+ * The unsafe APIs the rule options allow, such as `Layer.makeMemoMapUnsafe` or, for a method called on a value, `.pollUnsafe`.
  */
 const allowedApis = (option: Options[number] | undefined): readonly string[] => {
   if (!Predicate.hasProperty(option, 'allow') || !Array.isArray(option.allow)) {
@@ -36,38 +37,93 @@ const isUnsafeApi = (qualified: string): boolean => {
 };
 
 /**
+ * Whether a method name is an unsafe one, named with the suffix (`pollUnsafe`) or with the prefix (`unsafeRun`).
+ */
+const isUnsafeMethod = (name: string): boolean => {
+  return /^(?:\w+Unsafe|unsafe[A-Z]\w*)$/u.test(name);
+};
+
+/**
+ * The unsafe method a member reads on a value (`.pollUnsafe` of `fiber.pollUnsafe()` or of `time.nowUnsafe`) that the
+ * options do not allow; a member of an Effect module is the module branch's.
+ */
+const unsafeMethodOf = (references: References, allowed: readonly string[], member: ESTree.MemberExpression): Option.Option<string> => {
+  return pipe(
+    Option.liftPredicate(member, (candidate) => {
+      return !Option.exists(referencePath(references, candidate), (path) => {
+        return isUnsafeApi(moduleMember(path));
+      });
+    }),
+    Option.flatMap(memberName),
+    Option.filter(isUnsafeMethod),
+    Option.map((name) => {
+      return `.${name}`;
+    }),
+    Option.filter((api) => {
+      return !Array.contains(allowed, api);
+    }),
+  );
+};
+
+/**
+ * The visitor that reports a read of an unsafe method on a value, called or not, that the options do not allow.
+ */
+const unsafeMethodReporter = (context: Context, references: References, allowed: readonly string[]) => {
+  return (member: ESTree.MemberExpression) => {
+    Option.match(unsafeMethodOf(references, allowed, member), {
+      onNone: Function.constVoid,
+      onSome: (api) => {
+        context.report({
+          data: {
+            api,
+          },
+          messageId: 'unsafeApi',
+          node: member,
+        });
+      },
+    });
+  };
+};
+
+/**
+ * The function that reports a node when the path it reads is an unsafe API the options do not allow.
+ */
+const unsafeApiReporter = (context: Context, allowed: readonly string[]) => {
+  return (path: Option.Option<string>, node: ESTree.Node) => {
+    Option.filter(Option.map(path, moduleMember), (qualified) => {
+      return isUnsafeApi(qualified) && !Array.contains(allowed, qualified);
+    }).pipe(
+      Option.match({
+        onNone: Function.constVoid,
+        onSome: (api) => {
+          context.report({
+            data: {
+              api,
+            },
+            messageId: 'unsafeApi',
+            node,
+          });
+        },
+      }),
+    );
+  };
+};
+
+/**
  * Bans the unsafe functions of Effect's modules (`Module.nameUnsafe`, `Module.unsafeName`), which either throw
  * instead of failing in the error channel (`BigDecimal.divideUnsafe`, `DateTime.makeUnsafe`) or act outside any runtime
  * (they read no service and cannot be replaced in tests), skipping the checks of their safe counterparts. A read is
  * reported as a member (`Semaphore.makeUnsafe`), at an import by name (`import { makeUnsafe } from 'effect/Semaphore'`)
- * and at a destructuring (`const { makeUnsafe } = Semaphore`). The few that must exist before a runtime does are
+ * and at a destructuring (`const { makeUnsafe } = Semaphore`). A method read from a value, called
+ * (`fiber.pollUnsafe()`, `fiber.interruptUnsafe()`) or not (`time.nowUnsafe`), is reported too, as `.pollUnsafe` in the message and in the `allow` option. The few that must exist before a runtime does are
  * listed, each with its reason, in the rule's `allow` option.
  */
 export const noUnsafeEffectApis = defineRule({
   create: (context) => {
     const allowed = allowedApis(context.options[0]);
     const references = packageAndGlobalReferences(context.sourceCode, ...EFFECT_PACKAGES);
-
-    /**
-     * Reports a node when the path it reads is an unsafe API the options do not allow.
-     */
-    const reportUnsafe = (path: Option.Option<string>, node: ESTree.Node) => {
-      const api = Option.filter(Option.map(path, moduleMember), (qualified) => {
-        return isUnsafeApi(qualified) && !Array.contains(allowed, qualified);
-      });
-
-      if (Option.isNone(api)) {
-        return;
-      }
-
-      context.report({
-        data: {
-          api: api.value,
-        },
-        messageId: 'unsafeApi',
-        node,
-      });
-    };
+    const reportMethod = unsafeMethodReporter(context, references, allowed);
+    const reportUnsafe = unsafeApiReporter(context, allowed);
 
     return {
       ImportSpecifier: (node) => {
@@ -75,6 +131,7 @@ export const noUnsafeEffectApis = defineRule({
       },
       MemberExpression: (node) => {
         reportUnsafe(referencePath(references, node), node);
+        reportMethod(node);
       },
       Property: (node) => {
         reportUnsafe(destructuredPath(references, node), node);

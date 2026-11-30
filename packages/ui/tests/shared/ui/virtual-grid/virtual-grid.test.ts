@@ -22,7 +22,7 @@ const NumberedGrid = (h: Html.H<never>) => {
       class: 'numbers',
       initialCount: 4,
       items: Array.range(1, 10),
-      keepKey: Option.none(),
+      keep: Option.none(),
       keyOf: (number) => {
         return `number-${number}`;
       },

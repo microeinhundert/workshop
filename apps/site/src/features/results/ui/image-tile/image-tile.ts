@@ -8,20 +8,22 @@ import { Function, Match, Option, pipe, Predicate } from 'effect';
 
 import { isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { FAILED_TEXT, GENERATING_TEXT, imageKey, imageState, imageTileName, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { VIEWER_ID } from '#src/features/results/ui/image-viewer/viewer-id.ts';
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
 import type { PreviewPriority } from '#src/shared/model/preview-priority.ts';
 
 import styles from '#src/features/results/ui/image-tile/image-tile.module.css';
 
 /**
- * Props of {@link ImageTile}: how it enters, the image, its place in the grid, how eagerly its preview loads and the
- * widths the grid draws it at.
+ * Props of {@link ImageTile}: how it enters, the image, its place in the grid, how eagerly its preview loads, whether
+ * the viewer over the grid gives focus back to it as it closes (`returnsFocus`) and the widths the grid draws it at.
  */
 export interface ImageTileProps {
   readonly enter: Enter;
   readonly image: ViewerImage;
   readonly index: number;
   readonly priority: PreviewPriority;
+  readonly returnsFocus: boolean;
   readonly sizes: string;
 }
 
@@ -195,6 +197,7 @@ export const ImageTile = <Msg>(h: Html.H<Msg>, options: ImageTileOptions<Msg>) =
     .key(imageKey(image))
     .attrs({
       'aria-label': imageTileName(image),
+      'data-final-focus': props.returnsFocus ? VIEWER_ID : undefined,
       'data-state': imageState(image),
     })
     .class(styles.tile)

@@ -12,7 +12,9 @@ import { onFreshSite, type SeededState } from '#src/features/run/lib/fresh-site.
 export interface SiteSpec {
   readonly output: string;
   readonly spec: string;
-  readonly variables?: Readonly<Record<string, string>>;
+  readonly variables?: {
+    readonly [key: string]: string;
+  };
 }
 
 /**

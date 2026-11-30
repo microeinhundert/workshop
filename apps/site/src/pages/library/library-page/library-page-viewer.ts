@@ -31,6 +31,9 @@ export const LibraryPageViewer = (h: Html.H<typeof LibraryPageMessage.Type>, opt
 
   return LibraryViewer(h, {
     onEmit: {
+      Closed: () => {
+        return LibraryPageMessage.ClosedViewer();
+      },
       DeletedImage: Function.constUndefined,
       RequestedClose: () => {
         return LibraryPageMessage.RequestedCloseViewer();

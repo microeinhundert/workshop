@@ -10,6 +10,7 @@ import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
  */
 const answerWithWarning = ChildProcess.make('node', ['-e', "console.error('warning'); process.stdout.write('answer');"], {
   forceKillAfter: TOOL_SHUTDOWN_GRACE,
+  stdin: 'ignore',
 });
 
 layer(NodeServices.layer)('Tool runs', (it) => {
@@ -27,6 +28,23 @@ layer(NodeServices.layer)('Tool runs', (it) => {
 
       assert.include(run.output, 'warning');
       assert.include(run.output, 'answer');
+    });
+  });
+
+  it.effect('fails with the signal and everything the tool printed when a signal stopped it', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        runTool(
+          'node',
+          ChildProcess.make('node', ['-e', "process.stdout.write('out ', () => process.stderr.write('err', () => process.kill(process.pid, 'SIGKILL')));"], {
+            forceKillAfter: TOOL_SHUTDOWN_GRACE,
+            stdin: 'ignore',
+          }),
+        ),
+      );
+
+      assert.strictEqual(failure.message, 'node was stopped by SIGKILL before it finished');
+      assert.strictEqual(failure.output, 'out err');
     });
   });
 });

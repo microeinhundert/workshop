@@ -1,4 +1,5 @@
-import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, pipe, Record, String } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, Path, pipe, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { type FileAccess, readableRoot } from '#src/features/claude/model/file-access.ts';
@@ -23,11 +24,11 @@ const NO_MATCHES = ChildProcessSpawner.ExitCode(1);
 /**
  * The image types Claude is shown as images, by file extension.
  */
-const IMAGE_TYPES: Readonly<Record<string, 'image/jpeg' | 'image/png'>> = {
+const IMAGE_TYPES = LookupTable.make({
   '.jpeg': 'image/jpeg',
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
-};
+});
 
 /**
  * A refusal Claude reads as the tool's answer.
@@ -100,6 +101,7 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
     ChildProcess.make('git', ['check-ignore', '--quiet', '--', resolved.relative], {
       cwd: resolved.root,
       forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      stdin: 'ignore',
     }),
   );
 
@@ -109,6 +111,13 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
 
   return resolved;
 });
+
+/**
+ * The image type of a file extension, if it is one Claude is shown as an image.
+ */
+const imageTypeOf = (extension: string) => {
+  return LookupTable.lookup(IMAGE_TYPES, extension);
+};
 
 /**
  * Reads a file as text, or as an image when it is a PNG or JPEG.
@@ -123,7 +132,7 @@ const readFile = Effect.fnUntraced(function* (access: FileAccess, requested: str
     return yield* refused(`${requested} is a folder or larger than ${ByteSize.format(READ_LIMIT)}; list or search it instead.`);
   }
 
-  const imageType = Record.get(IMAGE_TYPES, String.toLowerCase(path.extname(absolute)));
+  const imageType = imageTypeOf(String.toLowerCase(path.extname(absolute)));
 
   if (Option.isSome(imageType)) {
     return FileContentSchema.cases.Image.make({
@@ -228,6 +237,7 @@ const searchFiles = Effect.fnUntraced(function* (access: FileAccess, requested: 
     ChildProcess.make('git', args, {
       cwd: root,
       forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      stdin: 'ignore',
     }),
   );
 

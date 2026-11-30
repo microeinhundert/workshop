@@ -32,12 +32,14 @@ const ARRAY_COPY_METHODS = HashSet.make('concat', 'slice', 'toReversed', 'toSort
  * The Effect functions that return a copy of their first argument, by the number of arguments their data-first form
  * takes.
  */
-const EFFECT_COPIERS: Record.ReadonlyRecord<string, number> = {
+const EFFECT_COPIERS = {
   'Array.append': 2,
   'Array.appendAll': 2,
   'Array.prepend': 2,
   'Array.prependAll': 2,
   'Record.set': 3,
+} satisfies {
+  readonly [key: string]: number;
 };
 
 /**
@@ -195,7 +197,7 @@ const isEffectCopy = (references: References, accumulator: Variable): Predicate.
     const isDataFirstCopier = pipe(
       referencePath(references, callee),
       Option.flatMap((path) => {
-        return Record.get(EFFECT_COPIERS, path);
+        return Record.get<string, number>(EFFECT_COPIERS, path);
       }),
       Option.contains(passed.length),
     );
@@ -253,7 +255,8 @@ export const noReduceAccumulatorCopy = defineRule({
       description: 'Disallow copying growing reducer accumulators with Object.assign, Array.from, array copy methods, or the Effect Array and Record copiers.',
     },
     messages: {
-      accumulatorCopy: 'Do not copy the reducer accumulator on every iteration; growing copies can cause quadratic work. Mutate a fresh, locally owned accumulator and return it, or use an iterator pipeline/flatMap.',
+      accumulatorCopy:
+        'Do not copy the reducer accumulator on every iteration; growing copies can cause quadratic work. Build the result without a reducer: `Array.flatMap` or `Array.filterMap` for a list, `Record.fromEntries` for a record, or `Array.append` on a `Ref` or `MutableRef` when the value is built up over time. `push` is not an alternative, `studio/no-mutation` bans it.',
     },
     type: 'problem',
   },

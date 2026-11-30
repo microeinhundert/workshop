@@ -5,6 +5,7 @@ import { childNodes } from '../../shared/lib/child-nodes.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
+import { containsNode } from '../../shared/lib/node-types.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
@@ -155,7 +156,7 @@ const returnedScopes = (references: VitestReferences, effect: References, node: 
   const boundary = enclosingBoundary(node);
   const { parent } = boundary;
 
-  if (Predicate.isNull(node.argument) || parent?.type !== 'CallExpression' || !Option.contains(scopedTestBody(references, parent), boundary)) {
+  if (Predicate.isNull(node.argument) || parent?.type !== 'CallExpression' || !containsNode(scopedTestBody(references, parent), boundary)) {
     return [];
   }
 

@@ -22,11 +22,11 @@ import { SchemaMigrations } from '#src/shared/model/schema-migrations.ts';
  */
 const VAULT_CRYPTO = Effect.gen(function* () {
   const aead = yield* Aead.Aead;
-  const random = yield* SecureRandom.SecureRandom;
+  const secureRandom = yield* SecureRandom.SecureRandom;
 
   return {
     aead,
-    random,
+    random: secureRandom,
   };
 });
 

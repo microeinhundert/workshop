@@ -2,6 +2,7 @@ import { Array, Function, Match, Option, pipe, Result } from 'effect';
 import { defineRule, type ESTree, type Reference, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
+import { containsNode, listContainsNode } from '../../shared/lib/node-types.ts';
 import { isPipeFunction, isPipeMethod } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { isStableConst } from '../../shared/lib/stable-const.ts';
@@ -23,7 +24,7 @@ const BESIDE: readonly string[] = ['Layer.merge', 'Layer.mergeAll', 'Layer.provi
 const combinesBeside = (references: References, node: ESTree.Node, host: ESTree.Node): boolean => {
   return Match.value(node).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
-      return Array.contains(call.arguments, host) && isReferenceTo(references, call.callee, BESIDE);
+      return listContainsNode(call.arguments, host) && isReferenceTo(references, call.callee, BESIDE);
     }),
     Match.orElse(Function.constFalse),
   );
@@ -39,7 +40,7 @@ const pipedThrough = (references: References, node: ESTree.Node, host: ESTree.No
       return member.object === host && isPipeMethod(member);
     }),
     Match.discriminator('type')('CallExpression', (call) => {
-      return Option.contains(Array.head(call.arguments), host) && isPipeFunction(references, call.callee);
+      return containsNode(Array.head(call.arguments), host) && isPipeFunction(references, call.callee);
     }),
     Match.orElse(Function.constFalse),
   );
@@ -64,7 +65,7 @@ const bindingDeclarator = (host: ESTree.Node): Option.Option<ESTree.VariableDecl
  * The node a read of a binding sits in, outside the type assertions and `satisfies` clauses around it; a failure for a
  * reference that is no read.
  */
-const readOutermostWrapper = (reference: Reference): Result.Result<ESTree.Node, void> => {
+const requireOutermostWrapper = (reference: Reference): Result.Result<ESTree.Node, void> => {
   return pipe(
     Option.liftPredicate(reference, (read) => {
       return read.isRead();
@@ -96,7 +97,7 @@ const hostUses = (sourceCode: SourceCode, host: ESTree.Node): readonly ESTree.No
         Array.flatMap((variable) => {
           return variable.references;
         }),
-        Array.filterMap(readOutermostWrapper),
+        Array.filterMap(requireOutermostWrapper),
       );
     },
   });

@@ -25,6 +25,16 @@ const METHOD_ERROR = {
 ruleTester.run('studio/no-dom-outside-primitives', noDomOutsidePrimitives, {
   invalid: [
     {
+      code: "designSignal.addEventListener('change', redraw);",
+      errors: [METHOD_ERROR],
+      name: 'a receiver named for a signal that is no abort signal',
+    },
+    {
+      code: "const designSignal = createSignal();\ndesignSignal.removeEventListener('change', redraw);",
+      errors: [METHOD_ERROR],
+      name: 'a const that holds no abort signal',
+    },
+    {
       code: 'const { document } = globalThis;',
       errors: [globalError('document')],
       name: 'a global destructured from a global owner',
@@ -105,7 +115,9 @@ ruleTester.run('studio/no-dom-outside-primitives', noDomOutsidePrimitives, {
     "const button = HtmlLocator.role('button');",
     "signal.addEventListener('abort', stop);",
     "request.signal.removeEventListener('abort', stop);",
-    "abortSignal.addEventListener('abort', stop);",
+    "const abortSignal = controller.signal;\nabortSignal.addEventListener('abort', stop);",
+    "const timeout = AbortSignal.timeout(100);\ntimeout.addEventListener('abort', stop);",
+    "const wait = (abortSignal: AbortSignal) => { abortSignal.addEventListener('abort', stop); };",
     'const agent = navigator.userAgent;',
     'const agent = globalThis.navigator.userAgent;',
     'const cores = navigator.hardwareConcurrency;',

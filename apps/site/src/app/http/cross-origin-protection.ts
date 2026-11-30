@@ -88,9 +88,9 @@ const isCrossOriginWrite = (request: HttpServerRequest.HttpServerRequest) => {
  * the ones the Worker does not serve too.
  */
 export const protectFromCrossOrigin = Effect.fnUntraced(function* <Failure, Requirements>(handler: Effect.Effect<HttpServerResponse.HttpServerResponse, Failure, Requirements>) {
-  const request = yield* HttpServerRequest.HttpServerRequest;
+  const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
 
-  if (isCrossOriginWrite(request)) {
+  if (isCrossOriginWrite(httpServerRequest)) {
     return errorResponse(ForbiddenError.make());
   }
 

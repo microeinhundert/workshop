@@ -5,7 +5,7 @@ import { encodeJson, type WireArguments } from '@studio/test-kit/shared/lib/wire
 import { Array, Effect, Function, Schema } from 'effect';
 
 import { AttachmentFailureContentSchema, attachmentFailureResult } from '#src/app/mcp/attachment-diagnostics.ts';
-import { AttachmentError, AttachmentValidationBusy } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentError, AttachmentValidationBusy } from '#src/shared/model/attachment-failures.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { attachmentFailureOf, summaryText } from '#tests/helpers/tool-content.ts';

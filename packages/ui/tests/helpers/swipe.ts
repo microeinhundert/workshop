@@ -1,3 +1,4 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Duration, Effect } from 'effect';
 
 /**
@@ -8,23 +9,23 @@ const SWIPE_STEPS = 8;
 /**
  * The buttons a mouse holds down in each pointer event of a swipe.
  */
-const BUTTONS = {
+const BUTTONS = LookupTable.make({
   pointerdown: 1,
   pointermove: 1,
   pointerup: 0,
-} satisfies Record<string, number>;
+});
 
 /**
  * Sends `target` an event of the primary mouse pointer at its horizontal middle and `clientY` in the viewport.
  */
-const send = (target: HTMLElement, type: keyof typeof BUTTONS, clientY: number) => {
+const send = (target: HTMLElement, type: typeof BUTTONS.keys.Type, clientY: number) => {
   return Effect.sync(() => {
     const box = target.getBoundingClientRect();
 
     target.dispatchEvent(
       new PointerEvent(type, {
         bubbles: true,
-        buttons: BUTTONS[type],
+        buttons: LookupTable.get(BUTTONS, type),
         clientX: box.left + box.width / 2,
         clientY,
         isPrimary: true,

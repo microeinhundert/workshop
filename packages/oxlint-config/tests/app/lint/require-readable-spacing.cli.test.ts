@@ -87,6 +87,7 @@ const OXLINT_SHUTDOWN_GRACE = Duration.seconds(5);
 const oxlint = (probe: Probe, flags: readonly string[]) => {
   return ChildProcess.make('oxlint', ['--config', probe.config, ...flags, probe.first, probe.second], {
     forceKillAfter: OXLINT_SHUTDOWN_GRACE,
+    stdin: 'ignore',
   });
 };
 
@@ -102,8 +103,8 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
  * whole plugin and a workspace under load runs few of them within the case limit.
  */
 const lintRun = Effect.fn('lintRun')(function* (probe: Probe, flags: readonly string[]) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const handle = yield* spawner.spawn(oxlint(probe, flags));
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const handle = yield* childProcessSpawner.spawn(oxlint(probe, flags));
 
   const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
     concurrency: 2,

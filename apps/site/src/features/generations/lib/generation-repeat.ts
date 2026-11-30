@@ -66,7 +66,7 @@ const newGroup = Effect.fn('Generations.newGroup')(function* (random: SecureRand
   const now = yield* DateTime.now;
 
   return yield* domain(() => {
-    return GenerationGroup.create({
+    return GenerationGroup.requireNewGroup({
       composition,
       now,
       ref: GenerationRefSchema.make({

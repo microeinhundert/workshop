@@ -61,9 +61,9 @@ export class SetFavorite extends Command.Service<SetFavorite>()('@studio/site/fe
    * The command answered by the Studio RPC client ({@link saveFavoriteChoice}).
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (choice) => {
-        return saveFavoriteChoice(client, choice).pipe(settledFavorite);
+        return saveFavoriteChoice(studioRpcClient, choice).pipe(settledFavorite);
       };
     }),
   );

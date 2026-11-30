@@ -10,7 +10,7 @@ import { draft } from '#tests/helpers/complete-draft.ts';
  * Generation submitted from the complete draft.
  */
 const generation = () => {
-  const { snapshot } = Result.getOrThrow(draft().generationInput());
+  const { snapshot } = Result.getOrThrow(draft().requireGenerationInput());
 
   return Generation.make({
     created: DateTime.makeUnsafe('2026-01-01T00:00:00.000Z'),

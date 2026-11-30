@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Effect, FileSystem, Function, Match, MutableHashSet, Option, Path, pipe, Predicate, Record, Result, String, Tuple } from 'effect';
 import { Url } from 'effect/http';
 import { type CallExpression, type Expression, type IdentifierName, type ObjectExpression, parseSync, type PrivateIdentifier, type Program, type Span, type VariableDeclaration, Visitor } from 'oxc-parser';
@@ -26,10 +27,10 @@ const PAGES_FOLDER = 'src/pages';
  * page and `/actions/connection` the connection page, so each of those pages sits in the folder of the route it is
  * named after.
  */
-const SHARED_PAGES: Record.ReadonlyRecord<string, string> = {
+const SHARED_PAGES = LookupTable.make({
   ConnectionAnswer: 'Connection',
   Home: 'Library',
-};
+});
 
 /**
  * Every route that renders a page, with its path: each route of `StudioRoute` but its catch-all.
@@ -49,13 +50,13 @@ const PAGE_ROUTES = Array.filterMap(Record.toEntries(StudioRoute.routes), ([rout
  * The routes whose page is named after them, so its folder is their URL.
  */
 const OWN_ROUTES = Array.filter(PAGE_ROUTES, ({ route }) => {
-  return !Record.has(SHARED_PAGES, route);
+  return !LookupTable.isKey(SHARED_PAGES)(route);
 });
 
 /**
  * Each route that shares a page, with the route whose page it renders.
  */
-const SHARED_ROUTES = Array.map(Record.toEntries(SHARED_PAGES), ([route, owner]) => {
+const SHARED_ROUTES = Array.map(Record.toEntries(SHARED_PAGES.entries), ([route, owner]) => {
   return {
     owner,
     route,
@@ -156,7 +157,11 @@ const routeCases = (calls: readonly CallExpression[]): readonly (readonly [strin
 /**
  * The page modules the shell imports, by the name of the page each one defines, relative to the Site.
  */
-const pageImports = (program: Program): Record.ReadonlyRecord<string, string> => {
+const pageImports = (
+  program: Program,
+): {
+  readonly [key: string]: string;
+} => {
   return Record.fromEntries(
     Array.flatMap(program.body, (statement) => {
       if (statement.type !== 'ImportDeclaration' || !pipe(statement.source.value, String.startsWith(PAGE_SPECIFIER))) {
@@ -182,7 +187,11 @@ const isVariableDeclaration = (statement: Program['body'][number]): statement is
 /**
  * The value each top-level `const` of the shell is bound to, by its name.
  */
-const topLevelValues = (program: Program): Record.ReadonlyRecord<string, Span> => {
+const topLevelValues = (
+  program: Program,
+): {
+  readonly [key: string]: Span;
+} => {
   const declarators = Array.flatMap(Array.filter(program.body, isVariableDeclaration), (statement: VariableDeclaration) => {
     return statement.declarations;
   });
@@ -202,7 +211,7 @@ const topLevelValues = (program: Program): Record.ReadonlyRecord<string, Span> =
  * The source a route's case renders from: the case's expression, and the helper it calls, when it calls one of the
  * shell's own (`libraryPageIn(h)`).
  */
-const caseSpans = (helpers: Record.ReadonlyRecord<string, Span>, rendered: Expression): readonly Span[] => {
+const caseSpans = (helpers: { readonly [key: string]: Span }, rendered: Expression): readonly Span[] => {
   const helper = Match.value(rendered).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
       return Option.flatMap(calleeName(call), (name) => {

@@ -25,14 +25,12 @@ type ChoiceStage = typeof StageDefinitionSchema.cases.Choice.Type;
 const CHOICE_STAGES = Array.filter(STAGE_CATALOG, StageDefinitionSchema.guards.Choice);
 
 /**
- * Fails with a ValidationError carrying the given message.
+ * A ValidationError carrying the given message.
  */
 const invalid = (message: string) => {
-  return Result.fail(
-    ValidationError.make({
-      message,
-    }),
-  );
+  return ValidationError.make({
+    message,
+  });
 };
 
 /**
@@ -129,7 +127,7 @@ const requireConfirmable = (stage: ChoiceStage, state: QuestionnaireState): Resu
   }
 
   if (!appliesTo(stage, state.answers)) {
-    return invalid(`The ${stage.id} stage does not apply to this draft`);
+    return Result.fail(invalid(`The ${stage.id} stage does not apply to this draft`));
   }
 
   const earlierStages = Array.takeWhile(STAGE_CATALOG, (earlier) => {
@@ -141,7 +139,7 @@ const requireConfirmable = (stage: ChoiceStage, state: QuestionnaireState): Resu
       return Result.void;
     },
     onSome: (pending) => {
-      return invalid(`Confirm the ${pending.id} stage before ${stage.id}`);
+      return Result.fail(invalid(`Confirm the ${pending.id} stage before ${stage.id}`));
     },
   });
 };
@@ -164,7 +162,7 @@ const requireAttachedCrops = (answers: StageAnswers, images: ReferenceImages): R
   });
 
   if (!isAttached) {
-    return invalid('Option crops must name an attached image in the draft referenceMap');
+    return Result.fail(invalid('Option crops must name an attached image in the draft referenceMap'));
   }
 
   return Result.void;

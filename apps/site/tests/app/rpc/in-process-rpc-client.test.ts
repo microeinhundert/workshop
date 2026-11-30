@@ -11,9 +11,9 @@ layer(studioClientLayer, {
   it.effect('answers with the handlers as the viewer, without HTTP', () => {
     return Effect.gen(function* () {
       yield* requestedGroup(2);
-      const client = yield* StudioRpcClient;
+      const studioRpcClient = yield* StudioRpcClient;
 
-      const groups = yield* client.ListGroups({});
+      const groups = yield* studioRpcClient.ListGroups({});
 
       assert.lengthOf(groups.generations, 1);
     });
@@ -21,10 +21,10 @@ layer(studioClientLayer, {
 
   it.effect('keeps the typed failure a handler answers with', () => {
     return Effect.gen(function* () {
-      const client = yield* StudioRpcClient;
+      const studioRpcClient = yield* StudioRpcClient;
 
       const failure = yield* Effect.flip(
-        client.Connect({
+        studioRpcClient.Connect({
           key: Redacted.make('short'),
         }),
       );

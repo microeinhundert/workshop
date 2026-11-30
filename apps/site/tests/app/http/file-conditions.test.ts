@@ -15,7 +15,9 @@ const ETAG = '"abc123"';
 interface Ask {
   readonly acceptsRanges?: boolean;
   readonly etag?: Option.Option<string>;
-  readonly headers?: Readonly<Record<string, string>>;
+  readonly headers?: {
+    readonly [key: string]: string;
+  };
   readonly method?: string;
   readonly size?: number;
 }

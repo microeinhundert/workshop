@@ -48,4 +48,14 @@ layer(NodeServices.layer)('Ffmpeg build', (it) => {
       assert.include(message, 'browsers are not installable here');
     });
   });
+
+  it.effect('fails when the folder exists but holds no ffmpeg executable', () => {
+    return Effect.gen(function* () {
+      const playwright = yield* fakePlaywright('hollow');
+
+      const message = yield* toolFailureMessage(playwright.provide(requireFfmpegBuild));
+
+      assert.include(message, `missing at ${playwright.location}: it holds none of ffmpeg-linux, ffmpeg-linux.exe`);
+    });
+  });
 });

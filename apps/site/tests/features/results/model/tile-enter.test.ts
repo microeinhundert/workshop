@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Tuple } from 'effect';
 
-import { tileEnter } from '#src/features/results/ui/image-tile/tile-enter.ts';
+import { tileEnter } from '#src/features/results/model/tile-enter.ts';
 
 describe('Tile enter', () => {
   it.each(

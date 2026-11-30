@@ -91,8 +91,8 @@ const generateRecordingOutcome = Effect.fn('generateRecordingOutcome')(function*
  * The prompt and the bytes of the given role that the last paid submission sent.
  */
 const lastSubmission = Effect.fn('lastSubmission')(function* (role: string) {
-  const fixture = yield* ApplicationFixture;
-  const [input] = yield* Effect.fromOption(Array.last(recordedCalls(fixture.generator.submit)));
+  const applicationFixture = yield* ApplicationFixture;
+  const [input] = yield* Effect.fromOption(Array.last(recordedCalls(applicationFixture.generator.submit)));
   const image = yield* Effect.fromOption(Record.get(input.images, role));
 
   return {
@@ -120,9 +120,9 @@ layer(Layer.merge(applicationLayer, structuredLogs), {
 })('Scene face masking at submission', (it) => {
   it.effect('sends the blurred scene for a layout with a face box', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const setup = yield* withFaceBox;
-      answerNext(fixture.ports.faceMask.blur, () => {
+      answerNext(applicationFixture.ports.faceMask.blur, () => {
         return Effect.succeed(BLURRED_SCENE);
       });
 
@@ -137,36 +137,36 @@ layer(Layer.merge(applicationLayer, structuredLogs), {
 
   it.effect('blurs the scene at the face box the layout records', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const setup = yield* withFaceBox;
       const scene = yield* sentForm(setup, 'scene');
 
       yield* setup.app.generate(setup.ref);
 
-      assert.deepStrictEqual(recordedCalls(fixture.ports.faceMask.blur), [[scene, REPLACEMENT_FACE_BOX]]);
+      assert.deepStrictEqual(recordedCalls(applicationFixture.ports.faceMask.blur), [[scene, REPLACEMENT_FACE_BOX]]);
     });
   });
 
   it.effect('never blurs the person image', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const setup = yield* withFaceBox;
       const person = yield* sentForm(setup, 'person');
-      answerNext(fixture.ports.faceMask.blur, () => {
+      answerNext(applicationFixture.ports.faceMask.blur, () => {
         return Effect.succeed(BLURRED_SCENE);
       });
 
       yield* setup.app.generate(setup.ref);
 
       const sent = yield* lastSubmission('person');
-      assert.lengthOf(recordedCalls(fixture.ports.faceMask.blur), 1);
+      assert.lengthOf(recordedCalls(applicationFixture.ports.faceMask.blur), 1);
       assert.deepStrictEqual(sent.image, person);
     });
   });
 
   it.effect('sends the scene as stored and says nothing of a blur for a layout without a face box', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const setup = yield* prepared;
       const scene = yield* sentForm(setup, 'scene');
 
@@ -175,17 +175,17 @@ layer(Layer.merge(applicationLayer, structuredLogs), {
       const sent = yield* lastSubmission('scene');
       assert.deepStrictEqual(sent.image, scene);
       assert.notInclude(sent.prompt, 'blurred face');
-      assert.lengthOf(recordedCalls(fixture.ports.faceMask.blur), 0);
+      assert.lengthOf(recordedCalls(applicationFixture.ports.faceMask.blur), 0);
       assert.deepStrictEqual(outcome, Option.some('skipped'));
     });
   });
 
   it.effect('still submits the unblurred scene when the blur fails', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const setup = yield* withFaceBox;
       const scene = yield* sentForm(setup, 'scene');
-      answerNext(fixture.ports.faceMask.blur, () => {
+      answerNext(applicationFixture.ports.faceMask.blur, () => {
         return Effect.fail(
           OperationError.make({
             message: 'Could not blur the replaced face in the scene',
@@ -205,10 +205,10 @@ layer(Layer.merge(applicationLayer, structuredLogs), {
 
   it.effect('still submits the unblurred scene when the blur crashes', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const setup = yield* withFaceBox;
       const scene = yield* sentForm(setup, 'scene');
-      answerNext(fixture.ports.faceMask.blur, () => {
+      answerNext(applicationFixture.ports.faceMask.blur, () => {
         return Effect.die(new Error('codec crashed'));
       });
 

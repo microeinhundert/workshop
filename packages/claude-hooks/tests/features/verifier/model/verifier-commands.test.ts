@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { Array } from 'effect';
 
-import { admitVerifierCommand, VERIFIER_COMMANDS, VERIFIER_COMMANDS_TEXT } from '#src/features/verifier/model/verifier-commands.ts';
+import { requireAdmittedVerifierCommand, VERIFIER_COMMANDS, VERIFIER_COMMANDS_TEXT } from '#src/features/verifier/model/verifier-commands.ts';
 import { CommandRefused } from '#src/shared/model/hook-failures.ts';
 
 describe('Verifier commands', () => {
@@ -38,13 +38,13 @@ describe('Verifier commands', () => {
       command: 'node -v',
     },
   ])('admits $command', ({ command }) => {
-    const admission = admitVerifierCommand(command);
+    const admission = requireAdmittedVerifierCommand(command);
 
     assertSuccess(admission, command);
   });
 
   it('admits a check surrounded by whitespace as the trimmed command', () => {
-    const admission = admitVerifierCommand('  npm run check\n');
+    const admission = requireAdmittedVerifierCommand('  npm run check\n');
 
     assertSuccess(admission, 'npm run check');
   });
@@ -84,7 +84,7 @@ describe('Verifier commands', () => {
       command: 'export PATH=/tmp/bin:$PATH && npm run check',
     },
   ])('refuses $command', ({ command }) => {
-    const admission = admitVerifierCommand(command);
+    const admission = requireAdmittedVerifierCommand(command);
 
     assertFailure(
       admission,

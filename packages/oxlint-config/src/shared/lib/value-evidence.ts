@@ -68,7 +68,7 @@ interface NextInitializer {
  * Where a binding passed as an argument leads: its stable `const` initializer, or, failing that, whether it settles as known.
  * An informative annotation settles as known; an unresolved, revisited or reassignable binding settles as unknown.
  */
-const bindingEvidenceStep = (evidence: EvidenceContext, identifier: ESTree.IdentifierReference, visited: readonly Variable[]): Result.Result<NextInitializer, boolean> => {
+const requireBindingEvidenceStep = (evidence: EvidenceContext, identifier: ESTree.IdentifierReference, visited: readonly Variable[]): Result.Result<NextInitializer, boolean> => {
   const variable = Option.filter(resolveVariable(evidence.sourceCode, identifier), (candidate) => {
     return !isVisited(visited, candidate);
   });
@@ -121,7 +121,7 @@ export const hasKnownCallArgumentEvidence = (evidence: EvidenceContext, expressi
       return hasInformativeReturnType(evidence, call);
     }),
     Match.discriminator('type')('Identifier', (identifier) => {
-      return Result.match(bindingEvidenceStep(evidence, identifier, visited), {
+      return Result.match(requireBindingEvidenceStep(evidence, identifier, visited), {
         onFailure: Function.identity,
         onSuccess: (next) => {
           return hasKnownCallArgumentEvidence(evidence, next.expression, next.visited);

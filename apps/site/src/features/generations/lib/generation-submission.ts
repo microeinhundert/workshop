@@ -6,7 +6,7 @@ import type { Compositions } from '#src/features/drafts/model/composition-reposi
 import type { Composition } from '#src/features/drafts/model/composition.ts';
 import type { GenerationInput } from '#src/features/drafts/model/generation-input.ts';
 import { MAX_VERIFICATION_RETRIES } from '#src/features/drafts/model/generation-mode.ts';
-import { claimDraft, requireClaimableDraft } from '#src/features/generations/lib/draft-claim.ts';
+import { claimDraft, loadClaimableDraft } from '#src/features/generations/lib/draft-claim.ts';
 import { claimIn, type MemberClaim, type MemberRecord } from '#src/features/generations/lib/member-claim.ts';
 import { maskedSubmission } from '#src/features/generations/lib/scene-face-masking.ts';
 import { prepareSubmission } from '#src/features/generations/lib/submission-preparation.ts';
@@ -31,8 +31,8 @@ import { CorrectionBudgetSpentError, type StudioFailure } from '#src/shared/mode
  * events to announce it.
  */
 export interface SubmissionServices {
+  readonly draft: (typeof DraftService)['Service'];
   readonly draftAccess: (typeof DraftAccess)['Service'];
-  readonly drafts: (typeof DraftService)['Service'];
   readonly events: (typeof GenerationEvents)['Service'];
   readonly faceMask: SceneFaceMask['Service'];
   readonly generator: (typeof Generator)['Service'];
@@ -75,7 +75,7 @@ interface PreparedSubmission {
  * Fails for an individual submission whose request ID is reserved or whose draft another request stands on; a group
  * member's draft was claimed by its group.
  */
-const requireClaim = Effect.fn('Generations.requireClaim')(function* ({ composition, member, ref }: SubmissionRequest) {
+const loadClaim = Effect.fn('Generations.loadClaim')(function* ({ composition, member, ref }: SubmissionRequest) {
   if (Predicate.isNotUndefined(member)) {
     return;
   }
@@ -83,7 +83,7 @@ const requireClaim = Effect.fn('Generations.requireClaim')(function* ({ composit
   yield* domain(() => {
     return requireUnreservedRequestId(ref);
   });
-  yield* requireClaimableDraft(composition, ref);
+  yield* loadClaimableDraft(composition, ref);
 });
 
 /**
@@ -91,8 +91,8 @@ const requireClaim = Effect.fn('Generations.requireClaim')(function* ({ composit
  * claimed or moved.
  */
 const prepare = Effect.fn('Generations.prepare')(function* (services: SubmissionServices, request: SubmissionRequest) {
-  yield* requireClaim(request);
-  const { images, input, key } = yield* prepareSubmission(services.drafts, request.composition);
+  yield* loadClaim(request);
+  const { images, input, key } = yield* prepareSubmission(services.draft, request.composition);
   const sent = yield* maskedSubmission(services.faceMask, images, input.layout);
 
   return {
@@ -130,9 +130,9 @@ const reserveCorrection = Effect.fn('Generations.reserveCorrection')(function* (
     return;
   }
 
-  const budgets = yield* CorrectionBudgets;
+  const correctionBudgets = yield* CorrectionBudgets;
 
-  const isReserved = yield* budgets.reserve({
+  const isReserved = yield* correctionBudgets.reserve({
     ref,
     root: composition.correction.value.root,
   });
@@ -147,9 +147,9 @@ const reserveCorrection = Effect.fn('Generations.reserveCorrection')(function* (
  * submitted spends none; a request that holds no slot gives none back. A slot that cannot be given back is logged.
  */
 const releaseCorrection = Effect.fn('Generations.releaseCorrection')(function* (ref: GenerationRef) {
-  const budgets = yield* CorrectionBudgets;
+  const correctionBudgets = yield* CorrectionBudgets;
 
-  yield* budgets.release(ref).pipe(ignoreLogged(Effect.logWarning('correction_slot_unreleased')));
+  yield* correctionBudgets.release(ref).pipe(ignoreLogged(Effect.logWarning('correction_slot_unreleased')));
 });
 
 /**
@@ -220,7 +220,7 @@ const recordSubmission = Effect.fn('Generations.recordSubmission')(function* (ev
 /**
  * Fails unless the group is still visible.
  */
-const requireLiveGroup = Effect.fn('Generations.requireLiveGroup')(function* (ref: GenerationRef) {
+const loadLiveGroup = Effect.fn('Generations.loadLiveGroup')(function* (ref: GenerationRef) {
   const generations = yield* Generations;
   const group = yield* generations.get(ref);
 
@@ -242,7 +242,7 @@ const discardClaim = Effect.fn('Generations.discardClaim')(function* (generation
  * Re-checks that a claimed member's group still stands before it is paid for; if the group was deleted meanwhile, the
  * claim becomes a tombstone and nothing is submitted.
  */
-const requireStandingGroup = Effect.fn('Generations.requireStandingGroup')(function* (generation: Generation) {
+const loadStandingGroup = Effect.fn('Generations.loadStandingGroup')(function* (generation: Generation) {
   if (Predicate.isUndefined(generation.groupId)) {
     return;
   }
@@ -252,7 +252,7 @@ const requireStandingGroup = Effect.fn('Generations.requireStandingGroup')(funct
     requestId: generation.groupId,
   });
 
-  yield* requireLiveGroup(group).pipe(
+  yield* loadLiveGroup(group).pipe(
     Effect.tapErrorTag('NotFoundError', () => {
       return discardClaim(generation).pipe(ignoreLogged(Effect.logWarning('deleted_group_member_untombstoned')));
     }),
@@ -288,7 +288,7 @@ const submitPrepared = Effect.fn('Generations.submitPrepared')(function* (servic
         return yield* claimedFirst(generation);
       }
 
-      yield* requireStandingGroup(generation);
+      yield* loadStandingGroup(generation);
 
       const outcome = yield* restore(services.generator.submit(prepared.submission, prepared.key)).pipe(
         Effect.matchCause({

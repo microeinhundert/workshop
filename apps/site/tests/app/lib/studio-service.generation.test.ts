@@ -14,9 +14,9 @@ import { resultKey } from '#tests/helpers/storage-keys.ts';
  * Removes a finished generation's stored original, as a lost or purged write would.
  */
 const loseStoredResult = Effect.fn('loseStoredResult')(function* (ref: GenerationRef) {
-  const fixture = yield* ApplicationFixture;
+  const applicationFixture = yield* ApplicationFixture;
   const wire = yield* Schema.encodeEffect(GenerationRefSchema)(ref);
-  yield* removeStored(fixture.ports.bucket, resultKey(wire));
+  yield* removeStored(applicationFixture.ports.bucket, resultKey(wire));
 
   return resultKey(wire);
 });
@@ -56,24 +56,24 @@ layer(applicationLayer, {
 
   it.effect('reuses an already stored result without downloading it again', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
 
       yield* app.poll(ref);
 
-      assert.lengthOf(recordedCalls(fixture.generator.download), 1);
+      assert.lengthOf(recordedCalls(applicationFixture.generator.download), 1);
     });
   });
 
   it.effect('recovers a ready generation whose stored result is missing', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
       const key = yield* loseStoredResult(ref);
 
       yield* app.poll(ref);
 
-      assert.isTrue(isStored(fixture.ports.bucket, key));
+      assert.isTrue(isStored(applicationFixture.ports.bucket, key));
     });
   });
 

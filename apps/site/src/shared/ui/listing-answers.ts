@@ -15,7 +15,7 @@ export type ListingAnswers = typeof ListingAnswersSchema.Type;
 /**
  * How often a listing's query has answered with a settled page once it answered with one more.
  */
-export const ANSWERS_AFTER: Readonly<Record<ListingAnswers, ListingAnswers>> = {
+export const ANSWERS_AFTER: { readonly [Key in ListingAnswers]: ListingAnswers } = {
   again: 'again',
   never: 'once',
   once: 'again',
@@ -24,7 +24,7 @@ export const ANSWERS_AFTER: Readonly<Record<ListingAnswers, ListingAnswers>> = {
 /**
  * How an item that joins a listing enters: it rises in only once the listing settled on a page after the first.
  */
-export const JOINED_ENTER: Readonly<Record<ListingAnswers, Enter>> = {
+export const JOINED_ENTER: { readonly [Key in ListingAnswers]: Enter } = {
   again: 'rise',
   never: 'none',
   once: 'none',

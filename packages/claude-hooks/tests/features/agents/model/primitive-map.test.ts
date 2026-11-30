@@ -55,6 +55,17 @@ const PackageExportsSchema = Schema.fromJsonString(
 const decodePackageExports = Schema.decodeEffect(PackageExportsSchema);
 
 /**
+ * Fails the test, naming `npm ci`, unless the checkout at the root has its own `node_modules`, which the map's paths point into.
+ */
+const assertInstalled = Effect.fn('assertInstalled')(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const installed = yield* fileSystem.exists(path.join(root, 'node_modules'));
+
+  assert.isTrue(installed, `The checkout ${root} has no node_modules, which the map's paths point into: run \`npm ci\` in it.`);
+});
+
+/**
  * Fails the test unless the path exists below the repository root.
  */
 const assertExists = Effect.fn('assertExists')(function* (root: string, relative: string) {
@@ -139,6 +150,8 @@ layer(NodeServices.layer)('Primitive map', (it) => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = path.join(import.meta.dirname, ...REPOSITORY_ROOT);
+      yield* assertInstalled(root);
+
       const text = yield* fileSystem.readFileString(path.join(root, ...PRIMITIVE_MAP));
       const paths = mapPaths(text);
       const specifiers = mapSpecifiers(text);

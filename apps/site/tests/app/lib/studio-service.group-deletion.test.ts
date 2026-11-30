@@ -27,7 +27,7 @@ type WriteHook = typeof afterFirstWrite;
  * member is claimed but before it is paid for, `beforeFirstWrite` just before the claim reaches storage.
  */
 const deleteGroupAroundClaim = Effect.fn('deleteGroupAroundClaim')(function* (ref: GenerationRef, hook: WriteHook) {
-  const fixture = yield* ApplicationFixture;
+  const applicationFixture = yield* ApplicationFixture;
 
   const deletion = yield* detached((app) => {
     return app.deleteGroup(ref);
@@ -35,8 +35,8 @@ const deleteGroupAroundClaim = Effect.fn('deleteGroupAroundClaim')(function* (re
 
   hook(
     {
-      operation: fixture.ports.generations.claims,
-      write: fixture.ports.generations.repository.claim,
+      operation: applicationFixture.ports.generations.claims,
+      write: applicationFixture.ports.generations.repository.claim,
     },
     (record) => {
       return record.status === 'Submitting';
@@ -50,14 +50,14 @@ const deleteGroupAroundClaim = Effect.fn('deleteGroupAroundClaim')(function* (re
  * would.
  */
 const deleteGroupDuringStatusCheck = Effect.fn('deleteGroupDuringStatusCheck')(function* (ref: GenerationRef) {
-  const fixture = yield* ApplicationFixture;
+  const applicationFixture = yield* ApplicationFixture;
 
   const deletion = yield* detached((app) => {
     return app.deleteGroup(ref);
   });
 
   answerAlways(
-    fixture.generator.poll,
+    applicationFixture.generator.poll,
     Function.constant(
       Effect.andThen(
         Effect.orDie(deletion),
@@ -78,8 +78,8 @@ const deleteGroupDuringStatusCheck = Effect.fn('deleteGroupDuringStatusCheck')(f
  * Whether the stored record of a generation is a deletion tombstone.
  */
 const isTombstone = Effect.fn('isTombstone')(function* (ref: GenerationRef) {
-  const fixture = yield* ApplicationFixture;
-  const stored = yield* fixture.ports.generations.get(ref);
+  const applicationFixture = yield* ApplicationFixture;
+  const stored = yield* applicationFixture.ports.generations.get(ref);
 
   return Option.exists(stored, (record) => {
     return record.isDeleted;
@@ -89,8 +89,8 @@ const isTombstone = Effect.fn('isTombstone')(function* (ref: GenerationRef) {
 /**
  * Storage keys of the fixture user's result images.
  */
-const storedResultKeys = ApplicationFixture.useSync((fixture) => {
-  return keysUnder(fixture.ports.bucket, RESULTS_PREFIX);
+const storedResultKeys = ApplicationFixture.useSync((applicationFixture) => {
+  return keysUnder(applicationFixture.ports.bucket, RESULTS_PREFIX);
 });
 
 layer(applicationLayer, {

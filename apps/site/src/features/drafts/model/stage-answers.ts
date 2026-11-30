@@ -43,6 +43,12 @@ const GroupCountAnswerSchema = StageOptionSchema.mapFields(
 );
 
 /**
+ * The stages answered by selecting an option; each is named for the key of its answer, which `STAGE_ANSWER_FIELDS`
+ * must hold exactly.
+ */
+export const ChoiceStageIdSchema = Schema.Literals(['accessories', 'clothing', 'expression', 'framing', 'gaze', 'generationMode', 'groupCount', 'hairDrape', 'hairstyle', 'lighting', 'operation', 'placement', 'pose', 'target']);
+
+/**
  * The confirmed answer of every choice stage, by stage ID: the option the user selected, with the fields the stage
  * adds to it. The stage catalog orders these stages and states when each applies.
  */
@@ -61,7 +67,7 @@ export const STAGE_ANSWER_FIELDS = {
   placement: StageOptionSchema,
   pose: StageOptionSchema,
   target: StageOptionSchema,
-};
+} satisfies { readonly [Id in typeof ChoiceStageIdSchema.Type]: Schema.Top };
 
 /**
  * The confirmed answers of a draft, by choice stage; a stage without an answer is absent.

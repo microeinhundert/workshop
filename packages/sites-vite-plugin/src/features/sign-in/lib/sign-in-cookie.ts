@@ -1,4 +1,4 @@
-import { Array, Filter, Option, pipe, Result, String } from 'effect';
+import { Array, Filter, Option, pipe, Predicate, Result, String } from 'effect';
 import { Cookies } from 'effect/http';
 
 /**
@@ -28,7 +28,7 @@ export interface RequestCookies {
 /**
  * The value of a sign-in cookie pair, or the pair itself as the failure when it belongs to the application.
  */
-const signInValue = (pair: string) => {
+const requireSignInValue = (pair: string) => {
   if (!pipe(pair, String.startsWith(SIGN_IN_PAIR))) {
     return Result.fail(pair);
   }
@@ -49,7 +49,7 @@ export const requestCookies = (header: Option.Option<string>): RequestCookies =>
     },
   });
 
-  const [signIn, application] = Array.partition(pairs, signInValue);
+  const [signIn, application] = Array.partition(pairs, requireSignInValue);
 
   return {
     application,
@@ -61,7 +61,7 @@ export const requestCookies = (header: Option.Option<string>): RequestCookies =>
  * Whether the request carries exactly one sign-in cookie, and that one marks the browser signed in.
  */
 export const isSignedIn = (cookies: RequestCookies) => {
-  return Array.length(cookies.signIn) === 1 && Array.contains(cookies.signIn, SIGNED_IN);
+  return Predicate.isTupleOf(cookies.signIn, 1) && Array.contains(cookies.signIn, SIGNED_IN);
 };
 
 /**
@@ -76,7 +76,7 @@ export interface SignInCookies {
  * The `Set-Cookie` values that sign the browser in, and out by expiring the cookie: site-wide, unreadable by scripts,
  * sent on top-level navigations from other sites, and over HTTPS only when the server uses it.
  */
-export const signInCookies = (secure: boolean): Result.Result<SignInCookies, Cookies.CookiesError> => {
+export const requireSignInCookies = (secure: boolean): Result.Result<SignInCookies, Cookies.CookiesError> => {
   const options: NonNullable<Cookies.Cookie['options']> = {
     httpOnly: true,
     path: '/',

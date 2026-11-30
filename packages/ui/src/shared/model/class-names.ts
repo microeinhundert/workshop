@@ -4,7 +4,12 @@ import { Array, Predicate, Record } from 'effect';
  * One entry of {@link classNames}: a class an element always has, one a component may not have received, or classes
  * keyed to whether the element has them.
  */
-export type ClassName = Readonly<Record<string, boolean | undefined>> | string | undefined;
+export type ClassName =
+  | string
+  | undefined
+  | {
+      readonly [key: string]: boolean | undefined;
+    };
 
 /**
  * The classes one {@link ClassName} adds to an element.

@@ -317,7 +317,7 @@ export const viewFunctionOptions = defineRule({
       description: 'Require functions that take `h` first to take `(h, options)`, as the Effect UI kit does.',
     },
     messages: {
-      foreignMember: '`{{name}}` of `{{type}}` is neither a kit option (`props`, `element`, `key`, `on…`, `parts`) nor content. Move it into the `props` the view shows.',
+      foreignMember: '`{{name}}` of `{{type}}` is neither a kit option (`props`, `element`, `key`, `on…`, `parts`) nor content. Put data the view shows inside `props`, and a message the view sends in an `on…` option; do not add another top-level option.',
       notOptions: '`{{name}}` takes `options`, typed by an `…Options` interface, after `h`, as the Effect UI kit does: `(h, { props, on…, element })`.',
       positional: '`{{name}}` takes one `options` object after `h`, as the Effect UI kit does; move this parameter into it.',
     },

@@ -1,4 +1,5 @@
-import { Duration, Effect, Stream, String } from 'effect';
+import { runProcess } from '@studio/effect-kit';
+import { Duration, Effect, String } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ToolFailed } from '#src/shared/model/tool-failed.ts';
@@ -7,13 +8,6 @@ import { ToolFailed } from '#src/shared/model/tool-failed.ts';
  * How long a tool gets to stop when its run is interrupted before it is killed.
  */
 export const TOOL_SHUTDOWN_GRACE = Duration.seconds(5);
-
-/**
- * Everything a stream of process output carried, as text.
- */
-const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
-  return stream.pipe(Stream.decodeText, Stream.mkString);
-};
 
 /**
  * The outcome of a tool that ran to its end.
@@ -27,19 +21,12 @@ export interface ToolRun {
 
 /**
  * Runs a tool to its end and returns its exit code, its standard output on its own (what a caller decodes) and
- * everything it printed (what a failure shows). Fails only when the tool cannot be run at all; what a non-zero exit
- * code means is the caller's to decide.
+ * everything it printed (what a failure shows). Fails when the tool cannot be run at all, and when a signal stopped it,
+ * with what it printed; what a non-zero exit code means is the caller's to decide.
  */
 export const runTool = Effect.fn('runTool')(
   function* (tool: string, command: ChildProcess.Command) {
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const handle = yield* spawner.spawn(command);
-
-    const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
-      concurrency: 2,
-    });
-
-    const exitCode = yield* handle.exitCode;
+    const { exitCode, stderr, stdout } = yield* runProcess(command);
 
     return {
       exitCode,
@@ -48,13 +35,24 @@ export const runTool = Effect.fn('runTool')(
       tool,
     };
   },
-  Effect.scoped,
   (effect, tool) => {
-    return Effect.mapError(effect, (cause) => {
-      return ToolFailed.make({
-        message: `Could not run ${tool}: ${cause.message}`,
-        output: '',
-      });
+    return Effect.catchTags(effect, {
+      PlatformError: (cause) => {
+        return Effect.fail(
+          ToolFailed.make({
+            message: `Could not run ${tool}: ${cause.message}`,
+            output: '',
+          }),
+        );
+      },
+      ProcessSignalled: (cause) => {
+        return Effect.fail(
+          ToolFailed.make({
+            message: `${tool} was stopped by ${cause.signal} before it finished`,
+            output: String.concat(cause.stdout, cause.stderr),
+          }),
+        );
+      },
     });
   },
 );
@@ -62,7 +60,7 @@ export const runTool = Effect.fn('runTool')(
 /**
  * Fails with the tool's output when it exited with an error.
  */
-export const requireSuccess = (run: ToolRun) => {
+export const checkSuccess = (run: ToolRun) => {
   if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return Effect.fail(
       ToolFailed.make({

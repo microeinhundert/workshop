@@ -11,7 +11,9 @@ import { TEST_KEY } from '#tests/helpers/studio-network.ts';
  * How a submitted form claims where it comes from: its fetch metadata, method and origin.
  */
 interface Submission {
-  readonly headers?: Record<string, string>;
+  readonly headers?: {
+    readonly [key: string]: string;
+  };
   readonly method?: string;
   readonly requestOrigin?: null | string;
 }

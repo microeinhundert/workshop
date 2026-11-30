@@ -49,7 +49,7 @@ const manifestOf = (...cases: readonly CaseResult[]): Manifest => {
 /**
  * A results folder holding one recording per given case id, each of the given size in bytes.
  */
-const makeFolder = Effect.fnUntraced(function* (recordings: Readonly<Record<string, number>>) {
+const makeFolder = Effect.fnUntraced(function* (recordings: { readonly [key: string]: number }) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const folder = yield* temporaryDirectory();

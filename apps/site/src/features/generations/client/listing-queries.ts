@@ -23,9 +23,9 @@ export class ListFavorites extends Query.Service<ListFavorites>()('@studio/site/
    * The query answered by the Studio RPC client.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (start) => {
-        return client.ListFavorites(start);
+        return studioRpcClient.ListFavorites(start);
       };
     }),
   );
@@ -45,9 +45,9 @@ export class ListImages extends Query.Service<ListImages>()('@studio/site/featur
    * The query answered by the Studio RPC client.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (start) => {
-        return client.ListImages(start);
+        return studioRpcClient.ListImages(start);
       };
     }),
   );
@@ -68,9 +68,9 @@ export class ListGroups extends Query.Service<ListGroups>()('@studio/site/featur
    * The query answered by the Studio RPC client.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (start) => {
-        return client.ListGroups(start);
+        return studioRpcClient.ListGroups(start);
       };
     }),
   );

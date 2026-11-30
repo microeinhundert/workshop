@@ -32,7 +32,7 @@ const loggedBus = loggedDomainEvents(SliceEvents, SliceEventSchema).pipe(Layer.p
 layer(loggedBus)('Domain event log', (it) => {
   it.effect('logs each published event under one event name, annotated with its encoded fields and tag', () => {
     return Effect.gen(function* () {
-      const events = yield* SliceEvents;
+      const sliceEvents = yield* SliceEvents;
 
       const ref = GenerationRefSchema.make({
         draftId: DraftIdSchema.make('draft'),
@@ -43,7 +43,7 @@ layer(loggedBus)('Domain event log', (it) => {
         ref,
       });
 
-      yield* events.publish(event);
+      yield* sliceEvents.publish(event);
 
       const lines = yield* TestConsole.logLines;
       const fields = yield* Schema.encodeEffect(SliceEventSchema)(event);

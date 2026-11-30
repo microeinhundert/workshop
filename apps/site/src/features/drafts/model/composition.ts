@@ -128,7 +128,7 @@ const reviseResolution = (draft: CompositionFields, resolution: Resolution | und
 /**
  * Applies requested layout boxes to the draft, validated against its numbered images.
  */
-const reviseBoxes = (draft: CompositionFields, boxes: readonly LayoutRow[] | undefined, images: ReferenceImages) => {
+const requireRevisedBoxes = (draft: CompositionFields, boxes: readonly LayoutRow[] | undefined, images: ReferenceImages) => {
   return Result.gen(function* () {
     if (Predicate.isUndefined(boxes)) {
       return draft;
@@ -145,7 +145,7 @@ const reviseBoxes = (draft: CompositionFields, boxes: readonly LayoutRow[] | und
  * Applies a requested prompt to the draft, validated against its numbered images.
  * Saving a prompt also completes a pending revision.
  */
-const revisePrompt = (draft: CompositionFields, prompt: string | undefined, images: ReferenceImages) => {
+const requirePromptRevision = (draft: CompositionFields, prompt: string | undefined, images: ReferenceImages) => {
   return Result.gen(function* () {
     if (Predicate.isUndefined(prompt)) {
       return draft;
@@ -164,7 +164,7 @@ const revisePrompt = (draft: CompositionFields, prompt: string | undefined, imag
 /**
  * Confirms requested questionnaire answers on the draft, in catalog order and against its numbered images.
  */
-const reviseAnswers = (draft: CompositionFields, answers: StageAnswers | undefined, images: ReferenceImages) => {
+const requireRevisedAnswers = (draft: CompositionFields, answers: StageAnswers | undefined, images: ReferenceImages) => {
   return Result.gen(function* () {
     if (Predicate.isUndefined(answers)) {
       return draft;
@@ -180,7 +180,7 @@ const reviseAnswers = (draft: CompositionFields, answers: StageAnswers | undefin
 /**
  * Applies requested outfits to the draft, clipping outfit text to its storage limits.
  */
-const reviseOutfits = (draft: CompositionFields, outfits: readonly Outfit[] | undefined) => {
+const requireRevisedOutfits = (draft: CompositionFields, outfits: readonly Outfit[] | undefined) => {
   return Result.gen(function* () {
     if (Predicate.isUndefined(outfits)) {
       return draft;
@@ -218,24 +218,6 @@ export class Composition extends Schema.Class<
   }
 
   /**
-   * Creates a new draft that revises a completed generation, copying its saved input and requiring a fresh
-   * prompt before it can generate.
-   */
-  static branch({ correction, id, instruction, now, parent, source }: BranchInput) {
-    return Result.gen(function* () {
-      return Composition.make({
-        ...source,
-        correction,
-        id,
-        parent: Option.some(parent),
-        revisionInstruction: yield* requireEditInstruction(instruction),
-        revisionPending: true,
-        updated: now,
-      });
-    });
-  }
-
-  /**
    * Starts an empty draft with no images and no confirmed answers.
    */
   static create(id: DraftId, now: DateTime.Utc) {
@@ -265,6 +247,24 @@ export class Composition extends Schema.Class<
   }
 
   /**
+   * Creates a new draft that revises a completed generation, copying its saved input and requiring a fresh
+   * prompt before it can generate.
+   */
+  static requireBranch({ correction, id, instruction, now, parent, source }: BranchInput) {
+    return Result.gen(function* () {
+      return Composition.make({
+        ...source,
+        correction,
+        id,
+        parent: Option.some(parent),
+        revisionInstruction: yield* requireEditInstruction(instruction),
+        revisionPending: true,
+        updated: now,
+      });
+    });
+  }
+
+  /**
    * Places a scene or person image. A new primary image invalidates the layout, outfits and prompt written
    * for the previous one, so they are cleared.
    */
@@ -278,10 +278,22 @@ export class Composition extends Schema.Class<
   }
 
   /**
+   * Records the request id of the generation or generation group submitted from this draft, and when an individual
+   * generation claimed it; a group's claim carries no time, since it holds nothing back.
+   */
+  markSubmitted(requestId: RequestId, claimedAt: Option.Option<DateTime.Utc>, now: DateTime.Utc) {
+    return replaceFields(Composition, this, {
+      claimedAt,
+      lastJob: requestId,
+      updated: now,
+    });
+  }
+
+  /**
    * Attaches or replaces an optional reference image under its key, which a request for a primary image leaves out.
    * The prompt must be revised to cite it, so the draft is marked as having a pending revision.
    */
-  attachReference(key: ReferenceKey | undefined, purpose: string, image: ImageReference) {
+  requireAttachedReference(key: ReferenceKey | undefined, purpose: string, image: ImageReference) {
     return Result.gen(this, function* () {
       const entry = Struct.assign(image, yield* this.referenceImages.requireNewReference(key, purpose));
 
@@ -296,7 +308,7 @@ export class Composition extends Schema.Class<
    * Validates the draft as ready to generate and returns its replacement layout, which renders the provider prompt,
    * together with the snapshot of inputs stored on the generation.
    */
-  generationInput() {
+  requireGenerationInput() {
     return Result.gen(this, function* () {
       yield* requireRevisedPrompt(this.revisionPending);
       const { person, scene } = yield* this.referenceImages.requirePair();
@@ -316,22 +328,10 @@ export class Composition extends Schema.Class<
   }
 
   /**
-   * Records the request id of the generation or generation group submitted from this draft, and when an individual
-   * generation claimed it; a group's claim carries no time, since it holds nothing back.
-   */
-  markSubmitted(requestId: RequestId, claimedAt: Option.Option<DateTime.Utc>, now: DateTime.Utc) {
-    return replaceFields(Composition, this, {
-      claimedAt,
-      lastJob: requestId,
-      updated: now,
-    });
-  }
-
-  /**
    * Removes an optional reference. Image numbers shift, so the layout is cleared and the prompt must be
    * revised.
    */
-  removeReference(key: ReferenceKey) {
+  requireRemovedReference(key: ReferenceKey) {
     return Result.gen(this, function* () {
       yield* this.referenceImages.requireAttached(key);
 
@@ -348,13 +348,27 @@ export class Composition extends Schema.Class<
   /**
    * Applies validated answer, prompt, layout and setting changes; nothing changes when any of them is invalid.
    */
-  revise(changes: CompositionChanges) {
+  requireRevision(changes: CompositionChanges) {
     return Result.gen(this, function* () {
-      const withBoxes = yield* reviseBoxes(reviseResolution(this, changes.resolution), changes.boxes, this.referenceImages);
-      const withPrompt = yield* revisePrompt(withBoxes, changes.prompt, this.referenceImages);
-      const withAnswers = yield* reviseAnswers(withPrompt, changes.answers, this.referenceImages);
+      const withBoxes = yield* requireRevisedBoxes(reviseResolution(this, changes.resolution), changes.boxes, this.referenceImages);
+      const withPrompt = yield* requirePromptRevision(withBoxes, changes.prompt, this.referenceImages);
+      const withAnswers = yield* requireRevisedAnswers(withPrompt, changes.answers, this.referenceImages);
 
-      return replaceFields(Composition, this, yield* reviseOutfits(withAnswers, changes.outfits));
+      return replaceFields(Composition, this, yield* requireRevisedOutfits(withAnswers, changes.outfits));
+    });
+  }
+
+  /**
+   * Checks, before any image is downloaded, that the role is valid and, for an optional reference, that it names its
+   * key, its purpose is valid and the draft has room for it.
+   */
+  requireValidAttachment(role: string, key: ReferenceKey | undefined, purpose: string) {
+    return Result.gen(this, function* () {
+      yield* requireImageRole(role);
+
+      if (role === 'reference') {
+        yield* this.referenceImages.requireNewReference(key, purpose);
+      }
     });
   }
 
@@ -377,20 +391,6 @@ export class Composition extends Schema.Class<
   touch(now: DateTime.Utc) {
     return replaceFields(Composition, this, {
       updated: now,
-    });
-  }
-
-  /**
-   * Checks, before any image is downloaded, that the role is valid and, for an optional reference, that it names its
-   * key, its purpose is valid and the draft has room for it.
-   */
-  validateAttachment(role: string, key: ReferenceKey | undefined, purpose: string) {
-    return Result.gen(this, function* () {
-      yield* requireImageRole(role);
-
-      if (role === 'reference') {
-        yield* this.referenceImages.requireNewReference(key, purpose);
-      }
     });
   }
 }

@@ -21,7 +21,7 @@ import { ListingFailure } from '#src/shared/ui/listing-failure/listing-failure.t
 import { groupsPageHref, libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { ListingPagination } from '#src/shared/ui/listing-pagination/listing-pagination.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
-import { shownResult } from '#src/shared/ui/shown-result.ts';
+import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
 /**
@@ -58,7 +58,7 @@ const GROUP_FOLDERS = Data.taggedEnum<GroupFoldersProps>();
  * shows its failure.
  */
 export const groupFoldersProps = (result: AsyncResult.AsyncResult<ListingPage, StreamFailure>, start: ListingStart, enter: Enter): GroupFoldersProps => {
-  return Result.match(shownResult(result, STAND_IN_PAGE), {
+  return Result.match(requireShownResult(result, STAND_IN_PAGE), {
     onFailure: (message) => {
       return GROUP_FOLDERS.Failed({
         message,

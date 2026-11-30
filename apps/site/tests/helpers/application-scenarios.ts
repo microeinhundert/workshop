@@ -9,13 +9,13 @@ import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
  * Creates a draft with both references and a layout, ready to generate.
  */
 export const prepared = Effect.gen(function* () {
-  const app = yield* StudioService;
-  const draft = yield* app.create();
+  const studio = yield* StudioService;
+  const draft = yield* studio.create();
 
   yield* Effect.forEach(
     Tuple.make('scene', 'person'),
     (role) => {
-      return app.attachImage({
+      return studio.attachImage({
         draftId: draft.id,
         file: {},
         purpose: '',
@@ -28,14 +28,14 @@ export const prepared = Effect.gen(function* () {
     },
   );
 
-  yield* app.update({
+  yield* studio.update({
     boxes: layout(),
     draftId: draft.id,
     prompt: CAPTION,
   });
 
   return {
-    app,
+    app: studio,
     draft,
     ref: generationRef(draft.id, 'request-1'),
   };

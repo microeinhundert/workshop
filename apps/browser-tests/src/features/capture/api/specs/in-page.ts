@@ -114,7 +114,7 @@ export const observeImages = (images: string) => {
  * The details of the page's marks named `prefix` (a mark's JSON leaves its detail out), its navigation and the resources it loaded, as the JSON of their entries, to be
  * decoded outside the page. Runs inside the page.
  */
-export const readPerformance = (prefix: string): unknown => {
+export const readPerformance = (prefix: string) => {
   /**
    * The JSON of one entry.
    */

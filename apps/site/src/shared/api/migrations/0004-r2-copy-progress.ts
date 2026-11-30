@@ -17,7 +17,7 @@ const r2CopyProgressTable = (sql: SqlClient) => {
  * stays in the list; migration 0005 drops the table.
  */
 export const r2CopyProgressMigration = Effect.gen(function* () {
-  const sql = yield* SqlClient;
+  const sqlClient = yield* SqlClient;
 
-  return [r2CopyProgressTable(sql)];
+  return [r2CopyProgressTable(sqlClient)];
 });

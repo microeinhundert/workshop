@@ -41,7 +41,7 @@ export const BUDGET_FILE = 'performance-budget.json';
 /**
  * The sum of the sizes of the files whose path ends with `extension`.
  */
-const totalOf = (files: Record.ReadonlyRecord<string, number>, extension: string) => {
+const totalOf = (files: { readonly [key: string]: number }, extension: string) => {
   return pipe(
     files,
     Record.filter((_, path) => {

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 
-import { AttachmentError, AttachmentTooLarge } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentError, AttachmentTooLarge } from '#src/shared/model/attachment-failures.ts';
 import { NotFoundError, OperationError, StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**

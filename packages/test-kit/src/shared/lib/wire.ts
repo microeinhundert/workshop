@@ -8,9 +8,9 @@ export type WireValue = boolean | null | number | readonly WireValue[] | string 
 /**
  * JSON arguments of a tool call or JSON-RPC message.
  */
-export interface WireArguments {
-  readonly [key: string]: WireValue;
-}
+export type WireArguments = {
+  readonly [Key in string]: WireValue;
+};
 
 /**
  * Encodes a test value as JSON text, dropping undefined members as `JSON.stringify` does.

@@ -1,18 +1,13 @@
-import { Schema, Struct } from 'effect';
+import { Schema } from 'effect';
 
 import { GENERATION_MODE_OPTIONS } from '#src/features/drafts/model/generation-mode.ts';
-import { OperationSchema, STAGE_ANSWER_FIELDS } from '#src/features/drafts/model/stage-answers.ts';
+import { ChoiceStageIdSchema, OperationSchema } from '#src/features/drafts/model/stage-answers.ts';
 import { StageOptionSchema } from '#src/features/drafts/model/stage-option.ts';
 
 /**
  * The stages answered by attaching an image, in the order they are asked; each is named for the image role it fills.
  */
 const UploadStageIdSchema = Schema.Literals(['scene', 'person']);
-
-/**
- * The stages answered by selecting an option; each is named for the key of its answer.
- */
-const ChoiceStageIdSchema = Schema.Literals(Struct.keys(STAGE_ANSWER_FIELDS));
 
 /**
  * The last stage, reached once every stage that applies is answered: the draft is prepared and submitted.

@@ -37,6 +37,10 @@ export const E2E_FLOWS: readonly E2eFlow[] = [
   {
     bflBehaviour: 'success',
     name: 'grid',
+    // 36 images, since one builder seeds at most 6 (`MAX_GENERATIONS`, issue #339): more than the 24 tiles
+    // (`FIRST_SCREEN_TILES`) a server render draws, so the virtualized grid leaves tiles out; more than a narrow window
+    // shows at once; and fewer than the 50 a listing page holds (`PAGE_LIMIT` of `listing-rows.ts`), so the library
+    // stays on its one page.
     scenario: Array.makeBy(6, (): ScenarioStep => {
       return {
         builder: 'completed-generations',

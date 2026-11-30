@@ -15,7 +15,9 @@ export interface WorkspacePackage {
 /**
  * The workspace packages by name.
  */
-export type Workspace = Record.ReadonlyRecord<string, WorkspacePackage>;
+export type Workspace = {
+  readonly [Key in string]: WorkspacePackage;
+};
 
 /**
  * Where the Site needs a vendored package: in the manifest section that lists it, or `indirect` when only another
@@ -83,7 +85,7 @@ const meet = (workspace: Workspace, requirement: Requirement) => {
 /**
  * The vendored packages that meet the queued requirements, in breadth-first order, after those already planned.
  */
-const walk = (workspace: Workspace, queue: readonly Requirement[], planned: readonly VendoredPackage[]): Result.Result<readonly VendoredPackage[], PreparationFailed> => {
+const requireVendoredPackages = (workspace: Workspace, queue: readonly Requirement[], planned: readonly VendoredPackage[]): Result.Result<readonly VendoredPackage[], PreparationFailed> => {
   return Option.match(Array.head(queue), {
     onNone: () => {
       return Result.succeed(planned);
@@ -96,11 +98,11 @@ const walk = (workspace: Workspace, queue: readonly Requirement[], planned: read
           return vendored.name === requirement.name;
         })
       ) {
-        return walk(workspace, rest, planned);
+        return requireVendoredPackages(workspace, rest, planned);
       }
 
       return Result.flatMap(meet(workspace, requirement), ([vendored, brought]) => {
-        return walk(workspace, [...rest, ...brought], [...planned, vendored]);
+        return requireVendoredPackages(workspace, [...rest, ...brought], [...planned, vendored]);
       });
     },
   });
@@ -111,10 +113,10 @@ const walk = (workspace: Workspace, queue: readonly Requirement[], planned: read
  * runtime dependencies those bring along, breadth first. Fails on a `@studio/*` dependency that is no package in
  * `packages/`.
  */
-export const planVendoring = (site: PackageManifest, workspace: Workspace) => {
+export const requireVendoringPlan = (site: PackageManifest, workspace: Workspace) => {
   const { dependencies, devDependencies, name } = site.fields;
 
-  return walk(workspace, [...requirements(dependencies, name, 'dependencies'), ...requirements(devDependencies, name, 'devDependencies')], []);
+  return requireVendoredPackages(workspace, [...requirements(dependencies, name, 'dependencies'), ...requirements(devDependencies, name, 'devDependencies')], []);
 };
 
 /**

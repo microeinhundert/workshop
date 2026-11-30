@@ -150,7 +150,9 @@ export const studioEndpoints = {
  * Every route of the Studio, as the router registers them.
  */
 export const STUDIO_ROUTES = Array.flatMap(Record.values(studioEndpoints), (group): readonly StudioEndpoint[] => {
-  const routes: Readonly<Record<string, StudioEndpoint>> = group;
+  const routes: {
+    readonly [key: string]: StudioEndpoint;
+  } = group;
 
   return Record.values(routes);
 });

@@ -26,7 +26,7 @@ export interface PageInsetOptions {
  * The options of {@link PageInset} for each width, so a page names the width it runs in:
  * `PageInset(h, PAGE_INSET.column)`.
  */
-export const PAGE_INSET: Readonly<Record<PageInsetWidth, PageInsetOptions>> = {
+export const PAGE_INSET: { readonly [Key in PageInsetWidth]: PageInsetOptions } = {
   column: {
     props: {
       width: 'column',

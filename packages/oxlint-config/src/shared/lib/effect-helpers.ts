@@ -26,7 +26,7 @@ const numberOf = (key: string): number => {
 /**
  * The `Module.helper` names of a list, by module.
  */
-const qualified = (byModule: Record.ReadonlyRecord<string, string>): readonly string[] => {
+const qualified = (byModule: { readonly [key: string]: string }): readonly string[] => {
   return pipe(
     Record.toEntries(byModule),
     Array.flatMap(([module, list]) => {
@@ -40,7 +40,11 @@ const qualified = (byModule: Record.ReadonlyRecord<string, string>): readonly st
 /**
  * The `Module.helper` names of a table keyed by module and by number, each with its number.
  */
-const numbered = (table: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, string>>): HashMap.HashMap<string, number> => {
+const numbered = (table: {
+  readonly [key: string]: {
+    readonly [key: string]: string;
+  };
+}): HashMap.HashMap<string, number> => {
   return pipe(
     Record.toEntries(table),
     Array.flatMap(([module, byNumber]) => {

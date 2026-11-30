@@ -14,7 +14,7 @@ import { isRedirectStatus, isSuccessfulStatus } from '#src/shared/api/http-statu
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { outboundClient } from '#src/shared/api/outbound-http-client.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import type { AttachmentError } from '#src/shared/model/attachment-errors.ts';
+import type { AttachmentError } from '#src/shared/model/attachment-failures.ts';
 import type { AttachmentFileInput } from '#src/shared/model/images.ts';
 
 /**
@@ -51,10 +51,10 @@ export class ChatImageSource implements ChatImages {
   static readonly layerNoDeps = Layer.effect(
     Attachments,
     Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
-      const permit = yield* CodecPermit;
+      const httpClient = yield* HttpClient.HttpClient;
+      const codecPermit = yield* CodecPermit;
 
-      return new ChatImageSource(client, permit);
+      return new ChatImageSource(httpClient, codecPermit);
     }),
   );
 

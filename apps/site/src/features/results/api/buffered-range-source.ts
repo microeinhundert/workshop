@@ -64,7 +64,7 @@ export const bufferedSource = Effect.fnUntraced(function* (source: RangeImageSou
   const runPromise = Effect.runPromiseWith(services);
 
   const reader: ImageSource = {
-    read: (offset: number, length: number, options?: Readonly<ImageSourceReadOptions>) => {
+    read: (offset: number, length: number, options?: ImageSourceReadOptions) => {
       return runPromise(
         readRange(
           {

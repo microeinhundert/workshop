@@ -1,22 +1,23 @@
-import { Effect, Function, Option, Predicate, type Record, Schema, Struct } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
 import { isPresentText } from '#src/shared/lib/present-text.ts';
-import { type AttachmentReason, AttachmentReasonSchema, AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
+import { type AttachmentReason, AttachmentReasonSchema, AttachmentUrlRejected } from '#src/shared/model/attachment-failures.ts';
 import type { AttachmentFileInput } from '#src/shared/model/images.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Machine-readable code and failure stage the attachment tool reports for each attachment failure reason.
  */
-const ATTACHMENT_DIAGNOSTICS: Record.ReadonlyRecord<
+const ATTACHMENT_DIAGNOSTICS = LookupTable.make<
   AttachmentReason['_tag'],
   {
     readonly code: string;
     readonly stage: string;
   }
-> = {
+>({
   AttachmentDownloadFailed: {
     code: 'ATTACHMENT_DOWNLOAD_FAILED',
     stage: 'download',
@@ -53,7 +54,7 @@ const ATTACHMENT_DIAGNOSTICS: Record.ReadonlyRecord<
     code: 'ATTACHMENT_VALIDATION_BUSY',
     stage: 'image_validation',
   },
-};
+});
 
 /**
  * Code and stage reported for an attachment failure that has no specific attachment reason.
@@ -131,7 +132,7 @@ const diagnostic = (error: AttachmentFailure) => {
   return Option.match(attachmentReason(error), {
     onNone: Function.constant(DEFAULT_DIAGNOSTIC),
     onSome: (reason) => {
-      return ATTACHMENT_DIAGNOSTICS[reason._tag];
+      return LookupTable.get(ATTACHMENT_DIAGNOSTICS, reason._tag);
     },
   });
 };

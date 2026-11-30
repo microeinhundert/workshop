@@ -25,7 +25,7 @@ export const BROWSER_PROJECT = {
  * Writes the files of a project, by path relative to its root, into a temporary directory removed when the test's scope
  * closes; succeeds with its root.
  */
-export const projectOf = Effect.fn('projectOf')(function* (files: Record.ReadonlyRecord<string, string>) {
+export const projectOf = Effect.fn('projectOf')(function* (files: { readonly [key: string]: string }) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* fileSystem.makeTempDirectoryScoped();

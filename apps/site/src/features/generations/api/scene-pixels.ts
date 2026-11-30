@@ -1,4 +1,5 @@
-import { Array, Bytes, Effect, Function, Option, Record, Stream } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Array, Bytes, Effect, Function, Option, Stream } from 'effect';
 import { type ImageDecoder, type ImageEncoder, MemorySource, type PixelBlock, type PreservedMetadata, Uint8ArraySink } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 
@@ -20,10 +21,10 @@ const SCENE_LIMITS = {
 /**
  * Samples per pixel of the pixel formats a normalized JPEG decodes to.
  */
-const CHANNELS: Record.ReadonlyRecord<string, number> = {
+const CHANNELS = LookupTable.make({
   gray8: 1,
   rgb8: 3,
-};
+});
 
 /**
  * The decoded pixels of a scene: interleaved 8-bit samples, row after row, without padding.
@@ -137,7 +138,8 @@ const openScene = Effect.fnUntraced(function* <Failure>(source: MemorySource, fa
  * Decodes every block of an opened scene into one buffer of unpadded rows.
  */
 const readPixels = Effect.fnUntraced(function* <Failure>(decoder: ImageDecoder, failure: (cause?: unknown) => Failure) {
-  const channels = yield* Record.get(CHANNELS, decoder.pixelFormat).pipe(Effect.fromOption, Effect.mapError(failure));
+  const channels = yield* LookupTable.lookup(CHANNELS, decoder.pixelFormat).pipe(Effect.fromOption, Effect.mapError(failure));
+
   const rowBytes = decoder.width * channels;
 
   const rows = yield* Stream.fromAsyncIterable(decoder.decode(), failure).pipe(

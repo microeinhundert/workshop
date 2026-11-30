@@ -1,16 +1,17 @@
-import { Array, Match, Option, Predicate } from 'effect';
+import { Array, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { enclosingFunctionName, functionName, sourceKeyName } from '../../shared/lib/function-names.ts';
 import { parameterBindingName, parameterTypeAnnotation } from '../../shared/lib/function-parameters.ts';
 import { type FunctionLike, localFunctionForCall, variableDeclarator } from '../../shared/lib/local-definitions.ts';
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { isRuntimeFunction } from '../../shared/lib/node-types.ts';
+import { expressionBody, isRuntimeFunction } from '../../shared/lib/node-types.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { createTypeAliasEnvironment, resolvedTypeMatches, UNKNOWN_TYPE } from '../../shared/lib/type-alias-resolution.ts';
 import { createTypeEnvironment, type TypeEnvironment } from '../../shared/lib/type-environment.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
 import { hasKnownCallArgumentEvidence, hasKnownEvidence } from '../../shared/lib/value-evidence.ts';
+import { checkWideningCall } from '../../shared/lib/widening-call-checks.ts';
 import { classifyWideningTarget, type WideningTargetKind } from '../../shared/lib/widening-target.ts';
 
 /**
@@ -280,13 +281,6 @@ const checkReturn = (widening: WideningContext) => {
 };
 
 /**
- * Expression an arrow function returns directly, or none for a block body.
- */
-const expressionBody = (arrow: ESTree.ArrowFunctionExpression): Option.Option<ESTree.Expression> => {
-  return Match.value(arrow.body).pipe(Match.discriminator('type')('BlockStatement', Option.none<ESTree.Expression>), Match.orElse(Option.some<ESTree.Expression>));
-};
-
-/**
  * Checks the expression body of an arrow function against its return type.
  */
 const checkArrowBody = (widening: WideningContext) => {
@@ -339,7 +333,10 @@ export const noKnownValueWidening = defineRule({
       ArrowFunctionExpression: checkArrowBody(widening),
       AssignmentExpression: checkAssignment(widening),
       AssignmentPattern: checkDefault(widening),
-      CallExpression: checkPredicateArgument(widening),
+      CallExpression: (call) => {
+        checkPredicateArgument(widening)(call);
+        checkWideningCall(widening.context)(call);
+      },
       PropertyDefinition: checkProperty(widening),
       ReturnStatement: checkReturn(widening),
       TSAsExpression: checkAssertion(widening),
@@ -352,7 +349,10 @@ export const noKnownValueWidening = defineRule({
       description: 'Disallow syntactically established values from flowing into explicitly broad or anonymous target types that discard useful evidence.',
     },
     messages: {
-      widening: 'The explicit {{target}} type on {{subject}} discards known type evidence. Keep inference, validate with `satisfies`, or use a named owner contract.',
+      literalsWidening: 'A `Schema.Literals` argument that is a call or a name may be a widened array, which it does not support: write the literals inline as an array and check a table against them with `satisfies`.',
+      recordWidening:
+        'The explicit type arguments of `{{callee}}` widen a table of known keys to a dictionary. Make the table a `LookupTable` (`LookupTable.make({ … })`) and read it with `LookupTable.lookup(table, key)` from `@studio/effect-kit` instead of widening it.',
+      widening: 'The explicit {{target}} type on {{subject}} discards known type evidence. Keep inference, validate with `satisfies`, or use a named owner contract; a table read by a key is a `LookupTable`, read with `LookupTable.lookup`.',
     },
     type: 'problem',
   },

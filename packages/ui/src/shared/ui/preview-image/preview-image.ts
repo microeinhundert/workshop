@@ -1,6 +1,7 @@
 import { Command, View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Duration, Effect, Function, Match, Option, Schema } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Duration, Effect, Function, Match, Number, Option, Schema } from 'effect';
 
 import { FADE_IN, PreviewImageFallback } from '#src/shared/ui/preview-image/preview-image-fallback.ts';
 import { PreviewImageMessage, PreviewImageModel, PreviewImageProps, type PreviewPriority } from '#src/shared/ui/preview-image/preview-image-messages.ts';
@@ -27,7 +28,7 @@ export const WaitBeforeRetry = Command.make(
  * The loading attributes of each priority: the main picture is fetched first, a visible one at once, a deferred one as
  * it comes near the screen.
  */
-const LOADING: Readonly<Record<PreviewPriority, Readonly<Record<'fetchpriority' | 'loading', string>>>> = {
+const LOADING = LookupTable.make<PreviewPriority, { readonly [Property in 'fetchpriority' | 'loading']: string }>({
   deferred: {
     fetchpriority: 'auto',
     loading: 'lazy',
@@ -40,7 +41,7 @@ const LOADING: Readonly<Record<PreviewPriority, Readonly<Record<'fetchpriority' 
     fetchpriority: 'auto',
     loading: 'eager',
   },
-};
+});
 
 /**
  * What a preview draws while it pauses before a retry, or once a blank one is out of retries: an empty text.
@@ -78,7 +79,7 @@ const PreviewImagePicture = <Msg>(h: Html.H<Msg>, options: PreviewImagePictureOp
       sizes: props.sizes,
       src: props.src,
       srcset: props.srcset,
-      ...LOADING[props.priority ?? 'deferred'],
+      ...LookupTable.get(LOADING, props.priority ?? 'deferred'),
     })
     .class(props.class);
 
@@ -137,9 +138,7 @@ export const PreviewImage = Html.component({
     CompletedWaitBeforeRetry: ($) => {
       return $.evolve({
         phase: 'loading',
-        retries: (retries) => {
-          return retries + 1;
-        },
+        retries: Number.increment,
       });
     },
     ErroredImage: ($) => {

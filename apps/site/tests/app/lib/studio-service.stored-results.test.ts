@@ -33,14 +33,14 @@ const DETAIL_960: PreviewRequest = {
  * Deletes a generation just before the first write to a storage key under the given prefix lands.
  */
 const deleteBeforeWrite = Effect.fn('deleteBeforeWrite')(function* (ref: GenerationRef, prefix: string) {
-  const fixture = yield* ApplicationFixture;
+  const applicationFixture = yield* ApplicationFixture;
 
   const action = yield* detached((app) => {
     return app.deleteGeneration(ref);
   });
 
   beforeFirstPut(
-    fixture.ports.bucket,
+    applicationFixture.ports.bucket,
     (write) => {
       return Effect.succeed(pipe(write.key, String.startsWith(prefix)));
     },
@@ -56,15 +56,15 @@ const wireRef = Schema.encodeEffect(GenerationRefSchema);
 /**
  * How many previews the renderer rendered.
  */
-const renders = ApplicationFixture.useSync((fixture) => {
-  return recordedCalls(fixture.ports.previewRenderer.render).length;
+const renders = ApplicationFixture.useSync((applicationFixture) => {
+  return recordedCalls(applicationFixture.ports.previewRenderer.render).length;
 });
 
 /**
  * Forgets the previews rendered so far, so a case counts only the renders of its act phase.
  */
-const forgetRenders = ApplicationFixture.useSync((fixture) => {
-  forgetCalls(fixture.ports.previewRenderer.render);
+const forgetRenders = ApplicationFixture.useSync((applicationFixture) => {
+  forgetCalls(applicationFixture.ports.previewRenderer.render);
 });
 
 layer(applicationLayer, {
@@ -72,7 +72,7 @@ layer(applicationLayer, {
 })('Stored results', (it) => {
   it.effect('reassembles the original from successive chunks', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
 
       const first = yield* app.resultChunk({
@@ -85,7 +85,7 @@ layer(applicationLayer, {
         offset: first.nextOffset,
       });
 
-      assert.deepStrictEqual(first.data, fixture.bytes);
+      assert.deepStrictEqual(first.data, applicationFixture.bytes);
       assert.lengthOf(last.data, 0);
       assert.isTrue(last.eof);
     });
@@ -108,25 +108,25 @@ layer(applicationLayer, {
 
   it.effect('downloads the original byte for byte', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
 
       const original = yield* app.download(ref);
 
       const bytes = yield* original.readBytes;
-      assert.deepStrictEqual(bytes, fixture.bytes);
+      assert.deepStrictEqual(bytes, applicationFixture.bytes);
     });
   });
 
   it.effect('renders a preview from ranged reads of the original', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
 
       const preview = yield* app.image(ref, TILE_320);
 
       const bytes = yield* preview.readBytes;
-      assert.deepStrictEqual(bytes, fixture.bytes.slice(0, 16));
+      assert.deepStrictEqual(bytes, applicationFixture.bytes.slice(0, 16));
     });
   });
 
@@ -145,13 +145,13 @@ layer(applicationLayer, {
 
   it.effect('inspects the original once for its detail description', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
 
       yield* app.resultInfo(ref);
       yield* app.resultInfo(ref);
 
-      assert.lengthOf(recordedCalls(fixture.ports.previewRenderer.inspect), 1);
+      assert.lengthOf(recordedCalls(applicationFixture.ports.previewRenderer.inspect), 1);
     });
   });
 
@@ -188,7 +188,7 @@ layer(applicationLayer, {
 
   it.effect('purges a preview whose generation was deleted while it was cached', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
       const wire = yield* wireRef(ref);
       yield* deleteBeforeWrite(ref, previewPrefix(wire));
@@ -196,13 +196,13 @@ layer(applicationLayer, {
       const failure = yield* Effect.flip(app.image(ref, DETAIL_960));
 
       assert.strictEqual(failure._tag, 'NotFoundError');
-      assert.deepStrictEqual(keysUnder(fixture.ports.bucket, previewPrefix(wire)), []);
+      assert.deepStrictEqual(keysUnder(applicationFixture.ports.bucket, previewPrefix(wire)), []);
     });
   });
 
   it.effect('purges an original whose generation was deleted while it was stored', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* prepared;
       yield* app.generate(ref);
       const wire = yield* wireRef(ref);
@@ -211,7 +211,7 @@ layer(applicationLayer, {
       const failure = yield* Effect.flip(app.poll(ref));
 
       assert.strictEqual(failure._tag, 'NotFoundError');
-      assert.isFalse(isStored(fixture.ports.bucket, resultKey(wire)));
+      assert.isFalse(isStored(applicationFixture.ports.bucket, resultKey(wire)));
     });
   });
 });

@@ -119,9 +119,9 @@ export class PullRequestComments extends Context.Service<PullRequestComments>()(
  * Another account's comment that starts with the marker is never taken over. The body must start with the marker.
  */
 export const upsertComment = Effect.fn('upsertComment')(function* (pullRequest: number, marker: string, body: string) {
-  const comments = yield* PullRequestComments;
-  const reporter = yield* comments.reporter;
-  const existing = yield* comments.list(pullRequest);
+  const pullRequestComments = yield* PullRequestComments;
+  const reporter = yield* pullRequestComments.reporter;
+  const existing = yield* pullRequestComments.list(pullRequest);
 
   const marked = Array.findFirst(existing, (comment) => {
     return comment.author === reporter && pipe(comment.body, String.startsWith(marker));
@@ -129,10 +129,10 @@ export const upsertComment = Effect.fn('upsertComment')(function* (pullRequest: 
 
   yield* Option.match(marked, {
     onNone: () => {
-      return comments.create(pullRequest, body);
+      return pullRequestComments.create(pullRequest, body);
     },
     onSome: (comment) => {
-      return comments.update(comment.id, body);
+      return pullRequestComments.update(comment.id, body);
     },
   });
 });

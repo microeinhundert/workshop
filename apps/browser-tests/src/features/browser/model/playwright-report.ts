@@ -9,7 +9,7 @@ const AttachmentSchema = Schema.Struct({
 });
 
 /**
- * One run of a test: how it ended, the files Playwright kept and, when it failed, why.
+ * One run of a test as Playwright reports it: how it ended, the files it kept and, when it failed, why.
  */
 const TestResultSchema = Schema.Struct({
   attachments: Schema.Array(AttachmentSchema),
@@ -22,9 +22,12 @@ const TestResultSchema = Schema.Struct({
 });
 
 /**
- * One run of a test.
+ * One run of a test, named by the title of its test, which the report keeps on the spec and {@link reportedRun} puts
+ * on each run.
  */
-export type TestResult = typeof TestResultSchema.Type;
+export type TestResult = typeof TestResultSchema.Type & {
+  readonly title: string;
+};
 
 /**
  * A group of tests in Playwright's report: a file or a `describe` block.
@@ -32,8 +35,9 @@ export type TestResult = typeof TestResultSchema.Type;
 interface Suite {
   readonly specs: readonly {
     readonly tests: readonly {
-      readonly results: readonly TestResult[];
+      readonly results: readonly (typeof TestResultSchema.Type)[];
     }[];
+    readonly title: string;
   }[];
   readonly suites?: readonly Suite[];
 }
@@ -49,6 +53,7 @@ const SuiteSchema: Schema.Codec<Suite> = Schema.Struct({
           results: Schema.Array(TestResultSchema),
         }),
       ),
+      title: Schema.String,
     }),
   ),
   suites: Schema.suspend(() => {
@@ -87,7 +92,12 @@ export interface ReportedRun {
 const suiteResults = (suite: Suite): readonly TestResult[] => {
   const own = Array.flatMap(suite.specs, (spec) => {
     return Array.flatMap(spec.tests, (test) => {
-      return test.results;
+      return Array.map(test.results, (result) => {
+        return {
+          ...result,
+          title: spec.title,
+        };
+      });
     });
   });
 

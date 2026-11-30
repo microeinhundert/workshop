@@ -93,8 +93,8 @@ const delivered = Effect.fnUntraced(function* (path: string) {
  * Submits a generation under a behaviour and polls it.
  */
 const submitAndPoll = Effect.fnUntraced(function* (behaviour: BflBehaviour) {
-  const script = yield* BflScript;
-  yield* script.select(behaviour);
+  const bflScript = yield* BflScript;
+  yield* bflScript.select(behaviour);
   const accepted = yield* submit;
 
   return yield* poll(accepted.id);
@@ -203,8 +203,8 @@ layer(fakeBflLayer)('Fake BFL routes', (it) => {
 
   it.effect('refuses a submission for lack of credits', () => {
     return Effect.gen(function* () {
-      const script = yield* BflScript;
-      yield* script.select('insufficient-credits');
+      const bflScript = yield* BflScript;
+      yield* bflScript.select('insufficient-credits');
 
       const response = yield* submission;
 
@@ -214,10 +214,10 @@ layer(fakeBflLayer)('Fake BFL routes', (it) => {
 
   it.effect('keeps the behaviour a job was submitted under when another is selected', () => {
     return Effect.gen(function* () {
-      const script = yield* BflScript;
+      const bflScript = yield* BflScript;
       const pending = yield* submitAndPoll('pending');
 
-      yield* script.select('success');
+      yield* bflScript.select('success');
       const status = yield* poll(pending.id);
 
       assert.strictEqual(status.status, 'Pending');

@@ -14,8 +14,8 @@ export class UprightJpegNormalizer implements UprightImages {
    */
   static readonly layerNoDeps = Layer.effect(
     ImageNormalizer,
-    CodecPermit.useSync((permit) => {
-      return new UprightJpegNormalizer(permit);
+    CodecPermit.useSync((codecPermit) => {
+      return new UprightJpegNormalizer(codecPermit);
     }),
   );
 

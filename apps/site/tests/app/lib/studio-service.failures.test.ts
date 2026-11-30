@@ -15,10 +15,10 @@ layer(applicationLayer, {
 })('Typed use case failures', (it) => {
   it.effect('identifies a missing draft as a resource lookup failure', () => {
     return Effect.gen(function* () {
-      const app = yield* StudioService;
+      const studio = yield* StudioService;
 
       const failure = yield* Effect.flip(
-        app.read({
+        studio.read({
           draftId: DraftIdSchema.make('missing'),
         }),
       );
@@ -29,10 +29,10 @@ layer(applicationLayer, {
 
   it.effect('identifies missing composition images as a reference failure', () => {
     return Effect.gen(function* () {
-      const app = yield* StudioService;
-      const draft = yield* app.create();
+      const studio = yield* StudioService;
+      const draft = yield* studio.create();
 
-      const failure = yield* Effect.flip(app.generate(generationRef(draft.id, 'request')));
+      const failure = yield* Effect.flip(studio.generate(generationRef(draft.id, 'request')));
 
       assert.strictEqual(failure._tag, 'MissingReferenceError');
     });
@@ -61,10 +61,10 @@ layer(applicationLayer, {
 
   it.effect('identifies a missing stored result separately from generation state', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
       const wire = yield* Schema.encodeEffect(GenerationRefSchema)(ref);
-      yield* removeStored(fixture.ports.bucket, resultKey(wire));
+      yield* removeStored(applicationFixture.ports.bucket, resultKey(wire));
 
       const failure = yield* Effect.flip(app.result(ref));
 

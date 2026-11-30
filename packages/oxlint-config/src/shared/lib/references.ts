@@ -3,8 +3,8 @@ import type { Definition, ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
 import { declarationPaths } from './module-imports.ts';
-import { isNodeOfType } from './node-types.ts';
-import { type IdentifierNode, resolveVariable } from './scope.ts';
+import { type IdentifierNode, isNodeOfType } from './node-types.ts';
+import { resolveVariable } from './scope.ts';
 import { staticKeyName } from './static-name.ts';
 import { isSyntaxWrapper, unwrapSyntax } from './typed-wrappers.ts';
 

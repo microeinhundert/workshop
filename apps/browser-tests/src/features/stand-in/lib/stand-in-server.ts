@@ -25,12 +25,13 @@ const standInRoutes = Layer.mergeAll(fakeBflRoutes, fakeChatFilesRoutes, bflScri
 
 /**
  * The stand-in served on a free loopback port for as long as the layer lives; `standInOrigin` reads where, and
- * `BflScript` selects how its fake BFL behaves.
+ * `BflScript` selects how its fake BFL behaves. The Node platform services it serves with stay inside the layer, so a
+ * command it is provided to keeps the services of its caller, such as the `ChildProcessSpawner` a test replaces.
  */
 export const standInServerLayer = HttpRouter.serve(standInRoutes, {
   disableListenLog: true,
   disableLogger: true,
-}).pipe(Layer.provideMerge(BflScript.layer), Layer.provideMerge(NodeHttpServer.layer(createServer, LOOPBACK)));
+}).pipe(Layer.provideMerge(BflScript.layer), Layer.provideMerge(NodeHttpServer.layerServer(createServer, LOOPBACK)), Layer.provide(NodeHttpServer.layerHttpServices));
 
 /**
  * The origin the running stand-in answers at.

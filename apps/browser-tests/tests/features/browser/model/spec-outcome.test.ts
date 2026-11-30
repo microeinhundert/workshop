@@ -15,6 +15,7 @@ const PASSED: TestResult = {
     },
   ],
   status: 'passed',
+  title: 'a test',
 };
 
 /**
@@ -35,6 +36,7 @@ const FAILED: TestResult = {
     message: 'Error: \u001B[31mlocator\u001B[39m not found',
   },
   status: 'failed',
+  title: 'a test',
 };
 
 describe('Spec outcome', () => {
@@ -49,13 +51,67 @@ describe('Spec outcome', () => {
     assertNone(outcome.screenshot);
   });
 
-  it('fails a spec with the message of its first failed run, without terminal colors', () => {
+  it('passes a spec whose runs passed or were skipped, as long as one passed', () => {
+    const outcome = specOutcome({
+      errors: [],
+      results: [
+        {
+          attachments: [],
+          status: 'skipped',
+          title: 'a test',
+        },
+        PASSED,
+      ],
+    });
+
+    assertNone(outcome.failure);
+  });
+
+  it('fails a spec with the message of its failed run, without terminal colors', () => {
     const outcome = specOutcome({
       errors: [],
       results: [PASSED, FAILED],
     });
 
-    assertSome(outcome.failure, 'Error: locator not found');
+    assertSome(outcome.failure, 'a test: Error: locator not found');
+  });
+
+  it('lists every failed run of a spec, each under the title of its test, and none that passed', () => {
+    const outcome = specOutcome({
+      errors: [],
+      results: [
+        {
+          ...FAILED,
+          title: 'first test',
+        },
+        {
+          ...PASSED,
+          title: 'second test',
+        },
+        {
+          attachments: [],
+          status: 'timedOut',
+          title: 'third test',
+        },
+      ],
+    });
+
+    assertSome(outcome.failure, 'first test: Error: locator not found\n\nthird test: The spec failed without a message.');
+  });
+
+  it('fails a spec whose runs were all skipped, as one that ran no test', () => {
+    const outcome = specOutcome({
+      errors: [],
+      results: [
+        {
+          attachments: [],
+          status: 'skipped',
+          title: 'a test',
+        },
+      ],
+    });
+
+    assertSome(outcome.failure, 'The spec ran no test. Every run was skipped.');
   });
 
   it('keeps the screenshot of a failed spec', () => {
@@ -75,11 +131,12 @@ describe('Spec outcome', () => {
         {
           attachments: [],
           status: 'timedOut',
+          title: 'a test',
         },
       ],
     });
 
-    assertSome(outcome.failure, 'The spec failed without a message.');
+    assertSome(outcome.failure, 'a test: The spec failed without a message.');
   });
 
   it('fails a spec that ran no test', () => {
@@ -102,6 +159,7 @@ describe('Spec outcome', () => {
             },
           ],
           status: 'passed',
+          title: 'a test',
         },
       ],
     });

@@ -195,9 +195,9 @@ describe('Group page play', () => {
         yield* play.click(button('Open Image 1'));
         yield* settledRuns(play.root.pending);
 
-        const history = yield* AddressHistory;
+        const addressHistory = yield* AddressHistory;
 
-        assert.deepStrictEqual(history.entries(), ['/groups/draft/group?image=draft-member']);
+        assert.deepStrictEqual(addressHistory.entries(), ['/groups/draft/group?image=draft-member']);
       });
     });
   });
@@ -212,15 +212,15 @@ describe('Group page play', () => {
   })('over HTTP', (it) => {
     it.effect('adds the images the user confirms to the group and shows the group with them', () => {
       return Effect.gen(function* () {
-        const fixture = yield* StudioFixture;
-        const { ref } = yield* fixture.prepared;
+        const studioFixture = yield* StudioFixture;
+        const { ref } = yield* studioFixture.prepared;
 
         const created = {
           draftId: ref.draftId,
           requestId: 'group-request',
         };
 
-        yield* fixture.tool('compose_generate_group', {
+        yield* studioFixture.tool('compose_generate_group', {
           ...created,
           count: 1,
         });

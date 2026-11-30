@@ -1,7 +1,7 @@
 import { Array, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { componentDefinitions, EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
+import { componentConstructions, EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
@@ -37,7 +37,7 @@ const reportCommand = (context: Context, references: References, node: ESTree.No
 export const commandInIssuerFile = defineRule({
   create: (context) => {
     const references = packageReferences(context.sourceCode, EFFECT_UI);
-    const isIssuer = Array.isReadonlyArrayNonEmpty(componentDefinitions(context.sourceCode)) || pipe(context.filename, String.replaceAll('\\', '/'), String.includes(CLIENT_DIRECTORY));
+    const isIssuer = Array.isReadonlyArrayNonEmpty(componentConstructions(context.sourceCode)) || pipe(context.filename, String.replaceAll('\\', '/'), String.includes(CLIENT_DIRECTORY));
 
     if (isIssuer) {
       return {};

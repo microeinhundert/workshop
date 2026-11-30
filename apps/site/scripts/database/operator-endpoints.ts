@@ -30,7 +30,9 @@ export type SiteTarget = 'hosted' | 'local';
  * The base URL of a Site and the headers that admit an operator request to it.
  */
 interface OperatorAccess {
-  readonly headers: Readonly<Record<string, string>>;
+  readonly headers: {
+    readonly [key: string]: string;
+  };
   readonly url: string;
 }
 

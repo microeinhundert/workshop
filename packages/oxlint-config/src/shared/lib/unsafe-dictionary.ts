@@ -46,7 +46,7 @@ const isEffectivelyEmptyMember = (member: ESTree.TSSignature): boolean => {
 /**
  * Whether a single interface declaration without heritage declares only members that admit no value.
  */
-const isEffectivelyEmptyInterface = (declarations: Array.NonEmptyReadonlyArray<ESTree.TSInterfaceDeclaration>): boolean => {
+const isEffectivelyEmptyInterface = (declarations: readonly [ESTree.TSInterfaceDeclaration, ...ESTree.TSInterfaceDeclaration[]]): boolean => {
   if (!Predicate.isTupleOf(declarations, 1)) {
     return false;
   }
@@ -117,7 +117,7 @@ const unsafeIntersectionValue = (memberValues: readonly Option.Option<UnsafeValu
 /**
  * Escape hatch an interface declares, which only an effectively empty interface does.
  */
-const unsafeInterfaceValue = (declarations: Array.NonEmptyReadonlyArray<ESTree.TSInterfaceDeclaration>): Option.Option<UnsafeValue> => {
+const unsafeInterfaceValue = (declarations: readonly [ESTree.TSInterfaceDeclaration, ...ESTree.TSInterfaceDeclaration[]]): Option.Option<UnsafeValue> => {
   if (!isEffectivelyEmptyInterface(declarations)) {
     return Option.none();
   }
@@ -129,7 +129,7 @@ const unsafeInterfaceValue = (declarations: Array.NonEmptyReadonlyArray<ESTree.T
  * Where a value type reference leads: the type it stands for, or, failing that, the escape hatch it settles on.
  * Transparent wrappers, bound type parameters and aliases lead on; interfaces settle.
  */
-const namedUnsafeReferenceStep = (reference: ESTree.TSTypeReference, name: string, resolution: TypeResolution): Result.Result<ResolvedType, Option.Option<UnsafeValue>> => {
+const requireNamedUnsafeReferenceStep = (reference: ESTree.TSTypeReference, name: string, resolution: TypeResolution): Result.Result<ResolvedType, Option.Option<UnsafeValue>> => {
   if (isTransparentWrapper(name, reference, resolution.environment)) {
     return Result.fromOption(readIn(resolution, typeArgument(reference, 0)), Option.none);
   }
@@ -150,13 +150,13 @@ const namedUnsafeReferenceStep = (reference: ESTree.TSTypeReference, name: strin
 /**
  * Where a value type reference leads; a qualified name settles on no escape hatch.
  */
-const unsafeReferenceStep = (reference: ESTree.TSTypeReference, resolution: TypeResolution): Result.Result<ResolvedType, Option.Option<UnsafeValue>> => {
+const requireUnsafeReferenceStep = (reference: ESTree.TSTypeReference, resolution: TypeResolution): Result.Result<ResolvedType, Option.Option<UnsafeValue>> => {
   return Option.match(typeReferenceName(reference), {
     onNone: () => {
       return Result.fail(Option.none());
     },
     onSome: (name) => {
-      return namedUnsafeReferenceStep(reference, name, resolution);
+      return requireNamedUnsafeReferenceStep(reference, name, resolution);
     },
   });
 };
@@ -180,7 +180,7 @@ const unsafeDirectValue = (type: ESTree.TSType, resolution: TypeResolution): Opt
         return unsafeIntersectionValue(Array.map(intersection.types, memberValue));
       },
       TSTypeReference: (reference) => {
-        return Result.match(unsafeReferenceStep(reference, resolution), {
+        return Result.match(requireUnsafeReferenceStep(reference, resolution), {
           onFailure: Function.identity,
           onSuccess: (next) => {
             return unsafeDirectValue(next.type, next.resolution);
@@ -236,7 +236,7 @@ const recordValues = (reference: ESTree.TSTypeReference, substitutions: Substitu
  * Where a dictionary type reference leads: the type it stands for, or, failing that, the value types it settles on.
  * Bound type parameters, transparent wrappers, `Pick`, `Omit` and aliases lead on; `Record` settles on its value type.
  */
-const namedDictionaryReferenceStep = (reference: ESTree.TSTypeReference, name: string, resolution: TypeResolution): Result.Result<ResolvedType, readonly DictionaryValue[]> => {
+const requireNamedDictionaryReferenceStep = (reference: ESTree.TSTypeReference, name: string, resolution: TypeResolution): Result.Result<ResolvedType, readonly DictionaryValue[]> => {
   const { environment, substitutions } = resolution;
 
   if (HashMap.has(substitutions, name)) {
@@ -288,7 +288,7 @@ const isQualifiedRecord = (reference: ESTree.TSTypeReference, environment: TypeE
  * Where a dictionary type reference leads; a qualified name settles on the value type of a `Record` it names, and on no
  * value types otherwise.
  */
-const dictionaryReferenceStep = (reference: ESTree.TSTypeReference, resolution: TypeResolution): Result.Result<ResolvedType, readonly DictionaryValue[]> => {
+const requireDictionaryReferenceStep = (reference: ESTree.TSTypeReference, resolution: TypeResolution): Result.Result<ResolvedType, readonly DictionaryValue[]> => {
   if (isQualifiedRecord(reference, resolution.environment)) {
     return Result.fail(recordValues(reference, resolution.substitutions));
   }
@@ -298,7 +298,7 @@ const dictionaryReferenceStep = (reference: ESTree.TSTypeReference, resolution: 
       return Result.fail([]);
     },
     onSome: (name) => {
-      return namedDictionaryReferenceStep(reference, name, resolution);
+      return requireNamedDictionaryReferenceStep(reference, name, resolution);
     },
   });
 };
@@ -332,7 +332,7 @@ const dictionaryValueTypes = (type: ESTree.TSType, resolution: TypeResolution): 
         return indexSignatureValues(literal, resolution.substitutions);
       },
       TSTypeReference: (reference) => {
-        return Result.match(dictionaryReferenceStep(reference, resolution), {
+        return Result.match(requireDictionaryReferenceStep(reference, resolution), {
           onFailure: Function.identity,
           onSuccess: (next) => {
             return dictionaryValueTypes(next.type, next.resolution);

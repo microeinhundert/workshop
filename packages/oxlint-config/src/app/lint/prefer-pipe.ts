@@ -4,6 +4,7 @@ import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { DUAL_THRESHOLDS, FIRST_ARGUMENTS, FUNCTION_ARGUMENTS, NUMBER_ARGUMENTS, STRING_ARGUMENTS, UNARY_STEPS } from '../../shared/lib/effect-helpers.ts';
 import { HELPER_PACKAGES } from '../../shared/lib/effect-packages.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
+import { containsNode } from '../../shared/lib/node-types.ts';
 import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
@@ -82,7 +83,7 @@ const holder = (node: ESTree.Node): ESTree.Node | null => {
  */
 const isSubject = (call: ESTree.CallExpression): boolean => {
   return Option.exists(pipeableCall(holder(call)), (outer) => {
-    return Option.contains(subjectCall(outer), call);
+    return containsNode(subjectCall(outer), call);
   });
 };
 

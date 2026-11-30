@@ -268,7 +268,7 @@ const imageSize = (data: Uint8Array, mime: string): Option.Option<ImageSize> => 
  * Reads an image's width and height from its header, failing when the bytes are not a
  * valid image of the declared format.
  */
-export const imageDimensions = (data: Uint8Array, mime: string): Result.Result<ImageSize, ValidationError> => {
+export const requireHeaderDimensions = (data: Uint8Array, mime: string): Result.Result<ImageSize, ValidationError> => {
   return Result.fromOption(imageSize(data, mime), () => {
     return ValidationError.make({
       message: 'Use a valid JPEG or PNG image',

@@ -192,6 +192,9 @@ export const STUDIO_LINT: OxlintConfig = {
         readonly: 'array',
       },
     ],
+    // Prefers `Record<K, V>` to an index signature, which `studio/readonly-types` bans: the record type is mutable, so
+    // `{ readonly [key: string]: V }` is the one way to write a readonly dictionary and the two rules would rewrite each other.
+    'typescript/consistent-indexed-object-style': 'off',
     'typescript/consistent-type-imports': [
       'error',
       {
@@ -249,6 +252,8 @@ export const STUDIO_LINT: OxlintConfig = {
       },
     ],
     'vitest/prefer-called-once': 'off',
+    // A suite is titled with a string, even for a function it names (`describe('ffmpegInstallLocation', …)`): `vitest/valid-title` rejects a function title and the `describe` of `@effect/vitest` does not type one, so this rule would contradict both.
+    'vitest/prefer-describe-function-title': 'off',
     'vitest/prefer-expect-assertions': 'off',
     'vitest/prefer-lowercase-title': 'off',
     'vitest/prefer-to-be-falsy': 'off',

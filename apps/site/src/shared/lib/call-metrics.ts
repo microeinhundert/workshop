@@ -58,7 +58,9 @@ interface Measurement {
  * A call that started at a millisecond reading of the clock, with the attributes that name it.
  */
 interface StartedCall {
-  readonly attributes: Readonly<Record<string, string>>;
+  readonly attributes: {
+    readonly [key: string]: string;
+  };
   readonly startedAt: number;
 }
 
@@ -91,7 +93,7 @@ const recordCall = Effect.fnUntraced(function* (measurement: Measurement, call: 
 /**
  * Measures one call from its start to its exit, however it ends.
  */
-const measure = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>, measurement: Measurement, attributes: Readonly<Record<string, string>>) {
+const measure = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>, measurement: Measurement, attributes: { readonly [key: string]: string }) {
   const startedAt = yield* Clock.currentTimeMillis;
 
   return yield* Effect.onExit(effect, (exit) => {

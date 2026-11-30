@@ -5,13 +5,15 @@ import { Html } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
+import { LookupTable } from '@studio/effect-kit';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
 import { Array, Data, Effect, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
-import { LibraryImages, type LibraryImagesArrival, LibraryImagesCount, type LibraryImagesProps, libraryImagesProps, libraryViewerImages } from '#src/features/results/ui/library-images/library-images.ts';
+import type { ImageGridState } from '#src/features/results/ui/image-grid/image-grid-state.ts';
+import { LibraryImages, LibraryImagesCount, type LibraryImagesProps, libraryImagesProps, libraryViewerImages } from '#src/features/results/ui/library-images/library-images.ts';
 import type { LibraryQuery } from '#src/shared/model/library-query.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { groupCard, imageCard } from '#tests/helpers/listing-cards.ts';
@@ -55,37 +57,28 @@ const UNLISTED: AsyncResult.AsyncResult<ListingPage, OperationError> = AsyncResu
 const LIBRARY_IMAGES = Data.taggedEnum<LibraryImagesProps>();
 
 /**
- * How the images of a listing arrive when they enter nowhere and no viewer is open.
+ * What the grid of a listing is told when its images enter nowhere and no viewer is open.
  */
-const STILL: LibraryImagesArrival = {
+const STILL: ImageGridState = {
   enter: 'none',
-  opener: Option.none(),
-};
-
-/**
- * How the images of a listing arrive when they rise in and no viewer is open.
- */
-const RISING: LibraryImagesArrival = {
-  enter: 'rise',
   opener: Option.none(),
 };
 
 /**
  * The listing states a host draws, by name.
  */
-const LISTINGS = {
-  empty: libraryImagesProps(AsyncResult.success(NO_IMAGES), {}, STILL),
-  failed: libraryImagesProps(UNLISTED, {}, STILL),
-  loaded: libraryImagesProps(AsyncResult.success(TWO_IMAGES), {}, STILL),
-  loading: libraryImagesProps(AsyncResult.initial(true), {}, STILL),
+const LISTINGS = LookupTable.make({
+  empty: libraryImagesProps(AsyncResult.success(NO_IMAGES), {}),
+  failed: libraryImagesProps(UNLISTED, {}),
+  loaded: libraryImagesProps(AsyncResult.success(TWO_IMAGES), {}),
+  loading: libraryImagesProps(AsyncResult.initial(true), {}),
   waiting: libraryImagesProps(
     AsyncResult.success(TWO_IMAGES, {
       waiting: true,
     }),
     {},
-    STILL,
   ),
-};
+});
 
 /**
  * What the host is told: the listing opened the image at a position.
@@ -123,7 +116,7 @@ const ListingHost = Html.component({
     },
   },
   view: (h, model) => {
-    const props = LISTINGS[h.props.listing];
+    const props = LookupTable.get(LISTINGS, h.props.listing);
 
     return h.main.children(
       h.p.children(
@@ -138,7 +131,10 @@ const ListingHost = Html.component({
             index,
           });
         },
-        props,
+        props: {
+          listing: props,
+          state: STILL,
+        },
       }),
     );
   },
@@ -147,7 +143,7 @@ const ListingHost = Html.component({
 /**
  * The host drawn on the server and hydrated for the named listing state.
  */
-const renderedListing = Effect.fn('renderedListing')(function* (listing: keyof typeof LISTINGS) {
+const renderedListing = Effect.fn('renderedListing')(function* (listing: typeof LISTINGS.keys.Type) {
   const { container } = yield* ssr(ListingHost, {
     listing,
   });
@@ -157,13 +153,13 @@ const renderedListing = Effect.fn('renderedListing')(function* (listing: keyof t
 
 layer(TestHost.layer())('Library images', (it) => {
   it('stands in a page of blank images while the listing loads', () => {
-    const props = libraryImagesProps(AsyncResult.initial(true), {}, STILL);
+    const props = libraryImagesProps(AsyncResult.initial(true), {});
 
     assert.isTrue(LIBRARY_IMAGES.$is('Listed')(props) && Placeholder.isPlaceholder(props.shown));
   });
 
   it('gives the viewer the images of the page it lists, stand-ins while it loads and busy while it fetches one', () => {
-    const viewed = Array.map([LISTINGS.loaded, LISTINGS.loading, LISTINGS.waiting, LISTINGS.empty, LISTINGS.failed], (props) => {
+    const viewed = Array.map([LookupTable.get(LISTINGS, 'loaded'), LookupTable.get(LISTINGS, 'loading'), LookupTable.get(LISTINGS, 'waiting'), LookupTable.get(LISTINGS, 'empty'), LookupTable.get(LISTINGS, 'failed')], (props) => {
       const { images, isPlaceholder, isWaiting } = libraryViewerImages(props);
 
       return [images.length, isPlaceholder, isWaiting];
@@ -180,7 +176,7 @@ layer(TestHost.layer())('Library images', (it) => {
 
   it('shows the failure only while the listing never held a page', () => {
     assert.deepStrictEqual(
-      libraryImagesProps(UNLISTED, {}, STILL),
+      libraryImagesProps(UNLISTED, {}),
       LIBRARY_IMAGES.Failed({
         message: 'Studio could not list the images',
       }),
@@ -193,10 +189,8 @@ layer(TestHost.layer())('Library images', (it) => {
     };
 
     assert.deepStrictEqual(
-      libraryImagesProps(AsyncResult.success(NO_IMAGES), query, RISING),
+      libraryImagesProps(AsyncResult.success(NO_IMAGES), query),
       LIBRARY_IMAGES.Empty({
-        enter: 'rise',
-        opener: Option.none(),
         page: NO_IMAGES,
         query,
       }),

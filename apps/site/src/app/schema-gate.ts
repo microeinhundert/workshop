@@ -11,7 +11,7 @@ export type SchemaGate = (migrator: SchemaMigrator) => Effect.Effect<void, Schem
 /**
  * Fails while the database schema does not match the code, or while its status cannot be read.
  */
-const requireCurrentSchema = (migrator: SchemaMigrator) => {
+const checkCurrentSchema = (migrator: SchemaMigrator) => {
   return migrator.status.pipe(
     Effect.mapError((cause) => {
       return SchemaUpdatingError.make({
@@ -40,7 +40,7 @@ export const schemaGate = (): SchemaGate => {
       return;
     }
 
-    yield* requireCurrentSchema(migrator);
+    yield* checkCurrentSchema(migrator);
 
     MutableRef.set(isVerified, true);
   });

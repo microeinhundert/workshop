@@ -61,7 +61,8 @@ export const topLevelClasses = (statement: ESTree.Program['body'][number]): read
 };
 
 /**
- * The top-level declarations of a module that bind an HTML component, in source order.
+ * The top-level declarations of a module that bind an HTML component, in source order: the components that have a name
+ * of their own as a binding.
  */
 export const componentDefinitions = (sourceCode: SourceCode): readonly ESTree.VariableDeclarator[] => {
   const references = packageReferences(sourceCode, EFFECT_UI);
@@ -81,7 +82,7 @@ export const isComponentConstruction = (references: References, node: ESTree.Nod
 /**
  * Calls of the HTML component constructor in a node and its descendants, in source order.
  */
-const constructionsIn = (references: References, visitorKeys: VisitorKeys, node: ESTree.Node): readonly ESTree.Node[] => {
+const constructionsIn = (references: References, visitorKeys: VisitorKeys, node: ESTree.Node): readonly ESTree.CallExpression[] => {
   const nested = Array.flatMap(childNodes(node, visitorKeys), (child) => {
     return constructionsIn(references, visitorKeys, child);
   });
@@ -97,6 +98,6 @@ const constructionsIn = (references: References, visitorKeys: VisitorKeys, node:
  * Every place a module builds an HTML component, wherever it sits (a binding, `export default`, an object property or a
  * factory's return value), in source order.
  */
-export const componentConstructions = (sourceCode: SourceCode): readonly ESTree.Node[] => {
+export const componentConstructions = (sourceCode: SourceCode): readonly ESTree.CallExpression[] => {
   return constructionsIn(packageReferences(sourceCode, EFFECT_UI), sourceCode.visitorKeys, sourceCode.ast);
 };

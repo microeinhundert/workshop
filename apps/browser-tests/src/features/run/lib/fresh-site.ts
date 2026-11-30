@@ -18,7 +18,7 @@ export type SeededState = Pick<PlannedCase, 'bflBehaviour' | 'scenario'>;
  * when `use` ends, so every run starts from the same state.
  */
 export const onFreshSite = Effect.fn('onFreshSite')(function* <Success, Failure, Requirements>(state: SeededState, port: number, use: (siteOrigin: string) => Effect.Effect<Success, Failure, Requirements>) {
-  const script = yield* BflScript;
+  const bflScript = yield* BflScript;
   const standIn = yield* standInOrigin;
 
   yield* emptySiteState;
@@ -37,7 +37,7 @@ export const onFreshSite = Effect.fn('onFreshSite')(function* <Success, Failure,
     },
     state.scenario,
   );
-  yield* script.select(state.bflBehaviour);
+  yield* bflScript.select(state.bflBehaviour);
 
   return yield* use(site.origin);
 }, Effect.scoped);

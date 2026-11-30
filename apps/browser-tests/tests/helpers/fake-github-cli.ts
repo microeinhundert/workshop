@@ -73,7 +73,7 @@ const spawnerWithGh = (spawner: (typeof ChildProcessSpawner.ChildProcessSpawner)
 export const fakeGitHubCli = Effect.fnUntraced(function* (comments: readonly Schema.Json[]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
   const folder = yield* temporaryDirectory({
     ...ANSWERS,
@@ -90,6 +90,6 @@ export const fakeGitHubCli = Effect.fnUntraced(function* (comments: readonly Sch
     calls: Effect.map(fileSystem.readFileString(path.join(folder, 'calls.log')), (log) => {
       return Array.filter(String.split(log, '\n'), String.isNonEmpty);
     }),
-    provide: Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerWithGh(spawner, gh)),
+    provide: Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerWithGh(childProcessSpawner, gh)),
   };
 });

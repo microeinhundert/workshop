@@ -27,7 +27,7 @@ const correctionAttemptsRootIndex = (sql: SqlClient) => {
  * Correction attempts: the verification budget each Walk through and verify output has spent.
  */
 export const correctionAttemptsMigration = Effect.gen(function* () {
-  const sql = yield* SqlClient;
+  const sqlClient = yield* SqlClient;
 
-  return [correctionAttemptsTable(sql), correctionAttemptsRootIndex(sql)];
+  return [correctionAttemptsTable(sqlClient), correctionAttemptsRootIndex(sqlClient)];
 });

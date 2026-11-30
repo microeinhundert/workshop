@@ -29,6 +29,10 @@ describe('the mirrored source of a test file', () => {
       sources: ['scripts/database/operator-endpoints.ts'],
       testFile: 'tests/scripts/database/operator-endpoints.test.ts',
     },
+    {
+      sources: ['tests/helpers/chat-image-source.ts'],
+      testFile: 'tests/helpers/chat-image-source.test.ts',
+    },
   ])('maps $testFile to the module it tests', ({ sources, testFile }) => {
     const mirrored = mirroredSources(testFile);
 

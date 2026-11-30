@@ -1,7 +1,7 @@
 import { View } from '@effect/ui';
 import { type AlertDialogParts, Dialog } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { Function, Option, Schema } from 'effect';
+import { Option, Schema } from 'effect';
 
 import { InertPage } from '#src/shared/ui/modal/inert-page.ts';
 
@@ -95,6 +95,7 @@ export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, options: ModalPane
  */
 export interface ModalOptions<Msg, Requirements> {
   readonly onClose: Msg;
+  readonly onClosed?: Msg;
   readonly onOpen?: Msg;
   readonly props: ModalProps;
   readonly view: (dialog: ModalParts) => View.Content<Msg, Requirements>;
@@ -104,7 +105,8 @@ export interface ModalOptions<Msg, Requirements> {
  * A modal dialog on Effect UI kit's `Dialog`: while `open`, the
  * page behind takes no presses, does not scroll and is hidden from screen readers (inert, from the
  * {@link ModalPopup} the panel is drawn on), and focus moves in and stays
- * inside; Escape, a press outside and the `close` part send `onClose`, and the dialog's `trigger` sends `onOpen`. As
+ * inside; Escape, a press outside and the `close` part send `onClose`, the dialog's `trigger` sends `onOpen`, and
+ * the end of a close, once its exit has played out, sends `onClosed`. As
  * the close starts, focus goes back to the trigger that opened it, or else to what had focus before. The view draws
  * the trigger, if any, and the panel with {@link ModalPanel}, from the parts; keep what the panel shows in props
  * while it closes, since it stays on screen until its close has played out.
@@ -118,7 +120,14 @@ export const Modal = <Msg, Requirements>(h: Html.H<Msg>, options: ModalOptions<M
       RequestedOpen: () => {
         return options.onOpen;
       },
-      Settled: Function.constUndefined,
+      Settled: ({ open }) => {
+        return Option.fromUndefinedOr(options.onClosed).pipe(
+          Option.filter(() => {
+            return !open;
+          }),
+          Option.getOrUndefined,
+        );
+      },
     },
     props: {
       id: options.props.id,

@@ -7,7 +7,7 @@ import { domain } from '#src/shared/lib/domain-effect.ts';
 /**
  * Reads the saved BFL key, failing with the given message when none is connected.
  */
-export const requireSavedBflKey = Effect.fn('Connections.requireSavedBflKey')(function* (message: string) {
+export const loadSavedBflKey = Effect.fn('Connections.loadSavedBflKey')(function* (message: string) {
   const credentials = yield* Credentials;
   const storedKey = yield* credentials.get;
 

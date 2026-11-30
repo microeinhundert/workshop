@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Option, Result, Schema, Struct, Tuple } from 'effect';
 import { Url, UrlParams } from 'effect/http';
 
-import { type PreviewRequest, PreviewRequestSchema, previewSpec, PreviewViewSchema } from '#src/features/results/model/preview-spec.ts';
+import { type PreviewRequest, PreviewRequestSchema, PreviewViewSchema, requirePreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { DETAIL_PREVIEW_WIDTHS, PREVIEW_VERSION, TILE_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
 import { offeredWidths } from '#tests/helpers/preview-views.ts';
 
@@ -32,7 +32,7 @@ const queryParams = (query: string) => {
  * The width a preview request resolves to, if Studio serves it.
  */
 const servedWidth = (request: PreviewRequest) => {
-  return Option.map(Result.getSuccess(previewSpec(request)), Struct.get('width'));
+  return Option.map(Result.getSuccess(requirePreviewSpec(request)), Struct.get('width'));
 };
 
 describe('Preview spec', () => {
@@ -98,7 +98,7 @@ describe('Preview spec', () => {
         Array.map(offeredWidths(view), (width) => {
           return Option.map(
             Result.getSuccess(
-              previewSpec({
+              requirePreviewSpec({
                 version: PREVIEW_VERSION,
                 view,
                 width,

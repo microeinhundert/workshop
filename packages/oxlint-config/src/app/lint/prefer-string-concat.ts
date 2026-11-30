@@ -16,7 +16,9 @@ const isBareJoin = (node: ESTree.TemplateLiteral): boolean => {
 
 /**
  * Requires `String.concat` for a template literal that only joins strings, `` `${a}${b}` ``. A tagged template, such as
- * a `sql` query, hands its parts to its tag rather than joining them, so it is left alone.
+ * a `sql` query, hands its parts to its tag rather than joining them, so it is left alone. A RuleTester fixture built
+ * from shared constants is joined with `String.concat` as well (`code: String.concat(IMPORT_EFFECT, STATEMENT)`); a
+ * template with text of its own around the constants (`` `${IMPORT}\nconst a = 1;` ``) is not a bare join and stays valid.
  */
 export const preferStringConcat = defineRule({
   create: (context) => {
@@ -38,7 +40,8 @@ export const preferStringConcat = defineRule({
       description: 'Require `String.concat` for a template literal that only joins strings, with no text of its own.',
     },
     messages: {
-      concat: 'This template only joins strings. Use `String.concat(first, second)` from `effect`, and append further parts with `pipe(first, String.concat(second), String.concat(third))`.',
+      concat:
+        'This template only joins strings. Use `String.concat(first, second)` from `effect`, and append further parts with `pipe(first, String.concat(second), String.concat(third))`. A RuleTester fixture composed of shared constants is joined the same way: `code: String.concat(IMPORT_EFFECT, STATEMENT)`.',
     },
     type: 'suggestion',
   },

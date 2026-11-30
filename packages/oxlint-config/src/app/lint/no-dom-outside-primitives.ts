@@ -1,6 +1,7 @@
-import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, Match, Option, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree, type Reference, type SourceCode } from 'vite-plus/lint/plugins';
 
+import { isAbortSignal } from '../../shared/lib/abort-signal.ts';
 import { memberName } from '../../shared/lib/member-name.ts';
 import { destructuredPath, globalReferences, isReferenceTo, referencePath, type References } from '../../shared/lib/references.ts';
 
@@ -84,33 +85,12 @@ const ownsWorkerNavigatorMember = (node: ESTree.Node): boolean => {
 };
 
 /**
- * The name a receiver ends in: an identifier's own, or the property a member reads.
- */
-const receiverName = (receiver: ESTree.Node): Option.Option<string> => {
-  return Match.value(receiver).pipe(
-    Match.withReturnType<Option.Option<string>>(),
-    Match.discriminator('type')('Identifier', ({ name }) => {
-      return Option.some(name);
-    }),
-    Match.discriminator('type')('MemberExpression', (member) => {
-      return memberName(member);
-    }),
-    Match.orElse(() => {
-      return Option.none();
-    }),
-  );
-};
-
-/**
  * Whether a member calls an event target method of an abort signal, which Workers have: `signal.addEventListener`,
- * `controller.signal.removeEventListener`.
+ * `controller.signal.removeEventListener`, the listener of a `const` that holds a signal or of a binding declared
+ * `AbortSignal`. A receiver that only has a name ending in `signal` (`designSignal`) is not one.
  */
-const isSignalListener = (member: ESTree.MemberExpression): boolean => {
-  const isSignal = Option.exists(receiverName(member.object), (name) => {
-    return pipe(name, String.toLowerCase, String.endsWith('signal'));
-  });
-
-  return isSignal && readsMemberIn(member, EVENT_TARGET_METHODS);
+const isSignalListener = (sourceCode: SourceCode, member: ESTree.MemberExpression): boolean => {
+  return readsMemberIn(member, EVENT_TARGET_METHODS) && isAbortSignal(sourceCode, member.object);
 };
 
 /**
@@ -157,10 +137,10 @@ const memberDomGlobal = (references: References, member: ESTree.MemberExpression
  * The name of the method a call calls when only DOM nodes and event targets have it, at the member that names it; none
  * for an abort signal's listener.
  */
-const domMethod = (call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+const domMethod = (sourceCode: SourceCode, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
   const { callee } = call;
 
-  if (callee.type !== 'MemberExpression' || !readsMemberIn(callee, DOM_METHODS) || isSignalListener(callee)) {
+  if (callee.type !== 'MemberExpression' || !readsMemberIn(callee, DOM_METHODS) || isSignalListener(sourceCode, callee)) {
     return Option.none();
   }
 
@@ -203,7 +183,7 @@ const reportDomGlobal = (context: Context, node: ESTree.Node, name: Option.Optio
  * Reports a call of a method only DOM nodes and event targets have, at the member that names it.
  */
 const reportDomMethod = (context: Context, call: ESTree.CallExpression) => {
-  Option.match(domMethod(call), {
+  Option.match(domMethod(context.sourceCode, call), {
     onNone: Function.constVoid,
     onSome: (method) => {
       context.report({

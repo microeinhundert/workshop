@@ -70,7 +70,7 @@ const credentialsTable = (sql: SqlClient) => {
  * and keeps the whole record, encoded by the record's Schema, in `body`.
  */
 export const recordsMigration = Effect.gen(function* () {
-  const sql = yield* SqlClient;
+  const sqlClient = yield* SqlClient;
 
-  return [draftsTable(sql), generationsTable(sql), generationsListedIndex(sql), previewDimensionsTable(sql), credentialsTable(sql)];
+  return [draftsTable(sqlClient), generationsTable(sqlClient), generationsListedIndex(sqlClient), previewDimensionsTable(sqlClient), credentialsTable(sqlClient)];
 });

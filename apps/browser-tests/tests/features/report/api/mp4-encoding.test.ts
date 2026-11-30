@@ -6,7 +6,7 @@ import { ChildProcess } from 'effect/process';
 import ffmpegPath from 'ffmpeg-static';
 
 import { encodeMp4, VIDEO_SIZE_LIMIT } from '#src/features/report/api/mp4-encoding.ts';
-import { requireSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
+import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 
 /**
  * Records one second of a moving test pattern as WebM, the format the browser records in, at a size other than the
@@ -17,9 +17,10 @@ const recordWebm = Effect.fnUntraced(function* (target: string) {
 
   const command = ChildProcess.make(executable, ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=1:size=640x360:rate=25', '-c:v', 'libvpx', target], {
     forceKillAfter: TOOL_SHUTDOWN_GRACE,
+    stdin: 'ignore',
   });
 
-  yield* Effect.flatMap(runTool('ffmpeg', command), requireSuccess);
+  yield* Effect.flatMap(runTool('ffmpeg', command), checkSuccess);
 });
 
 /**
@@ -32,6 +33,7 @@ const describeVideo = Effect.fnUntraced(function* (file: string) {
     'ffmpeg',
     ChildProcess.make(executable, ['-hide_banner', '-i', file], {
       forceKillAfter: TOOL_SHUTDOWN_GRACE,
+      stdin: 'ignore',
     }),
   );
 

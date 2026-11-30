@@ -16,6 +16,21 @@ const COMPONENT = "import { Html } from '@effect/ui/html';\nimport { Effect } fr
 ruleTester.run('studio/no-effect-run-in-components', noEffectRunInComponents, {
   invalid: [
     {
+      code: "import { Html } from '@effect/ui/html';\nimport { Effect } from 'effect';\nexport default Html.component(definition).make(behaviour);\nEffect.runFork(Effect.void);",
+      errors: [RUN_ERROR],
+      name: 'a component in the default export',
+    },
+    {
+      code: "import { Html } from '@effect/ui/html';\nimport { Effect } from 'effect';\nexport const cards = { card: Html.component(definition).make(behaviour) };\nEffect.runFork(Effect.void);",
+      errors: [RUN_ERROR],
+      name: 'a component in an object property',
+    },
+    {
+      code: "import { Html } from '@effect/ui/html';\nimport { Effect } from 'effect';\nexport const cardOf = (name) => { return Html.component({ name }).make(behaviour); };\nEffect.runFork(Effect.void);",
+      errors: [RUN_ERROR],
+      name: 'a component returned from a factory',
+    },
+    {
       code: `${COMPONENT}const run = Effect.runPromiseWith(services);`,
       errors: [RUN_ERROR],
     },

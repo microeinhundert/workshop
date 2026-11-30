@@ -46,11 +46,11 @@ const advancingClock = (elapsed: Ref.Ref<number>, sleeps: Ref.Ref<readonly numbe
  * clock's elapsed time and sleeps.
  */
 const waitOnAdvancingClock = Effect.fn('waitOnAdvancingClock')(function* (ref: GenerationRef, seconds: number) {
-  const app = yield* StudioService;
+  const studio = yield* StudioService;
   const elapsed = yield* Ref.make(0);
   const sleeps = yield* Ref.make<readonly number[]>([]);
 
-  const response = yield* app
+  const response = yield* studio
     .waitForGeneration({
       ...ref,
       waitSeconds: seconds,
@@ -77,10 +77,10 @@ const waitForSubmitted = Effect.fn('waitForSubmitted')(function* (seconds: numbe
  * Makes the provider report the given statuses for the next status checks, in order.
  */
 const reportStatuses = (statuses: readonly ('Generating' | 'Pending' | 'Reasoning')[]) => {
-  return ApplicationFixture.useSync((fixture) => {
+  return ApplicationFixture.useSync((applicationFixture) => {
     Array.forEach(statuses, (status) => {
       answerNext(
-        fixture.generator.poll,
+        applicationFixture.generator.poll,
         Function.constant(
           Effect.succeed(
             ProviderObservationSchema.make({
@@ -97,14 +97,14 @@ const reportStatuses = (statuses: readonly ('Generating' | 'Pending' | 'Reasonin
  * Makes the provider delete the generation during its next status check and report it as still pending.
  */
 const deleteDuringStatusCheck = Effect.fn('deleteDuringStatusCheck')(function* (ref: GenerationRef) {
-  const fixture = yield* ApplicationFixture;
+  const applicationFixture = yield* ApplicationFixture;
 
   const deletion = yield* detached((app) => {
     return app.deleteGeneration(ref);
   });
 
   answerNext(
-    fixture.generator.poll,
+    applicationFixture.generator.poll,
     Function.constant(
       Effect.andThen(
         Effect.orDie(deletion),
@@ -177,9 +177,9 @@ layer(applicationLayer, {
 
     it.effect('does not wait for a generation without a polling URL', () => {
       return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
+        const applicationFixture = yield* ApplicationFixture;
         answerAlways(
-          fixture.generator.submit,
+          applicationFixture.generator.submit,
           Function.constant(
             Effect.succeed(
               AcceptedSubmissionSchema.make({
@@ -199,10 +199,10 @@ layer(applicationLayer, {
 
     it.effect.each(TERMINAL_CASES)('stops after the first check of the terminal status $status', ({ status }) => {
       return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
-        forgetCalls(fixture.generator.poll);
+        const applicationFixture = yield* ApplicationFixture;
+        forgetCalls(applicationFixture.generator.poll);
         answerAlways(
-          fixture.generator.poll,
+          applicationFixture.generator.poll,
           Function.constant(
             Effect.succeed(
               ProviderObservationSchema.make({
@@ -221,9 +221,9 @@ layer(applicationLayer, {
 
     it.effect('preserves the provider failure message', () => {
       return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
+        const applicationFixture = yield* ApplicationFixture;
         answerAlways(
-          fixture.generator.poll,
+          applicationFixture.generator.poll,
           Function.constant(
             Effect.succeed(
               ProviderObservationSchema.make({
@@ -256,9 +256,9 @@ layer(applicationLayer, {
 
     it.effect('returns a stored completion without waiting or contacting BFL', () => {
       return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
+        const applicationFixture = yield* ApplicationFixture;
         const { ref } = yield* completed;
-        forgetCalls(fixture.generator.poll);
+        forgetCalls(applicationFixture.generator.poll);
 
         const { sleeps } = yield* waitOnAdvancingClock(ref, 20);
 

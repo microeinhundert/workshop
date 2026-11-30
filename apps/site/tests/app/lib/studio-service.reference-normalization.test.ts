@@ -7,7 +7,7 @@ import { Array, Effect, Record, Schema, Tuple } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
-import { AttachmentError } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentError } from '#src/shared/model/attachment-failures.ts';
 import type { DraftId } from '#src/shared/model/identifiers.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
@@ -43,8 +43,8 @@ const grayTaggedPng = () => {
  * Replaces the stored bytes of a draft's images in the given roles, as uploads stored before normalization would be.
  * The draft is read once, before any image changes.
  */
-const storeImages = Effect.fn('storeImages')(function* (app: Studio, draftId: DraftId, images: Record.ReadonlyRecord<string, ImageBytes>) {
-  const fixture = yield* ApplicationFixture;
+const storeImages = Effect.fn('storeImages')(function* (app: Studio, draftId: DraftId, images: { readonly [key: string]: ImageBytes }) {
+  const applicationFixture = yield* ApplicationFixture;
 
   const read = yield* app.read({
     draftId,
@@ -56,7 +56,7 @@ const storeImages = Effect.fn('storeImages')(function* (app: Studio, draftId: Dr
       return Effect.gen(function* () {
         const reference = yield* Effect.fromOption(Record.get(read.images, role));
 
-        yield* fixture.ports.images.put(reference.id, image);
+        yield* applicationFixture.ports.images.put(reference.id, image);
       });
     },
     {
@@ -112,8 +112,8 @@ const noisyPhotos = (roles: readonly string[]) => {
  * The bytes the last paid submission sent for the image in the given role.
  */
 const sentImage = Effect.fn('sentImage')(function* (role: string) {
-  const fixture = yield* ApplicationFixture;
-  const [input] = yield* Effect.fromOption(Array.last(recordedCalls(fixture.generator.submit)));
+  const applicationFixture = yield* ApplicationFixture;
+  const [input] = yield* Effect.fromOption(Array.last(recordedCalls(applicationFixture.generator.submit)));
   const image = yield* Effect.fromOption(Record.get(input.images, role));
 
   return yield* image.asset.readBytes;

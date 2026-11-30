@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, HashSet, pipe, Result, Schema, String } from 'effect';
 
-import { groupRequestMembers, requireGroupRequestCount, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
+import { requireGroupRequestCount, requireGroupRequestMembers, requireUnreservedRequestId } from '#src/features/generations/model/group-request.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 
@@ -60,7 +60,7 @@ describe('Group requests', () => {
 
   it.effect('names as many distinct images as the request asks for, in the draft of the group', () => {
     return Effect.gen(function* () {
-      const members = yield* Effect.fromResult(groupRequestMembers(DRAFT, DIGEST, 50));
+      const members = yield* Effect.fromResult(requireGroupRequestMembers(DRAFT, DIGEST, 50));
 
       const distinct = HashSet.fromIterable(
         Array.map(members, (member) => {
@@ -79,7 +79,7 @@ describe('Group requests', () => {
 
   it.effect('names the images of a request so they sort in request order', () => {
     return Effect.gen(function* () {
-      const members = yield* Effect.fromResult(groupRequestMembers(DRAFT, DIGEST, 12));
+      const members = yield* Effect.fromResult(requireGroupRequestMembers(DRAFT, DIGEST, 12));
 
       const requestIds = Array.map(members, (member) => {
         return member.requestId;
@@ -90,6 +90,6 @@ describe('Group requests', () => {
   });
 
   it('names the same images when the same request is made again', () => {
-    assert.deepStrictEqual(groupRequestMembers(DRAFT, DIGEST, 3), groupRequestMembers(DRAFT, DIGEST, 3));
+    assert.deepStrictEqual(requireGroupRequestMembers(DRAFT, DIGEST, 3), requireGroupRequestMembers(DRAFT, DIGEST, 3));
   });
 });

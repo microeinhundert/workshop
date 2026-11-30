@@ -12,7 +12,7 @@ const dropR2CopyProgressTable = (sql: SqlClient) => {
  * Drop R2 copy progress: the copy has run on the hosted Site and no code reads or writes the table.
  */
 export const dropR2CopyProgressMigration = Effect.gen(function* () {
-  const sql = yield* SqlClient;
+  const sqlClient = yield* SqlClient;
 
-  return [dropR2CopyProgressTable(sql)];
+  return [dropR2CopyProgressTable(sqlClient)];
 });

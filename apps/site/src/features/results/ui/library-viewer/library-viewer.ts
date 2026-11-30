@@ -48,9 +48,9 @@ export class DeleteGeneration extends Command.Service<DeleteGeneration>()('@stud
    * The command answered by the Studio RPC client.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (address) => {
-        return client.DeleteGeneration(address).pipe(
+        return studioRpcClient.DeleteGeneration(address).pipe(
           settleCall({
             onFailure: (message) => {
               return LibraryViewerMessage.FailedDeleteGeneration({
@@ -84,11 +84,11 @@ export class RepeatGeneration extends Command.Service<RepeatGeneration>()('@stud
    * The command answered by the Studio RPC client.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (request) => {
         const image = generationKey(request);
 
-        return client.Repeat(request).pipe(
+        return studioRpcClient.Repeat(request).pipe(
           settleCall({
             onFailure: (message) => {
               return LibraryViewerMessage.FailedRepeatGeneration({
@@ -132,6 +132,9 @@ const repeatCommand = (generation: GenerationRef, { requestId }: LibraryViewerRe
  * its page.
  */
 const IMAGES_EVENTS = {
+  Closed: () => {
+    return LibraryViewerMessage.ClosedImages();
+  },
   ConfirmedDelete: () => {
     return LibraryViewerMessage.ConfirmedDeleteImages();
   },
@@ -184,6 +187,9 @@ export const LibraryViewerNoDeps = Html.component({
     };
   },
   update: {
+    ClosedImages: ($) => {
+      return $.emit(LibraryViewerEvents.Closed());
+    },
     CompletedMintRequestId: ($, { generation, requestId }) => {
       const image = generationKey(generation);
 

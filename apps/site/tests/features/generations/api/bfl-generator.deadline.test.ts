@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { type Fetcher, stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
 import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Deferred, Duration, Effect, Fiber, Option, Redacted, Ref, Struct } from 'effect';
+import { Deferred, Duration, Effect, Fiber, Number, Option, Redacted, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';
@@ -15,9 +15,7 @@ import { prepared } from '#tests/helpers/application-scenarios.ts';
  */
 const awaitingHeaders = (started: Deferred.Deferred<void>, calls: Ref.Ref<number>): Fetcher => {
   return (_url, init) => {
-    const neverResponds = Ref.update(calls, (count) => {
-      return count + 1;
-    }).pipe(Effect.andThen(Deferred.succeed(started, undefined)), Effect.andThen(Effect.never));
+    const neverResponds = Ref.update(calls, Number.increment).pipe(Effect.andThen(Deferred.succeed(started, undefined)), Effect.andThen(Effect.never));
 
     return Effect.runPromise(neverResponds, {
       signal: init?.signal ?? undefined,
@@ -74,8 +72,8 @@ layer(applicationLayer, {
       const calls = yield* Ref.make(0);
       const client = yield* stubClient(awaitingHeaders(started, calls));
       const provider = new BflImageGenerator(client);
-      const fixture = yield* ApplicationFixture;
-      answerAlways(fixture.generator.submit, provider.submit.bind(provider));
+      const applicationFixture = yield* ApplicationFixture;
+      answerAlways(applicationFixture.generator.submit, provider.submit.bind(provider));
       const { app, ref } = yield* prepared;
 
       const fiber = yield* Effect.forkScoped(app.generate(ref));
@@ -84,7 +82,7 @@ layer(applicationLayer, {
       yield* Fiber.join(fiber);
       yield* app.generate(ref);
       const fetched = yield* Ref.get(calls);
-      const stored = yield* fixture.ports.generations.get(ref);
+      const stored = yield* applicationFixture.ports.generations.get(ref);
 
       assert.strictEqual(fetched, 1);
       assertSome(Option.map(stored, Struct.get('status')), 'Unknown');

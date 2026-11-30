@@ -5,7 +5,7 @@ import { Array, Duration, Effect, Fiber, Function, MutableRef, Stream } from 'ef
 import { TestClock } from 'effect/testing';
 
 import { AcceptedSubmissionSchema, BflJobIdSchema, BflPollingUrlSchema } from '#src/features/generations/model/provider-outcome.ts';
-import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
+import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { listedCover, memberRef, onlyListedGroup, startedGroup } from '#tests/helpers/application-scenarios.ts';
 import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/provider-probes.ts';
@@ -14,10 +14,10 @@ import { expectSubmissions, keepPending, statusChecks } from '#tests/helpers/pro
  * Makes the provider give every accepted submission its own polling URL, numbered in submission order, so a test
  * can tell which member a status check was for.
  */
-const numberPollingUrls = ApplicationFixture.useSync((fixture) => {
+const numberPollingUrls = ApplicationFixture.useSync((applicationFixture) => {
   const submissions = MutableRef.make(0);
 
-  answerAlways(fixture.generator.submit, () => {
+  answerAlways(applicationFixture.generator.submit, () => {
     const index = MutableRef.getAndIncrement(submissions);
 
     return Effect.succeed(
@@ -33,8 +33,8 @@ const numberPollingUrls = ApplicationFixture.useSync((fixture) => {
  * The polling URLs of the status checks the provider received after the given number of earlier checks.
  */
 const checkedUrlsAfter = (earlier: number) => {
-  return ApplicationFixture.useSync((fixture) => {
-    return Array.map(Array.drop(recordedCalls(fixture.generator.poll), earlier), ([url]) => {
+  return ApplicationFixture.useSync((applicationFixture) => {
+    return Array.map(Array.drop(recordedCalls(applicationFixture.generator.poll), earlier), ([url]) => {
       return url;
     });
   });
@@ -143,10 +143,10 @@ layer(applicationLayer, {
 
     it.effect('keeps the other members’ results when one status check fails', () => {
       return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
+        const applicationFixture = yield* ApplicationFixture;
         const { app, ref } = yield* startedGroup(3);
         answerNext(
-          fixture.generator.poll,
+          applicationFixture.generator.poll,
           Function.constant(
             Effect.fail(
               BflError.make({

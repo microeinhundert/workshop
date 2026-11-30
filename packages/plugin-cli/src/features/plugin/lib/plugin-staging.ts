@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Match, Option, Path, pipe, type PlatformError, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, type PlatformError, String } from 'effect';
 
 import { directoryFiles } from '#src/shared/api/directory-files.ts';
 import { failedWith, validationFailed } from '#src/shared/model/validation-failed.ts';
@@ -91,7 +91,7 @@ const realPathOf: (target: string) => Effect.Effect<string, PlatformError.Platfo
  * Requires a staging folder that is empty or absent, outside the plugin: a release overlays the previous one, so a file
  * left behind from an earlier staging would ship.
  */
-const requireFreshTarget = Effect.fnUntraced(function* (root: string, target: string) {
+const checkFreshTarget = Effect.fnUntraced(function* (root: string, target: string) {
   const path = yield* Path.Path;
   const realRoot = yield* realPathOf(root);
   const realTarget = yield* realPathOf(target);
@@ -118,14 +118,11 @@ const refuseSymbolicLink = Effect.fnUntraced(function* (root: string, relative: 
   const real = yield* fileSystem.realPath(path.join(root, relative));
   const realRoot = yield* fileSystem.realPath(root);
 
-  return yield* Match.value(real === path.join(realRoot, relative)).pipe(
-    Match.when(false, () => {
-      return validationFailed(`The plugin must not contain symbolic links: ${relative}`);
-    }),
-    Match.orElse(() => {
-      return Effect.void;
-    }),
-  );
+  if (real === path.join(realRoot, relative)) {
+    return yield* Effect.void;
+  }
+
+  return yield* validationFailed(`The plugin must not contain symbolic links: ${relative}`);
 });
 
 /**
@@ -203,7 +200,7 @@ export const stagePlugin = Effect.fn('stagePlugin')(
     const path = yield* Path.Path;
     const root = path.resolve(directory);
     const target = path.resolve(out);
-    yield* requireFreshTarget(root, target);
+    yield* checkFreshTarget(root, target);
     const skillFiles = yield* directoryFiles(path.join(root, SKILLS));
 
     const skills = Array.map(skillFiles, (file) => {

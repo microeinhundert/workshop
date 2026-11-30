@@ -3,6 +3,7 @@
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
+import { LookupTable } from '@studio/effect-kit';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { Array, Effect, Predicate } from 'effect';
 
@@ -37,7 +38,7 @@ layer(TestHost.layer())('Viewer slide', (it) => {
           slide.querySelector(`.${styles.title}`)?.textContent,
           slide.querySelector(`.${styles.position}`)?.textContent,
         ],
-        ['slide-draft-ready', `${IMAGES.ready.label}, 2 of 3`, IMAGES.ready.label, 'true', 'Nov 19, 2026', '2 of 3'],
+        ['slide-draft-ready', `${LookupTable.get(IMAGES, 'ready').label}, 2 of 3`, LookupTable.get(IMAGES, 'ready').label, 'true', 'Nov 19, 2026', '2 of 3'],
       );
     });
   });

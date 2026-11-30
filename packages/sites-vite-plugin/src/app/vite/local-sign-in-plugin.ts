@@ -3,7 +3,7 @@ import type { Connect, Plugin } from 'vite-plus';
 
 import { answer, editHeaders, siteRequest } from '#src/features/sign-in/api/node-request.ts';
 import { localSignIn } from '#src/features/sign-in/lib/local-sign-in.ts';
-import { type SignInServer, signInServer } from '#src/features/sign-in/lib/sign-in-server.ts';
+import { requireSignInServer, type SignInServer } from '#src/features/sign-in/lib/sign-in-server.ts';
 import { LOCAL_EMAIL } from '#src/features/sign-in/model/local-account.ts';
 import { SIGN_IN_OUTCOME } from '#src/features/sign-in/model/sign-in-outcome.ts';
 
@@ -36,7 +36,7 @@ export const localSignInPlugin = (): Plugin => {
     configureServer: (server) => {
       // The sign-in cookies are written from constant names, values and options, so a failure is a programmer error,
       // a defect that keeps the server from starting.
-      const signIn = Result.getOrThrow(signInServer(Boolean(server.config.server.https)));
+      const signIn = Result.getOrThrow(requireSignInServer(Boolean(server.config.server.https)));
 
       server.config.logger.info(`Sites local sign-in: ${LOCAL_EMAIL}`);
       server.middlewares.use(localSignInMiddleware(signIn));

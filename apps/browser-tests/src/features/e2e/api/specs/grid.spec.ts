@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { Array } from 'effect';
 
-import { viewerImages } from '#src/shared/api/specs/image-viewer.ts';
+import { imageViewer, viewerImages } from '#src/shared/api/specs/image-viewer.ts';
 
 /**
  * A completed image of the library, which opens the viewer.
@@ -35,19 +36,25 @@ const SCROLL_DISTANCE = 100_000;
 const OPEN_TIME = 3000;
 
 /**
- * Opens the viewer from the tile `tile` of the library, once its page has loaded. A click that lands before the page is
- * hydrated follows the image's link to its result page instead, so the library is loaded and the tile clicked again until
- * the viewer opens.
+ * Opens the viewer from the tile `tile` of the library, once its page has loaded, and returns the `href` of the tile
+ * that opened it, which it clicks by that `href`: the tile `tile` names can be another one by the time it is clicked, as
+ * the grid draws more tiles. A click that lands before the page is hydrated follows the image's link to its result page
+ * instead, so the library is loaded and the tile clicked again until the viewer opens.
  */
 const openViewerFrom = async (page: Page, tile: (page: Page) => Locator) => {
+  let opener = '';
+
   await expect(async () => {
     await page.goto('/library');
     await page.waitForLoadState('load');
-    await tile(page).click();
+    opener = (await tile(page).getAttribute('href')) ?? '';
+    await page.locator(`main a[href="${opener}"]`).click();
     await expect(viewerImages(page)).toBeVisible({
       timeout: OPEN_TIME,
     });
   }).toPass();
+
+  return opener;
 };
 
 /**
@@ -64,30 +71,97 @@ const lastImage = (page: Page) => {
   return page.locator(READY_IMAGE).last();
 };
 
-test('gives focus back to the tile that opened the viewer after a resize moved it far from the window', async ({ page }) => {
-  await page.setViewportSize(WIDE_WINDOW);
-  await page.goto('/library');
-
-  const href = await lastImage(page).getAttribute('href');
-
-  await openViewerFrom(page, lastImage);
-  await page.setViewportSize(NARROW_WINDOW);
-  await expect(viewerImages(page)).toBeVisible();
+/**
+ * Closes the viewer.
+ */
+const closeViewer = async (page: Page) => {
   await page.locator('#viewer-close').click();
   await expect(viewerImages(page)).toBeHidden();
+};
 
-  await expect(page.locator(':focus')).toHaveAttribute('href', href ?? '');
+/**
+ * Moves the viewer to the image the link named `name` leads to, "Next image" or "Previous image", and waits until the
+ * address names that image: the strip scrolls to it first, and a press on the star while it still moves lands on the
+ * image that arrives under the pointer, not on the one it was aimed at.
+ */
+const moveViewer = async (page: Page, name: string) => {
+  const from = page.url();
+
+  await imageViewer(page)
+    .getByRole('link', {
+      name,
+    })
+    .click();
+  await expect(page, `the address, once the viewer moved to the image of "${name}"`).not.toHaveURL(from);
+};
+
+/**
+ * Presses the star of the image the viewer shows, labelled `label`, and waits for it to be `pressed` or not.
+ */
+const pressStar = async (page: Page, label: string, pressed: boolean) => {
+  await page.locator(`button[aria-label="${label}"]`).click();
+  await expect(page.locator('button[aria-pressed="true"]')).toHaveCount(pressed ? 1 : 0);
+};
+
+test('gives focus back to the tile that opened the viewer after a resize moved it far from the window', async ({ page }) => {
+  await page.setViewportSize(WIDE_WINDOW);
+
+  const opener = await openViewerFrom(page, lastImage);
+
+  await page.setViewportSize(NARROW_WINDOW);
+  await expect(viewerImages(page)).toBeVisible();
+  await closeViewer(page);
+
+  await expect(page.locator(':focus'), 'focus after a resize without input in the viewer').toHaveAttribute('href', opener);
+});
+
+test('gives focus back to the tile that opened the viewer, not to the tile of the image shown at its close, after moving and pressing the star in the viewer and a resize', async ({ page }) => {
+  await page.setViewportSize(WIDE_WINDOW);
+
+  const opener = await openViewerFrom(page, lastImage);
+
+  await moveViewer(page, 'Previous image');
+  await pressStar(page, 'Add to favorites', true);
+  await pressStar(page, 'Remove from favorites', false);
+  await page.setViewportSize(NARROW_WINDOW);
+  await expect(viewerImages(page)).toBeVisible();
+  await closeViewer(page);
+
+  await expect(page.locator(':focus'), 'focus after input in the viewer and a resize').toHaveAttribute('href', opener);
 });
 
 /**
- * Favorites the first image of the library from the viewer and closes the viewer.
+ * How many images the favorites listing is filled with: more than the narrow window shows at once, which is a few rows
+ * of three tiles.
  */
-const favoriteFirstImage = async (page: Page) => {
+const FAVORITE_COUNT = 12;
+
+/**
+ * How long the test that favorites {@link FAVORITE_COUNT} images gets, in milliseconds.
+ */
+const FAVORITING_TIME = 120_000;
+
+/**
+ * Favorites the image the viewer shows and moves on to the next one.
+ */
+const favoriteAndMoveOn = async (page: Page) => {
+  await pressStar(page, 'Add to favorites', true);
+  await moveViewer(page, 'Next image');
+  await expect(page.locator('button[aria-pressed="true"]')).toHaveCount(0);
+};
+
+/**
+ * Favorites the first {@link FAVORITE_COUNT} images of the library from the viewer, one after the other, and closes the
+ * viewer.
+ */
+const favoriteFirstImages = async (page: Page) => {
   await openViewerFrom(page, firstImage);
-  await page.locator('button[aria-label="Add to favorites"]').click();
-  await expect(page.locator('button[aria-pressed="true"]')).toBeVisible();
-  await page.locator('#viewer-close').click();
-  await expect(viewerImages(page)).toBeHidden();
+  await Array.reduce(Array.range(1, FAVORITE_COUNT), Promise.resolve(), (done) => {
+    return done.then(() => {
+      return favoriteAndMoveOn(page);
+    });
+  });
+  await closeViewer(page);
 };
 
 /**
@@ -103,8 +177,10 @@ const scrollLibraryDown = async (page: Page) => {
 };
 
 test('lists the favorites from their top after the whole library was scrolled down', async ({ page }) => {
+  test.setTimeout(FAVORITING_TIME);
+
   await page.goto('/library');
-  await favoriteFirstImage(page);
+  await favoriteFirstImages(page);
   await scrollLibraryDown(page);
 
   await page
@@ -113,6 +189,7 @@ test('lists the favorites from their top after the whole library was scrolled do
     })
     .click();
 
-  await expect(page.locator(READY_IMAGE)).toHaveCount(1);
+  await expect(page.getByText(/^\d+ images?/u)).toHaveText(`${FAVORITE_COUNT} images`);
   await expect(firstImage(page)).toBeInViewport();
+  await expect(page.locator('main [role="list"]').first()).toHaveCSS('padding-top', '0px');
 });

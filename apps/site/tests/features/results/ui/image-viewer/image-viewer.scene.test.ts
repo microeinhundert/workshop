@@ -85,6 +85,30 @@ describe('Image viewer scene', () => {
     });
   });
 
+  it.effect('tells its page once the close of its dialog has played out, not as its dialog settles open', () => {
+    return Effect.gen(function* () {
+      const scene = yield* openViewer;
+
+      scene
+        .childEmit(
+          Dialog,
+          DialogEvents.Settled({
+            open: true,
+          }),
+        )
+        .expect(Locator.tag('p'))
+        .toHaveText('')
+        .childEmit(
+          Dialog,
+          DialogEvents.Settled({
+            open: false,
+          }),
+        )
+        .expect(Locator.tag('p'))
+        .toHaveText('Close played out');
+    });
+  });
+
   it.effect('draws nothing while it is closed', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(ViewerHost, {

@@ -21,8 +21,8 @@ layer(applicationLayer, {
 })('Domain events of the use cases', (it) => {
   it.effect('announces a generation through submission, completion and deletion', () => {
     return Effect.gen(function* () {
-      const events = yield* GenerationEvents;
-      const subscription = yield* events.subscribe;
+      const generationEvents = yield* GenerationEvents;
+      const subscription = yield* generationEvents.subscribe;
       const { app, ref } = yield* prepared;
 
       yield* app.generate(ref);
@@ -37,8 +37,8 @@ layer(applicationLayer, {
   it.effect('announces a favorite and its removal', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* completed;
-      const events = yield* GenerationEvents;
-      const subscription = yield* events.subscribe;
+      const generationEvents = yield* GenerationEvents;
+      const subscription = yield* generationEvents.subscribe;
 
       yield* app.favorite(ref);
       yield* app.unfavorite(ref);

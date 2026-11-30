@@ -80,7 +80,9 @@ const BUNDLE_SOURCE = /\.(?:css|[cm]?[jt]sx?)$/u;
  */
 interface StudioAssetsState {
   readonly bundled: MutableRef.MutableRef<Option.Option<HashSet.HashSet<string>>>;
-  readonly define: MutableRef.MutableRef<Record<string, string>>;
+  readonly define: MutableRef.MutableRef<{
+    readonly [key: string]: string;
+  }>;
   readonly root: MutableRef.MutableRef<string>;
 }
 

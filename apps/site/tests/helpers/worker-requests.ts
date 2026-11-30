@@ -24,7 +24,9 @@ type RequestBody = FormData | UrlParams.UrlParams | WireValue;
  */
 interface RequestOptions {
   readonly body?: RequestBody;
-  readonly headers?: Record.ReadonlyRecord<string, string>;
+  readonly headers?: {
+    readonly [key: string]: string;
+  };
   readonly method?: string;
   readonly requestOrigin?: null | string;
   readonly signal?: AbortSignal;

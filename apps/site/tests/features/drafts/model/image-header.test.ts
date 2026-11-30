@@ -3,7 +3,7 @@ import { assertSuccess } from '@effect/vitest/utils';
 import { uint16 } from '@studio/test-kit/features/images/lib/big-endian.ts';
 import { Bytes } from 'effect';
 
-import { imageDimensions } from '#src/features/drafts/model/image-header.ts';
+import { requireHeaderDimensions } from '#src/features/drafts/model/image-header.ts';
 
 /**
  * The start-of-image marker every JPEG opens with.
@@ -33,18 +33,18 @@ describe('JPEG image headers', () => {
   it('reads the size of an arithmetic-coded frame', () => {
     const header = jpegHeader(new Uint8Array(), frameHeader(0xc9, 640, 480));
 
-    assertSuccess(imageDimensions(header, 'image/jpeg'), [640, 480]);
+    assertSuccess(requireHeaderDimensions(header, 'image/jpeg'), [640, 480]);
   });
 
   it('reads the size of a lossless frame', () => {
     const header = jpegHeader(new Uint8Array(), frameHeader(0xc3, 512, 384));
 
-    assertSuccess(imageDimensions(header, 'image/jpeg'), [512, 384]);
+    assertSuccess(requireHeaderDimensions(header, 'image/jpeg'), [512, 384]);
   });
 
   it('reads the size past fill bytes before the frame marker', () => {
     const header = jpegHeader(Uint8Array.of(0xff, 0xff), frameHeader(0xc0, 800, 600));
 
-    assertSuccess(imageDimensions(header, 'image/jpeg'), [800, 600]);
+    assertSuccess(requireHeaderDimensions(header, 'image/jpeg'), [800, 600]);
   });
 });

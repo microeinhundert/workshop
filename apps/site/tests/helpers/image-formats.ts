@@ -1,7 +1,6 @@
 import { Effect } from 'effect';
 import type { Image } from 'purejsimage/browser';
 
-import { codecCall } from '#tests/helpers/codec-call.ts';
 import { openImage } from '#tests/helpers/image-inspection.ts';
 
 /**
@@ -71,7 +70,7 @@ export const ENCODABLE_FORMATS: readonly ImageFormat[] = [
 export const encodedAs = Effect.fn('encodedAs')(function* (bytes: Uint8Array, { encode }: ImageFormat) {
   const image = yield* openImage(bytes);
 
-  return yield* codecCall(() => {
+  return yield* Effect.promise(() => {
     return encode(image).toBuffer();
   });
 });

@@ -156,14 +156,18 @@ const isProvidedNode = (references: References, node: ESTree.Node): boolean => {
  * Whether any reference of the variables a node declares is given to a provider, whole.
  */
 const isProvidedWhole = (references: References, declaring: ESTree.Node, name: string): boolean => {
-  return Array.some(references.sourceCode.getDeclaredVariables(declaring), (variable) => {
-    return (
-      variable.name === name &&
-      Array.some(variable.references, (reference) => {
-        return isProvidedNode(references, reference.identifier);
-      })
-    );
-  });
+  return pipe(
+    references.sourceCode.getDeclaredVariables(declaring),
+    Array.filter((variable) => {
+      return variable.name === name;
+    }),
+    Array.flatMap((variable) => {
+      return variable.references;
+    }),
+    Array.some((reference) => {
+      return isProvidedNode(references, reference.identifier);
+    }),
+  );
 };
 
 /**

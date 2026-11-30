@@ -3,7 +3,8 @@ import { defineRule, type Definition, type ESTree, type SourceCode } from 'vite-
 
 import { isMemberNamed, memberName } from '../../shared/lib/member-name.ts';
 import { importedName } from '../../shared/lib/module-imports.ts';
-import { type IdentifierNode, isImportBinding, resolveVariable } from '../../shared/lib/scope.ts';
+import type { IdentifierNode } from '../../shared/lib/node-types.ts';
+import { isImportBinding, resolveVariable } from '../../shared/lib/scope.ts';
 
 /**
  * The prefix of the message a query's `onChange` sends when its result arrives: `ChangedNote`.

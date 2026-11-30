@@ -5,7 +5,7 @@ import { Deferred, Duration, Effect, Fiber, Function, Option, Struct } from 'eff
 import { TestClock } from 'effect/testing';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';
-import { BflError, BflRequestFailed } from '#src/shared/model/bfl-errors.ts';
+import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';
 import { type GenerationRef, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { ApplicationFixture, applicationLayer } from '#tests/helpers/application-fixture.ts';
 import { prepared, submitted } from '#tests/helpers/application-scenarios.ts';
@@ -43,8 +43,8 @@ const hangingProvider = (entered: Deferred.Deferred<void>, cancelled: Deferred.D
  * Stored status of a generation in an application fixture.
  */
 const storedStatus = Effect.fn('storedStatus')(function* (ref: GenerationRef) {
-  const fixture = yield* ApplicationFixture;
-  const stored = yield* fixture.ports.generations.get(ref);
+  const applicationFixture = yield* ApplicationFixture;
+  const stored = yield* applicationFixture.ports.generations.get(ref);
 
   return Option.map(stored, Struct.get('status'));
 });
@@ -55,10 +55,10 @@ layer(applicationLayer, {
   describe('Generation polling lifecycle', () => {
     it.effect('polls until ready using the Effect clock', () => {
       return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
+        const applicationFixture = yield* ApplicationFixture;
         const { app, ref } = yield* submitted;
         answerNext(
-          fixture.generator.poll,
+          applicationFixture.generator.poll,
           Function.constant(
             Effect.succeed(
               ProviderObservationSchema.make({
@@ -127,8 +127,8 @@ layer(applicationLayer, {
   describe('Paid submission lifecycle', () => {
     it.effect('does not resubmit a paid generation whose submission outcome is uncertain', () => {
       return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
-        answerAlways(fixture.generator.submit, unavailableProvider);
+        const applicationFixture = yield* ApplicationFixture;
+        answerAlways(applicationFixture.generator.submit, unavailableProvider);
         const { app, ref } = yield* prepared;
 
         yield* app.generate(ref);
@@ -140,8 +140,8 @@ layer(applicationLayer, {
 
     it.effect('records a provider defect as an uncertain submission', () => {
       return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
-        answerAlways(fixture.generator.submit, defectiveProvider);
+        const applicationFixture = yield* ApplicationFixture;
+        answerAlways(applicationFixture.generator.submit, defectiveProvider);
         const { app, ref } = yield* prepared;
 
         yield* app.generate(ref);
@@ -153,10 +153,10 @@ layer(applicationLayer, {
 
     it.effect('lets a new request replace one the provider failed on the same draft', () => {
       return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
+        const applicationFixture = yield* ApplicationFixture;
         const { app, ref } = yield* submitted;
         answerNext(
-          fixture.generator.poll,
+          applicationFixture.generator.poll,
           Function.constant(
             Effect.succeed(
               ProviderObservationSchema.make({
@@ -181,8 +181,8 @@ layer(applicationLayer, {
 
     it.effect('refuses a new request while the outcome of the one on its draft is uncertain', () => {
       return Effect.gen(function* () {
-        const fixture = yield* ApplicationFixture;
-        answerAlways(fixture.generator.submit, unavailableProvider);
+        const applicationFixture = yield* ApplicationFixture;
+        answerAlways(applicationFixture.generator.submit, unavailableProvider);
         const { app, ref } = yield* prepared;
         yield* app.generate(ref);
 
@@ -202,13 +202,13 @@ layer(applicationLayer, {
       return Effect.gen(function* () {
         const entered = yield* Deferred.make<void>();
         const cancelled = yield* Deferred.make<void>();
-        const fixture = yield* ApplicationFixture;
-        answerAlways(fixture.generator.submit, hangingProvider(entered, cancelled));
+        const applicationFixture = yield* ApplicationFixture;
+        answerAlways(applicationFixture.generator.submit, hangingProvider(entered, cancelled));
         const { app, ref } = yield* prepared;
 
         yield* Effect.forkScoped(app.generate(ref));
         yield* Deferred.await(entered);
-        const draft = yield* fixture.ports.compositions.get(ref.draftId);
+        const draft = yield* applicationFixture.ports.compositions.get(ref.draftId);
 
         assertSome(Option.map(draft, Struct.get('lastJob')), ref.requestId);
       });
@@ -218,8 +218,8 @@ layer(applicationLayer, {
       return Effect.gen(function* () {
         const entered = yield* Deferred.make<void>();
         const cancelled = yield* Deferred.make<void>();
-        const fixture = yield* ApplicationFixture;
-        answerAlways(fixture.generator.submit, hangingProvider(entered, cancelled));
+        const applicationFixture = yield* ApplicationFixture;
+        answerAlways(applicationFixture.generator.submit, hangingProvider(entered, cancelled));
         const { app, ref } = yield* prepared;
 
         const submitting = yield* Effect.forkScoped(app.generate(ref));

@@ -43,6 +43,7 @@
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@e0b7cec",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
+    "@studio/effect-kit": "*",
     "@studio/icons": "*",
     "@studio/ui": "*",
     "effect": "4.1.6",

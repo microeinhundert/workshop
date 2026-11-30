@@ -66,9 +66,9 @@ export class SetFavorite extends Command.Service<SetFavorite>()('@studio/site/fe
    * The command answered by the Studio RPC client ({@link saveFavoriteChoice}).
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return (choice) => {
-        return saveFavoriteChoice(client, choice).pipe(settledFavorite(generationKey(choice)));
+        return saveFavoriteChoice(studioRpcClient, choice).pipe(settledFavorite(generationKey(choice)));
       };
     }),
   );
@@ -91,6 +91,24 @@ const showedAt = (index: number) => {
 };
 
 /**
+ * The full-screen viewer of the images, open while the viewer's props say so, with the actions of the image on screen.
+ */
+const LibraryViewerImagesDialog = (h: Html.H<typeof LibraryViewerImagesMessage.Type>, options: ImageActionsOptions) => {
+  const { viewer } = options.props;
+
+  return ImageViewer(h, {
+    actions: imageActions(h, options),
+    onClose: LibraryViewerImagesMessage.RequestedCloseViewer(),
+    onClosed: LibraryViewerImagesMessage.ClosedViewer(),
+    onShow: showedAt,
+    props: {
+      ...Struct.pick(viewer, ['images', 'isPlaceholder', 'isWaiting', 'shown']),
+      isOpen: viewer.open,
+    },
+  });
+};
+
+/**
  * The view of the viewer's images: the full-screen `ImageViewer`, open while its props say so, at the image they place
  * on screen, with the actions of that image; or, with a `back` address, its stage as the page itself, led by the page's
  * back link, whose actions wait for the image to load.
@@ -102,15 +120,7 @@ const LibraryViewerImagesContent = (h: Html.H<typeof LibraryViewerImagesMessage.
 
   return Option.match(Option.fromUndefinedOr(viewer.back), {
     onNone: () => {
-      return ImageViewer(h, {
-        actions,
-        onClose: LibraryViewerImagesMessage.RequestedCloseViewer(),
-        onShow: showedAt,
-        props: {
-          ...stage,
-          isOpen: viewer.open,
-        },
-      });
+      return LibraryViewerImagesDialog(h, options);
     },
     onSome: (href) => {
       return ViewerStage(h, {
@@ -186,6 +196,9 @@ export const LibraryViewerImagesNoDeps = Html.component({
           );
         },
       });
+    },
+    ClosedViewer: ($) => {
+      return $.emit(LibraryViewerImagesEvents.Closed());
     },
     CompletedReadPressTime: ($, { choice }) => {
       const isLastChoice = isSubject($.model, generationKey(choice)) && Option.contains($.model.choice, isFavorite(choice));

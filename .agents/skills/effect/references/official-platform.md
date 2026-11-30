@@ -23,9 +23,9 @@ Sources: `ai-docs/src/50_http-client/10_basics.ts`, `dist/http/HttpClient.d.ts`
 
 ```ts
 const makeProviderClient = Effect.gen(function* () {
-  const client = yield* HttpClient.HttpClient;
+  const httpClient = yield* HttpClient.HttpClient;
 
-  return client.pipe(HttpClient.mapRequest(flow(HttpClientRequest.prependUrl(BFL_URL), HttpClientRequest.acceptJson)), HttpClient.filterStatusOk, HttpClient.retryTransient({ schedule: Schedule.exponential(100), times: 3 }));
+  return httpClient.pipe(HttpClient.mapRequest(flow(HttpClientRequest.prependUrl(BFL_URL), HttpClientRequest.acceptJson)), HttpClient.filterStatusOk, HttpClient.retryTransient({ schedule: Schedule.exponential(100), times: 3 }));
 });
 ```
 
@@ -152,7 +152,7 @@ Sources: `dist/encoding/*.d.ts`, `ai-docs/src/03_stream/30_encoding.ts`
 
 Sources: `node_modules/@effect/vitest/dist/index.d.ts`, `ai-docs/src/09_testing/*`, `dist/testing/*.d.ts`, `dist/rpc/RpcTest.d.ts`, `dist/ai/McpTest.d.ts`, https://effect.website/docs/v4/testing/testclock
 
-- `@effect/vitest`: `it.effect(name, () => Effect.gen(…))` (provides `Scope` and test services: `TestClock`, `TestConsole`; v3 `it.scoped` is gone), `it.live` (real clock/console), `it.effect.each(cases)(name, fn)`, `it.effect.prop`, `it.prop`, `it.flakyTest`, `it.layer(layer)(…)` / top-level `layer(layer, { buildPerTest, memoMap, excludeTestServices, timeout })('suite', (it) => { … })` (layer shared across the block unless `buildPerTest`). Modifiers: `.skip`, `.only`, `.skipIf`, `.runIf`, `.fails`.
+- `@effect/vitest`: `it.effect(name, () => Effect.gen(…))` (provides `Scope` and test services: `TestClock`, `TestConsole`; v3 `it.scoped` is gone), `it.live` (real clock/console), `it.effect.each(cases)(name, fn)`, `it.effect.prop`, `it.prop`, `it.flakyTest`, `it.layer(layer)(…)` / top-level `layer(layer, { buildPerTest, memoMap, excludeTestServices, timeout })('suite', (it) => { … })` (layer shared across the block unless `buildPerTest`). The `layer` `timeout` bounds only the layer's build and release hooks; slow work inside a test needs the test's own timeout (`it.effect(name, fn, timeout)`), or `describe(name, { timeout }, fn)` around the cases. Modifiers: `.skip`, `.only`, `.skipIf`, `.runIf`, `.fails`.
 - Assertions: `assert` from `@effect/vitest`; `@effect/vitest/utils`: `assertSuccess`, `assertFailure`, `assertExitSuccess`, `assertExitFailure`, `assertSome`, `assertNone`, `assertEquals`, `deepStrictEqual`, `strictEqual`, `assertTrue`, `assertInclude`, `throws`.
 - `TestClock` (`effect/testing`): `TestClock.adjust(Duration.minutes(1))`, `TestClock.setTime`, `TestClock.withLive`, `TestClock.layer()`. Fork the sleeping effect first (`Effect.forkChild`), then adjust, then `Fiber.join`.
 - `TestConsole`: `TestConsole.logLines`, `TestConsole.errorLines`, `TestConsole.layer`.

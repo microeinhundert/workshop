@@ -27,7 +27,7 @@ const describe = ({ name, resolved }: MisresolvedPackage) => {
  * Which packages resolve elsewhere: the first with where it resolves, the rest counted, since in a worktree without
  * `node_modules` every package resolves into the same other checkout.
  */
-const summarize = (misresolved: Array.NonEmptyReadonlyArray<MisresolvedPackage>) => {
+const summarize = (misresolved: readonly [MisresolvedPackage, ...MisresolvedPackage[]]) => {
   const others = misresolved.length - 1;
 
   if (others === 0) {
@@ -42,8 +42,14 @@ const summarize = (misresolved: Array.NonEmptyReadonlyArray<MisresolvedPackage>)
  * without its own `node_modules`, where Node finds the main checkout's: tests, type checks and the dev server would
  * then run the other checkout's packages.
  */
-export const misresolvedContext = (root: string, misresolved: Array.NonEmptyReadonlyArray<MisresolvedPackage>) => {
-  return Array.join([`This checkout (${root}) does not load its own workspace packages: ${summarize(misresolved)}.`, `Its apps would run another checkout's packages. Run \`npm ci\` in ${root} before running, testing or type-checking anything there.`], ' ');
+export const misresolvedContext = (root: string, misresolved: readonly [MisresolvedPackage, ...MisresolvedPackage[]]) => {
+  return Array.join(
+    [
+      `This checkout (${root}) does not load its own workspace packages: ${summarize(misresolved)}.`,
+      `Its apps would run another checkout's packages. Run \`npm ci\` in ${root} before running, testing, linting or type-checking anything there; a \`node_modules\` symlink to another checkout does not help, since lint and tests would then run that checkout's copy of every workspace package, including edited lint rules.`,
+    ],
+    ' ',
+  );
 };
 
 /**

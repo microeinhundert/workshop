@@ -2,7 +2,7 @@ import { DateTime, Duration, Effect, Option, pipe, Predicate } from 'effect';
 
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
 import type { Composition } from '#src/features/drafts/model/composition.ts';
-import { claimSubmission, requireUnclaimed, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
+import { requireSubmissionClaim, requireUnclaimed, type SubmissionClaim } from '#src/features/drafts/model/submission-claim.ts';
 import { type GenerationRecord, isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { Generations } from '#src/features/generations/model/generation-repository.ts';
 import { isGenerationFailed } from '#src/features/generations/model/generation-status.ts';
@@ -93,7 +93,7 @@ const submissionClaim = Effect.fnUntraced(function* (composition: Composition, r
  * Fails while another request stands on the draft, before anything is prepared; the claim itself is judged again when
  * it is written.
  */
-export const requireClaimableDraft = Effect.fn('Generations.requireClaimableDraft')(function* (composition: Composition, ref: GenerationRef) {
+export const loadClaimableDraft = Effect.fn('Generations.loadClaimableDraft')(function* (composition: Composition, ref: GenerationRef) {
   const claim = yield* submissionClaim(composition, ref, false);
 
   yield* domain(() => {
@@ -115,7 +115,7 @@ export const claimDraft = Effect.fn('Generations.claimDraft')(function* (ref: Ge
       const now = yield* DateTime.now;
 
       return yield* domain(() => {
-        return claimSubmission(composition, claim, now);
+        return requireSubmissionClaim(composition, claim, now);
       });
     }),
   );

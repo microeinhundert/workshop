@@ -9,6 +9,34 @@ const HTML = "import { Html } from '@effect/ui/html';\n";
 ruleTester.run('studio/component-name-prefix', componentNamePrefix, {
   invalid: [
     {
+      code: `${HTML}export default Html.component({ name: 'Other' }).make({ view });`,
+      errors: [
+        {
+          data: {
+            head: 'ConnectionCard',
+            name: 'Other',
+          },
+          messageId: 'foreignName',
+        },
+      ],
+      filename: 'src/ui/connection-card/connection-card.ts',
+      name: 'a component in the default export',
+    },
+    {
+      code: `${HTML}export const cards = { card: Html.component({ name: 'Other' }).make({ view }) };`,
+      errors: [
+        {
+          data: {
+            head: 'ConnectionCard',
+            name: 'Other',
+          },
+          messageId: 'foreignName',
+        },
+      ],
+      filename: 'src/ui/connection-card/connection-card.ts',
+      name: 'a component in an object property',
+    },
+    {
       code: 'const CardTop = (h, view) => { return h.div.class(styles.top); };',
       errors: [
         {

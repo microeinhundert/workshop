@@ -1,8 +1,7 @@
 import { Function, HashMap, HashSet, Match, Option, pipe } from 'effect';
 import { type Context, defineRule, type ESTree, type Fixer } from 'vite-plus/lint/plugins';
 
-import { isIdentifierNamed } from '../../shared/lib/identifier-named.ts';
-import { createTypeAliasEnvironment, hasVisibleTypeBinding } from '../../shared/lib/type-alias-resolution.ts';
+import { checkWrapper, globalTypeName, TIGHT_PARENTS, wrapperKind } from '../../shared/lib/readonly-wrappers.ts';
 
 /**
  * Array and tuple type nodes, which describe mutable sequences unless prefixed with `readonly`.
@@ -15,26 +14,16 @@ type SequenceType = ESTree.TSArrayType | ESTree.TSTupleType;
 type ObjectTypeMember = ESTree.TSIndexSignature | ESTree.TSPropertySignature;
 
 /**
- * Type positions whose operand binds tighter than a `readonly` prefix.
- * A sequence type fixed in one of them is parenthesized: `(readonly T[])[]`, `(readonly T[])[number]`.
- */
-const TIGHT_PARENTS = HashSet.make('TSArrayType', 'TSIndexedAccessType');
-
-/**
  * Bodies that declare the members of an object type: interfaces and object type literals.
  * Index signatures in class bodies are left to the class rules.
  */
 const OBJECT_TYPE_BODIES = HashSet.make('TSInterfaceBody', 'TSTypeLiteral');
 
 /**
- * Global collection types with in-place writes, by the read-only type that replaces them.
+ * Global collection types with in-place writes, by the read-only type that replaces them. `Array` is read-only as
+ * `ReadonlyArray` only where a type is extended: elsewhere the wrappers replace it with `readonly T[]`.
  */
 const READONLY_COLLECTIONS = HashMap.make(['Array', 'ReadonlyArray'], ['Map', 'ReadonlyMap'], ['Set', 'ReadonlySet']);
-
-/**
- * The global object, through which a type can name a global collection (`globalThis.Array<T>`).
- */
-const GLOBAL_THIS = 'globalThis';
 
 /**
  * Whether a node lies inside an ambient module (`declare module '…'`, `declare global`, `declare namespace`).
@@ -63,6 +52,13 @@ const isReadonlyOperand = (node: SequenceType): boolean => {
 };
 
 /**
+ * Whether an array type is the rest element of a tuple (`[A, ...B[]]`), which the tuple's own `readonly` covers.
+ */
+const isRestElement = (node: SequenceType): boolean => {
+  return node.parent.type === 'TSRestType';
+};
+
+/**
  * Prefixes a sequence type with `readonly`, parenthesized where the prefix would otherwise bind to an outer type.
  */
 const prefixReadonly = (context: Context, node: SequenceType) => {
@@ -79,7 +75,7 @@ const prefixReadonly = (context: Context, node: SequenceType) => {
  * Reports an array or tuple type that is not the operand of `readonly`.
  */
 const checkSequence = (context: Context, node: SequenceType) => {
-  if (isReadonlyOperand(node) || isAmbient(node)) {
+  if (isReadonlyOperand(node) || isRestElement(node) || isAmbient(node)) {
     return;
   }
 
@@ -88,30 +84,6 @@ const checkSequence = (context: Context, node: SequenceType) => {
     messageId: 'readonlySequence',
     node,
   });
-};
-
-/**
- * The global type a type name refers to: a plain name no local declaration shadows (`Array`), or a member of
- * `globalThis` (`globalThis.Array`).
- */
-const globalTypeName = (context: Context, typeName: ESTree.Node): Option.Option<string> => {
-  return Match.value(typeName).pipe(
-    Match.discriminator('type')('Identifier', ({ name }) => {
-      const environment = createTypeAliasEnvironment(context.sourceCode.ast, context.sourceCode.visitorKeys);
-
-      return Option.liftPredicate(name, (global) => {
-        return !hasVisibleTypeBinding(global, typeName, environment);
-      });
-    }),
-    Match.discriminator('type')('TSQualifiedName', ({ left, right }) => {
-      return Option.liftPredicate(right.name, () => {
-        return isIdentifierNamed(left, GLOBAL_THIS);
-      });
-    }),
-    Match.orElse(() => {
-      return Option.none();
-    }),
-  );
 };
 
 /**
@@ -130,7 +102,7 @@ const readonlyReplacement = (context: Context, typeName: ESTree.Node): Option.Op
 };
 
 /**
- * Reports a generic `Array<T>`, `Map<K, V>` or `Set<T>`, referenced as a type or extended by an interface; the fix
+ * Reports a generic `Map<K, V>` or `Set<T>`, referenced as a type, or an `Array<T>` extended by an interface; the fix
  * names its read-only counterpart instead.
  */
 const checkCollectionReference = (context: Context, node: ESTree.Node, typeName: ESTree.Node) => {
@@ -149,6 +121,24 @@ const checkCollectionReference = (context: Context, node: ESTree.Node, typeName:
     },
     messageId: 'readonlyCollection',
     node,
+  });
+};
+
+/**
+ * Reports a type reference: a wrapper that stands in for the `readonly` modifier, or a mutable `Map` or `Set`.
+ */
+const checkReference = (context: Context, node: ESTree.TSTypeReference) => {
+  if (isAmbient(node)) {
+    return;
+  }
+
+  Option.match(wrapperKind(context, node), {
+    onNone: () => {
+      checkCollectionReference(context, node, node.typeName);
+    },
+    onSome: (kind) => {
+      checkWrapper(context, node, kind);
+    },
   });
 };
 
@@ -212,10 +202,24 @@ const checkMappedType = (context: Context, node: ESTree.TSMappedType) => {
 };
 
 /**
- * Requires immutable type declarations: interface and object type literal members are `readonly`, and array and
- * tuple types are `readonly T[]`, `ReadonlyArray<T>` or `readonly [A, B]`, and maps and sets are `ReadonlyMap<K, V>`
- * and `ReadonlySet<T>`, also through `globalThis` and as an interface's base. Mapped types are `readonly` too. The fix inserts the missing modifier;
- * `typescript/array-type` then normalizes `ReadonlyArray<T>` to `readonly T[]`.
+ * Requires immutable type declarations, with the `readonly` modifier as the only way to write one: interface and object
+ * type literal members are `readonly`, and array and tuple types are `readonly T[]` and `readonly [A, B]`. Maps and sets
+ * are `ReadonlyMap<K, V>` and `ReadonlySet<T>` (TypeScript has no modifier form for them), also through `globalThis` and
+ * as an interface's base. Mapped types are `readonly` too. The fix inserts the missing modifier and replaces the
+ * wrappers that stand in for it:
+ *
+ * - `ReadonlyArray<T>` and `Array<T>` become `readonly T[]`, and Effect's `Array.NonEmptyReadonlyArray<T>` becomes
+ *   `readonly [T, ...T[]]`;
+ * - `Record<K, V>`, `Readonly<Record<K, V>>` and Effect's `Record.ReadonlyRecord<K, V>` become `{ readonly [key: string]: V }`
+ *   for a `string`, `number` or `symbol` key and `{ readonly [Key in K]: V }` for any other key, except a `keyof T` key,
+ *   which a mapped type would make optional where `T` is, so it is reported without a fix;
+ * - `Readonly<{ … }>` becomes the object type with `readonly` members, and `Readonly<Named>` of an interface or an
+ *   object type alias declared in the file becomes `Named`;
+ * - any other `Readonly<T>` (a type parameter, an imported name, a class, another package's type) is reported without a
+ *   fix, to be written
+ *   `{ readonly [K in keyof T]: T[K] }`.
+ *
+ * Effect's names resolve through imports and aliases, and a local type named `Record` or `Readonly` is left alone.
  * Ambient module declarations are exempt because they mirror types that another package owns.
  */
 export const readonlyTypes = defineRule({
@@ -240,19 +244,24 @@ export const readonlyTypes = defineRule({
         checkSequence(context, node);
       },
       TSTypeReference: (node) => {
-        checkCollectionReference(context, node, node.typeName);
+        checkReference(context, node);
       },
     };
   },
   meta: {
     docs: {
-      description: 'Require readonly members, mapped types, arrays, tuples, maps and sets in type declarations.',
+      description: 'Require the readonly modifier on members, mapped types, arrays and tuples, and readonly maps and sets, in type declarations.',
     },
     fixable: 'code',
     messages: {
+      arrayWrapper: 'Declare this array type as `readonly T[]`, not `{{wrapper}}<T>`.',
+      nonEmptyWrapper: 'Declare this non-empty array type as `readonly [T, ...T[]]`, not `{{wrapper}}<T>`.',
       readonlyCollection: 'Declare this collection type as `{{replacement}}`.',
+      readonlyGeneric: 'Declare this type with the `readonly` modifier, as `{ readonly [K in keyof T]: T[K] }`, not `{{wrapper}}<T>`.',
       readonlyMember: 'Declare interface and object type members as `readonly`.',
       readonlySequence: 'Declare array and tuple types as readonly (`readonly T[]`, `readonly [A, B]`).',
+      readonlyWrapper: 'Declare the members of this type as `readonly`, not through `{{wrapper}}<…>`.',
+      recordWrapper: 'Declare this record type as `{ readonly [key: string]: V }` (`string`, `number` or `symbol` keys) or `{ readonly [Key in K]: V }`, not `{{wrapper}}<K, V>`.',
     },
     type: 'suggestion',
   },

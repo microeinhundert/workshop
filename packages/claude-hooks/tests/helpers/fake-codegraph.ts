@@ -57,6 +57,12 @@ export const fakeCodeGraphRoot = (run: FakeCodeGraphRun) => {
 export const hangingCodeGraphRoot = rootWithCodeGraph('#!/bin/sh\nexec sleep 600\n');
 
 /**
+ * A temporary repository root, removed with the scope, whose stand-in `codegraph` prints a line and is then killed
+ * by `SIGKILL`. The shell's `echo` writes before `kill` runs, so the line is never lost.
+ */
+export const signalledCodeGraphRoot = rootWithCodeGraph("#!/bin/sh\necho 'Indexing'\nkill -KILL $$\n");
+
+/**
  * An empty temporary repository root, removed with the scope, with no CodeGraph installed.
  */
 export const bareRoot = temporaryDirectory();

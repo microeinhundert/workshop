@@ -6,7 +6,7 @@ import { isConstAssertion, type TypeAssertion } from '../../shared/lib/type-asse
 /**
  * Comment marker that introduces a safety justification when the options configure none.
  */
-const DEFAULT_SAFETY_MARKERS: Array.NonEmptyReadonlyArray<string> = ['SAFETY'];
+const DEFAULT_SAFETY_MARKERS: readonly [string, ...string[]] = ['SAFETY'];
 
 /**
  * Class members whose leading comments justify the assertions they contain, beside statements.
@@ -38,7 +38,7 @@ interface SafetyCheck {
 /**
  * Trimmed, non-blank markers configured in the rule options, or the default marker when none are configured.
  */
-const configuredSafetyMarkers = (option: Options[number] | undefined): Array.NonEmptyReadonlyArray<string> => {
+const configuredSafetyMarkers = (option: Options[number] | undefined): readonly [string, ...string[]] => {
   if (!Predicate.hasProperty(option, 'markers') || !Array.isArray(option.markers)) {
     return DEFAULT_SAFETY_MARKERS;
   }

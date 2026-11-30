@@ -9,6 +9,16 @@ const HTML = "import { Html } from '@effect/ui/html';\n";
 ruleTester.run('studio/page-placement', pagePlacement, {
   invalid: [
     {
+      code: `${HTML}export default Html.component({ name: 'GroupFolder' }).make({ view });`,
+      errors: [
+        {
+          messageId: 'missingPage',
+        },
+      ],
+      filename: 'src/pages/groups/groups-page/groups-page.ts',
+      name: 'a component in the default export',
+    },
+    {
       code: `${HTML}export const GroupFolderNoDeps = Html.component({ name: 'GroupFolder' }).make({ view });`,
       errors: [
         {

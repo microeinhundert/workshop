@@ -1,15 +1,7 @@
 import { Array, Option, Predicate } from 'effect';
-import type { ESTree, Scope, SourceCode, Variable } from 'vite-plus/lint/plugins';
+import type { Scope, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
-/**
- * An identifier of any kind, one that reads a binding or one that declares it.
- */
-export type IdentifierNode = Extract<
-  ESTree.Node,
-  {
-    readonly type: 'Identifier';
-  }
->;
+import type { IdentifierNode } from './node-types.ts';
 
 /**
  * Variable named `name` in the scope or the nearest enclosing scope that declares it.

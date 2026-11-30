@@ -4,7 +4,7 @@ import { Array, Duration, Effect, Fiber } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { startCodeGraphSession } from '#src/features/codegraph/lib/codegraph-session-start.ts';
-import { bareRoot, fakeCodeGraphRoot, hangingCodeGraphRoot, recordedArguments } from '#tests/helpers/fake-codegraph.ts';
+import { bareRoot, fakeCodeGraphRoot, hangingCodeGraphRoot, recordedArguments, signalledCodeGraphRoot } from '#tests/helpers/fake-codegraph.ts';
 
 /**
  * What the hook printed, where Claude Code reads the session context.
@@ -72,6 +72,17 @@ layer(NodeServices.layer, {
 
       const context = yield* printed;
       assert.include(context, 'codegraph sync took longer than 45s');
+    });
+  });
+
+  it.effect('names the signal that stopped codegraph and keeps what it printed', () => {
+    return Effect.gen(function* () {
+      const root = yield* signalledCodeGraphRoot;
+
+      yield* startCodeGraphSession(root);
+
+      const context = yield* printed;
+      assert.include(context, 'codegraph sync was stopped by SIGKILL before it finished: Indexing');
     });
   });
 

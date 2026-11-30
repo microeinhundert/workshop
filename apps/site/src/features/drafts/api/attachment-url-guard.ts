@@ -3,7 +3,7 @@ import { Url } from 'effect/http';
 
 import type { FileBinding } from '#src/features/drafts/api/attachment-file-binding.ts';
 import { hasCredentials, hasHostSuffix } from '#src/shared/api/url-checks.ts';
-import { AttachmentError, AttachmentUrlInvalid, AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentError, AttachmentUrlInvalid, AttachmentUrlRejected } from '#src/shared/model/attachment-failures.ts';
 
 /**
  * Exact hosts ChatGPT serves attachment downloads from.
@@ -42,7 +42,7 @@ export interface UrlPolicy {
  * Parses the download URL, resolved against a base when one is given, failing with an attachment error when it is
  * malformed.
  */
-const parseDownloadUrl = (downloadUrl: string, base?: string) => {
+const requireDownloadUrl = (downloadUrl: string, base?: string) => {
   return Result.mapError(Url.fromString(downloadUrl, base), () => {
     return AttachmentError.make({
       message: 'Invalid image download URL',
@@ -186,7 +186,7 @@ const requireSupportedUrl = (policy: UrlPolicy, url: URL): Result.Result<void, A
  */
 export const requireUrl = (policy: UrlPolicy, downloadUrl: string, base?: string): Result.Result<string, AttachmentError> => {
   return Result.gen(function* () {
-    const url = yield* parseDownloadUrl(downloadUrl, base);
+    const url = yield* requireDownloadUrl(downloadUrl, base);
     yield* requireSupportedUrl(policy, url);
 
     return url.href;

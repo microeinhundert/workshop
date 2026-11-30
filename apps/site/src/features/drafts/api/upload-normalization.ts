@@ -6,7 +6,7 @@ import type { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { openImage } from '#src/shared/api/opened-image.ts';
 import { encodeUprightJpeg } from '#src/shared/api/upright-jpeg.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
-import { AttachmentError, AttachmentFormatUnsupported, AttachmentImageInvalid, AttachmentValidationBusy } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentError, AttachmentFormatUnsupported, AttachmentImageInvalid, AttachmentValidationBusy } from '#src/shared/model/attachment-failures.ts';
 
 /**
  * Longest image side, in pixels, the decoder reads.
@@ -120,7 +120,7 @@ const codecBusy = () => {
 /**
  * Reads an image's displayed size from its header and checks it against the size limits, whatever its format.
  */
-const requireUsableSize = Effect.fnUntraced(function* (data: Uint8Array) {
+const checkUsableSize = Effect.fnUntraced(function* (data: Uint8Array) {
   const { size } = yield* openImage(data, HEADER_OPTIONS, unreadableHeader);
 
   return yield* domain(() => {
@@ -142,7 +142,7 @@ const decodeUpright = Effect.fnUntraced(function* (data: Uint8Array) {
  * Checks the image's size from its header, then decodes its first frame into an upright JPEG.
  */
 const checkedUpright = Effect.fnUntraced(function* (data: Uint8Array) {
-  yield* requireUsableSize(data);
+  yield* checkUsableSize(data);
 
   return yield* decodeUpright(data);
 });

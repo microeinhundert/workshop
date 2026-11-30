@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { Array, Boolean, Bytes, Duration, Effect, Fiber, Function, Match, Option, Ref } from 'effect';
+import { Array, Boolean, Bytes, Duration, Effect, Fiber, Function, Match, Number, Option, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 import type { Image } from 'purejsimage/browser';
 
@@ -8,7 +8,6 @@ import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-re
 import type { PreviewSpec } from '#src/features/results/model/preview-spec.ts';
 import { CodecPermit, MAX_PERMIT_IO } from '#src/shared/api/image-codec-permit.ts';
 import { PreviewKeySchema } from '#src/shared/model/preview-key.ts';
-import { codecCall } from '#tests/helpers/codec-call.ts';
 import { dimensionsOf, metadataOf, openImage } from '#tests/helpers/image-inspection.ts';
 
 /**
@@ -36,9 +35,7 @@ const countingSource = (data: Uint8Array, reads: Ref.Ref<number>) => {
 
   return {
     read: (offset: number, length: number) => {
-      return Ref.update(reads, (count) => {
-        return count + 1;
-      }).pipe(
+      return Ref.update(reads, Number.increment).pipe(
         Effect.andThen(() => {
           return read(offset, length);
         }),
@@ -87,12 +84,12 @@ type SourceFormat = 'jpeg' | 'png' | 'webp';
 const encode = (format: SourceFormat, input: Image) => {
   return Match.value(format).pipe(
     Match.when('png', () => {
-      return codecCall(() => {
+      return Effect.promise(() => {
         return input.png().toBuffer();
       });
     }),
     Match.when('jpeg', () => {
-      return codecCall(() => {
+      return Effect.promise(() => {
         return input
           .jpeg({
             quality: 95,
@@ -101,7 +98,7 @@ const encode = (format: SourceFormat, input: Image) => {
       });
     }),
     Match.when('webp', () => {
-      return codecCall(() => {
+      return Effect.promise(() => {
         return input
           .webp({
             lossless: true,
@@ -124,7 +121,7 @@ const rotatedJpeg = Effect.gen(function* () {
     }),
   );
 
-  const jpeg = yield* codecCall(() => {
+  const jpeg = yield* Effect.promise(() => {
     return image
       .jpeg({
         quality: 90,
@@ -231,9 +228,7 @@ describe('Image preview renderer', () => {
       const cached = yield* Ref.make(false);
       const reads = yield* Ref.make(0);
 
-      const original = Ref.update(reads, (count) => {
-        return count + 1;
-      }).pipe(Effect.as(png()));
+      const original = Ref.update(reads, Number.increment).pipe(Effect.as(png()));
 
       const isNeeded = Effect.map(Ref.get(cached), Boolean.not);
       const rendering = yield* renderer.render(original, detailSpec(320), isNeeded).pipe(Effect.forkScoped);

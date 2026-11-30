@@ -1,3 +1,4 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Function, HashMap, Match, Option, pipe, String } from 'effect';
 
 import type { VideoPlacement } from '#src/features/report/model/video-placement.ts';
@@ -11,11 +12,11 @@ export const REPORT_MARKER = '<!-- browser-tests-report -->';
 /**
  * How each verdict reads in the report.
  */
-const VERDICT_LABELS = {
+const VERDICT_LABELS = LookupTable.make<Verdict, string>({
   failed: '❌ failed',
   inconclusive: '⚠️ inconclusive',
   passed: '✅ passed',
-} satisfies Record<Verdict, string>;
+});
 
 /**
  * The placements of the recordings, by case id.
@@ -39,7 +40,7 @@ const cell = (text: string) => {
  */
 const summaryTable = (cases: readonly CaseResult[], notTested: readonly NotTested[]) => {
   const ran = Array.map(cases, (result) => {
-    return `| ${cell(result.userStory)} | ${VERDICT_LABELS[result.verdict]} |`;
+    return `| ${cell(result.userStory)} | ${LookupTable.get(VERDICT_LABELS, result.verdict)} |`;
   });
 
   const left = Array.map(notTested, (planned) => {
@@ -67,10 +68,10 @@ const stepList = (result: CaseResult) => {
 const verdictLine = (result: CaseResult) => {
   return Option.match(result.explanation, {
     onNone: () => {
-      return `**Verdict:** ${VERDICT_LABELS[result.verdict]}`;
+      return `**Verdict:** ${LookupTable.get(VERDICT_LABELS, result.verdict)}`;
     },
     onSome: (explanation) => {
-      return `**Verdict:** ${VERDICT_LABELS[result.verdict]}\n\n${explanation}`;
+      return `**Verdict:** ${LookupTable.get(VERDICT_LABELS, result.verdict)}\n\n${explanation}`;
     },
   });
 };
@@ -121,7 +122,7 @@ const caseSection = (result: CaseResult, placement: Option.Option<VideoPlacement
 
   const paragraphs = [`**Seeded state:** ${result.seededState}`, ...Option.toArray(oneOffNote(result)), `**Steps**\n\n${stepList(result)}`, verdictLine(result), ...Option.toArray(videoParagraph(result, placement))];
 
-  return Array.join([`${opening}\n<summary>${VERDICT_LABELS[result.verdict]} · ${result.userStory}</summary>`, ...paragraphs, '</details>'], '\n\n');
+  return Array.join([`${opening}\n<summary>${LookupTable.get(VERDICT_LABELS, result.verdict)} · ${result.userStory}</summary>`, ...paragraphs, '</details>'], '\n\n');
 };
 
 /**

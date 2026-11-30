@@ -7,12 +7,15 @@ import { componentNamePrefix } from './lint/component-name-prefix.ts';
 import { componentPropsDoc } from './lint/component-props-doc.ts';
 import { consistentServiceDefinition } from './lint/consistent-service-definition.ts';
 import { declaredDependencies } from './lint/declared-dependencies.ts';
+import { dictionaryTypeAlias } from './lint/dictionary-type-alias.ts';
 import { eachObjectRows } from './lint/each-object-rows.ts';
 import { effectFnSpanName } from './lint/effect-fn-span-name.ts';
 import { effectUiTestFileKind } from './lint/effect-ui-test-file-kind.ts';
+import { failureModuleName } from './lint/failure-module-name.ts';
 import { logEventName } from './lint/log-event-name.ts';
 import { noArrayDestructuring } from './lint/no-array-destructuring.ts';
 import { noArrayFilterMap } from './lint/no-array-filter-map.ts';
+import { noArrayLengthComparison } from './lint/no-array-length-comparison.ts';
 import { noAsConst } from './lint/no-as-const.ts';
 import { noCatchCause } from './lint/no-catch-cause.ts';
 import { noChainedTypeAssertions } from './lint/no-chained-type-assertions.ts';
@@ -49,6 +52,7 @@ import { noMutation } from './lint/no-mutation.ts';
 import { noObjectParameters } from './lint/no-object-parameters.ts';
 import { noOptionalUndefined } from './lint/no-optional-undefined.ts';
 import { noPipeFlatMap } from './lint/no-pipe-flat-map.ts';
+import { noRawChildProcessSpawn } from './lint/no-raw-child-process-spawn.ts';
 import { noReExport } from './lint/no-re-export.ts';
 import { noReduceAccumulatorCopy } from './lint/no-reduce-accumulator-copy.ts';
 import { noRedundantTestServices } from './lint/no-redundant-test-services.ts';
@@ -73,6 +77,7 @@ import { noUnknownReturns } from './lint/no-unknown-returns.ts';
 import { noUnknownTypeAliases } from './lint/no-unknown-type-aliases.ts';
 import { noUnsafeDictionaryType } from './lint/no-unsafe-dictionary-type.ts';
 import { noUnsafeEffectApis } from './lint/no-unsafe-effect-apis.ts';
+import { noUntypedOptionNoneFallback } from './lint/no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from './lint/no-url-constructor.ts';
 import { noVitestSpies } from './lint/no-vitest-spies.ts';
 import { noWidenThenAssert } from './lint/no-widen-then-assert.ts';
@@ -85,7 +90,11 @@ import { pickCapturedContext } from './lint/pick-captured-context.ts';
 import { preferChaiAssert } from './lint/prefer-chai-assert.ts';
 import { preferEffectMatch } from './lint/prefer-effect-match.ts';
 import { preferFunctionConstant } from './lint/prefer-function-constant.ts';
+import { preferLookupTable } from './lint/prefer-lookup-table.ts';
+import { preferMutableRefStep } from './lint/prefer-mutable-ref-step.ts';
 import { preferNonEmptyElement } from './lint/prefer-non-empty-element.ts';
+import { preferNullishPredicate } from './lint/prefer-nullish-predicate.ts';
+import { preferNumberStep } from './lint/prefer-number-step.ts';
 import { preferPipe } from './lint/prefer-pipe.ts';
 import { preferPredicateCallback } from './lint/prefer-predicate-callback.ts';
 import { preferPredicateCombinators } from './lint/prefer-predicate-combinators.ts';
@@ -98,11 +107,14 @@ import { redactedSecretConfig } from './lint/redacted-secret-config.ts';
 import { requireBlockComments } from './lint/require-block-comments.ts';
 import { requireBrandedIds } from './lint/require-branded-ids.ts';
 import { requireChildProcessForceKill } from './lint/require-child-process-force-kill.ts';
+import { requireChildProcessStdin } from './lint/require-child-process-stdin.ts';
 import { requireMultilineObjects } from './lint/require-multiline-objects.ts';
 import { requireReadableSpacing } from './lint/require-readable-spacing.ts';
 import { requireSafetyCommentForTypeAssertion } from './lint/require-safety-comment-for-type-assertion.ts';
 import { requireServiceOf } from './lint/require-service-of.ts';
 import { requireSettleCall } from './lint/require-settle-call.ts';
+import { resultFunctionName } from './lint/result-function-name.ts';
+import { serviceBindingName } from './lint/service-binding-name.ts';
 import { singleServiceModule } from './lint/single-service-module.ts';
 import { singleTopLevelSuite } from './lint/single-top-level-suite.ts';
 import { testHostBeneathAppLayers } from './lint/test-host-beneath-app-layers.ts';
@@ -128,12 +140,15 @@ export default definePlugin({
     'component-props-doc': componentPropsDoc,
     'consistent-service-definition': consistentServiceDefinition,
     'declared-dependencies': declaredDependencies,
+    'dictionary-type-alias': dictionaryTypeAlias,
     'each-object-rows': eachObjectRows,
     'effect-fn-span-name': effectFnSpanName,
     'effect-ui-test-file-kind': effectUiTestFileKind,
+    'failure-module-name': failureModuleName,
     'log-event-name': logEventName,
     'no-array-destructuring': noArrayDestructuring,
     'no-array-filter-map': noArrayFilterMap,
+    'no-array-length-comparison': noArrayLengthComparison,
     'no-as-const': noAsConst,
     'no-catch-cause': noCatchCause,
     'no-chained-type-assertions': noChainedTypeAssertions,
@@ -170,6 +185,7 @@ export default definePlugin({
     'no-object-parameters': noObjectParameters,
     'no-optional-undefined': noOptionalUndefined,
     'no-pipe-flat-map': noPipeFlatMap,
+    'no-raw-child-process-spawn': noRawChildProcessSpawn,
     'no-re-export': noReExport,
     'no-reduce-accumulator-copy': noReduceAccumulatorCopy,
     'no-redundant-test-services': noRedundantTestServices,
@@ -194,6 +210,7 @@ export default definePlugin({
     'no-unknown-type-aliases': noUnknownTypeAliases,
     'no-unsafe-dictionary-type': noUnsafeDictionaryType,
     'no-unsafe-effect-apis': noUnsafeEffectApis,
+    'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
     'no-url-constructor': noUrlConstructor,
     'no-vitest-spies': noVitestSpies,
     'no-widen-then-assert': noWidenThenAssert,
@@ -206,7 +223,11 @@ export default definePlugin({
     'prefer-chai-assert': preferChaiAssert,
     'prefer-effect-match': preferEffectMatch,
     'prefer-function-constant': preferFunctionConstant,
+    'prefer-lookup-table': preferLookupTable,
+    'prefer-mutable-ref-step': preferMutableRefStep,
     'prefer-non-empty-element': preferNonEmptyElement,
+    'prefer-nullish-predicate': preferNullishPredicate,
+    'prefer-number-step': preferNumberStep,
     'prefer-pipe': preferPipe,
     'prefer-predicate-callback': preferPredicateCallback,
     'prefer-predicate-combinators': preferPredicateCombinators,
@@ -219,11 +240,14 @@ export default definePlugin({
     'require-block-comments': requireBlockComments,
     'require-branded-ids': requireBrandedIds,
     'require-child-process-force-kill': requireChildProcessForceKill,
+    'require-child-process-stdin': requireChildProcessStdin,
     'require-multiline-objects': requireMultilineObjects,
     'require-readable-spacing': requireReadableSpacing,
     'require-safety-comment-for-type-assertion': requireSafetyCommentForTypeAssertion,
     'require-service-of': requireServiceOf,
     'require-settle-call': requireSettleCall,
+    'result-function-name': resultFunctionName,
+    'service-binding-name': serviceBindingName,
     'single-service-module': singleServiceModule,
     'single-top-level-suite': singleTopLevelSuite,
     'test-host-beneath-app-layers': testHostBeneathAppLayers,

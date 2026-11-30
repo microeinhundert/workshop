@@ -163,7 +163,7 @@ const customProperties = (rules: readonly StylesheetRule[]) => {
 /**
  * A value with every custom property it reads replaced by that property's value, as far as the stylesheets set it.
  */
-const resolved = (properties: Record<string, string>, value: string, depth = 0): string => {
+const resolved = (properties: { readonly [key: string]: string }, value: string, depth = 0): string => {
   return pipe(
     value,
     String.match(VARIABLE_PATTERN),

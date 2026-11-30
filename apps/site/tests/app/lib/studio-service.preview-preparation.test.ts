@@ -34,9 +34,9 @@ const wireRef = Schema.encodeEffect(GenerationRefSchema);
 /**
  * The sizes of the sources the renderer rendered from, in render order.
  */
-const renderedSourceSizes = ApplicationFixture.use((fixture) => {
+const renderedSourceSizes = ApplicationFixture.use((applicationFixture) => {
   return Effect.forEach(
-    recordedCalls(fixture.ports.previewRenderer.render),
+    recordedCalls(applicationFixture.ports.previewRenderer.render),
     ([original]) => {
       return Effect.map(original, (data) => {
         return data.length;
@@ -53,33 +53,33 @@ layer(applicationLayer, {
 })('Preview preparation', (it) => {
   it.effect('caches the standard previews as soon as the result is stored', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { ref } = yield* completed;
 
       const wire = yield* wireRef(ref);
 
       const prefix = previewPrefix(wire);
-      assert.deepStrictEqual(keysUnder(fixture.ports.bucket, prefix), [`${prefix}v1/detail-1600`, `${prefix}v1/detail-2048`, `${prefix}v1/tile-320`, `${prefix}v1/tile-640`]);
+      assert.deepStrictEqual(keysUnder(applicationFixture.ports.bucket, prefix), [`${prefix}v1/detail-1600`, `${prefix}v1/detail-2048`, `${prefix}v1/tile-320`, `${prefix}v1/tile-640`]);
     });
   });
 
   it.effect('serves a standard preview without rendering it again', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
-      forgetCalls(fixture.ports.previewRenderer.render);
+      forgetCalls(applicationFixture.ports.previewRenderer.render);
 
       yield* app.image(ref, TILE_320);
 
-      assert.lengthOf(recordedCalls(fixture.ports.previewRenderer.render), 0);
+      assert.lengthOf(recordedCalls(applicationFixture.ports.previewRenderer.render), 0);
     });
   });
 
   it.effect('reports the result as ready when its previews cannot be rendered', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* submitted;
-      answerAlways(fixture.ports.previewRenderer.render, () => {
+      answerAlways(applicationFixture.ports.previewRenderer.render, () => {
         return Effect.fail(
           PreviewUnavailableError.make({
             message: 'Preview unavailable',
@@ -95,9 +95,9 @@ layer(applicationLayer, {
 
   it.effect('renders the tiles of a large original from its working copy', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* submitted;
-      answerAlways(fixture.ports.previewRenderer.inspect, () => {
+      answerAlways(applicationFixture.ports.previewRenderer.inspect, () => {
         return Effect.succeed({
           height: 4096,
           width: 4096,
@@ -107,13 +107,13 @@ layer(applicationLayer, {
       yield* app.poll(ref);
 
       const sizes = yield* renderedSourceSizes;
-      assert.deepStrictEqual(sizes, [fixture.bytes.length, fixture.bytes.length, RENDERED_BYTES, RENDERED_BYTES]);
+      assert.deepStrictEqual(sizes, [applicationFixture.bytes.length, applicationFixture.bytes.length, RENDERED_BYTES, RENDERED_BYTES]);
     });
   });
 
   it.effect('prepares the previews of only one member when a group poll sees several finish', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* startedGroup(3);
 
       yield* app.pollGroup({
@@ -121,15 +121,15 @@ layer(applicationLayer, {
         pollCursor: 0,
       });
 
-      assert.lengthOf(recordedCalls(fixture.ports.previewRenderer.render), STANDARD_PREVIEW_REQUESTS.length);
+      assert.lengthOf(recordedCalls(applicationFixture.ports.previewRenderer.render), STANDARD_PREVIEW_REQUESTS.length);
     });
   });
 
   it.effect('prepares the standard previews when a stored result is checked again after its preparation failed', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* submitted;
-      answerNext(fixture.ports.previewRenderer.render, () => {
+      answerNext(applicationFixture.ports.previewRenderer.render, () => {
         return Effect.fail(
           PreviewUnavailableError.make({
             message: 'Preview unavailable',
@@ -142,19 +142,19 @@ layer(applicationLayer, {
 
       const wire = yield* wireRef(ref);
       const prefix = previewPrefix(wire);
-      assert.deepStrictEqual(keysUnder(fixture.ports.bucket, prefix), [`${prefix}v1/detail-1600`, `${prefix}v1/detail-2048`, `${prefix}v1/tile-320`, `${prefix}v1/tile-640`]);
+      assert.deepStrictEqual(keysUnder(applicationFixture.ports.bucket, prefix), [`${prefix}v1/detail-1600`, `${prefix}v1/detail-2048`, `${prefix}v1/tile-320`, `${prefix}v1/tile-640`]);
     });
   });
 
   it.effect('checks a prepared stored result again without rendering', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
-      forgetCalls(fixture.ports.previewRenderer.render);
+      forgetCalls(applicationFixture.ports.previewRenderer.render);
 
       yield* app.poll(ref);
 
-      assert.lengthOf(recordedCalls(fixture.ports.previewRenderer.render), 0);
+      assert.lengthOf(recordedCalls(applicationFixture.ports.previewRenderer.render), 0);
     });
   });
 });

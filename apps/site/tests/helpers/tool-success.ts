@@ -1,3 +1,4 @@
+import { LookupTable } from '@studio/effect-kit';
 import { type Effect, Schema } from 'effect';
 import type { McpSchema } from 'effect/ai';
 
@@ -93,7 +94,7 @@ const structuredContentOf = <
 /**
  * The structured content decoder of every public tool.
  */
-const SUCCESS_DECODERS: SuccessDecoders = {
+const SUCCESS_DECODERS = LookupTable.make<SuccessDecoders>({
   compose_attach_image: structuredContentOf(TOOLS.compose_attach_image),
   compose_attach_image_url: structuredContentOf(TOOLS.compose_attach_image_url),
   compose_create: structuredContentOf(TOOLS.compose_create),
@@ -118,13 +119,13 @@ const SUCCESS_DECODERS: SuccessDecoders = {
   compose_stage_catalog: structuredContentOf(TOOLS.compose_stage_catalog),
   compose_status: structuredContentOf(TOOLS.compose_status),
   compose_update: structuredContentOf(TOOLS.compose_update),
-};
+});
 
 /**
  * Decodes the structured content of a successful call of the named tool.
  */
 export const decodeToolSuccess = <Name extends ToolName>(name: Name, result: McpSchema.CallToolResult) => {
-  const decode: SuccessDecoders[Name] = SUCCESS_DECODERS[name];
+  const decode: SuccessDecoders[Name] = LookupTable.get(SUCCESS_DECODERS, name);
 
   return decode(result);
 };

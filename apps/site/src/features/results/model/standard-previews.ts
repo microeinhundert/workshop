@@ -28,4 +28,4 @@ const TILE_REQUESTS = Array.map(TILE_PREVIEW_WIDTHS, (width): PreviewRequest => 
  * The previews rendered as soon as a result is stored, so the library and the viewer find them cached: the working
  * copy first, since the tiles are rendered from it, then the widest detail preview and the tiles.
  */
-export const STANDARD_PREVIEW_REQUESTS: Array.NonEmptyReadonlyArray<PreviewRequest> = [WORKING_COPY_REQUEST, DENSE_DETAIL_REQUEST, ...TILE_REQUESTS];
+export const STANDARD_PREVIEW_REQUESTS: readonly [PreviewRequest, ...PreviewRequest[]] = [WORKING_COPY_REQUEST, DENSE_DETAIL_REQUEST, ...TILE_REQUESTS];

@@ -23,7 +23,7 @@ const isSettled = (pending: () => readonly unknown[]) => {
 /**
  * Fails the test as a defect when the tree still has in-flight work after the last settle.
  */
-const requireSettled = (pending: () => readonly unknown[]) => {
+const checkSettled = (pending: () => readonly unknown[]) => {
   return Effect.suspend(() => {
     if (isSettled(pending)) {
       return Effect.void;
@@ -48,6 +48,6 @@ export const settledRuns = (pending: () => readonly unknown[]) => {
         return isSettled(pending);
       },
     }),
-    Effect.andThen(requireSettled(pending)),
+    Effect.andThen(checkSettled(pending)),
   );
 };

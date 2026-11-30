@@ -276,8 +276,8 @@ export class ImagePreviewRenderer implements PreviewRenderer {
    */
   static readonly layerNoDeps = Layer.effect(
     PreviewImages,
-    CodecPermit.useSync((permit) => {
-      return new ImagePreviewRenderer(permit);
+    CodecPermit.useSync((codecPermit) => {
+      return new ImagePreviewRenderer(codecPermit);
     }),
   );
 

@@ -32,7 +32,7 @@ layer(applicationLayer, {
   it.effect('keeps a generation deleted when the deletion lands just before a poll saves its result', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* submitted;
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
 
       const deletion = yield* detached((studio) => {
         return studio.deleteGeneration(ref);
@@ -40,8 +40,8 @@ layer(applicationLayer, {
 
       beforeFirstWrite(
         {
-          operation: fixture.ports.generations.saves,
-          write: fixture.ports.generations.repository.save,
+          operation: applicationFixture.ports.generations.saves,
+          write: applicationFixture.ports.generations.repository.save,
         },
         isReadySaveOf(ref),
         deletion,
@@ -49,7 +49,7 @@ layer(applicationLayer, {
 
       yield* Effect.exit(app.poll(ref));
 
-      const stored = yield* fixture.ports.generations.get(ref);
+      const stored = yield* applicationFixture.ports.generations.get(ref);
       assertSome(
         Option.map(stored, (record) => {
           return record.status;
@@ -62,7 +62,7 @@ layer(applicationLayer, {
   it.effect('answers the deleted generation when the deletion lands while its submission is in flight', () => {
     return Effect.gen(function* () {
       const { app, ref } = yield* prepared;
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
 
       const deletion = yield* detached((studio) => {
         return studio.deleteGeneration(ref);
@@ -70,8 +70,8 @@ layer(applicationLayer, {
 
       beforeFirstWrite(
         {
-          operation: fixture.ports.generations.saves,
-          write: fixture.ports.generations.repository.save,
+          operation: applicationFixture.ports.generations.saves,
+          write: applicationFixture.ports.generations.repository.save,
         },
         isLiveSaveOf(ref),
         deletion,

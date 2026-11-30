@@ -3,11 +3,17 @@
 import { HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
+import { FocusCell } from '@studio/ui/shared/ui/virtual-grid/focus-cell.ts';
 import { Array, Effect, Function, Option } from 'effect';
 
 import { imageKey } from '#src/features/results/model/viewer-image.ts';
 import { CROWD, GridHost, type GridHostProps, IMAGES, INTERLEAVED } from '#tests/helpers/image-grid-fixtures.ts';
 import { placedTile } from '#tests/helpers/library-page-scenes.ts';
+
+/**
+ * The tile the image viewer gives focus back to as it closes.
+ */
+const FINAL_FOCUS = Locator.attr('data-final-focus', 'viewer');
 
 /**
  * The cells a section of a scene draws.
@@ -61,6 +67,41 @@ const crowdedSections = (byDay: boolean) => {
 };
 
 describe('Image grid scene', () => {
+  it.effect('has the tile that opened the viewer take focus as it is drawn once the viewer is closing', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(GridHost, {
+        byDay: false,
+        listing: 'few',
+        viewer: 'closing',
+      });
+
+      scene.expectMount(FocusCell()).expectMount(placedTile('none', 0)).expectMount(placedTile('none', 1)).expectMount(placedTile('none', 2));
+    });
+  });
+
+  it.effect('leaves focus to the viewer while the tile that opened it is only kept drawn', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(GridHost, {
+        byDay: false,
+        listing: 'few',
+        viewer: 'kept',
+      });
+
+      scene.expectMount(placedTile('none', 0)).expectMount(placedTile('none', 1)).expectMount(placedTile('none', 2)).expect(FINAL_FOCUS).toHaveCount(1);
+    });
+  });
+
+  it.effect('names no tile for the viewer to give focus back to while no viewer covers the grid', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(GridHost, {
+        byDay: false,
+        listing: 'few',
+      });
+
+      scene.expectMount(placedTile('none', 0)).expectMount(placedTile('none', 1)).expectMount(placedTile('none', 2)).expect(FINAL_FOCUS).toBeAbsent();
+    });
+  });
+
   it.effect('draws the first screen of a section, each tile keyed by its image', () => {
     return Effect.gen(function* () {
       const sections = yield* crowdedSections(true);

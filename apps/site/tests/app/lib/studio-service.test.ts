@@ -130,9 +130,9 @@ layer(applicationLayer, {
 
   it.effect('does not submit a new generation when preparing an edit', () => {
     return Effect.gen(function* () {
-      const fixture = yield* ApplicationFixture;
+      const applicationFixture = yield* ApplicationFixture;
       const { app, ref } = yield* completed;
-      forgetCalls(fixture.generator.submit);
+      forgetCalls(applicationFixture.generator.submit);
 
       yield* app.edit({
         ...ref,

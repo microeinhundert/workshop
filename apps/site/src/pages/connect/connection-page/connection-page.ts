@@ -65,14 +65,14 @@ export class SetConnection extends Command.Service<SetConnection>()('@studio/sit
    * The command answered by the Studio RPC client: it connects the key the choice carries and disconnects otherwise.
    */
   static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((client) => {
+    StudioRpcClient.useSync((studioRpcClient) => {
       return ({ key }) => {
         return Option.match(Option.fromUndefinedOr(key), {
           onNone: () => {
-            return client.Disconnect().pipe(settledChange(REMOVED_NOTICE));
+            return studioRpcClient.Disconnect().pipe(settledChange(REMOVED_NOTICE));
           },
           onSome: (chosen) => {
-            return client
+            return studioRpcClient
               .Connect({
                 key: chosen,
               })

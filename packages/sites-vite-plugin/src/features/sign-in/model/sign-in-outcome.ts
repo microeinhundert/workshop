@@ -21,7 +21,9 @@ export type SignInOutcome = Data.TaggedEnum<{
     readonly edits: readonly HeaderEdit[];
   };
   readonly Respond: {
-    readonly headers: Readonly<Record<string, string>>;
+    readonly headers: {
+      readonly [key: string]: string;
+    };
     readonly status: AnswerStatus;
   };
 }>;

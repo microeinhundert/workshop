@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
 import { Option, Record } from 'effect';
 
-import { planVendoring, preparedSiteManifest, vendoredManifest, type VendoredPackage, type Workspace } from '#src/features/vendoring/model/vendoring-plan.ts';
+import { preparedSiteManifest, requireVendoringPlan, vendoredManifest, type VendoredPackage, type Workspace } from '#src/features/vendoring/model/vendoring-plan.ts';
 import type { Dependencies, PackageManifest } from '#src/shared/api/package-manifest.ts';
 import { preparationFailed } from '#src/shared/model/preparation-failed.ts';
 
@@ -36,7 +36,7 @@ const manifest = (name: string, sections: ManifestSections = {}): PackageManifes
 /**
  * A workspace of the given packages, each in `packages/<folder>`.
  */
-const workspace = (packages: Record.ReadonlyRecord<string, PackageManifest>): Workspace => {
+const workspace = (packages: { readonly [key: string]: PackageManifest }): Workspace => {
   const found = Record.collect(packages, (folder, packageManifest) => {
     return {
       directory: `packages/${folder}`,
@@ -114,7 +114,7 @@ const PLAN: readonly VendoredPackage[] = [
 
 describe('Vendoring plan', () => {
   it('vendors the Site’s workspace packages, then their runtime dependencies, breadth first', () => {
-    const plan = planVendoring(SITE, WORKSPACE);
+    const plan = requireVendoringPlan(SITE, WORKSPACE);
 
     assertSuccess(plan, PLAN);
   });
@@ -127,7 +127,7 @@ describe('Vendoring plan', () => {
       },
     });
 
-    const plan = planVendoring(site, WORKSPACE);
+    const plan = requireVendoringPlan(site, WORKSPACE);
 
     assertSuccess(plan, [
       {
@@ -152,13 +152,13 @@ describe('Vendoring plan', () => {
       },
     });
 
-    const plan = planVendoring(site, WORKSPACE);
+    const plan = requireVendoringPlan(site, WORKSPACE);
 
     assertFailure(plan, preparationFailed('@studio/missing, a dependency of @studio/site, is not a package in packages/.'));
   });
 
   it('fails on a runtime dependency of a vendored package that is no package in packages/', () => {
-    const plan = planVendoring(
+    const plan = requireVendoringPlan(
       SITE,
       workspace({
         lint: manifest('@studio/lint'),

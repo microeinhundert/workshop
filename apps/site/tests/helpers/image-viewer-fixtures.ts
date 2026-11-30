@@ -14,9 +14,10 @@ export const IMAGES = Array.map(['first'], (requestId) => {
 });
 
 /**
- * What the host is told: its viewer asked to close or showed another image.
+ * What the host is told: its viewer asked to close, finished closing or showed another image.
  */
 export const ViewerHostMessage = UiSchema.TaggedEnum({
+  ClosedViewer: {},
   RequestedCloseViewer: {},
   ShowedViewer: {
     index: Schema.Finite,
@@ -29,6 +30,7 @@ export const ViewerHostMessage = UiSchema.TaggedEnum({
 export const ViewerHost = Html.component({
   message: ViewerHostMessage,
   model: Schema.Struct({
+    hasClosedOut: Schema.Boolean,
     isOpen: Schema.Boolean,
   }),
   name: 'ViewerHost',
@@ -37,11 +39,19 @@ export const ViewerHost = Html.component({
   }),
 }).make({
   init: ($) => {
-    return $.props;
+    return {
+      hasClosedOut: false,
+      isOpen: $.props.isOpen,
+    };
   },
   update: {
+    ClosedViewer: ($) => {
+      return $.evolve({
+        hasClosedOut: true,
+      });
+    },
     RequestedCloseViewer: ($) => {
-      return $.set({
+      return $.evolve({
         isOpen: false,
       });
     },
@@ -52,9 +62,11 @@ export const ViewerHost = Html.component({
   view: (h, model) => {
     return h.main.children(
       h.output.children(model.isOpen ? 'Open' : 'Closed'),
+      h.p.children(model.hasClosedOut ? 'Close played out' : ''),
       ImageViewer(h, {
         actions: Function.constant([]),
         onClose: ViewerHostMessage.RequestedCloseViewer(),
+        onClosed: ViewerHostMessage.ClosedViewer(),
         onShow: (index) => {
           return ViewerHostMessage.ShowedViewer({
             index,

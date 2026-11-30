@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Option, Result, Schema } from 'effect';
 
 import { requireWebImageUrl } from '#src/features/drafts/api/web-image-url-policy.ts';
-import { AttachmentUrlRejected } from '#src/shared/model/attachment-errors.ts';
+import { AttachmentUrlRejected } from '#src/shared/model/attachment-failures.ts';
 
 /**
  * Why Studio refuses to fetch a web image URL, or nothing when it may fetch it.

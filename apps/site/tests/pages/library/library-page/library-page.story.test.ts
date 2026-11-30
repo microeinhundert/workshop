@@ -32,6 +32,37 @@ describe('Library page viewer story', () => {
     });
   });
 
+  it.effect('counts each opening, move and close request of its viewer, and forgets the tile that opened it once its close played out', () => {
+    return Effect.gen(function* () {
+      const props = newest();
+      const story = yield* Story.make(LibraryPageNoDeps, props);
+
+      story.loaded('images', TWO_IMAGES).send(
+        LibraryPageMessage.OpenedImage({
+          index: 0,
+        }),
+      );
+
+      const opened = [story.model.opening, story.model.openedFrom];
+
+      story.resolve(patchedImage(props.route, ImageKeySchema.make('draft-newer')), 'navigated').send(
+        LibraryPageMessage.ReplacedImage({
+          image: ImageKeySchema.make('draft-first'),
+        }),
+      );
+
+      const replaced = story.model.opening;
+
+      story.resolve(patchedImage(props.route, ImageKeySchema.make('draft-first')), 'navigated').send(LibraryPageMessage.RequestedCloseViewer());
+
+      const closing = [story.model.opening, story.model.isClosing, story.model.openedFrom];
+
+      story.resolve(patchedImage(props.route, undefined), 'navigated').send(LibraryPageMessage.ClosedViewer());
+
+      assert.deepStrictEqual([opened, replaced, closing, story.model.isClosing, story.model.openedFrom], [[1, Option.some(ImageKeySchema.make('draft-newer'))], 2, [3, true, Option.some(ImageKeySchema.make('draft-newer'))], false, Option.none()]);
+    });
+  });
+
   it.effect('writes no image into its address as its strip moves while its viewer is closed', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(LibraryPageNoDeps, newest());

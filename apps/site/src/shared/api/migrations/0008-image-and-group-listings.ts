@@ -21,7 +21,7 @@ const generationsGroupsIndex = (sql: SqlClient) => {
  * through newest first.
  */
 export const imageAndGroupListingsMigration = Effect.gen(function* () {
-  const sql = yield* SqlClient;
+  const sqlClient = yield* SqlClient;
 
-  return [generationsImagesIndex(sql), generationsGroupsIndex(sql)];
+  return [generationsImagesIndex(sqlClient), generationsGroupsIndex(sqlClient)];
 });

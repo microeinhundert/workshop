@@ -1,4 +1,5 @@
-import { Array, Effect, type Record, Result, Schema, SchemaTransformation } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Array, Effect, Result, Schema, SchemaTransformation } from 'effect';
 
 import { DETAIL_PREVIEW_WIDTH, DETAIL_PREVIEW_WIDTHS, PREVIEW_VERSION, TILE_PREVIEW_WIDTH, TILE_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
 import { type PreviewKey, PreviewKeySchema } from '#src/shared/model/preview-key.ts';
@@ -57,7 +58,7 @@ interface ViewPolicy {
 /**
  * Supported widths, default width and JPEG quality of each preview view.
  */
-const VIEW_POLICIES: Record.ReadonlyRecord<PreviewView, ViewPolicy> = {
+const VIEW_POLICIES = LookupTable.make<PreviewView, ViewPolicy>({
   detail: {
     defaultWidth: DETAIL_PREVIEW_WIDTH,
     quality: 84,
@@ -68,14 +69,14 @@ const VIEW_POLICIES: Record.ReadonlyRecord<PreviewView, ViewPolicy> = {
     quality: 78,
     widths: TILE_PREVIEW_WIDTHS,
   },
-};
+});
 
 /**
  * Validates a preview request against the widths its view supports, using the view's default width when it names
  * none.
  */
-export const previewSpec = ({ view, width = VIEW_POLICIES[view].defaultWidth }: PreviewRequest): Result.Result<PreviewSpec, ValidationError> => {
-  const policy = VIEW_POLICIES[view];
+export const requirePreviewSpec = ({ view, width = LookupTable.get(VIEW_POLICIES, view).defaultWidth }: PreviewRequest): Result.Result<PreviewSpec, ValidationError> => {
+  const policy = LookupTable.get(VIEW_POLICIES, view);
 
   if (!Array.contains(policy.widths, width)) {
     return Result.fail(

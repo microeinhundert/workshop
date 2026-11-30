@@ -79,7 +79,7 @@ export const requireUncorrectedGroupDraft = (composition: Pick<Composition, 'cor
  * The references of the images a group request adds, in order. Each derives from its position and the digest of the
  * group's and the request's IDs, so repeating the request names the same images and pays for none twice.
  */
-export const groupRequestMembers = (draftId: DraftId, requestDigest: string, count: number) => {
+export const requireGroupRequestMembers = (draftId: DraftId, requestDigest: string, count: number) => {
   return Result.all(
     Array.makeBy(count, (index) => {
       const position = pipe(`${index + 1}`, String.padStart(POSITION_DIGITS, '0'));
