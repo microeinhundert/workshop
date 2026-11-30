@@ -6,7 +6,7 @@ import { ConfigInvalid } from '#src/features/config/model/config-failures.ts';
 import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
-import { hookInputOf, preToolUse } from '#tests/helpers/hook-inputs.ts';
+import { hookInputOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 
 /**
  * The broken configuration every case runs with: an invalid `/work/repository/harness.config.ts`.

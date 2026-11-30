@@ -69,8 +69,27 @@ export const ConfigEntrySchema = Schema.Union([PolicyEntrySchema, CustomPolicySc
 export type ConfigEntry = typeof ConfigEntrySchema.Type;
 
 /**
+ * An adapter the configuration names, an executable that speaks the kit's protocol (`<executable> <operation>`):
+ *
+ * - `executable`: its path, relative to the configuration's folder when it starts with `.`, else a program on `PATH`
+ *   or an absolute path.
+ * - `timeoutMillis`: how long one call may take; 10 seconds when absent.
+ */
+export const AdapterEntrySchema = Schema.Struct({
+  executable: Schema.NonEmptyString,
+  timeoutMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
+});
+
+/**
+ * An adapter as the configuration names it.
+ */
+export type AdapterEntry = typeof AdapterEntrySchema.Type;
+
+/**
  * A harness configuration, the default export of `harness.config.ts` or the content of `harness.config.json`:
  *
+ * - `adapters`: the adapters by name (`tracker`, `forge`), each an executable that answers `capabilities`; a
+ *   configuration that extends another may add adapters but not change one of its.
  * - `extend`: the path of a central configuration, relative to this file, that this one tightens: its Policies all
  *   stay, an entry with the id of one of them may only tighten it, and the other entries add Policies.
  * - `policies`: the entries, in the order their Decisions merge in.
@@ -78,6 +97,7 @@ export type ConfigEntry = typeof ConfigEntrySchema.Type;
  * Any other key is an error, so a misspelt key does not pass unnoticed.
  */
 export const HarnessConfigSchema = Schema.Struct({
+  adapters: Schema.optionalKey(Schema.Record(Schema.String, AdapterEntrySchema)),
   extend: Schema.optionalKey(Schema.NonEmptyString),
   policies: Schema.Array(ConfigEntrySchema),
 });
