@@ -21,6 +21,14 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'eslint/no-use-before-define': 'off',
     },
   },
+  {
+    // The package's entry names each public module once, so that a guard imports `parse` and the tree from
+    // `@studio/shell-syntax` instead of from deep paths; the same exemption as the entry of `@studio/effect-kit`.
+    files: ['src/app/shell-syntax.ts'],
+    rules: {
+      'studio/no-re-export': 'off',
+    },
+  },
 ];
 
 /**

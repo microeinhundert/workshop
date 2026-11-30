@@ -1,0 +1,47 @@
+/**
+ * `@studio/shell-syntax`: the parser, its syntax tree and the commands a line would run, each module named once.
+ */
+export { displayCommand, requireCommandLine } from '#src/features/invocation/model/command-rendering.ts';
+
+export { type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
+
+export { invocations } from '#src/features/invocation/model/invocations.ts';
+
+export { liveText } from '#src/features/invocation/model/live-text.ts';
+
+export { parse, type ParseOptions } from '#src/features/parser/model/parse.ts';
+
+export { Parsed, ParseResult, Partial, SyntaxFailure } from '#src/features/syntax/model/parse-result.ts';
+
+export { Span } from '#src/features/syntax/model/span.ts';
+
+export {
+  AndOr,
+  AnyRedirection,
+  Assignment,
+  Branch,
+  Case,
+  CaseArm,
+  Command,
+  CommandSubstitution,
+  DoubleQuoted,
+  DoubleQuotedPart,
+  For,
+  FunctionDefinition,
+  Group,
+  Heredoc,
+  HereString,
+  If,
+  Loop,
+  Pipeline,
+  ProcessSubstitution,
+  Redirection,
+  Script,
+  SimpleCommand,
+  Statement,
+  Subshell,
+  Word,
+  WordPart,
+} from '#src/features/syntax/model/syntax-tree.ts';
+
+export { AnsiCQuoted, Arithmetic, Escaped, Literal, Parameter, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';
