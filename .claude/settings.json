@@ -18,6 +18,11 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude-hooks/src/app/cli.ts\" workspace-session-start",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude-hooks/src/app/cli.ts\" worktree-session-start",
+            "timeout": 10
           }
         ]
       }
