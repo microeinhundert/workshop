@@ -59,6 +59,7 @@
     "@effect/vitest": "4.1.6",
     "@studio/effect-kit": "*",
     "@studio/oxlint-config": "*",
+    "@studio/test-kit": "*",
     "@studio/typescript-config": "*",
     "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.0",

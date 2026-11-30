@@ -1,8 +1,9 @@
-import { Effect, Schema, Stdio } from 'effect';
+import { Effect, Stdio } from 'effect';
 import { Command } from 'effect/cli';
 
 import { harnessKitCommand } from '#src/app/cli/harness-kit-command.ts';
-import { type HookEvent, HookPayloadSchema } from '#src/features/hook/model/hook-payload.ts';
+import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
+import type { Policy } from '#src/features/hook/model/policy.ts';
 import { hookStdio } from '#src/shared/lib/hook-stdio.ts';
 
 /**
@@ -13,24 +14,25 @@ const harnessKit = Command.runWith(harnessKitCommand, {
 });
 
 /**
- * Writes a hook payload as the JSON document Claude Code sends a hook.
+ * Runs the command line on the given arguments with the given text on its standard input and the given Policies.
  */
-const encodeHookPayload = Schema.encodeEffect(Schema.fromJsonString(HookPayloadSchema));
-
-/**
- * The payload Claude Code writes to a hook's standard input for the given event.
- */
-export const hookPayload = (event: HookEvent) => {
-  return encodeHookPayload({
-    hook_event_name: event,
-  }).pipe(Effect.orDie);
-};
-
-/**
- * Runs the command line on the given arguments with the given text on its standard input.
- */
-export const runHarnessKit = Effect.fn('runHarnessKit')(function* (args: readonly string[], input: Effect.Effect<string>) {
+export const runHarnessKitWith = Effect.fn('runHarnessKitWith')(function* (policies: readonly Policy[], args: readonly string[], input: Effect.Effect<string>) {
   const text = yield* input;
 
-  return yield* harnessKit(args).pipe(Effect.provideService(Stdio.Stdio, hookStdio(text)));
+  return yield* harnessKit(args).pipe(
+    Effect.provideService(Stdio.Stdio, hookStdio(text)),
+    Effect.provideService(
+      HookPolicies,
+      HookPolicies.of({
+        policies,
+      }),
+    ),
+  );
 });
+
+/**
+ * Runs the command line on the given arguments with the given text on its standard input and no Policies.
+ */
+export const runHarnessKit = (args: readonly string[], input: Effect.Effect<string>) => {
+  return runHarnessKitWith([], args, input);
+};
