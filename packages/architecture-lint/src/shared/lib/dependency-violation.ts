@@ -1,3 +1,4 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Array, HashMap, Option, pipe, String } from 'effect';
 
 import type { Architecture, SourceModule } from '../model/architecture.ts';
@@ -81,7 +82,7 @@ const packageOf = (specifier: string): string => {
  * Explains why importing a module of the given role breaks the source module's role rule, or returns none.
  */
 const roleViolation = <Role extends string>(architecture: Architecture<Role>, source: SourceModule<Role>, target: ImportTarget<Role>) => {
-  if (Array.contains(architecture.roleRules[source.role].roles, target.role)) {
+  if (Array.contains(LookupTable.get(architecture.roleRules, source.role).roles, target.role)) {
     return Option.none();
   }
 
@@ -113,7 +114,7 @@ const packageViolation = <Role extends string>(architecture: Architecture<Role>,
     });
   }
 
-  const allowed = architecture.roleRules[source.role].packages;
+  const allowed = LookupTable.get(architecture.roleRules, source.role).packages;
 
   if (Array.contains(allowed, '*') || Array.contains(allowed, packageOf(specifier))) {
     return Option.none();

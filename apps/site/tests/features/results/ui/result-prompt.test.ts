@@ -2,6 +2,7 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
+import { LookupTable } from '@studio/effect-kit';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
 import { Effect } from 'effect';
@@ -35,7 +36,7 @@ layer(TestHost.layer())('Result prompt', (it) => {
       const view = yield* renderedPrompt(CITING_RESULT, false);
 
       assert.strictEqual(view.querySelector('section')?.getAttribute('aria-labelledby'), 'prompt-title');
-      assert.strictEqual(view.querySelector('p')?.textContent, PROMPT_NOTES.submitted);
+      assert.strictEqual(view.querySelector('p')?.textContent, LookupTable.get(PROMPT_NOTES, 'submitted'));
       assert.strictEqual(view.querySelector('pre')?.textContent, 'Edit Scene so Person wears outfit. Place 1jacket_1 on <hair_1>.');
     });
   });

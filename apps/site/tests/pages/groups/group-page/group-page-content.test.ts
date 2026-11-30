@@ -5,6 +5,7 @@ import { Html } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
+import { LookupTable } from '@studio/effect-kit';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { Array, Effect, Layer, Option, Predicate, Schema } from 'effect';
 
@@ -79,7 +80,7 @@ const ContentHost = Html.component({
         },
         onRefresh: ContentHostMessage.ClickedRefresh(),
         props: {
-          content: groupPageContentProps(CONTENT_RESULTS[h.props.state], false),
+          content: groupPageContentProps(LookupTable.get(CONTENT_RESULTS, h.props.state), false),
           state: {
             enter: 'none',
             opener: Option.none(),
@@ -209,7 +210,7 @@ layer(contentLayer, {
 
   it('offers the delete dialog and the followed images only for a loaded group', () => {
     const states = Array.map(ContentState.literals, (state) => {
-      const props = groupPageContentProps(CONTENT_RESULTS[state], false);
+      const props = groupPageContentProps(LookupTable.get(CONTENT_RESULTS, state), false);
 
       return [state, Option.isSome(shownGroup(props)), Option.isSome(settledImages(props)), isStatusRefreshing(props)];
     });

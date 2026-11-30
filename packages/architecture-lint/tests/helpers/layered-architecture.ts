@@ -1,6 +1,7 @@
+import { LookupTable } from '@studio/effect-kit';
 import { HashMap } from 'effect';
 
-import type { Architecture } from '#src/shared/model/architecture.ts';
+import type { Architecture, RoleRule } from '#src/shared/model/architecture.ts';
 
 /**
  * Roles of the test architecture.
@@ -23,7 +24,7 @@ export const LAYERED_ARCHITECTURE: Architecture<LayeredRole> = {
     [/^src\/(?:.+\/)?lib\//u, 'application'],
     [/^src\/(?:.+\/)?api\//u, 'outbound'],
   ],
-  roleRules: {
+  roleRules: LookupTable.make<LayeredRole, RoleRule<LayeredRole>>({
     application: {
       packages: ['effect'],
       roles: ['application', 'domain'],
@@ -48,5 +49,5 @@ export const LAYERED_ARCHITECTURE: Architecture<LayeredRole> = {
       packages: ['@effect/ui', 'effect'],
       roles: ['contract', 'domain', 'presentation'],
     },
-  },
+  }),
 };

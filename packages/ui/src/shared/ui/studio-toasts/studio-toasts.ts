@@ -1,6 +1,7 @@
 import { type Component, UiSchema, type View } from '@effect/ui';
 import { ToastData, type ToastItem, ToastProvider } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
+import { LookupTable } from '@studio/effect-kit';
 import { AlertIcon } from '@studio/icons/shared/ui/alert.ts';
 import { CheckIcon } from '@studio/icons/shared/ui/check.ts';
 import { CloseIcon } from '@studio/icons/shared/ui/close.ts';
@@ -75,24 +76,26 @@ export type ToastRequest = Component.Shared.Receives<typeof ToastProvider>;
 const UNDO_TIMEOUT = Duration.toMillis(Duration.seconds(8));
 
 /**
+ * The timeout a toast has of its own, if any.
+ */
+interface ToastTimeout {
+  readonly timeout?: number;
+}
+
+/**
  * The timeout a toast of the tone has of its own: a success and an undo toast leave by themselves, the others stay
  * until closed.
  */
-const timeoutOf = (tone: ToastTone) => {
-  return Match.value(tone).pipe(
-    Match.when('success', () => {
-      return {
-        timeout: SUCCESS_TIMEOUT,
-      };
-    }),
-    Match.when('undo', () => {
-      return {
-        timeout: UNDO_TIMEOUT,
-      };
-    }),
-    Match.orElse(Function.constant({})),
-  );
-};
+const TIMEOUTS = LookupTable.make<ToastTone, ToastTimeout>({
+  failure: {},
+  progress: {},
+  success: {
+    timeout: SUCCESS_TIMEOUT,
+  },
+  undo: {
+    timeout: UNDO_TIMEOUT,
+  },
+});
 
 /**
  * The request that shows `toast`, or replaces the toast that shows with its id, keeping it until it is closed or, for a
@@ -104,7 +107,7 @@ const show = (toast: ToastMessage): ToastRequest => {
       id: toast.id,
       title: toast.message,
       type: toast.tone,
-      ...timeoutOf(toast.tone),
+      ...LookupTable.get(TIMEOUTS, toast.tone),
     },
   });
 };

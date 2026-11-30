@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Function, Match, type Option, Predicate, Result, Schema } from 'effect';
+import { Array, Function, type Option, Predicate, Result, Schema } from 'effect';
 
 import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';
 import { requirePrompt } from '#src/features/drafts/model/composition-prompt.ts';
@@ -70,9 +70,10 @@ export type SceneFace = 'blurred' | 'visible';
 /**
  * The prompt lines that describe the scene's face: the blurred-face line, or nothing for a scene sent as stored.
  */
-const sceneFaceSection = (sceneFace: SceneFace) => {
-  return Match.value(sceneFace).pipe(Match.when('blurred', Function.constant(BLURRED_FACE_LINE)), Match.when('visible', Function.constant('')), Match.exhaustive);
-};
+const SCENE_FACE_SECTIONS = LookupTable.make<SceneFace, string>({
+  blurred: BLURRED_FACE_LINE,
+  visible: '',
+});
 
 /**
  * Prompt lines that tell the model what to use from each optional reference, or nothing when the draft has none.
@@ -146,7 +147,7 @@ export class ReplacementLayout extends Schema.Class<
   toPrompt(sceneFace: SceneFace) {
     const actions = Array.map(this.rows, regionInstruction);
 
-    return `${PREAMBLE}${sceneFaceSection(sceneFace)}${referenceSection(this.images)}${this.caption}\n\n${Array.join(actions, ' ')}\n${this.layoutJson}`;
+    return `${PREAMBLE}${LookupTable.get(SCENE_FACE_SECTIONS, sceneFace)}${referenceSection(this.images)}${this.caption}\n\n${Array.join(actions, ' ')}\n${this.layoutJson}`;
   }
 }
 

@@ -1,4 +1,5 @@
 import type { Command } from '@effect/ui';
+import { LookupTable } from '@studio/effect-kit';
 import { type SnapshotId, SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Array, DateTime, Effect, Function, Match, Predicate, Schema, Struct } from 'effect';
 
@@ -86,13 +87,13 @@ const QUEUE: Command.Mode = 'queue';
  * The query tags a choice refreshes once its run ends: the favorites for a favorite and a rating, the rejections for a
  * rejection and the saved defaults for the defaults.
  */
-const invalidatedBy = Match.type<SnapshotChoice>().pipe(
-  Match.tag('Assessment', 'Favorite', Function.constant([SNAPSHOT_FAVORITES_TAG])),
-  Match.tag('Collection', Function.constant([SNAPSHOT_COLLECTIONS_TAG])),
-  Match.tag('Defaults', Function.constant([SNAPSHOT_PREFERENCES_TAG])),
-  Match.tag('Rejection', Function.constant([SNAPSHOT_REJECTIONS_TAG])),
-  Match.exhaustive,
-);
+const INVALIDATED_BY = LookupTable.make<SnapshotChoice['_tag'], readonly (typeof SNAPSHOT_FAVORITES_TAG)[]>({
+  Assessment: [SNAPSHOT_FAVORITES_TAG],
+  Collection: [SNAPSHOT_COLLECTIONS_TAG],
+  Defaults: [SNAPSHOT_PREFERENCES_TAG],
+  Favorite: [SNAPSHOT_FAVORITES_TAG],
+  Rejection: [SNAPSHOT_REJECTIONS_TAG],
+});
 
 /**
  * The favorites without the snapshot of an id.
@@ -174,7 +175,7 @@ export const CHOICE_SAVE = {
     choice: SnapshotChoiceSchema,
   },
   invalidates: ({ choice }: ChoiceArgs) => {
-    return invalidatedBy(choice);
+    return LookupTable.get(INVALIDATED_BY, choice._tag);
   },
   mode: QUEUE,
   optimistic: ({ choice }: ChoiceArgs) => {

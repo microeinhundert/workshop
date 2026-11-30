@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, type Option } from 'effect';
+import { Array } from 'effect';
 
 import type { PlaceDefinition } from '#src/shared/model/geography/place-definition.ts';
 import { type PlaceId, PlaceIdSchema } from '#src/shared/model/geography/place-id.ts';
@@ -19,20 +19,16 @@ export interface Place extends PlaceDefinition {
 export const PLACE_ORDER = PlaceIdSchema.literals;
 
 /**
- * The shortcuts, in the order a search offers them.
+ * The shortcut an id names.
  */
-export const PLACES: readonly Place[] = Array.map(PLACE_ORDER, (id) => {
+export const placeOf = (id: PlaceId): Place => {
   return {
     ...LookupTable.get(PLACE_TABLE, id),
     id,
   };
-});
+};
 
 /**
- * The shortcut an id names.
+ * The shortcuts, in the order a search offers them.
  */
-export const placeOf = (id: PlaceId): Option.Option<Place> => {
-  return Array.findFirst(PLACES, (place) => {
-    return place.id === id;
-  });
-};
+export const PLACES: readonly Place[] = Array.map(PLACE_ORDER, placeOf);

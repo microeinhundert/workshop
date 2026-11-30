@@ -1,4 +1,5 @@
-import { Function, Match, MutableRef, Number, Option, pipe, Predicate } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Function, MutableRef, Number, Option, pipe, Predicate } from 'effect';
 
 /**
  * The attribute of an arrow that steps the strip, holding how many slides it steps: `-1` back, `1` on.
@@ -69,21 +70,19 @@ const visibleSlide = (strip: StripBox) => {
 };
 
 /**
+ * How many slides each arrow key moves the strip.
+ */
+const ARROW_STEPS = LookupTable.make({
+  ArrowLeft: -1,
+  ArrowRight: 1,
+});
+
+/**
  * How many slides an arrow key moves the strip: one back for the left arrow, one on for the right, none for any other
  * key, which stays the browser's.
  */
 const slideStep = (key: string) => {
-  return Match.value(key).pipe(
-    Match.when('ArrowLeft', () => {
-      return Option.some(-1);
-    }),
-    Match.when('ArrowRight', () => {
-      return Option.some(1);
-    }),
-    Match.orElse(() => {
-      return Option.none<number>();
-    }),
-  );
+  return LookupTable.lookup(ARROW_STEPS, key);
 };
 
 /**

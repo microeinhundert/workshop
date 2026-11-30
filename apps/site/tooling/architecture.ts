@@ -1,4 +1,5 @@
 import type { Architecture, RoleRule } from '@studio/architecture-lint/architecture';
+import { LookupTable } from '@studio/effect-kit';
 import { HashMap, Tuple } from 'effect';
 
 /**
@@ -19,7 +20,7 @@ export type SourceRole = 'application' | 'composition' | 'contract' | 'domain' |
  * Dependency rules of the hexagonal architecture.
  * Domain and application code stay free of infrastructure; adapters depend inward only.
  */
-const ROLE_RULES: { readonly [Key in SourceRole]: RoleRule<SourceRole> } = {
+const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
   application: {
     packages: ['@studio/effect-kit', 'effect'],
     roles: ['application', 'domain', 'kernel'],
@@ -52,7 +53,7 @@ const ROLE_RULES: { readonly [Key in SourceRole]: RoleRule<SourceRole> } = {
     packages: ['@effect/ui', '@effect/ui-devtools', '@effect/ui-kit', '@studio/effect-kit', 'effect'],
     roles: ['contract', 'domain', 'kernel', 'presentation'],
   },
-};
+});
 
 /**
  * Roles whose modules span the feature layers: the browser-to-server contract lives in `shared` so that every
