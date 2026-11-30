@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
+import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
@@ -89,6 +90,24 @@ describe('Snapshots page scene, by location', () => {
           }),
         )
         .toHaveAttribute('href', '/snapshots?country=DE');
+    });
+  });
+
+  it.effect('names the place the filters ask for in its heading, Germany until one is chosen', () => {
+    return Effect.gen(function* () {
+      const scene = yield* snapshotsScene;
+
+      const inSpain = yield* HtmlScene.make(SnapshotsPageNoDeps, {
+        route: StudioRoute.Snapshots({
+          search: {
+            ...DEFAULT_SNAPSHOT_QUERY,
+            country: 'ES',
+          },
+        }),
+      });
+
+      scene.keepPending('snapshots').expect(Locator.text('Recent photographs from Germany, taken in the last five years, from Wikimedia Commons')).toExist();
+      inSpain.keepPending('snapshots').expect(Locator.text('Recent photographs from Spain, taken in the last five years, from Wikimedia Commons')).toExist();
     });
   });
 });

@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { searchQueryOf } from '#src/shared/model/search-query.ts';
+import { placeNameOf, searchQueryOf } from '#src/shared/model/search-query.ts';
 
 describe('Search query', () => {
   it('holds to the place when nothing is asked', () => {
@@ -81,6 +81,22 @@ describe('Search query', () => {
         text: 'Hafen',
       }),
       'Hamburg Hafen',
+    );
+  });
+
+  it('names the place of a search: the place, else the country, else Germany', () => {
+    assert.deepStrictEqual(
+      [
+        placeNameOf({
+          country: 'ES',
+          place: 'mallorca',
+        }),
+        placeNameOf({
+          country: 'ES',
+        }),
+        placeNameOf({}),
+      ],
+      ['Mallorca', 'Spain', 'Germany'],
     );
   });
 });

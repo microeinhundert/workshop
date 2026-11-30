@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option, Schema, Struct } from 'effect';
+import { MAX_TEXT_LENGTH } from '@studio/image-search/shared/model/snapshot-filters.ts';
+import { Effect, Option, pipe, Schema, String, Struct } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY, SnapshotFilterNameSchema, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';
@@ -74,6 +75,12 @@ describe('Snapshot query', () => {
     });
 
     assert.strictEqual(StudioRoute.print(route), '/snapshots?scene=events&text=K%C3%B6ln');
+  });
+
+  it('leaves out free text longer than the search takes', () => {
+    const route = routeOf(`/snapshots?text=${pipe('a', String.repeat(MAX_TEXT_LENGTH + 1))}`);
+
+    assert.deepStrictEqual(route, Option.some(StudioRoute.Snapshots()));
   });
 
   it('prints the default search as the plain address', () => {

@@ -180,7 +180,7 @@ export const Disconnect = Rpc.make('Disconnect', {
 });
 
 /**
- * One page of the Snapshot Finder's gallery: recent photographs from Germany whose capture date lies in the rolling
+ * One page of the Snapshot Finder's gallery: recent photographs from the place its filters name (Germany by default) whose capture date lies in the rolling
  * five-year window, narrowed by the scene preset and the free text of its filters, from the cursor of its payload or from
  * the first page when the payload has none.
  */

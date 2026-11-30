@@ -4,7 +4,7 @@ import { LicenceModeSchema } from '@studio/image-search/shared/model/licence.ts'
 import { LocationEvidenceFilterSchema } from '@studio/image-search/shared/model/location-filter.ts';
 import { SceneSchema } from '@studio/image-search/shared/model/scene.ts';
 import { SettingFilterSchema, SettingModeSchema } from '@studio/image-search/shared/model/setting.ts';
-import { AspectFilterSchema, AuthenticityFilterSchema, CameraFilterSchema, DEFAULT_SNAPSHOT_FILTERS, OrientationFilterSchema } from '@studio/image-search/shared/model/snapshot-filters.ts';
+import { AspectFilterSchema, AuthenticityFilterSchema, CameraFilterSchema, DEFAULT_SNAPSHOT_FILTERS, OrientationFilterSchema, SearchTextSchema } from '@studio/image-search/shared/model/snapshot-filters.ts';
 import { Effect, Schema } from 'effect';
 
 /**
@@ -26,7 +26,7 @@ export const SnapshotQuerySchema = Schema.Struct({
   scene: Schema.optionalKey(SceneSchema),
   setting: SettingFilterSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.setting))),
   settingMode: SettingModeSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_SNAPSHOT_FILTERS.settingMode))),
-  text: Schema.optionalKey(Schema.NonEmptyString),
+  text: Schema.optionalKey(SearchTextSchema),
 });
 
 /**

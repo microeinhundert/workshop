@@ -1,12 +1,15 @@
 import type { Html } from '@effect/ui/html';
-import { SCENE_PRESETS, type ScenePreset } from '@studio/image-search/shared/model/scene.ts';
+import { SceneSchema } from '@studio/image-search/shared/model/scene.ts';
+import { MAX_TEXT_LENGTH } from '@studio/image-search/shared/model/snapshot-filters.ts';
+import { ChipGroup, type ChipGroupItem } from '@studio/ui/shared/ui/chip-group/chip-group.ts';
 import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/form-field.ts';
 import { Form } from '@studio/ui/shared/ui/form/form.ts';
-import { Array } from 'effect';
+import { Array, Option, pipe } from 'effect';
 
 import type { SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choice.ts';
 import { choiceValue } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
 import { SNAPSHOT_FILTER_CHOICES } from '#src/features/snapshots/model/snapshot-filter-table.ts';
+import { sceneLabel } from '#src/features/snapshots/model/snapshot-words.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import type { SnapshotFilterName, SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
@@ -40,18 +43,6 @@ interface SnapshotFiltersChoiceOptions<Msg> {
   readonly props: {
     readonly choice: SnapshotFilterChoice;
     readonly query: SnapshotQuery;
-  };
-}
-
-/**
- * Options of {@link SnapshotFiltersChip}: the filters' message, and the preset it draws with whether it is the search's
- * scene, as its `props`.
- */
-interface SnapshotFiltersChipOptions<Msg> {
-  readonly onChange: (change: SnapshotFilterChange) => Msg;
-  readonly props: {
-    readonly isChosen: boolean;
-    readonly preset: ScenePreset;
   };
 }
 
@@ -120,39 +111,6 @@ const SnapshotFiltersModel = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptio
 };
 
 /**
- * What a press of a chip sets the scene to: its own scene, or none once it is the search's.
- */
-const chipValue = <Msg>(options: SnapshotFiltersChipOptions<Msg>) => {
-  if (options.props.isChosen) {
-    return '';
-  }
-
-  return options.props.preset.scene;
-};
-
-/**
- * One scene chip: a button pressed while its scene is the search's, which a press chooses and, once chosen, clears.
- */
-const SnapshotFiltersChip = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersChipOptions<Msg>) => {
-  const { isChosen, preset } = options.props;
-
-  return h.button
-    .key(preset.scene)
-    .attrs({
-      'aria-pressed': String(isChosen),
-      type: 'button',
-    })
-    .class(styles.chip)
-    .on('click', () => {
-      return options.onChange({
-        name: 'scene',
-        value: chipValue(options),
-      });
-    })
-    .children(preset.label);
-};
-
-/**
  * The text box of the free text a person types, in German or English, passed to the providers as typed: each keystroke
  * writes the address, and the page's query waits for the typing to pause before it searches.
  */
@@ -163,6 +121,7 @@ const SnapshotFiltersText = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOption
         .control(h.input)
         .attrs({
           autocomplete: 'off',
+          maxlength: `${MAX_TEXT_LENGTH}`,
           name: 'text',
           placeholder: 'German or English, such as Biergarten',
           type: 'search',
@@ -184,26 +143,60 @@ const SnapshotFiltersText = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOption
 };
 
 /**
- * The scene chips: a fixed table of German and English synonyms behind each, which combines with the free text.
+ * The scene chips, one for every scene, in the order of the scenes.
+ */
+const SCENE_CHIPS: readonly ChipGroupItem[] = Array.map(SceneSchema.literals, (scene) => {
+  return {
+    label: sceneLabel(scene),
+    value: scene,
+  };
+});
+
+/**
+ * The button that clears the chosen scene, while one is chosen.
+ */
+const SnapshotFiltersSceneClear = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
+  return pipe(
+    options.props.query.scene,
+    Option.fromUndefinedOr,
+    Option.toArray,
+    Array.map(() => {
+      return h.button
+        .attr('type', 'button')
+        .class(styles.clear)
+        .on('click', () => {
+          return options.onChange({
+            name: 'scene',
+            value: '',
+          });
+        })
+        .children('Clear scene');
+    }),
+  );
+};
+
+/**
+ * The scene chips on the Studio's {@link ChipGroup}: a fixed table of German and English synonyms behind each, which
+ * combines with the free text. The chosen scene is a form value named `scene`, so a native submit of the form keeps it.
  */
 const SnapshotFiltersScenes = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
-  return h.div
-    .attrs({
-      'aria-label': 'Scenes',
-      role: 'group',
-    })
-    .class(styles.chips)
-    .children(
-      ...Array.map(SCENE_PRESETS, (preset) => {
-        return SnapshotFiltersChip(h, {
-          onChange: options.onChange,
-          props: {
-            isChosen: options.props.query.scene === preset.scene,
-            preset,
-          },
+  return h.div.children(
+    ChipGroup(h, {
+      onPick: (value) => {
+        return options.onChange({
+          name: 'scene',
+          value,
         });
-      }),
-    );
+      },
+      props: {
+        items: SCENE_CHIPS,
+        label: 'Scenes',
+        name: 'scene',
+        value: options.props.query.scene ?? null,
+      },
+    }),
+    ...SnapshotFiltersSceneClear(h, options),
+  );
 };
 
 /**
@@ -214,9 +207,10 @@ const SnapshotFiltersSearch = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOpti
 };
 
 /**
- * The Snapshot Finder's filters, a search form on the Studio's {@link Form}: each one a labelled choice that applies as
- * soon as it changes, and a camera model that applies as it is typed, so its submit sends nothing; without JavaScript,
- * Enter in the camera model submits every filter to the Snapshot Finder's address. Every filter is judged from the
+ * The Snapshot Finder's filters, a search form on the Studio's {@link Form}: a search field with the scene chips
+ * and each filter a labelled choice, which apply as soon as they change, and the search words and the camera model,
+ * which apply as they are typed, so its submit sends nothing; without JavaScript, Enter in a text box submits every
+ * filter, the chosen scene included, to the Snapshot Finder's address. Every filter is judged from the
  * snapshot's evidence; the five-year capture window always holds.
  */
 export const SnapshotFilters = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {

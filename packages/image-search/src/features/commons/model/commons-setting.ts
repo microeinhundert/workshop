@@ -1,5 +1,6 @@
-import { Array, pipe, String } from 'effect';
+import { Array } from 'effect';
 
+import { listParts, matchingEvidence } from '#src/features/commons/model/commons-evidence.ts';
 import { metadataText } from '#src/features/commons/model/commons-metadata.ts';
 import type { CommonsImageInfo } from '#src/features/commons/model/commons-responses.ts';
 import type { SnapshotSetting } from '#src/shared/model/setting.ts';
@@ -18,33 +19,7 @@ const OUTDOOR = /\b(?:exteriors?|outdoors?|streets?|squares?|parks?|gardens?|bea
  * The categories of a file, each as its own text.
  */
 const categoriesOf = (info: CommonsImageInfo) => {
-  return pipe(
-    metadataText(info, 'Categories'),
-    Array.fromOption,
-    Array.flatMap(String.split('|')),
-    Array.flatMap((part) => {
-      const category = String.trim(part);
-
-      if (String.isNonEmpty(category)) {
-        return [category];
-      }
-
-      return [];
-    }),
-  );
-};
-
-/**
- * The categories that fit a pattern, as evidence strings.
- */
-const evidenceOf = (categories: readonly string[], pattern: RegExp) => {
-  return Array.flatMap(categories, (category) => {
-    if (pattern.test(category)) {
-      return [`Category: ${category}`];
-    }
-
-    return [];
-  });
+  return Array.flatMap(Array.fromOption(metadataText(info, 'Categories')), listParts);
 };
 
 /**
@@ -53,8 +28,8 @@ const evidenceOf = (categories: readonly string[], pattern: RegExp) => {
  */
 export const commonsSetting = (info: CommonsImageInfo): SnapshotSetting => {
   const categories = categoriesOf(info);
-  const indoor = evidenceOf(categories, INDOOR);
-  const outdoor = evidenceOf(categories, OUTDOOR);
+  const indoor = matchingEvidence('Category', categories, INDOOR);
+  const outdoor = matchingEvidence('Category', categories, OUTDOOR);
 
   if (Array.isReadonlyArrayNonEmpty(indoor) && Array.isReadonlyArrayEmpty(outdoor)) {
     return {

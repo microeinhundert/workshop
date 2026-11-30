@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { Array, Function, Option, pipe, String } from 'effect';
 
 import { boundaryOf } from '#src/shared/model/geography/country-boundaries.ts';
 import { placeOf } from '#src/shared/model/geography/places.ts';
@@ -19,14 +19,13 @@ export interface SearchWords extends LocationTarget {
 }
 
 /**
- * The place term of a search: the chosen place's name, else the chosen country's name, else Germany. A name of several
- * words is quoted, so a provider searches it as a phrase.
+ * The name of the place a search is about: the chosen place's, else the chosen country's, else Germany.
  */
-const placeTermOf = (target: LocationTarget) => {
+export const placeNameOf = (target: LocationTarget) => {
   const place = Option.flatMap(Option.fromUndefinedOr(target.place), placeOf);
   const country = Option.flatMap(Option.fromUndefinedOr(target.country), boundaryOf);
 
-  const name = place.pipe(
+  return place.pipe(
     Option.map((found) => {
       return found.label;
     }),
@@ -37,8 +36,20 @@ const placeTermOf = (target: LocationTarget) => {
     }),
     Option.getOrElse(Function.constant(DEFAULT_PLACE)),
   );
+};
 
-  return Match.value(String.includes(' ')(name)).pipe(Match.when(true, Function.constant(`"${name}"`)), Match.orElse(Function.constant(name)));
+/**
+ * The place term of a search: the name of its place. A name of several words is quoted, so a provider searches it as a
+ * phrase.
+ */
+const placeTermOf = (target: LocationTarget) => {
+  const name = placeNameOf(target);
+
+  if (!pipe(name, String.includes(' '))) {
+    return name;
+  }
+
+  return `"${name}"`;
 };
 
 /**

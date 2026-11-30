@@ -1,4 +1,4 @@
-import { Function, Match, Option, Predicate, Schema } from 'effect';
+import { Function, Match, Option, pipe, Predicate, Schema } from 'effect';
 
 import type { CountryCode } from '#src/shared/model/geography/country-code.ts';
 import { type GeoBox, isPointInBox } from '#src/shared/model/geography/geo-point.ts';
@@ -115,7 +115,11 @@ export const isLocationAllowed = (filter: LocationFilter, location: SnapshotLoca
  * every candidate.
  */
 export const searchAreaOf = (target: LocationTarget): Option.Option<GeoBox> => {
-  return Option.map(Option.flatMap(Option.fromUndefinedOr(target.place), placeOf), (place) => {
-    return place.box;
-  });
+  return pipe(
+    Option.fromUndefinedOr(target.place),
+    Option.flatMap(placeOf),
+    Option.map((place) => {
+      return place.box;
+    }),
+  );
 };
