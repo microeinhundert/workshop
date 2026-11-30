@@ -12,6 +12,10 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 4. Test it in `tests/app/lint/<rule-name>.test.ts` with `ruleTester` (or `scriptRuleTester` for cases parsed as JavaScript) from `#src/shared/lib/rule-tester.ts`.
 5. Fix what it reports across the workspace in the same change; `npm run lint:rule -- <rule> [package...]` lists what it reports, naming packages by directory such as `site ui` (below).
 
+### The template to copy
+
+Copy `prefer-record-is-empty`, the smallest rule that passes this package's strict lint as it stands (`Option` and `Array` combinators over `if` chains, the `unwrapSyntax` and `isReferenceTo` helpers, `defineRule` with `meta.messages`): its rule file `src/app/lint/prefer-record-is-empty.ts`, its entry `'prefer-record-is-empty': preferRecordIsEmpty` (and the import) in `src/app/lint/registry/effect-rules.ts`, its line `'studio/prefer-record-is-empty': 'error'` in `HOUSE_RULES` of `src/app/house-rules.ts`, and its suite `tests/app/lint/prefer-record-is-empty.test.ts`.
+
 ## Asserting a message in a rule test
 
 The `RuleTester` refuses an error that gives both `message` and `messageId`, so one case cannot check the id and the rendered text of a report. Assert the id by default: `messageId` names the message, and `data` gives the values its placeholders fill (`tests/app/lint/child-named-messages.test.ts`). When the text is the point (a message that must name its fix), add a separate case with `message:` alone, whose string is the whole rendered message (`tests/app/lint/no-long-boolean-expression.test.ts`).
@@ -24,7 +28,7 @@ The `RuleTester` refuses an error that gives both `message` and `messageId`, so 
 
 ## Running one rule over the workspace
 
-`npm run lint:rule -- <rule> [package...]` (in `packages/oxlint-config`) lints every package of `apps/` and `packages/` with its own configuration and prints only the reports of the named rule (`no-throw` or `studio/no-throw`), each as `<package>/<file>:<line>:<column> <message>`, with a count first. The exemptions of `HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and the package's own configuration apply, so every report is a file the rule really checks. Name the packages by directory (`npm run lint:rule -- no-throw site ui`) to run fewer. The rule has to be enabled in the configuration first (step 3 above). A run of the whole workspace takes about half a minute (three packages are linted at once) and prints one progress line per package to standard error while it runs, since each package is linted in full: Oxlint's command line cannot switch on a plugin rule alone.
+`npm run lint:rule -- <rule> [package...]` (in `packages/oxlint-config`; from the repository root, `npm run -s lint:rule --prefix packages/oxlint-config -- <rule> [package...]`) lints every package of `apps/` and `packages/` with its own configuration and prints only the reports of the named rule (`no-throw` or `studio/no-throw`), each as `<package>/<file>:<line>:<column> <message>`, with a count first. The exemptions of `HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and the package's own configuration apply, so every report is a file the rule really checks. Name the packages by directory (`npm run lint:rule -- no-throw site ui`) to run fewer. The rule has to be enabled in the configuration first (step 3 above). A run of the whole workspace takes about half a minute (three packages are linted at once) and prints one progress line per package to standard error while it runs, since each package is linted in full: Oxlint's command line cannot switch on a plugin rule alone.
 
 ## Applying every lint fix
 

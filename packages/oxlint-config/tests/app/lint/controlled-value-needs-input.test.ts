@@ -48,6 +48,10 @@ ruleTester.run('studio/controlled-value-needs-input', controlledValueNeedsInput,
   ],
   valid: [
     {
+      code: 'const view = (html) => html.div(html.input).value(query);',
+      name: 'a builder named otherwise handed a child of its own, which is no part',
+    },
+    {
       code: "const view = (h) => h.input.value(query).on('input', send);",
       name: 'an input handler after the value',
     },

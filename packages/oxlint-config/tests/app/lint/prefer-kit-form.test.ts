@@ -35,8 +35,26 @@ ruleTester.run('studio/prefer-kit-form', preferKitForm, {
       errors: [ERROR],
       name: 'a styled builder inside another element handed to root',
     },
+    {
+      code: 'const view = (html) => html.form.attrs({ method: "post" });',
+      errors: [ERROR],
+      name: 'a chained builder named otherwise',
+    },
+    {
+      code: 'const view = (html) => html.form(html.input);',
+      errors: [ERROR],
+      name: 'a called builder named otherwise',
+    },
   ],
   valid: [
+    {
+      code: 'const view = (html) => form.root(html.form.class("signup"));',
+      name: 'a styled builder named otherwise handed to the kit root part',
+    },
+    {
+      code: 'const submit = (input) => input.form.submit();',
+      name: 'the submit method of the form of an input element',
+    },
     {
       code: 'const view = (h) => form.root(h.form);',
       name: 'the kit root part',

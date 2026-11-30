@@ -1,21 +1,14 @@
-import { Function, Option, pipe } from 'effect';
+import { Array, Boolean, Function, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { BUILDER_NAME, chainTag } from '../../shared/lib/builder-chain-tag.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { parentOfType } from '../../shared/lib/node-types.ts';
 
 /**
- * The name the Effect UI HTML builder goes by. `input.form` (an element's form) and `document.forms` cannot be told
- * apart from the builder by syntax, so only this name is judged.
+ * The methods of a form element, which `input.form.submit()` calls on the form an input belongs to.
  */
-const BUILDER_NAME = 'h';
-
-/**
- * Whether a member is named `form` on the builder identifier: `h.form`.
- */
-const isBuilderMember = (member: ESTree.MemberExpression): boolean => {
-  return member.object.type === 'Identifier' && member.object.name === BUILDER_NAME;
-};
+const FORM_ELEMENT_METHODS = ['checkValidity', 'reportValidity', 'requestSubmit', 'reset', 'submit'];
 
 /**
  * Whether a call is `<owner>.root(…)`.
@@ -44,6 +37,52 @@ const callsMember = (parent: ESTree.Node, node: ESTree.Node): boolean => {
  */
 const continuesChain = (parent: ESTree.Node, node: ESTree.Node): boolean => {
   return readsMemberOf(parent, node) || callsMember(parent, node);
+};
+
+/**
+ * Whether a `form` member is used as a builder tag: called (`html.form(…)`) or continued by a builder method
+ * (`html.form.class(…)`), which no property of a form element is.
+ */
+const isUsedAsTag = (member: ESTree.MemberExpression): boolean => {
+  const { parent } = member;
+
+  if (callsMember(parent, member)) {
+    return true;
+  }
+
+  if (!readsMemberOf(parent, member) || parent.type !== 'MemberExpression') {
+    return false;
+  }
+
+  return (
+    callsMember(parent.parent, parent) &&
+    !Array.some(FORM_ELEMENT_METHODS, (method) => {
+      return isMemberNamed(parent, method);
+    })
+  );
+};
+
+/**
+ * Whether a member's object is an identifier.
+ */
+const isOnIdentifier = (member: ESTree.MemberExpression): boolean => {
+  return member.object.type === 'Identifier';
+};
+
+/**
+ * Whether a member is read on the builder's own name, `h`.
+ */
+const isOnBuilderName = (member: ESTree.MemberExpression): boolean => {
+  return member.object.type === 'Identifier' && member.object.name === BUILDER_NAME;
+};
+
+/**
+ * Whether a member is named `form` on the builder, under whatever identifier the view names it. `input.form` (an
+ * element's form) and `document.forms` cannot be told apart from the builder by syntax, so the builder is judged by
+ * its name `h` alone, and any other identifier only where the member is used as a tag.
+ */
+const isBuilderMember = (member: ESTree.MemberExpression): boolean => {
+  return pipe(isOnIdentifier(member), Boolean.and(Option.contains(chainTag(member), 'form')), Boolean.and(isOnBuilderName(member) || isUsedAsTag(member)));
 };
 
 /**
