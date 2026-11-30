@@ -39,6 +39,12 @@
     },
     "groups/addition-dialog": {
       "inp": 80
+    },
+    "snapshots/snapshot-favorited": {
+      "inp": 104
+    },
+    "snapshots/snapshot-lightbox": {
+      "inp": 128
     }
   },
   "loads": {
@@ -133,13 +139,6 @@
       "tbt": 0,
       "ttfb": 45
     },
-    "connected-empty/snapshots": {
-      "cls": 0,
-      "fcp": 140,
-      "lcp": 140,
-      "tbt": 40,
-      "ttfb": 67
-    },
     "library/favorites-empty": {
       "cls": 0,
       "fcp": 112,
@@ -202,6 +201,20 @@
       "lcp": 132,
       "tbt": 0,
       "ttfb": 34
+    },
+    "snapshots/snapshot-favorites": {
+      "cls": 0,
+      "fcp": 364,
+      "lcp": 468,
+      "tbt": 51,
+      "ttfb": 233
+    },
+    "snapshots/snapshots": {
+      "cls": 0.0501,
+      "fcp": 468,
+      "lcp": 1116,
+      "tbt": 62,
+      "ttfb": 176
     }
   }
 }

@@ -15,7 +15,7 @@ import { scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { type ProviderState, stubProvider, TEST_KEY } from '#tests/helpers/studio-network.ts';
 import { toolCalls } from '#tests/helpers/tool-calls.ts';
 import { scenarios } from '#tests/helpers/tool-scenarios.ts';
-import { createGet, createSend, type Handler } from '#tests/helpers/worker-requests.ts';
+import { createGet, createHead, createSend, type Handler } from '#tests/helpers/worker-requests.ts';
 
 /**
  * Credential encryption key of the fixture environment.
@@ -123,6 +123,7 @@ const workerClients = (handler: Handler, state: ProviderState) => {
     }),
     connect,
     get: createGet(request),
+    head: createHead(request),
     request,
     rpc,
   };

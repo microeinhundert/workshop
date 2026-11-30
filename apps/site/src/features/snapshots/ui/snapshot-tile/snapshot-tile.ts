@@ -181,7 +181,7 @@ const SnapshotTileCollect = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<M
       variant: 'secondary',
     },
   })
-    .attr('aria-label', `Add ${options.props.snapshot.title} to a collection`)
+    .attr('aria-label', `Collections of ${options.props.snapshot.title}`)
     .class(styles.collect)
     .children('Collections');
 };

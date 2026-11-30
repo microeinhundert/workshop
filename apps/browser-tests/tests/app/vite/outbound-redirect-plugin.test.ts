@@ -44,6 +44,16 @@ describe('Outbound redirect plugin', () => {
     });
   });
 
+  it.effect('redirects the Commons and Openverse APIs below their prefixes', () => {
+    return Effect.gen(function* () {
+      const plugin = yield* outboundRedirectPlugin(STAND_IN_ORIGIN);
+      const source = plugin.load(plugin.resolveId(INSTALLER_NAME) ?? '') ?? '';
+
+      assert.include(source, '{"hostSuffix":"commons.wikimedia.org","pathPrefix":"/commons"}');
+      assert.include(source, '{"hostSuffix":"api.openverse.org","pathPrefix":"/openverse"}');
+    });
+  });
+
   it.effect('imports the installer ahead of the Worker entry only', () => {
     return Effect.gen(function* () {
       const plugin = yield* outboundRedirectPlugin(STAND_IN_ORIGIN);
