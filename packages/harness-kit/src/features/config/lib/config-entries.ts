@@ -43,7 +43,13 @@ const entryConstructor = (constructors: readonly PolicyConstructor[], file: Conf
 const entrySettings = (constructor: PolicyConstructor, entry: PolicyEntry): PolicySettings => {
   return {
     failMode: entry.failMode ?? constructor.failMode,
-    timeout: pipe(Option.fromUndefinedOr(entry.timeoutMillis), Option.map(Duration.millis), Option.getOrElse(Function.constant(constructor.timeout))),
+    timeout: pipe(
+      Option.fromUndefinedOr(entry.timeoutMillis),
+      Option.map(Duration.millis),
+      Option.getOrElse(() => {
+        return constructor.timeoutFor(entry.options ?? {});
+      }),
+    ),
   };
 };
 
