@@ -167,7 +167,7 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
 
   const constructor = yield* entryConstructor(constructors, file, entry);
 
-  const rule = yield* Effect.fromResult(constructor.requireRule(entry.options ?? {}, entry.id)).pipe(
+  const rule = yield* Effect.fromResult(constructor.requireRule(entry.options ?? {}, entry)).pipe(
     Effect.mapError((error) => {
       return invalidConfig(file, `the options of ${entry.id} do not decode (${error.message})`);
     }),

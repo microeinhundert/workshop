@@ -3,6 +3,7 @@ import { Array, Function, Match, Option, pipe, Predicate, Record, Result, String
 import { ChildProcess } from 'effect/process';
 
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
+import { programName } from '#src/shared/model/command-words.ts';
 
 /**
  * The redirection operators that open a file for writing; `>&` writes a file when its target is no descriptor, which
@@ -57,13 +58,6 @@ interface NamedWrite {
   readonly form: string;
   readonly removal: boolean;
 }
-
-/**
- * The name of a program, without the folder it is named in.
- */
-const programName = (program: string) => {
-  return pipe(program, String.split('/'), Array.lastNonEmpty);
-};
 
 /**
  * A path joined onto a folder and normalised, as the shell resolves a relative path: `.` and `..` resolved, slashes
