@@ -1,13 +1,9 @@
 import { Array, Match, Number, Option, pipe, Predicate, Schema, String } from 'effect';
 
 import type { CommonsImageInfo } from '#src/features/commons/model/commons-responses.ts';
+import { exifNumberOf } from '#src/shared/lib/exif-number.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import type { SnapshotExif } from '#src/shared/model/snapshot-detail.ts';
-
-/**
- * A rational as EXIF writes it, a numerator over a denominator (`28/10`).
- */
-const RATIONAL = /^(\d+)\/(\d+)$/u;
 
 /**
  * A value of the file's own metadata the finder reads: text or a number, or a list of them, which is how the API writes
@@ -53,30 +49,12 @@ const exifText = (info: CommonsImageInfo, name: string) => {
 };
 
 /**
- * A number as text: a rational divided out, or a decimal as written; none for anything else.
- */
-const numberOf = (text: string) => {
-  return pipe(
-    Option.fromNullOr(RATIONAL.exec(text)),
-    Option.flatMap(([, numerator, denominator]) => {
-      return Option.all([Number.parse(numerator ?? ''), Number.parse(denominator ?? '')]);
-    }),
-    Option.flatMap(([numerator, denominator]) => {
-      return Number.divide(numerator, denominator);
-    }),
-    Option.orElse(() => {
-      return Number.parse(text);
-    }),
-  );
-};
-
-/**
  * A field of the file's own metadata as a number, rounded to a precision of decimals.
  */
 const exifNumber = (info: CommonsImageInfo, name: string, precision: number) => {
   return pipe(
     exifText(info, name),
-    Option.flatMap(numberOf),
+    Option.flatMap(exifNumberOf),
     Option.map((number) => {
       return Number.round(number, precision);
     }),

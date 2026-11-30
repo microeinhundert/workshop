@@ -49,6 +49,11 @@ export const SnapshotLicenceSchema = Schema.Struct({
 });
 
 /**
+ * The licence of the photograph, as {@link SnapshotLicenceSchema} decodes it.
+ */
+export type SnapshotLicence = typeof SnapshotLicenceSchema.Type;
+
+/**
  * One place a photograph is known to come from: the id of its snapshot at that provider, the provider and the page that
  * describes it there.
  */
