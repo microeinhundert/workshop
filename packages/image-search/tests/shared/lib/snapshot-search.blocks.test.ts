@@ -130,4 +130,25 @@ describe('Snapshot search of providers that asked to wait', () => {
       assert.deepStrictEqual([asked.length, Predicate.isTagged(failure, 'SnapshotProviderError') ? failure.provider : ''], [1, 'openverse']);
     });
   });
+
+  it.effect('never extends a block by searching while it lasts, even in steps of a fraction of a second', () => {
+    return Effect.gen(function* () {
+      yield* onTestDay;
+      const blocks = yield* memoryProviderBlocks;
+      const commons = yield* providerAnswering([], Option.none());
+      const openverse = yield* rateLimited(30);
+      const search = searchSnapshots(FIRST_PAGE).pipe(Effect.provideService(ProviderBlocks, blocks), withProviders(commons.provider, openverse.provider));
+
+      yield* search;
+      yield* TestClock.adjust(Duration.millis(10_500));
+      yield* search;
+      yield* TestClock.adjust(Duration.millis(10_500));
+      yield* search;
+      yield* TestClock.adjust(Duration.millis(9000));
+      yield* search;
+      const asked = yield* Ref.get(openverse.searches);
+
+      assert.strictEqual(asked.length, 2);
+    });
+  });
 });

@@ -97,7 +97,7 @@ export const nextCursorField = (positions: readonly ProviderPositionEntry[]) => 
         nextCursor,
       };
     }),
-    // Each provider's continuation fits a cursor, which its page was checked for, and the longest ones together stay below the cursor's length.
+    // A position is a fixed shape of short values (the longest, a Commons parameter, is 200 characters), so the cursor never outgrows its length.
     Effect.orDie,
   );
 };

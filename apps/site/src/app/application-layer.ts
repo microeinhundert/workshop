@@ -27,6 +27,7 @@ import { outboundTransport } from '#src/shared/api/outbound-http-client.ts';
 import { ResponseCache } from '#src/shared/api/response-cache.ts';
 import { WorkersResponseCache } from '#src/shared/api/workers-response-cache.ts';
 import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
+import { isCacheableProviderBody } from '#src/shared/model/cacheable-provider-body.ts';
 
 /**
  * The provider adapters below, wrapped so every call is measured on the provider metrics.
@@ -54,7 +55,7 @@ const PROVIDER_CLIENT = Layer.effect(
     const httpClient = yield* HttpClient.HttpClient;
     const responseCache = yield* ResponseCache;
 
-    return httpClient.pipe(outboundTransport, cachedClient(responseCache));
+    return httpClient.pipe(outboundTransport, cachedClient(responseCache, isCacheableProviderBody));
   }),
 ).pipe(Layer.provide(WorkersResponseCache.layer));
 
@@ -74,7 +75,7 @@ const SNAPSHOT_PROVIDERS = Layer.effect(
 ).pipe(Layer.provide(PROVIDER_CLIENT));
 
 /**
- * The application-wide adapters: the BFL provider, the image adapters the Snapshot Finder's providers and the blocks of the providers that asked it to wait.
+ * The application-wide adapters: the BFL provider, the image adapters, the Snapshot Finder's providers and the blocks of the providers that asked it to wait.
  */
 const ADAPTERS = Layer.mergeAll(MEASURED_BFL_PROVIDER, IMAGE_ADAPTERS, SNAPSHOT_PROVIDERS, MemoryProviderBlocks.layer);
 

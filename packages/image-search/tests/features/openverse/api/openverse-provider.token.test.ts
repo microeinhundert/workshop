@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { createRequests } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { ConfigProvider, Duration, Effect, Option, String } from 'effect';
+import { createRequests, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { ConfigProvider, Duration, Effect, Option, pipe, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { germanyFetch, openverseProviderOn, openverseSearchThrough, PARTIAL, REGISTERED, registeredFetch } from '#tests/helpers/openverse-search.ts';
@@ -33,6 +33,19 @@ layer(NodeServices.layer)('Openverse provider token', (it) => {
       yield* provider.search(search).pipe(Effect.provideService(ConfigProvider.ConfigProvider, REGISTERED));
 
       assert.strictEqual(createRequests(fetch)('auth_tokens').length, 2);
+    });
+  });
+
+  it.effect('keeps no request, and so no client secret, in the cause of a token request that could not be sent', () => {
+    return Effect.gen(function* () {
+      const fetch = scriptedFetch(() => {
+        return Promise.reject(new TypeError('network down'));
+      });
+
+      const failure = yield* openverseSearchThrough(fetch, REGISTERED).pipe(Effect.flip);
+      const kept = yield* Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(failure.cause);
+
+      assert.deepStrictEqual([pipe(kept, String.includes('client-secret')), pipe(kept, String.includes('"_tag"'))], [false, true]);
     });
   });
 });

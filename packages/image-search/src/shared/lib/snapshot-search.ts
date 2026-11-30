@@ -1,8 +1,8 @@
 import { Array, DateTime, Effect, Option, Predicate, Tuple } from 'effect';
 
-import { applyBlocks, rememberBlocks } from '#src/shared/lib/provider-blocking.ts';
+import { answeredTracks, applyBlocks, rememberBlocks } from '#src/shared/lib/provider-blocking.ts';
 import { nextCursorField, positionAfter, requireContinuationFits } from '#src/shared/lib/search-position.ts';
-import { type Answer, firstScan, isActive, isBudgetSpent, isScanDone, providerScanOf, type Scan, type Scope, takeAnswers, type Track } from '#src/shared/lib/snapshot-scan.ts';
+import { type Answer, firstScan, isActive, isBudgetSpent, isScanDone, providerScanOf, type Scan, type ScanScope, takeAnswers, type Track } from '#src/shared/lib/snapshot-scan.ts';
 import { captureWindowAt } from '#src/shared/model/capture-window.ts';
 import { rankSnapshots } from '#src/shared/model/eligibility.ts';
 import { searchQueryOf } from '#src/shared/model/search-query.ts';
@@ -13,7 +13,7 @@ import { SnapshotProviders } from '#src/shared/model/snapshot-provider.ts';
  * Asks one provider for the page after its position, keeping its failure instead of failing the round: a provider
  * that fails leaves the others' answers standing.
  */
-const askProvider = (scope: Scope, track: Track): Effect.Effect<Answer> => {
+const askProvider = (scope: ScanScope, track: Track): Effect.Effect<Answer> => {
   return track.port
     .search({
       continuation: Predicate.isString(track.position) ? Option.none() : Option.some(track.position),
@@ -37,7 +37,7 @@ const askProvider = (scope: Scope, track: Track): Effect.Effect<Answer> => {
  * Asks every provider that still has results for its next page at once, round after round, each continuing the last,
  * until the scan is done.
  */
-const scanProviders: (scope: Scope, scan: Scan) => Effect.Effect<Scan> = Effect.fnUntraced(function* (scope: Scope, scan: Scan) {
+const scanProviders: (scope: ScanScope, scan: Scan) => Effect.Effect<Scan> = Effect.fnUntraced(function* (scope: ScanScope, scan: Scan) {
   if (isScanDone(scan)) {
     return scan;
   }
@@ -84,7 +84,7 @@ const pageOf = Effect.fnUntraced(function* (scan: Scan) {
  * What the search of a start runs by: its filters, the words they make once for every provider, and the
  * capture window of today.
  */
-const scopeOf = (start: SnapshotSearchStart, now: DateTime.DateTime): Scope => {
+const scopeOf = (start: SnapshotSearchStart, now: DateTime.DateTime): ScanScope => {
   return {
     filters: start.filters,
     query: searchQueryOf(start.filters),
@@ -93,7 +93,8 @@ const scopeOf = (start: SnapshotSearchStart, now: DateTime.DateTime): Scope => {
 };
 
 /**
- * Scans the providers that are not under a wait they asked for, and remembers the waits the scan was told of.
+ * Scans the providers that are not under a wait they asked for, and remembers the waits this scan's own answers named: a
+ * provider that was skipped keeps the block it already had, which is never stored again.
  */
 const scanUnderBlocks = Effect.fnUntraced(function* (start: SnapshotSearchStart, first: Scan, now: DateTime.Utc) {
   const tracks = yield* applyBlocks(first.tracks, now);
@@ -103,7 +104,7 @@ const scanUnderBlocks = Effect.fnUntraced(function* (start: SnapshotSearchStart,
     tracks,
   });
 
-  yield* rememberBlocks(scan.tracks, now);
+  yield* rememberBlocks(answeredTracks(tracks, scan.tracks), now);
 
   return scan;
 });
