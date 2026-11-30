@@ -12,6 +12,10 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 4. Test it in `tests/app/lint/<rule-name>.test.ts` with `ruleTester` (or `scriptRuleTester` for cases parsed as JavaScript) from `#src/shared/lib/rule-tester.ts`.
 5. Fix what it reports across the workspace in the same change; `npm run lint:rule -- <rule> [package...]` lists what it reports, naming packages by directory such as `site ui` (below).
 
+## Modules that run before Effect loads
+
+A module that may not import Effect, such as a bin's check of the platform and Node version that runs on whatever Node starts it, is linted with `PRE_EFFECT_MODULE_RULES` (`@studio/oxlint-config/pre-effect-module`), one override in the package's configuration: `{ files: [...], rules: PRE_EFFECT_MODULE_RULES }`, with a comment that says why those files may not import Effect. It turns off every rule that asks for a module, a service or an idiom of Effect in place of the language's own arrays, strings, numbers and errors and the platform's globals and builtins (`src/app/pre-effect-module.ts`); a new rule of that kind joins it.
+
 ## Asserting a message in a rule test
 
 The `RuleTester` refuses an error that gives both `message` and `messageId`, so one case cannot check the id and the rendered text of a report. Assert the id by default: `messageId` names the message, and `data` gives the values its placeholders fill (`tests/app/lint/child-named-messages.test.ts`). When the text is the point (a message that must name its fix), add a separate case with `message:` alone, whose string is the whole rendered message (`tests/app/lint/no-long-boolean-expression.test.ts`).

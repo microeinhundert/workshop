@@ -1,3 +1,4 @@
+import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -58,15 +59,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // cache, which only `node:module` offers, through `process.getBuiltinModule`, since an old Node fails to link a
     // static import of an export it lacks before any code runs.
     files: ['src/app/bin.ts', 'src/app/supported-environment.ts'],
-    rules: {
-      'effecttsgo/prefer-effect-array': 'off',
-      'effecttsgo/prefer-effect-string': 'off',
-      'no-restricted-properties': 'off',
-      'studio/no-mutation': 'off',
-      'studio/no-number-constructor': 'off',
-      'studio/prefer-effect-match': 'off',
-      'studio/prefer-predicate-guard': 'off',
-    },
+    rules: PRE_EFFECT_MODULE_RULES,
   },
   {
     // The command line ends its process once it has answered, also with 0, which Effect's `runMain` leaves to the event
