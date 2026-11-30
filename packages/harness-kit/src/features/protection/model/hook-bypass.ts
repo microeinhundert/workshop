@@ -1,7 +1,8 @@
 import { invocations, type Location, parse } from '@studio/shell-syntax';
-import { Array, Function, Match, Option, pipe, Predicate, Record, Result, Schema, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Record, Result, String } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
+import type { HookDisableEnv } from '#src/features/protection/model/hook-bypass-options.ts';
 import { commandArgv, programName, standardCommands } from '#src/shared/model/command-words.ts';
 import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocation.ts';
 
@@ -29,22 +30,6 @@ const CONFIG_SCOPES = ['--global', '--local', '--system', '--worktree', 'set'];
  * The options of `git config` that write a value like a plain `git config <name> <value>` does.
  */
 const CONFIG_WRITES = ['--add', '--replace-all'];
-
-/**
- * An environment variable that turns a hook manager's hooks off, such as husky's `HUSKY=0`, as a configuration writes
- * it (`{ name, value, onlyIfExists? }`): refused only where `onlyIfExists` (a path relative to the working copy, such as
- * `.husky`) exists, or always without it.
- */
-export const HookDisableEnvSchema = Schema.Struct({
-  name: Schema.NonEmptyString,
-  onlyIfExists: Schema.optionalKey(Schema.NonEmptyString),
-  value: Schema.String,
-});
-
-/**
- * A hook-disable variable.
- */
-export type HookDisableEnv = typeof HookDisableEnvSchema.Type;
 
 /**
  * What the hook-bypass judgement knows besides the command: the routes it refuses, the hook-disable variables that

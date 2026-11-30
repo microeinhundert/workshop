@@ -1,14 +1,10 @@
 import { Array, Effect, Function, Option, Path, pipe } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import { type ShellWrites, shellWrites } from '#src/features/protection/model/shell-writes.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
-
-/**
- * The tools that edit one file, named by `file_path` or `notebook_path`.
- */
-export const EDITING_TOOLS = ['Edit', 'MultiEdit', 'NotebookEdit', 'Write'];
 
 /**
  * A word in raw command text that may write a file: a redirection, or a program that writes the files it is given.
