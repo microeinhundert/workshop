@@ -256,9 +256,11 @@ export const placeOf = Effect.fnUntraced(function* (call: SessionCall, name: str
   const entry = path.join(session, name);
   const parent = path.dirname(entry);
 
-  return {
+  const place: EntryPlace = {
     entry,
     folders: Array.dedupe([...folders, ...Array.filter([parent], String.startsWith(session))]),
     session,
-  } satisfies EntryPlace;
+  };
+
+  return place;
 });

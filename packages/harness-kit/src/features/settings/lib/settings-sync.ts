@@ -42,7 +42,7 @@ const projectPlace = Effect.fn('projectPlace')(function* (flag: Option.Option<st
   const configFile = yield* configPathIn(root, flag);
   const config = path.relative(root, configFile);
 
-  return {
+  const place: SettingsPlace = {
     configFile,
     file: path.join(root, '.claude', 'settings.json'),
     target: Array.contains(CONFIG_FILE_NAMES, config)
@@ -51,7 +51,9 @@ const projectPlace = Effect.fn('projectPlace')(function* (flag: Option.Option<st
           ...PROJECT_TARGET,
           config: Option.some(config),
         },
-  } satisfies SettingsPlace;
+  };
+
+  return place;
 });
 
 /**
@@ -63,11 +65,13 @@ const pluginPlace = Effect.fn('pluginPlace')(function* (plugin: string, flag: Op
   const root = path.resolve(plugin);
   const configFile = yield* configPathIn(root, flag);
 
-  return {
+  const place: SettingsPlace = {
     configFile,
     file: path.join(root, 'hooks', 'hooks.json'),
     target: pluginTarget(path.relative(root, configFile)),
-  } satisfies SettingsPlace;
+  };
+
+  return place;
 });
 
 /**

@@ -192,14 +192,16 @@ export const loadConfig = Effect.fn('loadConfig')(function* (constructors: reado
     projects.stacks,
   )(loaded.entries);
 
-  return {
+  const config: UsableConfig = {
     adapters: loaded.adapters,
     files: loaded.files,
     gates: Option.getOrElse(loaded.gates, Function.constant(NO_GATES)),
     policies,
     projects,
     tracker: Option.getOrElse(loaded.tracker, Function.constant({})),
-  } satisfies UsableConfig;
+  };
+
+  return config;
 });
 
 /**

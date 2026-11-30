@@ -46,7 +46,7 @@ interface ServerRenderedResult {
 const serverRendered = Effect.gen(function* () {
   const page = yield* ssr(StudioApp, Router.props(StudioRoute));
 
-  return {
+  const result: ServerRenderedResult = {
     adopted: Array.some(page.adopted, String.startsWith('/StudioApp/ToastProvider[]/ResultPage[')),
     alert: Predicate.isNotNull(page.container.querySelector('main [role="alert"]')),
     current: page.container.querySelector('nav a[aria-current="page"]')?.getAttribute('href'),
@@ -56,7 +56,9 @@ const serverRendered = Effect.gen(function* () {
     }),
     image: Predicate.isNotNull(page.container.querySelector('[aria-roledescription="slide"] img[alt="Generated image"]')),
     title: page.head.title,
-  } satisfies ServerRenderedResult;
+  };
+
+  return result;
 });
 
 layer(studioAppAt('/library'), {

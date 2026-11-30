@@ -172,10 +172,12 @@ const encodeBody = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 export const ghApiWithBody = Effect.fn('ghApiWithBody')(function* (body: Schema.Json, ...args: readonly string[]) {
   const input = yield* Effect.orDie(encodeBody(body));
 
-  return {
+  const request: GhRequest = {
     args: ['api', ...args, '--input', '-'],
     input: Option.some(input),
-  } satisfies GhRequest;
+  };
+
+  return request;
 });
 
 /**

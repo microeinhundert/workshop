@@ -21,7 +21,7 @@ const PLUGIN_FILES = {
   },
   'skills/example/references/work.md': '# Saved work\n[Back](../SKILL.md#router)',
   'skills/example/SKILL.md': '---\nname: example\ndescription: An example skill\n---\n# Router\n[Work](references/work.md#saved-work)',
-} satisfies {
+} as const satisfies {
   readonly [key: string]: Schema.Json;
 };
 

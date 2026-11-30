@@ -157,10 +157,12 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
   if (!isPolicyEntry(entry)) {
     const { stack: _stack, whenFile: _whenFile, ...policy } = entry;
 
-    return {
+    const configured: ConfiguredPolicy<ConstructorServices> = {
       ...policy,
       scope,
-    } satisfies ConfiguredPolicy<ConstructorServices>;
+    };
+
+    return configured;
   }
 
   const constructor = yield* entryConstructor(constructors, file, entry);
@@ -171,13 +173,15 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
     }),
   );
 
-  return {
+  const configured: ConfiguredPolicy<ConstructorServices> = {
     ...rule,
     ...entrySettings(constructor, entry),
     id: entry.id,
     ...entryOverride(entry),
     scope,
-  } satisfies ConfiguredPolicy<ConstructorServices>;
+  };
+
+  return configured;
 });
 
 /**

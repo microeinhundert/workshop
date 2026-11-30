@@ -120,9 +120,11 @@ export const runHook = Effect.fn('runHook')(function* (config: readonly Policy[]
   const stdout = yield* console.logLines;
   const stderr = yield* console.errorLines;
 
-  return {
+  const run: HookRun = {
     exitCode: Exit.isSuccess(exit) ? 0 : 2,
     stderr: linesText([...stderr, ...failureText(exit)]),
     stdout: linesText(stdout),
-  } satisfies HookRun;
+  };
+
+  return run;
 }, Effect.scoped);

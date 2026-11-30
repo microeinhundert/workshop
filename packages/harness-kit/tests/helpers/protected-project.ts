@@ -30,10 +30,12 @@ export const protectedProject = Effect.fnUntraced(function* (config: Schema.Json
 
   const home = yield* temporaryDirectory();
 
-  return {
+  const project: ProtectedProject = {
     home,
     root,
-  } satisfies ProtectedProject;
+  };
+
+  return project;
 });
 
 /**
