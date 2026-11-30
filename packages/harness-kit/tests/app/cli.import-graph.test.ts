@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, HashSet, Path, pipe, type PlatformError, String } from 'effect';
+import { Array, Effect, FileSystem, HashSet, Number, Path, pipe, type PlatformError, String } from 'effect';
 
 /**
  * A static import of another module of the bundle (`from"./x.mjs"`, `import"./x.mjs"`), as `vp pack` writes it; a
@@ -15,9 +15,24 @@ const STATIC_IMPORT = /(?:from|import)\s*["']\.\/([^"']+\.mjs)["']/gu;
 const DYNAMIC_IMPORT = /import\(\s*["'`]\.\/([^"'`]+\.mjs)["'`]\s*\)/gu;
 
 /**
- * Text only the command line's modules hold: the descriptions of the root command and of its `hook` subcommand.
+ * What a hook call never loads, each by a text only its modules hold: the command line (the descriptions of the root
+ * command and of its `hook` subcommand), `effect/cli`'s command parser (its type id; `CliError` alone is allowed, the
+ * failures annotate their user message with it), `effect/http`'s client, and the kit's GitHub and Jira adapters.
  */
-const COMMAND_LINE_TEXTS = ['Agent-harness guardrails for Claude Code', 'Answer a Claude Code hook: read the payload'];
+const EXCLUDED_TEXTS = ['Agent-harness guardrails for Claude Code', 'Answer a Claude Code hook: read the payload', '~effect/cli/Command', '~effect/http/HttpClient', 'makeGitHubForge', 'gh issue create', '/rest/api/'];
+
+/**
+ * The most bytes the bundle's files a hook call loads may hold together. Node reads and deserializes every one of them
+ * on every hook, so the figure follows the startup cost; it sits a few percent above the current size, so a change
+ * that grows the hook path notably fails here and is measured before the budget is raised (README, "A hook call loads
+ * only what answering it needs").
+ */
+const HOOK_PATH_BUDGET = 925_000;
+
+/**
+ * Encodes text as the bytes of its file.
+ */
+const UTF8 = new TextEncoder();
 
 /**
  * The bundle's files a pattern names in the given text.
@@ -75,31 +90,59 @@ const withStaticImports = Effect.fn('withStaticImports')(function* (seen: HashSe
 });
 
 /**
- * The command line's texts the given files of the bundle hold.
+ * The texts of the given files of the bundle.
  */
-const commandLineTexts = Effect.fn('commandLineTexts')(function* (files: Iterable<string>) {
-  const contents = yield* Effect.forEach(files, bundleFile, {
+const bundleTexts = (files: Iterable<string>) => {
+  return Effect.forEach(files, bundleFile, {
     concurrency: 1,
   });
+};
 
-  return Array.filter(COMMAND_LINE_TEXTS, (marker) => {
-    return Array.some(contents, String.includes(marker));
+/**
+ * The excluded texts the given texts hold.
+ */
+const excludedTexts = (texts: readonly string[]) => {
+  return Array.filter(EXCLUDED_TEXTS, (marker) => {
+    return Array.some(texts, String.includes(marker));
   });
+};
+
+/**
+ * The texts of the files the bin loads for a hook call: its entry, the program the entry loads, and what they import
+ * statically.
+ */
+const hookPathTexts = Effect.gen(function* () {
+  const bin = yield* bundleFile('cli.mjs');
+  const files = yield* Effect.reduce(['cli.mjs', ...importedFiles(bin, DYNAMIC_IMPORT)], HashSet.empty<string>, withStaticImports);
+
+  return yield* bundleTexts(files);
 });
 
 layer(NodeServices.layer)('Bundled bin import graph', (it) => {
-  it.effect('loads a hook call without the command line, whose chunks load only for another command', () => {
+  it.effect('loads a hook call without the command line, effect/cli, effect/http or the adapters, which the bundle still holds', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const dist = yield* bundleFolder;
-      const bin = yield* bundleFile('cli.mjs');
       const bundle = yield* fileSystem.readDirectory(dist);
 
-      const hookFiles = yield* Effect.reduce(['cli.mjs', ...importedFiles(bin, DYNAMIC_IMPORT)], HashSet.empty<string>, withStaticImports);
-      const hookTexts = yield* commandLineTexts(hookFiles);
-      const bundleTexts = yield* commandLineTexts(Array.filter(bundle, String.endsWith('.mjs')));
+      const hookTexts = yield* hookPathTexts;
+      const allTexts = yield* bundleTexts(Array.filter(bundle, String.endsWith('.mjs')));
 
-      assert.deepStrictEqual([hookTexts, bundleTexts], [[], COMMAND_LINE_TEXTS]);
+      assert.deepStrictEqual([excludedTexts(hookTexts), excludedTexts(allTexts)], [[], EXCLUDED_TEXTS]);
+    });
+  });
+
+  it.effect(`loads at most ${HOOK_PATH_BUDGET} bytes of the bundle for a hook call`, () => {
+    return Effect.gen(function* () {
+      const hookTexts = yield* hookPathTexts;
+
+      const bytes = Number.sumAll(
+        Array.map(hookTexts, (text) => {
+          return UTF8.encode(text).length;
+        }),
+      );
+
+      assert.isAtMost(bytes, HOOK_PATH_BUDGET);
     });
   });
 });

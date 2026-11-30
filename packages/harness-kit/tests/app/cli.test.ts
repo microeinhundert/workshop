@@ -56,7 +56,7 @@ layer(NodeServices.layer)('Bundled bin', (it) => {
 
   it.effect.each([
     {
-      case: 'a refusal',
+      case: 'a refusal of a payload sent for another event',
       input: hookPayload('Stop'),
     },
     {
