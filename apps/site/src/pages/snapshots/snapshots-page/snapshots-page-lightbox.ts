@@ -14,6 +14,7 @@ export interface SnapshotsPageLightboxOptions {
   readonly props: LightboxPlace & {
     readonly assessment: SnapshotAssessmentStatus;
     readonly favorite: Option.Option<SnapshotFavorite>;
+    readonly path: string;
   };
 }
 
@@ -59,6 +60,7 @@ export const SnapshotsPageLightbox = (h: Html.H<typeof SnapshotsPageMessage.Type
   const place = options.props;
 
   return SnapshotLightbox(h, {
+    key: place.path,
     onEmit: {
       ...requestsAbout(place),
       Closed: Function.constant(SnapshotsPageMessage.ClosedSnapshot()),

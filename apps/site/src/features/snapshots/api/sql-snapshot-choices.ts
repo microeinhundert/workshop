@@ -229,8 +229,8 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   );
 
   /**
-   * Saves the choice to reject a snapshot or to take its rejection back, which the later press wins, by the browser clock: the row keeps the
-   * time of the press it holds, and a choice made before it changes nothing, so the saves of the two issuers of a
+   * Saves the choice to reject a snapshot or to take its rejection back, which the later press wins, by the browser's clock: the row keeps
+   * the time of the press it holds, and a choice made before it changes nothing, so the saves of the two issuers of a
    * choice leave the same row in whatever order they arrive, and a repeat changes nothing.
    */
   readonly saveRejection = run({

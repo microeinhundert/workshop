@@ -1,4 +1,4 @@
-import { Command, Component, Head, Router } from '@effect/ui';
+import { Command, Component, Head } from '@effect/ui';
 import { ToastProvider } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 import { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
@@ -12,11 +12,24 @@ import { SnapshotChoiceRequestSchema } from '#src/features/snapshots/model/snaps
 import { leavingTo } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
 import { hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { SNAPSHOTS_PAGE_QUERIES } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
+import { SNAPSHOTS_PAGE_QUERIES, snapshotsPathChange } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
 import { SnapshotsPageShell } from '#src/pages/snapshots/snapshots-page/snapshots-page-shell.ts';
-import { choiceFailureToast, copiedId, copyToast, favoriteChoiceOf, filterWrite, initialModel, pageTitle, pathChange, placeOf, rejectedToast, settledChoice, shownAfterReject, shownQuery } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import {
+  choiceToast,
+  copiedId,
+  copyToast,
+  favoriteChoiceOf,
+  filterWrite,
+  INITIAL_SNAPSHOTS_PAGE_MODEL,
+  pageTitle,
+  placeOf,
+  restoredSnapshotsPageModel,
+  settledChoice,
+  shownAfterReject,
+  shownQuery,
+} from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
-import { namedSnapshot, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { namedSnapshot } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * Puts a snapshot's ID, exactly as it is, on the clipboard, and answers with whether it worked. It reaches the
@@ -97,21 +110,14 @@ export const SnapshotsPageNoDeps = Html.component({
   name: 'SnapshotsPage',
   props: SnapshotsPageProps,
   queries: SNAPSHOTS_PAGE_QUERIES,
+  restore: restoredSnapshotsPageModel,
 }).make({
   head: ($) => {
     return [Head.title(pageTitle($.props.route))];
   },
-  init: ($) => {
-    return initialModel($.props.route);
-  },
+  init: Function.constant(INITIAL_SNAPSHOTS_PAGE_MODEL),
   subscriptions: ($) => {
-    return [
-      Router.subscription(StudioRoute, $.props.route, (route) => {
-        return SnapshotsPageMessage.ChangedSnapshotsRoute({
-          route,
-        });
-      }),
-    ];
+    return [snapshotsPathChange($.props.route)];
   },
   update: {
     ChangedSnapshotFilter: ($, change) => {
@@ -134,8 +140,11 @@ export const SnapshotsPageNoDeps = Html.component({
         },
       );
     },
-    ChangedSnapshotsRoute: ($, { route }) => {
-      return $.evolve(pathChange($.model, route));
+    ChangedSnapshotsPath: ($) => {
+      return $.evolve({
+        isTouched: false,
+        shown: Option.none(),
+      });
     },
     ClickedSaveDefaults: ($) => {
       return $.run(
@@ -165,16 +174,10 @@ export const SnapshotsPageNoDeps = Html.component({
         });
       }
 
-      return Option.match(failure, {
-        onNone: () => {
-          if (!Predicate.isTagged(choice, 'Rejection') || !choice.isRejected) {
-            return $.model;
-          }
-
-          return $.send(ToastProvider, rejectedToast(choice.id));
-        },
-        onSome: (message) => {
-          return $.send(ToastProvider, choiceFailureToast(message));
+      return Option.match(choiceToast(choice, failure), {
+        onNone: Function.constant($.model),
+        onSome: (toast) => {
+          return $.send(ToastProvider, toast);
         },
       });
     },

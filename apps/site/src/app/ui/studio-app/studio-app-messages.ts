@@ -47,10 +47,11 @@ export const StudioAppProps = Schema.Struct({
 
 /**
  * What the Studio root holds: the route, first from its props and then from every navigation, the server's rejection of
- * a posted key until the first navigation, the failure of a group or result page whose record could not be loaded, why
- * the last undo of a rejection failed (`failedUndo`), until the next navigation, which the server answers with the
- * failure's status, and whether the page shown enters: false for the page the document was loaded with, so neither the
- * server render nor the hydrated page plays it, and true from the first navigation to another page.
+ * a posted key until the first navigation, the failure of a group or result page whose record could not be loaded,
+ * which the server answers with the failure's status, why the last undo of a rejection failed (`failedUndo`), until the
+ * next undo works or the page (`pageKeyOf`) changes, and whether the page shown enters: false for the page the document
+ * was loaded with, so neither the server render nor the hydrated page plays it, and true from the first navigation to
+ * another page.
  */
 export const StudioAppModel = Schema.Struct({
   ...StudioAppProps.fields,

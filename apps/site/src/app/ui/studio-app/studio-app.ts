@@ -1,16 +1,17 @@
 import { Command, Component, Head, Router } from '@effect/ui';
 import { Html, HtmlHead } from '@effect/ui/html';
+import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { PageTransition } from '@studio/ui/shared/ui/page-transition/page-transition.ts';
 import { SkipLink } from '@studio/ui/shared/ui/skip-link/skip-link.ts';
 import { StudioToasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
-import { Effect, Function, Option, Tuple } from 'effect';
+import { DateTime, Effect, Function, Option, Tuple } from 'effect';
 
 import { pageKeyOf, StudioAppRouteContent } from '#src/app/ui/studio-app/studio-app-content.ts';
 import { StudioAppMessage, StudioAppModel, StudioAppProps } from '#src/app/ui/studio-app/studio-app-messages.ts';
 import { StudioAppUndoFailure } from '#src/app/ui/studio-app/studio-app-notice.ts';
 import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
 import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
-import { CHOICE_SAVE, pressedRejection, RejectionPressSchema, saveChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import { CHOICE_SAVE, saveChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { rejectedSnapshotOf } from '#src/features/snapshots/model/snapshot-undo-toast.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
@@ -58,12 +59,14 @@ const failedLookup = ($: StudioAppUpdate, { failure }: StudioAppMessageOf<'Faile
 export const ReadUndoTime = Command.make(
   '@studio/site/app/ui/studio-app/studio-app/ReadUndoTime',
   {
-    args: RejectionPressSchema.fields,
+    args: {
+      id: SnapshotIdSchema,
+    },
     group: Tuple.make('id'),
     mode: 'queue',
   },
-  (press) => {
-    return Effect.map(pressedRejection(press), ({ chosenAt, id }) => {
+  ({ id }) => {
+    return Effect.map(DateTime.now, (chosenAt) => {
       return StudioAppMessage.CompletedReadUndoTime({
         chosenAt,
         id,
@@ -107,8 +110,9 @@ export class UndoSnapshotRejection extends Command.Service<UndoSnapshotRejection
 }
 
 /**
- * The failure of the last undo of a rejection once the route changed: kept while the page is the same, so a change to
- * its search does not hide it, and cleared on a change of path.
+ * The failure of the last undo of a rejection once the route changed: kept while the page (`pageKeyOf`) is the same, so a
+ * change to its search or between the Snapshot Finder's search and favorites does not hide it, and cleared on a change
+ * of page.
  */
 const keptOnSamePage = (model: typeof StudioAppModel.Type, route: typeof StudioRoute.Type) => {
   return Option.filter(model.failedUndo, () => {
@@ -199,7 +203,6 @@ export const StudioAppNoDeps = Html.component({
           return $.run(
             ReadUndoTime.make({
               id,
-              isRejected: false,
             }),
           );
         },

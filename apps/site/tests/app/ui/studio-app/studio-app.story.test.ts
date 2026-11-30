@@ -112,7 +112,6 @@ describe('Studio app story', () => {
         .resolve(
           ReadUndoTime.make({
             id: SnapshotIdSchema.make('commons:7'),
-            isRejected: false,
           }),
           StudioAppMessage.CompletedReadUndoTime({
             chosenAt: PRESSED_AT,

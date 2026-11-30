@@ -5,7 +5,7 @@ import { ToastProvider } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, describe, layer } from '@effect/vitest';
-import { Effect, Function, Option, Schema } from 'effect';
+import { Array, Effect, Function, Schema } from 'effect';
 
 import { StudioToasts, ToastIdSchema, Toasts } from '#src/shared/ui/studio-toasts/studio-toasts.ts';
 
@@ -57,17 +57,17 @@ const PageMessage = UiSchema.TaggedEnum({
 });
 
 /**
- * A page that holds the toasts above the button, and remembers the id of the toast whose Undo was pressed.
+ * A page that holds the toasts above the button, and remembers the id of the toast of every press of an Undo button it heard.
  */
 const Page = Html.component({
   message: PageMessage,
-  model: Schema.Option(Schema.String),
+  model: Schema.Array(Schema.String),
   name: 'Page',
 }).make({
-  init: Function.constant(Option.none()),
+  init: Function.constant([]),
   update: {
-    PressedUndo: (_, { toast }) => {
-      return Option.some(toast);
+    PressedUndo: ($, { toast }) => {
+      return [...$.model, toast];
     },
   },
   view: (h, model) => {
@@ -78,7 +78,7 @@ const Page = Html.component({
         });
       },
       view: (stack) => {
-        return h.main.children(Rejecter(h, {}), h.p.attr('id', 'undone').children(Option.getOrElse(model, Function.constant('nothing'))), stack);
+        return h.main.children(Rejecter(h, {}), h.p.attr('id', 'undone').children(Array.join(model, ',')), stack);
       },
     });
   },
@@ -86,12 +86,15 @@ const Page = Html.component({
 
 describe('Studio toasts that offer to undo', () => {
   layer(TestHost.layer())('in the test host', (it) => {
-    it.effect('close the toast and send its id with one press of its Undo button', () => {
+    it.effect('close the toast and send its id once, though its Undo button is pressed again while the toast leaves', () => {
       return Effect.gen(function* () {
         const root = yield* TestHost.mount(Page, {});
         Locator.fire(root.get(Locator.attr('id', 'reject')), 'click');
         yield* TestHost.settle;
-        Locator.fire(root.get(Locator.text('Undo')), 'click');
+        const undo = root.get(Locator.text('Undo'));
+        Locator.fire(undo, 'click');
+        yield* TestHost.settle;
+        Locator.fire(undo, 'click');
         yield* TestHost.settle;
 
         assert.deepStrictEqual([Locator.textOf(root.get(Locator.attr('id', 'undone'))), root.get(Locator.attr('role', 'dialog')).attrs?.['data-ending-style']], ['rejected', '']);

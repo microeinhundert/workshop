@@ -75,7 +75,7 @@ describe('Snapshots page lightbox', () => {
 
       scene
         .loaded('snapshots', [GALLERY])
-        .childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedNext())
+        .childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.RequestedNext())
         .resolve(patching(routeAt(1), 2), 'navigated');
     });
   });
@@ -88,7 +88,7 @@ describe('Snapshots page lightbox', () => {
 
       scene
         .loaded('snapshots', [GALLERY])
-        .childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedPrevious())
+        .childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.RequestedPrevious())
         .resolve(patching(routeAt(2), 1), 'navigated');
     });
   });
@@ -101,7 +101,7 @@ describe('Snapshots page lightbox', () => {
 
       scene
         .loaded('snapshots', [GALLERY])
-        .childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedClose())
+        .childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.RequestedClose())
         .resolve(patching(routeAt(1), undefined), 'navigated');
     });
   });
@@ -112,7 +112,7 @@ describe('Snapshots page lightbox', () => {
         route: routeAt(2),
       });
 
-      scene.loaded('snapshots', [GALLERY]).childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedNext()).expectNone();
+      scene.loaded('snapshots', [GALLERY]).childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.RequestedNext()).expectNone();
     });
   });
 
@@ -122,7 +122,7 @@ describe('Snapshots page lightbox', () => {
         route: routeAt(1),
       });
 
-      scene.loaded('snapshots', [GALLERY]).childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedPrevious()).expectNone();
+      scene.loaded('snapshots', [GALLERY]).childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.RequestedPrevious()).expectNone();
     });
   });
 
@@ -140,7 +140,7 @@ describe('Snapshots page lightbox', () => {
           }),
         )
         .resolve(patching(routeAt(undefined), 1), 'navigated')
-        .childEmit(SnapshotLightbox, SnapshotLightboxEvents.Closed())
+        .childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.Closed())
         .expectNone();
     });
   });

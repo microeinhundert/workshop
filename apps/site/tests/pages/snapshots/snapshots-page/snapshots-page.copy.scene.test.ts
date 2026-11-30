@@ -111,7 +111,7 @@ describe('Snapshots page copy of a snapshot ID', () => {
 
       scene
         .loaded('snapshots', [GALLERY])
-        .childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedCopyId())
+        .childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.RequestedCopyId())
         .resolve(copying(2), SnapshotsPageMessage.SucceededCopySnapshotId())
         .sent(
           ToastProvider,
@@ -130,7 +130,7 @@ describe('Snapshots page copy of a snapshot ID', () => {
         route: routeNaming(undefined),
       });
 
-      scene.loaded('snapshots', [GALLERY]).childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedCopyId()).expectNone();
+      scene.loaded('snapshots', [GALLERY]).childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.RequestedCopyId()).expectNone();
     });
   });
 
@@ -142,7 +142,7 @@ describe('Snapshots page copy of a snapshot ID', () => {
 
       scene
         .loaded('snapshots', [GALLERY])
-        .childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedCopyId())
+        .childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.RequestedCopyId())
         .resolve(copying(99), SnapshotsPageMessage.SucceededCopySnapshotId())
         .sent(
           ToastProvider,
@@ -165,7 +165,7 @@ describe('Snapshots page copy of a snapshot ID', () => {
         .loaded('snapshots', [GALLERY])
         .expect(HtmlLocator.role('alert'))
         .toHaveText('“not-an-id” is not a snapshot ID. An ID reads commons:128734512 or openverse: and a UUID; copy one from a snapshot with Copy ID.')
-        .childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedCopyId())
+        .childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.RequestedCopyId())
         .expectNone();
     });
   });

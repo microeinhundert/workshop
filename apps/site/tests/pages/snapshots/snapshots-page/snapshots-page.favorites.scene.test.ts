@@ -55,7 +55,7 @@ describe('Snapshots page favorites page', () => {
         .loaded('favorites', {
           favorites: [ADA_SAVED],
         })
-        .childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedToggleFavorite())
+        .childEmit(SnapshotLightbox, '/snapshots/favorites', SnapshotLightboxEvents.RequestedToggleFavorite())
         .expectExact(saving(ADA_UNFAVORITE))
         .resolve(saving(ADA_UNFAVORITE), saved(ADA_UNFAVORITE));
     });

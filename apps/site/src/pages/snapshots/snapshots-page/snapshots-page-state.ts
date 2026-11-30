@@ -213,34 +213,23 @@ export const copyToast = (isCopied: boolean) => {
 };
 
 /**
- * The Model of a page that shows the route: no save of a rating or notes under way, no filter touched, the path of the
- * route and no snapshot remembered.
+ * The Model of a page that starts a visit: no save of a rating or notes under way, no filter touched and no snapshot
+ * remembered.
  */
-export const initialModel = (route: typeof SnapshotsPageProps.Type.route): typeof SnapshotsPageModel.Type => {
-  return {
-    assessments: {},
-    isTouched: false,
-    path: StudioRoute.printPath(route),
-    shown: Option.none(),
-  };
+export const INITIAL_SNAPSHOTS_PAGE_MODEL: typeof SnapshotsPageModel.Type = {
+  assessments: {},
+  isTouched: false,
+  shown: Option.none(),
 };
 
 /**
- * What a change of route changes in the Model: nothing while it keeps the path the page shows (a change of search is
- * the address's own), else a fresh visit, as a page that mounted on the new path starts with: no filter touched, no
- * snapshot remembered.
+ * The Model history saves: the page's own, but for the saves of ratings and notes, whose runs a Back or a reload does not
+ * restore, so no snapshot shows as saving for good.
  */
-export const pathChange = (model: typeof SnapshotsPageModel.Type, route: typeof StudioRoute.Type): Partial<typeof SnapshotsPageModel.Type> => {
-  const path = StudioRoute.printPath(route);
-
-  if (path === model.path) {
-    return {};
-  }
-
+export const restoredSnapshotsPageModel = (model: typeof SnapshotsPageModel.Type): typeof SnapshotsPageModel.Type => {
   return {
-    isTouched: false,
-    path,
-    shown: Option.none(),
+    ...model,
+    assessments: INITIAL_SNAPSHOTS_PAGE_MODEL.assessments,
   };
 };
 
@@ -255,6 +244,7 @@ export const lightboxProps = (props: typeof SnapshotsPageProps.Type, model: type
     ...place,
     assessment: statusOfRun(model.assessments, place.id),
     favorite: placeFavorite(place, results),
+    path: StudioRoute.printPath(props.route),
   };
 };
 
@@ -266,6 +256,25 @@ export const choiceFailureToast = (message: string) => {
     id: ToastIdSchema.make('snapshot-choice-failure'),
     message,
     tone: 'failure',
+  });
+};
+
+/**
+ * The toast a save of a choice ends with: why it failed, or the offer to undo a rejection that was saved; none for
+ * another choice that was saved.
+ */
+export const choiceToast = (choice: SnapshotChoice, failure: Option.Option<string>) => {
+  return Option.match(failure, {
+    onNone: () => {
+      if (!Predicate.isTagged(choice, 'Rejection') || !choice.isRejected) {
+        return Option.none();
+      }
+
+      return Option.some(rejectedToast(choice.id));
+    },
+    onSome: (message) => {
+      return Option.some(choiceFailureToast(message));
+    },
   });
 };
 

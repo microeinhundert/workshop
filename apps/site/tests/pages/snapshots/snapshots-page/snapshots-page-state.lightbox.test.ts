@@ -25,7 +25,6 @@ const modelWith = (assessments: typeof SnapshotsPageModel.Type.assessments): typ
   return {
     assessments,
     isTouched: false,
-    path: '/snapshots',
     shown: Option.none(),
   };
 };

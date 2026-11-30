@@ -172,6 +172,31 @@ interface StudioToastsItemOptions<Msg> {
 }
 
 /**
+ * Options of {@link StudioToastsUndoElement}: the message its Undo button sends given the toast's id (`onUndo`) and
+ * the toast, as its `props`.
+ */
+interface StudioToastsUndoElementOptions<Msg> {
+  readonly onUndo: (id: ToastId) => Msg;
+  readonly props: StudioToastsItemProps;
+}
+
+/**
+ * The element of an Undo button: it sends the message of `onUndo` until its toast starts to leave, after which a
+ * press of the button that is still on screen sends nothing, so an undo is never delivered twice.
+ */
+const StudioToastsUndoElement = <Msg>(h: Html.H<Msg>, options: StudioToastsUndoElementOptions<Msg>) => {
+  const { toast } = options.props;
+  const button = h.button.class(styles.action);
+
+  return Match.value(toast.transitionStatus).pipe(
+    Match.when('ending', Function.constant(button)),
+    Match.orElse(() => {
+      return button.on('click', options.onUndo(ToastIdSchema.make(toast.id)));
+    }),
+  );
+};
+
+/**
  * The button of an undo toast that takes back what the toast tells, none for another toast or when its page hears no
  * undo. It is a `close` part of the provider, so one press closes the toast and the handler it adds sends the message
  * of `onUndo`.
@@ -189,7 +214,10 @@ const StudioToastsUndo = <Msg>(h: Html.H<Msg>, options: StudioToastsItemOptions<
       return [
         options.parts
           .close({
-            element: h.button.class(styles.action).on('click', onUndo(ToastIdSchema.make(toast.id))),
+            element: StudioToastsUndoElement(h, {
+              onUndo,
+              props: options.props,
+            }),
             toast,
           })
           .children('Undo'),

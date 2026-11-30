@@ -120,11 +120,11 @@ describe('Snapshots page choices', () => {
           }),
         });
 
-        scene.loaded('snapshots', [PAGE]).childEmit(SnapshotLightbox, ASK_TO_SAVE_ASSESSMENT).resolve(saving(ADA_ASSESSMENT), saved(ADA_ASSESSMENT));
+        scene.loaded('snapshots', [PAGE]).childEmit(SnapshotLightbox, '/snapshots', ASK_TO_SAVE_ASSESSMENT).resolve(saving(ADA_ASSESSMENT), saved(ADA_ASSESSMENT));
       });
     });
 
-    it.effect('ends the saving of a rating that could not be saved', () => {
+    it.effect('reads the time of a rejection at once while a save of a rating still runs', () => {
       return Effect.gen(function* () {
         const scene = yield* snapshotsPageScene({
           route: StudioRoute.Snapshots({
@@ -134,7 +134,15 @@ describe('Snapshots page choices', () => {
           }),
         });
 
-        scene.loaded('snapshots', [PAGE]).childEmit(SnapshotLightbox, ASK_TO_SAVE_ASSESSMENT).resolve(saving(ADA_ASSESSMENT), failedSaving(ADA_ASSESSMENT, 'Studio could not save the rating'));
+        scene
+          .loaded('snapshots', [PAGE])
+          .childEmit(SnapshotLightbox, '/snapshots', ASK_TO_SAVE_ASSESSMENT)
+          .keydown(tileOf('Photo 2'), 'r')
+          .expectExact(saving(ADA_ASSESSMENT), readingTime(BEN_REJECTION))
+          .resolve(readingTime(BEN_REJECTION), readTime(BEN_REJECTION))
+          .resolve(saving(ADA_ASSESSMENT), saved(ADA_ASSESSMENT))
+          .resolve(saving(BEN_REJECTION), saved(BEN_REJECTION))
+          .sent(ToastProvider, BEN_REJECTED);
       });
     });
 
@@ -184,7 +192,7 @@ describe('Snapshots page choices', () => {
           }),
         });
 
-        scene.loaded('snapshots', [PAGE]).childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedToggleFavorite()).expectExact(saving(ADA_FAVORITE)).resolve(saving(ADA_FAVORITE), saved(ADA_FAVORITE));
+        scene.loaded('snapshots', [PAGE]).childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.RequestedToggleFavorite()).expectExact(saving(ADA_FAVORITE)).resolve(saving(ADA_FAVORITE), saved(ADA_FAVORITE));
       });
     });
 
@@ -198,7 +206,7 @@ describe('Snapshots page choices', () => {
           }),
         });
 
-        scene.loaded('snapshots', [PAGE]).childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedToggleFavorite()).expectNone();
+        scene.loaded('snapshots', [PAGE]).childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.RequestedToggleFavorite()).expectNone();
       });
     });
 
@@ -228,7 +236,7 @@ describe('Snapshots page choices', () => {
 
         scene
           .loaded('snapshots', [PAGE])
-          .childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedReject())
+          .childEmit(SnapshotLightbox, '/snapshots', SnapshotLightboxEvents.RequestedReject())
           .resolve(readingTime(ADA_REJECTION), readTime(ADA_REJECTION))
           .resolve(saving(ADA_REJECTION), saved(ADA_REJECTION))
           .sent(ToastProvider, ADA_REJECTED)
