@@ -227,6 +227,11 @@ export const STUDIO_LINT: OxlintConfig = {
     // Requires `async` on Promise-returning functions, which `effecttsgo/async-function` bans; Promises appear only at foreign boundaries.
     'typescript/promise-function-async': 'off',
     'typescript/return-await': ['error', 'always'],
+    // The three string fixers break what `vp lint --fix` rewrites: a module that imports Effect's `String` writes the
+    // global one as `globalThis.String`, so the `String.raw` that `prefer-string-raw` inserts resolves to Effect's module,
+    // and the two escape fixers rewrite `\x1b` inside a `globalThis.String.raw` template, whose text is its raw spelling,
+    // to `\x1B` and `\u001B`, changing the value.
+    'unicorn/escape-case': 'off',
     'unicorn/import-style': 'off',
     'unicorn/max-nested-calls': 'off',
     'unicorn/no-array-callback-reference': 'off',
@@ -243,6 +248,8 @@ export const STUDIO_LINT: OxlintConfig = {
     // sorted data is a `pipe`; `studio/no-mutation` rejects the native `.sort()` and `.reverse()` calls.
     'unicorn/no-array-sort': 'off',
     'unicorn/no-await-expression-member': 'off',
+    // See `unicorn/escape-case`.
+    'unicorn/no-hex-escape': 'off',
     'unicorn/no-null': 'off',
     'unicorn/no-useless-undefined': [
       'error',
@@ -251,6 +258,8 @@ export const STUDIO_LINT: OxlintConfig = {
       },
     ],
     'unicorn/number-literal-case': 'off',
+    // See `unicorn/escape-case`.
+    'unicorn/prefer-string-raw': 'off',
     // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already rejects calling a class without `new`.
     'unicorn/throw-new-error': 'off',
     // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's assertions;
