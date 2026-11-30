@@ -101,6 +101,7 @@ const makeSnapshotOperations = Effect.gen(function* () {
 
   return {
     searchSnapshots: snapshot.search,
+    snapshotDetail: snapshot.detail,
   };
 });
 

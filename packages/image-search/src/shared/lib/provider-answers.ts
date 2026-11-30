@@ -37,8 +37,8 @@ export interface ProviderFailureDetail {
 /**
  * A request to a provider and how its answer is read.
  */
-export interface ProviderExchange<Answer, Needs> {
-  readonly readAnswer: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Answer, SnapshotProviderError, Needs>;
+export interface ProviderExchange<Answer, ReadFailure, Needs> {
+  readonly readAnswer: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Answer, ReadFailure, Needs>;
   readonly request: HttpClientRequest.HttpClientRequest;
 }
 
@@ -95,7 +95,7 @@ export const providerTimedOut = (voice: ProviderVoice) => {
 /**
  * Sends a request and reads the answer to it, failing `unavailable` when it cannot be sent.
  */
-export const sendToProvider = Effect.fnUntraced(function* <Answer, Needs>(voice: ProviderVoice, client: ScopedHttpClient, exchange: ProviderExchange<Answer, Needs>) {
+export const sendToProvider = Effect.fnUntraced(function* <Answer, ReadFailure, Needs>(voice: ProviderVoice, client: ScopedHttpClient, exchange: ProviderExchange<Answer, ReadFailure, Needs>) {
   const response = yield* client.execute(exchange.request).pipe(
     Effect.mapError((cause) => {
       return providerFailure(voice, {

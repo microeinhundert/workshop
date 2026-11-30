@@ -1,10 +1,12 @@
 import type { Component } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
+import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { originKeyOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
+import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { JustifiedVirtualGrid } from '@studio/ui/shared/ui/justified-virtual-grid/justified-virtual-grid.ts';
 import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
-import { Array, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
@@ -44,6 +46,18 @@ export const hasMoreToLoad = (result: GalleryResult) => {
 };
 
 /**
+ * The snapshots the gallery's pages hold so far, in the order they are shown; none while it has no page.
+ */
+export const galleryItems = (result: GalleryResult): readonly Snapshot[] => {
+  return Option.match(AsyncResult.value(result), {
+    onNone: Function.constant([]),
+    onSome: (data) => {
+      return data.items;
+    },
+  });
+};
+
+/**
  * How many snapshots the server draws: about two screens of rows.
  */
 const FIRST_SCREEN_SNAPSHOTS = 24;
@@ -59,10 +73,11 @@ const ROW_HEIGHT = 240;
 const ESTIMATED_WIDTH = 1200;
 
 /**
- * Options of {@link SnapshotGallery}: the message that asks for the next page (`onRequestMore`), and the address's
+ * Options of {@link SnapshotGallery}: the message a press on a snapshot sends (`onOpen`), the message that asks for the next page (`onRequestMore`), and the address's
  * query and the search as the page's query holds it, as its `props`.
  */
 export interface SnapshotGalleryOptions<Msg> {
+  readonly onOpen: (id: SnapshotId) => Msg;
   readonly onRequestMore: Msg;
   readonly props: {
     readonly query: SnapshotQuery;
@@ -74,6 +89,7 @@ export interface SnapshotGalleryOptions<Msg> {
  * Options of the gallery's parts once the search has pages: the message that asks for more and the pages.
  */
 interface SnapshotGalleryPartOptions<Msg> {
+  readonly onOpen: (id: SnapshotId) => Msg;
   readonly onRequestMore: Msg;
   readonly props: GalleryData & {
     readonly query: SnapshotQuery;
@@ -157,6 +173,7 @@ const SnapshotGalleryGrid = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
   return JustifiedVirtualGrid(h, {
     cell: (snapshot: GalleryData['items'][number]) => {
       return SnapshotTile(h, {
+        onOpen: options.onOpen(snapshot.id),
         props: snapshot,
       });
     },
@@ -225,6 +242,7 @@ export const SnapshotGallery = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryOpt
         AsyncResult.value,
         Option.map((data) => {
           return SnapshotGalleryRows(h, {
+            onOpen: options.onOpen,
             onRequestMore: options.onRequestMore,
             props: {
               ...data,

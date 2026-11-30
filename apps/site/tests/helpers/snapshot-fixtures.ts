@@ -1,8 +1,9 @@
 import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-date.ts';
+import { type SnapshotDetail, SnapshotDetailSchema } from '@studio/image-search/shared/model/snapshot-detail.ts';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { ProviderStatusSchema, type SnapshotScan } from '@studio/image-search/shared/model/snapshot-page.ts';
 import { type Snapshot, SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
-import { DateTime } from 'effect';
+import { DateTime, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 /**
@@ -60,6 +61,51 @@ export const commonsSnapshotTakenOn = (pageId: number, date: string, location: S
       width: 640,
     },
     title: `Photo ${pageId}`,
+  });
+};
+
+/**
+ * A location supported by the camera's GPS in Berlin.
+ */
+const BERLIN_GPS: Snapshot['location'] = {
+  country: 'DE',
+  evidence: 'gps',
+  point: {
+    lat: 52.5163,
+    lon: 13.3777,
+  },
+};
+
+/**
+ * The detail of the Commons snapshot {@link commonsSnapshotTakenOn} describes, as its photograph's page states it.
+ */
+export const commonsSnapshotDetail = (pageId: number): SnapshotDetail => {
+  return SnapshotDetailSchema.make({
+    ...Struct.omit(commonsSnapshotTakenOn(pageId, '2025-03-14', BERLIN_GPS), ['thumbnail']),
+    attribution: 'Ada Example / Wikimedia Commons',
+    description: 'A street in Munich',
+    download: {
+      bytes: 5_242_880,
+      url: `https://upload.wikimedia.org/wikipedia/commons/a/ab/Photo_${pageId}.jpg`,
+    },
+    exif: {
+      aperture: 2.8,
+      exposureTime: '1/250',
+      focalLength: 35,
+      iso: 200,
+      lens: 'XF23mmF2 R WR',
+    },
+    preview: {
+      height: 1200,
+      url: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Photo_${pageId}.jpg/1600px-Photo_${pageId}.jpg`,
+      width: 1600,
+    },
+    restrictions: ['personality'],
+    setting: {
+      reasons: ['Category: Beer gardens'],
+      status: 'outdoor',
+    },
+    uploadDate: '2025-03-20',
   });
 };
 

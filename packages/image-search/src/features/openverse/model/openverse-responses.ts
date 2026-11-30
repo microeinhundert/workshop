@@ -27,7 +27,9 @@ const OpenverseImageIdSchema = Schema.String.check(Schema.isUUID()).pipe(Schema.
  * image, is left out on purpose: it is no capture date.
  */
 export const OpenverseImageSchema = Schema.Struct({
+  attribution: Schema.optionalKey(NullableText),
   creator: Schema.optionalKey(NullableText),
+  filesize: Schema.optionalKey(NullableInt),
   filetype: Schema.optionalKey(NullableText),
   foreign_landing_url: Schema.String,
   height: Schema.optionalKey(NullableInt),
@@ -39,6 +41,7 @@ export const OpenverseImageSchema = Schema.Struct({
   tags: OpenverseTagSchema.pipe(Schema.Array, Schema.NullOr, Schema.optionalKey),
   thumbnail: Schema.optionalKey(NullableText),
   title: Schema.optionalKey(NullableText),
+  url: Schema.optionalKey(NullableText),
   width: Schema.optionalKey(NullableInt),
 });
 

@@ -112,6 +112,7 @@ const snapshotProvider = (ports: Ports) => {
     SnapshotProviders.of({
       providers: [
         {
+          detail: ports.snapshotDetail.run,
           name: 'commons',
           search: ports.snapshotSearch.run,
         },

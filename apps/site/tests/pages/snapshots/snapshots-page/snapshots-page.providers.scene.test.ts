@@ -66,8 +66,8 @@ describe('Snapshots page scene with several providers', () => {
           },
         ])
         .expect(
-          HtmlLocator.role('link', {
-            name: 'Photo 1',
+          HtmlLocator.role('button', {
+            name: 'Open Photo 1',
           }),
         )
         .toHaveText('Wikimedia Commons · OpenverseTaken Jun 2, 2024 · 4000 × 3000 · 12 MPLocation unknownCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guarantee');
@@ -106,8 +106,8 @@ describe('Snapshots page scene with several providers', () => {
         )
         .toHaveText('Openverse asked to slow down; try again shortly (it asked to wait 30 s)')
         .expect(
-          HtmlLocator.role('link', {
-            name: 'Photo 1',
+          HtmlLocator.role('button', {
+            name: 'Open Photo 1',
           }),
         )
         .toExist();

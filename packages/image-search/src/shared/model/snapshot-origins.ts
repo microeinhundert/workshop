@@ -20,9 +20,15 @@ const BY_RANK = Order.mapInput(Order.Number, (origin: SnapshotOrigin) => {
 });
 
 /**
+ * What names the origins of a photograph: its own id, provider and page, and the other origins known. A snapshot and a
+ * detail are both one.
+ */
+export type Originated = Pick<Snapshot, 'alsoFrom' | 'id' | 'provider' | 'sourceUrl'>;
+
+/**
  * The origin a snapshot stands for itself: its id, provider and page.
  */
-export const originOf = (snapshot: Snapshot): SnapshotOrigin => {
+export const originOf = (snapshot: Originated): SnapshotOrigin => {
   return {
     id: snapshot.id,
     provider: snapshot.provider,
@@ -33,7 +39,7 @@ export const originOf = (snapshot: Snapshot): SnapshotOrigin => {
 /**
  * Every origin a snapshot is known to come from, its own first.
  */
-export const originsOf = (snapshot: Snapshot): readonly SnapshotOrigin[] => {
+export const originsOf = (snapshot: Originated): readonly SnapshotOrigin[] => {
   return [originOf(snapshot), ...(snapshot.alsoFrom ?? [])];
 };
 

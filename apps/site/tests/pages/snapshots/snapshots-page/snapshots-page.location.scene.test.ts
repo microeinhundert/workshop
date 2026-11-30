@@ -14,8 +14,8 @@ import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixt
  * The tile of a snapshot, by its title.
  */
 const tileOf = (title: string) => {
-  return HtmlLocator.role('link', {
-    name: title,
+  return HtmlLocator.role('button', {
+    name: `Open ${title}`,
   });
 };
 

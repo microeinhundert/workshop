@@ -58,6 +58,9 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   SearchSnapshots: (start) => {
     return asViewer(view(SNAPSHOT_VIEWS.searchSnapshots, start));
   },
+  SnapshotDetail: (request) => {
+    return asViewer(view(SNAPSHOT_VIEWS.snapshotDetail, request));
+  },
   Unfavorite: (address) => {
     return asViewer(view(LINKED_VIEWS.unfavorite, address));
   },

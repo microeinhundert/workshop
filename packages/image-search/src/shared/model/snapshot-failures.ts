@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 import { ServerOnlyCause } from '#src/shared/model/failure-cause.ts';
-import { SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
+import { SnapshotIdSchema, SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';
 
 /**
  * A setting the provider needs is missing.
@@ -69,6 +69,21 @@ export class SnapshotProviderError extends Schema.TaggedError<
   message: Schema.String,
   provider: SnapshotProviderNameSchema,
   reason: SnapshotProviderFailureReasonSchema,
+}) {}
+
+/**
+ * The provider holds no photograph under the id asked for: the page does not exist, is no image, or has no preview the
+ * finder may show. The message names the id; the cause stays on the server.
+ */
+export class SnapshotNotFoundError extends Schema.TaggedError<
+  SnapshotNotFoundError,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SnapshotNotFoundError', {
+  cause: ServerOnlyCause,
+  id: SnapshotIdSchema,
+  message: Schema.String,
 }) {}
 
 /**

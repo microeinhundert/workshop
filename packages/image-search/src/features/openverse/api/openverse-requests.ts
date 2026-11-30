@@ -75,20 +75,36 @@ const searchParameters = (search: ProviderSearch) => {
 };
 
 /**
- * The request of one page of an Openverse image search, as the registered client when it holds a token and anonymously
- * otherwise.
+ * The request as the registered client when it holds a token, and anonymously otherwise.
  */
-export const openverseSearchRequest = (search: ProviderSearch, token: Option.Option<Redacted.Redacted>) => {
-  const request = HttpClientRequest.get(OPENVERSE_IMAGES, {
-    urlParams: searchParameters(search),
-  });
-
+const asClient = (request: HttpClientRequest.HttpClientRequest, token: Option.Option<Redacted.Redacted>) => {
   return Option.match(token, {
     onNone: Function.constant(request),
     onSome: (bearer) => {
       return HttpClientRequest.bearerToken(request, bearer);
     },
   });
+};
+
+/**
+ * The request of one page of an Openverse image search, as the registered client when it holds a token and anonymously
+ * otherwise.
+ */
+export const openverseSearchRequest = (search: ProviderSearch, token: Option.Option<Redacted.Redacted>) => {
+  return asClient(
+    HttpClientRequest.get(OPENVERSE_IMAGES, {
+      urlParams: searchParameters(search),
+    }),
+    token,
+  );
+};
+
+/**
+ * The request of one image by its Openverse id (`/v1/images/<uuid>/`), as the registered client when it holds a token
+ * and anonymously otherwise.
+ */
+export const openverseDetailRequest = (uuid: string, token: Option.Option<Redacted.Redacted>) => {
+  return asClient(HttpClientRequest.get(`${OPENVERSE_IMAGES}${uuid}/`), token);
 };
 
 /**

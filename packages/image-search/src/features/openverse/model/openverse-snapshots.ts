@@ -178,7 +178,7 @@ const titleOf = (image: OpenverseImage) => {
  * An image as a snapshot: none for one that is not a raster photograph, has no size or no preview on an allowed host,
  * or whose data is no snapshot. Openverse states no camera, and nothing of how the image was made.
  */
-const snapshotOf = (image: OpenverseImage): Option.Option<Snapshot> => {
+export const snapshotOf = (image: OpenverseImage): Option.Option<Snapshot> => {
   return Option.gen(function* () {
     const id = yield* decodeSnapshotId(`openverse:${image.id}`);
     const mediaType = yield* mediaTypeOf(image);

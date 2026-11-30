@@ -33,6 +33,21 @@ const placeNamesOf = (location: SnapshotLocation) => {
 };
 
 /**
+ * How the evidence class of a location reads: the camera's own coordinates, explicit capture-location metadata, only
+ * what categories and tags suggest, or nothing.
+ */
+export const locationEvidenceLabel = (evidence: LocationEvidence) => {
+  return LookupTable.get(LOCATION_EVIDENCE_LABELS, evidence);
+};
+
+/**
+ * The names of the places a location says, as one line: the shortcut place before its country, none while it names none.
+ */
+export const locationPlacesLabel = (location: SnapshotLocation) => {
+  return Array.join(placeNamesOf(location), ', ');
+};
+
+/**
  * Where a snapshot was taken as its tile reads it, with its evidence class: `Germany · GPS-supported`,
  * `Hamburg, Germany · Inferred`, or `Location unknown`.
  */
@@ -40,7 +55,7 @@ export const locationLabel = (location: SnapshotLocation) => {
   return Match.value(location.evidence).pipe(
     Match.when('unknown', Function.constant('Location unknown')),
     Match.orElse((evidence) => {
-      return `${Array.join(placeNamesOf(location), ', ')} · ${LookupTable.get(LOCATION_EVIDENCE_LABELS, evidence)}`;
+      return `${locationPlacesLabel(location)} · ${locationEvidenceLabel(evidence)}`;
     }),
   );
 };

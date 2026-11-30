@@ -1,7 +1,8 @@
 import { assert, layer } from '@effect/vitest';
 import { SnapshotCursorSchema } from '@studio/image-search/shared/model/snapshot-cursor.ts';
-import { ProviderRateLimited, SnapshotProviderError } from '@studio/image-search/shared/model/snapshot-failures.ts';
+import { ProviderRateLimited, ProviderUnavailable, SnapshotProviderError } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { DEFAULT_SNAPSHOT_FILTERS } from '@studio/image-search/shared/model/snapshot-filters.ts';
+import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { answerAlways, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Option } from 'effect';
 import { RpcTest } from 'effect/rpc';
@@ -9,7 +10,7 @@ import { RpcTest } from 'effect/rpc';
 import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 import { ApplicationFixture } from '#tests/helpers/application-fixture.ts';
 import { handlersLayer } from '#tests/helpers/rpc-handlers-layer.ts';
-import { commonsSnapshotTakenOn, onSnapshotTestDay } from '#tests/helpers/snapshot-fixtures.ts';
+import { commonsSnapshotDetail, commonsSnapshotTakenOn, onSnapshotTestDay } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
  * A search under the default filters.
@@ -60,6 +61,64 @@ layer(handlersLayer, {
         .pipe(Effect.flip);
 
       assert.strictEqual(failure._tag, 'ValidationError');
+    });
+  });
+
+  it.effect('answers with the detail of one snapshot, which the grid never loads', () => {
+    return Effect.gen(function* () {
+      const { ports } = yield* ApplicationFixture;
+
+      answerAlways(ports.snapshotDetail, () => {
+        return Effect.succeed(commonsSnapshotDetail(7));
+      });
+
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+
+      const detail = yield* client.SnapshotDetail({
+        id: SnapshotIdSchema.make('commons:7'),
+      });
+
+      assert.deepStrictEqual(detail, commonsSnapshotDetail(7));
+    });
+  });
+
+  it.effect('fails not found for a photograph the provider does not hold', () => {
+    return Effect.gen(function* () {
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+
+      const failure = yield* client
+        .SnapshotDetail({
+          id: SnapshotIdSchema.make('commons:404'),
+        })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'NotFoundError');
+    });
+  });
+
+  it.effect('fails naming the provider when it cannot answer the detail', () => {
+    return Effect.gen(function* () {
+      const { ports } = yield* ApplicationFixture;
+
+      answerAlways(ports.snapshotDetail, () => {
+        return Effect.fail(
+          SnapshotProviderError.make({
+            message: 'Wikimedia Commons could not be reached',
+            provider: 'commons',
+            reason: ProviderUnavailable.make(),
+          }),
+        );
+      });
+
+      const client = yield* RpcTest.makeClient(StudioRpcs);
+
+      const failure = yield* client
+        .SnapshotDetail({
+          id: SnapshotIdSchema.make('commons:7'),
+        })
+        .pipe(Effect.flip);
+
+      assert.strictEqual(failure._tag, 'SnapshotSearchError');
     });
   });
 

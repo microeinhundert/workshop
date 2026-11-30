@@ -56,9 +56,14 @@ const isCameraCoordinate = (coordinate: CommonsCoordinate) => {
 };
 
 /**
+ * What the location of a file reads of its page: the coordinates GeoData holds for it.
+ */
+export type LocatedPage = Pick<CommonsPage, 'coordinates'>;
+
+/**
  * The camera's coordinate GeoData holds for the file page.
  */
-const pageCameraPoint = (page: CommonsPage): Option.Option<GeoPoint> => {
+const pageCameraPoint = (page: LocatedPage): Option.Option<GeoPoint> => {
   return pipe(Array.findFirst(page.coordinates ?? [], isCameraCoordinate), Option.flatMap(decodePoint));
 };
 
@@ -108,7 +113,7 @@ const categoriesOf = (info: CommonsImageInfo) => {
  * coordinate, or the EXIF GPS), the country of its capture-location metadata, or its categories as inferred; and unknown
  * otherwise. The uploader's and the depicted place's locations are never read.
  */
-export const commonsLocation = (page: CommonsPage, info: CommonsImageInfo): SnapshotLocation => {
+export const commonsLocation = (page: LocatedPage, info: CommonsImageInfo): SnapshotLocation => {
   return resolveLocation({
     cameraPoint: Option.orElse(pageCameraPoint(page), () => {
       return exifPoint(info);

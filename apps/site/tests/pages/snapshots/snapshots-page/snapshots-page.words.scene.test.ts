@@ -140,8 +140,8 @@ describe('Snapshots page words', () => {
       scene
         .loaded('snapshots', [OUTDOOR_PAGE])
         .expect(
-          HtmlLocator.role('link', {
-            name: 'Photo 1',
+          HtmlLocator.role('button', {
+            name: 'Open Photo 1',
           }),
         )
         .toHaveText('Wikimedia CommonsTaken Jun 2, 2024 · 4000 × 3000 · 12 MPLocation unknownCC BY-SA 4.0 · Credit the creator · Share alikeNo authenticity guaranteeOutdoors · Category: Beer gardens in Bavaria');

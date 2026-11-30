@@ -4,6 +4,7 @@ import { Array, ConfigProvider, Effect, Option } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { CommonsProvider } from '#src/features/commons/api/commons-provider.ts';
+import { type SnapshotId, SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 import type { ProviderContinuation, ProviderSearch } from '#src/shared/model/snapshot-provider.ts';
 import { answer, commonsFixture } from '#tests/helpers/commons-fixtures.ts';
 
@@ -37,6 +38,34 @@ export const searchThrough = Effect.fnUntraced(function* (fetch: FetchStub, sett
     continuation,
     query: 'Biergarten',
   });
+});
+
+/**
+ * Asks Commons for the detail of one snapshot through a scripted `fetch`, under the given settings.
+ */
+export const detailThrough = Effect.fnUntraced(function* (fetch: FetchStub, settings: ConfigProvider.ConfigProvider, id: SnapshotId = SnapshotIdSchema.make('commons:1')) {
+  const client = yield* stubClient(fetch.run);
+  const provider = yield* CommonsProvider.make.pipe(Effect.provideService(HttpClient.HttpClient, client));
+
+  return yield* provider.detail(id).pipe(Effect.provideService(ConfigProvider.ConfigProvider, settings));
+});
+
+/**
+ * A `fetch` that answers with the captured file detail, rewritten by `edit`.
+ */
+export const detailFetch = Effect.fnUntraced(function* (edit: (text: string) => string) {
+  const text = yield* commonsFixture('detail-file');
+
+  return scriptedFetch(answer(edit(text), 200));
+});
+
+/**
+ * Asks Commons for the detail of the captured file through a scripted `fetch` answering it rewritten by `edit`.
+ */
+export const capturedDetail = Effect.fnUntraced(function* (edit: (text: string) => string) {
+  const fetch = yield* detailFetch(edit);
+
+  return yield* detailThrough(fetch, CONFIGURED);
 });
 
 /**

@@ -1,7 +1,8 @@
 import { Context, type Effect, type Option, Schema } from 'effect';
 
-import type { SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
-import type { SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
+import type { SnapshotDetail } from '#src/shared/model/snapshot-detail.ts';
+import type { SnapshotNotFoundError, SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
+import type { SnapshotId, SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
 import type { Snapshot } from '#src/shared/model/snapshot.ts';
 
 /**
@@ -35,9 +36,11 @@ export interface ProviderPage {
 }
 
 /**
- * A photograph provider the finder searches: its name and one bounded page of results per search.
+ * A photograph provider the finder searches: its name, one bounded page of results per search, and the detail of one
+ * photograph by its snapshot id, which fails not found when the provider holds none under it.
  */
 export interface SnapshotProviderPort {
+  readonly detail: (id: SnapshotId) => Effect.Effect<SnapshotDetail, SnapshotNotFoundError | SnapshotProviderError>;
   readonly name: SnapshotProviderName;
   readonly search: (search: ProviderSearch) => Effect.Effect<ProviderPage, SnapshotProviderError>;
 }
