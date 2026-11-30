@@ -54,3 +54,10 @@ const exitFailure = (tag: PlatformError.SystemErrorTag, cause: unknown) => {
  * A spawner whose processes write nothing and are ended by `SIGKILL`.
  */
 export const signalledSpawner = spawnerOf(Effect.fail(exitFailure('Unknown', new Error(SIGNAL_TEXT))), Stream.empty);
+
+/**
+ * A spawner whose processes print the given text to standard output, and standard error, and exit with code 0.
+ */
+export const printingSpawner = (text: string) => {
+  return spawnerOf(Effect.succeed(ChildProcessSpawner.ExitCode(0)), Stream.encodeText(Stream.make(text)));
+};

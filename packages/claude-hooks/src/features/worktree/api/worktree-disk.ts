@@ -1,5 +1,5 @@
 import { runProcess } from '@studio/effect-kit';
-import { Array, Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
+import { Array, Duration, Effect, FileSystem, Number, Option, Path, pipe, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 /**
@@ -25,10 +25,10 @@ export interface InstalledModules {
 }
 
 /**
- * A number from text, none when the text is not a number.
+ * A finite number from text, none when the text is empty, not a number, or `NaN` or an infinity.
  */
 const numberFrom = (text: string) => {
-  return pipe(Option.some(Number(text)), Option.filter(Number.isFinite));
+  return pipe(Number.parse(text), Option.filter(globalThis.Number.isFinite));
 };
 
 /**
@@ -75,13 +75,14 @@ const worktreeModules = Effect.fnUntraced(function* (mainRoot: string) {
 });
 
 /**
- * One line of `du -sk`, kilobytes, a tab and the path, as an install; none for any other line.
+ * One line of `du -sk`, kilobytes, a tab and the path, as an install, with an unknown size when the kilobytes are no
+ * number (an empty text is not 0); none for a line without a path.
  */
 const installedFrom = (line: string) => {
   const columns = String.split(line, '\t');
 
   return Option.all({
-    kilobytes: pipe(Array.get(columns, 0), Option.flatMap(numberFrom), Option.map(Option.some)),
+    kilobytes: Option.some(pipe(Array.get(columns, 0), Option.flatMap(numberFrom))),
     path: Array.get(columns, 1),
   });
 };
