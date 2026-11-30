@@ -22,6 +22,10 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 
 `npm run lint:rule -- <rule> [package...]` (in `packages/oxlint-config`) lints every package of `apps/` and `packages/` with its own configuration and prints only the reports of the named rule (`no-throw` or `studio/no-throw`), each as `<package>/<file>:<line>:<column> <message>`, with a count first. The exemptions of `HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and the package's own configuration apply, so every report is a file the rule really checks. Name the packages by directory (`npm run lint:rule -- no-throw site ui`) to run fewer. The rule has to be enabled in the configuration first (step 3 above). A run of the whole workspace takes about half a minute (three packages are linted at once) and prints one progress line per package to standard error while it runs, since each package is linted in full: Oxlint's command line cannot switch on a plugin rule alone.
 
+## A rule that crashes
+
+The plugin registers every rule through `guardedRule` (`src/shared/lib/guarded-rule.ts`): when a rule throws in `create` or in a visitor, the first crash becomes one diagnostic on the file being linted, with the cause and where it was thrown first, and the rule does nothing for the rest of the run. Without it, Oxlint prints the full stack once for every linted file.
+
 ## After an Effect update
 
 `src/shared/lib/effect-helper-names.ts` is generated from the installed Effect sources. Rewrite it with `npm run generate:effect-helpers`.
