@@ -203,7 +203,8 @@ export const foldersTrusted = (place: EntryPlace) => {
 };
 
 /**
- * The kit's folder in the temporary folder, which holds the state of every session outside a repository.
+ * The kit's folder in the temporary folder, `harness-kit-<uid>` in `TMPDIR` (else `/tmp`), which holds the state of
+ * every session outside a repository and the gate runs (`gates/`).
  */
 export const temporaryStateRoot = Effect.gen(function* () {
   const path = yield* Path.Path;

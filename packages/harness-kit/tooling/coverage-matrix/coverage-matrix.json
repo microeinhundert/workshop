@@ -2423,168 +2423,172 @@
       "inventory": "02-core-scripts.md",
       "fingerprint": "ad1a5de7e503",
       "coverage": {
-        "planned": 663
+        "tests": ["tests/app/cli/gates-command.test.ts > an app gets the app defaults"]
       },
       "cases": [
         {
           "id": "core-scripts/gates-resolve/1",
           "fingerprint": "26092797e587",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > an app gets the app defaults"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/2",
           "fingerprint": "41cca231cb5d",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a project of another kind gets that kind’s defaults, with their name, lock and time limit"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/3",
           "fingerprint": "19e4b4cd2f78",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a kind without defaults fails loud and names the kind"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/4",
           "fingerprint": "c30205bf14fc",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a repo with its own gates gets only those"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/5",
           "fingerprint": "fc1e664e6f37",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a repository the catalog does not list is named and exits 1"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/6",
           "fingerprint": "6508b13ac643",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a deprecated repository fails loud and has no gates"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/7",
           "fingerprint": "1412dcdfcbf5",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/project/lib/configured-resolver.test.ts > names a repository by its origin remote, not by its folder"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/8",
           "fingerprint": "9e33715c4df5",
           "coverage": {
-            "planned": 663
+            "waived": "The `origin-basename` identity takes the last segment of any origin URL without `.git` (#652, `projectName`), the rule case 7 proves; a local bare path is one more URL to it."
           }
         },
         {
           "id": "core-scripts/gates-resolve/9",
           "fingerprint": "9994fbec1e3a",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/project/lib/configured-resolver.test.ts > names a repository by its folder, by its remote URL, or by an explicit name, and by its folder without an origin"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/10",
           "fingerprint": "0e62fd257c99",
           "coverage": {
-            "planned": 663
+            "waived": "`harness-kit gates resolve` takes no folder: it resolves the repository the session works in (`CLAUDE_PROJECT_DIR`, else the working directory), so there is no folder argument to get wrong."
           }
         },
         {
           "id": "core-scripts/gates-resolve/11",
           "fingerprint": "795f72c3e5a4",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/config/lib/config-discovery.test.ts > takes the configuration --config names before the one at the repository root"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/12",
           "fingerprint": "d654ed184106",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/config/lib/config-discovery.test.ts > reports a --config path that does not exist, naming it as the file to create"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/13",
           "fingerprint": "17449a9d0b52",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/config/lib/config-discovery.test.ts > reports a repository root without a configuration, naming both files it looked for", "tests/app/cli/gates-command.test.ts > a repository without a configuration is named and exits 2"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/14",
           "fingerprint": "83fa5b67a2ae",
           "coverage": {
-            "planned": 663
+            "waived": "harness-kit has no marketplace fallback for its configuration: it reads `--config` or the configuration at the repository root, and a plugin passes `--config ${CLAUDE_PLUGIN_ROOT}/harness.config.ts` (#648)."
           }
         },
         {
           "id": "core-scripts/gates-resolve/15",
           "fingerprint": "7696bd368f22",
           "coverage": {
-            "planned": 663
+            "waived": "harness-kit has no marketplace fallback for its configuration: it reads `--config` or the configuration at the repository root, and a plugin passes `--config ${CLAUDE_PLUGIN_ROOT}/harness.config.ts` (#648)."
           }
         },
         {
           "id": "core-scripts/gates-resolve/16",
           "fingerprint": "9228a0f3aefa",
           "coverage": {
-            "planned": 663
+            "waived": "harness-kit reads the catalog and the derived gates in process, in TypeScript; it needs no Ruby, jq or other tool to resolve gates."
           }
         },
         {
           "id": "core-scripts/gates-resolve/17",
           "fingerprint": "d9f58177fd54",
           "coverage": {
-            "planned": 663
+            "waived": "`gates resolve` has no `--repo`: a repository is named by the configuration's `projects.identity`, `{ explicit: <name> }` included (#652)."
           }
         },
         {
           "id": "core-scripts/gates-resolve/18",
           "fingerprint": "5a57b5602f46",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > an unknown option is a usage error"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/19",
           "fingerprint": "9a186dc5942d",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a package.json with the script adds the gate last"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/20",
           "fingerprint": "d976364515a9",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a derived gate is not added without the script, without the file or when the file is not JSON"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/21",
           "fingerprint": "3d64afdb8008",
           "coverage": {
-            "planned": 663
+            "waived": "The review-gate opt-in belongs to the AI review gate, P19, which is v2 (#667); `review_gate` is already resolved with the project (#652)."
           }
         },
         {
           "id": "core-scripts/gates-resolve/22",
           "fingerprint": "351575c52927",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a gate the catalog already lists is not added twice"]
           }
         },
         {
           "id": "core-scripts/gates-resolve/23",
           "fingerprint": "4b3c086e72cb",
           "coverage": {
-            "planned": 663
+            "tests": [
+              "tests/app/cli/gates-command.test.ts > an app gets the app defaults",
+              "tests/app/cli/gates-command.test.ts > a repository the catalog does not list is named and exits 1",
+              "tests/app/cli/gate-command.test.ts > gate run runs the command after -- in the working folder and records it"
+            ]
           }
         }
       ]
@@ -2594,35 +2598,35 @@
       "inventory": "02-core-scripts.md",
       "fingerprint": "dcbe73ad4b1c",
       "coverage": {
-        "planned": 663
+        "waived": "The review-gate opt-in belongs to the AI review gate, P19, which is v2 (#667); `review_gate` is already resolved with the project (#652)."
       },
       "cases": [
         {
           "id": "core-scripts/gates-resolve-review-check/1",
           "fingerprint": "e875f7b65d68",
           "coverage": {
-            "planned": 663
+            "waived": "The review-gate opt-in belongs to the AI review gate, P19, which is v2 (#667); `review_gate` is already resolved with the project (#652)."
           }
         },
         {
           "id": "core-scripts/gates-resolve-review-check/2",
           "fingerprint": "c517ca550993",
           "coverage": {
-            "planned": 663
+            "waived": "The review-gate opt-in belongs to the AI review gate, P19, which is v2 (#667); `review_gate` is already resolved with the project (#652)."
           }
         },
         {
           "id": "core-scripts/gates-resolve-review-check/3",
           "fingerprint": "71ca5dec588f",
           "coverage": {
-            "planned": 663
+            "waived": "The review-gate opt-in belongs to the AI review gate, P19, which is v2 (#667); `review_gate` is already resolved with the project (#652)."
           }
         },
         {
           "id": "core-scripts/gates-resolve-review-check/4",
           "fingerprint": "3d75c778c837",
           "coverage": {
-            "planned": 663
+            "waived": "The review-gate opt-in belongs to the AI review gate, P19, which is v2 (#667); `review_gate` is already resolved with the project (#652)."
           }
         }
       ]
@@ -2632,147 +2636,153 @@
       "inventory": "02-core-scripts.md",
       "fingerprint": "85ecf98e440f",
       "coverage": {
-        "planned": 663
+        "tests": ["tests/features/gate/lib/gate-run.test.ts > a passing command exits 0, records exited 0 and leaves its output in the log"]
       },
       "cases": [
         {
           "id": "core-scripts/gate-run/1",
           "fingerprint": "d02510a90a2e",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > a passing command exits 0, records exited 0 and leaves its output in the log"]
           }
         },
         {
           "id": "core-scripts/gate-run/2",
           "fingerprint": "8d6c2d91e15f",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > a command that exits 3 exits 3 and records exited 3"]
           }
         },
         {
           "id": "core-scripts/gate-run/3",
           "fingerprint": "fe02fb7f8411",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > a command a signal kills exits 128+N and records died (signal N)"]
           }
         },
         {
           "id": "core-scripts/gate-run/4",
           "fingerprint": "2f0000e5747a",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > a command that does not exist is a failed run, not a hang"]
           }
         },
         {
           "id": "core-scripts/gate-run/5",
           "fingerprint": "73788d2730a2",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > a command that outlasts its time limit exits 124, records timeout, and it and its children are stopped"]
           }
         },
         {
           "id": "core-scripts/gate-run/6",
           "fingerprint": "06b5e3841ecb",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > two runs of the same gate get distinct records and logs"]
           }
         },
         {
           "id": "core-scripts/gate-run/7",
           "fingerprint": "365e09a15c12",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.exclusive.test.ts > a second exclusive run queues behind the first and starts once it ended; the lock is released after"]
           }
         },
         {
           "id": "core-scripts/gate-run/8",
           "fingerprint": "683ab4112ed2",
           "coverage": {
-            "planned": 663
+            "tests": [
+              "tests/features/gate/lib/gate-run.test.ts > a run names its log and record before it starts",
+              "tests/features/gate/lib/gate-run.exclusive.test.ts > a second exclusive run queues behind the first and starts once it ended; the lock is released after"
+            ]
           }
         },
         {
           "id": "core-scripts/gate-run/9",
           "fingerprint": "f637e9bac223",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.exclusive.test.ts > a queued run that never gets the lock exits 124 and records timeout (queued)"]
           }
         },
         {
           "id": "core-scripts/gate-run/10",
           "fingerprint": "c591512b6d62",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli.gate.test.ts > a holder stopped by a TERM exits 143, records stopped (signal 15) and its command ends", "tests/features/gate/lib/gate-run.test.ts > a stopped run stops its command and records stopped (signal 15)"]
           }
         },
         {
           "id": "core-scripts/gate-run/11",
           "fingerprint": "afe97b0a8f54",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.exclusive.test.ts > an exclusive run in another working copy does not wait"]
           }
         },
         {
           "id": "core-scripts/gate-run/12",
           "fingerprint": "b5adce66adcf",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.exclusive.test.ts > a run in a subfolder queues behind its repository's run"]
           }
         },
         {
           "id": "core-scripts/gate-run/13",
           "fingerprint": "8d8adc1671dc",
           "coverage": {
-            "planned": 663
+            "tests": [
+              "tests/app/cli.gate.test.ts > a killed holder whose command still runs keeps the lock, its await reports the group with 125, and the lock clears once the group ends",
+              "tests/features/gate/lib/gate-lock.test.ts > a lock whose runner is dead but whose command group still runs is kept"
+            ]
           }
         },
         {
           "id": "core-scripts/gate-run/14",
           "fingerprint": "6244ac1d2d64",
           "coverage": {
-            "planned": 663
+            "waived": "By design the runner owns its command's process group and stops a child the command left running when the command ends, so no leftover holds the lock (tests/features/gate/lib/gate-run.exclusive.test.ts, \"a child the command left running is stopped with its group when the command ends, so the lock is free\"); a group it could not stop still keeps the lock, as case 13 proves."
           }
         },
         {
           "id": "core-scripts/gate-run/15",
           "fingerprint": "95560ad07fe7",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-run.test.ts > without --exclusive no lock is taken"]
           }
         },
         {
           "id": "core-scripts/gate-run/16",
           "fingerprint": "5beccf7e5e0b",
           "coverage": {
-            "planned": 663
+            "waived": "`effect/cli` reads the words after the name as the command with or without `--`, which only keeps the command's own options from being read as the kit's; a call with no command at all is refused (tests/app/cli/gate-command.test.ts, \"a run without a command is refused\")."
           }
         },
         {
           "id": "core-scripts/gate-run/17",
           "fingerprint": "92919d92e4be",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gate-command.test.ts > a name with a space is refused"]
           }
         },
         {
           "id": "core-scripts/gate-run/18",
           "fingerprint": "6c8f642244b6",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gate-command.test.ts > a time limit that is not a whole number of seconds is refused"]
           }
         },
         {
           "id": "core-scripts/gate-run/19",
           "fingerprint": "8515de0937dc",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gate-command.test.ts > a time limit that is not a whole number of seconds is refused"]
           }
         },
         {
           "id": "core-scripts/gate-run/20",
           "fingerprint": "e047f197a49c",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gate-command.test.ts > an await of an unknown record is refused with no run started"]
           }
         }
       ]
@@ -2782,49 +2792,52 @@
       "inventory": "02-core-scripts.md",
       "fingerprint": "a6354f586d8d",
       "coverage": {
-        "planned": 663
+        "tests": ["tests/features/gate/lib/gate-await.test.ts > an await exits as the run did"]
       },
       "cases": [
         {
           "id": "core-scripts/gate-run-await/1",
           "fingerprint": "1961c4c37003",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-await.test.ts > an await that ends first says the run still runs and exits 75"]
           }
         },
         {
           "id": "core-scripts/gate-run-await/2",
           "fingerprint": "2153d6b49898",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-await.test.ts > an await exits as the run did"]
           }
         },
         {
           "id": "core-scripts/gate-run-await/3",
           "fingerprint": "6bce613beb9b",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-await.test.ts > an await takes the run id a queued line names"]
           }
         },
         {
           "id": "core-scripts/gate-run-await/4",
           "fingerprint": "8fd311d4bc5a",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-await.test.ts > an await notices a run that ended without a record"]
           }
         },
         {
           "id": "core-scripts/gate-run-await/5",
           "fingerprint": "e8f0c62f62c9",
           "coverage": {
-            "planned": 663
+            "tests": [
+              "tests/features/gate/lib/gate-await.test.ts > an await names the process group a run without a record left running",
+              "tests/app/cli.gate.test.ts > a killed holder whose command still runs keeps the lock, its await reports the group with 125, and the lock clears once the group ends"
+            ]
           }
         },
         {
           "id": "core-scripts/gate-run-await/6",
           "fingerprint": "1b5939d43082",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/features/gate/lib/gate-await.test.ts > an await of a run that was never started exits 2"]
           }
         }
       ]
@@ -9610,49 +9623,49 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "f517ed74c0af",
       "coverage": {
-        "planned": 663
+        "tests": ["tests/app/cli/gates-command.test.ts > an app gets the app defaults"]
       },
       "cases": [
         {
           "id": "bin-tooling/gates/1",
           "fingerprint": "0e689c847556",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a repository the catalog does not list is named and exits 1"]
           }
         },
         {
           "id": "bin-tooling/gates/2",
           "fingerprint": "9df6d998d6a7",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a deprecated repository fails loud and has no gates"]
           }
         },
         {
           "id": "bin-tooling/gates/3",
           "fingerprint": "e28f63f14a4a",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > a repository without a configuration is named and exits 2", "tests/features/config/lib/config-discovery.test.ts > reports a repository root without a configuration, naming both files it looked for"]
           }
         },
         {
           "id": "bin-tooling/gates/4",
           "fingerprint": "2f740af4e2de",
           "coverage": {
-            "planned": 663
+            "waived": "`harness-kit gates resolve` takes no folder: it resolves the repository the session works in (`CLAUDE_PROJECT_DIR`, else the working directory), so there is no folder argument to get wrong."
           }
         },
         {
           "id": "bin-tooling/gates/5",
           "fingerprint": "d03fb9ee8513",
           "coverage": {
-            "planned": 663
+            "waived": "harness-kit reads the catalog and the derived gates in process, in TypeScript; it needs no Ruby, jq or other tool to resolve gates."
           }
         },
         {
           "id": "bin-tooling/gates/6",
           "fingerprint": "af49d36a947d",
           "coverage": {
-            "planned": 663
+            "tests": ["tests/app/cli/gates-command.test.ts > an unknown option is a usage error"]
           }
         }
       ]
