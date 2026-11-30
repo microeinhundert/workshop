@@ -47,6 +47,13 @@ const INERT = InertPage({
 });
 
 /**
+ * What the dialog asks for when its trigger is pressed.
+ */
+const REQUESTED_OPEN = DialogEvents.RequestedOpen({
+  triggerId: null,
+});
+
+/**
  * The dialog, which only exists while it is open.
  */
 const DIALOG = HtmlLocator.role('dialog');
@@ -77,11 +84,31 @@ describe('Snapshot notices dialog scene', () => {
     });
   });
 
+  it.effect('states the dialog it opens on its trigger', () => {
+    return Effect.gen(function* () {
+      const scene = yield* dialogScene;
+
+      scene.expect(OPEN).toHaveAttributes({
+        'aria-expanded': 'false',
+        'aria-haspopup': 'dialog',
+        id: 'open-snapshot-notices',
+      });
+    });
+  });
+
+  it.effect('stays closed when asked to open while the search has no notice', () => {
+    return Effect.gen(function* () {
+      const scene = yield* HtmlScene.make(SnapshotNoticesDialog, NO_SEARCH_NOTICES);
+
+      scene.childEmit(Dialog, REQUESTED_OPEN).expect(DIALOG).toBeAbsent();
+    });
+  });
+
   it.effect('opens a dialog titled "About this search" and makes the page behind it inert', () => {
     return Effect.gen(function* () {
       const scene = yield* dialogScene;
 
-      scene.click(OPEN).expectMount(INERT).expect(DIALOG).toExist().expect(Locator.text('About this search')).toExist();
+      scene.childEmit(Dialog, REQUESTED_OPEN).expectMount(INERT).expect(DIALOG).toExist().expect(Locator.text('About this search')).toExist();
     });
   });
 
@@ -90,11 +117,11 @@ describe('Snapshot notices dialog scene', () => {
       const scene = yield* dialogScene;
 
       scene
-        .click(OPEN)
+        .childEmit(Dialog, REQUESTED_OPEN)
         .expectMount(INERT)
         .expect(groupOf('Providers that could not answer'))
         .toHaveText('Set FLICKR_API_KEY to turn on the Flickr adapter')
-        .expect(groupOf('About this search'))
+        .expect(groupOf('Notes on this search'))
         .toHaveText('Openverse states no capture date.Filters may limit coverage.');
     });
   });
@@ -111,15 +138,7 @@ describe('Snapshot notices dialog scene', () => {
         ],
       });
 
-      scene
-        .click(
-          HtmlLocator.role('button', {
-            name: 'Search notices (1)',
-          }),
-        )
-        .expectMount(INERT)
-        .expect(groupOf('About this search'))
-        .toBeAbsent();
+      scene.childEmit(Dialog, REQUESTED_OPEN).expectMount(INERT).expect(groupOf('Notes on this search')).toBeAbsent();
     });
   });
 
@@ -128,7 +147,7 @@ describe('Snapshot notices dialog scene', () => {
       const scene = yield* dialogScene;
 
       scene
-        .click(OPEN)
+        .childEmit(Dialog, REQUESTED_OPEN)
         .expectMount(INERT)
         .childEmit(
           Dialog,

@@ -10,7 +10,7 @@ import styles from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-
  * Options of {@link SnapshotNoticesDialogNotice}: what the notice stands for (`key`) and its words, as its `props`.
  */
 interface SnapshotNoticesDialogNoticeOptions {
-  readonly key: string;
+  readonly key: typeof SnapshotNoticeSchema.Type.key;
   readonly props: {
     readonly text: string;
   };
