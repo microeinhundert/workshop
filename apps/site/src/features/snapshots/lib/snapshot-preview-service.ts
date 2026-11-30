@@ -43,7 +43,7 @@ const unavailable = (id: SnapshotId, cause?: unknown) => {
 /**
  * The line of previews: one at a time across requests, and a request waits 15 s for its turn, a little longer than the
  * codec permit's own 10 s wait, since the holder before it reads its file and then waits for that permit. A ticket that
- * holds the permit goes stale after two minutes: the wait, a minute for the file read and the 45 s the codec permit allows
+ * holds the permit goes stale after two minutes: the wait, the minute {@link PREVIEW_READ_DEADLINE} holds the file read to, and the 45 s the codec permit allows
  * its waiter (10 s wait, 5 s of I/O, 30 s of codec work), so a fiber workerd dropped without leaving the line blocks the
  * others no longer than that.
  */
@@ -53,6 +53,12 @@ const PREVIEW_LINE = {
   permits: 1,
   staleAge: Duration.minutes(2),
 };
+
+/**
+ * The longest a preview's file read may take inside the line: the stale age of a ticket counts on it, so a slower read
+ * fails the preview instead of outliving its ticket and letting the next request read beside it.
+ */
+const PREVIEW_READ_DEADLINE = Duration.minutes(1);
 
 /**
  * What previewing a set of snapshots is held to: the licence mode and how many bytes one preview may have, which is the
@@ -86,7 +92,14 @@ const checkDeliverable = Effect.fnUntraced(function* (id: SnapshotId, maxBytes: 
  * in a 128 MiB isolate. A request waiting in the line holds no bytes.
  */
 const readAndRender = Effect.fnUntraced(function* (services: PreviewServices, id: SnapshotId, target: SnapshotDownloadTarget) {
-  const file = yield* services.snapshotFiles.read(target, MAX_ATTACHMENT_BYTES);
+  const file = yield* services.snapshotFiles.read(target, MAX_ATTACHMENT_BYTES).pipe(
+    Effect.timeoutOrElse({
+      duration: PREVIEW_READ_DEADLINE,
+      orElse: () => {
+        return unavailable(id);
+      },
+    }),
+  );
 
   return yield* Effect.mapError(
     services.previews.render({
