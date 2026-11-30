@@ -1,6 +1,7 @@
 import { type Html, HtmlKeyboard } from '@effect/ui/html';
 import { StarIcon } from '@studio/icons/shared/ui/star.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 import { Array, Option } from 'effect';
@@ -25,10 +26,12 @@ export interface SnapshotTileProps {
 }
 
 /**
- * Options of {@link SnapshotTile}: what it shows, as its `props`, the message a press sends (`onOpen`), and the
- * messages the keys F (`onFavorite`) and R (`onReject`) send while the tile has focus.
+ * Options of {@link SnapshotTile}: what it shows, as its `props`, the message a press on it sends (`onOpen`), the
+ * message a press on its Copy ID button sends (`onCopyId`), and the messages the keys F (`onFavorite`) and R
+ * (`onReject`) send while the tile has focus.
  */
 export interface SnapshotTileOptions<Msg> {
+  readonly onCopyId: Msg;
   readonly onFavorite: Msg;
   readonly onOpen: Msg;
   readonly onReject: Msg;
@@ -39,7 +42,7 @@ export interface SnapshotTileOptions<Msg> {
  * Options of {@link SnapshotTileFacts}: the snapshot it describes, as its `props`.
  */
 interface SnapshotTileFactsOptions {
-  readonly props: SnapshotTileProps;
+  readonly props: Snapshot;
 }
 
 /**
@@ -48,7 +51,7 @@ interface SnapshotTileFactsOptions {
  * categories tell, whether it was taken indoors or outdoors, with the category that says so.
  */
 const SnapshotTileFacts = <Msg>(h: Html.H<Msg>, options: SnapshotTileFactsOptions) => {
-  const { snapshot } = options.props;
+  const snapshot = options.props;
 
   return h.span.class(styles.facts).children(
     h.span.class(styles.source).children(originsLabel(snapshot)),
@@ -79,24 +82,55 @@ const tileKeys = <Msg>(options: SnapshotTileOptions<Msg>) => {
 };
 
 /**
- * The star on the corner of a favorite's tile, which only marks it: the tile itself is the button.
+ * The star on the corner of a favorite's tile, which only marks it: the tile's Open button is the control.
  */
-const SnapshotTileStar = <Msg>(h: Html.H<Msg>, options: SnapshotTileFactsOptions) => {
+const SnapshotTileStar = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
   if (!options.props.isFavorite) {
     return [];
   }
 
-  return [h.span.attr('aria-hidden', 'true').class(styles.star).children(StarIcon(h))];
+  return [
+    h.span
+      .attrs({
+        'aria-hidden': 'true',
+        'data-favorite': 'true',
+      })
+      .class(styles.star)
+      .children(StarIcon(h)),
+  ];
 };
 
 /**
- * One snapshot of the gallery: its preview, with the loading sweep while it loads and a crossed-out picture once it
- * could not be loaded, and along its foot its source, its capture date and original size, its licence with what it
- * asks of a reuser, and its authenticity status. It is a button named "Open" and its title, which opens the snapshot's
- * lightbox; the grid loads only the thumbnail. A star marks a favorite, and while the tile has focus F favorites it or
- * takes the favorite back and R rejects it.
+ * Options of {@link SnapshotTilePicture}: the snapshot whose thumbnail it draws, as its `props`.
  */
-export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
+interface SnapshotTilePictureOptions {
+  readonly props: Snapshot;
+}
+
+/**
+ * The tile's preview: the snapshot's thumbnail, with the loading sweep while it loads and a crossed-out picture once it
+ * could not be loaded.
+ */
+const SnapshotTilePicture = <Msg>(h: Html.H<Msg>, options: SnapshotTilePictureOptions) => {
+  const snapshot = options.props;
+
+  return PreviewImage(h, {
+    key: `snapshot-${snapshot.id}`,
+    props: {
+      alt: '',
+      class: styles.picture,
+      fallback: 'labelled',
+      sizes: TILE_SIZES,
+      src: snapshot.thumbnail.url,
+      srcset: '',
+    },
+  });
+};
+
+/**
+ * The button that opens the snapshot's lightbox: it covers the tile with the preview and the facts.
+ */
+const SnapshotTileOpen = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
   const { snapshot } = options.props;
 
   return h.button
@@ -109,20 +143,41 @@ export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<M
     .on('keydown', tileKeys(options), {
       preventDefault: true,
     })
-    .class(styles.tile, IMAGE_SHEEN)
+    .class(styles.open)
     .children(
-      PreviewImage(h, {
-        key: `snapshot-${snapshot.id}`,
-        props: {
-          alt: '',
-          class: styles.picture,
-          fallback: 'labelled',
-          sizes: TILE_SIZES,
-          src: snapshot.thumbnail.url,
-          srcset: '',
-        },
+      SnapshotTilePicture(h, {
+        props: snapshot,
       }),
       ...SnapshotTileStar(h, options),
-      SnapshotTileFacts(h, options),
+      SnapshotTileFacts(h, {
+        props: snapshot,
+      }),
     );
+};
+
+/**
+ * The button over the tile's corner that copies the snapshot's ID.
+ */
+const SnapshotTileCopyId = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
+  return Button(h, {
+    onPress: options.onCopyId,
+    props: {
+      type: 'button',
+      variant: 'secondary',
+    },
+  })
+    .attr('aria-label', `Copy ID of ${options.props.snapshot.title}`)
+    .class(styles.copyId)
+    .children('Copy ID');
+};
+
+/**
+ * One snapshot of the gallery: its preview, with the loading sweep while it loads and a crossed-out picture once it
+ * could not be loaded, and along its foot its source, its capture date and original size, its licence with what it
+ * asks of a reuser, and its authenticity status. It holds two sibling buttons, never one in the other: one named "Open"
+ * and its title, which fills the tile and opens the snapshot's lightbox, and "Copy ID", which copies the snapshot's ID
+ * and shows over the tile's corner; the grid loads only the thumbnail.
+ */
+export const SnapshotTile = <Msg>(h: Html.H<Msg>, options: SnapshotTileOptions<Msg>) => {
+  return h.div.class(styles.tile, IMAGE_SHEEN).children(SnapshotTileOpen(h, options), SnapshotTileCopyId(h, options));
 };

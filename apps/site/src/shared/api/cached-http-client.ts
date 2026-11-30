@@ -1,4 +1,4 @@
-import { Duration, Effect, Function, Option } from 'effect';
+import { Duration, Effect, Function, Option, pipe, type Predicate, String } from 'effect';
 import { Headers, HttpClient, type HttpClientError, type HttpClientRequest, HttpClientResponse, UrlParams } from 'effect/http';
 
 import type { ResponseCachePort } from '#src/shared/api/response-cache.ts';
@@ -10,10 +10,17 @@ import { providerCacheLifetime } from '#src/shared/model/provider-cache-lifetime
 const DEFAULT_CONTENT_TYPE = 'application/json';
 
 /**
- * A GET request that goes through the cache: the cache, the key the request is cached under and the request.
+ * What a client caches in and what it may keep there.
  */
-interface CachedExchange {
+interface ClientCache {
   readonly cache: ResponseCachePort;
+  readonly isCacheable: Predicate.Predicate<string>;
+}
+
+/**
+ * A GET request that goes through the cache: the cache, what may be kept in it, the key the request is cached under and the request.
+ */
+interface CachedExchange extends ClientCache {
   readonly key: string;
   readonly request: HttpClientRequest.HttpClientRequest;
 }
@@ -22,7 +29,17 @@ interface CachedExchange {
  * The key a GET request is cached under: its address with its query, in the order the adapter wrote it.
  */
 const keyOf = (request: HttpClientRequest.HttpClientRequest) => {
-  return `${request.url}?${UrlParams.toString(request.urlParams)}`;
+  return pipe(
+    request.urlParams,
+    UrlParams.toString,
+    Option.liftPredicate(String.isNonEmpty),
+    Option.match({
+      onNone: Function.constant(request.url),
+      onSome: (query) => {
+        return `${request.url}?${query}`;
+      },
+    }),
+  );
 };
 
 /**
@@ -39,12 +56,15 @@ const cacheable = (key: string, body: string, contentType: Option.Option<string>
 };
 
 /**
- * Keeps a successful answer for the next request and answers with it.
+ * Keeps a successful answer whose body may be kept for the next request, and answers with it either way.
  */
 const keepAnswer = Effect.fnUntraced(function* (exchange: CachedExchange, response: HttpClientResponse.HttpClientResponse) {
   const body = yield* response.text;
   const answer = cacheable(exchange.key, body, Headers.get(response.headers, 'content-type'));
-  yield* exchange.cache.store(exchange.key, answer.clone());
+
+  if (exchange.isCacheable(body)) {
+    yield* exchange.cache.store(exchange.key, answer.clone());
+  }
 
   return HttpClientResponse.fromWeb(exchange.request, answer);
 });
@@ -66,14 +86,14 @@ const keepSuccess = (exchange: CachedExchange) => {
 /**
  * Answers a GET request from the cache, or sends it and keeps a successful answer for the next one.
  */
-const answerFromCache = Effect.fnUntraced(function* (cache: ResponseCachePort, send: Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError>, request: HttpClientRequest.HttpClientRequest) {
+const answerFromCache = Effect.fnUntraced(function* (clientCache: ClientCache, send: Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError>, request: HttpClientRequest.HttpClientRequest) {
   const exchange: CachedExchange = {
-    cache,
+    ...clientCache,
     key: keyOf(request),
     request,
   };
 
-  const kept = yield* cache.lookup(exchange.key);
+  const kept = yield* exchange.cache.lookup(exchange.key);
 
   if (Option.isSome(kept)) {
     return HttpClientResponse.fromWeb(request, kept.value);
@@ -86,16 +106,21 @@ const answerFromCache = Effect.fnUntraced(function* (cache: ResponseCachePort, s
 
 /**
  * An HTTP client whose GET requests go through a cache: a repeated request is answered from it for the lifetime its
- * address says ({@link providerCacheLifetime}), and every other request, or a failed answer, passes through.
+ * address says ({@link providerCacheLifetime}), and every other request, a failed answer or a body the predicate refuses passes through unkept.
  */
-export const cachedClient = (cache: ResponseCachePort) => {
+export const cachedClient = (cache: ResponseCachePort, isCacheable: Predicate.Predicate<string>) => {
+  const clientCache: ClientCache = {
+    cache,
+    isCacheable,
+  };
+
   return (client: HttpClient.HttpClient) => {
     return HttpClient.transform(client, (send, request) => {
       if (request.method !== 'GET') {
         return send;
       }
 
-      return answerFromCache(cache, send, request);
+      return answerFromCache(clientCache, send, request);
     });
   };
 };

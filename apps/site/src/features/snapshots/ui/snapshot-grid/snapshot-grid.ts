@@ -23,11 +23,12 @@ const ROW_HEIGHT = 240;
 const ESTIMATED_WIDTH = 1200;
 
 /**
- * Options of {@link SnapshotGrid}: the messages a press on a snapshot (`onOpen`) and its favorite and reject keys
+ * Options of {@link SnapshotGrid}: the messages a press on a snapshot (`onOpen`), on its Copy ID button (`onCopyId`) and its favorite and reject keys
  * (`onFavorite`, `onReject`) send, the message that asks for more (`onRequestMore`), and the snapshots in their order
  * with the ids of those that are favorites, as its `props`.
  */
 export interface SnapshotGridOptions<Msg> {
+  readonly onCopyId: (id: SnapshotId) => Msg;
   readonly onFavorite: (id: SnapshotId) => Msg;
   readonly onOpen: (id: SnapshotId) => Msg;
   readonly onReject: (id: SnapshotId) => Msg;
@@ -53,6 +54,7 @@ const SnapshotGridTile = <Msg>(h: Html.H<Msg>, options: SnapshotGridTileOptions<
   const { snapshot } = options.props;
 
   return SnapshotTile(h, {
+    onCopyId: options.onCopyId(snapshot.id),
     onFavorite: options.onFavorite(snapshot.id),
     onOpen: options.onOpen(snapshot.id),
     onReject: options.onReject(snapshot.id),

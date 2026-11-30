@@ -57,10 +57,11 @@ export const galleryItems = (result: GalleryResult): readonly Snapshot[] => {
 };
 
 /**
- * Options of {@link SnapshotGallery}: the message a press on a snapshot sends (`onOpen`), the message that asks for the next page (`onRequestMore`), and the address's
+ * Options of {@link SnapshotGallery}: the messages a press on a snapshot and on its Copy ID button send (`onOpen`, `onCopyId`), its F and R keys (`onFavorite`, `onReject`), the message that asks for the next page (`onRequestMore`), and the address's
  * query and the search as the page's query holds it, as its `props`.
  */
 export interface SnapshotGalleryOptions<Msg> {
+  readonly onCopyId: (id: SnapshotId) => Msg;
   readonly onFavorite: (id: SnapshotId) => Msg;
   readonly onOpen: (id: SnapshotId) => Msg;
   readonly onReject: (id: SnapshotId) => Msg;
@@ -77,6 +78,7 @@ export interface SnapshotGalleryOptions<Msg> {
  * Options of the gallery's parts once the search has pages: the message that asks for more and the pages.
  */
 interface SnapshotGalleryPartOptions<Msg> {
+  readonly onCopyId: (id: SnapshotId) => Msg;
   readonly onFavorite: (id: SnapshotId) => Msg;
   readonly onOpen: (id: SnapshotId) => Msg;
   readonly onReject: (id: SnapshotId) => Msg;
@@ -181,6 +183,7 @@ const SnapshotGalleryRows = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryPartOp
 
   return h.div.class(styles.gallery).children(
     SnapshotGrid(h, {
+      onCopyId: options.onCopyId,
       onFavorite: options.onFavorite,
       onOpen: options.onOpen,
       onReject: options.onReject,
@@ -216,6 +219,7 @@ export const SnapshotGallery = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryOpt
         AsyncResult.value,
         Option.map((data) => {
           return SnapshotGalleryRows(h, {
+            onCopyId: options.onCopyId,
             onFavorite: options.onFavorite,
             onOpen: options.onOpen,
             onReject: options.onReject,

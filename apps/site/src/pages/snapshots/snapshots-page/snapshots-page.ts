@@ -1,25 +1,24 @@
-import { Component, Head } from '@effect/ui';
+import { Command, Component, Head } from '@effect/ui';
 import { ToastProvider } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
-import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { ToastIdSchema, Toasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
-import { Duration, Function, Option, Struct } from 'effect';
+import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
+import { Duration, Effect, Function, Option, Struct } from 'effect';
 
 import { SaveSnapshotDefaults, SetSnapshotFavorite, SetSnapshotRejection } from '#src/features/snapshots/client/snapshot-choice-commands.ts';
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { toggledFavorite } from '#src/features/snapshots/model/snapshot-favorite-choice.ts';
 import { withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
-import { leavingTo, lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
+import { leavingTo } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
 import { isSameQuery } from '#src/features/snapshots/model/snapshot-searched-query.ts';
-import { undoRejectionToastId } from '#src/features/snapshots/model/snapshot-undo-toast.ts';
-import { favoriteOf } from '#src/features/snapshots/model/snapshot-visible.ts';
 import { hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import { SnapshotsPageBody } from '#src/pages/snapshots/snapshots-page/snapshots-page-body.ts';
 import { SnapshotsPageHeading } from '#src/pages/snapshots/snapshots-page/snapshots-page-heading.ts';
 import { SnapshotsPageLightbox } from '#src/pages/snapshots/snapshots-page/snapshots-page-lightbox.ts';
 import { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { addressQuery, favoritesOf, isFavoritesRoute, isSavedAsDefaults, searchedQueryOf, shownQuery, shownSnapshots, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import { SnapshotsPageNotice } from '#src/pages/snapshots/snapshots-page/snapshots-page-notice.ts';
+import { addressQuery, copyToast, favoritesOf, isFavoritesRoute, isSavedAsDefaults, lightboxProps, pageTitle, placeOf, rejectedToast, searchedQueryOf, shownQuery, shownSnapshots } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
 import { adoptedSnapshots, filteredSnapshots, namedSnapshot } from '#src/shared/model/routes/studio-route.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
@@ -29,37 +28,32 @@ import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 const SEARCH_PAUSE = Duration.millis(300);
 
 /**
- * What the page knows of its lightbox, from its address, its Model and the snapshots it shows.
+ * Puts a snapshot's ID, exactly as it is, on the clipboard, and answers with whether it worked. It reaches the
+ * clipboard through the `Clipboard` service, which the entry provides, so a test answers it with a layer of its own.
+ * A refused write is no page failure: it answers `FailedCopySnapshotId`, and the page tells the person to copy by hand.
  */
-const placeOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsPageModel.Type, results: SnapshotsPageResults) => {
-  return lightboxPlace({
-    address: Option.fromUndefinedOr(props.route.search.snapshot),
-    remembered: model.shown,
-    snapshots: shownSnapshots(isFavoritesRoute(props.route), results),
-  });
-};
-
-/**
- * The title of the page the route names.
- */
-const pageTitle = (route: typeof SnapshotsPageProps.Type.route) => {
-  if (isFavoritesRoute(route)) {
-    return 'Favorite snapshots';
-  }
-
-  return 'Snapshots';
-};
-
-/**
- * The toast that tells a snapshot was rejected and offers to undo it.
- */
-const rejectedToast = (id: SnapshotId) => {
-  return Toasts.show({
-    id: ToastIdSchema.make(undoRejectionToastId(id)),
-    message: 'Snapshot rejected',
-    tone: 'undo',
-  });
-};
+export class CopySnapshotId extends Command.Service<CopySnapshotId>()('@studio/site/pages/snapshots/snapshots-page/snapshots-page/CopySnapshotId', {
+  args: {
+    id: SnapshotIdSchema,
+  },
+  success: SnapshotsPageMessage,
+}) {
+  /**
+   * The command answered by the Studio's clipboard.
+   */
+  static readonly layer = this.toLayer(
+    Clipboard.use((clipboard) => {
+      return Effect.succeed(({ id }) => {
+        return clipboard.writeText(id).pipe(
+          Effect.as(SnapshotsPageMessage.SucceededCopySnapshotId()),
+          Effect.catchTag('ClipboardRefused', () => {
+            return Effect.succeed(SnapshotsPageMessage.FailedCopySnapshotId());
+          }),
+        );
+      });
+    }),
+  );
+}
 
 /**
  * The Snapshot Finder's page without its query layer, on the search (`/snapshots`) and on the person's favorites
@@ -137,6 +131,9 @@ export const SnapshotsPageNoDeps = Html.component({
         shown: Option.none(),
       });
     },
+    FailedCopySnapshotId: ($) => {
+      return $.send(ToastProvider, copyToast(false));
+    },
     OpenedSnapshot: ($, { id }) => {
       return $.evolve({
         shown: Option.some(id),
@@ -149,6 +146,25 @@ export const SnapshotsPageNoDeps = Html.component({
         shown: id,
       }).run(namedSnapshot($.props.route, undefined));
     },
+    RequestedCopyIdSnapshotLightbox: ($) => {
+      return Option.match(placeOf($.props, $.model, $.queries).id, {
+        onNone: Function.constant($.model),
+        onSome: (id) => {
+          return $.run(
+            CopySnapshotId.make({
+              id,
+            }),
+          );
+        },
+      });
+    },
+    RequestedCopySnapshotId: ($, { id }) => {
+      return $.run(
+        CopySnapshotId.make({
+          id,
+        }),
+      );
+    },
     RequestedMoreSnapshots: ($) => {
       if (!hasMoreToLoad($.queries.snapshots)) {
         return $.model;
@@ -158,9 +174,7 @@ export const SnapshotsPageNoDeps = Html.component({
     },
     RequestedNextSnapshot: ($) => {
       return Option.match(placeOf($.props, $.model, $.queries).next, {
-        onNone: () => {
-          return $.model;
-        },
+        onNone: Function.constant($.model),
         onSome: ({ id }) => {
           return $.evolve({
             shown: Option.some(id),
@@ -170,9 +184,7 @@ export const SnapshotsPageNoDeps = Html.component({
     },
     RequestedPreviousSnapshot: ($) => {
       return Option.match(placeOf($.props, $.model, $.queries).previous, {
-        onNone: () => {
-          return $.model;
-        },
+        onNone: Function.constant($.model),
         onSome: ({ id }) => {
           return $.evolve({
             shown: Option.some(id),
@@ -213,22 +225,25 @@ export const SnapshotsPageNoDeps = Html.component({
           snapshots: shownSnapshots(isFavoritesRoute($.props.route), $.queries),
         }),
         {
-          onNone: () => {
-            return $.model;
-          },
+          onNone: Function.constant($.model),
           onSome: (choice) => {
             return $.run(SetSnapshotFavorite.make(choice));
           },
         },
       );
     },
+    SucceededCopySnapshotId: ($) => {
+      return $.send(ToastProvider, copyToast(true));
+    },
   },
   view: (h, model) => {
     const query = shownQuery(h.props, model, h.queries);
-    const place = placeOf(h.props, model, h.queries);
 
     return PageShell(h, {
       content: [
+        ...SnapshotsPageNotice(h, {
+          props: h.props.route.search.snapshot,
+        }),
         SnapshotsPageBody(h, {
           props: {
             isSavedAsDefaults: isSavedAsDefaults(query, h.queries),
@@ -238,12 +253,7 @@ export const SnapshotsPageNoDeps = Html.component({
           },
         }),
         SnapshotsPageLightbox(h, {
-          props: {
-            ...place,
-            favorite: Option.flatMap(place.id, (id) => {
-              return favoriteOf(favoritesOf(h.queries.favorites), id);
-            }),
-          },
+          props: lightboxProps(h.props, model, h.queries),
         }),
       ],
       heading: SnapshotsPageHeading(h, {
@@ -261,5 +271,5 @@ export const SnapshotsPageNoDeps = Html.component({
  * browser and in process on the server.
  */
 export const SnapshotsPage = SnapshotsPageNoDeps.pipe(
-  Component.provide([SearchSnapshots.layer, ListSnapshotFavorites.layer, ListSnapshotRejections.layer, ReadSnapshotPreferences.layer, SetSnapshotFavorite.layer, SetSnapshotRejection.layer, SaveSnapshotDefaults.layer]),
+  Component.provide([SearchSnapshots.layer, CopySnapshotId.layer, ListSnapshotFavorites.layer, ListSnapshotRejections.layer, ReadSnapshotPreferences.layer, SetSnapshotFavorite.layer, SetSnapshotRejection.layer, SaveSnapshotDefaults.layer]),
 );

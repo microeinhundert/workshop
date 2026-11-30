@@ -2,8 +2,9 @@ import { type Component, UiSchema, type View } from '@effect/ui';
 import { ToastData, type ToastItem, ToastProvider } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { AlertIcon } from '@studio/icons/shared/ui/alert.ts';
+import { CheckIcon } from '@studio/icons/shared/ui/check.ts';
 import { CloseIcon } from '@studio/icons/shared/ui/close.ts';
-import { Array, Function, Match, Option, pipe, Schema } from 'effect';
+import { Array, Duration, Function, Match, Option, pipe, Schema } from 'effect';
 
 import { Spinner } from '#src/shared/ui/spinner/spinner.ts';
 
@@ -15,9 +16,17 @@ import styles from '#src/shared/ui/studio-toasts/studio-toasts.module.css';
 const VISIBLE_TOASTS = 3;
 
 /**
- * What a toast tells: that something failed (`failure`), that work is under way (`progress`), or that something was done which a button in the toast takes back (`undo`).
+/**
+ * How long a toast that tells a success stays, in milliseconds: it confirms something the person did and needs no
+ * dismissing, while a failure or work under way stays until it is closed.
  */
-export const ToastToneSchema = Schema.Literals(['failure', 'progress', 'undo']);
+const SUCCESS_TIMEOUT = Duration.toMillis(Duration.seconds(4));
+
+/**
+ * What a toast tells: that something failed (`failure`), that work is under way (`progress`), that something the
+ * person did worked (`success`), or that something was done which a button in the toast takes back (`undo`).
+ */
+export const ToastToneSchema = Schema.Literals(['failure', 'progress', 'success', 'undo']);
 
 /**
  * What a toast tells, as {@link ToastToneSchema} reads it.
@@ -62,15 +71,22 @@ const ToastRequestSchema = UiSchema.TaggedEnum({
 export type ToastRequest = Component.Shared.Receives<typeof ToastProvider>;
 
 /**
+/**
  * How long a toast that offers to undo stays: eight seconds, long enough to read it and reach for its button.
  */
-const UNDO_TIMEOUT = 8000;
+const UNDO_TIMEOUT = Duration.toMillis(Duration.seconds(8));
 
 /**
- * The timeout a toast of the tone has of its own: only an undo toast leaves by itself, the others stay until closed.
+ * The timeout a toast of the tone has of its own: a success and an undo toast leave by themselves, the others stay until
+ * closed.
  */
 const timeoutOf = (tone: ToastTone) => {
   return Match.value(tone).pipe(
+    Match.when('success', () => {
+      return {
+        timeout: SUCCESS_TIMEOUT,
+      };
+    }),
     Match.when('undo', () => {
       return {
         timeout: UNDO_TIMEOUT,
@@ -81,7 +97,8 @@ const timeoutOf = (tone: ToastTone) => {
 };
 
 /**
- * The request that shows `toast`, or replaces the toast that shows with its id, keeping it until it is closed.
+ * The request that shows `toast`, or replaces the toast that shows with its id, keeping it until it is closed or, for a
+ * success or an undo toast, until its timeout.
  */
 const show = (toast: ToastMessage): ToastRequest => {
   return ToastRequestSchema.RequestedAdd({
@@ -118,12 +135,15 @@ interface StudioToastsMarkOptions {
 }
 
 /**
- * The mark at the start of a toast: a warning for a failure, a turning ring for work under way.
+ * The mark at the start of a toast: a tick for a success, a turning ring for work under way, a warning for a failure.
  */
 const StudioToastsMark = <Msg>(h: Html.H<Msg>, options: StudioToastsMarkOptions) => {
   return Match.value(options.props.tone).pipe(
     Match.when('progress', () => {
       return Spinner(h);
+    }),
+    Match.when('success', () => {
+      return CheckIcon(h);
     }),
     Match.orElse(() => {
       return AlertIcon(h);

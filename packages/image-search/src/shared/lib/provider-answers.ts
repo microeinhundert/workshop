@@ -93,13 +93,26 @@ export const providerTimedOut = (voice: ProviderVoice) => {
 };
 
 /**
+ * What a request that could not be sent keeps as its cause: the kind of the HTTP client's failure (its reason's tag,
+ * such as `TransportError`) and its message, never
+ * the failure itself, which holds the request with its body (the token request's client secret) and headers (a bearer
+ * token).
+ */
+const unsentCause = (cause: HttpClientError.HttpClientError) => {
+  return {
+    _tag: cause.reason._tag,
+    message: cause.message,
+  };
+};
+
+/**
  * Sends a request and reads the answer to it, failing `unavailable` when it cannot be sent.
  */
 export const sendToProvider = Effect.fnUntraced(function* <Answer, ReadFailure, Needs>(voice: ProviderVoice, client: ScopedHttpClient, exchange: ProviderExchange<Answer, ReadFailure, Needs>) {
   const response = yield* client.execute(exchange.request).pipe(
     Effect.mapError((cause) => {
       return providerFailure(voice, {
-        cause,
+        cause: unsentCause(cause),
         message: `${voice.label} could not be reached`,
         reason: ProviderUnavailable.make(),
       });

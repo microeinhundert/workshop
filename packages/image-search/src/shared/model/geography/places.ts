@@ -1,7 +1,8 @@
-import { Array, Option, Record } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Array, type Option } from 'effect';
 
 import type { PlaceDefinition } from '#src/shared/model/geography/place-definition.ts';
-import type { PlaceId } from '#src/shared/model/geography/place-id.ts';
+import { type PlaceId, PlaceIdSchema } from '#src/shared/model/geography/place-id.ts';
 import { PLACE_TABLE } from '#src/shared/model/geography/place-table.ts';
 
 /**
@@ -12,29 +13,20 @@ export interface Place extends PlaceDefinition {
 }
 
 /**
- * The place table as a dictionary read by any place id.
- */
-const DEFINITIONS: { readonly [Key in string]: PlaceDefinition } = PLACE_TABLE;
-
-/**
  * The ids of the shortcuts in the order a search offers them, and tries their names in a text: Germany first, then the
  * European holiday destinations.
  */
-export const PLACE_ORDER: readonly PlaceId[] = ['mainz', 'wiesbaden', 'berlin', 'hamburg', 'munich', 'north-sea', 'bavarian-alps', 'mallorca', 'canary-islands', 'lake-garda', 'croatian-coast', 'greek-islands', 'algarve', 'paris', 'amsterdam'];
+export const PLACE_ORDER = PlaceIdSchema.literals;
 
 /**
  * The shortcuts, in the order a search offers them.
  */
-export const PLACES: readonly Place[] = Array.getSomes(
-  Array.map(PLACE_ORDER, (id) => {
-    return Option.map(Record.get(DEFINITIONS, id), (definition) => {
-      return {
-        ...definition,
-        id,
-      };
-    });
-  }),
-);
+export const PLACES: readonly Place[] = Array.map(PLACE_ORDER, (id) => {
+  return {
+    ...LookupTable.get(PLACE_TABLE, id),
+    id,
+  };
+});
 
 /**
  * The shortcut an id names.

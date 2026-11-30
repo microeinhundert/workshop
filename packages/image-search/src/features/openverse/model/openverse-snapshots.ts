@@ -1,4 +1,5 @@
-import { Array, Function, Match, Number, Option, pipe, Result, Schema, String } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Array, Function, Number, Option, pipe, Result, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 
 import { isOpenverseImageUrl } from '#src/features/openverse/model/openverse-image-hosts.ts';
@@ -13,18 +14,20 @@ import type { ProviderPage } from '#src/shared/model/snapshot-provider.ts';
 import { type PixelSize, type Snapshot, type SnapshotOrigin, SnapshotSchema } from '#src/shared/model/snapshot.ts';
 
 /**
- * The media type of a raster file by the extension Openverse reports it under, none for any other: a vector drawing is no
- * snapshot.
+ * The file extensions of the raster images the finder reads.
  */
-const mediaTypeOfExtension = (extension: string) => {
-  return Match.value(extension).pipe(
-    Match.whenOr('jpg', 'jpeg', Function.constant(Option.some('image/jpeg'))),
-    Match.when('png', Function.constant(Option.some('image/png'))),
-    Match.when('webp', Function.constant(Option.some('image/webp'))),
-    Match.when('gif', Function.constant(Option.some('image/gif'))),
-    Match.orElse(Function.constant(Option.none<string>())),
-  );
-};
+type RasterExtension = 'gif' | 'jpeg' | 'jpg' | 'png' | 'webp';
+
+/**
+ * The media type of a raster file by the extension Openverse reports it under: a vector drawing is no snapshot.
+ */
+const MEDIA_TYPES = LookupTable.make<RasterExtension, string>({
+  gif: 'image/gif',
+  jpeg: 'image/jpeg',
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+});
 
 /**
  * The width in pixels Openverse's thumbnail endpoint renders a preview at, at most.
@@ -55,7 +58,13 @@ const decodeImage = Schema.decodeUnknownOption(OpenverseImageSchema);
  * The media type of the original file, when Openverse reports a raster extension.
  */
 const mediaTypeOf = (image: OpenverseImage) => {
-  return pipe(Option.fromNullishOr(image.filetype), Option.map(String.toLowerCase), Option.flatMap(mediaTypeOfExtension));
+  return pipe(
+    Option.fromNullishOr(image.filetype),
+    Option.map(String.toLowerCase),
+    Option.flatMap((extension) => {
+      return LookupTable.lookup(MEDIA_TYPES, extension);
+    }),
+  );
 };
 
 /**

@@ -1,3 +1,5 @@
+import { LookupTable } from '@studio/effect-kit';
+
 import type { PlaceDefinition } from '#src/shared/model/geography/place-definition.ts';
 import type { PlaceId } from '#src/shared/model/geography/place-id.ts';
 
@@ -6,7 +8,7 @@ import type { PlaceId } from '#src/shared/model/geography/place-id.ts';
  * extra place does not compile. A box is a coarse bound, wider than the place it names, so a shortcut for a region (the
  * Greek islands) may take in a stretch of the mainland.
  */
-export const PLACE_TABLE = {
+export const PLACE_TABLE = LookupTable.make<PlaceId, PlaceDefinition>({
   algarve: {
     box: {
       east: -7.35,
@@ -156,4 +158,4 @@ export const PLACE_TABLE = {
     country: 'DE',
     label: 'Wiesbaden',
   },
-} satisfies { readonly [Key in PlaceId]: PlaceDefinition };
+});

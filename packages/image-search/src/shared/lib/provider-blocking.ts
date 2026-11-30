@@ -95,3 +95,15 @@ export const rememberBlocks = (tracks: readonly Track[], now: DateTime.Utc) => {
     },
   );
 };
+
+/**
+ * The tracks of a scan that were asked, not skipped: those that were not already failed (under a block) when the scan began,
+ * after the scan's answers moved them.
+ */
+export const answeredTracks = (before: readonly Track[], after: readonly Track[]) => {
+  return Array.filter(after, (track) => {
+    return Array.some(before, (earlier) => {
+      return earlier.port.name === track.port.name && Option.isNone(earlier.failure);
+    });
+  });
+};

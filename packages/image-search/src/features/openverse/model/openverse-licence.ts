@@ -1,4 +1,5 @@
-import { Function, Match, Option } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Function, Option } from 'effect';
 
 import { optionalField } from '#src/shared/lib/optional-field.ts';
 import type { LicenceKind } from '#src/shared/model/licence.ts';
@@ -22,31 +23,47 @@ interface KnownLicence {
 }
 
 /**
- * A known licence as a choice.
+ * The licence codes of Openverse the finder can classify.
  */
-const known = (kind: LicenceKind, name: string): Option.Option<KnownLicence> => {
-  return Option.some({
-    kind,
-    name,
-  });
-};
+type OpenverseLicenceCode = 'by' | 'by-nc' | 'by-nc-nd' | 'by-nc-sa' | 'by-nd' | 'by-sa' | 'cc0' | 'pdm';
 
 /**
- * What an Openverse licence code stands for, when the finder can classify it.
+ * What an Openverse licence code stands for, by the code.
  */
-const knownLicenceOf = (code: string) => {
-  return Match.value(code).pipe(
-    Match.when('by', Function.constant(known('cc-by', 'CC BY'))),
-    Match.when('by-nc', Function.constant(known('cc-by-nc', 'CC BY-NC'))),
-    Match.when('by-nc-nd', Function.constant(known('cc-by-nc-nd', 'CC BY-NC-ND'))),
-    Match.when('by-nc-sa', Function.constant(known('cc-by-nc-sa', 'CC BY-NC-SA'))),
-    Match.when('by-nd', Function.constant(known('cc-by-nd', 'CC BY-ND'))),
-    Match.when('by-sa', Function.constant(known('cc-by-sa', 'CC BY-SA'))),
-    Match.when('cc0', Function.constant(known('cc0', 'CC0'))),
-    Match.when('pdm', Function.constant(known('public-domain', 'Public Domain Mark'))),
-    Match.orElse(Function.constant(Option.none<KnownLicence>())),
-  );
-};
+const KNOWN_LICENCES = LookupTable.make<OpenverseLicenceCode, KnownLicence>({
+  by: {
+    kind: 'cc-by',
+    name: 'CC BY',
+  },
+  'by-nc': {
+    kind: 'cc-by-nc',
+    name: 'CC BY-NC',
+  },
+  'by-nc-nd': {
+    kind: 'cc-by-nc-nd',
+    name: 'CC BY-NC-ND',
+  },
+  'by-nc-sa': {
+    kind: 'cc-by-nc-sa',
+    name: 'CC BY-NC-SA',
+  },
+  'by-nd': {
+    kind: 'cc-by-nd',
+    name: 'CC BY-ND',
+  },
+  'by-sa': {
+    kind: 'cc-by-sa',
+    name: 'CC BY-SA',
+  },
+  cc0: {
+    kind: 'cc0',
+    name: 'CC0',
+  },
+  pdm: {
+    kind: 'public-domain',
+    name: 'Public Domain Mark',
+  },
+});
 
 /**
  * The name of a licence with its version, when Openverse states one.
@@ -65,7 +82,7 @@ const nameOf = (licence: KnownLicence, version: Option.Option<string>) => {
  * with the version, and the address of its terms, when Openverse gives them.
  */
 export const openverseLicence = (image: OpenverseLicenceFields) => {
-  const licence = knownLicenceOf(image.license);
+  const licence = LookupTable.lookup(KNOWN_LICENCES, image.license);
   const version = Option.fromNullishOr(image.license_version);
 
   return {

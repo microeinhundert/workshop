@@ -6,15 +6,16 @@ import { Effect, Option, Record, Ref } from 'effect';
 import { type HttpClient, HttpClientRequest } from 'effect/http';
 
 import { cachedClient } from '#src/shared/api/cached-http-client.ts';
+import { isCacheableProviderBody } from '#src/shared/model/cacheable-provider-body.ts';
 import { type MemoryResponseCache, memoryResponseCache } from '#tests/helpers/memory-response-cache.ts';
 
 /**
  * A provider that answers every request with a JSON body and a status.
  */
-const answering = (status: number) => {
+const answering = (status: number, body = '{"results":[]}') => {
   return scriptedFetch(() => {
     return Promise.resolve(
-      new Response('{"results":[]}', {
+      new Response(body, {
         headers: {
           'content-type': 'application/json',
         },
@@ -27,13 +28,13 @@ const answering = (status: number) => {
 /**
  * A client of a stubbed provider that caches its GET requests in a memory cache.
  */
-const cachedStub = Effect.fnUntraced(function* (status: number) {
-  const fetch = answering(status);
+const cachedStub = Effect.fnUntraced(function* (status: number, body?: string) {
+  const fetch = answering(status, body);
   const memory = yield* memoryResponseCache();
   const stub = yield* stubClient(fetch.run);
 
   return {
-    client: stub.pipe(cachedClient(memory.cache)),
+    client: stub.pipe(cachedClient(memory.cache, isCacheableProviderBody)),
     fetch,
     memory,
   };
@@ -96,7 +97,7 @@ describe('Cached HTTP client', () => {
       const { client, memory } = yield* cachedStub(200);
 
       yield* client.execute(HttpClientRequest.get('https://api.openverse.org/v1/images/9070e62d-f73b-41f9-b7aa-28f35a5ee13c/'));
-      const control = yield* cacheControlOf(memory, 'https://api.openverse.org/v1/images/9070e62d-f73b-41f9-b7aa-28f35a5ee13c/?');
+      const control = yield* cacheControlOf(memory, 'https://api.openverse.org/v1/images/9070e62d-f73b-41f9-b7aa-28f35a5ee13c/');
 
       assert.deepStrictEqual(control, Option.some('public, max-age=86400'));
     });
@@ -123,6 +124,34 @@ describe('Cached HTTP client', () => {
       const held = yield* Ref.get(memory.entries);
 
       assert.deepStrictEqual([recordedCalls(fetch).length, Record.size(held)], [2, 0]);
+    });
+  });
+
+  it.effect.each<{
+    readonly body: string;
+    readonly name: string;
+  }>([
+    {
+      body: '{"error":{"code":"badvalue"}}',
+      name: 'an answer that reports an error',
+    },
+    {
+      body: 'not json',
+      name: 'a body that is no JSON',
+    },
+    {
+      body: '[1]',
+      name: 'a body that is no object',
+    },
+  ])('keeps no 200 answer that is $name: the next request reaches the provider again', ({ body }) => {
+    return Effect.gen(function* () {
+      const { client, fetch, memory } = yield* cachedStub(200, body);
+
+      yield* client.execute(SEARCH);
+      const answer = yield* bodyOf(client, SEARCH);
+      const held = yield* Ref.get(memory.entries);
+
+      assert.deepStrictEqual([answer, recordedCalls(fetch).length, Record.size(held)], [body, 2, 0]);
     });
   });
 });

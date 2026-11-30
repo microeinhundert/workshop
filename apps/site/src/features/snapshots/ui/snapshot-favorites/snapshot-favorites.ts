@@ -18,6 +18,7 @@ import styles from '#src/features/snapshots/ui/snapshot-favorites/snapshot-favor
  * rejected, as its `props`.
  */
 export interface SnapshotFavoritesOptions<Msg> {
+  readonly onCopyId: (id: SnapshotId) => Msg;
   readonly onFavorite: (id: SnapshotId) => Msg;
   readonly onOpen: (id: SnapshotId) => Msg;
   readonly onReject: (id: SnapshotId) => Msg;
@@ -46,6 +47,7 @@ const SnapshotFavoritesRows = <Msg>(h: Html.H<Msg>, options: SnapshotFavoritesOp
   return [
     h.div.class(styles.favorites).children(
       SnapshotGrid(h, {
+        onCopyId: options.onCopyId,
         onFavorite: options.onFavorite,
         onOpen: options.onOpen,
         onReject: options.onReject,

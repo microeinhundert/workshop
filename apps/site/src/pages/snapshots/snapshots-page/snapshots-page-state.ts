@@ -1,14 +1,18 @@
 import type { Component } from '@effect/ui';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import { ToastIdSchema, Toasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
 import { Array, Function, Option, Predicate, Schema, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import type { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotFavorite, type SnapshotPreferences, SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { namedSnapshotId, snapshotAddress } from '#src/features/snapshots/model/snapshot-address.ts';
+import { lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
 import { searchedQuery } from '#src/features/snapshots/model/snapshot-searched-query.ts';
-import { withoutRejected } from '#src/features/snapshots/model/snapshot-visible.ts';
+import { undoRejectionToastId } from '#src/features/snapshots/model/snapshot-undo-toast.ts';
+import { favoriteOf, withoutRejected } from '#src/features/snapshots/model/snapshot-visible.ts';
 import { galleryItems } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
 import type { SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
@@ -132,4 +136,82 @@ export const searchedQueryOf = (props: typeof SnapshotsPageProps.Type, model: ty
     isTouched: model.isTouched,
     preferences: preferencesOf(results.preferences),
   });
+};
+
+/**
+ * The favorite saved under the snapshot the lightbox shows, none while it shows none or the snapshot is no favorite.
+ */
+export const placeFavorite = (place: { readonly id: Option.Option<SnapshotId> }, results: Pick<SnapshotsPageResults, 'favorites'>) => {
+  return Option.flatMap(place.id, (id) => {
+    return favoriteOf(favoritesOf(results.favorites), id);
+  });
+};
+
+/**
+ * What the page knows of its lightbox, from its address, its Model and the snapshots it shows.
+ */
+export const placeOf = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsPageModel.Type, results: SnapshotsPageResults) => {
+  return lightboxPlace({
+    address: namedSnapshotId(snapshotAddress(props.route.search.snapshot)),
+    remembered: model.shown,
+    snapshots: shownSnapshots(isFavoritesRoute(props.route), results),
+  });
+};
+
+/**
+ * The title of the page the route names.
+ */
+export const pageTitle = (route: typeof SnapshotsPageProps.Type.route) => {
+  if (isFavoritesRoute(route)) {
+    return 'Favorite snapshots';
+  }
+
+  return 'Snapshots';
+};
+
+/**
+ * The toast that tells a snapshot was rejected and offers to undo it.
+ */
+export const rejectedToast = (id: SnapshotId) => {
+  return Toasts.show({
+    id: ToastIdSchema.make(undoRejectionToastId(id)),
+    message: 'Snapshot rejected',
+    tone: 'undo',
+  });
+};
+
+/**
+ * The id of the toast that says whether the last copy of a snapshot ID worked: a new copy replaces it.
+ */
+const COPY_TOAST = ToastIdSchema.make('snapshot-id-copy');
+
+/**
+ * The toast that says whether a snapshot's ID was copied, or asks the person to copy it by hand.
+ */
+export const copyToast = (isCopied: boolean) => {
+  if (isCopied) {
+    return Toasts.show({
+      id: COPY_TOAST,
+      message: 'Snapshot ID copied',
+      tone: 'success',
+    });
+  }
+
+  return Toasts.show({
+    id: COPY_TOAST,
+    message: 'The ID could not be copied. Select it and copy it by hand.',
+    tone: 'failure',
+  });
+};
+
+/**
+ * What the lightbox is given: where it is, and the favorite saved under the snapshot it shows.
+ */
+export const lightboxProps = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsPageModel.Type, results: SnapshotsPageResults) => {
+  const place = placeOf(props, model, results);
+
+  return {
+    ...place,
+    favorite: placeFavorite(place, results),
+  };
 };

@@ -1,3 +1,4 @@
+import { ServerOnlyCause } from '@studio/effect-kit';
 import { Schema } from 'effect';
 
 /**
@@ -8,4 +9,6 @@ export class MotionCutShort extends Schema.TaggedError<
   {
     readonly brand: unique symbol;
   }
->()('MotionCutShort', {}) {}
+>()('MotionCutShort', {
+  cause: ServerOnlyCause,
+}) {}

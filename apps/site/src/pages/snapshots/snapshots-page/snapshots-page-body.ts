@@ -31,6 +31,15 @@ const openedSnapshot = (id: SnapshotId) => {
 };
 
 /**
+ * The message for a press on the Copy ID button of the snapshot of an id.
+ */
+const copiedSnapshotId = (id: SnapshotId) => {
+  return SnapshotsPageMessage.RequestedCopySnapshotId({
+    id,
+  });
+};
+
+/**
  * The message for the key F on the tile of the snapshot of an id.
  */
 const toggledFavorite = (id: SnapshotId) => {
@@ -56,6 +65,7 @@ const SnapshotsPageFavoritesBody = (h: Html.H<typeof SnapshotsPageMessage.Type>,
 
   return PageInset(h, PAGE_INSET.full).children(
     SnapshotFavorites(h, {
+      onCopyId: copiedSnapshotId,
       onFavorite: toggledFavorite,
       onOpen: openedSnapshot,
       onReject: rejectedSnapshot,
@@ -81,6 +91,7 @@ export const SnapshotsPageBody = (h: Html.H<typeof SnapshotsPageMessage.Type>, o
 
   return SnapshotsPageContent(h, {
     onChangeFilter: SnapshotsPageMessage.ChangedSnapshotFilter,
+    onCopyId: copiedSnapshotId,
     onFavorite: toggledFavorite,
     onOpen: openedSnapshot,
     onReject: rejectedSnapshot,

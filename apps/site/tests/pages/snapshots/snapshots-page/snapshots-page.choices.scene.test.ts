@@ -2,6 +2,7 @@
 
 import { Component, Router } from '@effect/ui';
 import { ToastProvider } from '@effect/ui-kit';
+import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Effect } from 'effect';
@@ -72,6 +73,24 @@ describe('Snapshots page choices', () => {
           )
           .sent(ToastProvider, ADA_REJECTED)
           .resolve(SetSnapshotRejection, Component.noop);
+      });
+    });
+
+    it.effect('marks a tile with a star once the favorites hold its snapshot, though the gallery did not change', () => {
+      return Effect.gen(function* () {
+        const scene = yield* snapshotsPageScene({
+          route: StudioRoute.Snapshots(),
+        });
+
+        scene
+          .loaded('snapshots', [PAGE])
+          .expect(Locator.attr('data-favorite', 'true'))
+          .toBeAbsent()
+          .loaded('favorites', {
+            favorites: [ADA_SAVED],
+          })
+          .expect(Locator.attr('data-favorite', 'true'))
+          .toHaveCount(1);
       });
     });
 

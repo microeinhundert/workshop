@@ -48,7 +48,7 @@ export interface Scan {
  * What a scan is run by: the filters, the words they make (built once and sent to every
  * provider), and the capture window.
  */
-export interface Scope {
+export interface ScanScope {
   readonly filters: SnapshotFilters;
   readonly query: string;
   readonly window: CaptureWindow;
@@ -126,7 +126,7 @@ const NO_DROPS: { readonly [Key in FilterRule]: number } = {
 /**
  * Judges one snapshot into the scan: it joins the kept ones when it passes, or counts against the rule that dropped it.
  */
-const judgeInto = (scope: Scope, scan: Scan, snapshot: Snapshot): Scan => {
+const judgeInto = (scope: ScanScope, scan: Scan, snapshot: Snapshot): Scan => {
   return Result.match(requireEligibleSnapshot(snapshot, scope.filters, scope.window), {
     onFailure: (rule) => {
       return {
@@ -165,7 +165,7 @@ const keptWithOrigins = (kept: readonly Snapshot[], index: number, listing: Snap
  * Takes one candidate into the scan: a photograph a kept snapshot already shows adds its origins to that snapshot, and
  * any other is judged.
  */
-const takeInto = (scope: Scope, scan: Scan, snapshot: Snapshot): Scan => {
+const takeInto = (scope: ScanScope, scan: Scan, snapshot: Snapshot): Scan => {
   return Option.match(
     Array.findFirstIndex(scan.kept, (kept) => {
       return originKeyOf(kept) === originKeyOf(snapshot);
@@ -228,7 +228,7 @@ const unreadableIn = (pages: readonly ProviderPage[]) => {
  * rule, and the pages' candidates, listed once per photograph with the most trusted provider's record leading, are
  * judged.
  */
-export const takeAnswers = (scope: Scope, scan: Scan, answers: readonly Answer[]): Scan => {
+export const takeAnswers = (scope: ScanScope, scan: Scan, answers: readonly Answer[]): Scan => {
   const pages = Array.filterMap(answers, (answer) => {
     return answer.outcome;
   });

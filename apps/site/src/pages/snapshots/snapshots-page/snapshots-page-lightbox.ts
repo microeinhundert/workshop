@@ -37,6 +37,7 @@ export const SnapshotsPageLightbox = (h: Html.H<typeof SnapshotsPageMessage.Type
     onEmit: {
       Closed: Function.constant(SnapshotsPageMessage.ClosedSnapshot()),
       RequestedClose: Function.constant(SnapshotsPageMessage.RequestedCloseSnapshot()),
+      RequestedCopyId: Function.constant(SnapshotsPageMessage.RequestedCopyIdSnapshotLightbox()),
       RequestedNext: Function.constant(SnapshotsPageMessage.RequestedNextSnapshot()),
       RequestedPrevious: Function.constant(SnapshotsPageMessage.RequestedPreviousSnapshot()),
       RequestedReject: aboutShown(place, (id) => {
