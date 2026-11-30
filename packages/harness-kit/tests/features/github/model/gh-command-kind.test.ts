@@ -106,9 +106,6 @@ describe('gh command kind', () => {
       argv: ['gh', 'api', '-H', 'X: graphql', 'repos/acme/app/issues/3/comments', '-f', 'body=x'],
     },
     {
-      argv: ['gh', 'api', 'graphql', '-F', 'query=@mutation.graphql'],
-    },
-    {
       argv: ['gh', 'api', 'graphql', '-f', 'query=mutation { addComment(input: {}) { clientMutationId } }'],
     },
     {
@@ -153,6 +150,20 @@ describe('gh command kind', () => {
     },
   ])('approves with $argv', ({ argv }) => {
     assert.strictEqual(ghCommandKind(argv), 'approve');
+  });
+
+  it.each([
+    {
+      argv: ['gh', 'api', 'graphql', '-F', 'query=@mutation.graphql'],
+    },
+    {
+      argv: ['gh', 'api', 'graphql', '--input', 'query.json'],
+    },
+    {
+      argv: ['gh', 'api', 'graphql', '-f', 'query=mutation $Q'],
+    },
+  ])('cannot read $argv', ({ argv }) => {
+    assert.strictEqual(ghCommandKind(argv), 'unreadable');
   });
 
   it.each([

@@ -1,0 +1,42 @@
+import type { PolicyEntrySchema } from '#src/features/config/model/harness-config.ts';
+
+/**
+ * The git-conventions preset: the git and agent guards with their default options, as configuration entries a
+ * configuration spreads into its `policies` and overrides by id (`{ ...entry, options: { … } }`):
+ *
+ * - `branch-name`: no commit on `develop`, `main` or `staging`; a branch's first commit only once it is named
+ *   `<task type>/<issue key>-<slug>`.
+ * - `push-target`: no push to a shared branch, nor to a branch that bypasses an open pull request's head.
+ * - `stash-safety`: no `git stash pop`, `drop`, `clear` or `branch`.
+ * - `commit-subject`: no subject that repeats an earlier commit or only restates the issue identifier.
+ * - `readonly-agents`: the `Explore` agent neither stages, commits, pushes nor writes to the forge.
+ * - `branch-switch`: no subagent switches the branch of the shared checkout.
+ *
+ * `merge-method` and `forge-guard` depend on a team's branches and stacks, so the preset leaves them out.
+ */
+export const GIT_CONVENTIONS: readonly (typeof PolicyEntrySchema.Encoded)[] = [
+  {
+    id: 'branch-name',
+    use: 'branch-name',
+  },
+  {
+    id: 'push-target',
+    use: 'push-target',
+  },
+  {
+    id: 'stash-safety',
+    use: 'stash-safety',
+  },
+  {
+    id: 'commit-subject',
+    use: 'commit-subject',
+  },
+  {
+    id: 'readonly-agents',
+    use: 'readonly-agents',
+  },
+  {
+    id: 'branch-switch',
+    use: 'branch-switch',
+  },
+];
