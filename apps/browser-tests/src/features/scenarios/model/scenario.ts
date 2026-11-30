@@ -1,7 +1,8 @@
 import { Schema } from 'effect';
 
 /**
- * Most generations one builder seeds, which keeps a seeding short and the library on one page.
+ * Most generations one builder seeds, which keeps a seeding short and the library on one page. A scenario seeds more by
+ * listing several entries, as `GRID_LIBRARY` of `e2e-flows.ts` does for 36 images.
  */
 const MAX_GENERATIONS = 6;
 
