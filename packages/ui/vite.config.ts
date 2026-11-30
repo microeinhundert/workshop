@@ -73,6 +73,7 @@ const BROWSER_SUITES = [
   'tests/shared/ui/alert-modal/alert-modal.nested.test.ts',
   'tests/shared/ui/alert-modal/alert-modal.test.ts',
   'tests/shared/ui/justified-virtual-grid/justified-virtual-grid.browser.test.ts',
+  'tests/shared/ui/modal/modal.select.test.ts',
   'tests/shared/ui/modal/modal.test.ts',
   'tests/shared/ui/sheet/sheet.deferral.test.ts',
   'tests/shared/ui/sheet/sheet.test.ts',

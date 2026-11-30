@@ -25,6 +25,16 @@ ruleTester.run('studio/prefer-studio-select', preferStudioSelect, {
       errors: [ERROR],
       name: 'the control of a field',
     },
+    {
+      code: 'const view = (html) => html.select.attrs({ name: "country" });',
+      errors: [ERROR],
+      name: 'a builder named otherwise',
+    },
+    {
+      code: 'const view = (html, field) => field.control(html.select).value(current);',
+      errors: [ERROR],
+      name: 'the control of a field on a builder named otherwise',
+    },
   ],
   valid: [
     {
@@ -38,6 +48,10 @@ ruleTester.run('studio/prefer-studio-select', preferStudioSelect, {
     {
       code: 'const choose = (input) => input.select();',
       name: 'the select method of an input element',
+    },
+    {
+      code: 'const view = (html) => html.input;',
+      name: 'another tag of a builder named otherwise',
     },
   ],
 });

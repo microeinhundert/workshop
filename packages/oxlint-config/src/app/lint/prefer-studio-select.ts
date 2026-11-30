@@ -1,25 +1,21 @@
+import { Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isMemberNamed } from '../../shared/lib/member-name.ts';
+import { chainTag } from '../../shared/lib/builder-chain-tag.ts';
 
 /**
- * The name the Effect UI HTML builder goes by. `element.select` (a method of an input) cannot be told apart from the
- * builder by syntax, so only this name is judged.
- */
-const BUILDER_NAME = 'h';
-
-/**
- * Whether a member reads the builder identifier: `h.<anything>`.
- */
-const isBuilderMember = (member: ESTree.MemberExpression): boolean => {
-  return member.object.type === 'Identifier' && member.object.name === BUILDER_NAME;
-};
-
-/**
- * Whether a member is the builder's `select` tag: `h.select`.
+ * Whether a member is the builder's `select` tag, on whatever identifier the view names its builder (`h.select`,
+ * `html.select`), judged as the sibling rules judge a chain's tag. A call of the member itself (`input.select()`, the
+ * method of an input element) is no tag: a builder's tag is never called.
  */
 const isBuilderSelect = (member: ESTree.MemberExpression): boolean => {
-  return isBuilderMember(member) && isMemberNamed(member, 'select');
+  const { parent } = member;
+
+  if (parent.type === 'CallExpression' && parent.callee === member) {
+    return false;
+  }
+
+  return member.object.type === 'Identifier' && Option.contains(chainTag(member), 'select');
 };
 
 /**
