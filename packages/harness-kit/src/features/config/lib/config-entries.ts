@@ -1,0 +1,145 @@
+import { Array, Duration, Effect, Function, Option, pipe, Predicate, Result } from 'effect';
+
+import { mergeEntries, overriddenEntries, type PolicySettings, requireUniqueIds, settingLoosenings } from '#src/features/config/model/config-extension.ts';
+import { ConfigLoosened } from '#src/features/config/model/config-failures.ts';
+import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
+import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
+import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
+import type { Policy } from '#src/features/hook/model/policy.ts';
+
+/**
+ * The constructor an entry names, or why there is none.
+ */
+const requireConstructor = (constructors: readonly PolicyConstructor[], entry: PolicyEntry): Result.Result<PolicyConstructor, string> => {
+  const names = Array.map(constructors, (constructor) => {
+    return constructor.name;
+  });
+
+  return Result.fromOption(
+    Array.findFirst(constructors, (constructor) => {
+      return constructor.name === entry.use;
+    }),
+    () => {
+      return `the entry ${entry.id} uses ${entry.use}, which is not a Policy constructor of harness-kit (it has ${pipe(names, Array.join(', '), Option.liftPredicate(Predicate.isTruthy), Option.getOrElse(Function.constant('none')))})`;
+    },
+  );
+};
+
+/**
+ * The constructor an entry names, or the configuration's failure.
+ */
+const entryConstructor = (constructors: readonly PolicyConstructor[], file: ConfigFile, entry: PolicyEntry) => {
+  return Effect.fromResult(requireConstructor(constructors, entry)).pipe(
+    Effect.mapError((problem) => {
+      return invalidConfig(file, problem);
+    }),
+  );
+};
+
+/**
+ * The fail mode and timeout an entry gives its Policy: its own, else the constructor's.
+ */
+const entrySettings = (constructor: PolicyConstructor, entry: PolicyEntry): PolicySettings => {
+  return {
+    failMode: entry.failMode ?? constructor.failMode,
+    timeout: pipe(Option.fromUndefinedOr(entry.timeoutMillis), Option.map(Duration.millis), Option.getOrElse(Function.constant(constructor.timeout))),
+  };
+};
+
+/**
+ * Each way a local entry loosens the extended configuration's entry with its id, each naming the Policy.
+ */
+const entryLoosenings = Effect.fn('entryLoosenings')(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, pair: { readonly central: ConfigEntry; readonly local: ConfigEntry }) {
+  const { central, local } = pair;
+
+  if (!isPolicyEntry(central) || !isPolicyEntry(local) || central.use !== local.use) {
+    return [`Policy ${central.id} is replaced instead of tightened: only an entry of the same constructor may override it, changing its options, fail mode or timeout`];
+  }
+
+  const constructor = yield* entryConstructor(constructors, file, central);
+
+  const options = yield* constructor.loosenings(central.options ?? {}, local.options ?? {}).pipe(
+    Effect.mapError((error) => {
+      return invalidConfig(file, `the options of ${central.id} do not decode (${error.message})`);
+    }),
+  );
+
+  return Array.map(Array.appendAll(settingLoosenings(entrySettings(constructor, central), entrySettings(constructor, local)), options), (loosening) => {
+    return `Policy ${central.id} ${loosening}`;
+  });
+});
+
+/**
+ * The entries of a configuration once the configuration it extends, whose entries are given, is applied: fails with
+ * `ConfigLoosened`, listing every loosening, when a local entry loosens one of the extended configuration's Policies.
+ */
+export const extendEntries = Effect.fn('extendEntries')(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, entries: { readonly central: readonly ConfigEntry[]; readonly local: readonly ConfigEntry[] }) {
+  const loosenings = yield* Effect.forEach(
+    overriddenEntries(entries.central, entries.local),
+    (pair) => {
+      return entryLoosenings(constructors, file, pair);
+    },
+    {
+      concurrency: 1,
+    },
+  ).pipe(Effect.map(Array.flatten));
+
+  if (Array.isReadonlyArrayNonEmpty(loosenings)) {
+    return yield* ConfigLoosened.make({
+      files: file.files,
+      fix: `Remove those changes from ${file.path}: a configuration that extends another one may only add Policies, narrow their allows, close their fail modes and lengthen their timeouts. Loosen a Policy in the extended configuration itself.`,
+      message: `The harness configuration ${file.path} loosens the configuration it extends: ${Array.join(loosenings, '; ')}.`,
+    });
+  }
+
+  return mergeEntries(entries.central, entries.local);
+});
+
+/**
+ * The entries of one configuration file, with each id listed once.
+ */
+export const uniqueEntries = (file: ConfigFile, entries: readonly ConfigEntry[]) => {
+  return Effect.fromResult(requireUniqueIds(entries)).pipe(
+    Effect.mapError((problem) => {
+      return invalidConfig(file, problem);
+    }),
+  );
+};
+
+/**
+ * The Policy an entry configures: a Policy written in code as it is, an entry built by its constructor.
+ */
+const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly PolicyConstructor[], file: ConfigFile, entry: ConfigEntry) {
+  if (!isPolicyEntry(entry)) {
+    return entry satisfies Policy;
+  }
+
+  const constructor = yield* entryConstructor(constructors, file, entry);
+
+  const rule = yield* constructor.rule(entry.options ?? {}).pipe(
+    Effect.mapError((error) => {
+      return invalidConfig(file, `the options of ${entry.id} do not decode (${error.message})`);
+    }),
+  );
+
+  return {
+    ...rule,
+    ...entrySettings(constructor, entry),
+    id: entry.id,
+  } satisfies Policy;
+});
+
+/**
+ * The Policies a configuration's entries configure, in their order.
+ */
+export const entryPolicies = (constructors: readonly PolicyConstructor[], file: ConfigFile, entries: readonly ConfigEntry[]) => {
+  return Effect.forEach(
+    entries,
+    (entry) => {
+      return entryPolicy(constructors, file, entry);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+};

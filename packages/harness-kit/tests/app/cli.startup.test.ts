@@ -2,7 +2,9 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Duration, Effect, Function, Tuple } from 'effect';
 
-import { runBundledBin } from '#tests/helpers/bundled-bin.ts';
+import { runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
+import { configProject } from '#tests/helpers/config-files.ts';
+import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
 import { hookPayload } from '#tests/helpers/hook-inputs.ts';
 
 /**
@@ -17,19 +19,26 @@ const STARTUP_BUDGET = Duration.millis(200);
 const MEASURED_RUNS = 5;
 
 /**
- * One `PreToolUse` run of the bundled bin, with how long it took.
+ * One `PreToolUse` run of the bundled bin in the given project, with how long it took: it loads the project's
+ * `harness.config.ts`, which imports the kit and its Effect, and runs its Policy.
  */
-const timedHook = Effect.timed(runBundledBin(['hook', 'PreToolUse'], hookPayload('PreToolUse')));
+const timedHook = (project: string) => {
+  return Effect.timed(runBundledBinIn(project, ['hook', 'PreToolUse'], hookPayload('PreToolUse')));
+};
 
 // A live clock, since the runs are timed on it.
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('Bundled bin startup', (it) => {
-  it.effect(`answers a warm PreToolUse hook within ${Duration.format(STARTUP_BUDGET)}`, () => {
+  it.effect(`answers a warm PreToolUse hook configured in TypeScript within ${Duration.format(STARTUP_BUDGET)}`, () => {
     return Effect.gen(function* () {
-      yield* timedHook;
+      const project = yield* configProject({
+        'harness.config.ts': NO_PUSH_CONFIG,
+      });
 
-      const runs = yield* Effect.forEach(Array.range(1, MEASURED_RUNS), Function.constant(timedHook), {
+      yield* timedHook(project);
+
+      const runs = yield* Effect.forEach(Array.range(1, MEASURED_RUNS), Function.constant(timedHook(project)), {
         concurrency: 1,
       });
 

@@ -6602,7 +6602,10 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "930094f7b672",
       "coverage": {
-        "planned": 647
+        "tests": [
+          "tests/features/hook/lib/hook-dispatch.test.ts > runs only the Policies that apply to the call",
+          "tests/app/cli.config.test.ts > runs the Policies of the configuration --config names, as a plugin passes it"
+        ]
       },
       "cases": []
     },

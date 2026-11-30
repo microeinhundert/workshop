@@ -8,7 +8,7 @@ A configurable kit for agent-harness guardrails on Effect: Claude Code hooks ans
 
 | Entry             | Source                       | Published as                                                                                                        |
 | ----------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `cli`             | `src/app/cli.ts`             | bin `harness-kit`                                                                                                   |
+| `cli`             | `src/app/bin.ts`             | bin `harness-kit`, which turns on Node's compile cache and loads `src/app/cli.ts`                                   |
 | `harness-kit`     | `src/app/harness-kit.ts`     | `@studio/harness-kit`                                                                                               |
 | `effect`          | `src/app/effect.ts`          | `@studio/harness-kit/effect`, the pinned Effect                                                                     |
 | `effect/<module>` | `src/app/effect-<module>.ts` | `@studio/harness-kit/effect/<module>` for `cli`, `process`, `testing` and `platform-node` (`@effect/platform-node`) |
@@ -18,12 +18,24 @@ Because the entries are built together, Effect sits in chunks they share: a conf
 
 ## A hook call runs every Policy that applies to it
 
-`harness-kit hook <event>` (`answerHook`, `src/features/hook/lib/hook-answer.ts`) reads the payload, runs the Policies of the `HookPolicies` port (`src/features/hook/model/hook-policies.ts`, provided at the composition root in `src/app/cli.ts`, with no Policies until a configuration provides them) and answers Claude Code.
+`harness-kit hook <event>` (`answerHook`, `src/features/hook/lib/hook-answer.ts`) reads the payload, runs the Policies of the `HookPolicies` port (`src/features/hook/model/hook-policies.ts`, which the hook command fills from the configuration) and answers Claude Code.
 
 - **A Policy** (`src/features/hook/model/policy.ts`) is an `id` (`PolicyIdSchema`), the `events` it runs for, optional matchers (`tools`: exact names or a prefix ending in `*` such as `mcp__tracker__*`, applied on `PreToolUse` and `PostToolUse` only; `agentTypes`: the payload's `agent_type`), `run: (input: HookInput) => Effect<Decision, Error, R>`, a `failMode` (`open` or `closed`) and a `timeout`. `appliesTo(policy, input)` says whether it runs for a call. A Policy whose `run` needs services gets them where the list is built, so `HookPolicies` holds `Policy<never>`.
 - **A Decision** (`DecisionSchema` in `src/features/hook/model/decision.ts`, built with `DecisionSchema.cases.<Case>.make`) is `Allow`, `Deny { reason, fix }`, `Ask { reason }`, `Context { text }` or `BlockStop { reason, fix }`. A deny or block-stop cannot be built without the `fix` that clears it; the agent reads `<reason>\nFix: <fix>`.
 - **The dispatcher** (`dispatchHook` in `src/features/hook/lib/hook-dispatch.ts`) runs the matching Policies concurrently, each under its own `timeout`, and `mergeDecisions` (`src/features/hook/model/verdict.ts`) merges their Decisions in the configured order into a `Verdict`: the first deny wins (the first Policy listed, not the first to finish), block-stop reasons and questions are joined, context is concatenated.
 - **A Policy that fails, dies or runs out of time** follows its fail mode: `open` allows and logs `policy_failed_open` on standard error, annotated with the Policy and the problem (the error, the defect or the timeout), `closed` denies with the Policy's id and the problem. When the payload names the hook's event but lacks fields the Policies read, the dispatcher degrades (`dispatchUnreadHook`): no Policy runs, every `closed` Policy of the event denies and the `open` ones allow.
+
+## A hook runs the Policies of its configuration
+
+`PolicySource` (`src/features/config/lib/policy-source.ts`, provided in `src/app/cli.ts`) gives the hook its Policies from a configuration:
+
+- **Discovery** (`config-discovery.ts`): the path `--config <path>` names (a global flag of every subcommand; a plugin's hooks pass `${CLAUDE_PLUGIN_ROOT}/harness.config.ts`), else `harness.config.ts` or `harness.config.json` in the repository root, the folder `CLAUDE_PROJECT_DIR` names (else the working directory). Both files at the root is an error.
+- **Loading** (`config-module.ts`, `config-loading.ts`): a `.json` file is parsed, any other is imported by Node (type stripping for `.ts`), and its default export decoded by `HarnessConfigSchema` (`src/features/config/model/harness-config.ts`), which refuses unknown keys. `defineConfig({ … })` from `@studio/harness-kit` types it where it is written. Loading has 5 seconds.
+- **Entries** are either data that names a constructor (`{ use, id, options, failMode?, timeoutMillis? }`, the same in TypeScript and JSON) or a Policy written in code, beside them in a TypeScript configuration, which imports Effect from `@studio/harness-kit/effect`. A constructor (`policyConstructor({ name, options, make, failMode, timeout, loosenings? })`, `policy-constructor.ts`) decodes its options and builds the Policy; the kit's own are listed in `BUILT_IN_CONSTRUCTORS`.
+- **`extend`** names a configuration, relative to the file, that this one may only tighten (`config-extension.ts`, `config-entries.ts`): every extended Policy stays; a local entry with the id of one must use the same constructor and may close its fail mode, lengthen its timeout and change options only where the constructor's `loosenings` finds nothing loosened (without `loosenings`, the options must stay as they are); other local entries add Policies. A loosening entry fails the configuration with `ConfigLoosened`, naming each loosening.
+- **A broken configuration** (missing, unloadable, invalid or loosening; `src/features/config/model/config-failures.ts`) is answered by `brokenConfigPolicies` (`broken-config-policy.ts`) in place of the configured Policies: a tool call is denied with the error and its fix, except the reading tools, read-only Bash commands (a plain pipeline of reading programs, judged on its text in `read-only-command.ts`), `harness-kit config check` and edits of the configuration's files; a session start and a prompt get the error as context; a stop and a finished tool call are never blocked.
+
+The bin turns on Node's compile cache (`src/app/bin.ts`) before it loads the command line, so a warm hook reuses the compiled bundle and the type-stripped `harness.config.ts`: with a TypeScript configuration that imports the kit and its Effect, a warm `PreToolUse` hook takes about 130 ms with the cache against about 205 ms without.
 
 ## Only the codec knows Claude Code's wire format
 
@@ -41,7 +53,7 @@ A session start never blocks: `answerHook` turns any failure or defect of a `Ses
 
 ## A warm hook answers within 200 ms
 
-Claude Code waits for a `PreToolUse` hook before every tool call. Loading Effect unbundled from `node_modules` alone takes about 500 ms, so the bin bundles and minifies it: a warm `PreToolUse` run takes about 130–150 ms. `tests/app/cli.startup.test.ts` runs the bundled bin once to warm it, then five times, and fails when the fastest run takes longer than 200 ms.
+Claude Code waits for a `PreToolUse` hook before every tool call. Loading Effect unbundled from `node_modules` alone takes about 500 ms, so the bin bundles and minifies it: a warm `PreToolUse` run takes about 130–150 ms. `tests/app/cli.startup.test.ts` runs the bundled bin with a `harness.config.ts` once to warm it, then five times, and fails when the fastest run takes longer than 200 ms.
 
 ## A hook fails closed
 

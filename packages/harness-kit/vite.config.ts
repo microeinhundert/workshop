@@ -40,6 +40,20 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'oxc/no-barrel-file': 'off',
     },
   },
+  {
+    // The bin turns on Node's compile cache before it loads the command line, so a warm hook does not compile the bundle
+    // and the type-stripped configuration on every tool call; only Node's `node:module` offers it.
+    files: ['src/app/bin.ts'],
+    rules: {
+      'effecttsgo/node-builtin-import': 'off',
+      'import/no-nodejs-modules': [
+        'error',
+        {
+          allow: ['node:module'],
+        },
+      ],
+    },
+  },
 ];
 
 /**
