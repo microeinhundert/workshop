@@ -123,12 +123,14 @@ const protectedPlaces = Effect.fnUntraced(function* (input: HookInput) {
     return path.join(root, 'hooks', 'hooks.json');
   });
 
-  return {
+  const places: ProtectedPlaces = {
     config: [...configChain.files, ...configChain.allowFiles],
     pluginHooks: Option.toArray(pluginHooks),
     settings,
     state,
-  } satisfies ProtectedPlaces;
+  };
+
+  return places;
 });
 
 /**
@@ -185,10 +187,12 @@ const callWrites = Effect.fnUntraced(function* (call: ToolCall) {
   if (call.toolName !== 'Bash') {
     const edited = yield* editedFile(call);
 
-    return {
+    const writes: ShellWrites = {
       unparsed: Option.none<string>(),
       writes: Option.toArray(edited),
-    } satisfies ShellWrites;
+    };
+
+    return writes;
   }
 
   const environment = yield* lineEnvironment(call);
@@ -292,7 +296,7 @@ const areaLoosenings = (central: SelfProtectionOptions, local: SelfProtectionOpt
 /**
  * Self-protection's rule: it decides tool calls of Bash and the editing tools.
  */
-const protectionRule = (options: SelfProtectionOptions) => {
+const protectionRule = (options: SelfProtectionOptions): PolicyRule => {
   const decide = protectionDecision(options);
 
   return {
@@ -306,7 +310,7 @@ const protectionRule = (options: SelfProtectionOptions) => {
       });
     },
     tools: ['Bash', ...EDITING_TOOLS],
-  } satisfies PolicyRule;
+  };
 };
 
 /**

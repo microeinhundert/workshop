@@ -23,4 +23,4 @@ export const PACKAGE_ENTRIES = {
   'harness-kit': 'src/app/harness-kit.ts',
   jira: 'src/app/jira-adapter.ts',
   testing: 'src/app/testing.ts',
-} satisfies PackageEntries;
+} as const satisfies PackageEntries;

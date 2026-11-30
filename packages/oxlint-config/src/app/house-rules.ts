@@ -70,6 +70,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-return-ternary': 'error',
   'studio/no-return-type': 'error',
   'studio/no-runtime-typeof': 'error',
+  'studio/no-satisfies-without-as-const': 'error',
   // Enabled for tests below; only a test renders a scene.
   'studio/no-scene-start': 'off',
   'studio/no-schema-optional': 'error',

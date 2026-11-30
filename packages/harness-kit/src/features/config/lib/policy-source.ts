@@ -10,7 +10,7 @@ import { ConfigChain, type ConfigChainFiles } from '#src/features/config/model/c
 import { ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
-import { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
+import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { type Policy, providePolicy } from '#src/features/hook/model/policy.ts';
 import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
 import { placePolicy } from '#src/features/project/lib/placed-policy.ts';
@@ -136,7 +136,7 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
 
   return HookPolicies.of({
     policies,
-  }) satisfies HookPolicyList;
+  });
 });
 
 /**
@@ -146,7 +146,9 @@ export const configuredPolicies = Effect.fn('configuredPolicies')(function* (con
 const builtInPolicies = Effect.gen(function* () {
   const services = yield* Effect.map(Effect.context<Path.Path | SessionState>(), Context.pick(Path.Path, SessionState));
 
-  return [providePolicy(touchPolicy, services)] satisfies readonly Policy[];
+  const policies: readonly Policy[] = [providePolicy(touchPolicy, services)];
+
+  return policies;
 });
 
 /**
@@ -173,7 +175,9 @@ export const explainedPolicies = Effect.fn('explainedPolicies')(function* (flag:
   const configured = yield* configuredPolicies(BUILT_IN_CONSTRUCTORS, flag);
   const builtIn = yield* builtInPolicies;
 
-  return [...configured.policies, ...builtIn] satisfies readonly Policy[];
+  const policies: readonly Policy[] = [...configured.policies, ...builtIn];
+
+  return policies;
 });
 
 /**

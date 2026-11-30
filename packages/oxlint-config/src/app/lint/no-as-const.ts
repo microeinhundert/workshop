@@ -3,10 +3,18 @@ import { type Context, defineRule } from 'vite-plus/lint/plugins';
 import { isConstAssertion, type TypeAssertion } from '../../shared/lib/type-assertions.ts';
 
 /**
- * Reports a `const` assertion, in either syntax.
+ * Whether a node is the expression a `satisfies` checks: `value as const satisfies Type`, the one form a value whose
+ * literal types are read downstream is checked against a type in (`studio/no-satisfies-without-as-const`).
+ */
+const isSatisfiesOperand = (node: TypeAssertion): boolean => {
+  return node.parent.type === 'TSSatisfiesExpression' && node.parent.expression === node;
+};
+
+/**
+ * Reports a `const` assertion, in either syntax, unless a `satisfies` checks it.
  */
 const reportConstAssertion = (context: Context, node: TypeAssertion) => {
-  if (!isConstAssertion(node)) {
+  if (!isConstAssertion(node) || isSatisfiesOperand(node)) {
     return;
   }
 
@@ -18,7 +26,8 @@ const reportConstAssertion = (context: Context, node: TypeAssertion) => {
 
 /**
  * Rejects `as const` and `<const>value`: a tuple is built with `Tuple.make`, a list of literals is the `literals` of its
- * `Schema.Literals`, and a value with literal fields is built by its schema's `make` or typed by its schema.
+ * `Schema.Literals`, and a value with literal fields is built by its schema's `make` or typed by its schema. A value
+ * checked against a type while its literal types are kept is written `as const satisfies Type`.
  */
 export const noAsConst = defineRule({
   create: (context) => {
