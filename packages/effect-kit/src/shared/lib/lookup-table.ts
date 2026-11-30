@@ -51,12 +51,17 @@ type EntriesOf<Key extends string, Value> = {
 export interface LookupTable<Table> extends Pipeable.Pipeable {
   readonly entries: Table;
   readonly keys: Schema.Codec<KeyOf<Table>>;
+  /**
+   * The table's entries as key and value pairs, in the order the table was made, each value typed by the table's value
+   * type: the way to walk every entry, as `Record.toEntries` does for a plain record.
+   */
+  readonly toEntries: () => readonly (readonly [keyof Table & string, Table[keyof Table & string]])[];
 }
 
 /**
  * The table of an entries object, which `Pipeable.Class` makes pipeable.
  */
-class Table<Held> extends Pipeable.Class implements LookupTable<Held> {
+class Table<Held extends object> extends Pipeable.Class implements LookupTable<Held> {
   readonly entries: Held;
   readonly keys: Schema.Codec<KeyOf<Held>>;
 
@@ -68,6 +73,15 @@ class Table<Held> extends Pipeable.Class implements LookupTable<Held> {
     this.entries = entries;
     this.keys = keys;
   }
+
+  /**
+   * The table's entries as key and value pairs, in the order the table was made.
+   */
+  readonly toEntries = (): readonly (readonly [keyof Held & string, Held[keyof Held & string]])[] => {
+    return Array.map(Struct.keys(this.entries), (key) => {
+      return Tuple.make(key, this.entries[key]);
+    });
+  };
 }
 
 /**
@@ -138,26 +152,15 @@ const lookup: {
 });
 
 /**
- * The entries of the table as key and value pairs, in the order the table was made, each value typed by its table's
- * value type: the way to walk every entry, as `Record.toEntries` does for a plain record.
- */
-const toEntries = <Held extends object>(table: LookupTable<Held>): readonly (readonly [keyof Held & string, Held[keyof Held & string]])[] => {
-  return Array.map(Struct.keys(table.entries), (key) => {
-    return Tuple.make(key, table.entries[key]);
-  });
-};
-
-/**
  * The module of static tables read by a key that is not a literal: `make` a table once, then read it with `get` for a
- * key it has, `lookup` for any string, `isKey` to narrow a string to its keys, and `toEntries` to walk every entry.
- * `Record.get` infers its key type from the record, so it takes no `string` for a table with exact keys; this does. Keys
- * are string literals: a table keyed by a number union (`0 | 4 | 6`) is refused, with a type error that does not say why.
- * Key a numeric code by its string (`'0' | '4' | '6'`) and read it with `String(code)`.
+ * key it has, `lookup` for any string, and `isKey` to narrow a string to its keys; a table walks its own entries with
+ * `table.toEntries()`. `Record.get` infers its key type from the record, so it takes no `string` for a table with exact
+ * keys; this does. Keys are string literals: a table keyed by a number union (`0 | 4 | 6`) is refused, with a type error
+ * that does not say why. Key a numeric code by its string (`'0' | '4' | '6'`) and read it with `String(code)`.
  */
 export const LookupTable = {
   get,
   isKey,
   lookup,
   make,
-  toEntries,
 };

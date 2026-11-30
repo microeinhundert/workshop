@@ -91,9 +91,11 @@ export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, options: ModalPane
 };
 
 /**
- * Options of {@link Modal}: the messages it sends, its props and its view.
+ * Options of {@link Modal}: the key that tells it apart from the other dialogs of its parent, if it has any (a scene
+ * addresses it by that key); the messages it sends, its props and its view.
  */
 export interface ModalOptions<Msg, Requirements> {
+  readonly key?: string;
   readonly onClose: Msg;
   readonly onClosed?: Msg;
   readonly onOpen?: Msg;
@@ -113,6 +115,7 @@ export interface ModalOptions<Msg, Requirements> {
  */
 export const Modal = <Msg, Requirements>(h: Html.H<Msg>, options: ModalOptions<Msg, Requirements>) => {
   return Dialog(h, {
+    key: options.key,
     onEmit: {
       RequestedClose: () => {
         return options.onClose;

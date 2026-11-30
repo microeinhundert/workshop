@@ -24,6 +24,16 @@ npx everystate -config Other.cfg Spec.tla     # another configuration of the sam
 npx everystate -json Spec.tla                 # one JSON object on the last line of stdout
 ```
 
+Run it from the spec's own folder, so any `.out` file a redirect leaves lands there and not in the
+repository root (or send the output to the scratchpad; `.gitignore` also covers `*.out`). A relative
+`-config` path is resolved against everystate's own package directory, not the current one, and fails
+with a bare "File not found": pass `-config` and the spec as absolute paths when the config is not the
+default `Spec.cfg`:
+
+```sh
+npx everystate -config "$PWD/Other.cfg" "$PWD/Spec.tla"
+```
+
 | Exit | Meaning |
 |---|---|
 | 0 | every reachable state checked, nothing found |
