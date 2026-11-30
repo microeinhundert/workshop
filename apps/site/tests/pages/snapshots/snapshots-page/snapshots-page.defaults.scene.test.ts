@@ -1,15 +1,16 @@
 // @vitest-environment happy-dom
 
-import { Component, Router } from '@effect/ui';
+import { Router } from '@effect/ui';
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { SaveSnapshotDefaults } from '#src/features/snapshots/client/snapshot-choice-commands.ts';
+import { SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY } from '#src/shared/model/snapshot-query.ts';
+import { saved, saving } from '#tests/helpers/snapshot-choice-fixtures.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
@@ -19,6 +20,14 @@ const NONCOMMERCIAL: SnapshotPreferences = {
   ...DEFAULT_SNAPSHOT_PREFERENCES,
   licenceMode: 'noncommercial',
 };
+
+/**
+ * The choice to save the phone filter as the defaults.
+ */
+const PHONE_DEFAULTS = SnapshotChoiceSchema.cases.Defaults.make({
+  ...DEFAULT_SNAPSHOT_PREFERENCES,
+  camera: 'phone',
+});
 
 /**
  * The control that saves the filters as the person's defaults.
@@ -111,16 +120,7 @@ describe('Snapshots page saved search defaults', () => {
         }),
       });
 
-      scene
-        .keepPending('snapshots')
-        .click(SAVE_DEFAULTS)
-        .resolve(
-          SaveSnapshotDefaults.make({
-            ...DEFAULT_SNAPSHOT_PREFERENCES,
-            camera: 'phone',
-          }),
-          Component.noop,
-        );
+      scene.keepPending('snapshots').click(SAVE_DEFAULTS).resolve(saving(PHONE_DEFAULTS), saved(PHONE_DEFAULTS));
     });
   });
 });

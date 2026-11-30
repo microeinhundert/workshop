@@ -1,9 +1,9 @@
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import { DateTime, Effect } from 'effect';
+import { DateTime, Effect, Struct } from 'effect';
 
 import { SnapshotChoices } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
-import type { SnapshotAssessment, SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
+import type { SnapshotAssessment, SnapshotPreferences, SnapshotRejectionChoice } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { requireFavoriteSnapshot } from '#src/features/snapshots/model/snapshot-favorite-rule.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 
@@ -52,33 +52,19 @@ const listFavoriteSnapshots = Effect.fn('Snapshots.listFavoriteSnapshots')(funct
   const snapshotChoices = yield* SnapshotChoices;
 
   return {
-    favorites: yield* snapshotChoices.favorites,
+    favorites: yield* snapshotChoices.listFavorites,
   };
 });
 
 /**
- * Rejects a snapshot, which the gallery then leaves out.
+ * Rejects a snapshot or takes its rejection back, as of the time of the press the choice carries, which the later press
+ * wins whatever order the saves arrive in. The gallery leaves a rejected snapshot out.
  */
-const rejectSnapshot = Effect.fn('Snapshots.rejectSnapshot')(function* (id: SnapshotId) {
+const setSnapshotRejection = Effect.fn('Snapshots.setSnapshotRejection')(function* (choice: SnapshotRejectionChoice) {
   const snapshotChoices = yield* SnapshotChoices;
-  const now = yield* DateTime.now;
-  yield* snapshotChoices.reject(id, now);
+  yield* snapshotChoices.setRejection(choice);
 
-  return {
-    id,
-  };
-});
-
-/**
- * Takes a rejection back.
- */
-const undoSnapshotRejection = Effect.fn('Snapshots.undoSnapshotRejection')(function* (id: SnapshotId) {
-  const snapshotChoices = yield* SnapshotChoices;
-  yield* snapshotChoices.undoRejection(id);
-
-  return {
-    id,
-  };
+  return Struct.pick(choice, ['id', 'isRejected']);
 });
 
 /**
@@ -88,7 +74,7 @@ const listSnapshotRejections = Effect.fn('Snapshots.listSnapshotRejections')(fun
   const snapshotChoices = yield* SnapshotChoices;
 
   return {
-    ids: yield* snapshotChoices.rejections,
+    ids: yield* snapshotChoices.listRejections,
   };
 });
 
@@ -98,7 +84,7 @@ const listSnapshotRejections = Effect.fn('Snapshots.listSnapshotRejections')(fun
 const readSnapshotPreferences = Effect.fn('Snapshots.readSnapshotPreferences')(function* () {
   const snapshotChoices = yield* SnapshotChoices;
 
-  return yield* snapshotChoices.preferences;
+  return yield* snapshotChoices.readPreferences;
 });
 
 /**
@@ -122,8 +108,7 @@ export const snapshotChoiceOperations = {
   listFavoriteSnapshots,
   listSnapshotRejections,
   readSnapshotPreferences,
-  rejectSnapshot,
   saveSnapshotPreferences,
-  undoSnapshotRejection,
+  setSnapshotRejection,
   unfavoriteSnapshot,
 };

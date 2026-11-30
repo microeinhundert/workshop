@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { Array, DateTime, Effect } from 'effect';
 import { RpcTest } from 'effect/rpc';
 
 import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
@@ -11,6 +11,16 @@ import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
  * The snapshot the tests save.
  */
 const ADA = commonsSnapshotTakenOn(1, '2026-05-01');
+
+/**
+ * The time of a press, and of a later one.
+ */
+const FIRST = DateTime.makeUnsafe('2026-01-02T00:00:00.000Z');
+
+/**
+ * The time of the later press.
+ */
+const SECOND = DateTime.makeUnsafe('2026-01-03T00:00:00.000Z');
 
 /**
  * Search defaults that are noncommercial and phone-only.
@@ -81,18 +91,22 @@ layer(handlersLayer, {
     });
   });
 
-  it.effect('lists a rejection until it is undone', () => {
+  it.effect('lists a rejection until a later press takes it back', () => {
     return Effect.gen(function* () {
       const client = yield* RpcTest.makeClient(StudioRpcs);
 
-      yield* client.RejectSnapshot({
+      yield* client.SetSnapshotRejection({
+        chosenAt: FIRST,
         id: ADA.id,
+        isRejected: true,
       });
 
       const rejected = yield* client.ListSnapshotRejections();
 
-      yield* client.UndoSnapshotRejection({
+      yield* client.SetSnapshotRejection({
+        chosenAt: SECOND,
         id: ADA.id,
+        isRejected: false,
       });
 
       const undone = yield* client.ListSnapshotRejections();

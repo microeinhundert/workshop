@@ -1,7 +1,10 @@
 import { HtmlLocator } from '@effect/ui/html/testing';
 import { ToastIdSchema, Toasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
-import { DateTime } from 'effect';
+import { DateTime, Option } from 'effect';
 
+import { type SnapshotChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
+import { SaveSnapshotChoice } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
@@ -67,3 +70,72 @@ export const BEN_REJECTED = Toasts.show({
   message: 'Snapshot rejected',
   tone: 'undo',
 });
+
+/**
+ * The choice to save Ada's snapshot as a favorite.
+ */
+export const ADA_FAVORITE = SnapshotChoiceSchema.cases.Favorite.make({
+  id: ADA.id,
+  snapshot: ADA,
+});
+
+/**
+ * The choice to take Ada's favorite back.
+ */
+export const ADA_UNFAVORITE = SnapshotChoiceSchema.cases.Favorite.make({
+  id: ADA.id,
+});
+
+/**
+ * The choice to reject Ada's snapshot.
+ */
+export const ADA_REJECTION = SnapshotChoiceSchema.cases.Rejection.make({
+  id: ADA.id,
+  isRejected: true,
+});
+
+/**
+ * The choice to save the rating and notes the lightbox asks to save for Ada's snapshot.
+ */
+export const ADA_ASSESSMENT = SnapshotChoiceSchema.cases.Assessment.make({
+  id: ADA.id,
+  notes: 'Wide pavement',
+  rating: 4,
+});
+
+/**
+ * The choice to reject Ben's snapshot.
+ */
+export const BEN_REJECTION = SnapshotChoiceSchema.cases.Rejection.make({
+  id: BEN.id,
+  isRejected: true,
+});
+
+/**
+ * The command the page issues to save a choice.
+ */
+export const saving = (choice: SnapshotChoice) => {
+  return SaveSnapshotChoice.make({
+    choice,
+  });
+};
+
+/**
+ * The message the page hears once a choice is saved.
+ */
+export const saved = (choice: SnapshotChoice) => {
+  return SnapshotsPageMessage.CompletedSaveSnapshotChoice({
+    choice,
+    failure: Option.none(),
+  });
+};
+
+/**
+ * The message the page hears once a choice could not be saved, with the message of the failure.
+ */
+export const failedSaving = (choice: SnapshotChoice, message: string) => {
+  return SnapshotsPageMessage.CompletedSaveSnapshotChoice({
+    choice,
+    failure: Option.some(message),
+  });
+};

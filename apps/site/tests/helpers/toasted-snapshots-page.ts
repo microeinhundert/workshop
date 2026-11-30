@@ -3,11 +3,10 @@ import { Html } from '@effect/ui/html';
 import { StudioToasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
 import { Effect, Function, Schema } from 'effect';
 
-import { SaveSnapshotDefaults, SetSnapshotFavorite, SetSnapshotRejection } from '#src/features/snapshots/client/snapshot-choice-commands.ts';
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { CopySnapshotId, SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
+import { CopySnapshotId, SaveSnapshotChoice, SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
@@ -23,16 +22,7 @@ const GALLERY_PAGE = {
  * provides.
  */
 const SnapshotsPageCopying = SnapshotsPageNoDeps.pipe(
-  Component.provide([
-    SearchSnapshots.toLayer(Effect.succeed(GALLERY_PAGE).pipe(Function.constant, Effect.succeed)),
-    CopySnapshotId.layer,
-    ListSnapshotFavorites.layer,
-    ListSnapshotRejections.layer,
-    ReadSnapshotPreferences.layer,
-    SetSnapshotFavorite.layer,
-    SetSnapshotRejection.layer,
-    SaveSnapshotDefaults.layer,
-  ]),
+  Component.provide([SearchSnapshots.toLayer(Effect.succeed(GALLERY_PAGE).pipe(Function.constant, Effect.succeed)), CopySnapshotId.layer, ListSnapshotFavorites.layer, ListSnapshotRejections.layer, ReadSnapshotPreferences.layer, SaveSnapshotChoice.layer]),
 );
 
 /**

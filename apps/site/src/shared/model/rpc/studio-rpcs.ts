@@ -10,7 +10,17 @@ import { GenerationDeletionSchema, PollOutcomeSchema, RepeatRequestSchema, Submi
 import { GroupAdditionRequestSchema, GroupDeletionSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
 import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
-import { SnapshotAssessmentSchema, SnapshotChoiceRequestSchema, SnapshotFavoriteRequestSchema, SnapshotFavoriteSchema, SnapshotFavoritesSchema, SnapshotPreferencesSchema, SnapshotRejectionsSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
+import {
+  SnapshotAssessmentSchema,
+  SnapshotChoiceRequestSchema,
+  SnapshotFavoriteRequestSchema,
+  SnapshotFavoriteSchema,
+  SnapshotFavoritesSchema,
+  SnapshotPreferencesSchema,
+  SnapshotRejectionChoiceSchema,
+  SnapshotRejectionsSchema,
+  SnapshotRejectionStateSchema,
+} from '#src/features/snapshots/model/snapshot-choices.ts';
 import { SnapshotDetailRequestSchema } from '#src/features/snapshots/model/snapshot-detail-request.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
@@ -249,21 +259,13 @@ export const ListSnapshotRejections = Rpc.make('ListSnapshotRejections', {
 });
 
 /**
- * Rejects a snapshot, which the gallery then leaves out.
+ * Rejects a snapshot, which the gallery then leaves out, or takes its rejection back, as of the time of the press the
+ * payload carries: the later press wins, whatever order the saves arrive in.
  */
-export const RejectSnapshot = Rpc.make('RejectSnapshot', {
+export const SetSnapshotRejection = Rpc.make('SetSnapshotRejection', {
   ...STUDIO_FAILURES,
-  payload: SnapshotChoiceRequestSchema,
-  success: SnapshotChoiceRequestSchema,
-});
-
-/**
- * Takes the rejection of a snapshot back.
- */
-export const UndoSnapshotRejection = Rpc.make('UndoSnapshotRejection', {
-  ...STUDIO_FAILURES,
-  payload: SnapshotChoiceRequestSchema,
-  success: SnapshotChoiceRequestSchema,
+  payload: SnapshotRejectionChoiceSchema,
+  success: SnapshotRejectionStateSchema,
 });
 
 /**
@@ -311,8 +313,7 @@ export class StudioRpcs extends RpcGroup.make(
   UnfavoriteSnapshot,
   AssessSnapshot,
   ListSnapshotRejections,
-  RejectSnapshot,
-  UndoSnapshotRejection,
+  SetSnapshotRejection,
   SnapshotPreferences,
   SaveSnapshotPreferences,
 ) {}

@@ -66,6 +66,20 @@ export const SnapshotFavoriteRequestSchema = Schema.Struct({
 });
 
 /**
+ * What a press of a favorite control chooses for a snapshot: its id, and the finder's record of it when it is chosen a
+ * favorite, none when it is chosen no favorite.
+ */
+export const SnapshotFavoriteChoiceSchema = Schema.Struct({
+  id: SnapshotIdSchema,
+  snapshot: Schema.optionalKey(SnapshotSchema),
+});
+
+/**
+ * What a press of a favorite control chooses, as {@link SnapshotFavoriteChoiceSchema} decodes it.
+ */
+export type SnapshotFavoriteChoice = typeof SnapshotFavoriteChoiceSchema.Type;
+
+/**
  * What a request that names one snapshot takes: its id.
  */
 export const SnapshotChoiceRequestSchema = Schema.Struct({
@@ -73,19 +87,66 @@ export const SnapshotChoiceRequestSchema = Schema.Struct({
 });
 
 /**
+ * The rating and notes a person left on a snapshot, which they ask to be saved: the notes, and the rating, which they
+ * may leave out.
+ */
+export const SnapshotAssessmentDraftSchema = Schema.Struct({
+  notes: SnapshotNotesSchema,
+  rating: Schema.optionalKey(SnapshotRatingSchema),
+});
+
+/**
+ * The rating and notes a person left, as {@link SnapshotAssessmentDraftSchema} decodes them.
+ */
+export type SnapshotAssessmentDraft = typeof SnapshotAssessmentDraftSchema.Type;
+
+/**
  * What saving a person's rating and notes takes: the snapshot's id, the notes and the rating, which a person may leave
  * out.
  */
 export const SnapshotAssessmentSchema = Schema.Struct({
   id: SnapshotIdSchema,
-  notes: SnapshotNotesSchema,
-  rating: Schema.optionalKey(SnapshotRatingSchema),
+  ...SnapshotAssessmentDraftSchema.fields,
 });
 
 /**
  * A person's rating and notes of a snapshot, as {@link SnapshotAssessmentSchema} decodes them.
  */
 export type SnapshotAssessment = typeof SnapshotAssessmentSchema.Type;
+
+/**
+ * What a press to reject a snapshot, or to take its rejection back, chooses: the snapshot's id, whether it is rejected
+ * and the time of the press, by which the later press wins.
+ */
+export const SnapshotRejectionChoiceSchema = Schema.Struct({
+  chosenAt: Schema.DateTimeUtcFromString,
+  id: SnapshotIdSchema,
+  isRejected: Schema.Boolean,
+});
+
+/**
+ * What a save of a rejection answers: the snapshot's id and whether it was rejected, as the person pressed.
+ */
+export const SnapshotRejectionStateSchema = SnapshotRejectionChoiceSchema.mapFields(Struct.omit(['chosenAt']));
+
+/**
+ * What a press to reject a snapshot chooses, as {@link SnapshotRejectionChoiceSchema} decodes it.
+ */
+export type SnapshotRejectionChoice = typeof SnapshotRejectionChoiceSchema.Type;
+
+/**
+ * How the last save of a rating and notes stands, for the assessment of the snapshot it was for: whether it is still
+ * running, and why it failed, if it did.
+ */
+export const SnapshotAssessmentStatusSchema = Schema.Struct({
+  failure: Schema.Option(Schema.String),
+  isSaving: Schema.Boolean,
+});
+
+/**
+ * How the last save of a rating and notes stands, as {@link SnapshotAssessmentStatusSchema} decodes it.
+ */
+export type SnapshotAssessmentStatus = typeof SnapshotAssessmentStatusSchema.Type;
 
 /**
  * The snapshots a person rejected.

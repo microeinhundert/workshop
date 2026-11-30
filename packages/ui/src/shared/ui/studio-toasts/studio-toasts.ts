@@ -16,7 +16,6 @@ import styles from '#src/shared/ui/studio-toasts/studio-toasts.module.css';
 const VISIBLE_TOASTS = 3;
 
 /**
-/**
  * How long a toast that tells a success stays, in milliseconds: it confirms something the person did and needs no
  * dismissing, while a failure or work under way stays until it is closed.
  */
@@ -70,7 +69,6 @@ const ToastRequestSchema = UiSchema.TaggedEnum({
  */
 export type ToastRequest = Component.Shared.Receives<typeof ToastProvider>;
 
-/**
 /**
  * How long a toast that offers to undo stays: eight seconds, long enough to read it and reach for its button.
  */
@@ -257,8 +255,8 @@ export interface StudioToastsOptions<Msg, Requirements> {
 /**
  * The page's toasts, stacked at the top of the screen under the status bar, newest first, and kept until they are
  * dismissed: a region named "Notifications" that a keyboard reaches with F6, which announces each toast once, politely,
- * as it arrives; an undo toast carries an Undo button that sends the message of `onUndo` with its id. It owns the toasts any update below it adds with `$.send(ToastProvider, Toasts.show(…))`; `view`
- * draws the page with the stack where it belongs. The stack is an ordinary fixed element on the toast layer, not a
+ * as it arrives; an undo toast carries an Undo button that sends the message of `onUndo` with its id. It owns the toasts
+ * any update below it adds with `$.send(ToastProvider, Toasts.show(…))`; `view` draws the page with the stack where it belongs. The stack is an ordinary fixed element on the toast layer, not a
  * popover in the top layer.
  */
 export const StudioToasts = <Msg, Requirements>(h: Html.H<Msg>, options: StudioToastsOptions<Msg, Requirements>) => {

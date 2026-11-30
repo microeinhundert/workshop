@@ -1,0 +1,199 @@
+import type { Command } from '@effect/ui';
+import { type SnapshotId, SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { Array, DateTime, Effect, Function, Match, Predicate, Schema, Struct } from 'effect';
+
+import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
+import {
+  SnapshotAssessmentSchema,
+  type SnapshotChoiceRequestSchema,
+  SnapshotFavoriteChoiceSchema,
+  type SnapshotFavoriteRequestSchema,
+  type SnapshotFavoriteSchema,
+  SnapshotPreferencesSchema,
+  type SnapshotRejectionChoiceSchema,
+  type SnapshotRejectionStateSchema,
+} from '#src/features/snapshots/model/snapshot-choices.ts';
+import { SNAPSHOT_FAVORITES_TAG, SNAPSHOT_PREFERENCES_TAG, SNAPSHOT_REJECTIONS_TAG } from '#src/shared/client/rpc/query-tags.ts';
+import type { CallFailure } from '#src/shared/model/call-failure.ts';
+
+/**
+ * What a person chose of the snapshots, by kind: a rating and notes (`Assessment`), the search defaults (`Defaults`), a
+ * snapshot saved as a favorite or taken back (`Favorite`: its id, and the finder's record of it when it is chosen a
+ * favorite), and a snapshot rejected or its rejection taken back (`Rejection`). One command per issuer carries a
+ * choice, as every save of a favorite does, so the issuer that saves it names it in its messages.
+ */
+export const SnapshotChoiceSchema = Schema.TaggedUnion({
+  Assessment: SnapshotAssessmentSchema.fields,
+  Defaults: SnapshotPreferencesSchema.fields,
+  Favorite: SnapshotFavoriteChoiceSchema.fields,
+  Rejection: {
+    id: SnapshotIdSchema,
+    isRejected: Schema.Boolean,
+  },
+});
+
+/**
+ * What a person chose, as {@link SnapshotChoiceSchema} decodes it.
+ */
+export type SnapshotChoice = typeof SnapshotChoiceSchema.Type;
+
+/**
+ * What the saves ask of the Studio RPC client: its calls on the choices, each answering as the Worker does or ending with
+ * a failure. The client satisfies it, and a test answers it with a fake that fails.
+ */
+export interface SnapshotChoiceClient {
+  readonly AssessSnapshot: (assessment: typeof SnapshotAssessmentSchema.Type) => Effect.Effect<typeof SnapshotFavoriteSchema.Type, CallFailure>;
+  readonly FavoriteSnapshot: (request: typeof SnapshotFavoriteRequestSchema.Type) => Effect.Effect<typeof SnapshotChoiceRequestSchema.Type, CallFailure>;
+  readonly SaveSnapshotPreferences: (preferences: typeof SnapshotPreferencesSchema.Type) => Effect.Effect<typeof SnapshotPreferencesSchema.Type, CallFailure>;
+  readonly SetSnapshotRejection: (choice: typeof SnapshotRejectionChoiceSchema.Type) => Effect.Effect<typeof SnapshotRejectionStateSchema.Type, CallFailure>;
+  readonly UnfavoriteSnapshot: (request: typeof SnapshotChoiceRequestSchema.Type) => Effect.Effect<typeof SnapshotChoiceRequestSchema.Type, CallFailure>;
+}
+
+/**
+ * How the saves of one kind of choice run: queued, in the order one issuer issued them.
+ */
+const QUEUE: Command.Mode = 'queue';
+
+/**
+ * The query tags a choice refreshes once its run ends: the favorites for a favorite and a rating, the rejections for a
+ * rejection and the saved defaults for the defaults.
+ */
+const invalidatedBy = Match.type<SnapshotChoice>().pipe(
+  Match.tag('Assessment', 'Favorite', Function.constant([SNAPSHOT_FAVORITES_TAG])),
+  Match.tag('Defaults', Function.constant([SNAPSHOT_PREFERENCES_TAG])),
+  Match.tag('Rejection', Function.constant([SNAPSHOT_REJECTIONS_TAG])),
+  Match.exhaustive,
+);
+
+/**
+ * The favorites without the snapshot of an id.
+ */
+const withoutFavorite = (id: SnapshotId) => {
+  return ListSnapshotFavorites.patch({}, ({ favorites }) => {
+    return {
+      favorites: Array.filter(favorites, (favorite) => {
+        return favorite.snapshot.id !== id;
+      }),
+    };
+  });
+};
+
+/**
+ * The rejections with the snapshot of an id first while it is rejected, and without it otherwise.
+ */
+const withRejection = (id: SnapshotId, isRejected: boolean) => {
+  return ListSnapshotRejections.patch({}, ({ ids }) => {
+    const others = Array.filter(ids, (rejected) => {
+      return rejected !== id;
+    });
+
+    if (!isRejected) {
+      return {
+        ids: others,
+      };
+    }
+
+    return {
+      ids: [id, ...others],
+    };
+  });
+};
+
+/**
+ * What a choice shows from the moment its run is issued: a removed favorite leaves the favorites, a rejection joins the
+ * rejections or leaves them, and the saved defaults show at once. A new favorite and a rating show once the refetch the
+ * run's end starts brings what the Worker saved, as every choice does.
+ */
+const patchesOf = Match.type<SnapshotChoice>().pipe(
+  Match.tag('Assessment', Function.constant([])),
+  Match.tag('Defaults', (defaults) => {
+    return [ReadSnapshotPreferences.patch({}, Function.constant(Struct.omit(defaults, ['_tag'])))];
+  }),
+  Match.tag('Favorite', ({ id, snapshot }) => {
+    if (Predicate.isNotUndefined(snapshot)) {
+      return [];
+    }
+
+    return [withoutFavorite(id)];
+  }),
+  Match.tag('Rejection', ({ id, isRejected }) => {
+    return [withRejection(id, isRejected)];
+  }),
+  Match.exhaustive,
+);
+
+/**
+ * The args of a save of a choice: the choice.
+ */
+interface ChoiceArgs {
+  readonly choice: SnapshotChoice;
+}
+
+/**
+ * The options every save of a choice is declared with: the choice as the args, the runs of one issuer queued, the refresh of the queries the choice shows once a run ends, and what it shows from the moment the run is
+ * issued. Each issuer declares its own `Command.Service` from them, answering with its own messages. The page and the
+ * root are two instances whose queues do not order their runs, so a rejection and its undo carry the time of their press
+ * (`saveChoice`), by which the Worker keeps the later.
+ */
+export const CHOICE_SAVE = {
+  args: {
+    choice: SnapshotChoiceSchema,
+  },
+  invalidates: ({ choice }: ChoiceArgs) => {
+    return invalidatedBy(choice);
+  },
+  mode: QUEUE,
+  optimistic: ({ choice }: ChoiceArgs) => {
+    return patchesOf(choice);
+  },
+};
+
+/**
+ * Saves a rejection through the Studio RPC client with the time of the press, which the run reads as it starts.
+ */
+const saveRejection = (client: Pick<SnapshotChoiceClient, 'SetSnapshotRejection'>, id: SnapshotId, isRejected: boolean) => {
+  return Effect.flatMap(DateTime.now, (chosenAt) => {
+    return client.SetSnapshotRejection({
+      chosenAt,
+      id,
+      isRejected,
+    });
+  });
+};
+
+/**
+ * Saves a favorite choice through the Studio RPC client: saves the snapshot as a favorite when the choice carries its
+ * record and removes the favorite otherwise.
+ */
+const saveFavorite = (client: Pick<SnapshotChoiceClient, 'FavoriteSnapshot' | 'UnfavoriteSnapshot'>, { id, snapshot }: typeof SnapshotFavoriteChoiceSchema.Type) => {
+  if (Predicate.isNotUndefined(snapshot)) {
+    return client.FavoriteSnapshot({
+      snapshot,
+    });
+  }
+
+  return client.UnfavoriteSnapshot({
+    id,
+  });
+};
+
+/**
+ * Saves a choice through the Studio RPC client, answering the call of its kind.
+ */
+export const saveChoice = (client: SnapshotChoiceClient, choice: SnapshotChoice) => {
+  return Match.value(choice).pipe(
+    Match.tag('Assessment', (assessment) => {
+      return client.AssessSnapshot(Struct.omit(assessment, ['_tag']));
+    }),
+    Match.tag('Defaults', (defaults) => {
+      return client.SaveSnapshotPreferences(Struct.omit(defaults, ['_tag']));
+    }),
+    Match.tag('Favorite', (favorite) => {
+      return saveFavorite(client, favorite);
+    }),
+    Match.tag('Rejection', ({ id, isRejected }) => {
+      return saveRejection(client, id, isRejected);
+    }),
+    Match.exhaustive,
+  );
+};

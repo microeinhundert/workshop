@@ -1,14 +1,9 @@
-import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/form-field.ts';
-import { Array, Function, Option, Schema } from 'effect';
+import { Array, Function, Option, Struct } from 'effect';
 
-import { MAX_NOTES_LENGTH, type SnapshotAssessmentSchema, SnapshotNotesSchema, SnapshotRatingSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
-import { SnapshotAssessmentMessage, SnapshotAssessmentModel, SnapshotAssessmentProps } from '#src/features/snapshots/ui/snapshot-assessment/snapshot-assessment-messages.ts';
-import { SNAPSHOT_FAVORITES_TAG } from '#src/shared/client/rpc/query-tags.ts';
-import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
-import { settleCall } from '#src/shared/model/call-failure.ts';
+import { MAX_NOTES_LENGTH } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { SnapshotAssessmentEvents, SnapshotAssessmentMessage, SnapshotAssessmentModel, SnapshotAssessmentProps } from '#src/features/snapshots/ui/snapshot-assessment/snapshot-assessment-messages.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-assessment/snapshot-assessment.module.css';
 
@@ -18,12 +13,11 @@ import styles from '#src/features/snapshots/ui/snapshot-assessment/snapshot-asse
 const RATINGS = [1, 2, 3, 4, 5];
 
 /**
- * The assessment as the person left it, ready to save: the snapshot's id, the notes and the rating, which is left out
- * while none is picked.
+ * The assessment as the person left it, ready to save: the notes and the rating, which is left out while none is
+ * picked.
  */
-const assessmentOf = (props: typeof SnapshotAssessmentProps.Type, model: typeof SnapshotAssessmentModel.Type) => {
-  return {
-    id: props.id,
+const assessmentOf = (model: typeof SnapshotAssessmentModel.Type) => {
+  return SnapshotAssessmentEvents.RequestedSave({
     notes: model.notes,
     ...Option.match(model.rating, {
       onNone: Function.constant({}),
@@ -33,54 +27,14 @@ const assessmentOf = (props: typeof SnapshotAssessmentProps.Type, model: typeof 
         };
       },
     }),
-  };
+  });
 };
 
 /**
- * Saves a favorite's rating and notes, one at a time in the order they were issued, so the last assessment is the one
- * saved; once a run ends the saved favorites refetch. It answers with the assessment's own message, a failure included.
- */
-export class SaveAssessment extends Command.Service<SaveAssessment>()('@studio/site/features/snapshots/ui/snapshot-assessment/snapshot-assessment/SaveAssessment', {
-  args: {
-    id: SnapshotIdSchema,
-    notes: SnapshotNotesSchema,
-    rating: Schema.optionalKey(SnapshotRatingSchema),
-  },
-  group: ['id'],
-  invalidates: () => {
-    return [SNAPSHOT_FAVORITES_TAG];
-  },
-  mode: 'queue',
-  success: SnapshotAssessmentMessage,
-}) {
-  /**
-   * The command answered by the Studio RPC client.
-   */
-  static readonly layer = this.toLayer(
-    StudioRpcClient.useSync((studioRpcClient) => {
-      return (assessment: typeof SnapshotAssessmentSchema.Type) => {
-        return studioRpcClient.AssessSnapshot(assessment).pipe(
-          settleCall({
-            onFailure: (message) => {
-              return SnapshotAssessmentMessage.FailedSaveAssessment({
-                message,
-              });
-            },
-            onSuccess: () => {
-              return SnapshotAssessmentMessage.SucceededSaveAssessment();
-            },
-          }),
-        );
-      };
-    }),
-  );
-}
-
-/**
- * Options of the parts of the assessment's view: the assessment's Model, as their `props`.
+ * Options of the parts of the assessment's view: the assessment's Model and the status of its last save, as their `props`.
  */
 interface SnapshotAssessmentPartOptions {
-  readonly props: typeof SnapshotAssessmentModel.Type;
+  readonly props: typeof SnapshotAssessmentModel.Type & typeof SnapshotAssessmentProps.Type.status;
 }
 
 /**
@@ -143,27 +97,36 @@ const SnapshotAssessmentNotesField = (h: Html.H<typeof SnapshotAssessmentMessage
 };
 
 /**
- * The notes box, the button that saves it and why the last save failed, if it did.
+ * What the assessment says of its last save: that it is under way, or why it failed.
+ */
+const SnapshotAssessmentStatus = <Msg>(h: Html.H<Msg>, options: SnapshotAssessmentPartOptions) => {
+  if (options.props.isSaving) {
+    return [h.p.attr('role', 'status').children('Saving…')];
+  }
+
+  return Option.match(options.props.failure, {
+    onNone: Function.constant([]),
+    onSome: (message) => {
+      return [h.p.attr('role', 'alert').children(message)];
+    },
+  });
+};
+
+/**
+ * The notes box, the button that saves it, and how the last save stands.
  */
 const SnapshotAssessmentNotes = (h: Html.H<typeof SnapshotAssessmentMessage.Type>, options: SnapshotAssessmentPartOptions) => {
-  return h.div.class(styles.notes).children(
-    SnapshotAssessmentNotesField(h, options),
-    h.button.attr('type', 'button').class(styles.save).on('click', SnapshotAssessmentMessage.ClickedSaveNotes()).children('Save notes'),
-    ...Option.match(options.props.failure, {
-      onNone: Function.constant([]),
-      onSome: (message) => {
-        return [h.p.attr('role', 'alert').children(message)];
-      },
-    }),
-  );
+  return h.div.class(styles.notes).children(SnapshotAssessmentNotesField(h, options), h.button.attr('type', 'button').class(styles.save).on('click', SnapshotAssessmentMessage.ClickedSaveNotes()).children('Save notes'), ...SnapshotAssessmentStatus(h, options));
 };
 
 /**
  * A person's assessment of a snapshot for placing a person into it by hand: a rating of one to five and free notes,
- * saved on the snapshot's favorite. A rating is saved as it is picked, the notes when the person presses to save them;
- * a snapshot that is no favorite asks to be saved as one first, since a rating and notes live with a favorite.
+ * which live with the snapshot's favorite. A rating is asked to be saved as it is picked, the notes when the person
+ * presses to save them; the page that holds the assessment saves them, so the save outlives the lightbox, and tells the
+ * assessment how it stands. A snapshot that is no favorite asks to be saved as one first.
  */
-export const SnapshotAssessmentNoDeps = Html.component({
+export const SnapshotAssessment = Html.component({
+  events: SnapshotAssessmentEvents,
   message: SnapshotAssessmentMessage,
   model: SnapshotAssessmentModel,
   name: 'SnapshotAssessment',
@@ -171,7 +134,6 @@ export const SnapshotAssessmentNoDeps = Html.component({
 }).make({
   init: ($) => {
     return {
-      failure: Option.none(),
       notes: Option.match($.props.favorite, {
         onNone: Function.constant(''),
         onSome: ({ notes }) => {
@@ -185,14 +147,7 @@ export const SnapshotAssessmentNoDeps = Html.component({
   },
   update: {
     ClickedSaveNotes: ($) => {
-      return $.evolve({
-        failure: Option.none(),
-      }).run(SaveAssessment.make(assessmentOf($.props, $.model)));
-    },
-    FailedSaveAssessment: ($, { message }) => {
-      return $.evolve({
-        failure: Option.some(message),
-      });
+      return $.emit(assessmentOf($.model));
     },
     PickedRating: ($, { rating }) => {
       const picked = {
@@ -203,12 +158,8 @@ export const SnapshotAssessmentNoDeps = Html.component({
       };
 
       return $.evolve({
-        failure: Option.none(),
         rating: picked.rating,
-      }).run(SaveAssessment.make(assessmentOf($.props, picked)));
-    },
-    SucceededSaveAssessment: ($) => {
-      return $.model;
+      }).emit(assessmentOf(picked));
     },
     UpdatedNotes: ($, { notes }) => {
       return $.evolve({
@@ -221,19 +172,16 @@ export const SnapshotAssessmentNoDeps = Html.component({
       return h.section.class(styles.assessment).children(h.h3.class(styles.title).children('Suitability'), h.p.children('Save this snapshot as a favorite (F) to rate it and keep notes.'));
     }
 
+    const props = Struct.assign(model, h.props.status);
+
     return h.section.class(styles.assessment).children(
       h.h3.class(styles.title).children('Suitability for placing a person by hand'),
       SnapshotAssessmentRatings(h, {
-        props: model,
+        props,
       }),
       SnapshotAssessmentNotes(h, {
-        props: model,
+        props,
       }),
     );
   },
 });
-
-/**
- * The assessment, saving through the Studio RPC client the entry provides.
- */
-export const SnapshotAssessment = SnapshotAssessmentNoDeps.pipe(Component.provide(SaveAssessment.layer));

@@ -22,6 +22,29 @@ export interface SnapshotLightboxSheetOptions {
 }
 
 /**
+ * Options of {@link SnapshotLightboxSheetPanel}: what the panel shows, as its `props`.
+ */
+interface SnapshotLightboxSheetPanelOptions {
+  readonly props: SnapshotLightboxPanelProps;
+}
+
+/**
+ * The details panel of the sheet, whose buttons and assessment ask the lightbox to copy the snapshot's ID, to reject it,
+ * to favorite it and to save the rating and notes.
+ */
+const SnapshotLightboxSheetPanel = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxSheetPanelOptions) => {
+  return SnapshotLightboxPanel(h, {
+    onCopy: SnapshotLightboxMessage.RequestedCopyId(),
+    onReject: SnapshotLightboxMessage.RequestedReject(),
+    onSaveAssessment: (draft) => {
+      return SnapshotLightboxMessage.RequestedSaveAssessment(draft);
+    },
+    onToggleFavorite: SnapshotLightboxMessage.RequestedToggleFavorite(),
+    props: options.props,
+  });
+};
+
+/**
  * The details panel as a sheet: docked beside the photograph on a wide screen and a drawer along the bottom on a phone,
  * with the round trigger that reopens it.
  */
@@ -44,10 +67,7 @@ export const SnapshotLightboxSheet = (h: Html.H<typeof SnapshotLightboxMessage.T
             label: 'Details',
           },
           view: [
-            SnapshotLightboxPanel(h, {
-              onCopy: SnapshotLightboxMessage.RequestedCopyId(),
-              onReject: SnapshotLightboxMessage.RequestedReject(),
-              onToggleFavorite: SnapshotLightboxMessage.RequestedToggleFavorite(),
+            SnapshotLightboxSheetPanel(h, {
               props: panel,
             }),
           ],

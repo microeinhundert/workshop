@@ -2,17 +2,8 @@ import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.t
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { Array, Option } from 'effect';
 
-import type { SnapshotFavorite } from '#src/features/snapshots/model/snapshot-choices.ts';
+import type { SnapshotFavorite, SnapshotFavoriteChoice } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { favoriteOf } from '#src/features/snapshots/model/snapshot-visible.ts';
-
-/**
- * What a press of a favorite control chooses for a snapshot: its id, and the finder's record of it when it is chosen a
- * favorite, none when it is chosen no favorite.
- */
-export interface SnapshotFavoriteChoice {
-  readonly id: SnapshotId;
-  readonly snapshot?: Snapshot;
-}
 
 /**
  * What the people around a favorite control know: the favorites saved so far, and the snapshots the page shows.

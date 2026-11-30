@@ -1,21 +1,27 @@
 import type { Component } from '@effect/ui';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import type { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
 import { ToastIdSchema, Toasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
-import { Array, Function, Option, Predicate, Schema, Struct } from 'effect';
+import { Array, Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
+import type { SnapshotChoice } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import type { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
-import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotFavorite, type SnapshotPreferences, SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { namedSnapshotId, snapshotAddress } from '#src/features/snapshots/model/snapshot-address.ts';
+import { DEFAULT_SNAPSHOT_PREFERENCES, type SnapshotAssessmentStatus, type SnapshotFavorite, type SnapshotPreferences, SnapshotPreferencesSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { toggledFavorite } from '#src/features/snapshots/model/snapshot-favorite-choice.ts';
+import { withChoice } from '#src/features/snapshots/model/snapshot-filter-choices.ts';
 import { lightboxPlace } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
-import { searchedQuery } from '#src/features/snapshots/model/snapshot-searched-query.ts';
+import { isSameQuery, searchedQuery } from '#src/features/snapshots/model/snapshot-searched-query.ts';
 import { undoRejectionToastId } from '#src/features/snapshots/model/snapshot-undo-toast.ts';
 import { favoriteOf, withoutRejected } from '#src/features/snapshots/model/snapshot-visible.ts';
+import type { SnapshotFilterChange } from '#src/features/snapshots/ui/snapshot-filters/snapshot-filters.ts';
 import { galleryItems } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
-import type { SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import type { CallFailure } from '#src/shared/model/call-failure.ts';
+import { SnapshotsPageMessage, type SnapshotsPageModel, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
+import { type CallFailure, settleCall } from '#src/shared/model/call-failure.ts';
+import { adoptedSnapshots, filteredSnapshots } from '#src/shared/model/routes/studio-route.ts';
 import { DEFAULT_SNAPSHOT_QUERY, type SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
 
 /**
@@ -205,13 +211,162 @@ export const copyToast = (isCopied: boolean) => {
 };
 
 /**
- * What the lightbox is given: where it is, and the favorite saved under the snapshot it shows.
+ * How the last save of a rating and notes stands for the snapshot the lightbox shows: the page's record of it while it
+ * is for that snapshot, idle otherwise.
+ */
+const assessmentStatusOf = (model: typeof SnapshotsPageModel.Type, id: Option.Option<SnapshotId>): SnapshotAssessmentStatus => {
+  if (!Option.isSome(id) || !Option.contains(model.assessment.id, id.value)) {
+    return {
+      failure: Option.none(),
+      isSaving: false,
+    };
+  }
+
+  return Struct.pick(model.assessment, ['failure', 'isSaving']);
+};
+
+/**
+ * What the lightbox is given: where it is, the favorite saved under the snapshot it shows and how the last save of its
+ * rating and notes stands.
  */
 export const lightboxProps = (props: typeof SnapshotsPageProps.Type, model: typeof SnapshotsPageModel.Type, results: SnapshotsPageResults) => {
   const place = placeOf(props, model, results);
 
   return {
     ...place,
+    assessment: assessmentStatusOf(model, place.id),
     favorite: placeFavorite(place, results),
+  };
+};
+
+/**
+ * The toast that tells a save of a favorite, a rejection or the search defaults failed: a new one replaces it.
+ */
+export const choiceFailureToast = (message: string) => {
+  return Toasts.show({
+    id: ToastIdSchema.make('snapshot-choice-failure'),
+    message,
+    tone: 'failure',
+  });
+};
+
+/**
+ * What a save of a choice ends with, for the page's messages: the choice that was saved, and the message of the failure
+ * that ended it, none when it succeeded.
+ */
+export const settledChoice = (choice: SnapshotChoice) => {
+  return settleCall({
+    onFailure: (message) => {
+      return SnapshotsPageMessage.CompletedSaveSnapshotChoice({
+        choice,
+        failure: Option.some(message),
+      });
+    },
+    onSuccess: () => {
+      return SnapshotsPageMessage.CompletedSaveSnapshotChoice({
+        choice,
+        failure: Option.none(),
+      });
+    },
+  });
+};
+
+/**
+ * The state of the page before the person saved a rating and notes: none ran, none failed.
+ */
+export const IDLE_ASSESSMENT_RUN = {
+  failure: Option.none(),
+  id: Option.none(),
+  isSaving: false,
+};
+
+/**
+ * What a press of the favorite control of a snapshot chooses on the page: no favorite for one that is saved, else a
+ * favorite with the record the page shows of it, none for a snapshot the page does not show.
+ */
+export const favoriteChoiceOf = (id: SnapshotId, props: typeof SnapshotsPageProps.Type, results: SnapshotsPageResults) => {
+  return toggledFavorite(id, {
+    favorites: favoritesOf(results.favorites),
+    snapshots: shownSnapshots(isFavoritesRoute(props.route), results),
+  });
+};
+
+/**
+ * Puts a snapshot's ID on the clipboard and answers with the page's message for whether it worked: a refused write is
+ * no failure of the page, it asks the person to copy the ID by hand.
+ */
+export const copiedId = (clipboard: Pick<Clipboard['Service'], 'writeText'>, id: SnapshotId) => {
+  return clipboard.writeText(id).pipe(
+    Effect.as(SnapshotsPageMessage.SucceededCopySnapshotId()),
+    Effect.catchTag('ClipboardRefused', () => {
+      return Effect.succeed(SnapshotsPageMessage.FailedCopySnapshotId());
+    }),
+  );
+};
+
+/**
+ * The snapshot the lightbox shows once a rejection moved it: the one it moved to, or none when it closed, else the one it
+ * showed.
+ */
+export const shownAfterReject = (shown: Option.Option<SnapshotId>, moved: Option.Option<Option.Option<SnapshotId>>) => {
+  return Option.match(moved, {
+    onNone: Function.constant(shown),
+    onSome: Function.identity,
+  });
+};
+
+/**
+ * What the page's `update` knows of itself: its props, its Model and the results of its queries.
+ */
+export interface SnapshotsPageContext {
+  readonly model: typeof SnapshotsPageModel.Type;
+  readonly props: typeof SnapshotsPageProps.Type;
+  readonly results: SnapshotsPageResults;
+}
+
+/**
+ * The command that writes a changed filter to the address, none on the favorites page, whose address holds no filter: all
+ * the filters the search runs with while the person's saved defaults stand in for an address that names none, so the
+ * first change keeps them, and the changed filter alone otherwise.
+ */
+export const filterWrite = (page: SnapshotsPageContext, change: SnapshotFilterChange) => {
+  const { model, props, results } = page;
+  const { route } = props;
+
+  if (isFavoritesRoute(route)) {
+    return Option.none();
+  }
+
+  const shown = shownQuery(props, model, results);
+  const changed = withChoice(shown, change.name, change.value);
+
+  if (!isSameQuery(shown, addressQuery(props))) {
+    return Option.some(adoptedSnapshots(route, changed));
+  }
+
+  return Option.some(filteredSnapshots(route, change.name, changed));
+};
+
+/**
+ * The state of the page while a rating and notes of a snapshot are being saved.
+ */
+export const assessmentRunOf = (id: SnapshotId) => {
+  return {
+    failure: Option.none(),
+    id: Option.some(id),
+    isSaving: true,
+  };
+};
+
+/**
+ * What the page's body is given: the filters the search runs with, whether they are the person's saved defaults, the
+ * results of the page's queries and its route.
+ */
+export const bodyProps = (props: typeof SnapshotsPageProps.Type, results: SnapshotsPageResults, query: SnapshotQuery) => {
+  return {
+    isSavedAsDefaults: isSavedAsDefaults(query, results),
+    query,
+    results,
+    route: props.route,
   };
 };

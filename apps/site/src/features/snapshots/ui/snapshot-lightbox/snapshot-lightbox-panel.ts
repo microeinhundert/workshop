@@ -7,7 +7,7 @@ import { Button, ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
 import { Array, Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import type { SnapshotFavorite } from '#src/features/snapshots/model/snapshot-choices.ts';
+import type { SnapshotAssessmentDraft, SnapshotAssessmentStatus, SnapshotFavorite } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { type DetailSection, detailSections, formatLabel, UNKNOWN } from '#src/features/snapshots/model/snapshot-detail-facts.ts';
 import { sourceLinksOf } from '#src/features/snapshots/model/snapshot-facts.ts';
 import { SNAPSHOT_SHORTCUTS } from '#src/features/snapshots/model/snapshot-shortcuts.ts';
@@ -21,6 +21,7 @@ import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightb
  * saved under it, its ID, and the snapshot's detail as its query holds it.
  */
 export interface SnapshotLightboxPanelProps {
+  readonly assessment: SnapshotAssessmentStatus;
   readonly card: Option.Option<Snapshot>;
   readonly favorite: Option.Option<SnapshotFavorite>;
   readonly id: Option.Option<SnapshotId>;
@@ -29,11 +30,12 @@ export interface SnapshotLightboxPanelProps {
 
 /**
  * Options of {@link SnapshotLightboxPanel}: the message that asks to copy the snapshot's ID (`onCopy`), the messages the buttons
- * that favorite the snapshot (`onToggleFavorite`) and reject it (`onReject`) send, and its `props`.
+ * that favorite the snapshot (`onToggleFavorite`) and reject it (`onReject`) send, the message that asks to save the rating and notes (`onSaveAssessment`), and its `props`.
  */
 export interface SnapshotLightboxPanelOptions<Msg> {
   readonly onCopy: Msg;
   readonly onReject: Msg;
+  readonly onSaveAssessment: (draft: SnapshotAssessmentDraft) => Msg;
   readonly onToggleFavorite: Msg;
   readonly props: SnapshotLightboxPanelProps;
 }
@@ -267,9 +269,13 @@ const SnapshotLightboxPanelAssessment = <Msg>(h: Html.H<Msg>, options: SnapshotL
       return [
         SnapshotAssessment(h, {
           key: `${id}-${Option.isSome(options.props.favorite)}`,
+          onEmit: {
+            RequestedSave: options.onSaveAssessment,
+          },
           props: {
             favorite: options.props.favorite,
             id,
+            status: options.props.assessment,
           },
         }),
       ];

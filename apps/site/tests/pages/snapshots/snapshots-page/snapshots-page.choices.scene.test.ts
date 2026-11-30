@@ -1,17 +1,17 @@
 // @vitest-environment happy-dom
 
-import { Component, Router } from '@effect/ui';
+import { Router } from '@effect/ui';
 import { ToastProvider } from '@effect/ui-kit';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { ToastIdSchema, Toasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
 import { Effect } from 'effect';
 
-import { SetSnapshotFavorite, SetSnapshotRejection } from '#src/features/snapshots/client/snapshot-choice-commands.ts';
 import { SnapshotLightboxEvents } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightbox } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
-import { ADA, ADA_REJECTED, ADA_SAVED, BEN, BEN_REJECTED, PAGE, tileOf } from '#tests/helpers/snapshot-choice-fixtures.ts';
+import { ADA, ADA_ASSESSMENT, ADA_FAVORITE, ADA_REJECTED, ADA_REJECTION, ADA_SAVED, ADA_UNFAVORITE, BEN, BEN_REJECTED, BEN_REJECTION, failedSaving, PAGE, saved, saving, tileOf } from '#tests/helpers/snapshot-choice-fixtures.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 describe('Snapshots page choices', () => {
@@ -22,16 +22,7 @@ describe('Snapshots page choices', () => {
           route: StudioRoute.Snapshots(),
         });
 
-        scene
-          .loaded('snapshots', [PAGE])
-          .keydown(tileOf('Photo 1'), 'f')
-          .expectExact(
-            SetSnapshotFavorite.make({
-              id: ADA.id,
-              snapshot: ADA,
-            }),
-          )
-          .resolve(SetSnapshotFavorite, Component.noop);
+        scene.loaded('snapshots', [PAGE]).keydown(tileOf('Photo 1'), 'f').expectExact(saving(ADA_FAVORITE)).resolve(saving(ADA_FAVORITE), saved(ADA_FAVORITE));
       });
     });
 
@@ -47,12 +38,8 @@ describe('Snapshots page choices', () => {
           })
           .loaded('snapshots', [PAGE])
           .keydown(tileOf('Photo 1'), 'f')
-          .expectExact(
-            SetSnapshotFavorite.make({
-              id: ADA.id,
-            }),
-          )
-          .resolve(SetSnapshotFavorite, Component.noop);
+          .expectExact(saving(ADA_UNFAVORITE))
+          .resolve(saving(ADA_UNFAVORITE), saved(ADA_UNFAVORITE));
       });
     });
 
@@ -62,17 +49,95 @@ describe('Snapshots page choices', () => {
           route: StudioRoute.Snapshots(),
         });
 
+        scene.loaded('snapshots', [PAGE]).keydown(tileOf('Photo 1'), 'r').expectExact(saving(ADA_REJECTION)).resolve(saving(ADA_REJECTION), saved(ADA_REJECTION)).sent(ToastProvider, ADA_REJECTED);
+      });
+    });
+
+    it.effect('tells that a favorite could not be saved, in a toast', () => {
+      return Effect.gen(function* () {
+        const scene = yield* snapshotsPageScene({
+          route: StudioRoute.Snapshots(),
+        });
+
+        scene
+          .loaded('snapshots', [PAGE])
+          .keydown(tileOf('Photo 1'), 'f')
+          .resolve(saving(ADA_FAVORITE), failedSaving(ADA_FAVORITE, 'Studio could not save the favorite'))
+          .sent(
+            ToastProvider,
+            Toasts.show({
+              id: ToastIdSchema.make('snapshot-choice-failure'),
+              message: 'Studio could not save the favorite',
+              tone: 'failure',
+            }),
+          );
+      });
+    });
+
+    it.effect('offers no undo for a rejection that could not be saved', () => {
+      return Effect.gen(function* () {
+        const scene = yield* snapshotsPageScene({
+          route: StudioRoute.Snapshots(),
+        });
+
         scene
           .loaded('snapshots', [PAGE])
           .keydown(tileOf('Photo 1'), 'r')
-          .expectExact(
-            SetSnapshotRejection.make({
-              id: ADA.id,
-              isRejected: true,
+          .resolve(saving(ADA_REJECTION), failedSaving(ADA_REJECTION, 'Studio could not reject the snapshot'))
+          .sent(
+            ToastProvider,
+            Toasts.show({
+              id: ToastIdSchema.make('snapshot-choice-failure'),
+              message: 'Studio could not reject the snapshot',
+              tone: 'failure',
+            }),
+          );
+      });
+    });
+
+    it.effect('saves the rating and notes the lightbox asks to save, and keeps their status after the save ends', () => {
+      return Effect.gen(function* () {
+        const scene = yield* snapshotsPageScene({
+          route: StudioRoute.Snapshots({
+            search: {
+              snapshot: ADA.id,
+            },
+          }),
+        });
+
+        scene
+          .loaded('snapshots', [PAGE])
+          .childEmit(
+            SnapshotLightbox,
+            SnapshotLightboxEvents.RequestedSaveAssessment({
+              notes: 'Wide pavement',
+              rating: 4,
             }),
           )
-          .sent(ToastProvider, ADA_REJECTED)
-          .resolve(SetSnapshotRejection, Component.noop);
+          .resolve(saving(ADA_ASSESSMENT), saved(ADA_ASSESSMENT));
+      });
+    });
+
+    it.effect('keeps the failure of a rating that could not be saved for the assessment to show', () => {
+      return Effect.gen(function* () {
+        const scene = yield* snapshotsPageScene({
+          route: StudioRoute.Snapshots({
+            search: {
+              snapshot: ADA.id,
+            },
+          }),
+        });
+
+        scene
+          .loaded('snapshots', [PAGE])
+          .childEmit(
+            SnapshotLightbox,
+            SnapshotLightboxEvents.RequestedSaveAssessment({
+              notes: 'Wide pavement',
+              rating: 4,
+            }),
+          )
+          .resolve(saving(ADA_ASSESSMENT), failedSaving(ADA_ASSESSMENT, 'Studio could not save the rating'));
       });
     });
 
@@ -122,16 +187,7 @@ describe('Snapshots page choices', () => {
           }),
         });
 
-        scene
-          .loaded('snapshots', [PAGE])
-          .childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedToggleFavorite())
-          .expectExact(
-            SetSnapshotFavorite.make({
-              id: ADA.id,
-              snapshot: ADA,
-            }),
-          )
-          .resolve(SetSnapshotFavorite, Component.noop);
+        scene.loaded('snapshots', [PAGE]).childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedToggleFavorite()).expectExact(saving(ADA_FAVORITE)).resolve(saving(ADA_FAVORITE), saved(ADA_FAVORITE));
       });
     });
 
@@ -159,17 +215,7 @@ describe('Snapshots page choices', () => {
           }),
         });
 
-        scene
-          .loaded('snapshots', [PAGE])
-          .keydown(tileOf('Photo 2'), 'r')
-          .sent(ToastProvider, BEN_REJECTED)
-          .resolve(
-            SetSnapshotRejection.make({
-              id: BEN.id,
-              isRejected: true,
-            }),
-            Component.noop,
-          );
+        scene.loaded('snapshots', [PAGE]).keydown(tileOf('Photo 2'), 'r').resolve(saving(BEN_REJECTION), saved(BEN_REJECTION)).sent(ToastProvider, BEN_REJECTED);
       });
     });
 
@@ -186,14 +232,8 @@ describe('Snapshots page choices', () => {
         scene
           .loaded('snapshots', [PAGE])
           .childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedReject())
+          .resolve(saving(ADA_REJECTION), saved(ADA_REJECTION))
           .sent(ToastProvider, ADA_REJECTED)
-          .resolve(
-            SetSnapshotRejection.make({
-              id: ADA.id,
-              isRejected: true,
-            }),
-            Component.noop,
-          )
           .resolve(
             Router.PatchSearch.make({
               history: 'replace',

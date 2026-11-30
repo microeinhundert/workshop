@@ -3,32 +3,18 @@ import { Html, HtmlHead } from '@effect/ui/html';
 import { PageTransition } from '@studio/ui/shared/ui/page-transition/page-transition.ts';
 import { SkipLink } from '@studio/ui/shared/ui/skip-link/skip-link.ts';
 import { StudioToasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
-import { Function, Option } from 'effect';
+import { Option } from 'effect';
 
+import { StudioAppRouteContent } from '#src/app/ui/studio-app/studio-app-content.ts';
 import { StudioAppMessage, StudioAppModel, StudioAppProps } from '#src/app/ui/studio-app/studio-app-messages.ts';
+import { StudioAppUndoFailure } from '#src/app/ui/studio-app/studio-app-notice.ts';
 import { dockPageOf, StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
-import { connectionPageProps, type GroupRoute, groupsPageProps, type LibraryRoute, resultPageProps, type ResultRoute } from '#src/app/ui/studio-page-props.ts';
 import { STUDIO_PAGE_QUERIES, studioPrefetch } from '#src/app/ui/studio-prefetch.ts';
-import { SetSnapshotRejection } from '#src/features/snapshots/client/snapshot-choice-commands.ts';
+import { CHOICE_SAVE, saveChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { rejectedSnapshotOf } from '#src/features/snapshots/model/snapshot-undo-toast.ts';
-import { ConnectionPage } from '#src/pages/connect/connection-page/connection-page.ts';
-import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';
-import { GroupsPage } from '#src/pages/groups/groups-page/groups-page.ts';
-import { LibraryPage } from '#src/pages/library/library-page/library-page.ts';
-import { ResultPage } from '#src/pages/results/result-page/result-page.ts';
-import { SnapshotsPage } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
-import { type SnapshotFavoritesRoute, type SnapshotsRoute, StudioRoute } from '#src/shared/model/routes/studio-route.ts';
-
-/**
- * The page of a route no Effect UI page renders (`NotFound`): the browser Router leaves their links to a full page
- * load (`STUDIO_CLIENT_ROUTES` of `app/ui/studio-client-routes.ts`). The server answers such a URL with its own route
- * where `createStudioRouter` has one (an admin, asset, data, file, form, page or platform route), and otherwise with
- * the Worker's 404, from the router's default handler or from `routeAnswer` of `app/http/effect-ui-pages.ts` when the
- * page router matches the URL only through `NotFound`, after any redirect; so this only marks the gap.
- */
-const StudioAppUnported = <Msg>(h: Html.H<Msg>) => {
-  return h.main.attr('id', 'main');
-};
+import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
+import { settleCall } from '#src/shared/model/call-failure.ts';
+import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
  * Whether a change of route leads to another page: a path of its own, which mounts a fresh page, rather than a change
@@ -36,20 +22,6 @@ const StudioAppUnported = <Msg>(h: Html.H<Msg>) => {
  */
 const isOtherPage = (shown: typeof StudioRoute.Type, next: typeof StudioRoute.Type) => {
   return StudioRoute.printPath(shown) !== StudioRoute.printPath(next);
-};
-
-/**
- * The props of the connection page at the key form's action: the server's rejection of the posted key, if any.
- */
-const rejectionProps = (rejection: string | undefined) => {
-  return Option.match(Option.fromUndefinedOr(rejection), {
-    onNone: Function.constant({}),
-    onSome: (message) => {
-      return {
-        initialRejection: message,
-      };
-    },
-  });
 };
 
 /**
@@ -78,124 +50,44 @@ const failedLookup = ($: StudioAppUpdate, { failure }: StudioAppMessageOf<'Faile
 };
 
 /**
- * The view of the library page of a library route, keyed by its path, so a change of filter, cursor or open image
- * updates it in place; the page writes the image its address names itself.
+ * Takes the rejection of a snapshot back when the Undo button of its toast is pressed. The toast belongs to the root, not
+ * to the page that rejected the snapshot, so the root issues the run, declared as every save of a choice is
+ * (`CHOICE_SAVE`) and answering with its own message, a failure included. It is a run of its own instance, which
+ * nothing orders with the page's run that rejected the snapshot; the time of the press each run carries does.
  */
-const libraryPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
-  return (library: LibraryRoute) => {
-    return LibraryPage(h, {
-      key: StudioRoute.printPath(library),
-      props: {
-        route: library,
-      },
-    });
-  };
-};
-
-/**
- * The view of the group page of a group route, keyed by its path, so a change of open image updates it in place; the
- * page writes the image its address names itself, and its request to leave for the groups and its report that the
- * group could not be loaded come up as {@link StudioAppMessage}s.
- */
-const groupPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
-  return (group: GroupRoute) => {
-    return GroupPage(h, {
-      key: StudioRoute.printPath(group),
-      onEmit: {
-        FailedLookup: ({ failure }) => {
-          return StudioAppMessage.FailedLookupGroupPage({
-            failure,
-          });
-        },
-        RequestedGroups: () => {
-          return StudioAppMessage.RequestedGroupsGroupPage();
-        },
-      },
-      props: {
-        route: group,
-      },
-    });
-  };
-};
-
-/**
- * The view of the Snapshot Finder's page, keyed by its path.
- */
-const snapshotsPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
-  return (snapshots: SnapshotFavoritesRoute | SnapshotsRoute) => {
-    return SnapshotsPage(h, {
-      key: StudioRoute.printPath(snapshots),
-      props: {
-        route: snapshots,
-      },
-    });
-  };
-};
-
-/**
- * The view of the result page of a result route, keyed by its path; its request to leave for the library and its
- * report that its result could not be loaded come up as {@link StudioAppMessage}s.
- */
-const resultPageIn = (h: Html.H<typeof StudioAppMessage.Type>) => {
-  return (result: ResultRoute) => {
-    return ResultPage(h, {
-      key: StudioRoute.printPath(result),
-      onEmit: {
-        FailedLookup: ({ failure }) => {
-          return StudioAppMessage.FailedLookupResultPage({
-            failure,
-          });
-        },
-        RequestedLibrary: () => {
-          return StudioAppMessage.RequestedLibraryResultPage();
-        },
-      },
-      props: resultPageProps(result),
-    });
-  };
-};
-
-/**
- * Options of {@link StudioAppRouteContent}: the route and the server's rejection, as its `props`.
- */
-interface StudioAppRouteContentOptions {
-  readonly props: typeof StudioAppProps.Type;
+export class UndoSnapshotRejection extends Command.Service<UndoSnapshotRejection>()('@studio/site/app/ui/studio-app/studio-app/UndoSnapshotRejection', {
+  ...CHOICE_SAVE,
+  success: StudioAppMessage,
+}) {
+  /**
+   * The command answered by the Studio RPC client.
+   */
+  static readonly layer = this.toLayer(
+    StudioRpcClient.useSync((studioRpcClient) => {
+      return ({ choice }) => {
+        return saveChoice(studioRpcClient, choice).pipe(
+          settleCall({
+            onFailure: (message) => {
+              return StudioAppMessage.FailedUndoSnapshotRejection({
+                message,
+              });
+            },
+            onSuccess: () => {
+              return StudioAppMessage.SucceededUndoSnapshotRejection();
+            },
+          }),
+        );
+      };
+    }),
+  );
 }
 
 /**
- * The page of a route: the library, group, result, groups and connection pages keyed by their path, so a new path mounts a fresh
- * page while a search change updates it in place, the connection page with the server's rejection at the key form's action, and
- * the unported page for every route Effect UI does not render yet.
+ * The message for a press of the Undo button of the toast of an id.
  */
-const StudioAppRouteContent = (h: Html.H<typeof StudioAppMessage.Type>, options: StudioAppRouteContentOptions) => {
-  const { rejection, route } = options.props;
-
-  return StudioRoute.match(route, {
-    Connection: (connection) => {
-      return ConnectionPage(h, {
-        key: StudioRoute.printPath(connection),
-        props: connectionPageProps(connection),
-      });
-    },
-    ConnectionAnswer: (answer) => {
-      return ConnectionPage(h, {
-        key: StudioRoute.printPath(answer),
-        props: rejectionProps(rejection),
-      });
-    },
-    Group: groupPageIn(h),
-    Groups: (groups) => {
-      return GroupsPage(h, {
-        key: StudioRoute.printPath(groups),
-        props: groupsPageProps(groups),
-      });
-    },
-    Home: libraryPageIn(h),
-    Library: libraryPageIn(h),
-    NotFound: Function.constant(StudioAppUnported(h)),
-    Result: resultPageIn(h),
-    SnapshotFavorites: snapshotsPageIn(h),
-    Snapshots: snapshotsPageIn(h),
+const pressedUndo = (toast: string) => {
+  return StudioAppMessage.PressedToastUndo({
+    toast,
   });
 };
 
@@ -224,6 +116,7 @@ export const StudioAppNoDeps = Html.component({
     return {
       ...$.props,
       failedLookup: Option.none(),
+      failedUndo: Option.none(),
       isEntering: false,
     };
   },
@@ -241,12 +134,18 @@ export const StudioAppNoDeps = Html.component({
     ChangedRoute: ($, { route }) => {
       return {
         failedLookup: Option.none(),
+        failedUndo: Option.none(),
         isEntering: $.model.isEntering || isOtherPage($.model.route, route),
         route,
       };
     },
     FailedLookupGroupPage: failedLookup,
     FailedLookupResultPage: failedLookup,
+    FailedUndoSnapshotRejection: ($, { message }) => {
+      return $.evolve({
+        failedUndo: Option.some(message),
+      });
+    },
     PressedToastUndo: ($, { toast }) => {
       return Option.match(rejectedSnapshotOf(toast), {
         onNone: () => {
@@ -254,9 +153,11 @@ export const StudioAppNoDeps = Html.component({
         },
         onSome: (snapshotId) => {
           return $.run(
-            SetSnapshotRejection.make({
-              id: snapshotId,
-              isRejected: false,
+            UndoSnapshotRejection.make({
+              choice: SnapshotChoiceSchema.cases.Rejection.make({
+                id: snapshotId,
+                isRejected: false,
+              }),
             }),
           );
         },
@@ -268,14 +169,15 @@ export const StudioAppNoDeps = Html.component({
     RequestedLibraryResultPage: ($) => {
       return $.run(Router.push(StudioRoute, StudioRoute.Library()).pipe(Command.asNoop));
     },
+    SucceededUndoSnapshotRejection: ($) => {
+      return $.evolve({
+        failedUndo: Option.none(),
+      });
+    },
   },
   view: (h, model) => {
     return StudioToasts(h, {
-      onUndo: (id) => {
-        return StudioAppMessage.PressedToastUndo({
-          toast: id,
-        });
-      },
+      onUndo: pressedUndo,
       view: (stack) => {
         return h.div(
           SkipLink(h),
@@ -290,6 +192,9 @@ export const StudioAppNoDeps = Html.component({
             }),
           ),
           stack,
+          ...StudioAppUndoFailure(h, {
+            props: model.failedUndo,
+          }),
           ...StudioDock(h, {
             props: {
               active: dockPageOf(model.route),
@@ -304,4 +209,4 @@ export const StudioAppNoDeps = Html.component({
 /**
  * The root of the Effect UI Studio with the query layers of the pages it prefetches (`STUDIO_PAGE_QUERIES`).
  */
-export const StudioApp = StudioAppNoDeps.pipe(Component.provide([...STUDIO_PAGE_QUERIES, SetSnapshotRejection.layer]));
+export const StudioApp = StudioAppNoDeps.pipe(Component.provide([...STUDIO_PAGE_QUERIES, UndoSnapshotRejection.layer]));

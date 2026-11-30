@@ -1,16 +1,14 @@
 // @vitest-environment happy-dom
 
-import { Component } from '@effect/ui';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Effect } from 'effect';
 
-import { SetSnapshotFavorite } from '#src/features/snapshots/client/snapshot-choice-commands.ts';
 import { SnapshotLightboxEvents } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightbox } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
-import { ADA, ADA_SAVED, BEN_SAVED, tileOf } from '#tests/helpers/snapshot-choice-fixtures.ts';
+import { ADA_SAVED, ADA_UNFAVORITE, BEN_SAVED, saved, saving, tileOf } from '#tests/helpers/snapshot-choice-fixtures.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 describe('Snapshots page favorites page', () => {
@@ -58,12 +56,8 @@ describe('Snapshots page favorites page', () => {
           favorites: [ADA_SAVED],
         })
         .childEmit(SnapshotLightbox, SnapshotLightboxEvents.RequestedToggleFavorite())
-        .expectExact(
-          SetSnapshotFavorite.make({
-            id: ADA.id,
-          }),
-        )
-        .resolve(SetSnapshotFavorite, Component.noop);
+        .expectExact(saving(ADA_UNFAVORITE))
+        .resolve(saving(ADA_UNFAVORITE), saved(ADA_UNFAVORITE));
     });
   });
 });

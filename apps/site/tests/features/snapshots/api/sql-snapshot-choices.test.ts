@@ -40,6 +40,17 @@ const NONCOMMERCIAL: SnapshotPreferences = {
 };
 
 /**
+ * A press on Ada's snapshot at a time, to reject it or to take its rejection back.
+ */
+const rejection = (chosenAt: DateTime.Utc, isRejected: boolean) => {
+  return {
+    chosenAt,
+    id: ADA.id,
+    isRejected,
+  };
+};
+
+/**
  * The owner's snapshot choices, and another user's on the same fresh migrated database.
  */
 const choices = Effect.map(migratedDatabase, (database) => {
@@ -57,7 +68,7 @@ describe('SQL snapshot choices', () => {
         yield* owner.favorite(ADA, FIRST);
         yield* owner.favorite(BEN, SECOND);
 
-        const listed = yield* owner.favorites;
+        const listed = yield* owner.listFavorites;
 
         assert.deepStrictEqual(
           Array.map(listed, (favorite) => {
@@ -81,7 +92,7 @@ describe('SQL snapshot choices', () => {
         });
         yield* owner.favorite(ADA, SECOND);
 
-        const [saved] = yield* owner.favorites;
+        const [saved] = yield* owner.listFavorites;
 
         assert.strictEqual(saved?.rating, 4);
         assert.strictEqual(saved?.notes, 'Wide pavement');
@@ -125,6 +136,24 @@ describe('SQL snapshot choices', () => {
       });
     });
 
+    it.effect('take no rating from another user for a favorite they do not hold', () => {
+      return Effect.gen(function* () {
+        const { other, owner } = yield* choices;
+        yield* owner.favorite(ADA, FIRST);
+
+        const assessed = yield* other.assess({
+          id: ADA.id,
+          notes: 'Not mine',
+          rating: 1,
+        });
+
+        const [mine] = yield* owner.listFavorites;
+
+        assertNone(assessed);
+        assert.strictEqual(mine?.notes, '');
+      });
+    });
+
     it.effect('go with an unfavorite, and stay each user their own', () => {
       return Effect.gen(function* () {
         const { other, owner } = yield* choices;
@@ -132,8 +161,8 @@ describe('SQL snapshot choices', () => {
         yield* other.favorite(ADA, FIRST);
         yield* owner.unfavorite(ADA.id);
 
-        assert.strictEqual((yield* owner.favorites).length, 0);
-        assert.strictEqual((yield* other.favorites).length, 1);
+        assert.strictEqual((yield* owner.listFavorites).length, 0);
+        assert.strictEqual((yield* other.listFavorites).length, 1);
       });
     });
   });
@@ -142,17 +171,51 @@ describe('SQL snapshot choices', () => {
     it.effect('list a rejection once however often it is saved, and drop it on undo', () => {
       return Effect.gen(function* () {
         const { owner } = yield* choices;
-        yield* owner.reject(ADA.id, FIRST);
-        yield* owner.reject(ADA.id, SECOND);
+        yield* owner.setRejection(rejection(FIRST, true));
+        yield* owner.setRejection(rejection(FIRST, true));
 
-        const rejected = yield* owner.rejections;
+        const rejected = yield* owner.listRejections;
 
-        yield* owner.undoRejection(ADA.id);
-        yield* owner.undoRejection(ADA.id);
+        yield* owner.setRejection(rejection(SECOND, false));
+        yield* owner.setRejection(rejection(SECOND, false));
 
-        const undone = yield* owner.rejections;
+        const undone = yield* owner.listRejections;
 
         assert.deepStrictEqual([rejected, undone], [[ADA.id], []]);
+      });
+    });
+
+    it.effect('leave the snapshot not rejected when the undo is saved before the rejection', () => {
+      return Effect.gen(function* () {
+        const { owner } = yield* choices;
+        yield* owner.setRejection(rejection(SECOND, false));
+        yield* owner.setRejection(rejection(FIRST, true));
+
+        const rejected = yield* owner.listRejections;
+
+        assert.deepStrictEqual(rejected, []);
+      });
+    });
+
+    it.effect('leave the snapshot rejected when the rejection is saved after an undo of an earlier press', () => {
+      return Effect.gen(function* () {
+        const { owner } = yield* choices;
+        yield* owner.setRejection(rejection(FIRST, false));
+        yield* owner.setRejection(rejection(SECOND, true));
+
+        const rejected = yield* owner.listRejections;
+
+        assert.deepStrictEqual(rejected, [ADA.id]);
+      });
+    });
+
+    it.effect('stay each user their own for a rejection and its undo', () => {
+      return Effect.gen(function* () {
+        const { other, owner } = yield* choices;
+        yield* owner.setRejection(rejection(FIRST, true));
+        yield* other.setRejection(rejection(SECOND, false));
+
+        assert.deepStrictEqual([yield* owner.listRejections, yield* other.listRejections], [[ADA.id], []]);
       });
     });
   });
@@ -162,7 +225,7 @@ describe('SQL snapshot choices', () => {
       return Effect.gen(function* () {
         const { owner } = yield* choices;
 
-        assert.strictEqual((yield* owner.preferences).licenceMode, 'commercial');
+        assert.strictEqual((yield* owner.readPreferences).licenceMode, 'commercial');
       });
     });
 
@@ -173,10 +236,21 @@ describe('SQL snapshot choices', () => {
         yield* owner.savePreferences(NONCOMMERCIAL, FIRST);
         yield* owner.savePreferences(NONCOMMERCIAL, SECOND);
 
-        const saved = yield* owner.preferences;
+        const saved = yield* owner.readPreferences;
 
         assert.strictEqual(saved.licenceMode, 'noncommercial');
         assert.strictEqual(saved.camera, 'phone');
+      });
+    });
+
+    it.effect('stay each user their own', () => {
+      return Effect.gen(function* () {
+        const { other, owner } = yield* choices;
+        yield* owner.savePreferences(NONCOMMERCIAL, FIRST);
+
+        const theirs = yield* other.readPreferences;
+
+        assert.strictEqual(theirs.licenceMode, 'commercial');
       });
     });
   });

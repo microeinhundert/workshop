@@ -61,9 +61,6 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   ListSnapshotRejections: (payload) => {
     return asViewer(view(SNAPSHOT_VIEWS.listSnapshotRejections, payload));
   },
-  RejectSnapshot: (input) => {
-    return asViewer(view(SNAPSHOT_VIEWS.rejectSnapshot, input));
-  },
   Repeat: (request) => {
     return asViewer(view(LINKED_VIEWS.repeat, request));
   },
@@ -76,14 +73,14 @@ export const studioRpcHandlers = StudioRpcs.toLayer({
   SearchSnapshots: (start) => {
     return asViewer(view(SNAPSHOT_VIEWS.searchSnapshots, start));
   },
+  SetSnapshotRejection: (input) => {
+    return asViewer(view(SNAPSHOT_VIEWS.setSnapshotRejection, input));
+  },
   SnapshotDetail: (request) => {
     return asViewer(view(SNAPSHOT_VIEWS.snapshotDetail, request));
   },
   SnapshotPreferences: (payload) => {
     return asViewer(view(SNAPSHOT_VIEWS.snapshotPreferences, payload));
-  },
-  UndoSnapshotRejection: (input) => {
-    return asViewer(view(SNAPSHOT_VIEWS.undoSnapshotRejection, input));
   },
   Unfavorite: (address) => {
     return asViewer(view(LINKED_VIEWS.unfavorite, address));

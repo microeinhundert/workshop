@@ -1,8 +1,8 @@
 import { type SnapshotId, SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { type Snapshot, SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
-import { Array, DateTime, Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
+import { Array, type DateTime, Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
-import { findAll, findOneOption } from 'effect/sql/SqlSchema';
+import { findAll, findOneOption, void as run } from 'effect/sql/SqlSchema';
 
 import type { SnapshotChoiceRepository } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
 import {
@@ -14,6 +14,8 @@ import {
   type SnapshotPreferences,
   SnapshotPreferencesSchema,
   SnapshotRatingSchema,
+  type SnapshotRejectionChoice,
+  SnapshotRejectionChoiceSchema,
 } from '#src/features/snapshots/model/snapshot-choices.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
@@ -50,6 +52,23 @@ const AssessmentWriteSchema = Schema.Struct({
 });
 
 /**
+ * What a rejection's save writes: the snapshot's id, whether it is rejected, as a bit, and the time of the press.
+ */
+const RejectionWriteSchema = Schema.Struct({
+  chosenAt: SnapshotRejectionChoiceSchema.fields.chosenAt,
+  id: SnapshotIdSchema,
+  rejected: Schema.BooleanFromBit,
+});
+
+/**
+ * What a save of the search defaults writes: the filters as JSON and the time of the save.
+ */
+const PreferencesWriteSchema = Schema.Struct({
+  filters: Schema.fromJsonString(SnapshotPreferencesSchema),
+  savedAt: Schema.DateTimeUtcFromString,
+});
+
+/**
  * A saved snapshot as its row reads: a rating that is none is left out.
  */
 const favoriteOf = (row: typeof FavoriteRowSchema.Type): SnapshotFavorite => {
@@ -76,19 +95,15 @@ const IdRowSchema = Schema.Struct({
  * A row that holds a user's saved search defaults as JSON.
  */
 const PreferencesRowSchema = Schema.Struct({
-  filters: Schema.fromJsonString(SnapshotPreferencesSchema),
+  filters: PreferencesWriteSchema.fields.filters,
 });
-
-/**
- * Encodes the search defaults as the JSON a row keeps them in.
- */
-const encodeFilters = Schema.encodeEffect(PreferencesRowSchema.fields.filters);
 
 /**
  * Keeps one user's snapshot choices in the `snapshot_favorites`, `snapshot_rejections` and `snapshot_preferences`
  * tables. Each write is one statement keyed by the user and the snapshot id, so it is idempotent and a repeated or
  * interrupted save leaves one consistent row: a favorite is an upsert that refreshes the record and the licence check
- * and keeps its first save time, its rating and its notes; a rejection is an insert that ignores a repeat.
+ * and keeps its first save time, its rating and its notes; a rejection or its undo is an upsert that the later press
+ * wins. Every time is written as the ISO text of `Schema.DateTimeUtcFromString`.
  */
 export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   /**
@@ -126,15 +141,13 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   /**
    * Saves a snapshot as a favorite, or refreshes the record and the licence check of one already saved.
    */
-  readonly saveFavorite = findAll({
+  readonly saveFavorite = run({
     execute: ({ checkedAt, id, snapshot }: typeof FavoriteWriteSchema.Encoded) => {
       return this.sql`INSERT INTO snapshot_favorites (user_id, snapshot_id, snapshot, licence_checked_at, saved_at)
         VALUES (${this.userId}, ${id}, ${snapshot}, ${checkedAt}, ${checkedAt})
-        ON CONFLICT (user_id, snapshot_id) DO UPDATE SET snapshot = excluded.snapshot, licence_checked_at = excluded.licence_checked_at
-        RETURNING snapshot_id`;
+        ON CONFLICT (user_id, snapshot_id) DO UPDATE SET snapshot = excluded.snapshot, licence_checked_at = excluded.licence_checked_at`;
     },
     Request: FavoriteWriteSchema,
-    Result: IdRowSchema,
   });
 
   /**
@@ -177,33 +190,26 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
     Result: PreferencesRowSchema,
   });
 
-  readonly sql: SqlClient;
-
-  readonly userId: UserId;
-
-  /**
-   * Rejects a snapshot; one already rejected keeps its first rejection time.
-   */
-  readonly reject = Effect.fn('SqlSnapshotChoices.reject')(
-    {
-      self: this,
-    },
-    function* (id: SnapshotId, now: DateTime.Utc) {
-      yield* this.sql`INSERT INTO snapshot_rejections (user_id, snapshot_id, rejected_at) VALUES (${this.userId}, ${id}, ${DateTime.formatIso(now)})
-        ON CONFLICT (user_id, snapshot_id) DO NOTHING`;
-    },
-    Effect.mapError(failure),
-  );
-
   /**
    * Reads the user's rejected snapshot ids.
    */
   readonly rejectionRows = findAll({
     execute: () => {
-      return this.sql`SELECT snapshot_id FROM snapshot_rejections WHERE user_id = ${this.userId} ORDER BY rejected_at DESC, snapshot_id`;
+      return this.sql`SELECT snapshot_id FROM snapshot_rejections WHERE user_id = ${this.userId} AND rejected = 1 ORDER BY chosen_at DESC, snapshot_id`;
     },
     Request: Schema.Void,
     Result: IdRowSchema,
+  });
+
+  /**
+   * Replaces the search defaults of the user.
+   */
+  readonly savePreferencesRow = run({
+    execute: ({ filters, savedAt }: typeof PreferencesWriteSchema.Encoded) => {
+      return this.sql`INSERT INTO snapshot_preferences (user_id, filters, saved_at) VALUES (${this.userId}, ${filters}, ${savedAt})
+        ON CONFLICT (user_id) DO UPDATE SET filters = excluded.filters, saved_at = excluded.saved_at`;
+    },
+    Request: PreferencesWriteSchema,
   });
 
   /**
@@ -213,26 +219,50 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
     {
       self: this,
     },
-    function* (preferences: SnapshotPreferences, now: DateTime.Utc) {
-      const filters = yield* encodeFilters(preferences);
-      yield* this.sql`INSERT INTO snapshot_preferences (user_id, filters, saved_at) VALUES (${this.userId}, ${filters}, ${DateTime.formatIso(now)})
-        ON CONFLICT (user_id) DO UPDATE SET filters = excluded.filters, saved_at = excluded.saved_at`;
+    function* (filters: SnapshotPreferences, savedAt: DateTime.Utc) {
+      yield* this.savePreferencesRow({
+        filters,
+        savedAt,
+      });
     },
     Effect.mapError(failure),
   );
 
   /**
-   * Takes a rejection back.
+   * Saves the choice to reject a snapshot or to take its rejection back, which the later press wins: the row keeps the
+   * time of the press it holds, and a choice made before it changes nothing, so the saves of the two issuers of a
+   * choice leave the same row in whatever order they arrive, and a repeat changes nothing.
    */
-  readonly undoRejection = Effect.fn('SqlSnapshotChoices.undoRejection')(
+  readonly saveRejection = run({
+    execute: ({ chosenAt, id, rejected }: typeof RejectionWriteSchema.Encoded) => {
+      return this.sql`INSERT INTO snapshot_rejections (user_id, snapshot_id, rejected, chosen_at)
+        VALUES (${this.userId}, ${id}, ${rejected}, ${chosenAt})
+        ON CONFLICT (user_id, snapshot_id) DO UPDATE SET rejected = excluded.rejected, chosen_at = excluded.chosen_at
+        WHERE excluded.chosen_at > snapshot_rejections.chosen_at`;
+    },
+    Request: RejectionWriteSchema,
+  });
+
+  /**
+   * Rejects a snapshot, or takes its rejection back, as of the time of the press.
+   */
+  readonly setRejection = Effect.fn('SqlSnapshotChoices.setRejection')(
     {
       self: this,
     },
-    function* (id: SnapshotId) {
-      yield* this.sql`DELETE FROM snapshot_rejections WHERE user_id = ${this.userId} AND snapshot_id = ${id}`;
+    function* ({ chosenAt, id, isRejected }: SnapshotRejectionChoice) {
+      yield* this.saveRejection({
+        chosenAt,
+        id,
+        rejected: isRejected,
+      });
     },
     Effect.mapError(failure),
   );
+
+  readonly sql: SqlClient;
+
+  readonly userId: UserId;
 
   /**
    * Removes a favorite with its rating and notes.
@@ -250,19 +280,33 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   /**
    * Lists the user's saved snapshots, newest first.
    */
-  get favorites() {
+  get listFavorites() {
     return this.favoriteRows().pipe(
       Effect.mapBoth({
         onFailure: failure,
         onSuccess: Array.map(favoriteOf),
       }),
+      Effect.withSpan('SqlSnapshotChoices.listFavorites'),
+    );
+  }
+
+  /**
+   * Lists the ids of the snapshots the user rejected, newest rejection first.
+   */
+  get listRejections() {
+    return this.rejectionRows().pipe(
+      Effect.mapBoth({
+        onFailure: failure,
+        onSuccess: Array.map(Struct.get('snapshotId')),
+      }),
+      Effect.withSpan('SqlSnapshotChoices.listRejections'),
     );
   }
 
   /**
    * The user's saved search defaults, or the filters' own defaults until they saved some.
    */
-  get preferences() {
+  get readPreferences() {
     return this.preferencesRow().pipe(
       Effect.mapBoth({
         onFailure: failure,
@@ -271,18 +315,7 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
           onSome: Struct.get('filters'),
         }),
       }),
-    );
-  }
-
-  /**
-   * Lists the ids of the snapshots the user rejected, newest rejection first.
-   */
-  get rejections() {
-    return this.rejectionRows().pipe(
-      Effect.mapBoth({
-        onFailure: failure,
-        onSuccess: Array.map(Struct.get('snapshotId')),
-      }),
+      Effect.withSpan('SqlSnapshotChoices.readPreferences'),
     );
   }
 

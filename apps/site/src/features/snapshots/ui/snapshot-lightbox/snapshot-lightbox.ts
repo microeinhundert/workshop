@@ -1,7 +1,7 @@
 import { Component } from '@effect/ui';
 import { Html, HtmlSubscription } from '@effect/ui/html';
 import { Modal } from '@studio/ui/shared/ui/modal/modal.ts';
-import { Function, Option } from 'effect';
+import { Function, Option, Struct } from 'effect';
 
 import { SnapshotDetail } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { SnapshotLightboxDialog } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-dialog.ts';
@@ -49,7 +49,7 @@ const LIGHTBOX_KEYS = [
  * the window with pan and zoom, and beside it a details panel, a sheet on a phone. It fetches the snapshot's detail
  * lazily, only for the snapshot it shows, and shows the gallery's thumbnail and title until it arrives. The arrow keys
  * ask for the previous and the next snapshot, Escape and its close button for its close, C and its Copy ID button for the copy of its snapshot's ID, F and R for the snapshot to be
- * favorited (or its favorite taken back) and rejected; the keys are off while a text field has focus. It tells its page what it asks (`RequestedClose`, `RequestedCopyId`, `RequestedNext`, `RequestedPrevious`, `RequestedToggleFavorite`, `RequestedReject`) and when its
+ * favorited (or its favorite taken back) and rejected; the keys are off while a text field has focus. It tells its page what it asks (`RequestedClose`, `RequestedCopyId`, `RequestedNext`, `RequestedPrevious`, `RequestedToggleFavorite`, `RequestedReject`, `RequestedSaveAssessment`) and when its
  * close played out (`Closed`), and keeps the snapshot it shows in props until then.
  */
 export const SnapshotLightboxNoDeps = Html.component({
@@ -114,6 +114,9 @@ export const SnapshotLightboxNoDeps = Html.component({
     RequestedReject: ($) => {
       return $.emit(SnapshotLightboxEvents.RequestedReject());
     },
+    RequestedSaveAssessment: ($, assessment) => {
+      return $.emit(SnapshotLightboxEvents.RequestedSaveAssessment(Struct.omit(assessment, ['_tag'])));
+    },
     RequestedToggleFavorite: ($) => {
       return $.emit(SnapshotLightboxEvents.RequestedToggleFavorite());
     },
@@ -122,7 +125,7 @@ export const SnapshotLightboxNoDeps = Html.component({
     },
   },
   view: (h, model) => {
-    const { card, favorite, hasNext, hasPrevious, id, isOpen } = h.props;
+    const { assessment, card, favorite, hasNext, hasPrevious, id, isOpen } = h.props;
 
     return Modal(h, {
       onClose: SnapshotLightboxMessage.RequestedCloseSnapshot(),
@@ -135,6 +138,7 @@ export const SnapshotLightboxNoDeps = Html.component({
         return SnapshotLightboxDialog(h, {
           parts,
           props: {
+            assessment,
             card,
             favorite,
             hasNext,

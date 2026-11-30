@@ -26,13 +26,15 @@ const snapshotFavoritesIndex = (sql: SqlClient) => {
 };
 
 /**
- * The rejected snapshots: one row per user and snapshot id.
+ * The choices to reject a snapshot: one row per user and snapshot id with whether it is rejected (`rejected`, 1 or 0)
+ * and the time of the press that chose it (`chosen_at`), so the later press wins in whatever order the saves arrive.
  */
 const snapshotRejectionsTable = (sql: SqlClient) => {
   return sql`CREATE TABLE snapshot_rejections (
     user_id TEXT NOT NULL,
     snapshot_id TEXT NOT NULL,
-    rejected_at TEXT NOT NULL,
+    rejected INTEGER NOT NULL CHECK (rejected IN (0, 1)),
+    chosen_at TEXT NOT NULL,
     PRIMARY KEY (user_id, snapshot_id)
   )`;
 };

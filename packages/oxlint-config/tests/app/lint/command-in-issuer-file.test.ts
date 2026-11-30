@@ -53,6 +53,18 @@ ruleTester.run('studio/command-in-issuer-file', commandInIssuerFile, {
       filename: 'src/features/notes/ui/note-commands.ts',
       name: 'a named import of Service',
     },
+    {
+      code: `${COMMAND}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {}`,
+      errors: [COMMAND_ERROR],
+      filename: 'src/features/notes/client/note-commands.ts',
+      name: 'a Command.Service in a client directory',
+    },
+    {
+      code: `${COMMAND}export const choice = (decide) => Command.make('notes/Choose', decide);`,
+      errors: [COMMAND_ERROR],
+      filename: 'src/features/notes/client/note-choice.ts',
+      name: 'a Command.make in a client directory',
+    },
   ],
   valid: [
     {
@@ -70,8 +82,9 @@ ruleTester.run('studio/command-in-issuer-file', commandInIssuerFile, {
       filename: 'src/features/notes/ui/card/card.ts',
     },
     {
-      code: `${COMMAND}export const choice = (decide) => Command.make('notes/Choose', decide);`,
-      filename: 'src/features/notes/client/note-choice.ts',
+      code: `${COMMAND}export const NOTE_SAVE = { mode: 'queue' satisfies Command.Mode };`,
+      filename: 'src/features/notes/client/note-save.ts',
+      name: 'the pieces a Command is built from in a client directory',
     },
     {
       code: `${COMMAND}export const ended = Command.asNoop(task);`,

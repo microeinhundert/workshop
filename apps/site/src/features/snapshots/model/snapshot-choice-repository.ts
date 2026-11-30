@@ -2,7 +2,7 @@ import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.t
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { Context, type DateTime, type Option } from 'effect';
 
-import type { SnapshotAssessment, SnapshotFavorite, SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';
+import type { SnapshotAssessment, SnapshotFavorite, SnapshotPreferences, SnapshotRejectionChoice } from '#src/features/snapshots/model/snapshot-choices.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 
 /**
@@ -10,19 +10,19 @@ import type { Operation } from '#src/shared/model/operation.ts';
  * - a favorite is saved with the finder's record of the snapshot and the time its licence was checked; saving it again
  *   refreshes the record and the check, and keeps its first save time, its rating and its notes;
  * - a rating and notes are saved on a favorite, answering the favorite, or none for a snapshot that is none;
- * - a rejection is saved, and undone, by snapshot id;
+ * - a rejection and its undo are one choice with the time of its press, by which the later press wins in whatever order
+ *   the saves arrive;
  * - the search defaults are saved whole.
  * Every write is one idempotent statement, so a repeated or interrupted save leaves one consistent state.
  */
 export interface SnapshotChoiceRepository {
   readonly assess: (assessment: SnapshotAssessment) => Operation<Option.Option<SnapshotFavorite>>;
   readonly favorite: (snapshot: Snapshot, now: DateTime.Utc) => Operation<void>;
-  readonly favorites: Operation<readonly SnapshotFavorite[]>;
-  readonly preferences: Operation<SnapshotPreferences>;
-  readonly reject: (id: SnapshotId, now: DateTime.Utc) => Operation<void>;
-  readonly rejections: Operation<readonly SnapshotId[]>;
+  readonly listFavorites: Operation<readonly SnapshotFavorite[]>;
+  readonly listRejections: Operation<readonly SnapshotId[]>;
+  readonly readPreferences: Operation<SnapshotPreferences>;
   readonly savePreferences: (preferences: SnapshotPreferences, now: DateTime.Utc) => Operation<void>;
-  readonly undoRejection: (id: SnapshotId) => Operation<void>;
+  readonly setRejection: (choice: SnapshotRejectionChoice) => Operation<void>;
   readonly unfavorite: (id: SnapshotId) => Operation<void>;
 }
 

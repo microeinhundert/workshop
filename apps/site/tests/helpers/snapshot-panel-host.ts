@@ -25,6 +25,26 @@ const SnapshotPanelHostMessage = UiSchema.TaggedEnum({
 });
 
 /**
+ * The detail as its query would hold it: loaded, still loading, or failed.
+ */
+const detailResult = (detail: Option.Option<SnapshotDetail>, isFailed: boolean) => {
+  return Option.match(detail, {
+    onNone: () => {
+      if (isFailed) {
+        return NotFoundError.make({
+          message: 'Photograph not found',
+        }).pipe(Cause.fail, (cause) => {
+          return AsyncResult.failure<SnapshotDetail, CallFailure>(cause);
+        });
+      }
+
+      return AsyncResult.initial();
+    },
+    onSome: AsyncResult.success,
+  });
+};
+
+/**
  * A component that draws the lightbox's details panel on its own, since the panel stands in a sheet whose content a
  * scene never draws: its detail as a query would hold it, still loading or failed.
  */
@@ -52,25 +72,17 @@ export const SnapshotPanelHost = Html.component({
     const panel = SnapshotLightboxPanel(h, {
       onCopy: SnapshotPanelHostMessage.Pressed(),
       onReject: SnapshotPanelHostMessage.Pressed(),
+      onSaveAssessment: Function.constant(SnapshotPanelHostMessage.Pressed()),
       onToggleFavorite: SnapshotPanelHostMessage.Pressed(),
       props: {
+        assessment: {
+          failure: Option.none(),
+          isSaving: false,
+        },
         card: Option.none(),
         favorite: Option.none(),
         id: Option.some(SnapshotIdSchema.make('commons:7')),
-        result: Option.match(detail, {
-          onNone: () => {
-            if (isFailed) {
-              return NotFoundError.make({
-                message: 'Photograph not found',
-              }).pipe(Cause.fail, (cause) => {
-                return AsyncResult.failure<SnapshotDetail, CallFailure>(cause);
-              });
-            }
-
-            return AsyncResult.initial();
-          },
-          onSome: AsyncResult.success,
-        }),
+        result: detailResult(detail, isFailed),
       },
     });
 

@@ -1,12 +1,12 @@
-import { Component, Router } from '@effect/ui';
+import { Router } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Effect, Option } from 'effect';
 
 import { StudioAppMessage } from '#src/app/ui/studio-app/studio-app-messages.ts';
-import { StudioAppNoDeps } from '#src/app/ui/studio-app/studio-app.ts';
-import { SetSnapshotRejection } from '#src/features/snapshots/client/snapshot-choice-commands.ts';
+import { StudioAppNoDeps, UndoSnapshotRejection } from '#src/app/ui/studio-app/studio-app.ts';
+import { SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { undoRejectionToastId } from '#src/features/snapshots/model/snapshot-undo-toast.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -109,11 +109,13 @@ describe('Studio app story', () => {
           }),
         )
         .resolve(
-          SetSnapshotRejection.make({
-            id: SnapshotIdSchema.make('commons:7'),
-            isRejected: false,
+          UndoSnapshotRejection.make({
+            choice: SnapshotChoiceSchema.cases.Rejection.make({
+              id: SnapshotIdSchema.make('commons:7'),
+              isRejected: false,
+            }),
           }),
-          Component.noop,
+          StudioAppMessage.SucceededUndoSnapshotRejection(),
         );
     });
   });
@@ -129,6 +131,26 @@ describe('Studio app story', () => {
           toast: 'upload',
         }),
       );
+    });
+  });
+
+  it.effect('keeps why a rejection could not be taken back until the next undo works', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(StudioAppNoDeps, {
+        route: StudioRoute.Snapshots(),
+      });
+
+      story.send(
+        StudioAppMessage.FailedUndoSnapshotRejection({
+          message: 'Studio could not take the rejection back',
+        }),
+      );
+
+      const failed = story.model.failedUndo;
+
+      story.send(StudioAppMessage.SucceededUndoSnapshotRejection());
+
+      assert.deepStrictEqual([failed, story.model.failedUndo], [Option.some('Studio could not take the rejection back'), Option.none()]);
     });
   });
 });

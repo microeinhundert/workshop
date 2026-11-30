@@ -5,8 +5,9 @@ import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { DateTime, Effect, Option } from 'effect';
 
-import { SnapshotAssessmentMessage } from '#src/features/snapshots/ui/snapshot-assessment/snapshot-assessment-messages.ts';
-import { SaveAssessment, SnapshotAssessmentNoDeps } from '#src/features/snapshots/ui/snapshot-assessment/snapshot-assessment.ts';
+import type { SnapshotAssessmentStatus } from '#src/features/snapshots/model/snapshot-choices.ts';
+import { SnapshotAssessmentEvents } from '#src/features/snapshots/ui/snapshot-assessment/snapshot-assessment-messages.ts';
+import { SnapshotAssessment } from '#src/features/snapshots/ui/snapshot-assessment/snapshot-assessment.ts';
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
@@ -26,6 +27,14 @@ const SAVED = {
 };
 
 /**
+ * How the last save stands while none runs and none failed.
+ */
+const IDLE: SnapshotAssessmentStatus = {
+  failure: Option.none(),
+  isSaving: false,
+};
+
+/**
  * The button of a rating.
  */
 const ratingButton = (rating: number) => {
@@ -35,19 +44,23 @@ const ratingButton = (rating: number) => {
 };
 
 /**
- * A scene of the assessment of a snapshot that is a favorite.
+ * A scene of the assessment of a snapshot that is a favorite, whose last save stands as given.
  */
-const savedScene = HtmlScene.make(SnapshotAssessmentNoDeps, {
-  favorite: Option.some(SAVED),
-  id: ADA.id,
-});
+const savedScene = (status: SnapshotAssessmentStatus) => {
+  return HtmlScene.make(SnapshotAssessment, {
+    favorite: Option.some(SAVED),
+    id: ADA.id,
+    status,
+  });
+};
 
-describe('Snapshot assessment', () => {
+describe('Snapshot assessment scene', () => {
   it.effect('asks for the snapshot to be saved as a favorite first when it is none', () => {
     return Effect.gen(function* () {
-      const scene = yield* HtmlScene.make(SnapshotAssessmentNoDeps, {
+      const scene = yield* HtmlScene.make(SnapshotAssessment, {
         favorite: Option.none(),
         id: ADA.id,
+        status: IDLE,
       });
 
       scene.expect(Locator.text('Save this snapshot as a favorite (F) to rate it and keep notes.')).toExist().expect(ratingButton(1)).toBeAbsent();
@@ -56,44 +69,40 @@ describe('Snapshot assessment', () => {
 
   it.effect('shows the saved rating pressed and the saved notes', () => {
     return Effect.gen(function* () {
-      const scene = yield* savedScene;
+      const scene = yield* savedScene(IDLE);
 
       scene.expect(ratingButton(4)).toHaveAttribute('aria-pressed', 'true').expect(ratingButton(5)).toHaveAttribute('aria-pressed', 'false');
     });
   });
 
-  it.effect('saves a rating with the notes as the person picks it', () => {
+  it.effect('asks its page to save a rating with the notes as the person picks it', () => {
     return Effect.gen(function* () {
-      const scene = yield* savedScene;
+      const scene = yield* savedScene(IDLE);
 
-      scene.click(ratingButton(5)).resolve(
-        SaveAssessment.make({
-          id: ADA.id,
+      scene.click(ratingButton(5)).emitted(
+        SnapshotAssessmentEvents.RequestedSave({
           notes: 'Wide pavement',
           rating: 5,
         }),
-        SnapshotAssessmentMessage.SucceededSaveAssessment(),
       );
     });
   });
 
-  it.effect('takes the rating back when the one held is picked again, keeping the notes', () => {
+  it.effect('asks its page to save the notes without a rating when the one held is picked again', () => {
     return Effect.gen(function* () {
-      const scene = yield* savedScene;
+      const scene = yield* savedScene(IDLE);
 
-      scene.click(ratingButton(4)).resolve(
-        SaveAssessment.make({
-          id: ADA.id,
+      scene.click(ratingButton(4)).emitted(
+        SnapshotAssessmentEvents.RequestedSave({
           notes: 'Wide pavement',
         }),
-        SnapshotAssessmentMessage.SucceededSaveAssessment(),
       );
     });
   });
 
-  it.effect('saves the notes the person typed and shows why a save failed', () => {
+  it.effect('asks its page to save the notes the person typed', () => {
     return Effect.gen(function* () {
-      const scene = yield* savedScene;
+      const scene = yield* savedScene(IDLE);
 
       scene
         .type(
@@ -107,18 +116,34 @@ describe('Snapshot assessment', () => {
             name: 'Save notes',
           }),
         )
-        .resolve(
-          SaveAssessment.make({
-            id: ADA.id,
+        .emitted(
+          SnapshotAssessmentEvents.RequestedSave({
             notes: 'Wide pavement, quiet',
             rating: 4,
           }),
-          SnapshotAssessmentMessage.FailedSaveAssessment({
-            message: 'Studio could not save the notes',
-          }),
-        )
-        .expect(Locator.text('Studio could not save the notes'))
-        .toExist();
+        );
+    });
+  });
+
+  it.effect('says that a save is under way', () => {
+    return Effect.gen(function* () {
+      const scene = yield* savedScene({
+        failure: Option.none(),
+        isSaving: true,
+      });
+
+      scene.expect(Locator.text('Saving…')).toExist();
+    });
+  });
+
+  it.effect('says why the last save failed', () => {
+    return Effect.gen(function* () {
+      const scene = yield* savedScene({
+        failure: Option.some('Studio could not save the notes'),
+        isSaving: false,
+      });
+
+      scene.expect(Locator.text('Studio could not save the notes')).toExist();
     });
   });
 });

@@ -10,7 +10,7 @@ import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 /**
  * The app shell module that renders the page of every route, relative to the Site.
  */
-const APP_SHELL = 'src/app/ui/studio-app/studio-app.ts';
+const APP_SHELL = 'src/app/ui/studio-app/studio-app-content.ts';
 
 /**
  * The specifier prefix of a page module, and the folder it stands for.

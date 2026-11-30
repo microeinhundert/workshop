@@ -8,9 +8,18 @@ import { SnapshotLightboxNoDeps } from '#src/features/snapshots/ui/snapshot-ligh
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
+ * How the last save of a rating and notes stands while none runs and none failed.
+ */
+const IDLE_ASSESSMENT = {
+  failure: Option.none(),
+  isSaving: false,
+};
+
+/**
  * The lightbox's props while it shows a snapshot that has a neighbour on both sides.
  */
 const BETWEEN = {
+  assessment: IDLE_ASSESSMENT,
   card: Option.some(commonsSnapshotTakenOn(2, '2025-03-14')),
   favorite: Option.none(),
   hasNext: true,

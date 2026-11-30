@@ -1,0 +1,21 @@
+/**
+ * The notice that says a rejection could not be taken back, as a card of dense glass along the top edge where the toasts
+ * stack, since the root has no toast to post it with.
+ */
+.notice {
+  position: fixed;
+  z-index: var(--layer-toast);
+  inset: calc(var(--space-gutter-top) + var(--size-round) + var(--space-2)) var(--space-gutter-right) auto var(--space-gutter-left);
+  margin-inline: auto;
+  width: min(100%, var(--size-dialog));
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-medium);
+  background: var(--glass-background-dense);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  color: var(--color-danger);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-body);
+}

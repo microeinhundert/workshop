@@ -1,17 +1,5 @@
 import { plainView } from '#src/app/views/linked-view.ts';
-import {
-  AssessSnapshot,
-  FavoriteSnapshot,
-  ListSnapshotFavorites,
-  ListSnapshotRejections,
-  RejectSnapshot,
-  SaveSnapshotPreferences,
-  SearchSnapshots,
-  SnapshotDetail,
-  SnapshotPreferences,
-  UndoSnapshotRejection,
-  UnfavoriteSnapshot,
-} from '#src/shared/model/rpc/studio-rpcs.ts';
+import { AssessSnapshot, FavoriteSnapshot, ListSnapshotFavorites, ListSnapshotRejections, SaveSnapshotPreferences, SearchSnapshots, SetSnapshotRejection, SnapshotDetail, SnapshotPreferences, UnfavoriteSnapshot } from '#src/shared/model/rpc/studio-rpcs.ts';
 
 /**
  * The Snapshot Finder's queries an inbound adapter answers, by facade operation, with the view it answers with: the
@@ -43,12 +31,6 @@ export const SNAPSHOT_VIEWS = {
       return studio.listSnapshotRejections();
     },
   }),
-  rejectSnapshot: plainView({
-    input: RejectSnapshot.payloadSchema,
-    run: (studio, input) => {
-      return studio.rejectSnapshot(input.id);
-    },
-  }),
   saveSnapshotPreferences: plainView({
     input: SaveSnapshotPreferences.payloadSchema,
     run: (studio, input) => {
@@ -61,6 +43,12 @@ export const SNAPSHOT_VIEWS = {
       return studio.searchSnapshots(input);
     },
   }),
+  setSnapshotRejection: plainView({
+    input: SetSnapshotRejection.payloadSchema,
+    run: (studio, input) => {
+      return studio.setSnapshotRejection(input);
+    },
+  }),
   snapshotDetail: plainView({
     input: SnapshotDetail.payloadSchema,
     run: (studio, input) => {
@@ -71,12 +59,6 @@ export const SNAPSHOT_VIEWS = {
     input: SnapshotPreferences.payloadSchema,
     run: (studio) => {
       return studio.readSnapshotPreferences();
-    },
-  }),
-  undoSnapshotRejection: plainView({
-    input: UndoSnapshotRejection.payloadSchema,
-    run: (studio, input) => {
-      return studio.undoSnapshotRejection(input.id);
     },
   }),
   unfavoriteSnapshot: plainView({

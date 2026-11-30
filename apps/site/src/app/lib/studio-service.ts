@@ -107,11 +107,10 @@ const makeSnapshotOperations = Effect.gen(function* () {
     listFavoriteSnapshots: snapshotChoiceOperations.listFavoriteSnapshots,
     listSnapshotRejections: snapshotChoiceOperations.listSnapshotRejections,
     readSnapshotPreferences: snapshotChoiceOperations.readSnapshotPreferences,
-    rejectSnapshot: committed(snapshotChoiceOperations.rejectSnapshot),
     saveSnapshotPreferences: committed(snapshotChoiceOperations.saveSnapshotPreferences),
     searchSnapshots: snapshot.search,
+    setSnapshotRejection: committed(snapshotChoiceOperations.setSnapshotRejection),
     snapshotDetail: snapshot.detail,
-    undoSnapshotRejection: committed(snapshotChoiceOperations.undoSnapshotRejection),
     unfavoriteSnapshot: committed(snapshotChoiceOperations.unfavoriteSnapshot),
   };
 });
