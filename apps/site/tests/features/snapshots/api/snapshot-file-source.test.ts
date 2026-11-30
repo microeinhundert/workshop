@@ -4,7 +4,7 @@ import { respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { Effect } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { DownloadHttpFailure, DownloadMediaTypeRefused, DownloadTooLarge, SnapshotDownloadFailedError, SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';
+import { DownloadHttpFailure, DownloadMediaTypeRefused, DownloadTooLarge, DownloadTransportFailed, SnapshotDownloadFailedError, SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';
 import { bytesOf, fetchOriginal, jpeg, ORIGINAL_URL, redirectTo } from '#tests/helpers/snapshot-file-fetching.ts';
 import { originalBytes, sha256Hex } from '#tests/helpers/snapshot-file-source.ts';
 
@@ -118,6 +118,42 @@ layer(Digest.layerWebCrypto)('Snapshot file source', (it) => {
 
       assert.instanceOf(failure, SnapshotDownloadRefusedError);
       assert.deepStrictEqual(failure.reason, DownloadMediaTypeRefused.make());
+    });
+  });
+
+  it.effect.each([
+    {
+      length: '12.5',
+    },
+    {
+      length: '-1',
+    },
+    {
+      length: '',
+    },
+    {
+      length: '0x10',
+    },
+    {
+      length: '1e3',
+    },
+  ])('fails a file whose declared length is "$length", which is no number of bytes, as not delivered', ({ length }) => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        fetchOriginal(
+          respondWith(() => {
+            return new Response(originalBytes(10), {
+              headers: {
+                'content-length': length,
+                'content-type': 'image/jpeg',
+              },
+            });
+          }),
+        ),
+      );
+
+      assert.instanceOf(failure, SnapshotDownloadFailedError);
+      assert.deepStrictEqual(failure.reason, DownloadTransportFailed.make());
     });
   });
 

@@ -61,6 +61,42 @@ const failureTag = <Success, Failure extends Tagged>(exit: Exit.Exit<Success, Fa
 };
 
 describe('Snapshot file body deadlines', () => {
+  it.effect('starts the five minutes of the whole body when its stream is read, not when the file is opened', () => {
+    return Effect.gen(function* () {
+      const controlled = yield* controlledBody();
+
+      const fetch = respondWith(() => {
+        return new Response(controlled.body, {
+          headers: {
+            'content-type': 'image/jpeg',
+          },
+        });
+      });
+
+      const file = yield* fetchOriginal(fetch);
+      yield* TestClock.adjust(Duration.minutes(4));
+      const reading = yield* bytesOf(file).pipe(Effect.exit, Effect.forkChild);
+
+      yield* Effect.forEach(
+        Array.range(1, 7),
+        () => {
+          return chunkAfter(controlled, Duration.seconds(10));
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      // Five minutes ten seconds after the file was opened, the body still asks for its next chunk.
+      yield* Queue.take(controlled.pulled);
+      yield* Effect.yieldNow;
+      yield* TestClock.adjust(Duration.minutes(4));
+      const exit = yield* Fiber.join(reading);
+
+      assert.deepStrictEqual(failureTag(exit), Option.some('SnapshotDownloadFailedError'));
+    });
+  });
+
   it.effect('cuts off a body that stalls for 15 seconds between two chunks as not delivered', () => {
     return Effect.gen(function* () {
       const { controlled, reading } = yield* readingControlled();

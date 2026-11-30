@@ -1,4 +1,4 @@
-import { Effect, Function, Option, Predicate, Result, Schema } from 'effect';
+import { Effect, Function, Option, Predicate, Result, Schema, SchemaTransformation } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { boundedStream, readBounded } from '#src/shared/api/byte-stream.ts';
@@ -16,12 +16,18 @@ export interface DownloadLimit<Failure extends StudioFailure> {
 }
 
 /**
+ * A declared length: digits only, so an empty, signed, decimal, hexadecimal or exponent form is no length, as a number of
+ * bytes.
+ */
+const DeclaredLengthSchema = Schema.String.check(Schema.isPattern(/^\d+$/u)).pipe(Schema.decodeTo(Schema.Finite.check(Schema.isInt()), SchemaTransformation.numberFromString));
+
+/**
  * The headers a download is checked against before its body is read: the declared content type, the content coding and,
  * when present, a declared length that is a whole number of bytes.
  */
 const DownloadHeaders = Schema.Struct({
   'content-encoding': Schema.optional(Schema.String),
-  'content-length': Schema.optional(Schema.FiniteFromString.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0))),
+  'content-length': Schema.optional(DeclaredLengthSchema),
   'content-type': Schema.optional(Schema.String),
 });
 

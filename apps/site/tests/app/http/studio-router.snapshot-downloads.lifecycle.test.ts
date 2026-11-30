@@ -79,8 +79,13 @@ describe('Snapshot download lifecycle through the router', () => {
       });
 
       const response = yield* fixture.get(ORIGINAL_PATH);
+      yield* Effect.promise(() => {
+        return response.arrayBuffer();
+      });
 
-      assert.deepStrictEqual([response.status, response.headers.get('content-length')], [200, null]);
+      const ended = yield* settlesWithin(fixture, WINDOW);
+
+      assert.deepStrictEqual([response.status, response.headers.get('content-length'), ended], [200, null, true]);
     });
   });
 

@@ -1,4 +1,4 @@
-import { Effect, Option, Queue } from 'effect';
+import { Effect, Option, Queue, Stream } from 'effect';
 
 /**
  * A response body whose chunks the test hands out one by one: each read of it tells the test (`pulled`), and the body
@@ -17,45 +17,25 @@ export interface ControlledBody {
 type Chunk = Option.Option<Uint8Array>;
 
 /**
- * Gives a reader the chunk the test sent, or ends the body.
- */
-const deliver = (controller: ReadableStreamDefaultController<Uint8Array>, next: Chunk) => {
-  Option.match(next, {
-    onNone: () => {
-      controller.close();
-    },
-    onSome: (chunk) => {
-      controller.enqueue(chunk);
-    },
-  });
-};
-
-/**
- * A body read on demand only (no chunk is pulled ahead), whose every read tells `pulled` and waits for `chunks`.
+ * A body read on demand only (no chunk is pulled ahead), whose every read tells `pulled` and waits for `chunks`, up to
+ * the end marker. Cancelling the body stops the stream, so no read stays parked in `chunks`.
  */
 const bodyOver = Effect.fnUntraced(function* (pulled: Queue.Queue<void>, chunks: Queue.Queue<Chunk>) {
   const services = yield* Effect.context();
-  const run = Effect.runPromiseWith(services);
 
-  return new ReadableStream<Uint8Array>(
-    {
-      pull: (controller) => {
-        return run(
-          Queue.offer(pulled, undefined).pipe(
-            Effect.andThen(Queue.take(chunks)),
-            Effect.tap((next) => {
-              return Effect.sync(() => {
-                deliver(controller, next);
-              });
-            }),
-            Effect.asVoid,
-          ),
-        );
+  const read = Queue.offer(pulled, undefined).pipe(Effect.andThen(Queue.take(chunks)));
+
+  return read.pipe(
+    Stream.fromEffectRepeat,
+    Stream.takeWhile(Option.isSome),
+    Stream.flatMap((next) => {
+      return next.pipe(Option.toArray, Stream.fromIterable);
+    }),
+    Stream.toReadableStreamWith(services, {
+      strategy: {
+        highWaterMark: 0,
       },
-    },
-    {
-      highWaterMark: 0,
-    },
+    }),
   );
 });
 
