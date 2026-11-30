@@ -1,0 +1,100 @@
+import { commandInIssuerFile } from '../command-in-issuer-file.ts';
+import { consistentServiceDefinition } from '../consistent-service-definition.ts';
+import { effectFnSpanName } from '../effect-fn-span-name.ts';
+import { failureModuleName } from '../failure-module-name.ts';
+import { logEventName } from '../log-event-name.ts';
+import { noCatchCause } from '../no-catch-cause.ts';
+import { noDetachedEffectRun } from '../no-detached-effect-run.ts';
+import { noDiscardedOptionMap } from '../no-discarded-option-map.ts';
+import { noDurationString } from '../no-duration-string.ts';
+import { noEffectFnPipe } from '../no-effect-fn-pipe.ts';
+import { noEffectFromResult } from '../no-effect-from-result.ts';
+import { noEffectGenWrapper } from '../no-effect-gen-wrapper.ts';
+import { noEffectPromise } from '../no-effect-promise.ts';
+import { noEncodedFailureCause } from '../no-encoded-failure-cause.ts';
+import { noExpectedPromiseDefect } from '../no-expected-promise-defect.ts';
+import { noForkInLayer } from '../no-fork-in-layer.ts';
+import { noImmediateDataLastCall } from '../no-immediate-data-last-call.ts';
+import { noInlineCodec } from '../no-inline-codec.ts';
+import { noInterpolatedJson } from '../no-interpolated-json.ts';
+import { noManualEffectErrorTag } from '../no-manual-effect-error-tag.ts';
+import { noManualSemaphorePermits } from '../no-manual-semaphore-permits.ts';
+import { noManualTagComparison } from '../no-manual-tag-comparison.ts';
+import { noManualTaggedConstruction } from '../no-manual-tagged-construction.ts';
+import { noModuleScopeRun } from '../no-module-scope-run.ts';
+import { noPipeFlatMap } from '../no-pipe-flat-map.ts';
+import { noRawChildProcessSpawn } from '../no-raw-child-process-spawn.ts';
+import { noReduceAccumulatorCopy } from '../no-reduce-accumulator-copy.ts';
+import { noSchemaOptional } from '../no-schema-optional.ts';
+import { noSensitiveLogAnnotations } from '../no-sensitive-log-annotations.ts';
+import { noServiceConstructorImports } from '../no-service-constructor-imports.ts';
+import { noSqlTransaction } from '../no-sql-transaction.ts';
+import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
+import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
+import { noUrlConstructor } from '../no-url-constructor.ts';
+import { preferEffectMatch } from '../prefer-effect-match.ts';
+import { preferLookupTable } from '../prefer-lookup-table.ts';
+import { preferMutableRefStep } from '../prefer-mutable-ref-step.ts';
+import { preferNumberStep } from '../prefer-number-step.ts';
+import { preferPipe } from '../prefer-pipe.ts';
+import { redactedSecretConfig } from '../redacted-secret-config.ts';
+import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
+import { requireChildProcessStdin } from '../require-child-process-stdin.ts';
+import { requireServiceOf } from '../require-service-of.ts';
+import { requireSettleCall } from '../require-settle-call.ts';
+import { resultFunctionName } from '../result-function-name.ts';
+import { serviceBindingName } from '../service-binding-name.ts';
+import { singleServiceModule } from '../single-service-module.ts';
+
+/**
+ * Rules on Effect idioms: services, failures, pipelines, logging and child processes.
+ */
+export const effectRules = {
+  'command-in-issuer-file': commandInIssuerFile,
+  'consistent-service-definition': consistentServiceDefinition,
+  'effect-fn-span-name': effectFnSpanName,
+  'failure-module-name': failureModuleName,
+  'log-event-name': logEventName,
+  'no-catch-cause': noCatchCause,
+  'no-detached-effect-run': noDetachedEffectRun,
+  'no-discarded-option-map': noDiscardedOptionMap,
+  'no-duration-string': noDurationString,
+  'no-effect-fn-pipe': noEffectFnPipe,
+  'no-effect-from-result': noEffectFromResult,
+  'no-effect-gen-wrapper': noEffectGenWrapper,
+  'no-effect-promise': noEffectPromise,
+  'no-encoded-failure-cause': noEncodedFailureCause,
+  'no-expected-promise-defect': noExpectedPromiseDefect,
+  'no-fork-in-layer': noForkInLayer,
+  'no-immediate-data-last-call': noImmediateDataLastCall,
+  'no-inline-codec': noInlineCodec,
+  'no-interpolated-json': noInterpolatedJson,
+  'no-manual-effect-error-tag': noManualEffectErrorTag,
+  'no-manual-semaphore-permits': noManualSemaphorePermits,
+  'no-manual-tag-comparison': noManualTagComparison,
+  'no-manual-tagged-construction': noManualTaggedConstruction,
+  'no-module-scope-run': noModuleScopeRun,
+  'no-pipe-flat-map': noPipeFlatMap,
+  'no-raw-child-process-spawn': noRawChildProcessSpawn,
+  'no-reduce-accumulator-copy': noReduceAccumulatorCopy,
+  'no-schema-optional': noSchemaOptional,
+  'no-sensitive-log-annotations': noSensitiveLogAnnotations,
+  'no-service-constructor-imports': noServiceConstructorImports,
+  'no-sql-transaction': noSqlTransaction,
+  'no-unsafe-effect-apis': noUnsafeEffectApis,
+  'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
+  'no-url-constructor': noUrlConstructor,
+  'prefer-effect-match': preferEffectMatch,
+  'prefer-lookup-table': preferLookupTable,
+  'prefer-mutable-ref-step': preferMutableRefStep,
+  'prefer-number-step': preferNumberStep,
+  'prefer-pipe': preferPipe,
+  'redacted-secret-config': redactedSecretConfig,
+  'require-child-process-force-kill': requireChildProcessForceKill,
+  'require-child-process-stdin': requireChildProcessStdin,
+  'require-service-of': requireServiceOf,
+  'require-settle-call': requireSettleCall,
+  'result-function-name': resultFunctionName,
+  'service-binding-name': serviceBindingName,
+  'single-service-module': singleServiceModule,
+};

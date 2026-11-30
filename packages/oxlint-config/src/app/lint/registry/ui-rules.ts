@@ -1,0 +1,40 @@
+import { childNamedMessages } from '../child-named-messages.ts';
+import { componentFileKind } from '../component-file-kind.ts';
+import { componentNamePrefix } from '../component-name-prefix.ts';
+import { componentPropsDoc } from '../component-props-doc.ts';
+import { eachObjectRows } from '../each-object-rows.ts';
+import { noChangedAfterLoaded } from '../no-changed-after-loaded.ts';
+import { noDomOutsidePrimitives } from '../no-dom-outside-primitives.ts';
+import { noEffectRunInComponents } from '../no-effect-run-in-components.ts';
+import { noSceneStart } from '../no-scene-start.ts';
+import { noSkeletonComponents } from '../no-skeleton-components.ts';
+import { oneComponentPerFile } from '../one-component-per-file.ts';
+import { pastTenseMessages } from '../past-tense-messages.ts';
+import { pickCapturedContext } from '../pick-captured-context.ts';
+import { uiDefinitionName } from '../ui-definition-name.ts';
+import { uiSchemaTypeName } from '../ui-schema-type-name.ts';
+import { viewFunctionCase } from '../view-function-case.ts';
+import { viewFunctionOptions } from '../view-function-options.ts';
+
+/**
+ * Rules on Effect UI components, views, messages and their files.
+ */
+export const uiRules = {
+  'child-named-messages': childNamedMessages,
+  'component-file-kind': componentFileKind,
+  'component-name-prefix': componentNamePrefix,
+  'component-props-doc': componentPropsDoc,
+  'each-object-rows': eachObjectRows,
+  'no-changed-after-loaded': noChangedAfterLoaded,
+  'no-dom-outside-primitives': noDomOutsidePrimitives,
+  'no-effect-run-in-components': noEffectRunInComponents,
+  'no-scene-start': noSceneStart,
+  'no-skeleton-components': noSkeletonComponents,
+  'one-component-per-file': oneComponentPerFile,
+  'past-tense-messages': pastTenseMessages,
+  'pick-captured-context': pickCapturedContext,
+  'ui-definition-name': uiDefinitionName,
+  'ui-schema-type-name': uiSchemaTypeName,
+  'view-function-case': viewFunctionCase,
+  'view-function-options': viewFunctionOptions,
+};
