@@ -17,7 +17,7 @@ description: Compose a person into a scene with FLUX 3 Image using uploaded phot
 A composition is one operation that runs from the user's last answer to a delivered image **inside the current turn**. Every tool result is a step in that loop, not a reply.
 
 1. Recover: read compose_status. Continue the chat's draft (compose_draft_state), or start a new composition with compose_create. Uploads and choices need no BFL connection; only step 5 does. Read compose_stage_catalog once per chat and reuse it. Read reference pixels with compose_read only when they are not yet inspected in this chat or have changed ([pixel block](references/image-inspection.md#saved-reference-pixels)).
-2. Apply what the user sent. A photo is attached in its role, scene before person ([attachments](references/draft-rules.md#attachments)). A choice callback or a typed or spoken answer that names an option selects it, misspelt or not: "Suprise me" is `surprise_me`. Ask again only when the text fits two options or none. Keep every preference stated alongside it ("dress her for 18 °C travel") for the plan.
+2. Apply what the user sent. A photo is attached in its role, scene before person ([attachments](references/draft-rules.md#attachments)); a snapshot ID anywhere in the message, a request for favorites or a user with no scene photo takes the [snapshot scene](references/snapshot-scenes.md) path instead of an upload. A choice callback or a typed or spoken answer that names an option selects it, misspelt or not: "Suprise me" is `surprise_me`. Ask again only when the text fits two options or none. Keep every preference stated alongside it ("dress her for 18 °C travel") for the plan.
 3. Follow `awaiting`: each draft a tool returns says what comes next:
    - `user`: ask exactly that stage ([choices](references/choice-ui.md), [photo cards](references/rich-chat-ui.md#photo-cards)) and end the turn.
    - `assistant` at a creative stage (Surprise me): decide every remaining creative stage yourself from the reference pixels and the user's preferences ([mode execution](references/generation-rules.md#mode-execution)), then go to step 4.
@@ -49,23 +49,24 @@ A composition is one operation that runs from the user's last answer to a delive
 
 Read a reference when its step comes up, one at a time, and reuse it for the rest of the chat.
 
-| Reference                                                               | Owns                                                                |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| [presentation-contract.md](references/presentation-contract.md)         | Screen copy, layouts and the actions of every response state.       |
-| [choice-ui.md](references/choice-ui.md)                                 | The choice renderer, callback payloads and menu validation.         |
-| [next-actions-and-results.md](references/next-actions-and-results.md)   | Contextual actions and the three paid callbacks.                    |
-| [rich-chat-ui.md](references/rich-chat-ui.md)                           | The segmented stepper and the photo cards.                          |
-| [context-and-recovery.md](references/context-and-recovery.md)           | Minimal reads, failures, compact polling and recovery.              |
-| [draft-rules.md](references/draft-rules.md)                             | Answer persistence, reference roles and attachments.                |
-| [generation-rules.md](references/generation-rules.md)                   | Modes, preflight, submission, polling and verification corrections. |
-| [group-generation.md](references/group-generation.md)                   | Counts, group submission and polling, repeats and group management. |
-| [saved-work.md](references/saved-work.md)                               | Library, deletion and revisions.                                    |
-| [prompt-and-settings.md](references/prompt-and-settings.md)             | Output resolution.                                                  |
-| [grounding-configuration.md](references/grounding-configuration.md)     | Backend grounding.                                                  |
-| [flux3-image-prompting.md](references/flux3-image-prompting.md)         | The complete caption.                                               |
-| [bounding-box-edits.md](references/bounding-box-edits.md)               | Layout rows, measurement, face boxes and the layout check.          |
-| [pose-recommendations.md](references/pose-recommendations.md)           | Scene-supported poses.                                              |
-| [hair-fall-recommendations.md](references/hair-fall-recommendations.md) | Feasible hair routes.                                               |
-| [product-references.md](references/product-references.md)               | Exact-product research and attachment.                              |
-| [image-inspection.md](references/image-inspection.md)                   | Forwarding pixels and judging results.                              |
-| [result-page-handoff.md](references/result-page-handoff.md)             | Result media, private result pages and group delivery.              |
+| Reference                                                               | Owns                                                                 |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [presentation-contract.md](references/presentation-contract.md)         | Screen copy, layouts and the actions of every response state.        |
+| [choice-ui.md](references/choice-ui.md)                                 | The choice renderer, callback payloads and menu validation.          |
+| [next-actions-and-results.md](references/next-actions-and-results.md)   | Contextual actions and the three paid callbacks.                     |
+| [rich-chat-ui.md](references/rich-chat-ui.md)                           | The segmented stepper and the photo cards.                           |
+| [context-and-recovery.md](references/context-and-recovery.md)           | Minimal reads, failures, compact polling and recovery.               |
+| [draft-rules.md](references/draft-rules.md)                             | Answer persistence, reference roles and attachments.                 |
+| [generation-rules.md](references/generation-rules.md)                   | Modes, preflight, submission, polling and verification corrections.  |
+| [group-generation.md](references/group-generation.md)                   | Counts, group submission and polling, repeats and group management.  |
+| [snapshot-scenes.md](references/snapshot-scenes.md)                     | Snapshot IDs, favorites and search as the scene, licence and claims. |
+| [saved-work.md](references/saved-work.md)                               | Library, deletion and revisions.                                     |
+| [prompt-and-settings.md](references/prompt-and-settings.md)             | Output resolution.                                                   |
+| [grounding-configuration.md](references/grounding-configuration.md)     | Backend grounding.                                                   |
+| [flux3-image-prompting.md](references/flux3-image-prompting.md)         | The complete caption.                                                |
+| [bounding-box-edits.md](references/bounding-box-edits.md)               | Layout rows, measurement, face boxes and the layout check.           |
+| [pose-recommendations.md](references/pose-recommendations.md)           | Scene-supported poses.                                               |
+| [hair-fall-recommendations.md](references/hair-fall-recommendations.md) | Feasible hair routes.                                                |
+| [product-references.md](references/product-references.md)               | Exact-product research and attachment.                               |
+| [image-inspection.md](references/image-inspection.md)                   | Forwarding pixels and judging results.                               |
+| [result-page-handoff.md](references/result-page-handoff.md)             | Result media, private result pages and group delivery.               |
