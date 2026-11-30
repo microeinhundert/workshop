@@ -1,11 +1,10 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Effect, flow, Layer, Tuple } from 'effect';
-import type { McpServer } from 'effect/ai';
+import { Array, Effect, flow, Layer } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '#src/app/mcp/attachment-diagnostics.ts';
 import { groupLink, inspectionImage, referenceImages, resultLink, snapshotImages } from '#src/app/mcp/content-blocks.ts';
-import { contentTool, encodeJsonWith, encodeWith, failureResult, outputs, withoutBlocks } from '#src/app/mcp/content-tool.ts';
+import { contentTool, encodeJsonWith, encodeWith, failureResult, outputs, type RegisteredContentTool, withoutBlocks } from '#src/app/mcp/content-tool.ts';
 import { inspectionOutput } from '#src/app/mcp/inspection-output.ts';
 import { referenceOutput } from '#src/app/mcp/reference-output.ts';
 import { snapshotInspectionOutput } from '#src/app/mcp/snapshot-inspection-output.ts';
@@ -42,14 +41,10 @@ const attachWebImage = (studio: Studio, request: WebAttachmentRequest) => {
 type ContentToolName = keyof typeof ContentToolkit.tools;
 
 /**
- * The handler of a content tool: it registers the tool on the MCP server.
+ * The handler of every content tool by its name, so a tool listed in `ContentToolkit` without one, or a key that holds
+ * another tool's handler, fails to compile.
  */
-type ContentToolLayer = Layer.Layer<never, never, McpServer.McpServer>;
-
-/**
- * The handler of every content tool by its name, so a tool listed in `ContentToolkit` without one fails to compile.
- */
-const CONTENT_TOOL_LAYERS = LookupTable.make<ContentToolName, ContentToolLayer>({
+const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName]: RegisteredContentTool<Name> }>({
   compose_attach_image: contentTool({
     ...outputs(ComposeAttachImage.successSchema),
     blocks: withoutBlocks,
@@ -135,11 +130,16 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<ContentToolName, ContentToolLayer>(
 /**
  * The tools whose results carry images, resource links, a narrower summary or a machine-readable failure.
  */
-export const contentTools = Array.match(Array.map(CONTENT_TOOL_LAYERS.toEntries(), Tuple.get(1)), {
-  onEmpty: () => {
-    return Layer.empty;
+export const contentTools = Array.match(
+  Array.map(CONTENT_TOOL_LAYERS.toEntries(), ([, registered]) => {
+    return registered.layer;
+  }),
+  {
+    onEmpty: () => {
+      return Layer.empty;
+    },
+    onNonEmpty: (layers) => {
+      return Layer.mergeAll(...layers);
+    },
   },
-  onNonEmpty: (layers) => {
-    return Layer.mergeAll(...layers);
-  },
-});
+);
