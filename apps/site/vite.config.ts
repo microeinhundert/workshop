@@ -57,13 +57,31 @@ const IS_VITEST = Config.String('VITEST').pipe(Config.option, Effect.runSync, Op
 const ARTIFACT_SUITE = 'tests/app/worker.artifact.test.ts';
 
 /**
- * Whether the command line names the artifact suite.
+ * The part of the artifact suite's path that every command-line filter naming it holds: Vitest runs the files whose path
+ * contains a filter, so the full path, the file name and `worker.artifact` all name it.
+ */
+const ARTIFACT_SUITE_NAME = 'worker.artifact';
+
+/**
+ * A run named the artifact suite before the Worker it loads was built; `message` says how to build and run it.
+ */
+class ArtifactSuiteUnbuilt extends Schema.TaggedError<
+  ArtifactSuiteUnbuilt,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ArtifactSuiteUnbuilt', {
+  message: Schema.String,
+}) {}
+
+/**
+ * Whether the command line names the artifact suite: an argument holds its name.
  */
 const artifactSuiteNamed = Effect.gen(function* () {
   const stdio = yield* Stdio.Stdio;
   const args = yield* stdio.args;
 
-  return Array.some(args, String.includes(ARTIFACT_SUITE));
+  return Array.some(args, String.includes(ARTIFACT_SUITE_NAME));
 });
 
 /**
@@ -83,7 +101,9 @@ const UNBUILT_SUITES = IS_VITEST
       const named = yield* artifactSuiteNamed;
 
       if (named) {
-        return yield* Effect.die(new Error(`${ARTIFACT_SUITE} needs dist/server/index.js: run npm run test:artifact (builds first), or npx turbo run build`));
+        return yield* ArtifactSuiteUnbuilt.make({
+          message: `${ARTIFACT_SUITE} needs dist/server/index.js: run npm run test:artifact (builds first), or npx turbo run build`,
+        });
       }
 
       yield* Effect.logWarning('artifact_suite_skipped').pipe(
