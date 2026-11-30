@@ -10,6 +10,7 @@ import { ReferenceService } from '#src/features/results/lib/reference-service.ts
 import { ResultService } from '#src/features/results/lib/result-service.ts';
 import { snapshotChoiceOperations } from '#src/features/snapshots/lib/snapshot-choice-operations.ts';
 import { SnapshotDownloadService } from '#src/features/snapshots/lib/snapshot-download-service.ts';
+import { SnapshotPreviewService } from '#src/features/snapshots/lib/snapshot-preview-service.ts';
 import { SnapshotSceneService } from '#src/features/snapshots/lib/snapshot-scene-service.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 
@@ -98,19 +99,21 @@ const makeResultOperations = Effect.gen(function* () {
 
 /**
  * The Snapshot Finder's operations: the gallery's search, one snapshot's detail, its file and its attribution manifest,
- * attaching a snapshot as a draft's scene, and what the person chose of the snapshots (favorites with their rating and
+ * previews of snapshots at a bounded size, attaching a snapshot as a draft's scene, and what the person chose of the snapshots (favorites with their rating and
  * notes, rejections and search defaults), whose writes run to their end. The attach calls the provider and downloads
- * first and protects only its write steps, so it is not wrapped.
+ * first and protects only its write steps, so it is not wrapped; neither is the preview, which only reads.
  */
 const makeSnapshotOperations = Effect.gen(function* () {
   const snapshot = yield* SnapshotService;
   const snapshotDownload = yield* SnapshotDownloadService;
+  const snapshotPreview = yield* SnapshotPreviewService;
   const snapshotScene = yield* SnapshotSceneService;
 
   return {
     assessSnapshot: committed(snapshotChoiceOperations.assessSnapshot),
     attachSnapshotScene: snapshotScene.attach,
     favoriteSnapshot: committed(snapshotChoiceOperations.favoriteSnapshot),
+    inspectSnapshots: snapshotPreview.preview,
     listFavoriteSnapshots: snapshotChoiceOperations.listFavoriteSnapshots,
     listSnapshotRejections: snapshotChoiceOperations.listSnapshotRejections,
     readSnapshotPreferences: snapshotChoiceOperations.readSnapshotPreferences,

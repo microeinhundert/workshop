@@ -53,6 +53,7 @@ const encodeJsonText = Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.U
 const STUDIO_TOOLS = [
   'compose_attach_image',
   'compose_attach_image_url',
+  'compose_attach_snapshot',
   'compose_create',
   'compose_delete_generation',
   'compose_delete_group',
@@ -75,6 +76,9 @@ const STUDIO_TOOLS = [
   'compose_stage_catalog',
   'compose_status',
   'compose_update',
+  'snapshot_inspect',
+  'snapshot_saved',
+  'snapshot_search',
 ];
 
 /**

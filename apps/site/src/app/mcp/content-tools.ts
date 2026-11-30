@@ -2,16 +2,20 @@ import { Effect, flow, Layer } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '#src/app/mcp/attachment-diagnostics.ts';
-import { groupLink, inspectionImage, referenceImages, resultLink } from '#src/app/mcp/content-blocks.ts';
+import { groupLink, inspectionImage, referenceImages, resultLink, snapshotImages } from '#src/app/mcp/content-blocks.ts';
 import { contentTool, encodeJsonWith, encodeWith, failureResult, outputs, withoutBlocks } from '#src/app/mcp/content-tool.ts';
 import { inspectionOutput } from '#src/app/mcp/inspection-output.ts';
 import { referenceOutput } from '#src/app/mcp/reference-output.ts';
+import { snapshotInspectionOutput } from '#src/app/mcp/snapshot-inspection-output.ts';
+import { SnapshotInspect } from '#src/app/mcp/snapshot-tool-definitions.ts';
 import { ComposeAttachImage, ComposeAttachImageUrl, ComposeGenerateGroup, ComposeGroupStatus, ComposeInspectImage, ComposePollGroup, ComposeRead, ComposeResult, ComposeResultChunk } from '#src/app/mcp/tool-definitions.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
+import { SNAPSHOT_TOOL_VIEWS } from '#src/app/views/snapshot-tool-views.ts';
 import type { AttachmentRequest, WebAttachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
 import { DraftReadSummarySchema } from '#src/features/drafts/model/draft-views.ts';
 import { InspectionSummarySchema } from '#src/features/results/model/inspection-image.ts';
 import { ResultChunkPositionSchema } from '#src/features/results/model/result-views.ts';
+import { SnapshotPreviewSummariesSchema } from '#src/features/snapshots/model/snapshot-preview.ts';
 
 /**
  * Attaches a chat photo, logging the shape of its file input and, on failure, the attachment diagnostics.
@@ -33,6 +37,14 @@ const attachWebImage = (studio: Studio, request: WebAttachmentRequest) => {
  * The tools whose results carry images, resource links, a narrower summary or a machine-readable failure.
  */
 export const contentTools = Layer.mergeAll(
+  contentTool({
+    blocks: snapshotImages,
+    failure: failureResult,
+    structured: flow(snapshotInspectionOutput, encodeWith(SnapshotInspect.successSchema)),
+    summary: encodeJsonWith(SnapshotPreviewSummariesSchema),
+    tool: SnapshotInspect,
+    view: SNAPSHOT_TOOL_VIEWS.inspectSnapshots,
+  }),
   contentTool({
     blocks: inspectionImage,
     failure: failureResult,

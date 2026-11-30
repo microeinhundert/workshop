@@ -2,6 +2,7 @@ import { LookupTable } from '@studio/effect-kit';
 import { type Effect, Schema } from 'effect';
 import type { McpSchema } from 'effect/ai';
 
+import { ComposeAttachSnapshot, SnapshotInspect, SnapshotSaved, SnapshotSearch } from '#src/app/mcp/snapshot-tool-definitions.ts';
 import {
   ComposeAttachImage,
   ComposeAttachImageUrl,
@@ -35,6 +36,7 @@ import {
 const TOOLS = {
   compose_attach_image: ComposeAttachImage,
   compose_attach_image_url: ComposeAttachImageUrl,
+  compose_attach_snapshot: ComposeAttachSnapshot,
   compose_create: ComposeCreate,
   compose_delete_generation: ComposeDeleteGeneration,
   compose_delete_group: ComposeDeleteGroup,
@@ -57,6 +59,9 @@ const TOOLS = {
   compose_stage_catalog: ComposeStageCatalog,
   compose_status: ComposeStatus,
   compose_update: ComposeUpdate,
+  snapshot_inspect: SnapshotInspect,
+  snapshot_saved: SnapshotSaved,
+  snapshot_search: SnapshotSearch,
 };
 
 /**
@@ -97,6 +102,7 @@ const structuredContentOf = <
 const SUCCESS_DECODERS = LookupTable.make<SuccessDecoders>({
   compose_attach_image: structuredContentOf(TOOLS.compose_attach_image),
   compose_attach_image_url: structuredContentOf(TOOLS.compose_attach_image_url),
+  compose_attach_snapshot: structuredContentOf(TOOLS.compose_attach_snapshot),
   compose_create: structuredContentOf(TOOLS.compose_create),
   compose_delete_generation: structuredContentOf(TOOLS.compose_delete_generation),
   compose_delete_group: structuredContentOf(TOOLS.compose_delete_group),
@@ -119,6 +125,9 @@ const SUCCESS_DECODERS = LookupTable.make<SuccessDecoders>({
   compose_stage_catalog: structuredContentOf(TOOLS.compose_stage_catalog),
   compose_status: structuredContentOf(TOOLS.compose_status),
   compose_update: structuredContentOf(TOOLS.compose_update),
+  snapshot_inspect: structuredContentOf(TOOLS.snapshot_inspect),
+  snapshot_saved: structuredContentOf(TOOLS.snapshot_saved),
+  snapshot_search: structuredContentOf(TOOLS.snapshot_search),
 });
 
 /**

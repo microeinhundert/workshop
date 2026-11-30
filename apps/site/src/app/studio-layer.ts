@@ -13,6 +13,7 @@ import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
 import { SnapshotDownloadService } from '#src/features/snapshots/lib/snapshot-download-service.ts';
+import { SnapshotPreviewService } from '#src/features/snapshots/lib/snapshot-preview-service.ts';
 import { SnapshotSceneService } from '#src/features/snapshots/lib/snapshot-scene-service.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 
@@ -36,11 +37,11 @@ const generationLayer = () => {
 };
 
 /**
- * Stacks the Snapshot Finder's search, download and scene services over the services below them: the scene attaches
- * through the draft service.
+ * Stacks the Snapshot Finder's search, download, preview and scene services over the services below them: the scene
+ * attaches through the draft service.
  */
 const snapshotLayer = () => {
-  return Layer.mergeAll(SnapshotDownloadService.layerNoDeps, SnapshotSceneService.layerNoDeps).pipe(Layer.provideMerge(SnapshotService.layerNoDeps));
+  return Layer.mergeAll(SnapshotDownloadService.layerNoDeps, SnapshotPreviewService.layerNoDeps, SnapshotSceneService.layerNoDeps).pipe(Layer.provideMerge(SnapshotService.layerNoDeps));
 };
 
 /**
