@@ -1,4 +1,4 @@
-import { Deferred, Effect, Function, PlatformError, Sink, Stream } from 'effect';
+import { Effect, Function, PlatformError, Sink, Stream } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -31,12 +31,9 @@ const spawnerOf = (exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, Platfor
 };
 
 /**
- * A spawner whose processes never write and never exit, which completes `started` once a process is spawned, so a
- * test moves the clock only once the check waits on it.
+ * A spawner whose processes never write and never exit.
  */
-export const startedHangingSpawner = (started: Deferred.Deferred<void>) => {
-  return spawnerOf(Effect.never, Stream.never, Deferred.succeed(started, undefined));
-};
+export const hangingSpawner = spawnerOf(Effect.never, Stream.never);
 
 /**
  * What the spawner says of a process that a signal ended.

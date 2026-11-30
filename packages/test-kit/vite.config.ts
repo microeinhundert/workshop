@@ -59,6 +59,14 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The test clock that `forkUntilSleeping` watches implements Effect's `Clock`, whose interface has the unsafe
+    // readers of the time, and forwards them to the test clock it wraps.
+    files: ['src/shared/lib/sleeping-fiber.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': 'off',
+    },
+  },
+  {
     // Test PNGs need synchronous deflate and CRC-32, which neither Effect nor purejsimage exposes.
     files: ['src/features/images/lib/png-images.ts'],
     rules: {

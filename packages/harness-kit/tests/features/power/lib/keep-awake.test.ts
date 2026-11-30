@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { Deferred, Effect, Fiber, Function, Option } from 'effect';
+import { forkUntilSleeping } from '@studio/test-kit/shared/lib/sleeping-fiber.ts';
+import { Effect, Fiber, Function, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { encodeAnswer } from '#src/features/hook/model/claude-code/hook-answer-codec.ts';
@@ -135,17 +136,14 @@ layer(SESSION_STATE_LAYER)('keepAwakePolicy', (it) => {
 
   it.effect('a keep-awake process whose PID file write outlasts the Policy’s timeout is stopped again', () => {
     return Effect.gen(function* () {
-      const writing = yield* Deferred.make<void>();
-
       const world = yield* keepAwakeWorldWith(['caffeinate'], OPTIONS, (sessionState) => {
         return SessionState.of({
           ...sessionState,
-          write: Function.constant(Deferred.succeed(writing, undefined).pipe(Effect.andThen(Effect.never))),
+          write: Function.constant(Effect.never),
         });
       });
 
-      const dispatched = yield* Effect.forkChild(world.dispatch(promptIn(world.root, 'session-1'), []));
-      yield* Deferred.await(writing);
+      const dispatched = yield* forkUntilSleeping(world.dispatch(promptIn(world.root, 'session-1'), []), KEEP_AWAKE_TIMEOUT);
       yield* TestClock.adjust(KEEP_AWAKE_TIMEOUT);
       yield* Fiber.join(dispatched);
       const seen = yield* world.observe('session-1');

@@ -1,6 +1,7 @@
 import { assert, layer } from '@effect/vitest';
+import { forkUntilSleeping } from '@studio/test-kit/shared/lib/sleeping-fiber.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, FileSystem, Option, Path, type Schema } from 'effect';
+import { Duration, Effect, Fiber, FileSystem, Option, Path, type Schema } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { TOOLCHAIN_CONSTRUCTOR } from '#src/features/toolchain/lib/toolchain-constructor.ts';
@@ -37,10 +38,16 @@ layer(SESSION_STATE_LAYER)('TOOLCHAIN_CONSTRUCTOR when the check cannot finish',
 
       yield* fileSystem.chmod(path.join(tools, 'tracker-cli'), 0o755);
 
-      const context = yield* toolchainStart(trackerPin(200), {
-        cwd,
-        tools: `${tools}:/usr/bin:/bin`,
-      }).pipe(TestClock.withLive);
+      const session = yield* forkUntilSleeping(
+        toolchainStart(trackerPin(200), {
+          cwd,
+          tools: `${tools}:/usr/bin:/bin`,
+        }),
+        Duration.millis(200),
+      );
+
+      yield* TestClock.adjust(Duration.millis(200));
+      const context = yield* Fiber.join(session);
 
       assert.include(context, 'was not checked: the check took longer than 200ms. Check the required tools and pinned versions by hand.');
     });

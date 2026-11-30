@@ -1,7 +1,8 @@
 import { assert, layer } from '@effect/vitest';
 import { dyingFileSystem } from '@studio/test-kit/shared/lib/failing-file-system.ts';
+import { forkUntilSleeping } from '@studio/test-kit/shared/lib/sleeping-fiber.ts';
 import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, FileSystem, Option, Path } from 'effect';
+import { Array, Duration, Effect, Fiber, FileSystem, Option, Path } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
@@ -150,9 +151,15 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
     return Effect.gen(function* () {
       const root = yield* hangingCodeGraphRoot;
 
-      const context = yield* startIn(root, {
-        deadlineMillis: 300,
-      }).pipe(TestClock.withLive);
+      const session = yield* forkUntilSleeping(
+        startIn(root, {
+          deadlineMillis: 300,
+        }),
+        Duration.millis(300),
+      );
+
+      yield* TestClock.adjust(Duration.millis(300));
+      const context = yield* Fiber.join(session);
 
       assert.include(context, `CodeGraph could not sync its index of ${root} at session start (the check took longer than 300ms)`);
       assert.include(context, `Run \`codegraph sync\` in ${root}, or \`codegraph init --yes\` when it has no index with the project's program runner (\`npx\`, \`pnpm exec\` or \`bunx\`)`);

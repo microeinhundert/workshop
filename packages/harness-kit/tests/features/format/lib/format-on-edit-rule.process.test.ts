@@ -1,6 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@studio/effect-kit';
-import { Effect } from 'effect';
+import { forkUntilSleeping } from '@studio/test-kit/shared/lib/sleeping-fiber.ts';
+import { Duration, Effect, Fiber } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { editedIn, formatOutcome, tidyProject, writeProgram } from '#tests/helpers/format-project.ts';
@@ -33,7 +34,10 @@ layer(SESSION_STATE_LAYER)('format-on-edit formatter processes', (it) => {
         `,
       );
 
-      const outcome = yield* formatOutcome(project, editedIn(project.root, 'app.ts')).pipe(TestClock.withLive);
+      const formatting = yield* forkUntilSleeping(formatOutcome(project, editedIn(project.root, 'app.ts')), Duration.millis(200));
+
+      yield* TestClock.adjust(Duration.millis(200));
+      const outcome = yield* Fiber.join(formatting);
 
       assert.deepStrictEqual(outcome.stderr, ['format-on-edit: tidy did not finish within 200ms and was stopped; the edited file may be formatted in part.']);
     });
