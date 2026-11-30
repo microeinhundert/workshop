@@ -1,6 +1,7 @@
 import { Array, Option, pipe, Predicate, Record, String } from 'effect';
 
 import type { CommonsImageInfo } from '#src/features/commons/model/commons-responses.ts';
+import { wikitextLinksAsText } from '#src/features/commons/model/commons-wikitext.ts';
 import { plainText } from '#src/shared/lib/plain-text.ts';
 
 /**
@@ -14,7 +15,9 @@ export const metadataText = (info: CommonsImageInfo, name: string) => {
       return field.value;
     }),
     Option.filter(Predicate.isString),
-    Option.map(plainText),
+    Option.map((value) => {
+      return pipe(plainText(value), wikitextLinksAsText);
+    }),
     Option.filter(String.isNonEmpty),
   );
 };
