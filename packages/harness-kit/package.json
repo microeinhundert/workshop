@@ -2,6 +2,11 @@
   "name": "@studio/harness-kit",
   "private": true,
   "description": "A configurable kit for agent-harness guardrails on Effect: Claude Code hooks answered by one `harness-kit` command line that runs from its bundled build, with the kit's library, its testing helpers and the one copy of Effect they share as subpath exports.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/microeinhundert/flux-person-compose-studio.git",
+    "directory": "packages/harness-kit"
+  },
   "bin": {
     "harness-kit": "./dist/cli.mjs"
   },
@@ -43,6 +48,7 @@
   },
   "scripts": {
     "build": "vp pack",
+    "coverage:matrix": "node tooling/coverage-matrix/check-coverage-matrix.ts",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "effect-tsgo --tsrs-lint vp lint",

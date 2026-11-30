@@ -25,6 +25,13 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The coverage check runs as a local script, and its failure never crosses a wire, so its cause may encode.
+    files: ['tooling/coverage-matrix/issue-states.ts'],
+    rules: {
+      'studio/no-encoded-failure-cause': 'off',
+    },
+  },
+  {
     // The `/effect` exports are the pinned Effect itself, all of it, so that a custom policy has every module of the copy the
     // bin runs on. Its cost is paid once, in `vp pack`, which bundles the modules into shared chunks: nothing loads the
     // barrel's modules one by one.
