@@ -13,13 +13,6 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'import/no-default-export': 'off',
     },
   },
-  {
-    // PlatformError.systemError requires the normalized literal _tag in its foreign API's options.
-    files: ['tests/helpers/unreadable-directory.ts'],
-    rules: {
-      'studio/no-manual-tagged-construction': 'off',
-    },
-  },
 ];
 
 /**
