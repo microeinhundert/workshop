@@ -96,7 +96,7 @@
           "id": "core-hooks/lib-sh/12",
           "fingerprint": "ef995f0a3087",
           "coverage": {
-            "tests": ["../shell-syntax/tests/features/invocation/model/invocations.test.ts > a narrated \"; then <cmd>\" inside a quoted commit message no longer matches, unlike the reference"]
+            "waived": "Deliberate divergence: the reference pins narrated \"; then <cmd>\" prose in a commit message as a match; in @studio/shell-syntax prose inside a quoted argument is not a command, as ../shell-syntax/tests/features/invocation/model/invocations.test.ts > a narrated \"; then <cmd>\" inside a quoted commit message no longer matches, unlike the reference proves."
           }
         },
         {

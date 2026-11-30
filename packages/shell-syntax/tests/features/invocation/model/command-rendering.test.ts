@@ -4,10 +4,12 @@ import { Array, Duration, Option, pipe, Predicate, Redacted, Result, Schema, Str
 import { ChildProcess, CommandLine } from 'effect/process';
 
 import { displayCommand, requireCommandLine, standardCommands } from '#src/features/invocation/model/command-rendering.ts';
+import { invocations } from '#src/features/invocation/model/invocations.ts';
 import { parse } from '#src/features/parser/model/parse.ts';
 import { Parsed } from '#src/features/syntax/model/parse-result.ts';
 import { SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
+import { TEST_LOCATION } from '#tests/helpers/invocation-summary.ts';
 
 /**
  * Words a shell command can hold: any text without a NUL character, which no command line can carry.
@@ -96,5 +98,72 @@ describe('command rendering', () => {
 
     assert.strictEqual(displayCommand(command), globalThis.String.raw`curl -H <redacted> 'a\nb'`);
     assert.strictEqual(displayCommand(ChildProcess.pipeTo(command, ChildProcess.make('jq', OPTIONS))), globalThis.String.raw`curl -H <redacted> 'a\nb' | jq`);
+  });
+
+  it('renders the environment and the folder an invocation of CI=1 npm test carries', () => {
+    const commands = Array.map(invocations(parse('cd pkg && CI=1 npm test').script, TEST_LOCATION), Struct.get('command'));
+
+    assert.deepStrictEqual(Array.map(commands, requireCommandLine), [Result.succeed('(cd /work/repo && cd pkg)'), Result.succeed('(cd /work/repo/pkg && CI=1 npm test)')]);
+  });
+
+  it('renders a command that replaces its environment after env -i', () => {
+    const command = ChildProcess.make('make', [], {
+      ...OPTIONS,
+      env: {
+        MODE: 'fast build',
+      },
+    });
+
+    assertSuccess(requireCommandLine(command), "env -i MODE='fast build' make");
+  });
+
+  it('renders a pipe of standard error or of another descriptor as a redirection onto the pipe', () => {
+    const make = ChildProcess.make('make', [], OPTIONS);
+    const grep = ChildProcess.make('grep', ['error'], OPTIONS);
+
+    assertSuccess(
+      requireCommandLine(
+        ChildProcess.pipeTo(make, grep, {
+          from: 'stderr',
+        }),
+      ),
+      'make 2>&1 >/dev/null | grep error',
+    );
+    assertSuccess(
+      requireCommandLine(
+        ChildProcess.pipeTo(make, grep, {
+          from: 'fd3',
+        }),
+      ),
+      'make 3>&1 >/dev/null | grep error',
+    );
+    assert.strictEqual(
+      displayCommand(
+        ChildProcess.pipeTo(make, grep, {
+          from: 'stderr',
+        }),
+      ),
+      'make 2>&1 >/dev/null | grep error',
+    );
+  });
+
+  it('cannot render a pipe into a descriptor other than standard input, nor a variable no shell can assign', () => {
+    const make = ChildProcess.make('make', [], OPTIONS);
+
+    const into = ChildProcess.pipeTo(make, ChildProcess.make('cat', [], OPTIONS), {
+      to: 'fd3',
+    });
+
+    const named = ChildProcess.make('make', [], {
+      ...OPTIONS,
+      env: {
+        'NOT-A-NAME': '1',
+      },
+      extendEnv: true,
+    });
+
+    assertFailure(Result.mapError(requireCommandLine(into), Struct.get('reason')), 'UnsupportedSyntax');
+    assertFailure(Result.mapError(requireCommandLine(named), Struct.get('reason')), 'UnsupportedSyntax');
+    assert.strictEqual(displayCommand(into), 'make |>fd3 cat');
   });
 });

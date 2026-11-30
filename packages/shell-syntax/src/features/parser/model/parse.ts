@@ -1,4 +1,4 @@
-import { Array, Match, MutableRef, pipe, Result, String } from 'effect';
+import { Array, Function, Match, MutableRef, Option, pipe, Result, Schema, String } from 'effect';
 
 import { type BacktickReading, type Lexer, type NestedEnd, position, reportFailure as reportLexerFailure, startLexer } from '#src/features/lexer/model/lexer.ts';
 import { parseCommand } from '#src/features/parser/model/command-parser.ts';
@@ -78,13 +78,44 @@ const parseText = (source: string, options: ParseOptions, failures: MutableRef.M
 };
 
 /**
- * The failure of a text too deeply nested to parse: the script is lost, the raw text is kept.
+ * What the parser reads of an error thrown while it ran: its name and message.
  */
-const tooDeep = (source: string) => {
+const ThrownErrorSchema = Schema.Struct({
+  message: Schema.String,
+  name: Schema.String,
+});
+
+/**
+ * The name and message of an error thrown while the parser ran, when it is an `Error`.
+ */
+const decodeThrownError = Schema.decodeUnknownOption(ThrownErrorSchema);
+
+/**
+ * Why a parse stopped on a thrown error: a `RangeError`, which is the call stack overflowing on a text nested too
+ * deeply, or any other error, named with its message.
+ */
+const stopMessage = (thrown: Option.Option<typeof ThrownErrorSchema.Type>) => {
+  return Option.match(thrown, {
+    onNone: Function.constant('The parser stopped on a value thrown while it ran.'),
+    onSome: ({ message, name }) => {
+      return Match.value(name).pipe(
+        Match.when('RangeError', Function.constant('The command is nested too deeply to parse.')),
+        Match.orElse(() => {
+          return `The parser stopped on ${name}: ${message}`;
+        }),
+      );
+    },
+  });
+};
+
+/**
+ * The result of a text whose parse stopped on a thrown error: the script is lost, the raw text and why are kept.
+ */
+const stopped = (source: string, message: string) => {
   return Partial.make({
     failures: [
       SyntaxFailure.make({
-        message: 'The command is nested too deeply to parse.',
+        message,
         span: emptySpanAt(0),
       }),
     ],
@@ -98,7 +129,8 @@ const tooDeep = (source: string) => {
 
 /**
  * Parses shell text into its syntax tree. Text the parser cannot read completely, such as an unterminated quote or an
- * `if` without `fi`, gives a `Partial` result with what it recovered and the raw text; parsing never throws.
+ * `if` without `fi`, gives a `Partial` result with what it recovered and the raw text. Parsing never throws: a text nested
+ * too deeply for the call stack, or any error thrown while the parser runs, gives a `Partial` result that names it.
  */
 export const parse = (source: string, options: ParseOptions = SHELL_OPTIONS): ParseResult => {
   const failures = MutableRef.make<readonly SyntaxFailure[]>([]);
@@ -108,8 +140,8 @@ export const parse = (source: string, options: ParseOptions = SHELL_OPTIONS): Pa
   });
 
   return Result.match(parsed, {
-    onFailure: () => {
-      return tooDeep(source);
+    onFailure: (thrown) => {
+      return stopped(source, stopMessage(decodeThrownError(thrown)));
     },
     onSuccess: (script): ParseResult => {
       const collected = MutableRef.get(failures);

@@ -115,6 +115,7 @@ describe('parse: text it cannot read completely', () => {
 
     assert.strictEqual(result._tag, 'Partial');
     assert.strictEqual(result.source, source);
+    assert.deepStrictEqual(failuresOf(source), ['The command is nested too deeply to parse.']);
   });
 
   it('reads an empty text as an empty script', () => {

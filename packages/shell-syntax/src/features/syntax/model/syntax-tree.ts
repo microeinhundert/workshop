@@ -13,7 +13,7 @@ export class CommandSubstitution extends Schema.TaggedClass<
   }
 >()('CommandSubstitution', {
   backtick: Schema.Boolean,
-  script: Schema.suspend((): Schema.Codec<Script, unknown, unknown, unknown> => {
+  script: Schema.suspend((): Schema.Codec<Script, unknown> => {
     return Script;
   }),
   span: Span,
@@ -31,7 +31,7 @@ export class ProcessSubstitution extends Schema.TaggedClass<
   }
 >()('ProcessSubstitution', {
   direction: Schema.Literals(['input', 'output']),
-  script: Schema.suspend((): Schema.Codec<Script, unknown, unknown, unknown> => {
+  script: Schema.suspend((): Schema.Codec<Script, unknown> => {
     return Script;
   }),
   span: Span,
@@ -108,7 +108,7 @@ export class Redirection extends Schema.TaggedClass<
     readonly brand: unique symbol;
   }
 >()('Redirection', {
-  descriptor: Schema.Option(Schema.Int),
+  descriptor: Schema.OptionFromNullOr(Schema.Int),
   operator: Schema.Literals(['<', '>', '>>', '>|', '<>', '<&', '>&', '&>', '&>>']),
   span: Span,
   target: Word,
@@ -124,10 +124,10 @@ export class Heredoc extends Schema.TaggedClass<
     readonly brand: unique symbol;
   }
 >()('Heredoc', {
-  body: Schema.Option(Schema.String),
-  bodySpan: Schema.Option(Span),
+  body: Schema.OptionFromNullOr(Schema.String),
+  bodySpan: Schema.OptionFromNullOr(Span),
   delimiter: Schema.String,
-  descriptor: Schema.Option(Schema.Int),
+  descriptor: Schema.OptionFromNullOr(Schema.Int),
   quoted: Schema.Boolean,
   span: Span,
   stripTabs: Schema.Boolean,
@@ -142,7 +142,7 @@ export class HereString extends Schema.TaggedClass<
     readonly brand: unique symbol;
   }
 >()('HereString', {
-  descriptor: Schema.Option(Schema.Int),
+  descriptor: Schema.OptionFromNullOr(Schema.Int),
   span: Span,
   word: Word,
 }) {}
@@ -183,7 +183,7 @@ const COMPOUND_FIELDS = {
 /**
  * A script run by any compound command, suspended because a script holds compound commands.
  */
-const NestedScript = Schema.suspend((): Schema.Codec<Script, unknown, unknown, unknown> => {
+const NestedScript = Schema.suspend((): Schema.Codec<Script, unknown> => {
   return Script;
 });
 
@@ -237,7 +237,7 @@ export class If extends Schema.TaggedClass<
 >()('If', {
   ...COMPOUND_FIELDS,
   branches: Schema.Array(Branch),
-  otherwise: Schema.Option(NestedScript),
+  otherwise: Schema.OptionFromNullOr(NestedScript),
 }) {}
 
 /**
@@ -266,7 +266,7 @@ export class For extends Schema.TaggedClass<
 >()('For', {
   ...COMPOUND_FIELDS,
   body: NestedScript,
-  items: Word.pipe(Schema.Array, Schema.Option),
+  items: Word.pipe(Schema.Array, Schema.OptionFromNullOr),
   variable: Schema.String,
 }) {}
 

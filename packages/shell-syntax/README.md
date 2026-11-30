@@ -5,11 +5,12 @@ A hand-written POSIX shell parser on Effect, the one every guard that screens sh
 - `parse(source, { backticks })` (`src/features/parser/model/parse.ts`) gives the syntax tree of `Schema.TaggedClass` nodes (`src/features/syntax/model/syntax-tree.ts`, `word-parts.ts`), each with the `Span` of its text.
 - `invocations(script, { cwd, environment })` (`src/features/invocation/model/invocations.ts`) gives the commands the text would run, as `effect/process` `ChildProcess` commands.
 - `liveText(result)` (`src/features/invocation/model/live-text.ts`) gives the text a line runs as code, for scans that read text rather than commands.
-- `requireCommandLine` and `displayCommand` (`src/features/invocation/model/command-rendering.ts`) write a command back with `CommandLine.join` and `CommandLine.display`.
+- `requireCommandLine` (`src/features/invocation/model/command-rendering.ts`) writes a command back as a command line that runs it, through `CommandLine.join`: its `NAME=value` environment (after `env -i` when it replaces the inherited one), `(cd dir && …)` for its folder, and a pipe of standard error as a redirection onto the pipe; what no command line can say fails. `displayCommand` writes its words for a message, through `CommandLine.display`, without folder or environment.
+- The tree is a codec: `Schema.fromJsonString(ParseResult)` encodes and decodes a result with no services.
 
 ## Unreadable text gives a partial result, never a throw
 
-Text the parser cannot read completely (an unterminated quote, a `$(` or `if` never closed, a `)` with no `(`) gives `Partial` with what it recovered, the raw text and the failures, so a guard can fall back to the raw text and say so. Text nested too deeply for the stack gives `Partial` with an empty script.
+Text the parser cannot read completely (an unterminated quote, a `$(` or `if` never closed, a `)` with no `(`) gives `Partial` with what it recovered, the raw text and the failures, so a guard can fall back to the raw text and say so. Text nested too deeply for the stack gives `Partial` with an empty script, and so does any other error thrown while the parser runs, named with its message.
 
 ## A command matches only where a command starts
 
