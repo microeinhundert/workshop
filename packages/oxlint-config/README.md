@@ -12,6 +12,10 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 4. Test it in `tests/app/lint/<rule-name>.test.ts` with `ruleTester` (or `scriptRuleTester` for cases parsed as JavaScript) from `#src/shared/lib/rule-tester.ts`.
 5. Fix what it reports across the workspace in the same change; `npm run lint:rule` lists what it reports (below).
 
+## Asserting a message in a rule test
+
+The `RuleTester` refuses an error that gives both `message` and `messageId`, so one case cannot check the id and the rendered text of a report. Assert the id by default: `messageId` names the message, and `data` gives the values its placeholders fill (`tests/app/lint/child-named-messages.test.ts`). When the text is the point (a message that must name its fix), add a separate case with `message:` alone, whose string is the whole rendered message (`tests/app/lint/no-long-boolean-expression.test.ts`).
+
 ## Writing rule code against the node types
 
 - `vite-plus/lint/plugins` exports `ESTree` node types by name for most nodes but not for `ESTree.Property` or `ESTree.Literal` (a type check reports `Namespace 'types_d_exports' has no exported member 'Property'`). Name them through `PropertyNode` and `LiteralNode` of `src/shared/lib/node-types.ts`, derived from the node union without a cast, as `IdentifierNode` is; do not restate the shape with `Extract` in a rule. `isNodeOfType('Property')` narrows to the same type.
