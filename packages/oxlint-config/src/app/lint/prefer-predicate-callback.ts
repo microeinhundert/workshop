@@ -1,8 +1,11 @@
-import { Array, Function, Match, Option, pipe, type Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { declarationPaths } from '../../shared/lib/module-imports.ts';
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { guardCallOn, returnedExpression, soleParameter } from '../../shared/lib/predicate-lambdas.ts';
-import { resolveVariable } from '../../shared/lib/scope.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
+import { resolveVariable, variableInScope } from '../../shared/lib/scope.ts';
 
 /**
  * Whether an argument is the global `Boolean`, which no binding of the module declares.
@@ -48,11 +51,116 @@ const wrappedGuard = (context: Context, node: ESTree.ArrowFunctionExpression): O
 };
 
 /**
- * Requires `Predicate.isTruthy` for `Boolean` passed as a callback, and the guard itself for a lambda that only passes its
- * parameter on to one (`(value) => isFoo(value)`).
+ * The local name of the `Boolean` module of `effect` that a file imports as a value, checked to resolve to an import
+ * where the call is.
+ */
+const effectBooleanName = (context: Context, node: ESTree.Node): Option.Option<string> => {
+  return pipe(
+    context.sourceCode.ast.body,
+    Array.flatMap((statement) => {
+      if (statement.type !== 'ImportDeclaration' || statement.importKind === 'type') {
+        return [];
+      }
+
+      return Array.filter(declarationPaths(statement, 'effect'), ([, path]) => {
+        return Predicate.isTupleOf(path, 1) && path[0] === 'Boolean';
+      });
+    }),
+    Array.head,
+    Option.map(([local]) => {
+      return local;
+    }),
+    Option.filter((local) => {
+      return Option.exists(variableInScope(context.sourceCode.getScope(node), local), ({ defs }) => {
+        return Array.some(defs, ({ type }) => {
+          return type === 'ImportBinding';
+        });
+      });
+    }),
+  );
+};
+
+/**
+ * The functions of `effect`'s `Array` that `Boolean` of `effect` has under the same name for an array of booleans.
+ */
+const BOOLEAN_COLLECTORS: readonly ('every' | 'some')[] = ['some', 'every'];
+
+/**
+ * The name of the `Array.some` or `Array.every` of `effect` that a call is, when it searches an array literal with
+ * `Predicate.isTruthy`, which `Boolean.some` or `Boolean.every` of `effect` do directly.
+ */
+const truthinessSearch = (references: References, node: ESTree.CallExpression): Option.Option<'every' | 'some'> => {
+  const callback = Array.get(node.arguments, 1);
+
+  if (
+    node.arguments.length !== 2 ||
+    !Option.exists(callback, (argument) => {
+      return isReferenceTo(references, argument, ['Predicate.isTruthy']);
+    })
+  ) {
+    return Option.none();
+  }
+
+  return Array.findFirst(BOOLEAN_COLLECTORS, (name) => {
+    return isReferenceTo(references, node.callee, [`Array.${name}`]);
+  });
+};
+
+/**
+ * Reports an `Array.some` or `Array.every` of an array literal with `Predicate.isTruthy`, fixed where the file imports
+ * `Boolean` from `effect`.
+ */
+const reportTruthinessSearch = (context: Context, references: References, node: ESTree.CallExpression): void => {
+  const array = pipe(Array.head(node.arguments), Option.filter(isNodeOfType('ArrayExpression')));
+
+  Option.match(Option.all([array, truthinessSearch(references, node)]), {
+    onNone: Function.constVoid,
+    onSome: ([literal, name]) => {
+      context.report({
+        data: {
+          name,
+        },
+        fix: (fixer) => {
+          return Option.match(effectBooleanName(context, node), {
+            onNone: Function.constant(null),
+            onSome: (local) => {
+              return fixer.replaceText(node, `${local}.${name}(${context.sourceCode.getText(literal)})`);
+            },
+          });
+        },
+        messageId: 'booleanArray',
+        node,
+      });
+    },
+  });
+};
+
+/**
+ * Reports each argument that is the global `Boolean`, passed as a callback.
+ */
+const reportBooleanCallbacks = (context: Context, node: ESTree.CallExpression): void => {
+  const declared = isDeclared(context);
+
+  Array.forEach(node.arguments, (argument) => {
+    if (isGlobalBoolean(argument, declared)) {
+      context.report({
+        messageId: 'booleanCallback',
+        node: argument,
+      });
+    }
+  });
+};
+
+/**
+ * Requires `Predicate.isTruthy` for `Boolean` passed as a callback, the guard itself for a lambda that only passes its
+ * parameter on to one (`(value) => isFoo(value)`), and `Boolean.some` or `Boolean.every` of `effect` for an array
+ * literal of booleans searched with `Predicate.isTruthy`. The last is fixed only where the file already imports
+ * `Boolean` from `effect`, since the fix adds no import.
  */
 export const preferPredicateCallback = defineRule({
   create: (context) => {
+    const references = packageReferences(context.sourceCode, 'effect');
+
     return {
       ArrowFunctionExpression: (node) => {
         Option.match(wrappedGuard(context, node), {
@@ -69,16 +177,8 @@ export const preferPredicateCallback = defineRule({
         });
       },
       CallExpression: (node) => {
-        const declared = isDeclared(context);
-
-        Array.forEach(node.arguments, (argument) => {
-          if (isGlobalBoolean(argument, declared)) {
-            context.report({
-              messageId: 'booleanCallback',
-              node: argument,
-            });
-          }
-        });
+        reportTruthinessSearch(context, references, node);
+        reportBooleanCallbacks(context, node);
       },
     };
   },
@@ -86,7 +186,9 @@ export const preferPredicateCallback = defineRule({
     docs: {
       description: 'Require Predicate.isTruthy instead of Boolean as a callback, and a guard passed directly instead of wrapped in a lambda.',
     },
+    fixable: 'code',
     messages: {
+      booleanArray: 'Search an array of booleans with `Boolean.{{name}}([…])` from `effect`, not `Array.{{name}}([…], Predicate.isTruthy)`.',
       booleanCallback: 'Pass `Predicate.isTruthy` from `effect` instead of `Boolean`.',
       wrappedGuard: 'This lambda only passes its parameter to `{{callee}}`. Pass `{{callee}}` itself.',
     },

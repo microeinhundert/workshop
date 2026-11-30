@@ -15,8 +15,35 @@ const rejected = (code: string, messageId: string) => {
   };
 };
 
+/**
+ * A rejected search of an array literal that is fixed.
+ */
+const fixedSearch = (code: string, output: string) => {
+  return {
+    code,
+    errors: [
+      {
+        messageId: 'booleanArray',
+      },
+    ],
+    output,
+  };
+};
+
 ruleTester.run('studio/prefer-predicate-callback', preferPredicateCallback, {
   invalid: [
+    fixedSearch("import { Array, Boolean, Predicate } from 'effect';\nconst found = Array.some([a, b, c], Predicate.isTruthy);", "import { Array, Boolean, Predicate } from 'effect';\nconst found = Boolean.some([a, b, c]);"),
+    fixedSearch("import { Array, Boolean, Predicate } from 'effect';\nconst all = Array.every([a, b], Predicate.isTruthy);", "import { Array, Boolean, Predicate } from 'effect';\nconst all = Boolean.every([a, b]);"),
+    fixedSearch("import { Array, Boolean as Bool, Predicate } from 'effect';\nconst found = Array.some([a, b], Predicate.isTruthy);", "import { Array, Boolean as Bool, Predicate } from 'effect';\nconst found = Bool.some([a, b]);"),
+    {
+      code: "import { Array, Predicate } from 'effect';\nconst found = Array.some([a, b, c], Predicate.isTruthy);",
+      errors: [
+        {
+          messageId: 'booleanArray',
+        },
+      ],
+      output: null,
+    },
     rejected('const kept = values.filter(Boolean);', 'booleanCallback'),
     rejected('const kept = Array.filter(values, Boolean);', 'booleanCallback'),
     rejected('const kept = values.filter((value) => isFoo(value));', 'wrappedGuard'),
@@ -25,6 +52,10 @@ ruleTester.run('studio/prefer-predicate-callback', preferPredicateCallback, {
     rejected('const kept = values.filter((value) => hasName(value));', 'wrappedGuard'),
   ],
   valid: [
+    "import { Array, Predicate } from 'effect';\nconst found = Array.some(values, Predicate.isTruthy);",
+    "import { Array, Predicate } from 'effect';\nconst found = Array.some([a, b], Predicate.isString);",
+    "import { Array } from 'other';\nimport { Predicate } from 'effect';\nconst found = Array.some([a, b], Predicate.isTruthy);",
+    'const found = Array.some([a, b], Predicate.isTruthy);',
     'const flag = Boolean(value);',
     'const kept = values.filter(Predicate.isTruthy);',
     'const Boolean = String;\nconst kept = values.map(Boolean);',

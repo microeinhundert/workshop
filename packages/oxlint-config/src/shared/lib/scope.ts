@@ -6,7 +6,7 @@ import type { IdentifierNode } from './node-types.ts';
 /**
  * Variable named `name` in the scope or the nearest enclosing scope that declares it.
  */
-const variableInScope = (scope: null | Scope, name: string): Option.Option<Variable> => {
+export const variableInScope = (scope: null | Scope, name: string): Option.Option<Variable> => {
   if (Predicate.isNull(scope)) {
     return Option.none();
   }
