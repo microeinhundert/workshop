@@ -26,6 +26,25 @@ export const FailModeSchema = Schema.Literals(['closed', 'open']);
 export type FailMode = typeof FailModeSchema.Type;
 
 /**
+ * How a person loosens one Policy on purpose, outside the repository the agent works in:
+ *
+ * - `env`: an environment variable that, set to anything but nothing or `0` in the environment the session started
+ *   with, lets through what the Policy refuses. A `NAME=value` prefix in a screened command is never read.
+ * - `allowFile`: a file of the user's (`~/` names the home folder) that lets through what the Policy refuses while one
+ *   of its lines is the Policy's id; `#` starts a comment, and a line naming no Policy changes nothing. A file inside
+ *   the project is never read, since the agent could write it.
+ */
+export const PolicyOverrideSchema = Schema.Struct({
+  allowFile: Schema.optionalKey(Schema.NonEmptyString),
+  env: Schema.optionalKey(Schema.NonEmptyString),
+});
+
+/**
+ * A Policy's override.
+ */
+export type PolicyOverride = typeof PolicyOverrideSchema.Type;
+
+/**
  * One guardrail: the hook calls it applies to, the effect that decides one, and what happens when that effect fails.
  *
  * - `events`: the Claude Code events it runs for.
@@ -41,6 +60,8 @@ export type FailMode = typeof FailModeSchema.Type;
  * - `afterVerdict`: what it does once every Policy of the call has decided, with their merged Verdict, such as keeping
  *   the machine awake only for a turn that goes on; it cannot change the answer. It runs under `timeout` too, and a
  *   failure, a defect or a timeout of it is logged as `policy_after_verdict_failed`.
+ * - `override`: how a person may loosen it (an environment variable, a user-level allow file); a refusal it lets
+ *   through becomes a note in the hook's output.
  *
  * Its requirements are the services its `run` needs, provided where the Policies are listed.
  */
@@ -50,6 +71,7 @@ export interface Policy<Requirements = never> {
   readonly events: readonly HookEvent[];
   readonly failMode: FailMode;
   readonly id: PolicyId;
+  readonly override?: PolicyOverride;
   readonly run: (input: HookInput) => Effect.Effect<Decision, Error, Requirements>;
   readonly timeout: Duration.Duration;
   readonly tools?: readonly string[];

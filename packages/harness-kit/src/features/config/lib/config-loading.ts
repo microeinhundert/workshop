@@ -1,8 +1,9 @@
-import { Array, Effect, type FileSystem, Function, Option, Path } from 'effect';
+import { Array, Effect, type FileSystem, Function, Option, Path, Predicate } from 'effect';
 
 import { configModule } from '#src/features/config/api/config-module.ts';
 import { entryPolicies, extendEntries, uniqueEntries } from '#src/features/config/lib/config-entries.ts';
 import { type ConfiguredAdapter, extendAdapters, fileAdapters } from '#src/features/config/model/config-adapters.ts';
+import { withDefaultEntries } from '#src/features/config/model/config-extension.ts';
 import type { ConfigFailure } from '#src/features/config/model/config-failures.ts';
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
 import type { ConfigEntry, HarnessConfig } from '#src/features/config/model/harness-config.ts';
@@ -93,8 +94,24 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
 });
 
 /**
+ * A configuration with the Policies that are on by default when it is the root of its `extend` chain, which extends
+ * none; a configuration that extends another one gets them from the root.
+ */
+const withRootDefaults = (constructors: readonly PolicyConstructor[], config: HarnessConfig): HarnessConfig => {
+  if (Predicate.isNotUndefined(config.extend)) {
+    return config;
+  }
+
+  return {
+    ...config,
+    policies: withDefaultEntries(constructors, config.policies),
+  };
+};
+
+/**
  * Loads the configuration file at the given path, reached through the `extend` chain of the given files, and every
- * configuration it extends, checking that each one only tightens the one it extends.
+ * configuration it extends, checking that each one only tightens the one it extends. The root of the chain, which
+ * extends none, holds the Policies that are on by default unless it configures them itself.
  */
 const loadConfigFile = Effect.fnUntraced(function* (constructors: readonly PolicyConstructor[], chain: readonly string[], configFile: string): Effect.fn.Return<LoadedConfig, ConfigFailure, FileSystem.FileSystem | Path.Path> {
   const path = yield* Path.Path;
@@ -110,7 +127,7 @@ const loadConfigFile = Effect.fnUntraced(function* (constructors: readonly Polic
 
   const config = yield* configModule(file);
 
-  const local = yield* fileConfig(path, file, config);
+  const local = yield* fileConfig(path, file, withRootDefaults(constructors, config));
 
   return yield* Option.match(Option.fromUndefinedOr(config.extend), {
     onNone: () => {
@@ -136,11 +153,12 @@ const loadConfigFile = Effect.fnUntraced(function* (constructors: readonly Polic
 const NO_GATES: GatesConfig = {};
 
 /**
- * A configuration as a hook uses it: its adapters, its Policies, each with where it runs, the settings its project
- * resolver is built with, and its gates.
+ * A configuration as a hook uses it: its adapters, the files of its `extend` chain, its Policies, each with where it
+ * runs, the settings its project resolver is built with, and its gates.
  */
 export interface UsableConfig {
   readonly adapters: readonly ConfiguredAdapter[];
+  readonly files: readonly string[];
   readonly gates: GatesConfig;
   readonly policies: readonly ConfiguredPolicy<ConstructorServices>[];
   readonly projects: ProjectSettings;
@@ -166,6 +184,7 @@ export const loadConfig = Effect.fn('loadConfig')(function* (constructors: reado
 
   return {
     adapters: loaded.adapters,
+    files: loaded.files,
     gates: Option.getOrElse(loaded.gates, Function.constant(NO_GATES)),
     policies,
     projects,

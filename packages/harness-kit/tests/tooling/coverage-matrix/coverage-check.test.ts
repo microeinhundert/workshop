@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Layer, Path } from 'effect';
 import { Digest } from 'effect/crypto';
@@ -38,7 +39,13 @@ const problemsWithClosed = Effect.fn('problemsWithClosed')(function* (closed: re
 /**
  * A stand-in inventory of one entry with two edge cases.
  */
-const STAND_IN_INVENTORY = Array.join(['### guard-one.sh', '', '- **Edge cases covered:**', '  - A shared branch blocks.', '  - A detached HEAD passes.', ''], '\n');
+const STAND_IN_INVENTORY = unindent`
+  ### guard-one.sh
+
+  - **Edge cases covered:**
+    - A shared branch blocks.
+    - A detached HEAD passes.
+`;
 
 /**
  * A stand-in package beside a stand-in inventory, whose matrix plans the inventory's one entry and both its cases on

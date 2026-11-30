@@ -1,11 +1,11 @@
 import { Array, Function, MutableRef, Option, pipe, Predicate, Schema, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
+import { type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { producedText } from '#src/features/invocation/model/produced-text.ts';
-import { type Shell, startShell } from '#src/features/invocation/model/shell-state.ts';
+import { type Shell, startShell, variableLookup } from '#src/features/invocation/model/shell-state.ts';
 import { type SimpleOutcome, walkSimpleCommand } from '#src/features/invocation/model/simple-invocation.ts';
-import { emit, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
+import { emit, recordRedirections, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { type Command, type Pipeline, type Script, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
 import { commandScripts, commandWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
 
@@ -18,11 +18,15 @@ interface PipelineStep {
 }
 
 /**
- * Walks the scripts a compound command runs one after another, through the same shell (a `cd` in a condition moves the
+ * Records the file redirections of a compound command, then walks the scripts it runs one after another, through the same shell (a `cd` in a condition moves the
  * body), or apart from it for a subshell and a function body.
  */
 const walkCompound = (command: Exclude<Command, SimpleCommand>, shell: Shell, walk: Walk) => {
   walkApart(walk, Array.flatMap(commandWords(command), wordScripts), shell);
+  recordRedirections(walk, Predicate.isTagged(command, 'FunctionDefinition') ? [] : command.redirections, {
+    lookup: variableLookup(shell, walk.location),
+    shell,
+  });
 
   const scripts = commandScripts(command);
 
@@ -214,6 +218,29 @@ const walkScript = (script: Script, shell: Shell, walk: Walk): Shell => {
 };
 
 /**
+ * Walks a parsed command line from `location`, collecting the commands it would run and the files it redirects.
+ */
+const walkLine = (script: Script, location: Location) => {
+  const found = MutableRef.make<readonly Invocation[]>([]);
+  const redirected = MutableRef.make<readonly FileRedirection[]>([]);
+
+  walkScript(script, startShell(location), {
+    found,
+    location,
+    redirected,
+    remote: false,
+    segment: Option.none(),
+    walkScript,
+    wrappers: [],
+  });
+
+  return {
+    invocations: MutableRef.get(found),
+    redirections: MutableRef.get(redirected),
+  };
+};
+
+/**
  * The commands a parsed command line would run, in the order they appear, each with its folder followed through
  * `cd`, `pushd` and `popd` from `location`, its environment from `NAME=value` prefixes and `env`, the wrappers it hides
  * behind (`sudo`, `env`, `timeout 5`, `xargs`, `ssh host`, `sh -c`, `eval`, a pipe or heredoc into a shell), and its
@@ -221,16 +248,15 @@ const walkScript = (script: Script, shell: Shell, walk: Walk): Shell => {
  * commands that all run as commands of their own is one `PipedCommand`.
  */
 export const invocations = (script: Script, location: Location): readonly Invocation[] => {
-  const found = MutableRef.make<readonly Invocation[]>([]);
+  return walkLine(script, location).invocations;
+};
 
-  walkScript(script, startShell(location), {
-    found,
-    location,
-    remote: false,
-    segment: Option.none(),
-    walkScript,
-    wrappers: [],
-  });
-
-  return MutableRef.get(found);
+/**
+ * The file redirections of a parsed command line, in the order they appear, each with the file it names from the folder
+ * its command runs in, followed from `location` as `invocations` follows it: those of simple commands (a redirection
+ * without a command too), of compound commands, of substitutions and of the scripts of `sh -c`, `eval` and the like.
+ * Heredocs and here-strings open no file and are left out.
+ */
+export const fileRedirections = (script: Script, location: Location): readonly FileRedirection[] => {
+  return walkLine(script, location).redirections;
 };

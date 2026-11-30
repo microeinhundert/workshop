@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { readJson, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Path, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
@@ -12,17 +13,18 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
  * A configuration with a Policy on Bash before a tool call and one on every stop; with the kit's own Policy on edits
  * after a tool call, a hook runs for three events.
  */
-const GUARD_CONFIG = `import { DecisionSchema, defineConfig } from '@studio/harness-kit';
-import { Duration, Effect } from '@studio/harness-kit/effect';
+const GUARD_CONFIG = unindent`
+  import { DecisionSchema, defineConfig } from '@studio/harness-kit';
+  import { Duration, Effect } from '@studio/harness-kit/effect';
 
-const allow = () => Effect.succeed(DecisionSchema.cases.Allow.make({}));
+  const allow = () => Effect.succeed(DecisionSchema.cases.Allow.make({}));
 
-export default defineConfig({
-  policies: [
-    { events: ['PreToolUse'], failMode: 'closed', id: 'guard', run: allow, timeout: Duration.seconds(1), tools: ['Bash'] },
-    { events: ['Stop'], failMode: 'open', id: 'stop-check', run: allow, timeout: Duration.seconds(1) },
-  ],
-});
+  export default defineConfig({
+    policies: [
+      { events: ['PreToolUse'], failMode: 'closed', id: 'guard', run: allow, timeout: Duration.seconds(1), tools: ['Bash'] },
+      { events: ['Stop'], failMode: 'open', id: 'stop-check', run: allow, timeout: Duration.seconds(1) },
+    ],
+  });
 `;
 
 /**
@@ -124,7 +126,7 @@ layer(SESSION_STATE_LAYER, {
               type: 'command',
             },
           ],
-          matcher: 'Bash',
+          matcher: 'Bash|Edit|MultiEdit|NotebookEdit|Write',
         },
       ]);
       assert.deepStrictEqual(settings.permissions, {

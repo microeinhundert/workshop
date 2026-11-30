@@ -2,7 +2,7 @@ import { Array, Config, DateTime, Duration, Effect, FileSystem, Function, Number
 import { Digest } from 'effect/crypto';
 
 import { RECORD_SUFFIX, type RunId, RunIdSchema } from '#src/features/gate/model/gate-run-id.ts';
-import { FOLDER_MODE, temporaryKitFolder, trusted } from '#src/features/session/api/state-entry.ts';
+import { FOLDER_MODE, temporaryStateRoot, trusted } from '#src/features/session/api/state-entry.ts';
 
 /**
  * Where the gate runs keep their files: `runs/`, a run's files by its id, and `locks/`, one lock per repository root.
@@ -49,7 +49,7 @@ const baseFolders = Effect.gen(function* () {
 
   return yield* Option.match(configured, {
     onNone: () => {
-      return Effect.map(temporaryKitFolder, (kit) => {
+      return Effect.map(temporaryStateRoot, (kit) => {
         return Array.make(kit, path.join(kit, GATES_FOLDER));
       });
     },

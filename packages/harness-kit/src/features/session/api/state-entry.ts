@@ -37,7 +37,7 @@ export interface EntryPlace {
 /**
  * The folder the kit keeps its state in, inside a git dir or the temporary folder.
  */
-const STATE_FOLDER = 'harness-kit';
+export const STATE_FOLDER = 'harness-kit';
 
 /**
  * How many hexadecimal digits of the SHA-256 digest of the session's folder name its state in the temporary folder.
@@ -91,17 +91,6 @@ const DEFAULT_TEMPORARY_FOLDER = '/tmp';
  * The temporary folder: `TMPDIR`, else `/tmp`.
  */
 const temporaryFolder = Config.String('TMPDIR').pipe(Config.withDefault(DEFAULT_TEMPORARY_FOLDER), Effect.orElseSucceed(Function.constant(DEFAULT_TEMPORARY_FOLDER)));
-
-/**
- * The kit's own folder in the temporary folder, `harness-kit-<uid>` in `TMPDIR` (else `/tmp`), where the state of a
- * session outside a repository and the gate runs live.
- */
-export const temporaryKitFolder = Effect.gen(function* () {
-  const path = yield* Path.Path;
-  const temporary = yield* temporaryFolder;
-
-  return path.join(temporary, TEMPORARY_STATE_FOLDER);
-});
 
 /**
  * The refusal of a state entry, with the problem it has and the step that clears it.
@@ -214,6 +203,17 @@ export const foldersTrusted = (place: EntryPlace) => {
 };
 
 /**
+ * The kit's folder in the temporary folder, `harness-kit-<uid>` in `TMPDIR` (else `/tmp`), which holds the state of
+ * every session outside a repository and the gate runs (`gates/`).
+ */
+export const temporaryStateRoot = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const temporary = yield* temporaryFolder;
+
+  return path.join(temporary, TEMPORARY_STATE_FOLDER);
+});
+
+/**
  * The kit's folder in the temporary folder and the folders below it down to the session's own, under a hash of the
  * session's folder.
  */
@@ -222,7 +222,7 @@ const temporaryFolders = Effect.fnUntraced(function* (folder: string, session: s
   const digest = yield* Digest.Digest;
   const hex = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(folder));
   const hash = pipe(hex, String.slice(0, ROOT_HASH_LENGTH));
-  const base = yield* temporaryKitFolder;
+  const base = yield* temporaryStateRoot;
 
   return Array.make(base, path.join(base, hash), path.join(base, hash, session));
 });

@@ -1,5 +1,5 @@
-import { type ProcessRun, type ProcessSignalled, runProcess } from '@studio/effect-kit';
-import { Array, Duration, Effect, Function, Option, type PlatformError, String } from 'effect';
+import { type ProcessRun, type ProcessSignalled, runProcess, unindent } from '@studio/effect-kit';
+import { Duration, Effect, Function, Option, type PlatformError, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { RunFiles } from '#src/features/gate/api/gate-store.ts';
@@ -32,14 +32,24 @@ const PARENT_SCRIPT = 'echo "$PPID"';
  * Exits 0 while the process of its first argument or the process group of its second still lives; an empty argument is
  * not asked about.
  */
-const ALIVE_SCRIPT = Array.join(['[ -n "$1" ] && kill -s 0 "$1" 2>/dev/null && exit 0', '[ -n "$2" ] && kill -s 0 -- "-$2" 2>/dev/null && exit 0', 'exit 1'], '\n');
+const ALIVE_SCRIPT = unindent`
+  [ -n "$1" ] && kill -s 0 "$1" 2>/dev/null && exit 0
+  [ -n "$2" ] && kill -s 0 -- "-$2" 2>/dev/null && exit 0
+  exit 1
+`;
 
 /**
  * Runs a gate's command, the arguments after the first two: writes the script's own process id, which leads the process
  * group the spawner starts it in, to the group file (`$1`, atomically) before the command starts, then runs the command
  * with no standard input and its output in the log (`$2`), and exits as the command did (128+N for a signal N).
  */
-const COMMAND_SCRIPT = Array.join(['group=$1', 'log=$2', 'shift 2', globalThis.String.raw`printf '%s\n' "$$" > "$group.tmp" && mv "$group.tmp" "$group" || exit 125`, '"$@" </dev/null >"$log" 2>&1'], '\n');
+const COMMAND_SCRIPT = unindent`
+  group=$1
+  log=$2
+  shift 2
+  printf '%s\\n' "$$" > "$group.tmp" && mv "$group.tmp" "$group" || exit 125
+  "$@" </dev/null >"$log" 2>&1
+`;
 
 /**
  * The exit code of a helper script that answered yes.

@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@studio/effect-kit';
+import { runProcess, unindent } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect, Path } from 'effect';
+import { Duration, Effect, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 /**
@@ -19,27 +19,32 @@ const SCENARIO_TIMEOUT = Duration.seconds(60);
  * Starts an exclusive run of `sleep 30` as gate `holder`, stops its runner with a TERM once it started, and prints the
  * runner's exit code, then what it printed.
  */
-const STOPPED_HOLDER = Array.join(['node "$1" gate run --exclusive holder -- sleep 30 > "$2/holder.out" 2>&1 &', 'runner=$!', 'sleep 1', 'kill -TERM "$runner"', 'wait "$runner"', 'echo "exit $?"', 'cat "$2/holder.out"'], '\n');
+const STOPPED_HOLDER = unindent`
+  node "$1" gate run --exclusive holder -- sleep 30 > "$2/holder.out" 2>&1 &
+  runner=$!
+  sleep 1
+  kill -TERM "$runner"
+  wait "$runner"
+  echo "exit $?"
+  cat "$2/holder.out"
+`;
 
 /**
  * Starts an exclusive run of `sleep 3` as gate `holder`, kills its runner, then awaits it for a second and starts an
  * exclusive run `after`, printing each exit code and what the commands printed.
  */
-const KILLED_HOLDER = Array.join(
-  [
-    'node "$1" gate run --exclusive holder -- sleep 3 > "$2/holder.out" 2>&1 &',
-    'runner=$!',
-    'sleep 1',
-    'kill -KILL "$runner"',
-    'wait "$runner" 2>/dev/null',
-    'record=$(head -n 1 "$2/holder.out" | sed "s/.* record //")',
-    'node "$1" gate await "$record" --for 1',
-    'echo "await $?"',
-    'node "$1" gate run --exclusive --timeout 20 after -- true',
-    'echo "after $?"',
-  ],
-  '\n',
-);
+const KILLED_HOLDER = unindent`
+  node "$1" gate run --exclusive holder -- sleep 3 > "$2/holder.out" 2>&1 &
+  runner=$!
+  sleep 1
+  kill -KILL "$runner"
+  wait "$runner" 2>/dev/null
+  record=$(head -n 1 "$2/holder.out" | sed "s/.* record //")
+  node "$1" gate await "$record" --for 1
+  echo "await $?"
+  node "$1" gate run --exclusive --timeout 20 after -- true
+  echo "after $?"
+`;
 
 /**
  * Runs a scenario script in a fresh working copy with a fresh gate store, the bundled bin and the folder as its
