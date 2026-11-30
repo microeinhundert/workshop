@@ -10,6 +10,7 @@ import { noDurationString } from '../no-duration-string.ts';
 import { noEffectFnPipe } from '../no-effect-fn-pipe.ts';
 import { noEffectFromResult } from '../no-effect-from-result.ts';
 import { noEffectGenWrapper } from '../no-effect-gen-wrapper.ts';
+import { noEffectNumberGlobals } from '../no-effect-number-globals.ts';
 import { noEffectPromise } from '../no-effect-promise.ts';
 import { noEncodedFailureCause } from '../no-encoded-failure-cause.ts';
 import { noExpectedPromiseDefect } from '../no-expected-promise-defect.ts';
@@ -62,6 +63,7 @@ export const effectRules = {
   'no-effect-fn-pipe': noEffectFnPipe,
   'no-effect-from-result': noEffectFromResult,
   'no-effect-gen-wrapper': noEffectGenWrapper,
+  'no-effect-number-globals': noEffectNumberGlobals,
   'no-effect-promise': noEffectPromise,
   'no-encoded-failure-cause': noEncodedFailureCause,
   'no-expected-promise-defect': noExpectedPromiseDefect,
