@@ -1,7 +1,7 @@
-import { Command, Mount, View } from '@effect/ui';
+import { Command, Component, Mount, View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Duration, Effect, Function, Match, Number, Option, Schema, Stream } from 'effect';
+import { Duration, Effect, Function, Match, Number, Option, Schema } from 'effect';
 
 import { FADE_IN, PreviewImageFallback } from '#src/shared/ui/preview-image/preview-image-fallback.ts';
 import { PreviewImageMessage, PreviewImageModel, PreviewImageProps, type PreviewPriority } from '#src/shared/ui/preview-image/preview-image-messages.ts';
@@ -29,8 +29,14 @@ export const WaitBeforeRetry = Command.make(
  * before the page hydrated: no `load` event follows for it. An element takes one mount, so a retried image, which fades
  * in, never takes this one.
  */
-export const SettleCompleteImage = Mount.makeStream('SettleCompleteImage', {}, (node: HTMLImageElement) => {
-  return Stream.fromIterable(Array.filter([node], isLoadedImage)).pipe(Stream.as(PreviewImageMessage.LoadedImage()));
+export const SettleCompleteImage = Mount.make('SettleCompleteImage', {}, (node: HTMLImageElement) => {
+  return Effect.sync(() => {
+    if (!isLoadedImage(node)) {
+      return Component.noop;
+    }
+
+    return PreviewImageMessage.LoadedImage();
+  });
 });
 
 /**
