@@ -1,6 +1,8 @@
 import { Array, Function, Option, pipe, Predicate } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
+import { isAmbient } from '../../shared/lib/ambient-modules.ts';
+
 /**
  * The key types a mapped dictionary can range over: the keyword types an index signature admits.
  */
@@ -51,13 +53,20 @@ const mappedAlias = (context: Context, declaration: ESTree.TSInterfaceDeclaratio
 
 /**
  * Reports an interface whose only member is an index signature, which Effect's `Record` functions reject: they infer
- * the key type from the record, and an interface with an index signature makes it `string | symbol`. The fix writes the
- * mapped alias, the form `typescript/consistent-type-definitions` leaves alone.
+ * the key type as `string | symbol`, and an interface has no `symbol` index signature (`Record.keys` and `Record.get`
+ * fail with "Index signature for type 'symbol' is missing"), where a type alias of the same index signature, written as a
+ * type literal or as a mapped type, is accepted. The fix writes the mapped alias, the form
+ * `typescript/consistent-type-definitions` leaves alone. An interface inside an ambient module (`declare global`,
+ * `declare module`) merges with the one it augments, so it stays an interface and is not reported.
  */
 export const dictionaryTypeAlias = defineRule({
   create: (context) => {
     return {
       TSInterfaceDeclaration: (declaration) => {
+        if (isAmbient(declaration)) {
+          return;
+        }
+
         const signature = Option.filter(soleIndexSignature(declaration.body), () => {
           return (declaration.extends?.length ?? 0) === 0;
         });
@@ -86,7 +95,8 @@ export const dictionaryTypeAlias = defineRule({
     },
     fixable: 'code',
     messages: {
-      dictionaryAlias: 'An interface with an index signature makes the key of Effect `Record` functions `string | symbol`. Write the dictionary as `type Name = { readonly [Key in string]: V }`.',
+      dictionaryAlias:
+        "Effect `Record` functions infer the key of a record as `string | symbol`, which an interface with an index signature does not satisfy (`Index signature for type 'symbol' is missing`). Write the dictionary as a type alias, `type Name = { readonly [Key in string]: V }`.",
     },
     type: 'suggestion',
   },

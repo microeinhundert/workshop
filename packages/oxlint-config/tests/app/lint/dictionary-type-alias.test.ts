@@ -28,5 +28,13 @@ ruleTester.run('studio/dictionary-type-alias', dictionaryTypeAlias, {
       output: 'type Counts = {\n  readonly [Key in number]: string;\n};',
     },
   ],
-  valid: ['type Names = { readonly [Key in string]: number };', 'interface Named { readonly name: string }', 'interface Mixed { readonly [key: string]: number; readonly size: number }', 'interface Derived extends Base { readonly [key: string]: number }'],
+  valid: [
+    'declare global { interface Names { readonly [key: string]: number } }',
+    "declare module 'names' { interface Names { readonly [key: string]: number } }",
+    'type Names = { readonly [key: string]: number };',
+    'type Names = { readonly [Key in string]: number };',
+    'interface Named { readonly name: string }',
+    'interface Mixed { readonly [key: string]: number; readonly size: number }',
+    'interface Derived extends Base { readonly [key: string]: number }',
+  ],
 });
