@@ -70,6 +70,7 @@ export const recordingTracker = Effect.fn('recordingTracker')(function* (answers
     createIssue: record('createIssue', answers.createIssue),
     fields: record('fields', answers.fields),
     findRecent: record('findRecent', answers.findRecent),
+    getComments: record('getComments', answers.getComments),
     getIssue: record('getIssue', answers.getIssue),
     link: record('link', answers.link),
     rank: record('rank', answers.rank),

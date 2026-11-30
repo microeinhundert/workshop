@@ -109,6 +109,33 @@ export const JiraSearchPageSchema = Schema.Struct({
 export type JiraSearchPage = typeof JiraSearchPageSchema.Type;
 
 /**
+ * A comment on a Jira issue: its author (absent for an anonymous one), its body (rich text, or a string from an older
+ * API) and when it was written.
+ */
+const JiraCommentSchema = Schema.Struct({
+  author: Schema.Struct({
+    accountId: AccountIdSchema,
+    displayName: Schema.String,
+  }).pipe(Schema.NullOr, Schema.optionalKey),
+  body: Schema.Union([Schema.String, AdfNodeSchema]).pipe(Schema.NullOr, Schema.optionalKey),
+  created: Schema.String,
+});
+
+/**
+ * A comment on a Jira issue.
+ */
+export type JiraComment = typeof JiraCommentSchema.Type;
+
+/**
+ * One page of `GET /rest/api/3/issue/{key}/comment`: its comments, where it starts and how many the issue has.
+ */
+export const JiraCommentPageSchema = Schema.Struct({
+  comments: Schema.Array(JiraCommentSchema),
+  startAt: Schema.Int,
+  total: Schema.Int,
+});
+
+/**
  * The issues of a search page whose summary the search asked for.
  */
 export const SummaryFieldsSchema = Schema.Struct({

@@ -1,6 +1,6 @@
 import { Array, Function, Option, pipe, String } from 'effect';
 
-import type { IssueDetails, IssueLink } from '#src/features/tracker/model/tracker-records.ts';
+import type { IssueComment, IssueDetails, IssueLink } from '#src/features/tracker/model/tracker-records.ts';
 
 /**
  * A row of the field table: the field's name and its value, or none when the row is left out.
@@ -80,10 +80,55 @@ const descriptionSection = (issue: IssueDetails): readonly string[] => {
 };
 
 /**
+ * The date a comment was written, as its time reads it (`YYYY-MM-DD`, the author's own day), or the whole time when it
+ * does not start with a date.
+ */
+const commentDate = (comment: IssueComment) => {
+  return pipe(
+    comment.createdAt,
+    String.match(/^\d{4}-\d{2}-\d{2}/u),
+    Option.flatMap(Array.head),
+    Option.getOrElse(() => {
+      return comment.createdAt;
+    }),
+  );
+};
+
+/**
+ * A comment as a subsection: its author (`unknown author` when the tracker names none) and date, then its text.
+ */
+const commentLines = (comment: IssueComment) => {
+  const author = Option.match(comment.author, {
+    onNone: Function.constant('unknown author'),
+    onSome: (person) => {
+      return person.name;
+    },
+  });
+
+  return ['', `### ${author} · ${commentDate(comment)}`, '', comment.bodyMd];
+};
+
+/**
+ * The comments section of an issue, oldest first, or `No comments.`; left out when the comments were not asked for.
+ */
+const commentsSection = (comments: Option.Option<readonly IssueComment[]>): readonly string[] => {
+  return Option.match(comments, {
+    onNone: Function.constant([]),
+    onSome: (thread) => {
+      if (Array.isReadonlyArrayEmpty(thread)) {
+        return ['', '## Comments', '', 'No comments.'];
+      }
+
+      return ['', '## Comments', ...Array.flatMap(thread, commentLines)];
+    },
+  });
+};
+
+/**
  * The Markdown report `tracker show` prints for an issue at the given URL: a heading with its key and title, a table of
  * its fields (its URL first, then its type, status, assignee or `unassigned`, parent and links with their direction,
- * each row left out when empty) and its description.
+ * each row left out when empty), its description and, when they were asked for, its comments.
  */
-export const issueReport = (issue: IssueDetails, url: Option.Option<string>) => {
-  return Array.join([`# ${issue.key} ${issue.title}`, '', ...fieldTable(issue, url), ...descriptionSection(issue)], '\n');
+export const issueReport = (issue: IssueDetails, url: Option.Option<string>, comments: Option.Option<readonly IssueComment[]>) => {
+  return Array.join([`# ${issue.key} ${issue.title}`, '', ...fieldTable(issue, url), ...descriptionSection(issue), ...commentsSection(comments)], '\n');
 };

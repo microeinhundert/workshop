@@ -113,6 +113,27 @@ export const IssueDetailsSchema = Schema.Struct({
 export type IssueDetails = typeof IssueDetailsSchema.Type;
 
 /**
+ * A comment on an issue as `get_comments` reads it: its author (`null` when the tracker names none, such as a deleted
+ * account), when it was written (`created_at`, ISO 8601) and its text as Markdown (`body_md`; the adapter converts a
+ * tracker's rich text, so the core never sees it).
+ */
+export const IssueCommentSchema = Schema.Struct({
+  author: Schema.OptionFromNullOr(PersonSchema),
+  bodyMd: Schema.String,
+  createdAt: Schema.String,
+}).pipe(
+  Schema.encodeKeys({
+    bodyMd: 'body_md',
+    createdAt: 'created_at',
+  }),
+);
+
+/**
+ * A comment on an issue.
+ */
+export type IssueComment = typeof IssueCommentSchema.Type;
+
+/**
  * The fields of an issue a tracker sets by their tracker-specific names, such as `labels` or a custom field's id, with
  * JSON values.
  */

@@ -2,7 +2,7 @@ import { Array, Effect, Layer } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import { boardUnsupported, countIssues, findRecentIssues, issueChildren } from '#src/features/github/api/github-issue-board.ts';
-import { getIssue, type GitHubIssuesConfig, searchIssues } from '#src/features/github/api/github-issue-reads.ts';
+import { getComments, getIssue, type GitHubIssuesConfig, searchIssues } from '#src/features/github/api/github-issue-reads.ts';
 import { createIssue, linkIssues, transitionIssue, updateIssue } from '#src/features/github/api/github-issue-writes.ts';
 import { signedInAccount } from '#src/features/github/api/github-rest-reads.ts';
 import { Tracker, type TrackerPort } from '#src/features/tracker/model/tracker.ts';
@@ -11,7 +11,7 @@ import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
 /**
  * The operations the GitHub Issues tracker supports, as its `capabilities` lists them.
  */
-const TRACKER_OPERATIONS = Array.map(['capabilities', 'children', 'count', 'create_issue', 'find_recent', 'get_issue', 'link', 'search', 'transition', 'update', 'whoami'], (name) => {
+const TRACKER_OPERATIONS = Array.map(['capabilities', 'children', 'count', 'create_issue', 'find_recent', 'get_comments', 'get_issue', 'link', 'search', 'transition', 'update', 'whoami'], (name) => {
   return OperationNameSchema.make(name);
 });
 
@@ -75,6 +75,20 @@ const boardCalls = (config: GitHubIssuesConfig, spawning: Spawning): Pick<Tracke
 };
 
 /**
+ * The operations that read one issue: its fields and its comments.
+ */
+const issueCalls = (config: GitHubIssuesConfig, spawning: Spawning): Pick<TrackerPort, 'getComments' | 'getIssue'> => {
+  return {
+    getComments: (input) => {
+      return spawning(getComments(config, input.key));
+    },
+    getIssue: (input) => {
+      return spawning(getIssue(config, input.key));
+    },
+  };
+};
+
+/**
  * The GitHub Issues tracker on the process spawner the layer is built with.
  */
 const makeGitHubIssues = Effect.fn('makeGitHubIssues')(function* (config: GitHubIssuesConfig) {
@@ -89,14 +103,12 @@ const makeGitHubIssues = Effect.fn('makeGitHubIssues')(function* (config: GitHub
 
   return Tracker.of({
     ...boardCalls(config, spawning),
+    ...issueCalls(config, spawning),
     capabilities: () => {
       return Effect.succeed(capabilitiesOf(config));
     },
     createIssue: (input) => {
       return spawning(createIssue(config, input));
-    },
-    getIssue: (input) => {
-      return spawning(getIssue(config, input.key));
     },
     link: (input) => {
       return spawning(linkIssues(config, input));
