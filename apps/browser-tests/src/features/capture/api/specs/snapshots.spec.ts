@@ -4,6 +4,7 @@ import { CAPTURE_OPTIONS, test } from '#src/features/capture/api/specs/capture-t
 import { closeFilters, filtersDialog, filterSelect, openFilters, searchBox } from '#src/shared/api/specs/snapshot-filters.ts';
 import { expectLightboxDetails, lightboxControl, snapshotTile } from '#src/shared/api/specs/snapshot-gallery.ts';
 import { routeSnapshotImages } from '#src/shared/api/specs/snapshot-images.ts';
+import { closeNotices, openNotices } from '#src/shared/api/specs/snapshot-notices.ts';
 
 test.use(CAPTURE_OPTIONS);
 
@@ -53,9 +54,14 @@ const chooseLandscape = async (page: Page) => {
   await expect(snapshotTile(page, 'Biergarten 1')).toBeVisible();
 };
 
-test('captures the Snapshot Finder’s gallery, its filter dialog, a snapshot in its lightbox with its details, and a favorite', async ({ capture, page }) => {
+test('captures the Snapshot Finder’s gallery, its search notices dialog, its filter dialog, a snapshot in its lightbox with its details, and a favorite', async ({ capture, page }) => {
   await routeSnapshotImages(page);
   await capture.load('snapshots', '/snapshots');
+
+  await capture.interaction('snapshot-notices', async () => {
+    await openNotices(page);
+  });
+  await closeNotices(page);
 
   await capture.interaction('snapshot-filters', async () => {
     await openFilters(page);

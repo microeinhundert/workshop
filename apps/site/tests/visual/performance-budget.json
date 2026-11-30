@@ -1,7 +1,7 @@
 {
   "bundle": {
-    "cssGzipBytes": 14575,
-    "jsGzipBytes": 296867
+    "cssGzipBytes": 14602,
+    "jsGzipBytes": 297351
   },
   "interactions": {
     "connected-empty/connect-disconnected": {
@@ -41,19 +41,22 @@
       "inp": 104
     },
     "snapshots/snapshot-favorited": {
-      "inp": 32
+      "inp": 40
     },
     "snapshots/snapshot-filtered": {
-      "inp": 200
+      "inp": 224
     },
     "snapshots/snapshot-filters": {
-      "inp": 192
+      "inp": 272
     },
     "snapshots/snapshot-filters-select": {
-      "inp": 176
+      "inp": 216
     },
     "snapshots/snapshot-lightbox": {
-      "inp": 32
+      "inp": 48
+    },
+    "snapshots/snapshot-notices": {
+      "inp": 104
     }
   },
   "loads": {
@@ -213,17 +216,17 @@
     },
     "snapshots/snapshot-favorites": {
       "cls": 0,
-      "fcp": 108,
-      "lcp": 120,
-      "tbt": 0,
-      "ttfb": 35
+      "fcp": 188,
+      "lcp": 196,
+      "tbt": 12,
+      "ttfb": 67
     },
     "snapshots/snapshots": {
-      "cls": 0.0024,
-      "fcp": 208,
-      "lcp": 212,
-      "tbt": 2,
-      "ttfb": 103
+      "cls": 0.0019,
+      "fcp": 292,
+      "lcp": 328,
+      "tbt": 82,
+      "ttfb": 146
     }
   }
 }
