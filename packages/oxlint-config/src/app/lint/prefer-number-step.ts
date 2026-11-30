@@ -16,11 +16,11 @@ interface Step {
 /**
  * The direction of a step, by the operator of the step.
  */
-const DIRECTIONS = {
+const DIRECTIONS: {
+  readonly [Operator in '+' | '-']: Step['direction'];
+} = {
   '+': 'increment',
   '-': 'decrement',
-} satisfies {
-  readonly [operator: string]: Step['direction'];
 };
 
 /**
@@ -176,7 +176,11 @@ interface RefStep {
 /**
  * The `MutableRef` call that does a step, by the call that takes it and the direction of the step.
  */
-const REF_STEPS = {
+const REF_STEPS: {
+  readonly [method: string]: {
+    readonly [direction in Step['direction']]: string;
+  };
+} = {
   'MutableRef.getAndUpdate': {
     decrement: 'MutableRef.getAndDecrement',
     increment: 'MutableRef.getAndIncrement',
@@ -189,10 +193,6 @@ const REF_STEPS = {
     decrement: 'MutableRef.decrementAndGet',
     increment: 'MutableRef.incrementAndGet',
   },
-} satisfies {
-  readonly [method: string]: {
-    readonly [direction in Step['direction']]: string;
-  };
 };
 
 /**

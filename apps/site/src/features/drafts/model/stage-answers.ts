@@ -67,7 +67,7 @@ export const STAGE_ANSWER_FIELDS = {
   placement: StageOptionSchema,
   pose: StageOptionSchema,
   target: StageOptionSchema,
-} satisfies { readonly [Id in typeof ChoiceStageIdSchema.Type]: Schema.Top };
+} as const satisfies { readonly [Id in typeof ChoiceStageIdSchema.Type]: Schema.Top };
 
 /**
  * The confirmed answers of a draft, by choice stage; a stage without an answer is absent.

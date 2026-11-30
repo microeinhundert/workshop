@@ -88,7 +88,7 @@ const checkOf = (name: string, state: Ref.Ref<string>, judged: Ref.Ref<number>) 
     id: PolicyIdSchema.make(name),
     run,
     timeout: Duration.seconds(5),
-  } satisfies Policy<StopServices>;
+  } as const satisfies Policy<StopServices>;
 };
 
 /**

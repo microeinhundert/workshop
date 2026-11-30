@@ -61,12 +61,14 @@ const localAccess = Effect.gen(function* () {
   const url = yield* Config.String('STUDIO_LOCAL_URL').pipe(Config.withDefault(LOCAL_URL));
   const token = yield* MIGRATION_TOKEN;
 
-  return {
+  const access: OperatorAccess = {
     headers: {
       'studio-migration-token': Redacted.value(token),
     },
     url,
-  } satisfies OperatorAccess;
+  };
+
+  return access;
 });
 
 /**
@@ -77,13 +79,15 @@ const hostedAccess = Effect.gen(function* () {
   const bypass = yield* Config.Redacted('STUDIO_SITES_BYPASS_TOKEN');
   const token = yield* MIGRATION_TOKEN;
 
-  return {
+  const access: OperatorAccess = {
     headers: {
       'oai-sites-authorization': sitesAuthorization(bypass),
       'studio-migration-token': Redacted.value(token),
     },
     url,
-  } satisfies OperatorAccess;
+  };
+
+  return access;
 });
 
 /**

@@ -165,13 +165,13 @@ const SOURCE = `
 /**
  * The text of the files a module imports.
  */
-const FILES = {
+const FILES: {
+  readonly [key: string]: ModuleFile;
+} = {
   './internal/effect.ts': {
     path: '/effect/internal/effect.ts',
     text: INTERNAL,
   },
-} satisfies {
-  readonly [key: string]: ModuleFile;
 };
 
 /**

@@ -7,6 +7,7 @@ import { noObjectParameters } from '../no-object-parameters.ts';
 import { noOptionalUndefined } from '../no-optional-undefined.ts';
 import { noReturnType } from '../no-return-type.ts';
 import { noRuntimeTypeof } from '../no-runtime-typeof.ts';
+import { noSatisfiesWithoutAsConst } from '../no-satisfies-without-as-const.ts';
 import { noForbiddenTermInSymbolNames } from '../no-shape-in-symbol-names.ts';
 import { noUnknownAssertionType } from '../no-unknown-assertion-type.ts';
 import { noUnknownParameters } from '../no-unknown-parameters.ts';
@@ -30,6 +31,7 @@ export const typesRules = {
   'no-optional-undefined': noOptionalUndefined,
   'no-return-type': noReturnType,
   'no-runtime-typeof': noRuntimeTypeof,
+  'no-satisfies-without-as-const': noSatisfiesWithoutAsConst,
   'no-shape-in-symbol-names': noForbiddenTermInSymbolNames,
   'no-unknown-assertion-type': noUnknownAssertionType,
   'no-unknown-parameters': noUnknownParameters,

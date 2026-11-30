@@ -8,9 +8,16 @@ import { COMMIT_SUBJECT_CONSTRUCTOR } from '#src/features/git/lib/commit-subject
 import { MERGE_METHOD_CONSTRUCTOR } from '#src/features/git/lib/merge-method-policy.ts';
 import { PUSH_TARGET_CONSTRUCTOR } from '#src/features/git/lib/push-target-policy.ts';
 import { STASH_SAFETY_CONSTRUCTOR } from '#src/features/git/lib/stash-safety-policy.ts';
+import { EXTERNAL_POLICY_CONSTRUCTOR } from '#src/features/hook/lib/external-policy-constructor.ts';
+import { ALLOWED_PATHS } from '#src/features/paths/lib/allowed-paths-policy.ts';
+import { GENERATED_PATHS } from '#src/features/paths/lib/generated-paths-policy.ts';
+import { NEW_FILE } from '#src/features/paths/lib/new-file-policy.ts';
+import { PROTECTED_PATHS } from '#src/features/paths/lib/protected-paths-policy.ts';
 import { KEEP_AWAKE_CONSTRUCTOR } from '#src/features/power/lib/keep-awake-constructor.ts';
 import { HOOK_BYPASS } from '#src/features/protection/lib/hook-bypass-policy.ts';
 import { SELF_PROTECTION } from '#src/features/protection/lib/self-protection-policy.ts';
+import { STOP_COMMAND_CONSTRUCTOR } from '#src/features/stop-command/lib/stop-command-constructor.ts';
+import { WORK_SAVED_CONSTRUCTOR } from '#src/features/work-saved/lib/work-saved-constructor.ts';
 import { WORKSPACE_LINKS_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-links.ts';
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health.ts';
 
@@ -18,6 +25,7 @@ import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree
  * The Policy constructors a configuration entry's `use` can name. Each built-in Policy adds its constructor here.
  */
 export const BUILT_IN_CONSTRUCTORS: readonly PolicyConstructor[] = [
+  EXTERNAL_POLICY_CONSTRUCTOR,
   KEEP_AWAKE_CONSTRUCTOR,
   SELF_PROTECTION,
   HOOK_BYPASS,
@@ -32,4 +40,10 @@ export const BUILT_IN_CONSTRUCTORS: readonly PolicyConstructor[] = [
   READONLY_AGENTS_CONSTRUCTOR,
   BRANCH_SWITCH_CONSTRUCTOR,
   FORGE_GUARD_CONSTRUCTOR,
+  PROTECTED_PATHS,
+  GENERATED_PATHS,
+  ALLOWED_PATHS,
+  NEW_FILE,
+  STOP_COMMAND_CONSTRUCTOR,
+  WORK_SAVED_CONSTRUCTOR,
 ];

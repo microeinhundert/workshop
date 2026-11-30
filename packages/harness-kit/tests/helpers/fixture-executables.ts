@@ -38,10 +38,12 @@ export const fixtureExecutable = Effect.fnUntraced(function* (script: string, fi
 
   yield* fileSystem.chmod(executable, EXECUTABLE_MODE);
 
-  return {
+  const fixture: ExternalExecutable = {
     executable,
     timeout,
-  } satisfies ExternalExecutable;
+  };
+
+  return fixture;
 });
 
 /**

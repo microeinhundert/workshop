@@ -138,10 +138,12 @@ export class SqlSchemaMigrator implements SchemaMigrator {
     function* () {
       const applied = yield* this.appliedMigrations();
 
-      return {
+      const status: MigrationStatus = {
         applied,
         pending: Array.map(pendingMigrations(this.database.migrations, applied), migrationOf),
-      } satisfies MigrationStatus;
+      };
+
+      return status;
     },
   );
 

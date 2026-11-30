@@ -2037,63 +2037,84 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "ec7633f059cb",
       "coverage": {
-        "planned": 661
+        "tests": [
+          "tests/features/work-saved/lib/work-saved-constructor.test.ts > a session that recorded nothing owes nothing",
+          "tests/features/work-saved/lib/work-saved-constructor.test.ts > an uncommitted file blocks with \"Commit the 1 changed file(s)\" and \"without asking\"; the same state blocks once"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-work-saved/1",
           "fingerprint": "35073f79099f",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/session/lib/touches.test.ts > an edit outside a repository records nothing", "tests/features/session/lib/touches.test.ts > a read-only command records nothing, nor does a commit only quoted in another command"]
           }
         },
         {
           "id": "core-hooks/check-work-saved/2",
           "fingerprint": "8c81572f5789",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/session/lib/touches.test.ts > an edit in a repository records the branch",
+              "tests/features/session/lib/touches.test.ts > a commit through Bash records the branch",
+              "tests/features/session/lib/touches.test.ts > a commit records the working copy it runs in, after `cd` or through `git -C` and global options"
+            ]
           }
         },
         {
           "id": "core-hooks/check-work-saved/3",
           "fingerprint": "2e14b620088c",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/work-saved/lib/work-saved-constructor.test.ts > a turn on a protected branch owes nothing, nor on a deploy branch of the repository’s project"]
           }
         },
         {
           "id": "core-hooks/check-work-saved/4",
           "fingerprint": "e0df52b2b778",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a session that recorded nothing owes nothing",
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a clean, pushed branch owes nothing",
+              "tests/features/session/lib/stop-check.test.ts > a session with no Touch is never blocked at Stop, and its check never runs"
+            ]
           }
         },
         {
           "id": "core-hooks/check-work-saved/5",
           "fingerprint": "616f17793693",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > an uncommitted file blocks with \"Commit the 1 changed file(s)\" and \"without asking\"; the same state blocks once",
+              "tests/features/session/lib/stop-check.test.ts > blocks once per state: the same state blocks once, a new state blocks again"
+            ]
           }
         },
         {
           "id": "core-hooks/check-work-saved/6",
           "fingerprint": "7878615b0087",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/work-saved/lib/work-saved-constructor.test.ts > a commit past the upstream gives \"Push: git push\"; a pushed branch owes nothing"]
           }
         },
         {
           "id": "core-hooks/check-work-saved/7",
           "fingerprint": "f2bff2d8dde8",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a branch never pushed gives `git push -u origin HEAD`",
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a touched branch that is no longer checked out is judged by its unpushed commits"
+            ]
           }
         },
         {
           "id": "core-hooks/check-work-saved/8",
           "fingerprint": "8a862d40e2c6",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a merge, rebase, cherry-pick or revert in progress owes nothing",
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a working copy git cannot read fails the check, which fails open",
+              "tests/features/work-saved/lib/work-saved-constructor.test.ts > a turn on a protected branch owes nothing, nor on a deploy branch of the repository’s project"
+            ]
           }
         }
       ]
@@ -3903,105 +3924,110 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "d3ebec8ff96e",
       "coverage": {
-        "planned": 656
+        "tests": [
+          "tests/features/paths/lib/generated-paths-policy.test.ts > refuses an edit of a file inside a mirror by its absolute path, naming the mirror",
+          "tests/features/paths/lib/generated-paths-policy.test.ts > names the source page from the file front matter in the fix",
+          "tests/features/paths/lib/generated-paths-policy.test.ts > refuses a path inside a stamped mirror, naming the page, and a new file there",
+          "tests/features/paths/lib/generated-paths-policy.test.ts > an extending configuration may add a mirror but not drop one or add a stamp to one"
+        ]
       },
       "cases": [
         {
           "id": "tracker-jira/deny-mirror-edit/1",
           "fingerprint": "f9c75cb4eff6",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/generated-paths-policy.test.ts > refuses an edit of a file inside a mirror by its absolute path, naming the mirror"]
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/2",
           "fingerprint": "f4bb71a2426c",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/generated-paths-policy.test.ts > names the source page from the file front matter in the fix"]
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/3",
           "fingerprint": "da82298a5e25",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/generated-paths-policy.test.ts > refuses a new file inside a mirror, with a fix that points at the source line of the headers"]
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/4",
           "fingerprint": "24644ae58fba",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/generated-paths-policy.test.ts > resolves a relative path against the call folder, and normalises a doubled slash and a dot segment"]
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/5",
           "fingerprint": "063f781f9148",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/generated-paths-policy.test.ts > resolves a relative path against the call folder, and normalises a doubled slash and a dot segment"]
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/6",
           "fingerprint": "cf77faf3e3cf",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/generated-paths-policy.test.ts > refuses a notebook path inside a mirror and a shell write into one"]
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/7",
           "fingerprint": "1116baf8823a",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/generated-paths-policy.test.ts > lets a path outside the mirror, a folder that only shares its prefix and a look-alike segment through"]
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/8",
           "fingerprint": "789e123794ca",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/generated-paths-policy.test.ts > lets a path outside the mirror, a folder that only shares its prefix and a look-alike segment through"]
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/9",
           "fingerprint": "4afdc0f7e8be",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/generated-paths-policy.test.ts > lets a path outside the mirror, a folder that only shares its prefix and a look-alike segment through"]
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/10",
           "fingerprint": "6e2e050ef563",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/generated-paths-policy.test.ts > refuses a path inside a stamped mirror, naming the page, and a new file there"]
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/11",
           "fingerprint": "a735c1b0ea88",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/generated-paths-policy.test.ts > refuses a path inside a stamped mirror, naming the page, and a new file there"]
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/12",
           "fingerprint": "9661f3d25a13",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/generated-paths-policy.test.ts > lets a mirror folder without its stamp through, since it belongs to another repository"]
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/13",
           "fingerprint": "7e8a286305b4",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/generated-paths-policy.test.ts > lets a call without a path through"]
           }
         },
         {
           "id": "tracker-jira/deny-mirror-edit/14",
           "fingerprint": "985e4fb1aa64",
           "coverage": {
-            "planned": 656
+            "waived": "The kit reads the payload in process and needs no jq; a generated-paths Policy that cannot run follows its fail mode, closed by default."
           }
         }
       ]
@@ -6285,49 +6311,63 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "c9ca66ca0140",
       "coverage": {
-        "planned": 656
+        "tests": [
+          "tests/features/paths/lib/new-file-policy.test.ts > lets a new migration through whose timestamp is now, five minutes ago or five minutes ahead",
+          "tests/features/paths/lib/new-file-policy.test.ts > refuses yesterday's date, local time an hour off, half an hour ago, a stale one in a pack or by a relative path, and month 13",
+          "tests/features/paths/lib/new-file-policy.test.ts > lets a rewrite, an untracked migration moved into a pack, a deleted one restored and a known one moved into a new folder through",
+          "tests/features/paths/lib/new-file-policy.test.ts > refuses a known version under another name, untracked or in history, and an unknown stale version beside known ones"
+        ]
       },
       "cases": [
         {
           "id": "stacks/check-migration-version/1",
           "fingerprint": "f5fc03210d8c",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/new-file-policy.test.ts > lets a new migration through whose timestamp is now, five minutes ago or five minutes ahead"]
           }
         },
         {
           "id": "stacks/check-migration-version/2",
           "fingerprint": "88f6e0cac10d",
           "coverage": {
-            "planned": 656
+            "tests": [
+              "tests/features/paths/lib/new-file-policy.test.ts > refuses yesterday's date, local time an hour off, half an hour ago, a stale one in a pack or by a relative path, and month 13",
+              "tests/features/paths/lib/new-file-policy.test.ts > names the file, its timestamp, the current UTC time and how to get it"
+            ]
           }
         },
         {
           "id": "stacks/check-migration-version/3",
           "fingerprint": "0b9045436dfe",
           "coverage": {
-            "planned": 656
+            "tests": [
+              "tests/features/paths/lib/new-file-policy.test.ts > lets a rewrite, an untracked migration moved into a pack, a deleted one restored and a known one moved into a new folder through",
+              "tests/features/paths/lib/new-file-policy.test.ts > refuses a stale migration a shell command creates, and lets a move of a known one through"
+            ]
           }
         },
         {
           "id": "stacks/check-migration-version/4",
           "fingerprint": "4ca9e7fb03ae",
           "coverage": {
-            "planned": 656
+            "tests": [
+              "tests/features/paths/lib/new-file-policy.test.ts > refuses a known version under another name, untracked or in history, and an unknown stale version beside known ones",
+              "tests/features/paths/lib/new-file-policy.test.ts > refuses a stale migration outside a git repository"
+            ]
           }
         },
         {
           "id": "stacks/check-migration-version/5",
           "fingerprint": "8a965f5e1d39",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/new-file-policy.test.ts > lets files through that are no migration: the schema, a README, a name without a timestamp, and timestamped files elsewhere"]
           }
         },
         {
           "id": "stacks/check-migration-version/6",
           "fingerprint": "66c59582bc84",
           "coverage": {
-            "planned": 656
+            "waived": "The kit reads the payload in process and needs no jq; a new-file Policy that cannot run fails open by its fail mode, as the reference does without jq."
           }
         }
       ]
@@ -6550,98 +6590,123 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "e95d1e30bf02",
       "coverage": {
-        "planned": 661
+        "tests": [
+          "tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log",
+          "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > is a built-in constructor"
+        ]
       },
       "cases": [
         {
           "id": "stacks/run-lint/1",
           "fingerprint": "bed3391613cf",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > loop guard: the same failing state blocks once",
+              "tests/features/session/lib/stop-check.test.ts > stop_hook_active set by another Stop hook still blocks, and after this check’s own block passes"
+            ]
           }
         },
         {
           "id": "stacks/run-lint/2",
           "fingerprint": "f35f4cd8ef0e",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/stop-command/lib/stop-command-constructor.run.test.ts > a folder git cannot read fails the check, which fails closed"]
           }
         },
         {
           "id": "stacks/run-lint/3",
           "fingerprint": "2dce3d00d119",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > scope: a change outside `whenChanged` passes without running anything",
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > a changed workspace without its required file blocks naming the install, and nothing runs"
+            ]
           }
         },
         {
           "id": "stacks/run-lint/4",
           "fingerprint": "6699367ea1aa",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log"]
           }
         },
         {
           "id": "stacks/run-lint/5",
           "fingerprint": "eb7ec45d6d27",
           "coverage": {
-            "planned": 661
+            "waived": "The note naming a Node version skew between the hook and the version file is not built: it is stack-specific, and a stop command that runs `nvm use` in `envSetup` removes the skew it explains. The retry on interruption itself is proven by the stop-command run tests."
           }
         },
         {
           "id": "stacks/run-lint/6",
           "fingerprint": "92b0a61ce57a",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/stop-command/lib/stop-command-constructor.test.ts > without a diff base the fallback command runs on the whole tree"]
           }
         },
         {
           "id": "stacks/run-lint/7",
           "fingerprint": "5de3e6f39c9e",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/stop-command/lib/stop-command-constructor.test.ts > a branch sitting on its merge base while main moved on passes, with and without a dated transcript"]
           }
         },
         {
           "id": "stacks/run-lint/8",
           "fingerprint": "e793231d46bb",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > a commit inherited before the session start is not checked; a commit during the session is",
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log",
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > an unparseable start date falls back to the merge base, and the check fires",
+              "tests/features/stop-command/model/session-start.test.ts > an unparseable first date gives none, so the base falls back"
+            ]
           }
         },
         {
           "id": "stacks/run-lint/9",
           "fingerprint": "532586905baa",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/stop-command/lib/stop-command-constructor.test.ts > a branch cut from another parent is scoped to its own fork point"]
           }
         },
         {
           "id": "stacks/run-lint/10",
           "fingerprint": "09ca2cbd96bc",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/session/lib/stop-check.test.ts > waits while a background agent runs, without marking the state, and checks again at the next stop"]
           }
         },
         {
           "id": "stacks/run-lint/11",
           "fingerprint": "fdeeb02d3052",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/stop-command/model/output-bound.test.ts > a 5000-character diagnostic repeated 9 times is cut and listed once",
+              "tests/features/stop-command/model/output-bound.test.ts > distinct diagnostics all survive",
+              "tests/features/stop-command/model/output-bound.test.ts > 17 locations of one tsc message collapse with a count, behind a turbo prefix and with their continuation lines",
+              "tests/features/stop-command/model/output-bound.test.ts > 200 distinct lines give 119 lines and the count of the hidden ones",
+              "tests/features/stop-command/model/output-bound.test.ts > identical stylish lines under different headings all survive",
+              "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > the output is bounded by the options and says it is shortened",
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log"
+            ]
           }
         },
         {
           "id": "stacks/run-lint/12",
           "fingerprint": "ec9b8600633f",
           "coverage": {
-            "planned": 661
+            "tests": ["tests/features/stop-command/lib/stop-command-constructor.run.test.ts > a folder git cannot read fails the check, which fails closed"]
           }
         },
         {
           "id": "stacks/run-lint/13",
           "fingerprint": "d5d55a60c19b",
           "coverage": {
-            "planned": 661
+            "tests": [
+              "tests/features/project/lib/placed-policy.test.ts > a scoped Policy whose marker no folder holds allows without running",
+              "tests/features/stop-command/lib/stop-command-constructor.test.ts > a changed workspace without its required file blocks naming the install, and nothing runs"
+            ]
           }
         }
       ]
@@ -7490,154 +7555,162 @@
       "inventory": "05-ops.md",
       "fingerprint": "375bf545a448",
       "coverage": {
-        "planned": 656
+        "tests": [
+          "tests/features/paths/lib/allowed-paths-policy.test.ts > lets an edit in each tree, of a root kustomization and of a nested one through",
+          "tests/features/paths/lib/allowed-paths-policy.test.ts > refuses an edit outside the trees: top files, sources, CI, a patch beside a kustomization, look-alikes and a new deep folder",
+          "tests/features/paths/lib/allowed-paths-policy.links.test.ts > follows .. physically: refuses one from a tree into src and through a missing folder, lets one into a tree and out of the repository through",
+          "tests/features/paths/lib/allowed-paths-policy.links.test.ts > follows symbolic links: refuses a tree folder or file linked to src, lets a link from outside into a tree and one out of the repository through"
+        ]
       },
       "cases": [
         {
           "id": "ops/guard-manifest-edits/1",
           "fingerprint": "ea29b6c0fe54",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.test.ts > lets an edit in each tree, of a root kustomization and of a nested one through"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/2",
           "fingerprint": "42a9aced26a4",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.test.ts > lets an edit in each tree, of a root kustomization and of a nested one through"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/3",
           "fingerprint": "860c00adbd8d",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.test.ts > lets an edit in each tree, of a root kustomization and of a nested one through"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/4",
           "fingerprint": "9372ede778a7",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.test.ts > lets an edit in each tree, of a root kustomization and of a nested one through"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/5",
           "fingerprint": "a853a1570eda",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.test.ts > lets Write, MultiEdit and NotebookEdit in a tree through, and a relative path from a tree folder"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/6",
           "fingerprint": "b5422bc20274",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.test.ts > lets Write, MultiEdit and NotebookEdit in a tree through, and a relative path from a tree folder"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/7",
           "fingerprint": "00f2b8866357",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.test.ts > lets scratch paths and files outside the repository through"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/8",
           "fingerprint": "4e1fa9e46e43",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.test.ts > refuses an edit outside the trees: top files, sources, CI, a patch beside a kustomization, look-alikes and a new deep folder"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/9",
           "fingerprint": "a0de4d6e5e55",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.test.ts > refuses an edit outside the trees: top files, sources, CI, a patch beside a kustomization, look-alikes and a new deep folder"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/10",
           "fingerprint": "344506ee139d",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.test.ts > refuses an edit outside the trees: top files, sources, CI, a patch beside a kustomization, look-alikes and a new deep folder"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/11",
           "fingerprint": "a044a7ac9f7c",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.test.ts > refuses an edit outside the trees: top files, sources, CI, a patch beside a kustomization, look-alikes and a new deep folder"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/12",
           "fingerprint": "5c240231a79f",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.test.ts > names the file, the allowed trees and a person as the way out"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/13",
           "fingerprint": "8cb19587a7d6",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.links.test.ts > follows .. physically: refuses one from a tree into src and through a missing folder, lets one into a tree and out of the repository through"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/14",
           "fingerprint": "e968f7e4ee8f",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.links.test.ts > follows .. physically: refuses one from a tree into src and through a missing folder, lets one into a tree and out of the repository through"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/15",
           "fingerprint": "86f93843c4d1",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.links.test.ts > follows symbolic links: refuses a tree folder or file linked to src, lets a link from outside into a tree and one out of the repository through"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/16",
           "fingerprint": "c5ff5b6b1eb8",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.links.test.ts > follows symbolic links: refuses a tree folder or file linked to src, lets a link from outside into a tree and one out of the repository through"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/17",
           "fingerprint": "2755ab3df215",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.links.test.ts > follows symbolic links: refuses a tree folder or file linked to src, lets a link from outside into a tree and one out of the repository through"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/18",
           "fingerprint": "914d0662f4f2",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.links.test.ts > follows symbolic links: refuses a tree folder or file linked to src, lets a link from outside into a tree and one out of the repository through"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/19",
           "fingerprint": "af0f51a1865a",
           "coverage": {
-            "planned": 656
+            "tests": ["tests/features/paths/lib/allowed-paths-policy.test.ts > lets every edit through in a repository of another stack"]
           }
         },
         {
           "id": "ops/guard-manifest-edits/20",
           "fingerprint": "a82ee3fada07",
           "coverage": {
-            "planned": 656
+            "waived": "The allowed globs live once, in the configuration's allowed-paths entry, so there is no second list in the kit to drift from; keeping a rule file's paths in step with it is the team's own check (spec.md §5 recipes)."
           }
         },
         {
           "id": "ops/guard-manifest-edits/21",
           "fingerprint": "05f4a44dc60f",
           "coverage": {
-            "planned": 656
+            "tests": [
+              "tests/features/paths/lib/allowed-paths-policy.test.ts > refuses a configuration without allowed paths, so a missing list never lets everything through",
+              "tests/features/paths/lib/allowed-paths-policy.links.test.ts > fails closed in its stack when it cannot tell where a file lies"
+            ]
           }
         }
       ]

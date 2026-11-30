@@ -71,7 +71,9 @@ interface Review {
 /**
  * The helpers reviewed by hand, by `Module.helper`.
  */
-const REVIEWED_HELPERS = {
+const REVIEWED_HELPERS: {
+  readonly [key: string]: Review;
+} = {
   'Effect.catchTag': {
     reason: 'its data-last form takes the tag first, a string a pipe can build, and then a function; the data-first form has the tag (a string or an array) second',
     stringAt: 1,
@@ -108,8 +110,6 @@ const REVIEWED_HELPERS = {
     reason: 'its dual is told by `typeof arguments[0] !== "string"`, so the data-last form takes the span name, a string a pipe can build, and then options; the data-first form has the name second',
     stringAt: 1,
   },
-} satisfies {
-  readonly [key: string]: Review;
 };
 
 /**

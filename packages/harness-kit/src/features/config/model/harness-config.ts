@@ -5,6 +5,7 @@ import { FailModeSchema, type Policy, PolicyIdSchema, PolicyOverrideSchema } fro
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 import { ProjectsConfigSchema } from '#src/features/project/model/project-settings.ts';
 import { StacksSchema } from '#src/features/project/model/stacks.ts';
+import { TrackerSettingsSchema } from '#src/features/tracker/model/tracker-settings.ts';
 
 /**
  * The name a Policy constructor is known by in a configuration entry's `use`, such as `command`.
@@ -96,10 +97,47 @@ export type ConfigEntry = typeof ConfigEntrySchema.Type;
  *   or an absolute path.
  * - `timeoutMillis`: how long one call may take; 10 seconds when absent.
  */
-export const AdapterEntrySchema = Schema.Struct({
+export const ExternalAdapterEntrySchema = Schema.Struct({
   executable: Schema.NonEmptyString,
   timeoutMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
 });
+
+/**
+ * An adapter the configuration names, an executable of the protocol.
+ */
+export type ExternalAdapterEntry = typeof ExternalAdapterEntrySchema.Type;
+
+/**
+ * The kit's own adapters, which run in process: `github` (the forge or the GitHub Issues tracker) and `jira` (the
+ * tracker).
+ */
+export const BuiltInAdapterNameSchema = Schema.Literals(['github', 'jira']);
+
+/**
+ * The name of one of the kit's own adapters.
+ */
+export type BuiltInAdapterName = typeof BuiltInAdapterNameSchema.Type;
+
+/**
+ * One of the kit's own adapters chosen for a contract (`forge` or `tracker`): `use` names it and `options` configure
+ * it, decoded by the adapter when the configuration loads (`github` takes `repository`, `timeoutMillis`, and
+ * `finishMarker` as the forge or `statuses` and `mcpWriteTools` as the tracker; `jira` takes `JiraConfigSchema`).
+ */
+export const BuiltInAdapterEntrySchema = Schema.Struct({
+  options: Schema.Json,
+  use: BuiltInAdapterNameSchema,
+});
+
+/**
+ * One of the kit's own adapters as the configuration names it.
+ */
+export type BuiltInAdapterEntry = typeof BuiltInAdapterEntrySchema.Type;
+
+/**
+ * An adapter as the configuration names it: an executable of the protocol, or, for `forge` and `tracker`, one of the
+ * kit's own.
+ */
+export const AdapterEntrySchema = Schema.Union([ExternalAdapterEntrySchema, BuiltInAdapterEntrySchema]);
 
 /**
  * An adapter as the configuration names it.
@@ -109,8 +147,9 @@ export type AdapterEntry = typeof AdapterEntrySchema.Type;
 /**
  * A harness configuration, the default export of `harness.config.ts` or the content of `harness.config.json`:
  *
- * - `adapters`: the adapters by name (`tracker`, `forge`), each an executable that answers `capabilities`; a
- *   configuration that extends another may add adapters but not change one of its.
+ * - `adapters`: the adapters by name, each an executable that answers `capabilities`, or, for the `forge` and the
+ *   `tracker` the Policies read, one of the kit's own (`{ use: 'github' | 'jira', options }`); a configuration that
+ *   extends another may add adapters but not change one of its.
  * - `extend`: the path of a central configuration, relative to this file, that this one tightens: its Policies all
  *   stay, an entry with the id of one of them may only tighten it, and the other entries add Policies.
  * - `policies`: the entries, in the order their Decisions merge in.
@@ -118,6 +157,8 @@ export type AdapterEntry = typeof AdapterEntrySchema.Type;
  *   configuration that sets it replaces the one of the configuration it extends.
  * - `stacks`: the stacks by name and the markers that detect them, in detection order, in place of the defaults; a
  *   configuration that sets them replaces those of the configuration it extends.
+ * - `tracker`: what `harness-kit tracker` reads beside the tracker itself (`TrackerSettingsSchema`: `titleRule`,
+ *   `dedupeWindowMinutes`); a configuration that sets it replaces the one of the configuration it extends.
  *
  * Any other key is an error, so a misspelt key does not pass unnoticed.
  */
@@ -127,6 +168,7 @@ export const HarnessConfigSchema = Schema.Struct({
   policies: Schema.Array(ConfigEntrySchema),
   projects: Schema.optionalKey(ProjectsConfigSchema),
   stacks: Schema.optionalKey(StacksSchema),
+  tracker: Schema.optionalKey(TrackerSettingsSchema),
 });
 
 /**

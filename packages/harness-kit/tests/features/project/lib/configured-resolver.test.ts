@@ -173,34 +173,36 @@ layer(NodeServices.layer)('ProjectResolver', (it) => {
       const withOrigin = yield* repository(Option.some('https://example.com/team/api.git'));
       const withoutOrigin = yield* repository(Option.none());
 
+      const cases: readonly {
+        readonly identity: ProjectIdentity;
+        readonly root: string;
+      }[] = [
+        {
+          identity: 'dirname',
+          root: withOrigin,
+        },
+        {
+          identity: 'remote-url',
+          root: withOrigin,
+        },
+        {
+          identity: {
+            explicit: 'web',
+          },
+          root: withOrigin,
+        },
+        {
+          identity: 'origin-basename',
+          root: withoutOrigin,
+        },
+        {
+          identity: 'remote-url',
+          root: withoutOrigin,
+        },
+      ];
+
       const names = yield* Effect.forEach(
-        [
-          {
-            identity: 'dirname',
-            root: withOrigin,
-          },
-          {
-            identity: 'remote-url',
-            root: withOrigin,
-          },
-          {
-            identity: {
-              explicit: 'web',
-            },
-            root: withOrigin,
-          },
-          {
-            identity: 'origin-basename',
-            root: withoutOrigin,
-          },
-          {
-            identity: 'remote-url',
-            root: withoutOrigin,
-          },
-        ] satisfies readonly {
-          readonly identity: ProjectIdentity;
-          readonly root: string;
-        }[],
+        cases,
         ({ identity, root }) => {
           return Effect.map(
             failureOf(

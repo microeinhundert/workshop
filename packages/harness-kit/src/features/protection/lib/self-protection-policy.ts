@@ -6,21 +6,11 @@ import { policyConstructor, type PolicyRule } from '#src/features/config/model/p
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
-import { type FileWrite, mentionsArea, PROTECTED_AREAS, type ProtectedArea, type ProtectedPlaces, type ProtectedWrite, protectedWrite } from '#src/features/protection/model/protected-areas.ts';
-import { type ShellWrites, shellWrites } from '#src/features/protection/model/shell-writes.ts';
+import { callWrites, EDITING_TOOLS, projectFolder, type ToolCall, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
+import { mentionsArea, PROTECTED_AREAS, type ProtectedArea, type ProtectedPlaces, type ProtectedWrite, protectedWrite } from '#src/features/protection/model/protected-areas.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { STATE_FOLDER, temporaryStateRoot } from '#src/features/session/api/state-entry.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
-
-/**
- * The tools that edit one file, named by `file_path` or `notebook_path`.
- */
-const EDITING_TOOLS = ['Edit', 'MultiEdit', 'NotebookEdit', 'Write'];
-
-/**
- * A word in raw command text that may write a file: a redirection, or a program that writes the files it is given.
- */
-const WRITE_MARKER = />|\b(?:cp|dd|gsed|install|ln|mv|perl|rm|rsync|ruby|sed|shred|tee|truncate|unlink)\b/u;
 
 /**
  * An area that is guarded unless the configuration switches it off.
@@ -43,16 +33,6 @@ const SelfProtectionOptionsSchema = Schema.Struct({
 type SelfProtectionOptions = typeof SelfProtectionOptionsSchema.Type;
 
 /**
- * A `PreToolUse` call.
- */
-type ToolCall = Extract<
-  HookInput,
-  {
-    readonly event: 'PreToolUse';
-  }
->;
-
-/**
  * What each protected area is, as a refusal names it.
  */
 const describeArea = Match.type<ProtectedArea>().pipe(
@@ -62,16 +42,6 @@ const describeArea = Match.type<ProtectedArea>().pipe(
   Match.when('state', Function.constant("the harness's session state")),
   Match.exhaustive,
 );
-
-/**
- * The folder the session works in: `CLAUDE_PROJECT_DIR`, else the call's folder.
- */
-const projectFolder = Effect.fnUntraced(function* (input: HookInput) {
-  const path = yield* Path.Path;
-  const project = yield* sessionVariable('CLAUDE_PROJECT_DIR');
-
-  return path.resolve(Option.getOrElse(project, Function.constant(input.cwd)));
-});
 
 /**
  * The settings files of the project and of the user (`CLAUDE_CONFIG_DIR`, else `~/.claude`).
@@ -123,80 +93,14 @@ const protectedPlaces = Effect.fnUntraced(function* (input: HookInput) {
     return path.join(root, 'hooks', 'hooks.json');
   });
 
-  return {
+  const places: ProtectedPlaces = {
     config: [...configChain.files, ...configChain.allowFiles],
     pluginHooks: Option.toArray(pluginHooks),
     settings,
     state,
-  } satisfies ProtectedPlaces;
-});
+  };
 
-/**
- * The environment a Bash command's words are expanded in: the project folder, and the home folder when it is known.
- */
-const lineEnvironment = Effect.fnUntraced(function* (call: ToolCall) {
-  const project = yield* projectFolder(call);
-  const home = yield* sessionVariable('HOME');
-
-  return Option.match(home, {
-    onNone: () => {
-      return {
-        CLAUDE_PROJECT_DIR: project,
-      };
-    },
-    onSome: (folder) => {
-      return {
-        CLAUDE_PROJECT_DIR: project,
-        HOME: folder,
-      };
-    },
-  });
-});
-
-/**
- * The file an editing tool call writes, if the call is one.
- */
-const editedFile = Effect.fnUntraced(function* (call: ToolCall) {
-  const path = yield* Path.Path;
-
-  const target = Option.orElse(call.toolInput.filePath, () => {
-    return call.toolInput.notebookPath;
-  });
-
-  return pipe(
-    target,
-    Option.filter(() => {
-      return Array.contains(EDITING_TOOLS, call.toolName);
-    }),
-    Option.map((file): FileWrite => {
-      return {
-        form: `the ${call.toolName} tool`,
-        path: path.resolve(call.cwd, file),
-        removal: false,
-      };
-    }),
-  );
-});
-
-/**
- * The files a tool call would write and, for a Bash command the parser cannot read completely, its raw text.
- */
-const callWrites = Effect.fnUntraced(function* (call: ToolCall) {
-  if (call.toolName !== 'Bash') {
-    const edited = yield* editedFile(call);
-
-    return {
-      unparsed: Option.none<string>(),
-      writes: Option.toArray(edited),
-    } satisfies ShellWrites;
-  }
-
-  const environment = yield* lineEnvironment(call);
-
-  return shellWrites(Option.getOrElse(call.toolInput.command, Function.constant('')), {
-    cwd: call.cwd,
-    environment,
-  });
+  return places;
 });
 
 /**
@@ -292,7 +196,7 @@ const areaLoosenings = (central: SelfProtectionOptions, local: SelfProtectionOpt
 /**
  * Self-protection's rule: it decides tool calls of Bash and the editing tools.
  */
-const protectionRule = (options: SelfProtectionOptions) => {
+const protectionRule = (options: SelfProtectionOptions): PolicyRule => {
   const decide = protectionDecision(options);
 
   return {
@@ -306,7 +210,7 @@ const protectionRule = (options: SelfProtectionOptions) => {
       });
     },
     tools: ['Bash', ...EDITING_TOOLS],
-  } satisfies PolicyRule;
+  };
 };
 
 /**
