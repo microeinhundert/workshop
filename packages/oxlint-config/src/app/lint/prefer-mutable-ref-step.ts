@@ -83,7 +83,7 @@ export const preferMutableRefStep = defineRule({
     },
     messages: {
       preferCallStep: 'Replace the whole `{{method}}` call with `{{replacement}}(ref)`, which takes the ref.',
-      preferPipedCallStep: 'Replace the whole `{{method}}` call with the bare `{{replacement}}`, which takes the ref as the pipeline passes it.',
+      preferPipedCallStep: 'Replace the whole `{{method}}` call with the bare `{{replacement}}`, which takes the ref where the data-last call did.',
     },
     type: 'suggestion',
   },

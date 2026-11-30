@@ -148,6 +148,30 @@ ruleTester.run('studio/prefer-nullish-predicate point-free spellings and arrows'
       name: 'an arrow function with a declared return type',
     },
     {
+      code: "import { Option } from 'effect'; const present = (mark): mark is string => Option.isSome(Option.fromNullishOr(mark));",
+      errors: [
+        {
+          data: {
+            guard: 'Predicate.isNotNullish',
+          },
+          messageId: 'preferGuard',
+        },
+      ],
+      name: 'an arrow function declaring a type predicate, which the bare guard would not narrow to',
+    },
+    {
+      code: "import { Option, pipe } from 'effect'; pipe(Option.fromNullishOr(mark), Option.isSome, format);",
+      errors: [
+        {
+          data: {
+            guard: 'Predicate.isNotNullish',
+          },
+          messageId: 'preferGuardOnReceiver',
+        },
+      ],
+      name: 'a pipe function starting from the constructor call',
+    },
+    {
       code: "import { Option } from 'effect'; Option.fromNullishOr(mark).pipe(Option.isSome, format);",
       errors: [
         {

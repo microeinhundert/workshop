@@ -3,7 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { containsNode, isNodeOfType } from '../../shared/lib/node-types.ts';
 import { type PipeCall, pipeCall } from '../../shared/lib/pipe-calls.ts';
-import { returnedExpression, typedSoleParameter } from '../../shared/lib/predicate-lambdas.ts';
+import { booleanSoleParameter, returnedExpression } from '../../shared/lib/predicate-lambdas.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
 
@@ -29,8 +29,8 @@ const FLOW_FUNCTIONS: readonly string[] = ['Function.flow', 'flow'];
 
 /**
  * What a reported call is replaced as: the whole call by the guard applied to the value (`call`), the whole call by the
- * bare guard (`bare`), the two steps of a longer `pipe` or `flow` by the guard (`steps`), or the constructor call that a
- * `.pipe` is called on by the guard applied to its argument (`receiver`).
+ * bare guard (`bare`), the two steps of a longer `pipe` or `flow` by the guard (`steps`), or the constructor call a pipe
+ * starts from, in `pipe(…)` or before `.pipe(…)`, by the guard applied to its argument (`receiver`).
  */
 type ReplacementKind = 'bare' | 'call' | 'receiver' | 'steps';
 
@@ -269,7 +269,7 @@ const isWholeArrow = (call: ESTree.CallExpression, subject: Option.Option<ESTree
     Option.filter((arrow) => {
       return containsNode(returnedExpression(arrow), call);
     }),
-    Option.flatMap(typedSoleParameter),
+    Option.flatMap(booleanSoleParameter),
     Option.exists((name) => {
       return Option.exists(subject, (value) => {
         return value.type === 'Identifier' && value.name === name;
