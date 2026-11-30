@@ -1,10 +1,11 @@
 import { Array, Effect, Function, Option, pipe, Result, Schema } from 'effect';
 import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
-import { type JiraConnection, jiraRefusal, requireKey, sendJira } from '#src/features/jira/api/jira-client.ts';
+import { answerJira, type JiraConnection, jiraRefusal, readBody, requireKey } from '#src/features/jira/api/jira-client.ts';
 import { JiraRankAnswerSchema } from '#src/features/jira/model/jira-records.ts';
 import { type RANK_OPERATION, RankAfterSchema } from '#src/features/tracker/model/tracker-operations.ts';
 import type { TrackerCall } from '#src/features/tracker/model/tracker.ts';
+import type { ExternalFailure } from '#src/shared/model/protocol-failures.ts';
 
 /**
  * The status of a rank answer that ranked some issues and not others.
@@ -40,13 +41,8 @@ type Anchor =
 /**
  * The failure of a partial answer: the issues Jira did not move, each with its reasons.
  */
-const partialFailure = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-  const answer = yield* Effect.orElseSucceed(
-    decodeRankAnswer(response),
-    Function.constant({
-      entries: [],
-    }),
-  );
+const partialFailure = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse): Effect.fn.Return<never, ExternalFailure> {
+  const answer = yield* readBody('rank', response, decodeRankAnswer);
 
   const failed = Array.filterMap(answer.entries, (entry) => {
     if (entry.status === ISSUE_RANKED) {
@@ -61,7 +57,7 @@ const partialFailure = Effect.fnUntraced(function* (response: HttpClientResponse
 
 /**
  * Ranks one batch of issues at an anchor (`PUT /rest/agile/1.0/issue/rank`). A partial answer (207) fails with the
- * issues Jira did not move.
+ * issues Jira did not move; the deadline covers reading it.
  */
 const rankBatch = Effect.fnUntraced(function* (jira: JiraConnection, keys: readonly string[], anchor: Anchor) {
   const request = yield* Effect.orDie(
@@ -71,16 +67,21 @@ const rankBatch = Effect.fnUntraced(function* (jira: JiraConnection, keys: reado
     }),
   );
 
-  const response = yield* sendJira(jira, {
-    operation: 'rank',
-    request,
-  });
-
-  if (response.status !== PARTIAL_CONTENT) {
-    return response;
-  }
-
-  return yield* partialFailure(response);
+  return yield* answerJira(
+    jira,
+    {
+      operation: 'rank',
+      request,
+    },
+    (response): Effect.Effect<HttpClientResponse.HttpClientResponse, ExternalFailure> => {
+      return HttpClientResponse.matchStatus(response, {
+        orElse: (ranked: HttpClientResponse.HttpClientResponse) => {
+          return Effect.succeed(ranked);
+        },
+        [PARTIAL_CONTENT]: partialFailure,
+      });
+    },
+  );
 });
 
 /**

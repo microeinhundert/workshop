@@ -232,14 +232,7 @@ const table: Renderer = (node, render) => {
  * A date node, whose timestamp is milliseconds since the epoch, as `YYYY-MM-DD`.
  */
 const date: Renderer = (node) => {
-  return pipe(
-    Number.parse(node.attrs?.timestamp ?? ''),
-    Option.flatMap(DateTime.make),
-    Option.map((value) => {
-      return pipe(DateTime.formatIso(value), String.slice(0, 10));
-    }),
-    Option.getOrElse(Function.constant('')),
-  );
+  return pipe(Number.parse(node.attrs?.timestamp ?? ''), Option.flatMap(DateTime.make), Option.map(DateTime.formatIsoDateUtc), Option.getOrElse(Function.constant('')));
 };
 
 /**

@@ -60,4 +60,51 @@ describe('Jira client', () => {
       assert.strictEqual(error.message, 'jira whoami: refused (network): Jira answered 503');
     });
   });
+
+  it.effect('an answer whose body never ends fails as timed out, the deadline covering the body too', () => {
+    return Effect.gen(function* () {
+      const { tracker } = yield* jiraWithRecordings([
+        {
+          method: 'GET',
+          path: '/rest/api/3/myself',
+          stalled: true,
+          status: 200,
+        },
+      ]);
+
+      const fiber = yield* tracker.whoami({}).pipe(Effect.flip, Effect.forkChild);
+
+      yield* TestClock.adjust(JIRA_DEADLINE);
+
+      const error = yield* Fiber.join(fiber);
+
+      assert.strictEqual(error.message, 'jira whoami: no answer within 30s');
+    });
+  });
+
+  it.effect('a partial rank answer whose body never ends fails as timed out', () => {
+    return Effect.gen(function* () {
+      const { tracker } = yield* jiraWithRecordings([
+        {
+          method: 'PUT',
+          path: '/rest/agile/1.0/issue/rank',
+          stalled: true,
+          status: 207,
+        },
+      ]);
+
+      const fiber = yield* tracker
+        .rank({
+          after: 'T-1',
+          keys: ['T-2'],
+        })
+        .pipe(Effect.flip, Effect.forkChild);
+
+      yield* TestClock.adjust(JIRA_DEADLINE);
+
+      const error = yield* Fiber.join(fiber);
+
+      assert.strictEqual(error.message, 'jira rank: no answer within 30s');
+    });
+  });
 });

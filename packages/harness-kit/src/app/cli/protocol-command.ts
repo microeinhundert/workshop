@@ -1,5 +1,6 @@
 import { Command } from 'effect/cli';
 
+import { CLASSIFY_COMMAND_OPERATION, COMPARE_OPERATION, PR_COMMITS_OPERATION, PR_FILES_OPERATION, PR_GET_OPERATION, PR_LIST_OPERATION, PR_THREADS_OPERATION, REPO_GET_OPERATION, WHOAMI_OPERATION } from '#src/features/forge/model/forge-operations.ts';
 import { DECIDE_OPERATION } from '#src/features/hook/model/decide-operation.ts';
 import {
   ACTIVE_SPRINT_OPERATION,
@@ -14,14 +15,13 @@ import {
   SEARCH_OPERATION,
   TRANSITION_OPERATION,
   UPDATE_OPERATION,
-  WHOAMI_OPERATION,
 } from '#src/features/tracker/model/tracker-operations.ts';
 import { printProtocolSchemas } from '#src/shared/lib/protocol-schema-print.ts';
 import { CAPABILITIES_OPERATION } from '#src/shared/model/protocol-message.ts';
 
 /**
  * Every operation the kit calls an external executable with: the `capabilities` every adapter answers, an external
- * Policy's `decide`, and the tracker operations.
+ * Policy's `decide`, and the tracker and forge operations.
  */
 const PROTOCOL_OPERATIONS = [
   CAPABILITIES_OPERATION,
@@ -38,7 +38,15 @@ const PROTOCOL_OPERATIONS = [
   RANK_OPERATION,
   ACTIVE_SPRINT_OPERATION,
   FIELDS_OPERATION,
+  PR_GET_OPERATION,
+  PR_LIST_OPERATION,
+  PR_THREADS_OPERATION,
+  PR_FILES_OPERATION,
+  COMPARE_OPERATION,
+  PR_COMMITS_OPERATION,
+  REPO_GET_OPERATION,
   WHOAMI_OPERATION,
+  CLASSIFY_COMMAND_OPERATION,
 ];
 
 /**

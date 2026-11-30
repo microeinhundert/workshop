@@ -4,7 +4,7 @@ import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { type JiraConnection, jiraRefusal, readJira, requireKey } from '#src/features/jira/api/jira-client.ts';
 import { JIRA_PAGE_SIZE, jqlString, searchAll, searchPage } from '#src/features/jira/lib/jira-search.ts';
 import { type JiraFoundIssue, JiraMyselfSchema, ParentFieldsSchema, SprintFieldSchema } from '#src/features/jira/model/jira-records.ts';
-import type { ACTIVE_SPRINT_OPERATION, CHILDREN_OPERATION, FIELDS_OPERATION, WHOAMI_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
+import type { ACTIVE_SPRINT_OPERATION, CHILDREN_OPERATION, FIELDS_OPERATION, TRACKER_WHOAMI_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
 import type { Sprint } from '#src/features/tracker/model/tracker-records.ts';
 import type { TrackerCall } from '#src/features/tracker/model/tracker.ts';
 
@@ -134,7 +134,7 @@ export const activeSprint = (jira: JiraConnection): TrackerCall<typeof ACTIVE_SP
 /**
  * `whoami`: the account the credentials sign in as (`GET /rest/api/3/myself`).
  */
-export const whoami = (jira: JiraConnection): TrackerCall<typeof WHOAMI_OPERATION> => {
+export const whoami = (jira: JiraConnection): TrackerCall<typeof TRACKER_WHOAMI_OPERATION> => {
   return Effect.fn('jiraWhoami')(function* () {
     const myself = yield* readJira(
       jira,

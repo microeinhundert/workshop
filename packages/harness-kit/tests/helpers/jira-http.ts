@@ -8,12 +8,14 @@ import { decodeJiraConfig, type JiraConfigInput } from '#src/features/jira/model
 
 /**
  * A response of Jira recorded for one request: the method and path it answers, its status (or `network` for a request
- * that never reached Jira, `hang` for one Jira never answers) and its JSON body.
+ * that never reached Jira, `hang` for one Jira never answers) and its JSON body, or, when `stalled`, a body that never
+ * ends.
  */
 export interface Recording {
   readonly body?: WireValue;
   readonly method: string;
   readonly path: string;
+  readonly stalled?: boolean;
   readonly status: 'hang' | 'network' | number;
 }
 
@@ -90,10 +92,18 @@ const networkFailure = (request: HttpClientRequest.HttpClientRequest) => {
 };
 
 /**
- * The response of a recording with the given status and its body as JSON text.
+ * A body that sends nothing and never ends.
  */
-const respond = Effect.fnUntraced(function* (request: HttpClientRequest.HttpClientRequest, status: number, recorded: WireValue) {
-  const body = Predicate.isNullish(recorded) ? null : yield* Effect.orDie(encodeJson(recorded));
+const stalledBody = () => {
+  return new ReadableStream<Uint8Array>();
+};
+
+/**
+ * The response of a recording with the given status: its body as JSON text, none, or one that never ends.
+ */
+const respond = Effect.fnUntraced(function* (request: HttpClientRequest.HttpClientRequest, status: number, recording: Recording) {
+  const text = Predicate.isNullish(recording.body) ? null : yield* Effect.orDie(encodeJson(recording.body));
+  const body = recording.stalled === true ? stalledBody() : text;
 
   return HttpClientResponse.fromWeb(
     request,
@@ -116,7 +126,7 @@ const answer = (request: HttpClientRequest.HttpClientRequest, recording: Recordi
     }),
     Match.when('hang', Function.constant(Effect.never)),
     Match.orElse((status) => {
-      return respond(request, status, recording.body);
+      return respond(request, status, recording);
     }),
   );
 };

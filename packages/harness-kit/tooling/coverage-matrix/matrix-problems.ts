@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe, Predicate, Result, Schema, String } from 'effect';
+import { Array, Function, Match, Number, Option, pipe, Predicate, Result, Schema, String } from 'effect';
 
 import { type CaseRow, type Coverage, type CoverageMatrix, type EntryRow, PlannedCoverageSchema, type TestId, TestsCoverageSchema } from './coverage-matrix.ts';
 import type { FingerprintedEntry } from './inventory-cases.ts';
@@ -12,9 +12,11 @@ export type DeclaredTests = {
 };
 
 /**
- * The tickets of spec #643 a row may be planned on: the open v1 issues, #645 to #666.
+ * The tickets of spec #643 a row may be planned on: the v1 issues #645 to #666, and the ones filed for v1 since
+ * (`added`), such as #706, the tracker command line.
  */
 export const PLANNED_TICKETS = {
+  added: [706],
   first: 645,
   last: 666,
 };
@@ -181,7 +183,12 @@ const missingTests = (row: MatrixRow, tests: readonly TestId[], declaredTests: D
  * Whether an issue is one of the tickets a row may be planned on.
  */
 const isPlannedTicket = (issue: number) => {
-  return issue >= PLANNED_TICKETS.first && issue <= PLANNED_TICKETS.last;
+  const inRange = Number.between(issue, {
+    maximum: PLANNED_TICKETS.last,
+    minimum: PLANNED_TICKETS.first,
+  });
+
+  return inRange || Array.contains(PLANNED_TICKETS.added, issue);
 };
 
 /**
@@ -196,9 +203,20 @@ const coverageProblems = (row: MatrixRow, declaredTests: DeclaredTests): readonl
       return missingTests(row, coverage.tests, declaredTests);
     }),
     Match.when(Schema.is(PlannedCoverageSchema), (coverage) => {
-      return Array.filter([`The id ${row.id} is planned on #${coverage.planned}, which is no ticket of spec #643 (#${PLANNED_TICKETS.first}–#${PLANNED_TICKETS.last}).`], () => {
-        return !isPlannedTicket(coverage.planned);
-      });
+      return Array.filter(
+        [
+          `The id ${row.id} is planned on #${coverage.planned}, which is no ticket of spec #643 (#${PLANNED_TICKETS.first}–#${PLANNED_TICKETS.last}, ${pipe(
+            PLANNED_TICKETS.added,
+            Array.map((added) => {
+              return `#${added}`;
+            }),
+            Array.join(', '),
+          )}).`,
+        ],
+        () => {
+          return !isPlannedTicket(coverage.planned);
+        },
+      );
     }),
     Match.orElse(Function.constant([])),
   );

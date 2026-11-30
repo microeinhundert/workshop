@@ -4781,7 +4781,7 @@
           "id": "tracker-jira/count/12",
           "fingerprint": "8d69aa57f852",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
@@ -4879,7 +4879,7 @@
           "id": "tracker-jira/link/11",
           "fingerprint": "0e3a840441fa",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
@@ -5012,7 +5012,7 @@
           "id": "tracker-jira/rank/13",
           "fingerprint": "ae2bb9b28c23",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
@@ -5211,14 +5211,14 @@
           "id": "tracker-jira/ticket/11",
           "fingerprint": "68c02cd940d5",
           "coverage": {
-            "waived": "Comments are read by `harness-kit tracker show --comments`, a core command no ticket of spec #643 builds yet (reported as a follow-up of #658); `IssueDetails` carries no comments."
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket/12",
           "fingerprint": "f9a4d74bbeef",
           "coverage": {
-            "waived": "Comments are read by `harness-kit tracker show --comments`, a core command no ticket of spec #643 builds yet (reported as a follow-up of #658); `IssueDetails` carries no comments."
+            "planned": 706
           }
         },
         {
@@ -5239,7 +5239,7 @@
           "id": "tracker-jira/ticket/15",
           "fingerprint": "ee30bf7c67cc",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
@@ -5310,7 +5310,7 @@
           "id": "tracker-jira/ticket-create/3",
           "fingerprint": "5b37f257292c",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
@@ -5338,14 +5338,14 @@
           "id": "tracker-jira/ticket-create/7",
           "fingerprint": "061683a4253d",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/8",
           "fingerprint": "252e01157a1f",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
@@ -5373,28 +5373,28 @@
           "id": "tracker-jira/ticket-create/12",
           "fingerprint": "44f2285084d0",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/13",
           "fingerprint": "628675710b0a",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/14",
           "fingerprint": "b76038c66ee4",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/15",
           "fingerprint": "aa071affb7da",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
@@ -5408,63 +5408,63 @@
           "id": "tracker-jira/ticket-create/17",
           "fingerprint": "3fde04b7be65",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/18",
           "fingerprint": "e6e226a87c5c",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/19",
           "fingerprint": "9df1528c63c3",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/20",
           "fingerprint": "f561b63febb5",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/21",
           "fingerprint": "7876c48c0fa2",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/22",
           "fingerprint": "f7a8321f694c",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/23",
           "fingerprint": "813965af4dbb",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/24",
           "fingerprint": "b6339b035e3f",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {
           "id": "tracker-jira/ticket-create/25",
           "fingerprint": "ac1dca68174b",
           "coverage": {
-            "waived": "The `harness-kit tracker` command line (its usage errors and exit codes, the report it prints, the create-then-search recovery and the title rule) is core work that no ticket of spec #643 builds yet; it is reported as a follow-up of #658. The adapter operations it would call are proven by their own rows."
+            "planned": 706
           }
         },
         {

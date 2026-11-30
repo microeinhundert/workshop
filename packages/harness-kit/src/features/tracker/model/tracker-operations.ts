@@ -225,6 +225,7 @@ export const FIELDS_OPERATION = defineOperation(
 );
 
 /**
- * `whoami`: the account the tracker acts as, `{}` → `{account_id, name}`.
+ * `whoami` of a tracker: the account the tracker acts as, `{}` → `{account_id, name}`; the same messages as a forge's
+ * `whoami`, so `protocol schema` lists the operation once.
  */
-export const WHOAMI_OPERATION = defineOperation('whoami', NothingSchema, PersonSchema);
+export const TRACKER_WHOAMI_OPERATION = defineOperation('whoami', NothingSchema, PersonSchema);

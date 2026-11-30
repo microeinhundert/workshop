@@ -3,7 +3,7 @@ import { type HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/h
 
 import type { JiraConfig } from '#src/features/jira/model/jira-config.ts';
 import { type JiraErrorBody, JiraErrorBodySchema } from '#src/features/jira/model/jira-records.ts';
-import { ExternalNotFound, ExternalProtocolViolated, ExternalRefused, ExternalSetupFailed, ExternalTimedOut, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
+import { callFailureFields, type ExternalFailure, ExternalNotFound, ExternalProtocolViolated, ExternalRefused, ExternalSetupFailed, ExternalTimedOut, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 import type { RefusalKind } from '#src/shared/model/protocol-message.ts';
 
 /**
@@ -38,11 +38,7 @@ export interface JiraConnection {
  * The fields of a failure of the given operation, with the given problem after the adapter and the operation.
  */
 const failureFields = (operation: string, problem: string) => {
-  return {
-    executable: JIRA_ADAPTER,
-    message: `${JIRA_ADAPTER} ${operation}: ${problem}`,
-    operation,
-  };
+  return callFailureFields(JIRA_ADAPTER, operation, problem);
 };
 
 /**
@@ -168,41 +164,52 @@ export interface JiraCall {
 }
 
 /**
- * Whether a status is a success.
- */
-const isSuccess = (status: number) => {
-  return status >= 200 && status < 300;
-};
-
-/**
  * Sends a request to the site, signed with the account's credentials in the `Authorization` header only: a response
  * that is not a success fails as a refusal of its kind (`auth`, `not_found`, `network`, `invalid`) with Jira's reasons,
- * a request that does not reach Jira as `network`, and one that takes longer than `JIRA_DEADLINE` as `ExternalTimedOut`.
+ * and a request that does not reach Jira as `network`. It sets no deadline: a call puts `withJiraDeadline` around
+ * everything it reads, its body included.
  */
-export const sendJira = Effect.fn('sendJira')(
-  function* (jira: JiraConnection, { operation, request }: JiraCall) {
-    const credentials = yield* requireCredentials(jira, operation);
-    const signed = request.pipe(HttpClientRequest.prependUrl(jira.config.site), HttpClientRequest.basicAuth(credentials.email, credentials.token), HttpClientRequest.acceptJson);
+const exchange = Effect.fnUntraced(function* (jira: JiraConnection, { operation, request }: JiraCall) {
+  const credentials = yield* requireCredentials(jira, operation);
+  const signed = request.pipe(HttpClientRequest.prependUrl(jira.config.site), HttpClientRequest.basicAuth(credentials.email, credentials.token), HttpClientRequest.acceptJson);
 
-    const response = yield* Effect.mapError(jira.client.execute(signed), (error) => {
-      return jiraRefusal(operation, 'network', `Jira is out of reach: ${error.reason._tag}`);
-    });
+  const response = yield* Effect.mapError(jira.client.execute(signed), (error) => {
+    return jiraRefusal(operation, 'network', `Jira is out of reach: ${error.reason._tag}`);
+  });
 
-    if (isSuccess(response.status)) {
-      return response;
-    }
+  const answered: Effect.Effect<HttpClientResponse.HttpClientResponse, ExternalFailure> = HttpClientResponse.matchStatus(response, {
+    '2xx': (ok: HttpClientResponse.HttpClientResponse) => {
+      return Effect.succeed(ok);
+    },
+    orElse: (refused) => {
+      return refusedResponse(jira, operation, refused);
+    },
+  });
 
-    return yield* refusedResponse(jira, operation, response);
-  },
-  (effect, _jira, call) => {
+  return yield* answered;
+});
+
+/**
+ * Bounds a call of the given operation, from its request to the end of the answer it reads, by `JIRA_DEADLINE`: a call
+ * still running then fails with `ExternalTimedOut`.
+ */
+export const withJiraDeadline = (operation: string) => {
+  return <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, Requirements>) => {
     return Effect.timeoutOrElse(effect, {
       duration: JIRA_DEADLINE,
       orElse: () => {
-        return Effect.fail(ExternalTimedOut.make(failureFields(call.operation, `no answer within ${Duration.format(JIRA_DEADLINE)}`)));
+        return Effect.fail(ExternalTimedOut.make(failureFields(operation, `no answer within ${Duration.format(JIRA_DEADLINE)}`)));
       },
     });
-  },
-);
+  };
+};
+
+/**
+ * Sends a request whose answer the call does not read, within `JIRA_DEADLINE`.
+ */
+export const sendJira = (jira: JiraConnection, call: JiraCall) => {
+  return exchange(jira, call).pipe(withJiraDeadline(call.operation));
+};
 
 /**
  * Reads the body of a response, as `HttpClientResponse.schemaBodyJson(schema)` built at module scope does.
@@ -210,16 +217,31 @@ export const sendJira = Effect.fn('sendJira')(
 type BodyDecoder<Value> = (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Error>;
 
 /**
- * Sends a request to the site and reads the body of its answer with the given decoder; a body of another form fails as
- * an answer the adapter cannot read.
+ * Reads the body of a response with the given decoder; a body of another form fails as an answer the adapter cannot
+ * read.
  */
-export const readJira = Effect.fn('readJira')(function* <Value>(jira: JiraConnection, call: JiraCall, decode: BodyDecoder<Value>) {
-  const response = yield* sendJira(jira, call);
-
-  return yield* Effect.mapError(decode(response), (error) => {
-    return jiraViolation(call.operation, error.message);
+export const readBody = <Value>(operation: string, response: HttpClientResponse.HttpClientResponse, decode: BodyDecoder<Value>) => {
+  return Effect.mapError(decode(response), (error) => {
+    return jiraViolation(operation, error.message);
   });
-});
+};
+
+/**
+ * Sends a request and reads the body of its answer with the given decoder, both within `JIRA_DEADLINE`, so a body that
+ * never ends fails the call too.
+ */
+export const readJira = <Value>(jira: JiraConnection, call: JiraCall, decode: BodyDecoder<Value>) => {
+  return Effect.flatMap(exchange(jira, call), (response) => {
+    return readBody(call.operation, response, decode);
+  }).pipe(withJiraDeadline(call.operation));
+};
+
+/**
+ * Sends a request and hands its answer to the given reader, both within `JIRA_DEADLINE`.
+ */
+export const answerJira = <Value, Failure>(jira: JiraConnection, call: JiraCall, read: (response: HttpClientResponse.HttpClientResponse) => Effect.Effect<Value, Failure>) => {
+  return Effect.flatMap(exchange(jira, call), read).pipe(withJiraDeadline(call.operation));
+};
 
 /**
  * Fails an operation whose issue key does not have the configured key pattern, before any request.

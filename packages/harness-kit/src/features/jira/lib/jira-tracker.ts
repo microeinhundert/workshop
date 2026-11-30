@@ -1,4 +1,4 @@
-import { Array, Config, Effect, Layer, Option } from 'effect';
+import { Array, Config, Effect, Layer } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import { issueUrl, type JiraConnection } from '#src/features/jira/api/jira-client.ts';
@@ -58,24 +58,24 @@ export const jiraTracker = (jira: JiraConnection): TrackerPort => {
 };
 
 /**
- * The credentials from the environment variables the configuration names; absent when either is not set, so every call
- * fails as a setup failure instead of the layer.
+ * The credentials from the environment variables the configuration names: none when either is not set, so every call
+ * fails as a setup failure, while a configuration source that cannot be read fails the layer with its `ConfigError`.
  */
 const readCredentials = (config: JiraConfig) => {
-  return Effect.orElseSucceed(
-    Effect.map(Config.all([Config.String(config.credentials.emailVariable), Config.Redacted(config.credentials.tokenVariable)]), ([email, token]) => {
-      return Option.some({
+  return Config.all([Config.String(config.credentials.emailVariable), Config.Redacted(config.credentials.tokenVariable)]).pipe(
+    Config.map(([email, token]) => {
+      return {
         email,
         token,
-      });
+      };
     }),
-    Option.none,
+    Config.option,
   );
 };
 
 /**
  * The `Tracker` of a Jira Cloud site over the REST API, on the `HttpClient` the caller provides (`FetchHttpClient.layer`
- * on Node). The configuration is decoded with its defaults when the layer is built, which fails with the `SchemaError` of one it cannot read; the credentials are read from the
+ * on Node). The configuration is decoded with its defaults when the layer is built, which fails with the `SchemaError` of one it cannot read, or with the `ConfigError` of an environment it cannot read; the credentials are read from the
  * environment variables it names and travel only in each request's `Authorization` header, never on a command line.
  */
 export const jiraTrackerLayer = (config: JiraConfigInput) => {

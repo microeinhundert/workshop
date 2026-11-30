@@ -1,4 +1,4 @@
-import { Context, type Effect } from 'effect';
+import { Context } from 'effect';
 
 import type {
   ACTIVE_SPRINT_OPERATION,
@@ -12,33 +12,17 @@ import type {
   RANK_OPERATION,
   SEARCH_OPERATION,
   TRACKER_CAPABILITIES_OPERATION,
+  TRACKER_WHOAMI_OPERATION,
   TRANSITION_OPERATION,
   UPDATE_OPERATION,
-  WHOAMI_OPERATION,
 } from '#src/features/tracker/model/tracker-operations.ts';
-import type { ExternalFailure } from '#src/shared/model/protocol-failures.ts';
+import type { AdapterCall, OperationMessageTypes } from '#src/shared/model/adapter-call.ts';
 
 /**
- * The messages of an operation, as the port reads its input and output from them.
+ * A call of the given tracker operation: its input to its output, failing as an external call of the protocol does, so
+ * an in-process adapter and an executable fail alike and `not_found` stays `ExternalNotFound`.
  */
-interface OperationMessageTypes {
-  readonly request: {
-    readonly Type: {
-      readonly input: unknown;
-    };
-  };
-  readonly response: {
-    readonly Type: {
-      readonly output: unknown;
-    };
-  };
-}
-
-/**
- * A call of the given operation: its input to its output, failing as an external call of the protocol does, so an
- * in-process adapter and an executable fail alike and `not_found` stays `ExternalNotFound`.
- */
-export type TrackerCall<Definition extends OperationMessageTypes> = (input: Definition['request']['Type']['input']) => Effect.Effect<Definition['response']['Type']['output'], ExternalFailure>;
+export type TrackerCall<Definition extends OperationMessageTypes> = AdapterCall<Definition>;
 
 /**
  * The operations of a tracker (`spec.md` §4), each named as its protocol operation in camelCase. A tracker that does
@@ -58,7 +42,7 @@ export interface TrackerPort {
   readonly search: TrackerCall<typeof SEARCH_OPERATION>;
   readonly transition: TrackerCall<typeof TRANSITION_OPERATION>;
   readonly update: TrackerCall<typeof UPDATE_OPERATION>;
-  readonly whoami: TrackerCall<typeof WHOAMI_OPERATION>;
+  readonly whoami: TrackerCall<typeof TRACKER_WHOAMI_OPERATION>;
 }
 
 /**

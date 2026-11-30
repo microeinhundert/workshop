@@ -130,4 +130,22 @@ describe('Jira tracker', () => {
       assert.deepStrictEqual(requests, []);
     });
   });
+
+  it.effect('an environment that cannot be read fails the layer with its configuration error', () => {
+    return Effect.gen(function* () {
+      const unreadable = ConfigProvider.make(() => {
+        return Effect.fail(
+          new ConfigProvider.SourceError({
+            message: 'the keychain is locked',
+          }),
+        );
+      });
+
+      const jira = yield* recordedJira([]);
+      const dependencies = Layer.mergeAll(Layer.succeed(HttpClient.HttpClient, jira.client), ConfigProvider.layer(unreadable));
+      const error = yield* jiraTrackerLayer(TEST_CONFIG).pipe(Layer.provide(dependencies), Layer.build, Effect.flip);
+
+      assert.strictEqual(error._tag, 'ConfigError');
+    });
+  });
 });
