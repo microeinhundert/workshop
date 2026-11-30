@@ -20,7 +20,7 @@ const isRead = (node: ESTree.Node): boolean => {
 /**
  * Bans `Effect.ignore` in a command: in a `Command.Service` class or a `Command.make` call, or in a variable either one
  * reads, under any import or destructured name. A command that ends its RPC call with `Effect.ignore` turns a failed
- * save into a successful run: the optimistic patch is not dropped, nothing is logged and the person is not told. Settle
+ * save into a successful run: the optimistic patch is not dropped and the person is not told. Settle
  * the call with `settleCall` (`#src/shared/model/call-failure.ts`), which maps the failure to the component's failure
  * message.
  */
@@ -58,7 +58,7 @@ export const noSilentCommandFailure = defineRule({
     },
     messages: {
       silentCommandFailure:
-        '`Effect.ignore` turns a failed call into a successful run: the optimistic patch is not dropped, nothing is logged and the person is not told. Settle the call with `settleCall` (`#src/shared/model/call-failure.ts`), which maps the failure to the failure message.',
+        '`Effect.ignore` turns a failed call into a successful run: the optimistic patch is not dropped and the person is not told. Settle the call with `settleCall` (`#src/shared/model/call-failure.ts`), which maps the failure to the failure message.',
     },
     type: 'problem',
   },

@@ -3,6 +3,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { staticKeyName } from '../../shared/lib/static-name.ts';
 import { isStringLiteral } from '../../shared/lib/tagged-values.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
@@ -10,7 +11,7 @@ import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
  * The handlers that turn any failure into a value, or drop it: a Config error that goes through one is no longer a
  * failure.
  */
-const SWALLOWING_HANDLERS = ['Effect.catch', 'Effect.catchEager', 'Effect.catchFilter', 'Effect.catchIf', 'Effect.ignore', 'Effect.orElse', 'Effect.orElseSucceed'];
+const SWALLOWING_HANDLERS = ['Effect.catch', 'Effect.catchCause', 'Effect.catchEager', 'Effect.catchFilter', 'Effect.catchIf', 'Effect.ignore', 'Effect.ignoreCause', 'Effect.option', 'Effect.orElseSucceed', 'Effect.result'];
 
 /**
  * The tag of the failure a configuration read has.
@@ -48,6 +49,30 @@ const isCatchTagOfConfigError = (references: References, call: ESTree.CallExpres
 };
 
 /**
+ * Whether an argument is an object with a handler for the `ConfigError` tag.
+ */
+const hasConfigErrorHandler = (handlers: ESTree.Node): boolean => {
+  if (handlers.type !== 'ObjectExpression') {
+    return false;
+  }
+
+  return Array.some(handlers.properties, (property) => {
+    return property.type === 'Property' && Option.contains(staticKeyName(property), CONFIG_ERROR_TAG);
+  });
+};
+
+/**
+ * Whether a call is `Effect.catchTags({ ConfigError: … })`.
+ */
+const isCatchTagsOfConfigError = (references: References, call: ESTree.CallExpression): boolean => {
+  if (!isReferenceTo(references, call.callee, ['Effect.catchTags'])) {
+    return false;
+  }
+
+  return Option.exists(Array.head(call.arguments), hasConfigErrorHandler);
+};
+
+/**
  * Whether a node is a handler that swallows a failure: `Effect.orElseSucceed(…)`, `Effect.ignore`, `Effect.catch(…)`, or
  * `Effect.catchTag('ConfigError', …)`, called or passed as it is.
  */
@@ -62,7 +87,11 @@ const isSwallowingStep = (references: References, node: ESTree.Node): boolean =>
     return false;
   }
 
-  return isReferenceTo(references, step.callee, SWALLOWING_HANDLERS) || isCatchTagOfConfigError(references, step);
+  if (isReferenceTo(references, step.callee, SWALLOWING_HANDLERS)) {
+    return true;
+  }
+
+  return isCatchTagOfConfigError(references, step) || isCatchTagsOfConfigError(references, step);
 };
 
 /**
@@ -87,7 +116,11 @@ const swallowsConfigError = (references: References, call: ESTree.CallExpression
     }),
   );
 
-  return piped || dataFirst;
+  if (piped || dataFirst) {
+    return true;
+  }
+
+  return isReferenceTo(references, call.callee, ['Config.orElse']);
 };
 
 /**
