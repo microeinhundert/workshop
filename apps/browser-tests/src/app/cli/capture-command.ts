@@ -132,7 +132,7 @@ const earlierBudget = Effect.fnUntraced(function* (budgetFile: string) {
 /**
  * Writes the performance budget of what the capture measured into the capture folder, ended by a line break, and
  * returns its path. A capture of every state writes the budget it measured whole; a capture of some states only
- * (`states`) keeps the earlier budget's totals and the entries of the states it did not capture.
+ * (`states`) writes the totals it measured and keeps the entries of the states it did not capture as they are.
  */
 const writeBudget = Effect.fnUntraced(function* (folder: string, captured: readonly CapturedPage[], states: Option.Option<readonly string[]>) {
   const fileSystem = yield* FileSystem.FileSystem;

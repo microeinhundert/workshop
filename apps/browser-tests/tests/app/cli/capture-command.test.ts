@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Option, Path, pipe, Record, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Order, Path, pipe, Record, Schema, String } from 'effect';
 import { Command } from 'effect/cli';
 
 import { BASELINE_FOLDER, captureCommand, captureFolder } from '#src/app/cli/capture-command.ts';
@@ -48,9 +48,12 @@ layer(NodeServices.layer)('Capture command', (it) => {
 
       assert.deepStrictEqual(
         Record.keys(budget.loads),
-        Array.map(CAPTURE_STATES, (state) => {
-          return `${state.name}/home`;
-        }),
+        Array.sort(
+          Array.map(CAPTURE_STATES, (state) => {
+            return `${state.name}/home`;
+          }),
+          Order.String,
+        ),
       );
       assert.sameMembers(
         [...baselines],
@@ -125,6 +128,49 @@ layer(NodeServices.layer)('Capture command', (it) => {
           return `${state.name}/home`;
         }),
       );
+    });
+  });
+
+  it.effect('writes on a state capture the measured totals, the captured state in its place and every other entry as it was, by name', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
+      const budgetFile = path.join(folder, BUDGET_FILE);
+
+      yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const measured = yield* Effect.flatMap(fileSystem.readFileString(budgetFile), decodeBudget);
+
+      const stale = Record.map(measured.loads, (vitals) => {
+        return {
+          ...vitals,
+          lcp: vitals.lcp + 1000,
+        };
+      });
+
+      const reversed = pipe(stale, Record.toEntries, Array.reverse, Record.fromEntries);
+
+      const earlier = yield* encodeBudget({
+        bundle: {
+          cssGzipBytes: 1,
+          jsGzipBytes: 1,
+        },
+        interactions: {},
+        loads: reversed,
+      });
+
+      yield* fileSystem.writeFileString(budgetFile, earlier);
+      yield* capture(['--out', folder, '--state', 'library']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const budget = yield* Effect.flatMap(fileSystem.readFileString(budgetFile), decodeBudget);
+      const keys = Record.keys(budget.loads);
+
+      assert.deepStrictEqual(budget.bundle, measured.bundle);
+      assert.deepStrictEqual(budget.loads['library/home'], measured.loads['library/home']);
+      assert.deepStrictEqual(Record.remove(budget.loads, 'library/home'), Record.remove(stale, 'library/home'));
+      assert.deepStrictEqual(keys, Array.sort(keys, Order.String));
     });
   });
 

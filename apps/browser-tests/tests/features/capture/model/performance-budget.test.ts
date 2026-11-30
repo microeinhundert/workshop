@@ -124,7 +124,7 @@ describe('Performance budget', () => {
     });
   });
 
-  it('replaces the entries of the captured states and keeps the totals and the other states of the earlier budget', () => {
+  it('replaces the entries of the captured states and the totals and keeps the other states of the earlier budget', () => {
     const earlier = performanceBudget(CAPTURED);
 
     const measured = performanceBudget([
@@ -141,7 +141,7 @@ describe('Performance budget', () => {
 
     const merged = mergedBudget(measured, Option.some(earlier), ['library']);
 
-    assert.deepStrictEqual(merged.bundle, earlier.bundle);
+    assert.deepStrictEqual(merged.bundle, measured.bundle);
     assert.deepStrictEqual(merged.interactions, {});
     assert.deepStrictEqual(merged.loads, {
       'groups/groups': {
