@@ -164,6 +164,42 @@ layer(NodeServices.layer)('Commons provider locations', (it) => {
     });
   });
 
+  it.effect('never reads the bare country code, which may name the location shown', () => {
+    return Effect.gen(function* () {
+      const edit = yield* withExif('CountryCode', 'DEU');
+      const snapshot = yield* firstDatedSnapshot(edit);
+
+      assert.deepStrictEqual(snapshot.location, {
+        evidence: 'unknown',
+      });
+    });
+  });
+
+  it.effect('reads only coordinates on Earth as the camera, a coordinate on another globe never', () => {
+    return Effect.gen(function* () {
+      const onMars = yield* withPageCoordinates([
+        {
+          ...BERLIN,
+          globe: 'mars',
+          primary: true,
+        },
+      ]);
+
+      const onEarth = yield* withPageCoordinates([
+        {
+          ...BERLIN,
+          globe: 'earth',
+          primary: true,
+        },
+      ]);
+
+      const fromMars = yield* firstDatedSnapshot(onMars);
+      const fromEarth = yield* firstDatedSnapshot(onEarth);
+
+      assert.deepStrictEqual([fromMars.location.evidence, fromEarth.location.evidence], ['unknown', 'gps']);
+    });
+  });
+
   it.effect('never reads the country code of the location shown as the capture location', () => {
     return Effect.gen(function* () {
       const edit = yield* withExif('CountryCodeDest', 'DEU');

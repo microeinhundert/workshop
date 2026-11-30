@@ -1,6 +1,7 @@
 import { Array, Function, Option, pipe, String } from 'effect';
 
 import { boundaryOf } from '#src/shared/model/geography/country-boundaries.ts';
+import { circleAround } from '#src/shared/model/geography/geo-circle.ts';
 import { placeOf } from '#src/shared/model/geography/places.ts';
 import type { LocationTarget } from '#src/shared/model/location-filter.ts';
 import { type Scene, sceneSynonyms } from '#src/shared/model/scene.ts';
@@ -53,6 +54,23 @@ const placeTermOf = (target: LocationTarget) => {
 };
 
 /**
+ * The `nearcoord:` term of a chosen place, CirrusSearch's keyword for files with a coordinate within a radius
+ * (`nearcoord:<radius>km,<lat>,<lon>`): the circle that covers the place's box, so a shortcut narrows the provider's own
+ * results and they keep their continuation. None without a place.
+ */
+const nearTermOf = (target: LocationTarget) => {
+  return pipe(
+    Option.fromUndefinedOr(target.place),
+    Option.flatMap(placeOf),
+    Option.map((place) => {
+      const { lat, lon, radiusKm } = circleAround(place.box);
+
+      return `nearcoord:${radiusKm}km,${lat},${lon}`;
+    }),
+  );
+};
+
+/**
  * The synonyms as one CirrusSearch group: each one quoted, OR-ed.
  */
 const anyOf = (synonyms: readonly string[]) => {
@@ -65,8 +83,8 @@ const anyOf = (synonyms: readonly string[]) => {
 };
 
 /**
- * The words of a search for a provider that reads CirrusSearch syntax: the place term (`placeTermOf`), then the scene's German and English
- * synonyms OR-ed, then the free text as typed. The terms are ANDed, so a preset and free text narrow each other, and
+ * The words of a search for a provider that reads CirrusSearch syntax: the place term (`placeTermOf`) and, for a place, its `nearcoord:` term, then the
+ * scene's German and English synonyms OR-ed, then the free text as typed. The terms are ANDed, so a preset and free text narrow each other, and
  * clearing either leaves the other's results. The capture date is no search term: it is judged on every candidate.
  */
 export const searchQueryOf = (words: SearchWords): string => {
@@ -74,5 +92,5 @@ export const searchQueryOf = (words: SearchWords): string => {
 
   const text = pipe(Option.fromUndefinedOr(words.text), Option.map(String.trim), Option.filter(String.isNonEmpty));
 
-  return Array.join([placeTermOf(words), ...Option.toArray(scene), ...Option.toArray(text)], ' ');
+  return Array.join([placeTermOf(words), ...Option.toArray(nearTermOf(words)), ...Option.toArray(scene), ...Option.toArray(text)], ' ');
 };

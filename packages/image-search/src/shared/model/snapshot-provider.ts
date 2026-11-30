@@ -1,6 +1,5 @@
 import { Context, type Effect, type Option, Schema } from 'effect';
 
-import type { GeoBox } from '#src/shared/model/geography/geo-point.ts';
 import type { SnapshotProviderError } from '#src/shared/model/snapshot-failures.ts';
 import type { SnapshotProviderName } from '#src/shared/model/snapshot-id.ts';
 import type { Snapshot } from '#src/shared/model/snapshot.ts';
@@ -16,12 +15,10 @@ export const ProviderContinuationSchema = Schema.Record(Schema.String, Schema.St
 export type ProviderContinuation = typeof ProviderContinuationSchema.Type;
 
 /**
- * One search a provider answers: the area to search in (a place's or a country's box) when the filters name one, the words
- * to search for, and where its results continue, or none for the first page. A provider that is given an area searches
- * it and need not search the words.
+ * One search a provider answers: the words to search for (a place's name and `nearcoord:` term included), and where its
+ * results continue, or none for the first page.
  */
 export interface ProviderSearch {
-  readonly area: Option.Option<GeoBox>;
   readonly continuation: Option.Option<ProviderContinuation>;
   readonly query: string;
 }

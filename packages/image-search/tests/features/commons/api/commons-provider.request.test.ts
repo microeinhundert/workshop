@@ -4,17 +4,7 @@ import { firstRequest } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { Effect, Option, String } from 'effect';
 import { Url } from 'effect/http';
 
-import { biergartenFetch, CONFIGURED, searchAreaThrough, searchThrough } from '#tests/helpers/commons-search.ts';
-
-/**
- * The box of a shortcut.
- */
-const MAINZ = {
-  east: 8.4,
-  north: 50.03,
-  south: 49.93,
-  west: 8.15,
-};
+import { biergartenFetch, CONFIGURED, searchThrough } from '#tests/helpers/commons-search.ts';
 
 /**
  * The parameters of the first request a scripted `fetch` saw.
@@ -25,24 +15,12 @@ const parametersOf = Effect.fnUntraced(function* (text: string) {
   return url.searchParams;
 });
 
-layer(NodeServices.layer)('Commons provider areas', (it) => {
-  it.effect('pushes the box of a shortcut to Commons as a geosearch of the file namespace', () => {
+layer(NodeServices.layer)('Commons provider requests', (it) => {
+  it.effect('asks for the file information and the coordinates in the same batch', () => {
     return Effect.gen(function* () {
       const fetch = yield* biergartenFetch(String.trim);
 
-      yield* searchAreaThrough(fetch, MAINZ);
-
-      const parameters = yield* parametersOf(firstRequest(fetch).url);
-
-      assert.deepStrictEqual([parameters.get('generator'), parameters.get('ggsbbox'), parameters.get('ggsnamespace'), parameters.get('ggsprimary'), parameters.get('gsrsearch')], ['geosearch', '50.03|8.15|49.93|8.4', '6', 'all', null]);
-    });
-  });
-
-  it.effect('asks for the file information in the same batch, geosearch or not', () => {
-    return Effect.gen(function* () {
-      const fetch = yield* biergartenFetch(String.trim);
-
-      yield* searchAreaThrough(fetch, MAINZ);
+      yield* searchThrough(fetch, CONFIGURED);
 
       const parameters = yield* parametersOf(firstRequest(fetch).url);
 

@@ -1,5 +1,7 @@
 import { Effect, Record, Schema, String } from 'effect';
 
+import type { CommonsCoordinateSchema } from '#src/features/commons/model/commons-responses.ts';
+
 /**
  * Writes a value as JSON text.
  */
@@ -8,13 +10,7 @@ const jsonText = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 /**
  * One coordinate of a file page as GeoData's `coordinates` prop writes it.
  */
-export interface PageCoordinate {
-  readonly lat: number;
-  readonly lon: number;
-  readonly name?: string;
-  readonly primary?: boolean;
-  readonly type?: string;
-}
+export type PageCoordinate = typeof CommonsCoordinateSchema.Encoded;
 
 /**
  * An edit of the camera-dated fixture's text that gives its file page the coordinates GeoData answers.
