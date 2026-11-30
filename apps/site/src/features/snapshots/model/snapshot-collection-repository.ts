@@ -11,6 +11,8 @@ import type { Operation } from '#src/shared/model/operation.ts';
  * - creating a collection answers it, or none when the person keeps `MAX_COLLECTIONS` collections already and the id is new,
  *   and under an id that exists changes nothing, and adding a snapshot to a collection that holds it
  *   changes nothing, so a repeated save leaves the first one;
+ * - reading a collection answers it with its size and its newest members, at most the limit asked for, or none for one that
+ *   is none;
  * - renaming answers the collection, or none for one that is none;
  * - removing a snapshot from a collection touches no other collection and no favorite;
  * - deleting a collection deletes its members with it in one atomic batch, and never a favorite.
@@ -21,7 +23,7 @@ export interface SnapshotCollectionRepository {
   readonly create: (id: SnapshotCollectionId, name: string, now: DateTime.Utc) => Operation<Option.Option<SnapshotCollection>>;
   readonly delete: (id: SnapshotCollectionId) => Operation<void>;
   readonly list: Operation<readonly SnapshotCollection[]>;
-  readonly members: (id: SnapshotCollectionId) => Operation<Option.Option<typeof SnapshotCollectionMembersSchema.Type>>;
+  readonly members: (id: SnapshotCollectionId, limit: number) => Operation<Option.Option<typeof SnapshotCollectionMembersSchema.Type>>;
   readonly memberships: (snapshotId: SnapshotId) => Operation<readonly SnapshotMembership[]>;
   readonly remove: (collectionId: SnapshotCollectionId, snapshotId: SnapshotId) => Operation<void>;
   readonly rename: (id: SnapshotCollectionId, name: string) => Operation<Option.Option<SnapshotCollection>>;

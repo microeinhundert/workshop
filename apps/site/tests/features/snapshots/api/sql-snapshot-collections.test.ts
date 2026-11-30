@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Array, DateTime, Effect, Option, Struct } from 'effect';
 
-import { MAX_COLLECTIONS } from '#src/features/snapshots/model/snapshot-collections.ts';
+import { MAX_COLLECTIONS, MAX_LISTED_COLLECTION_MEMBERS } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { SUMMER_ID, WINTER_ID } from '#tests/helpers/snapshot-collection-fixtures.ts';
 import { ADA, addedTimesOf, addition, BEN, creatorsOf, FIRST, idsOf, membership, MISSING, SECOND, stores, titlesOf, withTwoCollections } from '#tests/helpers/snapshot-collection-stores.ts';
@@ -92,7 +92,7 @@ describe('SQL snapshot collections', () => {
         yield* owner.add(addition(SUMMER_ID, ADA), FIRST);
         yield* owner.add(addition(SUMMER_ID, BEN), SECOND);
 
-        const found = yield* owner.members(SUMMER_ID);
+        const found = yield* owner.members(SUMMER_ID, MAX_LISTED_COLLECTION_MEMBERS);
 
         assertSome(
           Option.map(found, ({ collection, members }) => {
@@ -103,11 +103,28 @@ describe('SQL snapshot collections', () => {
       });
     });
 
+    it.effect('are read only up to the limit asked for, while the collection keeps counting all of them', () => {
+      return Effect.gen(function* () {
+        const { owner } = yield* withTwoCollections;
+        yield* owner.add(addition(SUMMER_ID, ADA), FIRST);
+        yield* owner.add(addition(SUMMER_ID, BEN), SECOND);
+
+        const found = yield* owner.members(SUMMER_ID, 1);
+
+        assertSome(
+          Option.map(found, ({ collection, members }) => {
+            return [collection.size, idsOf(members)];
+          }),
+          [2, [BEN.id]],
+        );
+      });
+    });
+
     it.effect('are none for a collection that is none', () => {
       return Effect.gen(function* () {
         const { owner } = yield* withTwoCollections;
 
-        const found = yield* owner.members(MISSING);
+        const found = yield* owner.members(MISSING, MAX_LISTED_COLLECTION_MEMBERS);
 
         assertNone(found);
       });
@@ -125,7 +142,7 @@ describe('SQL snapshot collections', () => {
           SECOND,
         );
 
-        const found = yield* owner.members(SUMMER_ID);
+        const found = yield* owner.members(SUMMER_ID, MAX_LISTED_COLLECTION_MEMBERS);
 
         assertSome(
           Option.map(found, ({ collection, members }) => {
@@ -179,7 +196,7 @@ describe('SQL snapshot collections', () => {
 
         const listed = yield* owner.list;
         const memberships = yield* owner.memberships(ADA.id);
-        const gone = yield* owner.members(SUMMER_ID);
+        const gone = yield* owner.members(SUMMER_ID, MAX_LISTED_COLLECTION_MEMBERS);
         const saved = yield* favorites.listFavorites;
 
         assert.deepStrictEqual(Array.map(listed, Struct.get('id')), [WINTER_ID]);

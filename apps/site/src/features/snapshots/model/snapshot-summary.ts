@@ -1,6 +1,6 @@
 import { AuthenticityStatusSchema } from '@studio/image-search/shared/model/authenticity.ts';
 import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-date.ts';
-import { LicenceKindSchema } from '@studio/image-search/shared/model/licence.ts';
+import { isLicenceAllowed, LicenceKindSchema, type LicenceMode } from '@studio/image-search/shared/model/licence.ts';
 import { SettingStatusSchema } from '@studio/image-search/shared/model/setting.ts';
 import { SnapshotIdSchema, SnapshotProviderNameSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { SnapshotLocationSchema } from '@studio/image-search/shared/model/snapshot-location.ts';
@@ -49,4 +49,12 @@ export const snapshotSummary = (snapshot: Snapshot): SnapshotSummary => {
     setting: snapshot.setting.status,
     size: Struct.pick(snapshot.original, ['height', 'width']),
   };
+};
+
+/**
+ * Whether a model may be shown the snapshot under the licence mode: the licence mode allows its licence, so no-derivatives
+ * and unknown licences never are.
+ */
+export const isShownUnder = (mode: LicenceMode, snapshot: Snapshot): boolean => {
+  return isLicenceAllowed(snapshot.licence.kind, mode);
 };

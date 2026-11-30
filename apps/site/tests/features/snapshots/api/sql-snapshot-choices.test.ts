@@ -81,6 +81,36 @@ describe('SQL snapshot choices', () => {
       });
     });
 
+    it.effect('read only the newest up to the limit asked for, with how many there are in all', () => {
+      return Effect.gen(function* () {
+        const { owner } = yield* choices;
+        yield* owner.favorite(ADA, FIRST);
+        yield* owner.favorite(BEN, SECOND);
+
+        const newest = yield* owner.newestFavorites(1);
+
+        assert.deepStrictEqual(
+          [
+            newest.count,
+            Array.map(newest.favorites, (favorite) => {
+              return favorite.snapshot.id;
+            }),
+          ],
+          [2, [BEN.id]],
+        );
+      });
+    });
+
+    it.effect('count none for a user who saved none', () => {
+      return Effect.gen(function* () {
+        const { owner } = yield* choices;
+
+        const newest = yield* owner.newestFavorites(5);
+
+        assert.deepStrictEqual([newest.count, newest.favorites], [0, []]);
+      });
+    });
+
     it.effect('keep their first save time, rating and notes when saved again, and refresh their licence check', () => {
       return Effect.gen(function* () {
         const { owner } = yield* choices;

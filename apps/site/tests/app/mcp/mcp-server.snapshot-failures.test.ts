@@ -1,10 +1,11 @@
 import { assert, describe, it } from '@effect/vitest';
 import { ProviderUnavailable, SnapshotProviderError } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Effect, Schema } from 'effect';
+import { Array, Effect, Layer, Schema } from 'effect';
 
+import { ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
 import { scriptedSnapshotSearch } from '#tests/helpers/scripted-snapshot-provider.ts';
-import { lastPage, snapshotToolStudio } from '#tests/helpers/snapshot-tools.ts';
+import { detailUnder, lastPage, snapshotToolStudio } from '#tests/helpers/snapshot-tools.ts';
 
 /**
  * Fields of the structured error log a defective tool call writes: the only error line, with the tool's name.
@@ -13,7 +14,7 @@ const ToolErrorLog = Schema.Struct({
   annotations: Schema.Struct({
     errorType: Schema.Literal('TypeError'),
     requestId: Schema.String,
-    tool: Schema.Literal('snapshot_search'),
+    tool: Schema.Literals(['snapshot_search', 'snapshot_inspect']),
   }),
   message: Schema.Literal('studio_request_defect'),
 });
@@ -86,6 +87,38 @@ describe('Failures of the snapshot tools', () => {
       });
 
       assert.include(failure.message, 'not a snapshot');
+    });
+  });
+
+  it.live('reports a defect of the preview renderer on the image tool path with the request ID only', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* snapshotToolStudio(
+        {
+          details: [detailUnder(1, 'cc-by')],
+          search: () => {
+            return lastPage([]);
+          },
+        },
+        Layer.succeed(
+          ReferencePreviews,
+          ReferencePreviews.of({
+            render: () => {
+              return Effect.die(new TypeError('https://private.example/path?secret=key'));
+            },
+          }),
+        ),
+      );
+
+      const failure = yield* fixture.toolError('snapshot_inspect', {
+        ids: ['commons:1'],
+      });
+
+      const [record] = yield* Effect.flatMap(fixture.loggedLines('error'), decodeToolErrorLines);
+      const lines = yield* fixture.everyLoggedLine;
+
+      assert.strictEqual(failure.message, `Studio request failed (request id ${record.annotations.requestId})`);
+      assert.strictEqual(record.annotations.tool, 'snapshot_inspect');
+      assert.notMatch(Array.join(lines, '\n'), /secret|private\.example/u);
     });
   });
 

@@ -28,45 +28,61 @@ interface PreviewServices {
 const decodeMime = Schema.decodeUnknownEffect(SnapshotPreviewSchema.fields.mime);
 
 /**
- * The failure of a preview that cannot be delivered; the cause stays on the server.
+ * The failure of the preview of a snapshot that cannot be delivered, naming the snapshot; the cause stays on the server.
  */
-const unavailable = (cause?: unknown) => {
+const unavailable = (id: SnapshotId, cause?: unknown) => {
   return PreviewUnavailableError.make({
     cause,
-    message: 'The snapshot preview could not be prepared. Judge the snapshot from its source page instead.',
+    message: `The preview of snapshot ${id} could not be prepared. Judge the snapshot from its source page instead.`,
   });
 };
 
 /**
- * Checks a rendered preview against the size one tool answer may carry and the media types a host shows.
+ * What previewing a set of snapshots is held to: the licence mode and how many bytes one preview may have, which is the
+ * share of one tool answer each of the previews gets.
  */
-const checkDeliverable = Effect.fnUntraced(function* (image: ImageBytes) {
-  if (image.data.length > MAX_INSPECTION_BYTES) {
-    return yield* unavailable();
+interface PreviewPlan {
+  readonly licenceMode: LicenceMode;
+  readonly maxBytes: number;
+}
+
+/**
+ * Checks a rendered preview against its share of the size one tool answer may carry and the media types a host shows.
+ */
+const checkDeliverable = Effect.fnUntraced(function* (id: SnapshotId, maxBytes: number, image: ImageBytes) {
+  if (image.data.length > maxBytes) {
+    return yield* unavailable(id);
   }
 
   return {
     data: image.data,
-    mime: yield* Effect.mapError(decodeMime(image.mime), unavailable),
+    mime: yield* Effect.mapError(decodeMime(image.mime), (cause) => {
+      return unavailable(id, cause);
+    }),
   };
 });
 
 /**
  * The preview of one snapshot: its rights are checked under the licence mode and its provider's preview file is chosen
  * from its detail before anything is fetched; the file is then read under the attachment size cap from an allowed host,
- * and scaled down to the preview bound under the codec permit.
+ * and scaled down to the preview bound under the codec permit. A failure to scale it names the snapshot.
  */
-const previewOf = Effect.fnUntraced(function* (services: PreviewServices, mode: LicenceMode, id: SnapshotId) {
+const previewOf = Effect.fnUntraced(function* (services: PreviewServices, plan: PreviewPlan, id: SnapshotId) {
   const detail = yield* services.snapshot.detail(id);
-  const target = yield* downloadTarget(detail, mode, 'preview');
+  const target = yield* downloadTarget(detail, plan.licenceMode, 'preview');
   const file = yield* services.snapshotFiles.read(target, MAX_ATTACHMENT_BYTES);
 
-  const image = yield* services.previews.render({
-    data: file.data,
-    mime: file.mediaType,
-  });
+  const image = yield* Effect.mapError(
+    services.previews.render({
+      data: file.data,
+      mime: file.mediaType,
+    }),
+    (cause) => {
+      return unavailable(id, cause);
+    },
+  );
 
-  const deliverable = yield* checkDeliverable(image);
+  const deliverable = yield* checkDeliverable(id, plan.maxBytes, image);
 
   return {
     ...deliverable,
@@ -78,13 +94,21 @@ const previewOf = Effect.fnUntraced(function* (services: PreviewServices, mode: 
 });
 
 /**
- * Previews the snapshots the request names, each once, one after the other to bound memory use.
+ * Previews the snapshots the request names, each once, one after the other to bound memory use; the previews together stay
+ * within `MAX_INSPECTION_BYTES`, each with an equal share.
  */
 const preview = Effect.fn('Snapshots.preview')(function* (services: PreviewServices, request: SnapshotPreviewRequest) {
+  const ids = Array.dedupe(request.ids);
+
+  const plan: PreviewPlan = {
+    licenceMode: request.licenceMode,
+    maxBytes: Math.floor(MAX_INSPECTION_BYTES / ids.length),
+  };
+
   const previews = yield* Effect.forEach(
-    Array.dedupe(request.ids),
+    ids,
     (id) => {
-      return previewOf(services, request.licenceMode, id);
+      return previewOf(services, plan, id);
     },
     {
       concurrency: 1,

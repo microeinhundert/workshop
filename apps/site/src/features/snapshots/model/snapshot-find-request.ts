@@ -15,8 +15,9 @@ export const MAX_FOUND_SNAPSHOTS = 12;
 
 /**
  * What a model narrows a snapshot search by: free text, a place and a scene preset, the orientation, indoors or
- * outdoors, a minimum size in megapixels and the cursor of the page to continue after. Every other filter, the licence
- * mode included, is the person's saved default, which no request relaxes.
+ * outdoors, a minimum size in megapixels and the cursor of the page to continue after. What a request names replaces the
+ * person's saved default of that filter (a minimum size, the orientation, the setting, the place or the scene), and every
+ * other filter stays the saved default. Only the licence mode is fixed: no request relaxes it.
  */
 export const SnapshotFindRequestSchema = Schema.Struct({
   cursor: Schema.optionalKey(SnapshotCursorSchema),

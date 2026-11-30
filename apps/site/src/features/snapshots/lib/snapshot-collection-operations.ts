@@ -3,7 +3,7 @@ import { DateTime, Effect } from 'effect';
 
 import { SnapshotCollections } from '#src/features/snapshots/model/snapshot-collection-repository.ts';
 import { requireRoomForCollection, requireSnapshotCollection } from '#src/features/snapshots/model/snapshot-collection-rule.ts';
-import type { SnapshotCollectionAddition, SnapshotMembership } from '#src/features/snapshots/model/snapshot-collections.ts';
+import { MAX_LISTED_COLLECTION_MEMBERS, type SnapshotCollectionAddition, type SnapshotMembership } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
 
@@ -88,7 +88,7 @@ const listSnapshotCollections = Effect.fn('Snapshots.listSnapshotCollections')(f
  */
 const listSnapshotCollectionMembers = Effect.fn('Snapshots.listSnapshotCollectionMembers')(function* (id: SnapshotCollectionId) {
   const snapshotCollections = yield* SnapshotCollections;
-  const found = yield* snapshotCollections.members(id);
+  const found = yield* snapshotCollections.members(id, MAX_LISTED_COLLECTION_MEMBERS);
 
   return yield* domain(() => {
     return requireSnapshotCollection(found);

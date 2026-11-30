@@ -6,9 +6,18 @@ import type { SnapshotAssessment, SnapshotFavorite, SnapshotPreferences, Snapsho
 import type { Operation } from '#src/shared/model/operation.ts';
 
 /**
+ * The newest favorites of the user, at most the limit asked for, and how many favorites the user has in all.
+ */
+export interface NewestFavorites {
+  readonly count: number;
+  readonly favorites: readonly SnapshotFavorite[];
+}
+
+/**
  * Port that keeps what the signed-in user chose of the Snapshot Finder's snapshots, never their bytes:
  * - a favorite is saved with the finder's record of the snapshot and the time its licence was checked; saving it again
  *   refreshes the record and the check, and keeps its first save time, its rating and its notes;
+ * - the newest favorites are read up to a limit, with the count of all of them;
  * - a rating and notes are saved on a favorite, answering the favorite, or none for a snapshot that is none;
  * - a rejection and its undo are one choice with the time of its press, by which the later press wins in whatever order
  *   the saves arrive;
@@ -20,6 +29,7 @@ export interface SnapshotChoiceRepository {
   readonly favorite: (snapshot: Snapshot, now: DateTime.Utc) => Operation<void>;
   readonly listFavorites: Operation<readonly SnapshotFavorite[]>;
   readonly listRejections: Operation<readonly SnapshotId[]>;
+  readonly newestFavorites: (limit: number) => Operation<NewestFavorites>;
   readonly readPreferences: Operation<SnapshotPreferences>;
   readonly savePreferences: (preferences: SnapshotPreferences, now: DateTime.Utc) => Operation<void>;
   readonly setRejection: (choice: SnapshotRejectionChoice) => Operation<void>;

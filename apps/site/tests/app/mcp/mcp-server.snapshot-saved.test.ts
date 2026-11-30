@@ -4,7 +4,20 @@ import { Array, Effect, Order } from 'effect';
 
 import { MAX_SAVED_COLLECTION_SNAPSHOTS, MAX_SAVED_COLLECTIONS } from '#src/features/snapshots/model/snapshot-saved-collections.ts';
 import { MAX_SAVED_FAVORITES } from '#src/features/snapshots/model/snapshot-saved.ts';
-import { lastPage, recentSnapshots, saveCollection, snapshotToolStudio } from '#tests/helpers/snapshot-tools.ts';
+import { lastPage, recentSnapshots, saveCollection, saveLicenceMode, snapshotToolStudio } from '#tests/helpers/snapshot-tools.ts';
+
+/**
+ * The ids of snapshot summaries.
+ */
+const idsOf = (
+  summaries: readonly {
+    readonly id: string;
+  }[],
+) => {
+  return Array.map(summaries, (summary) => {
+    return summary.id;
+  });
+};
 
 /**
  * The order of snapshot summaries by snapshot ID.
@@ -128,6 +141,56 @@ describe('Saved snapshots', () => {
       assert.lengthOf(big.snapshots, MAX_SAVED_COLLECTION_SNAPSHOTS);
       assert.include(saved.notes, `Showing the newest ${MAX_SAVED_COLLECTIONS} of ${MAX_SAVED_COLLECTIONS + 1} collections.`);
       assert.include(saved.notes, `Showing the newest ${MAX_SAVED_COLLECTION_SNAPSHOTS} of ${MAX_SAVED_COLLECTION_SNAPSHOTS + 2} snapshots of the collection big.`);
+    });
+  });
+
+  it.live('hides the favorites and collection members the saved licence mode refuses, says how many, and shows them once the mode allows', () => {
+    return Effect.gen(function* () {
+      const snapshots = yield* recentSnapshots(['cc-by-nd', 'unknown', 'cc-by-nc', 'cc-by']);
+
+      const fixture = yield* snapshotToolStudio({
+        details: [],
+        search: () => {
+          return lastPage([]);
+        },
+      });
+
+      const client = yield* fixture.rpc();
+
+      yield* Effect.forEach(
+        snapshots,
+        (snapshot) => {
+          return client.FavoriteSnapshot({
+            snapshot,
+          });
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      yield* saveCollection(fixture, 'mixed', snapshots);
+
+      const commercial = yield* fixture.tool('snapshot_saved');
+      yield* saveLicenceMode(fixture, 'noncommercial');
+      const noncommercial = yield* fixture.tool('snapshot_saved');
+      const mixed = yield* firstOf(commercial.collections);
+
+      assert.deepStrictEqual(idsOf(commercial.favorites), ['commons:4']);
+      assert.deepStrictEqual(idsOf(mixed.snapshots), ['commons:4']);
+
+      assert.deepStrictEqual(commercial.notes, [
+        'Left out 3 of the newest favorites: their licence is not allowed under the commercial licence mode.',
+        'Left out 3 of the newest snapshots of the collection mixed: their licence is not allowed under the commercial licence mode.',
+      ]);
+
+      assert.deepStrictEqual(Array.sort(idsOf(noncommercial.favorites), Order.String), ['commons:3', 'commons:4']);
+      assert.strictEqual(noncommercial.favoriteCount, 4);
+
+      assert.deepStrictEqual(noncommercial.notes, [
+        'Left out 2 of the newest favorites: their licence is not allowed under the noncommercial licence mode.',
+        'Left out 2 of the newest snapshots of the collection mixed: their licence is not allowed under the noncommercial licence mode.',
+      ]);
     });
   });
 

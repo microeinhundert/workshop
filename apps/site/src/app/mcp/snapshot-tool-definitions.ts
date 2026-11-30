@@ -22,7 +22,7 @@ const SNAPSHOT_NOTICE =
  * Searches the Snapshot Finder's providers for photographs to use as a scene.
  */
 export const SnapshotSearch = Tool.make('snapshot_search', {
-  description: `Search recent photographs of real places to use as a scene, under the person’s saved filters and licence mode: free text, a place and scene preset, orientation, indoors or outdoors, a minimum size in megapixels, and the cursor of the page to continue after. Returns up to 12 eligible snapshots, each with its snapshot ID, title, place and its evidence, capture date and its evidence, dimensions, licence class and authenticity status, plus the page’s warnings and nextCursor, which continues right after the last snapshot listed. Judge candidates with snapshot_inspect, then attach one with compose_attach_snapshot. ${SNAPSHOT_NOTICE}`,
+  description: `Search recent photographs of real places to use as a scene, under the person’s saved filters and licence mode: free text, a place and scene preset, orientation, indoors or outdoors, a minimum size in megapixels, and the cursor of the page to continue after. Returns up to 12 eligible snapshots, each with its snapshot ID, title, place and its evidence, capture date and its evidence, dimensions, licence class and authenticity status, plus the page’s warnings and nextCursor, which continues right after the last snapshot listed (a cursor older than about 10 minutes may repeat or skip a few results). Judge candidates with snapshot_inspect, then attach one with compose_attach_snapshot. ${SNAPSHOT_NOTICE}`,
   failure: ToolFailureSchema,
   parameters: SnapshotFindRequestSchema,
   success: SnapshotFoundSchema,

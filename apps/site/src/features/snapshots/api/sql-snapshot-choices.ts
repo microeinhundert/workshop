@@ -1,15 +1,15 @@
 import { type SnapshotId, SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { type Snapshot, SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
-import { Array, type DateTime, Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
+import { Array, type DateTime, Effect, Function, Option, Schema, Struct } from 'effect';
 import type { SqlClient } from 'effect/sql/SqlClient';
 import { findAll, findOneOption, void as run } from 'effect/sql/SqlSchema';
 
+import { favoriteOf, FavoriteRowSchema } from '#src/features/snapshots/api/snapshot-favorite-rows.ts';
 import type { SnapshotChoiceRepository } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
 import {
   DEFAULT_SNAPSHOT_PREFERENCES,
   MAX_LISTED_FAVORITES,
   type SnapshotAssessment,
-  type SnapshotFavorite,
   SnapshotNotesSchema,
   type SnapshotPreferences,
   SnapshotPreferencesSchema,
@@ -20,18 +20,6 @@ import {
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import { failure } from '#src/shared/lib/studio-io.ts';
 import type { UserId } from '#src/shared/model/identifiers.ts';
-
-/**
- * A saved snapshot's row: the finder's record decoded from its JSON column, the check and save times, and the rating
- * and notes, whose rating is null until a person rates.
- */
-const FavoriteRowSchema = Schema.Struct({
-  licenceCheckedAt: Schema.DateTimeUtcFromString,
-  notes: SnapshotNotesSchema,
-  rating: Schema.NullOr(SnapshotRatingSchema),
-  savedAt: Schema.DateTimeUtcFromString,
-  snapshot: Schema.fromJsonString(SnapshotSchema),
-});
 
 /**
  * What a favorite's save writes: the finder's record, and when its licence was checked, which is when it was saved.
@@ -69,26 +57,17 @@ const PreferencesWriteSchema = Schema.Struct({
 });
 
 /**
- * A saved snapshot as its row reads: a rating that is none is left out.
- */
-const favoriteOf = (row: typeof FavoriteRowSchema.Type): SnapshotFavorite => {
-  const favorite = Struct.omit(row, ['rating']);
-
-  if (Predicate.isNull(row.rating)) {
-    return favorite;
-  }
-
-  return {
-    ...favorite,
-    rating: row.rating,
-  };
-};
-
-/**
  * A row that holds only a snapshot id.
  */
 const IdRowSchema = Schema.Struct({
   snapshotId: SnapshotIdSchema,
+});
+
+/**
+ * A row that holds a count.
+ */
+const CountRowSchema = Schema.Struct({
+  count: Schema.Int,
 });
 
 /**
@@ -168,16 +147,49 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
   );
 
   /**
-   * Reads the user's saved snapshots, newest first, up to the listing limit.
+   * Counts the user's saved snapshots.
    */
-  readonly favoriteRows = findAll({
+  readonly favoriteCountRow = findOneOption({
     execute: () => {
-      return this.sql`SELECT snapshot, licence_checked_at, rating, notes, saved_at FROM snapshot_favorites
-        WHERE user_id = ${this.userId} ORDER BY saved_at DESC, snapshot_id DESC LIMIT ${MAX_LISTED_FAVORITES}`;
+      return this.sql`SELECT COUNT(*) AS count FROM snapshot_favorites WHERE user_id = ${this.userId}`;
     },
     Request: Schema.Void,
+    Result: CountRowSchema,
+  });
+
+  /**
+   * Reads the user's saved snapshots, newest first, up to the limit asked for.
+   */
+  readonly favoriteRows = findAll({
+    execute: (limit: number) => {
+      return this.sql`SELECT snapshot, licence_checked_at, rating, notes, saved_at FROM snapshot_favorites
+        WHERE user_id = ${this.userId} ORDER BY saved_at DESC, snapshot_id DESC LIMIT ${limit}`;
+    },
+    Request: Schema.Int,
     Result: FavoriteRowSchema,
   });
+
+  /**
+   * Reads the user's newest saved snapshots, up to the limit, with how many they saved in all.
+   */
+  readonly newestFavorites = Effect.fn('SqlSnapshotChoices.newestFavorites')(
+    {
+      self: this,
+    },
+    function* (limit: number) {
+      const rows = yield* this.favoriteRows(limit);
+      const counted = yield* this.favoriteCountRow();
+
+      return {
+        count: Option.match(counted, {
+          onNone: Function.constant(0),
+          onSome: Struct.get('count'),
+        }),
+        favorites: Array.map(rows, favoriteOf),
+      };
+    },
+    Effect.mapError(failure),
+  );
 
   /**
    * Reads the user's saved search defaults, none until they saved some.
@@ -281,7 +293,7 @@ export class SqlSnapshotChoices implements SnapshotChoiceRepository {
    * Lists the user's saved snapshots, newest first.
    */
   get listFavorites() {
-    return this.favoriteRows().pipe(
+    return this.favoriteRows(MAX_LISTED_FAVORITES).pipe(
       Effect.mapBoth({
         onFailure: failure,
         onSuccess: Array.map(favoriteOf),

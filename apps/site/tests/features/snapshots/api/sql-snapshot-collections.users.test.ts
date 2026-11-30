@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
 import { Array, Effect, Option, Struct } from 'effect';
 
-import { MAX_COLLECTIONS } from '#src/features/snapshots/model/snapshot-collections.ts';
+import { MAX_COLLECTIONS, MAX_LISTED_COLLECTION_MEMBERS } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 import { SUMMER_ID } from '#tests/helpers/snapshot-collection-fixtures.ts';
 import { ADA, addition, FIRST, MISSING, SECOND, withTwoCollections } from '#tests/helpers/snapshot-collection-stores.ts';
@@ -48,7 +48,7 @@ describe('SQL snapshot collections of several users', () => {
     return Effect.gen(function* () {
       const { other } = yield* withTwoCollections;
 
-      const found = yield* other.members(SUMMER_ID);
+      const found = yield* other.members(SUMMER_ID, MAX_LISTED_COLLECTION_MEMBERS);
 
       assertNone(found);
     });

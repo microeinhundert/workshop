@@ -7,7 +7,6 @@ import { findAll, findOneOption, void as run } from 'effect/sql/SqlSchema';
 import type { SnapshotCollectionRepository } from '#src/features/snapshots/model/snapshot-collection-repository.ts';
 import {
   MAX_COLLECTIONS,
-  MAX_LISTED_COLLECTION_MEMBERS,
   type SnapshotCollection,
   type SnapshotCollectionAddition,
   SnapshotCollectionMemberSchema,
@@ -61,6 +60,14 @@ const MemberRowSchema = Schema.Struct({
  */
 const CollectionKeySchema = Schema.Struct({
   id: SnapshotCollectionIdSchema,
+});
+
+/**
+ * A request for the newest members of one collection: its id and how many members at most.
+ */
+const MembersRequestSchema = Schema.Struct({
+  id: SnapshotCollectionIdSchema,
+  limit: Schema.Int,
 });
 
 /**
@@ -182,14 +189,14 @@ export class SqlSnapshotCollections implements SnapshotCollectionRepository {
   );
 
   /**
-   * Reads the members of a collection of the user, newest first, up to the listing limit.
+   * Reads the newest members of a collection of the user, newest first, up to the limit asked for.
    */
   readonly memberRows = findAll({
-    execute: ({ id }: typeof CollectionKeySchema.Encoded) => {
+    execute: ({ id, limit }: typeof MembersRequestSchema.Encoded) => {
       return this.sql`SELECT snapshot, added_at FROM snapshot_collection_members
-        WHERE user_id = ${this.userId} AND collection_id = ${id} ORDER BY added_at DESC, snapshot_id DESC LIMIT ${MAX_LISTED_COLLECTION_MEMBERS}`;
+        WHERE user_id = ${this.userId} AND collection_id = ${id} ORDER BY added_at DESC, snapshot_id DESC LIMIT ${limit}`;
     },
-    Request: CollectionKeySchema,
+    Request: MembersRequestSchema,
     Result: MemberRowSchema,
   });
 
@@ -200,13 +207,14 @@ export class SqlSnapshotCollections implements SnapshotCollectionRepository {
     {
       self: this,
     },
-    function* (id: SnapshotCollectionId) {
+    function* (id: SnapshotCollectionId, limit: number) {
       const collection = yield* this.collectionRow({
         id,
       });
 
       const members = yield* this.memberRows({
         id,
+        limit,
       });
 
       return Option.map(collection, (found) => {

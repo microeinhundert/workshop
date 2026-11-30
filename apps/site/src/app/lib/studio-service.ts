@@ -12,6 +12,7 @@ import { snapshotChoiceOperations } from '#src/features/snapshots/lib/snapshot-c
 import { snapshotCollectionOperations } from '#src/features/snapshots/lib/snapshot-collection-operations.ts';
 import { SnapshotDownloadService } from '#src/features/snapshots/lib/snapshot-download-service.ts';
 import { SnapshotPreviewService } from '#src/features/snapshots/lib/snapshot-preview-service.ts';
+import { snapshotSavedOperations } from '#src/features/snapshots/lib/snapshot-saved-operations.ts';
 import { SnapshotSceneService } from '#src/features/snapshots/lib/snapshot-scene-service.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 
@@ -99,6 +100,20 @@ const makeResultOperations = Effect.gen(function* () {
 });
 
 /**
+ * The use cases on the person's snapshot collections, whose writes run to their end.
+ */
+const snapshotCollectionFacade = {
+  addToSnapshotCollection: committed(snapshotCollectionOperations.addToSnapshotCollection),
+  createSnapshotCollection: committed(snapshotCollectionOperations.createSnapshotCollection),
+  deleteSnapshotCollection: committed(snapshotCollectionOperations.deleteSnapshotCollection),
+  listSnapshotCollectionMembers: snapshotCollectionOperations.listSnapshotCollectionMembers,
+  listSnapshotCollections: snapshotCollectionOperations.listSnapshotCollections,
+  listSnapshotMemberships: snapshotCollectionOperations.listSnapshotMemberships,
+  removeFromSnapshotCollection: committed(snapshotCollectionOperations.removeFromSnapshotCollection),
+  renameSnapshotCollection: committed(snapshotCollectionOperations.renameSnapshotCollection),
+};
+
+/**
  * The Snapshot Finder's operations: the gallery's search, one snapshot's detail, its file and its attribution manifest,
  * previews of snapshots at a bounded size, attaching a snapshot as a draft's scene, and what the person chose of the snapshots (favorites with their rating and
  * notes, rejections, search defaults and collections), whose writes run to their end. The attach calls the provider and downloads
@@ -111,21 +126,15 @@ const makeSnapshotOperations = Effect.gen(function* () {
   const snapshotScene = yield* SnapshotSceneService;
 
   return {
-    addToSnapshotCollection: committed(snapshotCollectionOperations.addToSnapshotCollection),
+    ...snapshotCollectionFacade,
     assessSnapshot: committed(snapshotChoiceOperations.assessSnapshot),
     attachSnapshotScene: snapshotScene.attach,
-    createSnapshotCollection: committed(snapshotCollectionOperations.createSnapshotCollection),
-    deleteSnapshotCollection: committed(snapshotCollectionOperations.deleteSnapshotCollection),
     favoriteSnapshot: committed(snapshotChoiceOperations.favoriteSnapshot),
     inspectSnapshots: snapshotPreview.preview,
     listFavoriteSnapshots: snapshotChoiceOperations.listFavoriteSnapshots,
-    listSnapshotCollectionMembers: snapshotCollectionOperations.listSnapshotCollectionMembers,
-    listSnapshotCollections: snapshotCollectionOperations.listSnapshotCollections,
-    listSnapshotMemberships: snapshotCollectionOperations.listSnapshotMemberships,
     listSnapshotRejections: snapshotChoiceOperations.listSnapshotRejections,
+    readSavedSnapshots: snapshotSavedOperations.readSavedSnapshots,
     readSnapshotPreferences: snapshotChoiceOperations.readSnapshotPreferences,
-    removeFromSnapshotCollection: committed(snapshotCollectionOperations.removeFromSnapshotCollection),
-    renameSnapshotCollection: committed(snapshotCollectionOperations.renameSnapshotCollection),
     saveSnapshotPreferences: committed(snapshotChoiceOperations.saveSnapshotPreferences),
     searchSnapshots: snapshot.search,
     setSnapshotRejection: committed(snapshotChoiceOperations.setSnapshotRejection),
