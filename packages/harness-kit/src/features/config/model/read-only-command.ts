@@ -4,6 +4,7 @@ import { ChildProcess } from 'effect/process';
 
 import { commandArgv, programName } from '#src/shared/model/command-words.ts';
 import { gitInvocation } from '#src/shared/model/git-invocation.ts';
+import { launchedCommand } from '#src/shared/model/package-launchers.ts';
 
 /**
  * Programs that only read, whatever their arguments; `cd`, `pushd` and `popd` only move the shell.
@@ -244,18 +245,20 @@ export const isReadOnlyCommand = (command: string, cwd: string) => {
 };
 
 /**
- * The words of a command that runs harness-kit, after the program: `harness-kit …`, `npx [flags] harness-kit …`, or
- * `node <…>/harness-kit/dist/cli.mjs …`.
+ * The words of a command that runs harness-kit, after the program: `harness-kit …`, the same behind a package launcher
+ * (`npx`, `npm exec`, `pnpm exec`, `pnpm dlx`, `bunx`, `bun x`, `launchedCommand`), or `node <…>/harness-kit/dist/cli.mjs
+ * …`.
  */
 const harnessKitArguments = (words: readonly string[]): Option.Option<readonly string[]> => {
   const program = Array.head(words);
+  const launched = launchedCommand(words);
 
   if (Option.exists(program, String.endsWith('harness-kit'))) {
     return Option.some(Array.drop(words, 1));
   }
 
-  if (Option.contains(program, 'npx')) {
-    return harnessKitArguments(Array.dropWhile(Array.drop(words, 1), String.startsWith('-')));
+  if (Option.isSome(launched)) {
+    return harnessKitArguments(launched.value);
   }
 
   if (Option.contains(program, 'node') && Option.exists(Array.get(words, 1), String.endsWith('harness-kit/dist/cli.mjs'))) {

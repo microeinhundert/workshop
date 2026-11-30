@@ -15,6 +15,8 @@ import type { Forge } from '#src/features/forge/model/forge.ts';
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { type Policy, providePolicy } from '#src/features/hook/model/policy.ts';
+import { PackageManagerChoice } from '#src/features/package-manager/model/package-manager-choice.ts';
+import type { SupportedPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
 import { placePolicy } from '#src/features/project/lib/placed-policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
@@ -56,10 +58,11 @@ const loadedConfig = (constructors: readonly PolicyConstructor[], configFile: st
 };
 
 /**
- * A loaded configuration: its Policies and the files of its `extend` chain.
+ * A loaded configuration: its Policies, the files of its `extend` chain and the package manager it names.
  */
 export interface LoadedPolicies {
   readonly files: readonly string[];
+  readonly packageManager: Option.Option<SupportedPackageManager>;
   readonly policies: readonly Policy<ConstructorServices>[];
 }
 
@@ -74,8 +77,9 @@ export type SourceServices = ChildProcessSpawner.ChildProcessSpawner | FileSyste
 const constructorServices = Effect.map(Effect.context<SourceServices>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, Path.Path, SessionState));
 
 /**
- * The services the configured Policies get: the shared ones, and the loaded configuration's files with the allow files
- * of its overrides. The environment is not captured: a Policy reads the one its hook call runs in.
+ * The services the configured Policies get: the shared ones, the loaded configuration's files with the allow files of
+ * its overrides, and the package manager it names. The environment is not captured: a
+ * Policy reads the one its hook call runs in.
  */
 const loadedServices = Effect.fnUntraced(function* (loaded: LoadedPolicies, services: Context.Context<ConstructorServices>) {
   const allowFiles = yield* Effect.forEach(
@@ -93,7 +97,7 @@ const loadedServices = Effect.fnUntraced(function* (loaded: LoadedPolicies, serv
     files: loaded.files,
   };
 
-  return pipe(services, Context.add(ConfigChain, chain));
+  return pipe(services, Context.add(ConfigChain, chain), Context.add(PackageManagerChoice, loaded.packageManager));
 });
 
 /**
@@ -136,6 +140,7 @@ const placedPolicies = Effect.fnUntraced(function* (constructors: readonly Polic
   return yield* readyPolicies(
     {
       files: config.files,
+      packageManager: config.packageManager,
       policies: Array.map(config.policies, placePolicy(resolver)),
     },
     services,
@@ -201,6 +206,7 @@ export const activeConfig = Effect.fn('activeConfig')(function* (configFile: str
 
   return {
     adapters: loaded.adapters,
+    packageManager: loaded.packageManager,
     policies: [...loaded.policies, touchPolicy],
     tracker: loaded.tracker,
   };

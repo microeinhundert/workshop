@@ -59,18 +59,34 @@ export type SettingsFile = typeof SettingsFileSchema.Type;
 
 /**
  * Where the hook entries of a settings file find the kit: the variable that names the folder the settings belong to,
- * and the configuration to pass with `--config`, relative to that folder, when the hook cannot find it on its own.
+ * the kit's installed package relative to that folder (`kit`, as the project's package manager lays it out), the
+ * configuration to pass with `--config`, relative to that folder, when the hook cannot find it on its own, and the
+ * project's install command, which a hook names when the kit is not built (`install`).
  */
 export interface HookTarget {
   readonly config: Option.Option<string>;
+  readonly install: string;
+  readonly kit: string;
   readonly root: string;
 }
+
+/**
+ * The install command a hook names when nothing tells the project's own: npm's.
+ */
+export const DEFAULT_INSTALL = 'npm ci';
+
+/**
+ * Where the kit's package is installed below a folder when nothing tells otherwise: in its `node_modules`.
+ */
+export const KIT_PACKAGE = 'node_modules/@studio/harness-kit';
 
 /**
  * The hook entries of a project's `.claude/settings.json`, whose hooks find the configuration at the project root.
  */
 export const PROJECT_TARGET: HookTarget = {
   config: Option.none(),
+  install: DEFAULT_INSTALL,
+  kit: KIT_PACKAGE,
   root: '$CLAUDE_PROJECT_DIR',
 };
 
@@ -81,6 +97,8 @@ export const PROJECT_TARGET: HookTarget = {
 export const pluginTarget = (config: string): HookTarget => {
   return {
     config: Option.some(config),
+    install: DEFAULT_INSTALL,
+    kit: KIT_PACKAGE,
     root: `\${CLAUDE_PLUGIN_ROOT}`,
   };
 };
@@ -89,6 +107,11 @@ export const pluginTarget = (config: string): HookTarget => {
  * What tells a handler the kit wrote from every other: its command runs the kit's bundled bin.
  */
 const BIN_MARKER = 'harness-kit/dist/cli.mjs';
+
+/**
+ * The kit's bundled bin, relative to its package.
+ */
+export const KIT_BIN = 'dist/cli.mjs';
 
 /**
  * The Node options a hook runs the bin with. `--min-semi-space-size=16` starts V8's young generation at 16 MB, so the
@@ -101,14 +124,17 @@ export const HOOK_NODE_OPTIONS = ['--min-semi-space-size=16'];
 /**
  * What a hook prints, and then allows the call, when the bundled bin is not there: a checkout installed without its
  * build (the kit's `dist/` is built on install), where failing closed would block every tool call, the install that
- * builds the bin included. Claude Code adds it to the context at a session start and a prompt.
+ * builds the bin included. It names the project's install command. Claude Code adds it to the context at a session
+ * start and a prompt.
  */
-const NOT_BUILT_NOTE = 'harness-kit is not built, so its hooks do not run: install the dependencies, such as with npm ci.';
+const notBuiltNote = (install: string) => {
+  return `harness-kit is not built, so its hooks do not run: install the dependencies with ${install}.`;
+};
 
 /**
  * The command a hook entry runs for the given event: the bundled bin, installed beside the settings, with
  * {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start; when the bin is missing, it
- * prints {@link NOT_BUILT_NOTE} and allows the call instead. `settings check` reads an entry written in any other form,
+ * prints {@link notBuiltNote} and allows the call instead. `settings check` reads an entry written in any other form,
  * such as one without the options, as one that differs.
  */
 export const hookCommand = (target: HookTarget, event: HookEvent) => {
@@ -119,9 +145,9 @@ export const hookCommand = (target: HookTarget, event: HookEvent) => {
     },
   });
 
-  const bin = `"${target.root}/node_modules/@studio/${BIN_MARKER}"`;
+  const bin = `"${target.root}/${target.kit}/${KIT_BIN}"`;
 
-  return `[ -f ${bin} ] || { echo "${NOT_BUILT_NOTE}"; exit 0; }; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
+  return `[ -f ${bin} ] || { echo "${notBuiltNote(target.install)}"; exit 0; }; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
 };
 
 /**

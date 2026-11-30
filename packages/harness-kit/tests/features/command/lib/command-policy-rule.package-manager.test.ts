@@ -1,9 +1,12 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, pipe, type Schema, String } from 'effect';
+import { Array, Effect, Option, Path, pipe, Schema, String } from 'effect';
 
 import { packageManagerTables } from '#src/features/command/model/command-presets.ts';
+import { PackageManagerChoice } from '#src/features/package-manager/model/package-manager-choice.ts';
+import { PackageManagerConflict, PackageManagerUnsupported } from '#src/features/package-manager/model/package-manager-failures.ts';
 import { decisionText, screen, screenTags } from '#tests/helpers/command-screening.ts';
+import { managerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -11,6 +14,13 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
  */
 const PNPM_ONLY: Schema.JsonObject = {
   packageManager: 'pnpm',
+  preset: 'package-manager',
+};
+
+/**
+ * The package-manager enforcement of a repository whose manager the kit detects.
+ */
+const DETECTED: Schema.JsonObject = {
   preset: 'package-manager',
 };
 
@@ -168,18 +178,86 @@ layer(SESSION_STATE_LAYER)('The package-manager preset', (it) => {
     });
   });
 
-  it.effect('refuses the preset without the repository’s manager', () => {
+  it.effect('detects the project’s own manager where the preset names none, from the folder the Policy works in up', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(
-        screen(
-          {
-            preset: 'package-manager',
-          },
-          'npm install',
-        ),
+      const path = yield* Path.Path;
+
+      const pnpm = yield* managerCheckout('pnpm', {
+        'apps/web/package.json': {
+          name: 'web',
+        },
+      });
+
+      const bun = yield* managerCheckout('bun');
+      const web = path.join(pnpm, 'apps', 'web');
+
+      const inPnpm = yield* screenTags(DETECTED, ['npm install', 'pnpm add left-pad', 'bun add left-pad'], {
+        cwd: web,
+        root: web,
+      });
+
+      const inBun = yield* screenTags(DETECTED, ['bun add left-pad', 'pnpm install'], {
+        cwd: bun,
+        root: bun,
+      });
+
+      const refusal = yield* screen(DETECTED, 'npm install', {
+        cwd: web,
+        root: web,
+      });
+
+      assert.deepStrictEqual(
+        [inPnpm, inBun],
+        [
+          ['Deny', 'Allow', 'Deny'],
+          ['Allow', 'Deny'],
+        ],
+      );
+      assert.include(decisionText(refusal), 'This repository uses pnpm: run the command with pnpm instead.');
+    });
+  });
+
+  it.effect('follows the configuration’s packageManager over the checkout', () => {
+    return Effect.gen(function* () {
+      const root = yield* managerCheckout('pnpm');
+
+      const tags = yield* screenTags(DETECTED, ['pnpm install', 'npm install'], {
+        cwd: root,
+        root,
+      }).pipe(Effect.provideService(PackageManagerChoice, Option.some('npm')));
+
+      assert.deepStrictEqual(tags, ['Deny', 'Allow']);
+    });
+  });
+
+  it.effect('fails the call, naming the problem, where the manager cannot be named: conflicting lockfiles or yarn', () => {
+    return Effect.gen(function* () {
+      const conflicting = yield* managerCheckout('npm', {
+        'bun.lock': '{}',
+      });
+
+      const yarn = yield* temporaryDirectory({
+        'package.json': {
+          name: 'fixture',
+          packageManager: 'yarn@4.5.0',
+        },
+      });
+
+      const conflict = yield* Effect.flip(
+        screen(DETECTED, 'npm install', {
+          cwd: conflicting,
+          root: conflicting,
+        }),
       );
 
-      assert.include(failure.message, 'packageManager');
+      const unsupported = yield* Effect.flip(
+        screen(DETECTED, 'npm install', {
+          cwd: yarn,
+          root: yarn,
+        }),
+      );
+
+      assert.deepStrictEqual([Schema.is(PackageManagerConflict)(conflict), Schema.is(PackageManagerUnsupported)(unsupported)], [true, true]);
     });
   });
 });

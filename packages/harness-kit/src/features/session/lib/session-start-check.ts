@@ -5,13 +5,14 @@ import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { paragraphs } from '#src/features/hook/model/verdict.ts';
+import type { PackageManagerFailure } from '#src/features/package-manager/model/package-manager-failures.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 
 /**
  * The ways a session-start check can fail that it reports as a reason: a file or command that could not be read or
- * run, and a command a signal ended.
+ * run, a command a signal ended, and a project whose package manager the kit cannot name.
  */
-export type SessionCheckFailure = PlatformError.PlatformError | ProcessSignalled;
+export type SessionCheckFailure = PackageManagerFailure | PlatformError.PlatformError | ProcessSignalled;
 
 /**
  * The checkout the session works in: the root of the git working copy the payload's `cwd` lies in (the worktree
@@ -85,6 +86,12 @@ export const sessionStartRule = <Requirements>({ check, unchecked }: SessionStar
     const contexts = yield* check(root).pipe(
       Effect.timeout(deadline),
       Effect.catchTags({
+        PackageManagerConflict: (cause) => {
+          return Effect.succeed([unchecked(root, cause.message)]);
+        },
+        PackageManagerUnsupported: (cause) => {
+          return Effect.succeed([unchecked(root, cause.message)]);
+        },
         PlatformError: (cause) => {
           return Effect.succeed([unchecked(root, cause.message)]);
         },

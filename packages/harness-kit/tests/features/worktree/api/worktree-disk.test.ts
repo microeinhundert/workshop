@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, Option, Path } from 'effect';
+import { Array, Duration, Effect, FileSystem, Option, Path } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { freeKilobytes, installedModules } from '#src/features/worktree/api/worktree-disk.ts';
+import { freeKilobytes, type InstalledModules, installedModules } from '#src/features/worktree/api/worktree-disk.ts';
 import { git, installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { printingSpawner } from '#tests/helpers/scripted-spawner.ts';
 
@@ -11,6 +11,15 @@ import { printingSpawner } from '#tests/helpers/scripted-spawner.ts';
  * How long measuring the installs may take in these cases.
  */
 const MEASURE = Duration.seconds(4);
+
+/**
+ * Whether an install measured at least the 256 KB of the file every install of the case holds.
+ */
+const isWhole = ({ kilobytes }: InstalledModules) => {
+  return Option.exists(kilobytes, (size) => {
+    return size >= 256;
+  });
+};
 
 /**
  * The search for installs from the checkout at `root` of the main checkout at `mainRoot`, in Claude Code's worktrees
@@ -87,6 +96,26 @@ layer(NodeServices.layer, {
         }),
         [path.join(worktree, 'node_modules'), path.join(outside, 'node_modules')],
       );
+    });
+  });
+  it.effect('counts each install whole where the package manager hard-links them from its store, and shared files once otherwise', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { main, worktree } = yield* repositoryWithWorktree(false);
+      const other = path.join(main, '.claude', 'worktrees', 'other');
+      yield* git(main, ['worktree', 'add', '--quiet', '--detach', other]);
+      yield* installModules(worktree, 256 * 1024);
+      yield* fileSystem.makeDirectory(path.join(other, 'node_modules', 'pkg'), {
+        recursive: true,
+      });
+      yield* fileSystem.link(path.join(worktree, 'node_modules', 'pkg', 'index.js'), path.join(other, 'node_modules', 'pkg', 'index.js'));
+
+      const shared = yield* installedModules(search(main, main), MEASURE);
+      const linked = yield* installedModules(search(main, main), MEASURE, true);
+
+      assert.deepStrictEqual([Array.some(shared, isWhole), Array.every(linked, isWhole), linked.length], [true, true, 2]);
+      assert.isFalse(Array.every(shared, isWhole));
     });
   });
 });

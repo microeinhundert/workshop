@@ -14,6 +14,8 @@ import type { ConstructedEntry } from '#src/features/config/model/policy-constru
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { PolicyOverride } from '#src/features/hook/model/policy.ts';
+import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
+import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, type ToolUse } from '#src/features/protection/lib/tool-call-writes.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { commandArgv, standardCommands } from '#src/shared/model/command-words.ts';
@@ -262,8 +264,25 @@ const screenCall = (tables: readonly CommandTable[], override: Option.Option<Pol
 /**
  * The command Policy's rule for its options (P4, `command-policy-constructor.ts`): it screens every Bash command line
  * before it runs under each table the options give, the first refusal winning, and allows every other call. The entry's
- * override names the user's allow file, whose lines that start with a table's tool add allow items to it.
+ * override names the user's allow file, whose lines that start with a table's tool add allow items to it. The preset
+ * `package-manager` without a `packageManager` gives the tables of every manager but the project's own, which it
+ * detects for each call in the folder the Policy works in (`projectPackageManager`); a manager it cannot name fails the
+ * call, which the Policy's fail mode answers.
  */
 export const commandPolicyRule = (options: CommandPolicyOptions, { override }: ConstructedEntry): RuleRun => {
-  return screenCall(optionsTables(options), override);
+  if (options.preset !== 'package-manager' || Predicate.isNotUndefined(options.packageManager)) {
+    return screenCall(optionsTables(options), override);
+  }
+
+  return Effect.fnUntraced(function* (input: HookInput) {
+    const { root } = yield* PolicyRoot;
+    const manager = yield* projectPackageManager(root);
+
+    const detected: CommandPolicyOptions = {
+      ...options,
+      packageManager: manager.name,
+    };
+
+    return yield* screenCall(optionsTables(detected), override)(input);
+  });
 };

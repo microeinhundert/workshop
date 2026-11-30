@@ -1,6 +1,7 @@
 import { Array, Effect, Function, Option } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
+import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
 import { checkoutBase } from '#src/features/worktree/api/checkout-heads.ts';
 import { freeKilobytes, installedModules } from '#src/features/worktree/api/worktree-disk.ts';
@@ -8,7 +9,8 @@ import { lowDiskContext, staleBaseContext, uncheckedWorktreeContext, type Worktr
 
 /**
  * The context when the disk holding `root` has less than the low-disk limit free: none while it has enough. The
- * installs are looked for around `mainRoot`, the main checkout, which holds the worktrees of every agent.
+ * installs are looked for around `mainRoot`, the main checkout, which holds the worktrees of every agent, and measured
+ * and cleared as the project's package manager lays them out.
  */
 const diskContext = Effect.fnUntraced(function* (root: string, mainRoot: string, settings: WorktreeHealthSettings) {
   const free = yield* freeKilobytes(root);
@@ -17,6 +19,8 @@ const diskContext = Effect.fnUntraced(function* (root: string, mainRoot: string,
     return Option.none<string>();
   }
 
+  const manager = yield* projectPackageManager(root);
+
   const modules = yield* installedModules(
     {
       mainRoot,
@@ -24,9 +28,15 @@ const diskContext = Effect.fnUntraced(function* (root: string, mainRoot: string,
       worktreesFolder: settings.worktreesFolder,
     },
     settings.measureTimeout,
+    Option.isSome(manager.storePrune),
   );
 
-  return Option.some(lowDiskContext(root, free.value, modules));
+  return Option.some(
+    lowDiskContext(root, free.value, {
+      modules,
+      storePrune: manager.storePrune,
+    }),
+  );
 });
 
 /**

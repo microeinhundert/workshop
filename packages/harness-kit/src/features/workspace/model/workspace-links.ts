@@ -1,4 +1,4 @@
-import { Array, type Duration, Option, Schema } from 'effect';
+import { Array, type Duration, Function, Option, Schema } from 'effect';
 
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 
@@ -9,7 +9,8 @@ import { sessionStartDeadline } from '#src/features/session/model/session-start-
  *   `package.json` of each folder below `apps/` and `packages/`).
  * - `scope`: the prefix of the workspace package names the check reads, such as `@acme/`; every workspace package when
  *   absent.
- * - `installCommand`: the command the context tells the agent to run in the checkout (default `npm ci`).
+ * - `installCommand`: the command the context tells the agent to run in the checkout (default: the project's package
+ *   manager's, such as `npm ci` or `pnpm install --frozen-lockfile`).
  * - `deadlineMillis`: how long the check may take before it says why it could not finish (default 6000).
  */
 export const WorkspaceLinksOptionsSchema = Schema.Struct({
@@ -25,11 +26,12 @@ export const WorkspaceLinksOptionsSchema = Schema.Struct({
 export type WorkspaceLinksOptions = typeof WorkspaceLinksOptionsSchema.Type;
 
 /**
- * The workspace-links options with their defaults filled in.
+ * The workspace-links options with their defaults filled in; the install command only where the options name one, since
+ * the default is the project's package manager's.
  */
 export interface WorkspaceLinksSettings {
   readonly deadline: Duration.Duration;
-  readonly installCommand: string;
+  readonly installCommand: Option.Option<string>;
   readonly manifests: string;
   readonly scope: Option.Option<string>;
 }
@@ -40,17 +42,12 @@ export interface WorkspaceLinksSettings {
 const DEFAULT_MANIFESTS = '{apps,packages}/*/package.json';
 
 /**
- * The install command when the options name none.
- */
-const DEFAULT_INSTALL_COMMAND = 'npm ci';
-
-/**
  * The settings for the given options, defaults filled in.
  */
 export const workspaceLinksSettings = (options: WorkspaceLinksOptions): WorkspaceLinksSettings => {
   return {
     deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
-    installCommand: options.installCommand ?? DEFAULT_INSTALL_COMMAND,
+    installCommand: Option.fromUndefinedOr(options.installCommand),
     manifests: options.manifests ?? DEFAULT_MANIFESTS,
     scope: Option.fromUndefinedOr(options.scope),
   };
@@ -133,10 +130,18 @@ export const misresolvedContext = (root: string, problems: LinkProblems, install
 };
 
 /**
- * The session context when the package resolution of the checkout at `root` could not be checked.
+ * The session context when the package resolution of the checkout at `root` could not be checked: it names the install
+ * command of the options, or the project's own.
  */
-export const uncheckedContext = (installCommand: string) => {
+export const uncheckedContext = (installCommand: Option.Option<string>) => {
+  const install = Option.match(installCommand, {
+    onNone: Function.constant("the project's install command"),
+    onSome: (command) => {
+      return `\`${command}\``;
+    },
+  });
+
   return (root: string, reason: string) => {
-    return `Could not check that the checkout ${root} loads its own workspace packages (${reason}). If it is a git worktree, run \`${installCommand}\` in it first.`;
+    return `Could not check that the checkout ${root} loads its own workspace packages (${reason}). If it is a git worktree, run ${install} in it first.`;
   };
 };

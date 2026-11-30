@@ -67,6 +67,26 @@ layer(SESSION_STATE_LAYER)('self-protection', (it) => {
     });
   });
 
+  it.effect('refuses a write behind each package launcher: npx, npm exec, pnpm exec, pnpm dlx, bunx and bun x', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+
+      const commands = [
+        'npx --yes cp /tmp/x.json .claude/settings.json',
+        'npm exec -- rm .claude/settings.json',
+        'pnpm exec tee .claude/settings.json',
+        'pnpm dlx --package=@acme/tools cp /tmp/x.json .claude/settings.json',
+        'bunx sed -i s/a/b/ .claude/settings.json',
+        'bun x mv /tmp/x.json .claude/settings.json',
+      ];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
+    });
+  });
+
   it.effect('refuses the settings named as ./.claude/settings.json and through $CLAUDE_PROJECT_DIR, quoted or not', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);

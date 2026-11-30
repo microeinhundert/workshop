@@ -138,19 +138,29 @@ const installsSentence = (modules: readonly InstalledModules[]) => {
 };
 
 /**
- * The session context when the disk of the checkout at `root` has less free space than the limit: the free space, the
- * other worktrees' installs with their sizes, and how to clear them. A failed install or tests that fail at random are
- * what a full disk looks like.
+ * How the installs' files are freed: for a package manager that hard-links them from its store (`storePrune`), only
+ * once the store lets go of what no install uses any more.
  */
-export const lowDiskContext = (root: string, freeKilobytes: number, modules: readonly InstalledModules[]) => {
-  return Array.join(
-    [
-      `Only ${gigabytes(freeKilobytes)} are free on the disk of ${root}; an install in a worktree fails with a bare "Disk full" and gates that run meanwhile fail tests at random.`,
-      installsSentence(modules),
-      'Free space by removing the `node_modules` of worktrees that are finished (`rm -rf <worktree>/node_modules`), or the worktrees themselves (`git worktree remove --force <worktree>`, then `git worktree prune`).',
-    ],
-    ' ',
-  );
+const cleanupSentence = (storePrune: Option.Option<string>) => {
+  const removal = 'Free space by removing the `node_modules` of worktrees that are finished (`rm -rf <worktree>/node_modules`), or the worktrees themselves (`git worktree remove --force <worktree>`, then `git worktree prune`)';
+
+  return Option.match(storePrune, {
+    onNone: () => {
+      return `${removal}.`;
+    },
+    onSome: (prune) => {
+      return `${removal}, then \`${prune}\`: the sizes count the files the package manager hard-links from its store, which only that frees.`;
+    },
+  });
+};
+
+/**
+ * The session context when the disk of the checkout at `root` has less free space than the limit: the free space, the
+ * other worktrees' installs (`modules`) with their sizes, and how to clear them under the project's package manager
+ * (`storePrune`, see `ProjectPackageManager`). A failed install or tests that fail at random are what a full disk looks like.
+ */
+export const lowDiskContext = (root: string, freeKilobytes: number, { modules, storePrune }: { readonly modules: readonly InstalledModules[]; readonly storePrune: Option.Option<string> }) => {
+  return Array.join([`Only ${gigabytes(freeKilobytes)} are free on the disk of ${root}; an install in a worktree fails with a bare "Disk full" and gates that run meanwhile fail tests at random.`, installsSentence(modules), cleanupSentence(storePrune)], ' ');
 };
 
 /**

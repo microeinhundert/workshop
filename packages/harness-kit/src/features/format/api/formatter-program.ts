@@ -3,6 +3,7 @@ import { Array, type Duration, Effect, FileSystem, Function, Option, Path, pipe,
 import { ChildProcess } from 'effect/process';
 
 import { isProgramPath } from '#src/features/format/model/formatter.ts';
+import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
@@ -33,17 +34,28 @@ const pathFolders = Effect.map(sessionVariable('PATH'), (variable) => {
 });
 
 /**
- * Where a formatter's program is: a path (`node_modules/.bin/prettier`) relative to the folder the Policy works in, or a
- * name found in the first folder of `PATH` that holds it as an executable file; none when it is not installed.
- *
- * The one place a formatter's program is found: #732 finds it through the project's package manager here.
+ * Where a formatter's program is: a path (`node_modules/.bin/prettier`) relative to the folder the Policy works in,
+ * one below `node_modules/` looked up in each module folder of the project's package manager (`modulePaths`) when it is
+ * known, or a name found in the first folder of `PATH` that holds it as an executable file; none when it is not
+ * installed.
  */
-export const findProgram = Effect.fn('findProgram')(function* (root: string, program: string) {
+export const findProgram = Effect.fn('findProgram')(function* (root: string, program: string, manager: Option.Option<ProjectPackageManager>) {
   const path = yield* Path.Path;
   const folders = yield* pathFolders;
 
+  const relative = Option.match(manager, {
+    onNone: () => {
+      return [program];
+    },
+    onSome: (known) => {
+      return modulePaths(known, program);
+    },
+  });
+
   const candidates: readonly string[] = isProgramPath(program)
-    ? [path.resolve(root, program)]
+    ? Array.map(relative, (file) => {
+        return path.resolve(root, file);
+      })
     : Array.map(folders, (folder) => {
         return path.join(folder, program);
       });

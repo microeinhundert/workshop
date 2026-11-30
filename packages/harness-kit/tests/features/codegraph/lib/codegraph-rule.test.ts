@@ -8,6 +8,7 @@ import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-con
 import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-context.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { bareRoot, fakeCodeGraphRoot, hangingCodeGraphRoot, recordedArguments, signalledCodeGraphRoot } from '#tests/helpers/fake-codegraph.ts';
+import { installScript, managerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
@@ -154,7 +155,7 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
       }).pipe(TestClock.withLive);
 
       assert.include(context, `CodeGraph could not sync its index of ${root} at session start (the check took longer than 300ms)`);
-      assert.include(context, `Run \`npx codegraph sync\` in ${root}`);
+      assert.include(context, `Run \`codegraph sync\` in ${root}, or \`codegraph init --yes\` when it has no index with the project's program runner (\`npx\`, \`pnpm exec\` or \`bunx\`)`);
     });
   });
 
@@ -176,7 +177,7 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
 
       assert.include(context, `CodeGraph could not sync its index of ${root} at session start (the check crashed`);
       assert.include(context, 'the disk vanished');
-      assert.include(context, '`npx codegraph init --yes`');
+      assert.include(context, '`codegraph init --yes`');
     });
   });
 
@@ -189,6 +190,39 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
       });
 
       assert.strictEqual(context, `CodeGraph sync skipped: ${root} has no node_modules/.bin/codegraph. Run \`pnpm install\` in ${root}, then \`npx codegraph sync\`.`);
+    });
+  });
+  it.effect('finds codegraph in pnpm’s hidden module folder and tells the agent to run it with pnpm exec', () => {
+    return Effect.gen(function* () {
+      const root = yield* managerCheckout('pnpm');
+      yield* installScript(root, 'node_modules/.pnpm/node_modules/.bin/codegraph', "#!/bin/sh\necho 'Synced 0 changed files'\n");
+
+      const context = yield* startIn(root);
+
+      assert.include(context, `CodeGraph indexes ${root} and its index was synced at session start.`);
+      assert.include(context, `\`pnpm exec codegraph explore "<question>"\` run in ${root}`);
+    });
+  });
+
+  it.effect('names the install command and program runner of a bun checkout without codegraph', () => {
+    return Effect.gen(function* () {
+      const root = yield* managerCheckout('bun');
+
+      const context = yield* startIn(root);
+
+      assert.strictEqual(context, `CodeGraph sync skipped: ${root} has no node_modules/.bin/codegraph. Run \`bun install --frozen-lockfile\` in ${root}, then \`bunx codegraph sync\`.`);
+    });
+  });
+
+  it.effect('says why it could not sync where the checkout’s package manager cannot be named', () => {
+    return Effect.gen(function* () {
+      const root = yield* managerCheckout('npm', {
+        'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+      });
+
+      const context = yield* startIn(root);
+
+      assert.include(context, `CodeGraph could not sync its index of ${root} at session start (${root} holds the lockfiles of several package managers`);
     });
   });
 });

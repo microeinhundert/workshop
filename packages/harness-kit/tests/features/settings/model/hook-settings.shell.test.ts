@@ -44,7 +44,7 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
 
       const run = yield* runHookCommand(project, hookPayload('PreToolUse'));
 
-      assert.deepStrictEqual([run.exitCode, run.stdout, run.stderr], [0, 'harness-kit is not built, so its hooks do not run: install the dependencies, such as with npm ci.\n', '']);
+      assert.deepStrictEqual([run.exitCode, run.stdout, run.stderr], [0, 'harness-kit is not built, so its hooks do not run: install the dependencies with npm ci.\n', '']);
     });
   });
 
