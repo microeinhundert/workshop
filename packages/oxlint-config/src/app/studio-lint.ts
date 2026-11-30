@@ -4,6 +4,7 @@ import type { OxlintConfig } from 'vite-plus/lint';
 import { EFFECT_REPLACEMENT_RULES } from '../shared/model/effect-replacements.ts';
 import { FILE_EXEMPTIONS } from '../shared/model/file-exemptions.ts';
 import { RELATIVE_IMPORT_GLOBS } from '../shared/model/relative-imports.ts';
+import { checkWrapper } from './check-wrapper.ts';
 import { HOUSE_RULE_EXEMPTIONS, HOUSE_RULES } from './house-rules.ts';
 
 /**
@@ -14,6 +15,8 @@ export const RELATIVE_IMPORT_PATTERN = {
   group: RELATIVE_IMPORT_GLOBS,
   message: 'Import through #src/ or #tests/ instead of a relative path.',
 };
+
+checkWrapper();
 
 /**
  * The Studio's Oxlint configuration: every stable category (all but `nursery`) as an error, Effect's strict preset, the Studio's house rules, and
