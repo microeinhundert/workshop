@@ -163,16 +163,16 @@ ruleTester.run('studio/view-function-options', viewFunctionOptions, {
     },
     {
       code: `export interface ConnectionCardOptions<Msg, Content extends View.Children<Msg>> {
-  readonly action: Content;
-  readonly element: View.Children<Msg>;
-  readonly footer: (stack: Stack) => Content;
-  readonly key: string;
-  readonly onEmit: Msg;
-  readonly onPress: Msg;
-  readonly parts: Parts;
-  readonly props: ConnectionCardProps;
-}
-export const ConnectionCard = (h, options: ConnectionCardOptions<Msg, Content>) => { return h.div; };`,
+          readonly action: Content;
+          readonly element: View.Children<Msg>;
+          readonly footer: (stack: Stack) => Content;
+          readonly key: string;
+          readonly onEmit: Msg;
+          readonly onPress: Msg;
+          readonly parts: Parts;
+          readonly props: ConnectionCardProps;
+        }
+        export const ConnectionCard = (h, options: ConnectionCardOptions<Msg, Content>) => { return h.div; };`,
       filename: FILENAME,
     },
     {

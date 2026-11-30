@@ -1,3 +1,4 @@
+import { unindent } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Path, type Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
@@ -32,20 +33,21 @@ const ANSWERS = {
  * other call fails.
  */
 const fakeScript = (folder: string) => {
-  return `#!/bin/sh
-cd '${folder}'
-printf '%s\\n' "$*" >> calls.log
-case "$*" in
-  "api user --jq .login") echo '${REPORTER}' ;;
-  "api repos/{owner}/{repo}/issues/"*"/comments --paginate --slurp") cat comments.json ;;
-  "api repos/{owner}/{repo}") cat repository.json ;;
-  *uploads.github.com*) cat upload.json ;;
-  "api --method "*) ;;
-  "pr view "*) cat pull-request.json ;;
-  "pr diff "*) echo 'diff --git a/README.md b/README.md' ;;
-  *) echo "unexpected call: $*" >&2; exit 1 ;;
-esac
-`;
+  return unindent`
+    #!/bin/sh
+    cd '${folder}'
+    printf '%s\\n' "$*" >> calls.log
+    case "$*" in
+      "api user --jq .login") echo '${REPORTER}' ;;
+      "api repos/{owner}/{repo}/issues/"*"/comments --paginate --slurp") cat comments.json ;;
+      "api repos/{owner}/{repo}") cat repository.json ;;
+      *uploads.github.com*) cat upload.json ;;
+      "api --method "*) ;;
+      "pr view "*) cat pull-request.json ;;
+      "pr diff "*) echo 'diff --git a/README.md b/README.md' ;;
+      *) echo "unexpected call: $*" >&2; exit 1 ;;
+    esac
+  `;
 };
 
 /**
