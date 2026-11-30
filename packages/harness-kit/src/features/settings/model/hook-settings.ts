@@ -248,7 +248,9 @@ const syncedEvents = (groups: NonNullable<HookGroups>, wanted: (event: string) =
       return Result.failVoid;
     }
 
-    return Result.succeed([event, next] satisfies readonly [string, readonly HookGroup[]]);
+    const entry: readonly [string, readonly HookGroup[]] = [event, next];
+
+    return Result.succeed(entry);
   });
 
   return Record.fromEntries(entries);
