@@ -8,6 +8,7 @@ import { bflScriptRoutes } from '#src/features/bfl/lib/bfl-script-routes.ts';
 import { BflScript } from '#src/features/bfl/lib/bfl-script.ts';
 import { fakeBflRoutes } from '#src/features/bfl/lib/fake-bfl-routes.ts';
 import { fakeChatFilesRoutes } from '#src/features/stand-in/lib/fake-chat-files-routes.ts';
+import { fakeSnapshotProviderRoutes } from '#src/features/stand-in/lib/fake-snapshot-provider-routes.ts';
 
 /**
  * Where the stand-in listens: the loopback interface, on a port the operating system picks.
@@ -18,10 +19,11 @@ const LOOPBACK = {
 };
 
 /**
- * Everything the Worker reaches instead of the internet, the fake BFL and the fake chat attachments, and the control
+ * Everything the Worker reaches instead of the internet, the fake BFL, the fake chat attachments and the fake snapshot
+ * providers, and the control
  * route the seeding scripts the fake BFL through.
  */
-const standInRoutes = Layer.mergeAll(fakeBflRoutes, fakeChatFilesRoutes, bflScriptRoutes);
+const standInRoutes = Layer.mergeAll(fakeBflRoutes, fakeChatFilesRoutes, fakeSnapshotProviderRoutes, bflScriptRoutes);
 
 /**
  * The stand-in served on a free loopback port for as long as the layer lives; `standInOrigin` reads where, and

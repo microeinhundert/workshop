@@ -12,6 +12,7 @@ import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { SnapshotSearchError } from '#src/shared/model/snapshot-search-failures.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 import { tileFactsOf } from '#tests/helpers/snapshot-tile-facts.ts';
+import { tileOf } from '#tests/helpers/snapshot-tile-locator.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
@@ -37,15 +38,6 @@ const LAST_PAGE = {
 const SHOW_MORE = HtmlLocator.role('button', {
   name: 'Show more',
 });
-
-/**
- * The tile of a snapshot, by its title.
- */
-const tileOf = (title: string) => {
-  return HtmlLocator.role('button', {
-    name: `Open ${title}`,
-  });
-};
 
 /**
  * A scene of the Snapshot Finder's page.

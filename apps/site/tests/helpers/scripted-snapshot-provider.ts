@@ -6,8 +6,9 @@ import type { ProviderPage, ProviderSearch } from '@studio/image-search/shared/m
 import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Option, type Scope } from 'effect';
 
+import { readSnapshotFile } from '#src/features/snapshots/api/snapshot-file-read.ts';
 import { fileNotDelivered } from '#src/features/snapshots/api/snapshot-file-refusals.ts';
-import type { SnapshotFile } from '#src/features/snapshots/model/snapshot-files.ts';
+import type { SnapshotBytes, SnapshotFile } from '#src/features/snapshots/model/snapshot-files.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -65,4 +66,39 @@ export const scriptedSnapshotFile = (): ScriptedSnapshotFile => {
   return scriptedOperation<readonly [SnapshotDownloadTarget], Effect.Effect<SnapshotFile, StudioFailure, Scope.Scope>>(() => {
     return Effect.fail(fileNotDelivered());
   });
+};
+
+/**
+ * The snapshot file source's whole-file read as a test scripts it.
+ */
+export type ScriptedSnapshotRead = ScriptedOperation<readonly [SnapshotDownloadTarget, number], Effect.Effect<SnapshotBytes, StudioFailure>>;
+
+/**
+ * A scripted snapshot file read: by default it reads what the scripted download delivers, within the cap, as the
+ * deployed adapter does (`readSnapshotFile`); its calls record the targets and caps it got, and a test scripts a read of
+ * its own with `answerAlways`.
+ */
+export const scriptedSnapshotRead = (file: ScriptedSnapshotFile): ScriptedSnapshotRead => {
+  return scriptedOperation<readonly [SnapshotDownloadTarget, number], Effect.Effect<SnapshotBytes, StudioFailure>>((target, maxBytes) => {
+    return readSnapshotFile(
+      {
+        download: file.run,
+      },
+      target,
+      maxBytes,
+    );
+  });
+};
+
+/**
+ * The scripted download and the scripted read of one snapshot file source: the read, unless a test scripts it, reads what
+ * the download delivers.
+ */
+export const scriptedSnapshotFiles = () => {
+  const snapshotFile = scriptedSnapshotFile();
+
+  return {
+    snapshotFile,
+    snapshotRead: scriptedSnapshotRead(snapshotFile),
+  };
 };

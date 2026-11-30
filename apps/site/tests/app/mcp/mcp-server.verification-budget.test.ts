@@ -5,6 +5,7 @@ import { MAX_VERIFICATION_RETRIES } from '#src/features/drafts/model/generation-
 import type { WireRef } from '#tests/helpers/addresses.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { editArguments } from '#tests/helpers/follow-up-edits.ts';
+import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -106,124 +107,130 @@ const correctionChain = Effect.fn('correctionChain')(function* (fixture: Studio,
   });
 });
 
-describe('Verification budget', () => {
-  it.effect('requires a stated purpose to edit a verified composition', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* verifiedCompletion;
+describe(
+  'Verification budget',
+  {
+    timeout: IMAGE_WORK_TIMEOUT,
+  },
+  () => {
+    it.effect('requires a stated purpose to edit a verified composition', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* verifiedCompletion;
 
-      const failure = yield* fixture.toolError('compose_edit', editArguments(ref));
+        const failure = yield* fixture.toolError('compose_edit', editArguments(ref));
 
-      assert.strictEqual(failure.message, STATE_PURPOSE);
-    });
-  });
-
-  it.effect('rejects an automatic correction outside Walk through and verify', () => {
-    return Effect.gen(function* () {
-      const fixture = yield* studio();
-      const { ref } = yield* fixture.completed;
-
-      const failure = yield* fixture.toolError('compose_edit', {
-        ...editArguments(ref),
-        purpose: 'correction',
+        assert.strictEqual(failure.message, STATE_PURPOSE);
       });
-
-      assert.strictEqual(failure.message, CORRECTION_UNAUTHORIZED);
     });
-  });
 
-  it.effect(`submits ${MAX_VERIFICATION_RETRIES} chained corrections and refuses the next before paying for it`, () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* verifiedCompletion;
-      const last = yield* correctionChain(fixture, ref, MAX_VERIFICATION_RETRIES);
+    it.effect('rejects an automatic correction outside Walk through and verify', () => {
+      return Effect.gen(function* () {
+        const fixture = yield* studio();
+        const { ref } = yield* fixture.completed;
 
-      const next = yield* revisedChild(fixture, last, {
-        purpose: 'correction',
-        requestId: 'correction-over',
+        const failure = yield* fixture.toolError('compose_edit', {
+          ...editArguments(ref),
+          purpose: 'correction',
+        });
+
+        assert.strictEqual(failure.message, CORRECTION_UNAUTHORIZED);
       });
-
-      const failure = yield* fixture.toolError('compose_generate', next);
-
-      const submissions = yield* fixture.submissions;
-      assert.strictEqual(failure.message, BUDGET_SPENT);
-      assert.lengthOf(submissions, 1 + MAX_VERIFICATION_RETRIES);
     });
-  });
 
-  it.effect('shares the budget across sibling corrections of one version', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* verifiedCompletion;
-      yield* Effect.forEach(
-        Array.range(1, MAX_VERIFICATION_RETRIES),
-        (attempt) => {
-          return corrected(fixture, ref, `sibling-${attempt}`);
-        },
-        {
-          concurrency: 1,
-        },
-      );
+    it.effect(`submits ${MAX_VERIFICATION_RETRIES} chained corrections and refuses the next before paying for it`, () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* verifiedCompletion;
+        const last = yield* correctionChain(fixture, ref, MAX_VERIFICATION_RETRIES);
 
-      const next = yield* revisedChild(fixture, ref, {
-        purpose: 'correction',
-        requestId: 'sibling-over',
+        const next = yield* revisedChild(fixture, last, {
+          purpose: 'correction',
+          requestId: 'correction-over',
+        });
+
+        const failure = yield* fixture.toolError('compose_generate', next);
+
+        const submissions = yield* fixture.submissions;
+        assert.strictEqual(failure.message, BUDGET_SPENT);
+        assert.lengthOf(submissions, 1 + MAX_VERIFICATION_RETRIES);
       });
-
-      const failure = yield* fixture.toolError('compose_generate', next);
-
-      assert.strictEqual(failure.message, BUDGET_SPENT);
     });
-  });
 
-  it.effect('counts a resubmitted correction request once', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* verifiedCompletion;
-      const last = yield* correctionChain(fixture, ref, MAX_VERIFICATION_RETRIES - 1);
-      yield* fixture.tool('compose_generate', last);
+    it.effect('shares the budget across sibling corrections of one version', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* verifiedCompletion;
+        yield* Effect.forEach(
+          Array.range(1, MAX_VERIFICATION_RETRIES),
+          (attempt) => {
+            return corrected(fixture, ref, `sibling-${attempt}`);
+          },
+          {
+            concurrency: 1,
+          },
+        );
 
-      const final = yield* revisedChild(fixture, last, {
-        purpose: 'correction',
-        requestId: 'correction-final',
+        const next = yield* revisedChild(fixture, ref, {
+          purpose: 'correction',
+          requestId: 'sibling-over',
+        });
+
+        const failure = yield* fixture.toolError('compose_generate', next);
+
+        assert.strictEqual(failure.message, BUDGET_SPENT);
       });
-
-      const submitted = yield* fixture.tool('compose_generate', final);
-
-      assert.strictEqual(submitted.requestId, 'correction-final');
     });
-  });
 
-  it.effect('starts a fresh budget for a change the user asked for', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* verifiedCompletion;
-      yield* correctionChain(fixture, ref, MAX_VERIFICATION_RETRIES);
+    it.effect('counts a resubmitted correction request once', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* verifiedCompletion;
+        const last = yield* correctionChain(fixture, ref, MAX_VERIFICATION_RETRIES - 1);
+        yield* fixture.tool('compose_generate', last);
 
-      const edit = yield* revisedChild(fixture, ref, {
-        purpose: 'user_edit',
-        requestId: 'user-edit',
+        const final = yield* revisedChild(fixture, last, {
+          purpose: 'correction',
+          requestId: 'correction-final',
+        });
+
+        const submitted = yield* fixture.tool('compose_generate', final);
+
+        assert.strictEqual(submitted.requestId, 'correction-final');
       });
-
-      yield* fixture.tool('compose_generate', edit);
-      yield* fixture.tool('compose_poll', edit);
-
-      const correction = yield* corrected(fixture, edit, 'after-user-edit');
-
-      assert.strictEqual(correction.requestId, 'after-user-edit');
     });
-  });
 
-  it.effect('refuses a group request on a correction draft', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* verifiedCompletion;
+    it.effect('starts a fresh budget for a change the user asked for', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* verifiedCompletion;
+        yield* correctionChain(fixture, ref, MAX_VERIFICATION_RETRIES);
 
-      const child = yield* revisedChild(fixture, ref, {
-        purpose: 'correction',
-        requestId: 'correction-group',
+        const edit = yield* revisedChild(fixture, ref, {
+          purpose: 'user_edit',
+          requestId: 'user-edit',
+        });
+
+        yield* fixture.tool('compose_generate', edit);
+        yield* fixture.tool('compose_poll', edit);
+
+        const correction = yield* corrected(fixture, edit, 'after-user-edit');
+
+        assert.strictEqual(correction.requestId, 'after-user-edit');
       });
-
-      const failure = yield* fixture.toolError('compose_generate_group', {
-        ...child,
-        count: 2,
-      });
-
-      assert.strictEqual(failure.message, SINGLE_CORRECTION);
     });
-  });
-});
+
+    it.effect('refuses a group request on a correction draft', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* verifiedCompletion;
+
+        const child = yield* revisedChild(fixture, ref, {
+          purpose: 'correction',
+          requestId: 'correction-group',
+        });
+
+        const failure = yield* fixture.toolError('compose_generate_group', {
+          ...child,
+          count: 2,
+        });
+
+        assert.strictEqual(failure.message, SINGLE_CORRECTION);
+      });
+    });
+  },
+);

@@ -6,9 +6,9 @@ import { Url } from 'effect/http';
 
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
-import { SnapshotSchema } from '#src/shared/model/snapshot.ts';
 import { answer, commonsFixture } from '#tests/helpers/commons-fixtures.ts';
 import { biergartenFetch, CONFIGURED, searchThrough, USER_AGENT } from '#tests/helpers/commons-search.ts';
+import { snapshotWith } from '#tests/helpers/snapshots.ts';
 
 layer(NodeServices.layer)('Commons provider', (it) => {
   it.effect('normalizes each file of the answer to a snapshot, in the order of the search', () => {
@@ -20,7 +20,7 @@ layer(NodeServices.layer)('Commons provider', (it) => {
       assert.deepStrictEqual(
         Array.head(page.candidates),
         Option.some(
-          SnapshotSchema.make({
+          snapshotWith(27_562_138, {
             authenticity: {
               reasons: [],
               status: 'unknown',
@@ -34,24 +34,15 @@ layer(NodeServices.layer)('Commons provider', (it) => {
               source: 'description',
             }),
             creator: 'Martin Falbisoner',
-            id: SnapshotIdSchema.make('commons:27562138'),
             licence: {
               kind: 'cc-by-sa',
               name: 'CC BY-SA 3.0',
               url: 'https://creativecommons.org/licenses/by-sa/3.0',
             },
-            location: {
-              evidence: 'unknown',
-            },
             original: {
               height: 2816,
               mediaType: 'image/jpeg',
               width: 4800,
-            },
-            provider: 'commons',
-            setting: {
-              reasons: [],
-              status: 'unknown',
             },
             sourceUrl: 'https://commons.wikimedia.org/wiki/File:Biergarten_at_Night_2.JPG',
             thumbnail: {

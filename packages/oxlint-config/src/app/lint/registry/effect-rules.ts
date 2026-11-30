@@ -35,6 +35,7 @@ import { noServiceConstructorImports } from '../no-service-constructor-imports.t
 import { noSilentCommandFailure } from '../no-silent-command-failure.ts';
 import { noSqlTransaction } from '../no-sql-transaction.ts';
 import { noSwallowedConfigError } from '../no-swallowed-config-error.ts';
+import { noUnboundFailureMake } from '../no-unbound-failure-make.ts';
 import { noUnboundedByteBuffer } from '../no-unbounded-byte-buffer.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
@@ -98,6 +99,7 @@ export const effectRules = {
   'no-silent-command-failure': noSilentCommandFailure,
   'no-sql-transaction': noSqlTransaction,
   'no-swallowed-config-error': noSwallowedConfigError,
+  'no-unbound-failure-make': noUnboundFailureMake,
   'no-unbounded-byte-buffer': noUnboundedByteBuffer,
   'no-unsafe-effect-apis': noUnsafeEffectApis,
   'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,

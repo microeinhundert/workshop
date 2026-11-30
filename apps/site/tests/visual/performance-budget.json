@@ -1,7 +1,7 @@
 {
   "bundle": {
-    "cssGzipBytes": 13585,
-    "jsGzipBytes": 277778
+    "cssGzipBytes": 13553,
+    "jsGzipBytes": 277763
   },
   "interactions": {
     "no-key/connect-accepted": {
@@ -39,6 +39,12 @@
     },
     "groups/addition-dialog": {
       "inp": 80
+    },
+    "snapshots/snapshot-favorited": {
+      "inp": 56
+    },
+    "snapshots/snapshot-lightbox": {
+      "inp": 104
     }
   },
   "loads": {
@@ -133,13 +139,6 @@
       "tbt": 0,
       "ttfb": 45
     },
-    "connected-empty/snapshots": {
-      "cls": 0,
-      "fcp": 140,
-      "lcp": 140,
-      "tbt": 40,
-      "ttfb": 67
-    },
     "library/favorites-empty": {
       "cls": 0,
       "fcp": 112,
@@ -202,6 +201,20 @@
       "lcp": 132,
       "tbt": 0,
       "ttfb": 34
+    },
+    "snapshots/snapshot-favorites": {
+      "cls": 0,
+      "fcp": 172,
+      "lcp": 216,
+      "tbt": 16,
+      "ttfb": 52
+    },
+    "snapshots/snapshots": {
+      "cls": 0.0501,
+      "fcp": 272,
+      "lcp": 592,
+      "tbt": 41,
+      "ttfb": 80
     }
   }
 }

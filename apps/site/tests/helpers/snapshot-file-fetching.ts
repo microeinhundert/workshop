@@ -28,9 +28,21 @@ export const redirectTo = (location: string) => {
 };
 
 /**
- * A JPEG response of the given bytes.
+ * A JPEG response of the given bytes, with the `Content-Length` a server sends.
  */
 export const jpeg = (bytes: Uint8Array<ArrayBuffer>) => {
+  return new Response(bytes, {
+    headers: {
+      'content-length': `${bytes.byteLength}`,
+      'content-type': 'image/jpeg',
+    },
+  });
+};
+
+/**
+ * A JPEG response of the given bytes that declares no length, as a server that streams the file does.
+ */
+export const streamedJpeg = (bytes: Uint8Array<ArrayBuffer>) => {
   return new Response(bytes, {
     headers: {
       'content-type': 'image/jpeg',

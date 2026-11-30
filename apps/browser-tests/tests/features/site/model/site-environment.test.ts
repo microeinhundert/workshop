@@ -43,6 +43,10 @@ describe('The Site environment', () => {
     assert.isUndefined(siteEnvironment(FOR_A_PERSON).STUDIO_CLOCK_START);
   });
 
+  it('identifies the dev server to Wikimedia, which turns the Commons provider on', () => {
+    assert.isTrue(siteEnvironment(MEASURED).WIKIMEDIA_USER_AGENT.length > 0);
+  });
+
   it('fixes the clock at an ISO 8601 instant', () => {
     assert.strictEqual(Option.getOrUndefined(Option.map(DateTime.make(FIXED_CLOCK_START), DateTime.formatIso)), FIXED_CLOCK_START);
   });

@@ -24,7 +24,6 @@ import { GroupMemberships } from '#src/features/generations/model/group-membersh
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { PreviewImages } from '#src/features/results/model/preview-renderer.ts';
-import { readSnapshotFile } from '#src/features/snapshots/api/snapshot-file-read.ts';
 import { SnapshotChoices } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
 import { SnapshotCollections } from '#src/features/snapshots/model/snapshot-collection-repository.ts';
 import { SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
@@ -86,15 +85,7 @@ const snapshotFiles = (ports: Ports) => {
     SnapshotFiles,
     SnapshotFiles.of({
       download: ports.snapshotFile.run,
-      read: (target, maxBytes) => {
-        return readSnapshotFile(
-          {
-            download: ports.snapshotFile.run,
-          },
-          target,
-          maxBytes,
-        );
-      },
+      read: ports.snapshotRead.run,
     }),
   );
 };

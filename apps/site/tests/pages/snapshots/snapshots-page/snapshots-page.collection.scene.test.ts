@@ -16,8 +16,9 @@ import { SnapshotLightbox } from '#src/features/snapshots/ui/snapshot-lightbox/s
 import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { CopySnapshotId } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
-import { ADA, ADA_FAVORITE, BEN, failedSaving, saved, saving, tileOf } from '#tests/helpers/snapshot-choice-fixtures.ts';
+import { ADA, ADA_FAVORITE, BEN, failedSaving, saved, saving } from '#tests/helpers/snapshot-choice-fixtures.ts';
 import { ADA_IN_SUMMER, ADA_OUT_OF_SUMMER, DELETE_SUMMER, RENAME_SUMMER, SUMMER, SUMMER_ID, SUMMER_MEMBERS, SUMMER_PAGE, SUMMER_PATH, summerAt } from '#tests/helpers/snapshot-collection-fixtures.ts';
+import { tileOf } from '#tests/helpers/snapshot-tile-locator.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**

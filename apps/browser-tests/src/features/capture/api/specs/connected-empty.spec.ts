@@ -20,8 +20,7 @@ test('captures the pages of a user with a key and no images, and removing the ke
   });
 });
 
-test('captures the Snapshot Finder without its providers, its empty favorites and a collection with its delete dialog', async ({ capture, page }) => {
-  await capture.load('snapshots', '/snapshots');
+test('captures the Snapshot Finder’s empty favorites and a collection with its delete dialog', async ({ capture, page }) => {
   await capture.load('snapshot-favorites', '/snapshots/favorites');
   await capture.load('snapshot-collections', '/snapshots/collections');
 

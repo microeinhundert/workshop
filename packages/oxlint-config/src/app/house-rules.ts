@@ -90,6 +90,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-throw': 'off',
   // Enabled for tests below; source code catches through Effect's typed errors under its own rules.
   'studio/no-try-catch-in-tests': 'off',
+  'studio/no-unbound-failure-make': 'error',
   'studio/no-unknown-assertion-type': 'error',
   'studio/no-unknown-parameters': 'error',
   'studio/no-unknown-returns': 'error',

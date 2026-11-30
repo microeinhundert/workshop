@@ -1,13 +1,10 @@
-import { Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { StudioToasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
 import { Effect, Function, Schema } from 'effect';
 
-import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
-import { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
 import { SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { CopySnapshotId, SaveSnapshotChoice, SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
+import { searchingSnapshotsPage } from '#tests/helpers/searching-snapshots-page.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
@@ -19,22 +16,10 @@ const GALLERY_PAGE = {
 };
 
 /**
- * The snapshots page with that page as its gallery, and its copy command answering through the clipboard the test
- * provides.
+ * The snapshots page with that page as its gallery; its copy command answers through the clipboard the test provides
+ * (see `searchingSnapshotsPage`).
  */
-const SnapshotsPageCopying = SnapshotsPageNoDeps.pipe(
-  Component.provide([
-    SearchSnapshots.toLayer(Effect.succeed(GALLERY_PAGE).pipe(Function.constant, Effect.succeed)),
-    CopySnapshotId.layer,
-    ListSnapshotCollectionMembers.layer,
-    ListSnapshotCollections.layer,
-    ListSnapshotFavorites.layer,
-    ListSnapshotMemberships.layer,
-    ListSnapshotRejections.layer,
-    ReadSnapshotPreferences.layer,
-    SaveSnapshotChoice.layer,
-  ]),
-);
+const SnapshotsPageCopying = searchingSnapshotsPage(SearchSnapshots.toLayer(Effect.succeed(GALLERY_PAGE).pipe(Function.constant, Effect.succeed)));
 
 /**
  * The snapshots page under the stack of toasts the app holds around its pages, so what the page posts is read from the

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Duration, Effect, Option } from 'effect';
 
-import { bodyText, createRequests, firstRequest, neverAnswering, respondWith, scriptedFetch } from '#src/features/http/lib/fetch-stub.ts';
+import { bodyText, createRequests, firstRequest, formParameters, neverAnswering, respondWith, scriptedFetch } from '#src/features/http/lib/fetch-stub.ts';
 import { recordedCalls } from '#src/shared/lib/scripted-operation.ts';
 
 describe('Fetch stubs', () => {
@@ -67,6 +67,19 @@ describe('Fetch stubs', () => {
     assert.strictEqual(bodyText(new TextEncoder().encode('{"a":1}')), '{"a":1}');
     assert.strictEqual(bodyText('plain'), 'plain');
     assert.isUndefined(bodyText(undefined));
+  });
+
+  it('reads a form-encoded body into its parameters, a repeated name into an array', () => {
+    assert.deepStrictEqual(formParameters('method=a.b&tag=x&tag=y&text=caf%C3%A9+au+lait'), {
+      method: 'a.b',
+      tag: ['x', 'y'],
+      text: 'café au lait',
+    });
+
+    assert.deepStrictEqual(formParameters(new TextEncoder().encode('page=2')), {
+      page: '2',
+    });
+    assert.deepStrictEqual(formParameters(undefined), {});
   });
 
   it('fails to find a first request when none was made', () => {

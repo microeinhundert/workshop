@@ -1,4 +1,3 @@
-import { HtmlLocator } from '@effect/ui/html/testing';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { ToastIdSchema, Toasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
 import { DateTime, Option } from 'effect';
@@ -24,15 +23,6 @@ export const BEN = commonsSnapshotTakenOn(2, '2025-01-02');
 export const PAGE = {
   scan: CLEAN_SCAN,
   snapshots: [ADA, BEN],
-};
-
-/**
- * The tile of a snapshot, by its title.
- */
-export const tileOf = (title: string) => {
-  return HtmlLocator.role('button', {
-    name: `Open ${title}`,
-  });
 };
 
 /**

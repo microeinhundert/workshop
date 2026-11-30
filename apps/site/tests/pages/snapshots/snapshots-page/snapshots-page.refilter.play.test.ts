@@ -11,6 +11,7 @@ import { TestClock } from 'effect/testing';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { recordingClipboard } from '#tests/helpers/clipboard-fixture.ts';
 import { QUICK_SEARCH, refilteredSnapshotsPage, SLOW_SEARCH } from '#tests/helpers/refiltered-snapshots-page.ts';
+import { tileOf } from '#tests/helpers/snapshot-tile-locator.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
 /**
@@ -36,15 +37,6 @@ const SEARCH_PAUSE = Duration.millis(300);
 const AT_LEAST_6_MP = HtmlLocator.role('button', {
   name: 'At least 6 MP',
 });
-
-/**
- * The tile of a snapshot, by its title.
- */
-const tileOf = (title: string) => {
-  return HtmlLocator.role('button', {
-    name: `Open ${title}`,
-  });
-};
 
 layer(withRouter, {
   buildPerTest: true,

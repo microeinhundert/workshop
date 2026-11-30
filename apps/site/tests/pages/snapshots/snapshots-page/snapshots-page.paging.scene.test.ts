@@ -7,6 +7,7 @@ import { Effect } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
+import { tileOf } from '#tests/helpers/snapshot-tile-locator.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';
 
 /**
@@ -41,15 +42,6 @@ const THIRD_PAGE = {
 const SHOW_MORE = HtmlLocator.role('button', {
   name: 'Show more',
 });
-
-/**
- * The tile of a snapshot, by its title.
- */
-const tileOf = (title: string) => {
-  return HtmlLocator.role('button', {
-    name: `Open ${title}`,
-  });
-};
 
 describe('Snapshots page paging', () => {
   it.effect('shows a snapshot that a later page repeats once', () => {

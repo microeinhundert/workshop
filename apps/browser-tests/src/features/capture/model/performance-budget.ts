@@ -1,4 +1,4 @@
-import { Array, Number, pipe, Record, Schema, String, Struct, Tuple } from 'effect';
+import { Array, Function, Number, Option, pipe, Record, Schema, String, Struct, Tuple } from 'effect';
 
 import { CapturedInteractionSchema, CapturedLoadSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
 
@@ -92,4 +92,33 @@ export const performanceBudget = (captured: readonly CapturedPage[]): Performanc
       }),
     ),
   };
+};
+
+/**
+ * The entries of a budget by `<state>/<page>` name that belong to none of the states.
+ */
+const entriesOfOtherStates = <Entry>(entries: { readonly [key: string]: Entry }, states: readonly string[]) => {
+  return Record.filter(entries, (_, name) => {
+    return !Array.some(states, (state) => {
+      return pipe(name, String.startsWith(`${state}/`));
+    });
+  });
+};
+
+/**
+ * The budget of a capture of some `states` only, on top of the `earlier` budget: its loads and interactions of the other
+ * states and its totals stay, since the totals cover every page of a full capture, and the measured entries of the
+ * captured states replace the earlier ones. Without an earlier budget the measured one stands.
+ */
+export const mergedBudget = (measured: PerformanceBudget, earlier: Option.Option<PerformanceBudget>, states: readonly string[]): PerformanceBudget => {
+  return Option.match(earlier, {
+    onNone: Function.constant(measured),
+    onSome: (budget) => {
+      return {
+        bundle: budget.bundle,
+        interactions: Struct.assign(entriesOfOtherStates(budget.interactions, states), measured.interactions),
+        loads: Struct.assign(entriesOfOtherStates(budget.loads, states), measured.loads),
+      };
+    },
+  });
 };

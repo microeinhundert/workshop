@@ -15,7 +15,7 @@ import { scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { type ProviderState, stubProvider, TEST_KEY } from '#tests/helpers/studio-network.ts';
 import { toolCalls } from '#tests/helpers/tool-calls.ts';
 import { scenarios } from '#tests/helpers/tool-scenarios.ts';
-import { createGet, createSend, type Handler } from '#tests/helpers/worker-requests.ts';
+import { createGet, createHead, createSend, type Handler } from '#tests/helpers/worker-requests.ts';
 
 /**
  * Credential encryption key of the fixture environment.
@@ -123,6 +123,7 @@ const workerClients = (handler: Handler, state: ProviderState) => {
     }),
     connect,
     get: createGet(request),
+    head: createHead(request),
     request,
     rpc,
   };
@@ -143,6 +144,10 @@ const fixtureEnvironment = (bucket: Environment['BUCKET'], migrationToken: strin
 
 /**
  * Each test owns its storage, provider state, metric registry and automatically restored mocks.
+ *
+ * The Worker under it runs on the real clock, whatever clock the test runs on: `it.effect` runs the test on `TestClock`,
+ * which starts in 1970, so a test whose helper needs the Worker's date (`recentSnapshot`, a capture window) runs under
+ * `it.live`, or passes a `Clock` of its own in `replacements`.
  */
 export const studio = Effect.fn('studio')(function* ({ bindings = {}, isMigrated = true, migrationToken = MIGRATION_TOKEN, replacements = Layer.empty, result }: StudioOptions = {}) {
   const recorded = yield* recordedConsole;
