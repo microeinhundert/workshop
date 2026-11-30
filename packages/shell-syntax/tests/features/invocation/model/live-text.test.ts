@@ -26,7 +26,7 @@ describe('liveText: heredoc bodies (lib.sh strip_heredocs)', () => {
     assert.strictEqual(live('cat <<EOF > notes.md\ngit push\nEOF\necho done'), 'cat <<EOF > notes.md\necho done');
   });
 
-  it(String.raw`a <<\EOF body is removed`, () => {
+  it('a body after a backslash-escaped delimiter is removed', () => {
     assert.strictEqual(live('cat <<\\EOF\ngit push\nEOF\nls'), 'cat <<\\EOF\nls');
   });
 

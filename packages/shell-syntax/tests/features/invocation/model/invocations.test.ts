@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, pipe, String } from 'effect';
+import { Array } from 'effect';
 
 import { argvsOf, summarize } from '#tests/helpers/invocation-summary.ts';
 
@@ -38,62 +38,58 @@ describe('invocations', () => {
       ]);
     });
 
-    it.each([
-      {
-        source: 'git commit -m "run git push"',
-      },
-      {
-        source: "git commit -m 'run git push'",
-      },
-    ])('a quoted mention inside another command never matches: $source', ({ source }) => {
-      assert.deepStrictEqual(commandsOf(source), [pipe(source, String.replaceAll('"', "'"))]);
+    it('a quoted mention inside another command never matches', () => {
+      assert.deepStrictEqual(commandsOf('git commit -m "run git push"'), ["git commit -m 'run git push'"]);
     });
 
-    it.each([
-      {
-        source: 'for f in a b; do git push; done',
-      },
-      {
-        source: 'if true; then git push; fi',
-      },
-      {
-        source: 'while false; do git push; done',
-      },
-      {
-        source: 'until true; do git push; done',
-      },
-      {
-        source: 'case $x in a) git push;; esac',
-      },
-    ])('a command after do or then matches: $source', ({ source }) => {
-      assert.include(commandsOf(source), 'git push');
+    it('a single-quoted mention is not a wrapper', () => {
+      assert.deepStrictEqual(commandsOf("git commit -m 'run git push'"), ["git commit -m 'run git push'"]);
     });
 
-    it.each([
-      {
-        source: "zsh -ic 'git push'",
-        wrapper: 'script: zsh -ic',
-      },
-      {
-        source: 'sh -c "git push"',
-        wrapper: 'script: sh -c',
-      },
-      {
-        source: "bash -lc 'git push'",
-        wrapper: 'script: bash -lc',
-      },
-      {
-        source: "zsh -i -c 'git push'",
-        wrapper: 'script: zsh -i -c',
-      },
-    ])('a command inside $wrapper matches', ({ source, wrapper }) => {
-      assert.deepStrictEqual(summarize(source), [
-        {
-          command: 'git push',
-          cwd: '/work/repo',
-          wrappers: [wrapper],
-        },
-      ]);
+    it('a command after do or then matches', () => {
+      const sources = ['for f in a b; do git push; done', 'if true; then git push; fi', 'while false; do git push; done', 'until true; do git push; done', 'case $x in a) git push;; esac'];
+
+      assert.deepStrictEqual(Array.map(sources, commandsOf), [['git push'], ['true', 'git push'], ['false', 'git push'], ['true', 'git push'], ['git push']]);
+    });
+
+    it('a command inside zsh -ic, sh -c, bash -lc and zsh -i -c matches', () => {
+      const sources = ["zsh -ic 'git push'", 'sh -c "git push"', "bash -lc 'git push'", "zsh -i -c 'git push'"];
+
+      assert.deepStrictEqual(
+        Array.map(sources, (source) => {
+          return summarize(source);
+        }),
+        [
+          [
+            {
+              command: 'git push',
+              cwd: '/work/repo',
+              wrappers: ['script: zsh -ic'],
+            },
+          ],
+          [
+            {
+              command: 'git push',
+              cwd: '/work/repo',
+              wrappers: ['script: sh -c'],
+            },
+          ],
+          [
+            {
+              command: 'git push',
+              cwd: '/work/repo',
+              wrappers: ['script: bash -lc'],
+            },
+          ],
+          [
+            {
+              command: 'git push',
+              cwd: '/work/repo',
+              wrappers: ['script: zsh -i -c'],
+            },
+          ],
+        ],
+      );
     });
 
     it('a jq object filter anchors nothing', () => {

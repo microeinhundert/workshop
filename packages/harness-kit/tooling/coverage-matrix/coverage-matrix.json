@@ -5,91 +5,98 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "4b5d4cac4bcd",
       "coverage": {
-        "planned": 645
+        "tests": [
+          "../shell-syntax/tests/features/parser/model/parse.test.ts > reads statements separated by ;, & and newlines, background marked",
+          "../shell-syntax/tests/features/invocation/model/invocations.test.ts > an env- and sudo-prefixed command still matches at its start",
+          "../shell-syntax/tests/features/invocation/model/live-text.test.ts > a real body is removed, and the opener and the line after it are kept"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/lib-sh/1",
           "fingerprint": "e35e2cd4881b",
           "coverage": {
-            "planned": 645
+            "tests": ["../shell-syntax/tests/features/invocation/model/invocations.test.ts > an env- and sudo-prefixed command still matches at its start"]
           }
         },
         {
           "id": "core-hooks/lib-sh/2",
           "fingerprint": "1d16dc758830",
           "coverage": {
-            "planned": 645
+            "tests": ["../shell-syntax/tests/features/invocation/model/invocations.test.ts > a quoted mention inside another command never matches"]
           }
         },
         {
           "id": "core-hooks/lib-sh/3",
           "fingerprint": "a56eede54e32",
           "coverage": {
-            "planned": 645
+            "tests": ["../shell-syntax/tests/features/invocation/model/invocations.test.ts > a command after do or then matches"]
           }
         },
         {
           "id": "core-hooks/lib-sh/4",
           "fingerprint": "ae163347feb2",
           "coverage": {
-            "planned": 645
+            "tests": ["../shell-syntax/tests/features/invocation/model/invocations.test.ts > a command inside zsh -ic, sh -c, bash -lc and zsh -i -c matches"]
           }
         },
         {
           "id": "core-hooks/lib-sh/5",
           "fingerprint": "23610e8b25a6",
           "coverage": {
-            "planned": 645
+            "tests": ["../shell-syntax/tests/features/invocation/model/invocations.test.ts > a jq object filter anchors nothing"]
           }
         },
         {
           "id": "core-hooks/lib-sh/6",
           "fingerprint": "a8b3100739cf",
           "coverage": {
-            "planned": 645
+            "tests": ["../shell-syntax/tests/features/invocation/model/invocations.test.ts > a single-quoted mention is not a wrapper"]
           }
         },
         {
           "id": "core-hooks/lib-sh/7",
           "fingerprint": "212d5239751f",
           "coverage": {
-            "planned": 645
+            "tests": ["../shell-syntax/tests/features/invocation/model/invocations.test.ts > an escaped pipe is not a command boundary"]
           }
         },
         {
           "id": "core-hooks/lib-sh/8",
           "fingerprint": "222ab36939c1",
           "coverage": {
-            "planned": 645
+            "tests": [
+              "../shell-syntax/tests/features/invocation/model/invocations.test.ts > a real pipe is a command boundary",
+              "../shell-syntax/tests/features/invocation/model/invocations.test.ts > an even run of backslashes leaves the pipe a boundary, an odd run escapes it"
+            ]
           }
         },
         {
           "id": "core-hooks/lib-sh/9",
           "fingerprint": "c9ea240a3dec",
           "coverage": {
-            "planned": 645
+            "tests": ["../shell-syntax/tests/features/invocation/model/invocations.test.ts > a backticked mention is inert when the backtick is withheld and runs when nothing is withheld"]
           }
         },
         {
           "id": "core-hooks/lib-sh/10",
           "fingerprint": "234d2f2879e9",
           "coverage": {
-            "planned": 645
+            "tests": ["../shell-syntax/tests/features/invocation/model/invocations.test.ts > a $(…) substitution is anchored even with the backtick withheld"]
           }
         },
         {
           "id": "core-hooks/lib-sh/11",
           "fingerprint": "3941010778aa",
           "coverage": {
-            "planned": 645
+            "tests": ["../shell-syntax/tests/features/invocation/model/invocations.test.ts > the withheld backtick loses a real backtick substitution"]
           }
         },
         {
           "id": "core-hooks/lib-sh/12",
           "fingerprint": "ef995f0a3087",
           "coverage": {
-            "planned": 645
+            "tests": ["../shell-syntax/tests/features/invocation/model/invocations.test.ts > a narrated \"; then <cmd>\" inside a quoted commit message no longer matches, unlike the reference"]
           }
         },
         {
@@ -138,21 +145,28 @@
           "id": "core-hooks/lib-sh/19",
           "fingerprint": "f97af125a32f",
           "coverage": {
-            "planned": 645
+            "tests": [
+              "../shell-syntax/tests/features/invocation/model/live-text.test.ts > a real body is removed, and the opener and the line after it are kept",
+              "../shell-syntax/tests/features/invocation/model/live-text.test.ts > a body after a backslash-escaped delimiter is removed",
+              "../shell-syntax/tests/features/invocation/model/live-text.test.ts > a <<- body may close on an indented line"
+            ]
           }
         },
         {
           "id": "core-hooks/lib-sh/20",
           "fingerprint": "5e0d8591ed8e",
           "coverage": {
-            "planned": 645
+            "tests": ["../shell-syntax/tests/features/invocation/model/live-text.test.ts > a here-string opens no body", "../shell-syntax/tests/features/invocation/model/live-text.test.ts > a quoted << opens no body"]
           }
         },
         {
           "id": "core-hooks/lib-sh/21",
           "fingerprint": "7c2d9bd7983c",
           "coverage": {
-            "planned": 645
+            "tests": [
+              "../shell-syntax/tests/features/invocation/model/live-text.test.ts > an unclosed opener is not an opener: its held lines come back as commands",
+              "../shell-syntax/tests/features/invocation/model/live-text.test.ts > a bare << is not closed by an indented delimiter"
+            ]
           }
         },
         {
