@@ -5,6 +5,7 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
+import { commitPlaces } from '#src/features/session/model/commit-places.ts';
 import { decodeTouch, encodeTouch, type Touch } from '#src/features/session/model/touch.ts';
 
 /**
@@ -77,44 +78,85 @@ export const sessionTouches = Effect.fn('sessionTouches')(function* (call: Sessi
 });
 
 /**
- * The file an edit tool call changed, by its `file_path` or `notebook_path`.
+ * The folders a Bash command line, run from the given folder, runs `git commit` in, each resolved to an absolute path.
  */
-const editedFile = (input: HookInput) => {
-  return pipe(
-    Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse'])),
-    Option.flatMap((call) => {
-      return Option.orElse(call.toolInput.filePath, () => {
-        return call.toolInput.notebookPath;
-      });
+const commitFolders = Effect.fnUntraced(function* (command: string, cwd: string) {
+  const path = yield* Path.Path;
+
+  return Array.dedupe(
+    Array.map(commitPlaces(command, cwd), (place) => {
+      return path.resolve(place.cwd, ...place.moves);
     }),
   );
-};
+});
 
 /**
- * Records the Touch of an edit: the branch of the working copy the edited file lies in, a relative path read from the
- * call's folder. The edit is always allowed.
+ * The folders a finished tool call touched: the folder of the file an edit tool changed (by its `file_path` or
+ * `notebook_path`, relative to the call's folder), or each folder a Bash command ran `git commit` in.
  */
-const recordEditTouch = Effect.fn('recordEditTouch')(function* (input: HookInput) {
+const touchedFolders = Effect.fnUntraced(function* (input: HookInput) {
   const path = yield* Path.Path;
-  const file = editedFile(input);
+  const call = Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse']));
 
-  if (Option.isSome(file)) {
-    yield* recordTouch(input, path.dirname(path.resolve(input.cwd, file.value)));
+  const command = pipe(
+    call,
+    Option.filter((finished) => {
+      return finished.toolName === 'Bash';
+    }),
+    Option.flatMap((finished) => {
+      return finished.toolInput.command;
+    }),
+  );
+
+  if (Option.isSome(command)) {
+    return yield* commitFolders(command.value, input.cwd);
   }
+
+  const file = Option.flatMap(call, (finished) => {
+    return Option.orElse(finished.toolInput.filePath, () => {
+      return finished.toolInput.notebookPath;
+    });
+  });
+
+  return Option.match(file, {
+    onNone: Array.empty<string>,
+    onSome: (edited) => {
+      return [path.dirname(path.resolve(input.cwd, edited))];
+    },
+  });
+});
+
+/**
+ * Records the Touches of a finished tool call: the branch of each working copy it touched. The call is always allowed.
+ */
+const recordCallTouches = Effect.fn('recordCallTouches')(function* (input: HookInput) {
+  const folders = yield* touchedFolders(input);
+
+  yield* Effect.forEach(
+    folders,
+    (folder) => {
+      return recordTouch(input, folder);
+    },
+    {
+      concurrency: 'unbounded',
+      discard: true,
+    },
+  );
 
   return DecisionSchema.cases.Allow.make({});
 });
 
 /**
- * The Policy that records Touches after every edit tool (`Edit`, `MultiEdit`, `NotebookEdit`, `Write`), for stop checks
- * to judge; it never objects and fails open, so a Touch it cannot record only spares the session a stop check. A
- * `git commit` through Bash is a Touch too, which the Policy that reads commands records with `recordTouch`.
+ * The Policy that records Touches, for stop checks to judge: after every edit tool (`Edit`, `MultiEdit`,
+ * `NotebookEdit`, `Write`) the branch the edited file lies on, and after a Bash command that runs `git commit` (read by
+ * the shell parser, `commitPlaces`) the branch of each working copy it commits in. It never objects and fails open, so
+ * a Touch it cannot record only spares the session a stop check.
  */
 export const touchPolicy: Policy<Path.Path | SessionState> = {
   events: ['PostToolUse'],
   failMode: 'open',
   id: PolicyIdSchema.make('touches'),
-  run: recordEditTouch,
+  run: recordCallTouches,
   timeout: TOUCH_TIMEOUT,
-  tools: EDIT_TOOLS,
+  tools: [...EDIT_TOOLS, 'Bash'],
 };

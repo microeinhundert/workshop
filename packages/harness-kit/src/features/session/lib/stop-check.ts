@@ -31,7 +31,7 @@ export interface StopCheck<Failure, Requirements> {
 /**
  * A stop of the main agent or of a subagent.
  */
-type StopInput = Extract<
+export type StopInput = Extract<
   HookInput,
   {
     readonly event: 'Stop' | 'SubagentStop';
