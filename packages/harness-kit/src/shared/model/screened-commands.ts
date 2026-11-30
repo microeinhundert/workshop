@@ -1,6 +1,8 @@
 import { invocations, type Location, parse, type Span, type Wrapper } from '@studio/shell-syntax';
-import { Array, Option, pipe, Predicate, Record, String } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { Array, Option, Predicate, Record } from 'effect';
+import type { ChildProcess } from 'effect/process';
+
+import { commandArgv, standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
  * One command a screened command line would run, as a guard reads it:
@@ -23,17 +25,6 @@ export interface ScreenedCommand {
 }
 
 /**
- * The commands of a command, a pipe's commands one by one.
- */
-const standardCommands = (command: ChildProcess.Command): readonly ChildProcess.StandardCommand[] => {
-  if (ChildProcess.isPipedCommand(command)) {
-    return [...standardCommands(command.left), ...standardCommands(command.right)];
-  }
-
-  return [command];
-};
-
-/**
  * The variables a command's environment gives as text.
  */
 const textEnvironment = (command: ChildProcess.StandardCommand) => {
@@ -42,13 +33,6 @@ const textEnvironment = (command: ChildProcess.StandardCommand) => {
       return Option.liftPredicate(value, Predicate.isString);
     }),
   );
-};
-
-/**
- * The name of a program, without the folder it is named in: `git` for `/usr/bin/git`.
- */
-export const programName = (program: string) => {
-  return pipe(program, String.split('/'), Array.lastNonEmpty);
 };
 
 /**
@@ -68,7 +52,7 @@ export const screenedCommands = (commandLine: string, start: Location): readonly
         cwd: Option.fromUndefinedOr(command.options.cwd),
         environment: textEnvironment(command),
         segment: invocation.segment,
-        words: Array.filter([command.command, ...command.args], Predicate.isString),
+        words: commandArgv(command),
         wrappers: invocation.wrappers,
       };
     });

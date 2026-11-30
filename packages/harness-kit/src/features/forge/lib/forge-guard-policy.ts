@@ -5,10 +5,15 @@ import { Array, Duration, Effect, Match, Option, Schema } from 'effect';
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { classifyWords } from '#src/features/forge/lib/command-classification.ts';
-import type { CommandKind } from '#src/features/forge/model/forge-records.ts';
+import { type CommandKind, CommandKindSchema } from '#src/features/forge/model/forge-records.ts';
 import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
 import { screenedCommands } from '#src/shared/model/screened-commands.ts';
+
+/**
+ * The kinds of `CommandKindSchema` that give a verdict on a pull request: `approve` and `merge`.
+ */
+const VerdictKindSchema = CommandKindSchema.pick(['approve', 'merge']);
 
 /**
  * The options of `forge-guard`: `refuse`, the verdicts no agent may give (`merge` and `approve` unless a configuration
@@ -16,7 +21,7 @@ import { screenedCommands } from '#src/shared/model/screened-commands.ts';
  * lets it run. Scope it to a stack with the entry's `stack`.
  */
 export const ForgeGuardOptionsSchema = Schema.Struct({
-  refuse: Schema.Array(Schema.Literals(['approve', 'merge'])).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['approve', 'merge']))),
+  refuse: Schema.Array(VerdictKindSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(VerdictKindSchema.literals))),
   unreadable: Schema.Literals(['allow', 'refuse']).pipe(Schema.withDecodingDefaultKey(Effect.succeed('refuse'))),
 });
 

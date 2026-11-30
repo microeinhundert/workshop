@@ -4,10 +4,12 @@ import { Array, Duration, Effect, Function, Option, pipe, Schema } from 'effect'
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { policyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import { classifyWords } from '#src/features/forge/lib/command-classification.ts';
+import { type CommandKind, CommandKindSchema } from '#src/features/forge/model/forge-records.ts';
 import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
+import { programName } from '#src/shared/model/command-words.ts';
 import { gitInvocation } from '#src/shared/model/git-invocation.ts';
-import { programName, type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
+import { type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
 
 /**
  * The options of `readonly-agents`: `agentTypes`, the agents that only read (`Explore` unless a configuration names
@@ -27,9 +29,10 @@ export const ReadonlyAgentOptionsSchema = Schema.Struct({
 type ReadonlyAgentOptions = typeof ReadonlyAgentOptionsSchema.Type;
 
 /**
- * The forge kinds a read-only agent may not run.
+ * The forge kinds a read-only agent may not run: every kind of `CommandKindSchema` but those that leave the forge
+ * alone or only read it.
  */
-const WRITING_KINDS = ['approve', 'merge', 'unreadable', 'write'];
+const WRITING_KINDS: readonly CommandKind[] = Array.difference(CommandKindSchema.literals, CommandKindSchema.pick(['none', 'read']).literals);
 
 /**
  * The git subcommand a command runs, if it runs git.

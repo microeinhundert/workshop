@@ -1,10 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Layer, Option } from 'effect';
+import { Deferred, Duration, Effect, Fiber, Layer, Option } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
+import { TestClock } from 'effect/testing';
 
 import { GitReads, outputLines } from '#src/features/git/api/git-reads.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
+import { signalledSpawner, startedHangingSpawner } from '#tests/helpers/scripted-spawner.ts';
 
 /**
  * A repository's minimal files, which git reads as a repository with `HEAD` on `develop`.
@@ -53,6 +56,33 @@ layer(GitReads.layerNoDeps.pipe(Layer.provideMerge(NodeServices.layer)))('GitRea
   it.effect('splits output into its non-empty lines', () => {
     return Effect.sync(() => {
       assert.deepStrictEqual([outputLines('a\n\nb'), outputLines('')], [['a', 'b'], []]);
+    });
+  });
+
+  it.effect('fails with GitReadFailed when git runs out of time, naming the read', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory({});
+      const started = yield* Deferred.make<void>();
+      const gitReads = yield* GitReads.make.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, startedHangingSpawner(started)));
+      const fiber = yield* gitReads.read(folderLocation(folder), ['status']).pipe(Effect.flip, Effect.forkChild);
+
+      yield* Deferred.await(started);
+      yield* TestClock.adjust(Duration.seconds(5));
+      const failure = yield* Fiber.join(fiber);
+
+      assert.strictEqual(failure._tag, 'GitReadFailed');
+      assert.include(failure.message, `git status in ${folder} gave no answer`);
+    });
+  });
+
+  it.effect('fails with GitReadFailed when a signal ends git, rather than reading the answer as unset', () => {
+    return Effect.gen(function* () {
+      const folder = yield* temporaryDirectory({});
+      const gitReads = yield* GitReads.make.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, signalledSpawner));
+
+      const failure = yield* Effect.flip(gitReads.read(folderLocation(folder), ['config', '--get', 'push.default']));
+
+      assert.strictEqual(failure._tag, 'GitReadFailed');
     });
   });
 });

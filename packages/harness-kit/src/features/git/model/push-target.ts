@@ -1,6 +1,7 @@
 import { Effect, Schema } from 'effect';
 
 import { BranchListSchema, CopiesSchema, DEFAULT_PROTECTED_BRANCHES } from '#src/features/git/model/branch-conventions.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * The pull-request head gate of `push-target`: a push to a branch that carries the issue key of the one open pull
@@ -16,7 +17,7 @@ import { BranchListSchema, CopiesSchema, DEFAULT_PROTECTED_BRANCHES } from '#src
 export const PullRequestHeadSchema = Schema.Struct({
   enabled: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
   exempt: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(['assets/']))),
-  keyPattern: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('^([A-Za-z][A-Za-z0-9]*-[0-9]+)'))),
+  keyPattern: RegExpTextSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('^([A-Za-z][A-Za-z0-9]*-[0-9]+)'))),
   limit: Schema.Int.check(Schema.isGreaterThan(0)).pipe(Schema.withDecodingDefaultKey(Effect.succeed(500))),
   timeoutMillis: Schema.Int.check(Schema.isGreaterThan(0)).pipe(Schema.withDecodingDefaultKey(Effect.succeed(5000))),
 });

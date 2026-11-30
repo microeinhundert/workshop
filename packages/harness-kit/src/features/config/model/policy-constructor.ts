@@ -109,9 +109,9 @@ const unchangedOptions = (central: WrittenOptions, local: WrittenOptions) => {
 const ruleBuilder = <Options>(definition: PolicyConstructorDefinition<Options>): PolicyConstructor['requireRule'] => {
   const decodeOptions = Schema.decodeUnknownResult(definition.options);
 
-  return (options, id = PolicyIdSchema.make(definition.name), override) => {
+  return (options, id, override) => {
     return Result.map(decodeOptions(options), (decoded) => {
-      return definition.make(decoded, id, Option.fromUndefinedOr(override));
+      return definition.make(decoded, id ?? PolicyIdSchema.make(definition.name), Option.fromUndefinedOr(override));
     });
   };
 };

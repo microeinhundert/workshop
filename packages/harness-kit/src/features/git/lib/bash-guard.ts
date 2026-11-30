@@ -2,7 +2,7 @@ import { type Location, parse, Partial } from '@studio/shell-syntax';
 import { Effect, Function, Option, Schema } from 'effect';
 
 import type { ConstructorServices, PolicyRule } from '#src/features/config/model/policy-constructor.ts';
-import { GitReads } from '#src/features/git/api/git-reads.ts';
+import { type GitReadFailed, GitReads } from '#src/features/git/api/git-reads.ts';
 import { commandStart } from '#src/features/git/lib/command-start.ts';
 import { type BashCall, bashCallOf } from '#src/features/git/model/bash-call.ts';
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -51,7 +51,7 @@ const notedDecision = (decision: Decision, command: string): Decision => {
 /**
  * What a command guard judges a Bash call by: the call and where its command line starts.
  */
-export type BashJudge<Requirements> = (call: BashCall, start: Location) => Effect.Effect<Option.Option<Decision>, never, Requirements>;
+export type BashJudge<Requirements> = (call: BashCall, start: Location) => Effect.Effect<Option.Option<Decision>, GitReadFailed, Requirements>;
 
 /**
  * The rule of a guard over Bash command lines: the events it runs for, `Bash` as its only tool, and its `run`.

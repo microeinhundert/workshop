@@ -1,6 +1,7 @@
 import { Array, Effect, Option, pipe, Schema, String } from 'effect';
 
 import { BranchListSchema, type Copies, CopiesSchema, DEFAULT_COPIES, DEFAULT_PROTECTED_BRANCHES, listed, originalBranch } from '#src/features/git/model/branch-conventions.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * When a commit on a shared branch is allowed: while a merge is in progress (`merge_in_progress`), or when the same
@@ -27,10 +28,10 @@ export const BranchNameOptionsSchema = Schema.Struct({
   checkOn: Schema.Literals(['every_commit', 'first_commit']).pipe(Schema.withDecodingDefaultKey(Effect.succeed('first_commit'))),
   copies: CopiesSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_COPIES))),
   deployBranches: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
-  exempt: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(['^release-']))),
+  exempt: Schema.Array(RegExpTextSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['^release-']))),
   forgeRemote: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
   protectedBranches: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_PROTECTED_BRANCHES))),
-  slugPattern: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('^[a-z][a-z0-9]*-[0-9]+(-[a-z0-9]+)*$'))),
+  slugPattern: RegExpTextSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('^[a-z][a-z0-9]*-[0-9]+(-[a-z0-9]+)*$'))),
   taskTypes: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(['chore', 'epic', 'feature', 'fix', 'refactor']))),
 });
 

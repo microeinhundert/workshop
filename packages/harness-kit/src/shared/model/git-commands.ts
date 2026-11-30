@@ -1,8 +1,9 @@
 import type { Location } from '@studio/shell-syntax';
 import { Array, Chunk, Function, Match, Option, pipe, Record, Result, String } from 'effect';
 
+import { programName } from '#src/shared/model/command-words.ts';
 import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocation.ts';
-import { programName, type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
+import { type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
 
 /**
  * Where a git command works: the folder it runs in (after `-C`), and the git dir and work tree it was pointed at

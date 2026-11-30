@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Predicate } from 'effect';
 
 import { branchNameRule } from '#src/features/git/lib/branch-name-policy.ts';
 import { BranchNameOptionsSchema } from '#src/features/git/model/branch-name.ts';
-import { allRefused, bashIn, guardRule, inOrder, judge, judgeAll, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
+import { allRefused, bashIn, failureWithoutGit, guardRule, inOrder, judge, judgeAll, noneRefused, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch, type ScriptedRepositories, type ScriptedRepository } from '#tests/helpers/scripted-git.ts';
 
 /**
@@ -275,6 +275,15 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
       const answer = yield* judge(RULE, repositoryOn('develop'), bashIn('git commit -m wip; echo "unterminated'));
 
       assert.include(answer, 'Blocked: this commit would land on develop, a shared branch.');
+    });
+  });
+
+  it.effect('fails, for its closed fail mode to refuse, when git gives no answer, naming the read', () => {
+    return Effect.gen(function* () {
+      const failure = yield* failureWithoutGit(RULE, bashIn('git commit -m wip'));
+
+      assert.isTrue(Predicate.isTagged(failure, 'GitReadFailed'));
+      assert.include(failure.message, 'gave no answer: timed out');
     });
   });
 });

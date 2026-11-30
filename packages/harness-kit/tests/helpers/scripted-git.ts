@@ -1,6 +1,6 @@
 import { Array, Effect, Function, Option, pipe, Record } from 'effect';
 
-import { GitReads } from '#src/features/git/api/git-reads.ts';
+import { GitReadFailed, GitReads } from '#src/features/git/api/git-reads.ts';
 import type { GitLocation } from '#src/shared/model/git-commands.ts';
 
 /**
@@ -51,3 +51,16 @@ export const onBranch = (branch: string, root = '/work/repository') => {
     'symbolic-ref --quiet --short HEAD': branch,
   };
 };
+
+/**
+ * Git reads that never answer: every read fails as a git that ran out of time does.
+ */
+export const silentGit = GitReads.of({
+  read: (location: GitLocation, args: readonly string[]) => {
+    return Effect.fail(
+      GitReadFailed.make({
+        message: `git ${Array.join(args, ' ')} in ${location.folder} gave no answer: timed out`,
+      }),
+    );
+  },
+});

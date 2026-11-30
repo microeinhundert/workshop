@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Function, Option, Ref, Struct } from 'effect';
+import { Deferred, Duration, Effect, Fiber, Function, Option, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { Forge } from '#src/features/forge/model/forge.ts';
@@ -9,7 +9,7 @@ import type { OpenPullRequest } from '#src/features/git/model/pull-request-heads
 import { PushTargetOptionsSchema } from '#src/features/git/model/push-target.ts';
 import { allRefused, bashIn, guardRule, inOrder, judge, noneRefused, reasonOf, reasonsOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch, type ScriptedRepositories } from '#tests/helpers/scripted-git.ts';
-import { type Listing, listingForge } from '#tests/helpers/stand-in-forge.ts';
+import { hangingForge, type Listing, listingForge } from '#tests/helpers/stand-in-forge.ts';
 
 /**
  * The rule with the default options.
@@ -223,16 +223,14 @@ layer(NodeServices.layer)('pushTargetRule pull-request heads', (it) => {
 
   it.effect('passes silently when no forge is given, when it fails and when it hangs past the timeout', () => {
     return Effect.gen(function* () {
-      const quick = guardRule(PushTargetOptionsSchema, pushTargetRule, {
-        pullRequestHead: {
-          timeoutMillis: 50,
-        },
-      });
-
       const withoutForge = yield* judge(RULE, onTracking('feature/abc-7-x-2'), bashIn('git push'));
       const failing = yield* pushesFrom(onTracking('feature/abc-7-x-2'), 'fails', ['git push']);
-      const { forge: hanging } = yield* listingForge('hangs');
-      const hung = yield* judge(quick, onTracking('feature/abc-7-x-2'), bashIn('git push')).pipe(Effect.provideService(Forge, hanging), TestClock.withLive);
+      const asked = yield* Deferred.make<void>();
+      const fiber = yield* judge(RULE, onTracking('feature/abc-7-x-2'), bashIn('git push')).pipe(Effect.provideService(Forge, hangingForge(asked)), Effect.forkChild);
+
+      yield* Deferred.await(asked);
+      yield* TestClock.adjust(Duration.seconds(5));
+      const hung = yield* Fiber.join(fiber);
 
       assert.deepStrictEqual([withoutForge, ...failing.answers, hung], ['allow', 'allow', 'allow']);
     });

@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { Array, Effect, Predicate } from 'effect';
 
 import { stashSafetyRule } from '#src/features/git/lib/stash-safety-policy.ts';
 import { StashSafetyOptionsSchema } from '#src/features/git/model/stash-safety.ts';
-import { allRefused, bashIn, guardRule, judge, judgeAll, noneRefused, reasonOf, reasonsOf, WORK } from '#tests/helpers/command-guards.ts';
+import { allRefused, bashIn, failureWithoutGit, guardRule, judge, judgeAll, noneRefused, reasonOf, reasonsOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch, type ScriptedRepositories, type ScriptedRepository } from '#tests/helpers/scripted-git.ts';
 
 /**
@@ -186,6 +186,15 @@ layer(NodeServices.layer)('stashSafetyRule', (it) => {
       const answers = yield* judgeAll(RULE, TWO_ENTRIES, ['git stash pop && echo "unterminated', 'git stash list && echo "unterminated']);
 
       assert.deepStrictEqual([answers[0] === 'allow', answers[1]], [false, 'allow']);
+    });
+  });
+
+  it.effect('fails, for its closed fail mode to refuse, when git gives no answer, naming the read', () => {
+    return Effect.gen(function* () {
+      const failure = yield* failureWithoutGit(RULE, bashIn('git stash pop'));
+
+      assert.isTrue(Predicate.isTagged(failure, 'GitReadFailed'));
+      assert.include(failure.message, 'gave no answer: timed out');
     });
   });
 });

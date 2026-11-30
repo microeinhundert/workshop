@@ -1,5 +1,7 @@
 import { Array, Effect, Function, Option, pipe, Schema, String } from 'effect';
 
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
+
 /**
  * The branches a team shares, which an agent may not commit or push to: `main`, `develop` and `staging` unless a
  * configuration names others.
@@ -18,7 +20,7 @@ export const BranchListSchema = Schema.Array(Schema.NonEmptyString);
  */
 export const CopiesSchema = Schema.Struct({
   multiTargetSuffix: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('-onto-'))),
-  worktreeSuffix: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('-[0-9]+$'))),
+  worktreeSuffix: RegExpTextSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('-[0-9]+$'))),
 });
 
 /**
@@ -60,7 +62,7 @@ const matchesParts = (parts: readonly [string, ...string[]], rest: string): bool
 /**
  * Whether a branch name matches a glob of a branch list, where `*` stands for any text, `/` included.
  */
-export const matchesGlob = (glob: string, name: string) => {
+export const matchesBranchGlob = (glob: string, name: string) => {
   const parts = String.split(glob, '*');
   const first = Array.headNonEmpty(parts);
   const others = Array.tailNonEmpty(parts);
@@ -77,7 +79,7 @@ export const matchesGlob = (glob: string, name: string) => {
  */
 export const listed = (globs: readonly string[], name: string) => {
   return Array.some(globs, (glob) => {
-    return matchesGlob(glob, name);
+    return matchesBranchGlob(glob, name);
   });
 };
 

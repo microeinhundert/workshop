@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Match, Option, Ref } from 'effect';
+import { Array, Deferred, Effect, Function, Match, Option, Ref } from 'effect';
 
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
@@ -77,16 +77,15 @@ const NOT_INSTALLED = ExternalSetupFailed.make({
 });
 
 /**
- * What a stand-in `pr_list` answers: the open pull requests, a failure, or no answer at all.
+ * What a stand-in `pr_list` answers: the open pull requests, or a failure.
  */
-export type Listing = 'fails' | 'hangs' | readonly OpenPullRequest[];
+export type Listing = 'fails' | readonly OpenPullRequest[];
 
 /**
  * The answer a listing gives.
  */
 const listingAnswer = (listing: Listing) => {
   return Match.value(listing).pipe(
-    Match.when('hangs', Function.constant(Effect.never)),
     Match.when('fails', Function.constant(Effect.fail(NOT_INSTALLED))),
     Match.orElse((pullRequests) => {
       return Effect.succeed({
@@ -142,3 +141,15 @@ export const basedForge = Effect.fnUntraced(function* (base: string) {
     inputs,
   };
 });
+
+/**
+ * A forge whose `pr_list` never answers, and completes `asked` once it is called, so a test moves the clock only once
+ * the guard waits on it.
+ */
+export const hangingForge = (asked: Deferred.Deferred<void>) => {
+  return standInForge({
+    prList: () => {
+      return Effect.andThen(Deferred.succeed(asked, undefined), Effect.never);
+    },
+  });
+};

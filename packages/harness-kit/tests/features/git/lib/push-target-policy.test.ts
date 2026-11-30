@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, pipe, String } from 'effect';
+import { Array, Effect, pipe, Predicate, String } from 'effect';
 
 import { pushTargetRule } from '#src/features/git/lib/push-target-policy.ts';
 import { PushTargetOptionsSchema } from '#src/features/git/model/push-target.ts';
-import { allRefused, bashIn, guardRule, judge, judgeAll, noneRefused, reasonOf, reasonsOf, WORK } from '#tests/helpers/command-guards.ts';
+import { allRefused, bashIn, failureWithoutGit, guardRule, judge, judgeAll, noneRefused, reasonOf, reasonsOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch, type ScriptedRepositories } from '#tests/helpers/scripted-git.ts';
 
 /**
@@ -232,6 +232,15 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
       const answer = yield* judge(RULE, ON_FEATURE, bashIn('git push origin develop; echo "unterminated'));
 
       assert.strictEqual(reasonOf(answer), 'Blocked: this push writes to develop, a shared branch. The command line could not be read completely, so it was judged on the part that could.');
+    });
+  });
+
+  it.effect('fails, for its closed fail mode to refuse, when git gives no answer, naming the read', () => {
+    return Effect.gen(function* () {
+      const failure = yield* failureWithoutGit(RULE, bashIn('git push origin feature/abc-1-x'));
+
+      assert.isTrue(Predicate.isTagged(failure, 'GitReadFailed'));
+      assert.include(failure.message, 'gave no answer: timed out');
     });
   });
 });

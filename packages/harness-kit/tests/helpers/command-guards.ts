@@ -10,7 +10,7 @@ import { ProjectResolver } from '#src/features/project/model/project-resolver.ts
 import type { ProjectSettings } from '#src/features/project/model/project-settings.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { scriptedGit, type ScriptedRepositories } from '#tests/helpers/scripted-git.ts';
+import { scriptedGit, type ScriptedRepositories, silentGit } from '#tests/helpers/scripted-git.ts';
 import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
@@ -194,3 +194,19 @@ export const reasonOf = (answer: string) => {
 export const reasonsOf = (answers: readonly string[]) => {
   return Array.map(answers, reasonOf);
 };
+
+/**
+ * The failure a command guard's rule fails with for a call when git gives no answer, which its fail mode then decides.
+ */
+export const failureWithoutGit = Effect.fnUntraced(function* (rule: GuardRuleOf, input: HookInput) {
+  const built = yield* rule;
+
+  return yield* built.run(input).pipe(
+    Effect.provideService(GitReads, silentGit),
+    withEnvironment({
+      HOME: WORK.home,
+    }),
+    placedAt(WORK.repository),
+    Effect.flip,
+  );
+});
