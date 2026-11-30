@@ -11,13 +11,14 @@ import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightb
 
 /**
  * Options of {@link SnapshotLightboxControls}: the dialog's parts, and whether the gallery has a snapshot before and
- * after the one shown, as its `props`.
+ * after the one shown and whether the details sheet is docked beside the photograph, as its `props`.
  */
 export interface SnapshotLightboxControlsOptions {
   readonly parts: AlertDialogParts;
   readonly props: {
     readonly hasNext: boolean;
     readonly hasPrevious: boolean;
+    readonly isDocked: boolean;
   };
 }
 
@@ -75,5 +76,5 @@ const SnapshotLightboxControlsNext = (h: Html.H<typeof SnapshotLightboxMessage.T
  * snapshot.
  */
 export const SnapshotLightboxControls = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxControlsOptions) => {
-  return h.div.class(styles.controls).children(SnapshotLightboxControlsClose(h, options), SnapshotLightboxControlsPrevious(h, options), SnapshotLightboxControlsNext(h, options));
+  return h.div.class(styles.controls, options.props.isDocked && styles.docked).children(SnapshotLightboxControlsClose(h, options), SnapshotLightboxControlsPrevious(h, options), SnapshotLightboxControlsNext(h, options));
 };

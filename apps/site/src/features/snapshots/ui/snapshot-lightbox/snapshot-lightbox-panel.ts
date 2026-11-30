@@ -89,10 +89,10 @@ const SnapshotLightboxPanelDetail = <Msg>(h: Html.H<Msg>, options: SnapshotLight
         detail,
         licenceMode,
       },
-    }),
+    }).key('download'),
     SnapshotLightboxLinks(h, {
       props: detail,
-    }),
+    }).key('links'),
   ];
 };
 
@@ -216,14 +216,14 @@ export const SnapshotLightboxPanel = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
       props: {
         isFavorite: Option.isSome(options.props.favorite),
       },
-    }),
+    }).key('actions'),
     SnapshotLightboxCollections(h, {
       onToggle: options.onToggleCollection,
       props: {
         canAdd: Option.isSome(options.props.card),
         collections: options.props.collections,
       },
-    }),
+    }).key('collections'),
     ...SnapshotLightboxPanelAssessment(h, options),
     ...SnapshotLightboxPanelFacts(h, options),
     SnapshotLightboxPanelShortcuts(h),

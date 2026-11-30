@@ -66,7 +66,7 @@ describe('Snapshot lightbox', () => {
       story.keepPending('detail').send(SnapshotLightboxMessage.RequestedClosePanel());
       const closed = story.model.isPanelOpen;
 
-      story.send(SnapshotLightboxMessage.OpenedPanel());
+      story.send(SnapshotLightboxMessage.RequestedOpenPanel());
 
       assert.deepStrictEqual([initial, closed, story.model.isPanelOpen], [true, false, true]);
     });
