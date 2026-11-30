@@ -18,6 +18,7 @@ The conventions below are the ones no automated check enforces; reviewers enforc
 - Untrusted input is parsed into owned types at the boundary where it enters the system.
 - SQL boolean columns bind integer bits: a row is encoded through its column `Schema`, which encodes domain booleans with `Schema.BooleanFromBit` (`generation-rows.ts`). Whether a SQLite binding accepts a JavaScript boolean depends on the runtime (`node:sqlite` of Node.js 26.0.0 refuses one).
 - `noPropertyAccessFromIndexSignature` stays off: it would force bracket access on index-signature types such as JSON Schema documents and route params without adding safety.
+- A type-level test of an empty object and an open dictionary have one lint-clean form each (checked against `ban-types`, `no-empty-object-type`, `consistent-type-definitions`, `readonly-types` and `no-unsafe-dictionary-type`). `{} extends Held` is reported by `ban-types` and `no-empty-object-type`; write `{ readonly [Key in never]: never } extends Held` for "every member of `Held` is optional" and `keyof Held extends never` for "`Held` has no members". An open dictionary is the alias `type Name = { readonly [Key in string]: V }` with a concrete `V` (not `unknown`, which `no-unsafe-dictionary-type` rejects); `type Name = { readonly [key: string]: V }` fails `consistent-type-definitions`, and an `interface` with an index signature fails `dictionary-type-alias`.
 
 ## Immutability
 
