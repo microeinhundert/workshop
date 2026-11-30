@@ -6,9 +6,9 @@ import { Array, Duration, Effect, Path } from 'effect';
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-session-start.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { sessionCheckoutRoot, sessionStartDecision } from '#src/features/session/lib/session-start-check.ts';
+import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { WORKSPACE_LINKS_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-links.ts';
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health.ts';
-import { sessionStartIn } from '#tests/helpers/hook-inputs.ts';
 import { worktreeOfInstalledCheckout } from '#tests/helpers/workspace-checkout.ts';
 
 /**

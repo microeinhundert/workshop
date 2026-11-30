@@ -3,8 +3,8 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path } from 'effect';
 
+import { hookPayloadOf, sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
-import { hookPayloadOf, sessionStartIn } from '#tests/helpers/hook-inputs.ts';
 
 /**
  * A stand-in `codegraph` that syncs without doing anything.

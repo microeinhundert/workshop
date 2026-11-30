@@ -2,7 +2,8 @@ import { Effect, Function, Match, type Schema } from 'effect';
 
 import type { PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { Decision } from '#src/features/hook/model/decision.ts';
-import { sessionStartIn } from '#tests/helpers/hook-inputs.ts';
+import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
+import { placedAt } from '#tests/helpers/project-repositories.ts';
 
 /**
  * The context a Decision adds to the session, empty when it adds none.
@@ -17,12 +18,12 @@ const addedContext = (decision: Decision) => {
 };
 
 /**
- * Runs the Policy the constructor builds with the given options at a session start in the given folder, and returns
- * the context it adds to the session, empty when it adds none.
+ * Runs the Policy the constructor builds with the given options at a session start in the given folder, placed there
+ * as the kit places a configured Policy, and returns the context it adds to the session, empty when it adds none.
  */
 export const sessionStartContext = Effect.fnUntraced(function* (constructor: PolicyConstructor, cwd: string, options: Schema.Json) {
   const rule = yield* Effect.fromResult(constructor.requireRule(options));
-  const decision = yield* rule.run(sessionStartIn(cwd));
+  const decision = yield* rule.run(sessionStartIn(cwd)).pipe(placedAt(cwd));
 
   return addedContext(decision);
 });
