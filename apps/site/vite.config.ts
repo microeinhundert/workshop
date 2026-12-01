@@ -218,6 +218,10 @@ export default defineConfig({
     // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them explicitly.
     // The artifact suite is the only one that needs a build; see UNBUILT_SUITES.
     exclude: [...configDefaults.exclude, ...UNBUILT_SUITES],
+    // Vitest's module cache keys a module by its own text, a virtual one by the text it loads, so it stays on: no module
+    // here is compiled from other files' text, the one generated module (`studio:assets`) is virtual and keyed by the
+    // bundle it loads, and Vitest itself skips a module with a glob import (CONVENTIONS.md, "Tests").
+    fsModuleCache: true,
     globals: true,
     include: ['tests/**/*.test.ts'],
     // Test files of one worker share a module graph, so shared modules load once per worker, not once per file. A test
