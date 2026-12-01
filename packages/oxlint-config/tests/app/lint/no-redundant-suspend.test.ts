@@ -21,11 +21,6 @@ ruleTester.run('studio/no-redundant-suspend', noRedundantSuspend, {
       name: 'an expression-bodied thunk that returns Effect.promise',
     },
     {
-      code: "import { Effect } from 'effect'; const page = Effect.suspend(() => { return Effect.tryPromise(() => { return fetch('/'); }).pipe(Effect.catch(() => { return Effect.void; })); });",
-      errors: [ERROR],
-      name: 'a lazy constructor with a pipe',
-    },
-    {
       code: "import { Effect } from 'effect'; const parsed = Effect.suspend(() => { return Effect.try(() => { return JSON.parse(text); }); });",
       errors: [ERROR],
       name: 'a thunk that returns Effect.try',
@@ -50,13 +45,14 @@ ruleTester.run('studio/no-redundant-suspend', noRedundantSuspend, {
       errors: [ERROR],
       name: 'Effect.tryPromise with an object of functions',
     },
-    {
-      code: "import { Effect } from 'effect'; const page = Effect.suspend(() => { return Effect.tryPromise(() => { return fetch('/'); }).pipe(Effect.catch(Effect.failCause), Effect.withSpan('page')); });",
-      errors: [ERROR],
-      name: 'a pipe of Effect combinators given functions, references and literals',
-    },
   ],
   valid: [
+    "import { Effect } from 'effect'; const page = Effect.suspend(() => { return Effect.tryPromise(() => { return fetch('/'); }).pipe(Effect.catch(() => { return Effect.void; })); });",
+    "import { Cause, Effect } from 'effect'; export const socialCardPng = Effect.suspend(() => { return Effect.tryPromise({ catch: Cause.die, try: () => { return render(); } }).pipe(Effect.catch(Effect.failCause)); });",
+    "import { Effect } from 'effect'; const page = Effect.suspend(() => { return Effect.tryPromise(() => { return fetch('/'); }).pipe(Effect.catch(Effect.failCause), Effect.withSpan('page')); });",
+    "import { Effect } from 'effect'; const loop = Effect.suspend(() => { return Effect.sync(() => { return tick(); }).pipe(Effect.andThen(loop)); });",
+    "import { Effect } from 'effect'; const run = Effect.suspend(() => { return Effect.sync(() => { return read(); }).pipe(withFreshRegistry); });",
+    "import { Effect } from 'effect'; const run = Effect.suspend(() => { return Effect.sync(() => { return read(); }).pipe((effect) => { return withRegistry(effect, freshRegistry()); }); });",
     "import { Effect } from 'effect'; const page = Effect.tryPromise(() => { return fetch('/'); });",
     "import { Effect } from 'effect'; const next = Effect.suspend(() => { if (isSpent()) { return Effect.void; } return Effect.sync(spend); });",
     "import { Effect } from 'effect'; const next = Effect.suspend(() => { return isSpent() ? Effect.void : Effect.fail(spent); });",

@@ -85,14 +85,14 @@ describe('runPackageLint', () => {
 
   it.effect('prints the failure line to standard error and fails with the exit code when the lint reports problems', () => {
     return Effect.gen(function* () {
-      const { lines, outcome } = yield* lintEndingWith(1, []);
+      const { lines, outcome } = yield* lintEndingWith(2, []);
       const errorLines = yield* TestConsole.errorLines;
 
       const failure = Result.getFailure(outcome);
 
       assert.deepStrictEqual(lines, []);
-      assert.deepStrictEqual(errorLines, [lintFailed(1)]);
-      assert.deepStrictEqual(Option.map(failure, Runtime.getErrorExitCode), Option.some(1));
+      assert.deepStrictEqual(errorLines, [lintFailed(2)]);
+      assert.deepStrictEqual(Option.map(failure, Runtime.getErrorExitCode), Option.some(2));
       assert.deepStrictEqual(Option.map(failure, Runtime.getErrorReported), Option.some(false));
     });
   });

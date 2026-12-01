@@ -3,7 +3,7 @@
   "private": true,
   "description": "The Studio's Oxlint configuration: the house rules (the `studio` plugin) and the shared preset every package lints with.",
   "bin": {
-    "studio-lint": "./src/app/lint-cli.ts"
+    "studio-lint": "./src/app/cli.ts"
   },
   "type": "module",
   "imports": {
