@@ -1,6 +1,6 @@
 import { inject } from '@effect/vitest';
 import { runProcess } from '@studio/effect-kit';
-import { Duration, Effect, FileSystem, Number, Option, Path, Stream, Struct } from 'effect';
+import { Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
@@ -43,6 +43,11 @@ const RUN_TIME_REPORT = `--import=data:text/javascript,import{writeFileSync}from
 const BUNDLED_BIN = ['..', '..', 'dist', 'cli.mjs'];
 
 /**
+ * The folder beside its chunks in which the bin keeps Node's compile cache, unless `NODE_COMPILE_CACHE` names another.
+ */
+export const BUNDLE_COMPILE_CACHE = '.compile-cache';
+
+/**
  * The path of the bundled bin, once the global setup found it built after its sources last changed; otherwise the test
  * stops with what is wrong and the advice to build (`tests/helpers/bundle-freshness.ts`), since a stale bundle fails
  * like a regression of the code.
@@ -59,11 +64,13 @@ export const freshBundledBin = Effect.gen(function* () {
 });
 
 /**
- * Where the bundled bin runs: the environment it gets beside the test's own, its Node options, and the project Claude
- * Code runs the hook in, if any.
+ * Where the bundled bin runs: the bin, the package's own bundle unless another is given (a {@link copiedBundle}), the
+ * environment it gets beside the test's own (a variable given as `undefined` is left out), its Node options, and the
+ * project Claude Code runs the hook in, if any.
  */
 interface BinRun {
-  readonly env: { readonly [Name in string]: string };
+  readonly bin: Option.Option<string>;
+  readonly env: { readonly [Name in string]: string | undefined };
   readonly nodeOptions: readonly string[];
   readonly project: Option.Option<string>;
 }
@@ -71,11 +78,15 @@ interface BinRun {
 /**
  * The environment every run of the bin gets beside the test's own: without what `test:coverage` sets for its own
  * process (`NODE_V8_COVERAGE`, which makes the bin write coverage, and `NODE_DISABLE_COMPILE_CACHE`, which turns off the
- * compile cache the bin relies on), since no hook Claude Code runs has them.
+ * compile cache the bin relies on), since no hook Claude Code runs has them, and with the compile cache in the test
+ * run's own folder (`NODE_COMPILE_CACHE`, `tests/helpers/compile-cache-isolation.ts`) instead of the kit's.
  */
-const HOOK_ENVIRONMENT = {
-  NODE_DISABLE_COMPILE_CACHE: undefined,
-  NODE_V8_COVERAGE: undefined,
+export const binEnvironment = () => {
+  return {
+    NODE_COMPILE_CACHE: inject('compileCache'),
+    NODE_DISABLE_COMPILE_CACHE: undefined,
+    NODE_V8_COVERAGE: undefined,
+  };
 };
 
 /**
@@ -86,7 +97,7 @@ const projectOptions = (run: BinRun) => {
   return Option.match(run.project, {
     onNone: () => {
       return {
-        env: Struct.assign(HOOK_ENVIRONMENT, run.env),
+        env: Struct.assign(binEnvironment(), run.env),
         extendEnv: true,
       };
     },
@@ -94,7 +105,7 @@ const projectOptions = (run: BinRun) => {
       return {
         cwd: root,
         env: {
-          ...HOOK_ENVIRONMENT,
+          ...binEnvironment(),
           ...run.env,
           CLAUDE_PROJECT_DIR: root,
         },
@@ -105,12 +116,16 @@ const projectOptions = (run: BinRun) => {
 };
 
 /**
- * Runs the bundled bin with Node as the given run says, with the Node options a hook configuration passes
- * (`HOOK_NODE_OPTIONS`), on the given arguments with the given text on its standard input; returns its exit code and
- * what it wrote. Build the package first (`npm run build`; turbo builds it before the tests).
+ * Runs the bin with Node as the given run says, with the Node options a hook configuration passes (`HOOK_NODE_OPTIONS`),
+ * on the given arguments with the given text on its standard input; returns its exit code and what it wrote. Build the
+ * package first (`npm run build`; turbo builds it before the tests).
  */
 const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly string[], input: Effect.Effect<string>) {
-  const bin = yield* freshBundledBin;
+  const bin = yield* Option.match(run.bin, {
+    onNone: Function.constant(freshBundledBin),
+    onSome: Effect.succeed,
+  });
+
   const text = yield* input;
 
   return yield* runProcess(
@@ -123,12 +138,58 @@ const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly stri
 });
 
 /**
+ * Copies the bundle, the whole of `dist/` but its compile cache, into `dist/` of the given folder, as another install of
+ * the kit holds it, and returns the path of the copy's bin.
+ */
+export const copiedBundle = Effect.fn('copiedBundle')(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const bin = yield* freshBundledBin;
+  const dist = path.join(folder, 'dist');
+
+  yield* fileSystem.copy(path.dirname(bin), dist);
+  yield* fileSystem.remove(path.join(dist, BUNDLE_COMPILE_CACHE), {
+    force: true,
+    recursive: true,
+  });
+
+  return path.join(dist, 'cli.mjs');
+});
+
+/**
+ * A run of a {@link copiedBundle}: its bin, the project it answers a hook of, and the environment it gets beside the
+ * test's own, a variable given as `undefined` left out.
+ */
+interface BundleCopyRun {
+  readonly bin: string;
+  readonly env: BinRun['env'];
+  readonly project: string;
+}
+
+/**
+ * Runs a {@link copiedBundle} as {@link runBundledBinIn} runs the package's own, with the given environment.
+ */
+export const runBundleCopyIn = (copy: BundleCopyRun, args: readonly string[], input: Effect.Effect<string>) => {
+  return runNode(
+    {
+      bin: Option.some(copy.bin),
+      env: copy.env,
+      nodeOptions: [],
+      project: Option.some(copy.project),
+    },
+    args,
+    input,
+  );
+};
+
+/**
  * Runs the bundled bin with Node, as a hook configuration does, on the given arguments with the given text on its standard
  * input.
  */
 export const runBundledBin = (args: readonly string[], input: Effect.Effect<string>) => {
   return runNode(
     {
+      bin: Option.none(),
       env: {},
       nodeOptions: [],
       project: Option.none(),
@@ -145,6 +206,7 @@ export const runBundledBin = (args: readonly string[], input: Effect.Effect<stri
 export const runBundledBinIn = (project: string, args: readonly string[], input: Effect.Effect<string>) => {
   return runNode(
     {
+      bin: Option.none(),
       env: {},
       nodeOptions: [],
       project: Option.some(project),
@@ -161,6 +223,7 @@ export const runBundledBinIn = (project: string, args: readonly string[], input:
 export const runBundledBinWithBrokenStdin = (args: readonly string[], input: Effect.Effect<string>) => {
   return runNode(
     {
+      bin: Option.none(),
       env: {},
       nodeOptions: [BROKEN_STDIN],
       project: Option.none(),
@@ -194,6 +257,7 @@ export const runBundledBinOn = (environment: SimulatedEnvironment) => {
   return (project: string, args: readonly string[], input: Effect.Effect<string>) => {
     return runNode(
       {
+        bin: Option.none(),
         env: {},
         nodeOptions: [simulatedEnvironment(environment)],
         project: Option.some(project),
@@ -210,6 +274,7 @@ export const runBundledBinOn = (environment: SimulatedEnvironment) => {
 export const runBundledBinDebugIn = (project: string, args: readonly string[], input: Effect.Effect<string>) => {
   return runNode(
     {
+      bin: Option.none(),
       env: {
         HARNESS_KIT_DEBUG: '1',
       },
@@ -233,6 +298,7 @@ export const runBundledBinCpuIn = Effect.fn('runBundledBinCpuIn')(function* (pro
 
   const run = yield* runNode(
     {
+      bin: Option.none(),
       env: {
         [CPU_FILE_VARIABLE]: cpuFile,
       },
@@ -263,6 +329,7 @@ export const runBundledBinTimedIn = Effect.fn('runBundledBinTimedIn')(function* 
 
   const run = yield* runNode(
     {
+      bin: Option.none(),
       env: {
         [RUN_TIME_FILE_VARIABLE]: timeFile,
       },

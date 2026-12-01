@@ -178,9 +178,10 @@ export default defineConfig({
       },
     },
     // Every git the run spawns, the code under test's too, reads an empty global configuration of the run's own and no
-    // system one (`tests/helpers/git-config-isolation.ts`); a bundled-bin test stops on a bundle that is not built or
-    // older than its sources (`tests/helpers/bundle-freshness.ts`).
-    globalSetup: ['tests/helpers/git-config-isolation.ts', 'tests/helpers/bundle-freshness.ts'],
+    // system one (`tests/helpers/git-config-isolation.ts`); every bundled bin the run spawns keeps its compile cache in
+    // a folder of the run's own (`tests/helpers/compile-cache-isolation.ts`); a bundled-bin test stops on a bundle that
+    // is not built or older than its sources (`tests/helpers/bundle-freshness.ts`).
+    globalSetup: ['tests/helpers/git-config-isolation.ts', 'tests/helpers/compile-cache-isolation.ts', 'tests/helpers/bundle-freshness.ts'],
     isolate: false,
     projects: [
       {

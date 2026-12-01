@@ -1,0 +1,213 @@
+import { assert, layer } from '@effect/vitest';
+import { forkUntilSleeping } from '@studio/test-kit/shared/lib/sleeping-fiber.ts';
+import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { Duration, Effect, Fiber, FileSystem, Function, Path, Schedule } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
+import { TestClock } from 'effect/testing';
+
+import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
+import { BUILD_IDLE_LIMIT } from '#src/features/codegraph/model/codegraph-build.ts';
+import { awaitEndedBuildLog, awaitRecordedBuilds, recordedArguments, releaseBuild, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
+import { hangingSpawner, signalledSpawner } from '#tests/helpers/scripted-spawner.ts';
+import { sessionStartContext } from '#tests/helpers/session-start.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+
+/**
+ * Runs the Policy with its default options at a session start in the given folder, and returns the context it adds.
+ */
+const startIn = (cwd: string) => {
+  return sessionStartContext(CODEGRAPH_CONSTRUCTOR, cwd, {});
+};
+
+/**
+ * How long after a build's log last changed a session start runs in the tests that let a build go stale: past the
+ * idle limit.
+ */
+const STALE = Duration.sum(BUILD_IDLE_LIMIT, Duration.minutes(1));
+
+/**
+ * The log of the background build in the git checkout at the given root.
+ */
+const buildLogIn = Effect.fnUntraced(function* (root: string) {
+  const path = yield* Path.Path;
+
+  return path.join(root, '.git', 'harness-kit', 'codegraph-index.log');
+});
+
+/**
+ * Waits until the log of a background build exists: looks every 10 milliseconds, for at most 10 seconds.
+ */
+const awaitLog = (log: string) => {
+  return FileSystem.FileSystem.use((fileSystem) => {
+    return fileSystem.exists(log);
+  }).pipe(
+    Effect.filterOrFail(Function.identity),
+    Effect.retry(
+      Schedule.spaced(Duration.millis(10)).pipe(
+        Schedule.upTo({
+          duration: Duration.seconds(10),
+        }),
+      ),
+    ),
+  );
+};
+
+layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR in a checkout without an index', (it) => {
+  it.effect('starts `codegraph init --yes` in the background in a git checkout without an index, and says so without waiting for it', () => {
+    return Effect.gen(function* () {
+      const root = yield* unindexedCheckout(0);
+      const log = yield* buildLogIn(root);
+
+      const context = yield* startIn(root);
+      // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
+      const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
+
+      assert.include(context, `CodeGraph has no index of ${root} yet, so harness-kit started \`npx codegraph init --yes\` there in the background, without waiting for it; its output goes to ${log}.`);
+      assert.include(context, 'harness-kit: codegraph init ended with exit code 0');
+      assert.include(context, 'codegraph_explore');
+      assert.deepStrictEqual(builds, [`init --yes ${root}`]);
+    });
+  });
+
+  it.effect('starts the build once: a session start while it runs says it is still building and starts none', () => {
+    return Effect.gen(function* () {
+      const root = yield* unindexedCheckout(0);
+
+      yield* startIn(root);
+      // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
+      yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
+      const again = yield* startIn(root);
+      // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
+      const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
+
+      assert.include(again, `CodeGraph is still building its index of ${root} in the background, started at an earlier session start`);
+      assert.deepStrictEqual(builds, [`init --yes ${root}`]);
+    });
+  });
+
+  it.effect('syncs the index once the background build has written it', () => {
+    return Effect.gen(function* () {
+      const root = yield* unindexedCheckout(0);
+
+      yield* startIn(root);
+      yield* releaseBuild(root);
+      // Live clock: the build runs in a real process, which ends on real time, never on the test clock.
+      yield* TestClock.withLive(awaitEndedBuildLog(root));
+      const context = yield* startIn(root);
+      const recorded = yield* recordedArguments(root);
+
+      assert.include(context, 'its index was synced at session start');
+      assert.strictEqual(recorded, `sync ${root}`);
+    });
+  });
+
+  it.effect('says how to build the index by hand when the background build failed, and starts no other', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* unindexedCheckout(1);
+      const log = yield* buildLogIn(root);
+
+      yield* startIn(root);
+      yield* releaseBuild(root);
+      // Live clock: the build runs in a real process, which ends on real time, never on the test clock.
+      yield* TestClock.withLive(awaitEndedBuildLog(root));
+      yield* fileSystem.remove(path.join(root, '.codegraph'), {
+        recursive: true,
+      });
+      const context = yield* startIn(root);
+      // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
+      const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
+
+      assert.include(context, `CodeGraph could not sync its index of ${root} at session start (the background \`codegraph init --yes\` exited with code 1 and left no index; its output is in ${log}, and a session start 15m after it ended builds again)`);
+      assert.include(context, '`npx codegraph init --yes`');
+      assert.deepStrictEqual(builds, [`init --yes ${root}`]);
+    });
+  });
+
+  it.effect('starts a new build where the earlier one stopped without finishing long ago', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const root = yield* unindexedCheckout(0);
+      const log = yield* buildLogIn(root);
+      yield* writeFiles(root, {
+        '.git/harness-kit/codegraph-index.log': 'Indexing\n',
+      });
+      yield* fileSystem.utimes(log, 0, 0);
+      yield* TestClock.adjust(STALE);
+
+      const context = yield* startIn(root);
+      // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
+      const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
+
+      assert.include(context, `CodeGraph has no index of ${root} yet, so harness-kit started`);
+      assert.deepStrictEqual(builds, [`init --yes ${root}`]);
+    });
+  });
+
+  it.effect('starts a new build once a failed one ended longer ago than the idle limit', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* unindexedCheckout(1);
+      const log = yield* buildLogIn(root);
+
+      yield* startIn(root);
+      yield* releaseBuild(root);
+      // Live clock: the build runs in a real process, which ends on real time, never on the test clock.
+      yield* TestClock.withLive(awaitEndedBuildLog(root));
+      yield* fileSystem.remove(path.join(root, '.codegraph'), {
+        recursive: true,
+      });
+      yield* fileSystem.utimes(log, 0, 0);
+      yield* TestClock.adjust(STALE);
+      const context = yield* startIn(root);
+      // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
+      const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 2));
+
+      assert.include(context, `CodeGraph has no index of ${root} yet, so harness-kit started`);
+      assert.deepStrictEqual(builds, [`init --yes ${root}`, `init --yes ${root}`]);
+    });
+  });
+
+  it.effect('starts a build at the next session start where the start of one failed', () => {
+    return Effect.gen(function* () {
+      const root = yield* unindexedCheckout(0);
+
+      const failed = yield* startIn(root).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, signalledSpawner));
+      const context = yield* startIn(root);
+      // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
+      const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
+
+      assert.include(failed, `CodeGraph could not sync its index of ${root} at session start`);
+      assert.include(context, `CodeGraph has no index of ${root} yet, so harness-kit started`);
+      assert.deepStrictEqual(builds, [`init --yes ${root}`]);
+    });
+  });
+
+  it.effect('starts a build at the next session start where the start of one was interrupted at the deadline', () => {
+    return Effect.gen(function* () {
+      const root = yield* unindexedCheckout(0);
+      const log = yield* buildLogIn(root);
+
+      const session = yield* forkUntilSleeping(
+        sessionStartContext(CODEGRAPH_CONSTRUCTOR, root, {
+          deadlineMillis: 300,
+        }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hangingSpawner)),
+        Duration.millis(300),
+      );
+
+      // Live clock: the start writes its log through the real file system, on real time.
+      yield* TestClock.withLive(awaitLog(log));
+      yield* TestClock.adjust(Duration.millis(300));
+      const interrupted = yield* Fiber.join(session);
+      const context = yield* startIn(root);
+      // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
+      const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
+
+      assert.include(interrupted, 'the check took longer than 300ms');
+      assert.include(context, `CodeGraph has no index of ${root} yet, so harness-kit started`);
+      assert.deepStrictEqual(builds, [`init --yes ${root}`]);
+    });
+  });
+});

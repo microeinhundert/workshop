@@ -5,7 +5,7 @@ import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.
 import { Duration, Effect } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { freshBundledBin } from '#tests/helpers/bundled-bin.ts';
+import { binEnvironment, freshBundledBin } from '#tests/helpers/bundled-bin.ts';
 
 /**
  * How long one scenario may take.
@@ -60,10 +60,9 @@ const scenario = Effect.fn('scenario')(function* (script: string) {
     ChildProcess.make('sh', ['-c', script, 'scenario', bin, store], {
       cwd: copy,
       env: {
+        ...binEnvironment(),
         HARNESS_KIT_GATE_DIR: store,
         HARNESS_KIT_GATE_POLL_MILLIS: '100',
-        NODE_DISABLE_COMPILE_CACHE: undefined,
-        NODE_V8_COVERAGE: undefined,
       },
       extendEnv: true,
       forceKillAfter: Duration.seconds(1),
