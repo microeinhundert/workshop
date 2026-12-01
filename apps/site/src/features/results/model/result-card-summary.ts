@@ -8,10 +8,10 @@ import { creationDay } from '#src/shared/model/creation-day.ts';
 /**
  * The model that renders every image of the Studio.
  */
-export const RESULT_CARD_MODEL = 'FLUX 3 Image';
+const RESULT_CARD_MODEL = 'FLUX 3 Image';
 
 /**
- * The space that keeps a size, a model name or a day on one line when the summary wraps between them.
+ * The space that keeps a size or a day on one line when the summary wraps between them.
  */
 const NO_BREAK_SPACE = ' ';
 
@@ -24,13 +24,24 @@ export interface ResultCardPlace {
 }
 
 /**
- * The short summary under an image of the card: its size once known, the model and the day it was created once known,
- * told apart by a middle dot.
+ * The short summary beside an image's buttons: its size once known and the day it was created once known, told apart by
+ * a middle dot.
  */
 export const imageSummary = (image: typeof ResultCardImageSchema.Type) => {
-  const parts = [Option.map(Option.fromUndefinedOr(image.size), formatSize), Option.some(RESULT_CARD_MODEL), Option.map(Option.fromUndefinedOr(image.created), creationDay)];
+  const parts = [Option.map(Option.fromUndefinedOr(image.size), formatSize), Option.map(Option.fromUndefinedOr(image.created), creationDay)];
 
   return pipe(Array.getSomes(parts), Array.map(String.replaceAll(' ', NO_BREAK_SPACE)), Array.join(' · '));
+};
+
+/**
+ * The eyebrow of the card's header: what the card holds and the model that rendered it, told apart by a middle dot.
+ */
+export const cardEyebrow = (count: number) => {
+  if (count === 1) {
+    return `Result · ${RESULT_CARD_MODEL}`;
+  }
+
+  return `Group · ${count} images · ${RESULT_CARD_MODEL}`;
 };
 
 /**

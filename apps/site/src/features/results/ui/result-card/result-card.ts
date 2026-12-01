@@ -1,9 +1,13 @@
+import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { Button } from '@studio/ui/shared/ui/button/button.ts';
+import { DownloadIcon } from '@studio/icons/shared/ui/download.ts';
+import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
+import { Eyebrow } from '@studio/ui/shared/ui/eyebrow/eyebrow.ts';
+import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
 import { Spinner } from '@studio/ui/shared/ui/spinner/spinner.ts';
 import { Array, Function, Option, Predicate } from 'effect';
 
-import { actionName, imageName, imageSummary, isGenerating, pictureNote, type ResultCardPlace } from '#src/features/results/model/result-card-summary.ts';
+import { actionName, cardEyebrow, imageName, imageSummary, isGenerating, pictureNote, type ResultCardPlace } from '#src/features/results/model/result-card-summary.ts';
 import type { ResultCardImageSchema, ResultCardSchema } from '#src/features/results/model/result-card.ts';
 
 import styles from '#src/features/results/ui/result-card/result-card.module.css';
@@ -39,9 +43,10 @@ interface ResultCardPictureOptions {
 }
 
 /**
- * Props of {@link ResultCardAction}: the button's label and the place of the image it belongs to.
+ * Props of {@link ResultCardAction}: the button's label, the icon it shows and the place of the image it belongs to.
  */
-interface ResultCardActionProps extends ResultCardPlace {
+interface ResultCardActionProps<Msg> extends ResultCardPlace {
+  readonly icon: View.Content<Msg>;
   readonly label: string;
 }
 
@@ -50,31 +55,31 @@ interface ResultCardActionProps extends ResultCardPlace {
  */
 interface ResultCardActionOptions<Msg> {
   readonly onPress: Msg;
-  readonly props: ResultCardActionProps;
+  readonly props: ResultCardActionProps<Msg>;
 }
 
 /**
- * One of an image's two buttons, labelled with its verb and named after its image in a group.
+ * One of an image's two icon buttons, named by its verb and, in a group, by its image.
  */
 const ResultCardAction = <Msg>(h: Html.H<Msg>, options: ResultCardActionOptions<Msg>) => {
-  const { label, ...place } = options.props;
+  const { icon, label, ...place } = options.props;
 
-  return Button(h, {
+  return IconButton(h, {
     onPress: options.onPress,
     props: {
-      variant: 'secondary',
+      label: actionName(label, place),
+      type: 'button',
     },
   })
-    .attr('aria-label', actionName(label, place))
     .class(styles.action)
-    .children(label);
+    .children(icon);
 };
 
 /**
  * Props of {@link ResultCardLink}: the button's label and place, and the URL it asks the host to open, if the image has
  * one.
  */
-interface ResultCardLinkProps extends ResultCardActionProps {
+interface ResultCardLinkProps<Msg> extends ResultCardActionProps<Msg> {
   readonly url: string | undefined;
 }
 
@@ -83,7 +88,7 @@ interface ResultCardLinkProps extends ResultCardActionProps {
  */
 interface ResultCardLinkOptions<Msg> {
   readonly onOpenLink: (url: string) => Msg;
-  readonly props: ResultCardLinkProps;
+  readonly props: ResultCardLinkProps<Msg>;
 }
 
 /**
@@ -101,7 +106,7 @@ const ResultCardLink = <Msg>(h: Html.H<Msg>, options: ResultCardLinkOptions<Msg>
 };
 
 /**
- * The Download and Details buttons of a finished image, each asking the host to open its URL; nothing for an image
+ * The Download and Details icon buttons of a finished image, each asking the host to open its URL; nothing for an image
  * that has neither.
  */
 const ResultCardActions = <Msg>(h: Html.H<Msg>, options: ResultCardImageOptions<Msg>) => {
@@ -112,6 +117,7 @@ const ResultCardActions = <Msg>(h: Html.H<Msg>, options: ResultCardImageOptions<
       onOpenLink: options.onOpenLink,
       props: {
         ...place,
+        icon: DownloadIcon(h),
         label: 'Download',
         url: image.downloadUrl,
       },
@@ -120,6 +126,7 @@ const ResultCardActions = <Msg>(h: Html.H<Msg>, options: ResultCardImageOptions<
       onOpenLink: options.onOpenLink,
       props: {
         ...place,
+        icon: InfoIcon(h),
         label: 'Details',
         url: image.detailsUrl,
       },
@@ -173,18 +180,47 @@ const ResultCardPicture = <Msg>(h: Html.H<Msg>, options: ResultCardPictureOption
 };
 
 /**
- * One image of the card: its picture, its summary of size, model and day, and its Download and Details buttons.
+ * The row under a finished image's picture: its summary of size and day, and its icon buttons; none for an image that
+ * has neither.
+ */
+const ResultCardFooter = <Msg>(h: Html.H<Msg>, options: ResultCardImageOptions<Msg>) => {
+  const actions = ResultCardActions(h, options);
+  const summary = imageSummary(options.props.image);
+
+  if (summary === '' && actions.length === 0) {
+    return [];
+  }
+
+  return [h.div.class(styles.footer).children(h.p.class(styles.summary).children(summary), ...actions)];
+};
+
+/**
+ * One image of the card: its picture and, under it, its summary and its Download and Details icon buttons.
  */
 const ResultCardImage = <Msg>(h: Html.H<Msg>, options: ResultCardImageOptions<Msg>) => {
   return h.article
     .attr('aria-label', imageName(options.props))
     .class(styles.image)
-    .children(ResultCardPicture(h, options), h.p.class(styles.summary).children(imageSummary(options.props.image)), ResultCardActions(h, options));
+    .children(ResultCardPicture(h, options), ...ResultCardFooter(h, options));
 };
 
 /**
- * The card that shows the generated images of a tool result in the chat: the one image of a single result, or a grid of
- * a group's images. It only shows: Download and Details ask the host to open the original's download URL and the
+ * The header of the card: its eyebrow, and for a single result the id of its request.
+ */
+const ResultCardHeader = <Msg>(h: Html.H<Msg>, options: ResultCardOptions<Msg>) => {
+  const { images } = options.props;
+
+  return h.header.class(styles.header).children(
+    Eyebrow(h).children(cardEyebrow(images.length)),
+    ...Array.map(Array.take(images, Predicate.isTupleOf(images, 1) ? 1 : 0), (image) => {
+      return h.p.class(styles.id).children(image.requestId);
+    }),
+  );
+};
+
+/**
+ * The card that shows the generated images of a tool result in the chat: a header, then the one image of a single
+ * result, or a tight grid of a group's images. It only shows: Download and Details ask the host to open the original's download URL and the
  * result page, and nothing here calls a tool.
  */
 export const ResultCard = <Msg>(h: Html.H<Msg>, options: ResultCardOptions<Msg>) => {
@@ -194,15 +230,18 @@ export const ResultCard = <Msg>(h: Html.H<Msg>, options: ResultCardOptions<Msg>)
     .attr('aria-label', 'Generated images')
     .class(styles.card, Predicate.isTupleOf(images, 1) && styles.single)
     .children(
-      ...Array.map(images, (image, index) => {
-        return ResultCardImage(h, {
-          onOpenLink: options.onOpenLink,
-          props: {
-            count: images.length,
-            image,
-            position: index + 1,
-          },
-        });
-      }),
+      ResultCardHeader(h, options),
+      h.div.class(styles.images).children(
+        ...Array.map(images, (image, index) => {
+          return ResultCardImage(h, {
+            onOpenLink: options.onOpenLink,
+            props: {
+              count: images.length,
+              image,
+              position: index + 1,
+            },
+          });
+        }),
+      ),
     );
 };

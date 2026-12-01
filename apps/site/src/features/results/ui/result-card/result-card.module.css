@@ -1,82 +1,129 @@
 /**
- * The result card: one image, or a grid of them that holds two columns at the narrowest chat width and widens with the
- * frame.
+ * The result card: a dense glass card like the draft card, with a header and the images beneath it. A group's images sit
+ * in a tight grid that holds two columns at the narrowest chat width and widens with the frame.
  */
 .card {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--size-panel) / 2.5), 1fr));
+  padding: var(--space-4);
+  border-radius: var(--radius-large);
+  background: var(--glass-background-dense);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  color: var(--color-ink);
+  container-type: inline-size;
 }
 
-.single {
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.id {
+  margin: 0;
+  min-width: 0;
+  color: var(--color-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-caption);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.images {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+}
+
+.single .images {
   grid-template-columns: minmax(0, 1fr);
 }
 
 /**
- * One image: its picture, its summary and its two buttons, on a glass tile.
+ * One image: its picture, then its summary and buttons in one row.
  */
 .image {
   display: grid;
   align-content: start;
   gap: var(--space-2);
-  padding: var(--space-2);
-  border-radius: var(--radius-medium);
-  background: var(--glass-background-dense);
-  border: var(--glass-border);
   min-width: 0;
 }
 
 .picture {
+  box-sizing: border-box;
   display: block;
   width: 100%;
-  height: auto;
-  border-radius: var(--radius-small);
-  background: var(--color-field);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-medium);
+  border: var(--glass-border);
+  background: var(--color-tile);
+  box-shadow: var(--shadow-image);
 }
 
 /**
- * Where a picture is not shown: the stand-in keeps a square, which is where a pending image will appear.
+ * Where a picture is not shown: the stand-in keeps the picture's square, which is where a pending image will appear.
  */
 .note {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   aspect-ratio: 1;
   padding: var(--space-3);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-medium);
+  border: var(--size-border) dashed var(--color-line-strong);
   background: var(--color-field);
   color: var(--color-muted);
   font-size: var(--font-size-small);
   text-align: center;
 }
 
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .summary {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   color: var(--color-muted);
   font-size: var(--font-size-caption);
   line-height: var(--line-height-control);
-  overflow-wrap: anywhere;
 }
 
 .actions {
-  display: grid;
-  gap: var(--space-2);
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--size-panel) / 3.5), 1fr));
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
 }
 
-.action {
-  min-width: 0;
-  padding-inline: var(--space-3);
+.footer .action {
+  width: var(--size-control);
+  height: var(--size-control);
 }
 
 /**
  * A single image keeps its proportions and is no taller than the card's cover size, so a portrait image does not push
- * its buttons out of sight.
+ * its buttons out of sight; its stand-in is wide rather than square.
  */
 .single .picture {
   width: auto;
   max-width: 100%;
   max-height: var(--size-group-cover);
+  aspect-ratio: auto;
   margin-inline: auto;
+}
+
+.single .note {
+  aspect-ratio: 4 / 3;
+  max-height: var(--size-group-cover);
 }
