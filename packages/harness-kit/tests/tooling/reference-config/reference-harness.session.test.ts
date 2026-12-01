@@ -1,0 +1,101 @@
+import { assert, layer } from '@effect/vitest';
+import { Effect, FileSystem, Path } from 'effect';
+
+import { hookInputOf, postToolUseEdit, sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
+import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
+import { referenceWorld } from '#tests/helpers/reference-harness.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+
+/**
+ * A web repository on pnpm, without its packages installed.
+ */
+const NODE_FILES = {
+  'package.json': {
+    name: 'web-app',
+    packageManager: 'pnpm@10.0.0',
+  },
+  'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+  'src/app.ts': 'export {};\n',
+};
+
+layer(SESSION_STATE_LAYER)('The reference configuration keeps the session ready', (it) => {
+  it.effect(
+    'P1: a session start copies the rules every repository gets and those of its stack into the working copy',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+
+        const world = yield* referenceWorld({
+          harness: {
+            'rules/always/commits.md': '# Commits\n',
+            'rules/stacks/kustomize/manifests.md': '# Manifests\n',
+            'rules/stacks/node/web.md': '# Web\n',
+          },
+          repository: NODE_FILES,
+        });
+
+        const start = yield* world.run(sessionStartIn(world.root));
+
+        const rules = yield* fileSystem.readDirectory(path.join(world.root, '.claude/rules/harness'), {
+          recursive: true,
+        });
+
+        assert.strictEqual(start.exitCode, 0);
+        assert.sameMembers([...rules], ['commits.md', 'node', 'node/web.md']);
+      });
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect(
+    'P2: a session start names a skewed pinned tool, and every prompt of the session is refused with the fix',
+    () => {
+      return Effect.gen(function* () {
+        const world = yield* referenceWorld({
+          repository: {
+            ...NODE_FILES,
+            '.node-version': '1\n',
+          },
+        });
+
+        const start = yield* world.run(sessionStartIn(world.root));
+
+        const prompt = yield* world.run({
+          ...hookInputOf('UserPromptSubmit'),
+          cwd: world.root,
+        });
+
+        assert.include(start.stdout, 'pins node 1. This session refuses every prompt: switch to the pinned Node with `nvm use`');
+        assert.strictEqual(prompt.exitCode, 2);
+        assert.include(prompt.stderr, 'HARNESS_ALLOW_ENV_SKEW=1');
+      });
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect(
+    'P10: an edited file whose formatter is not installed is left as it is, with a note and never a block',
+    () => {
+      return Effect.gen(function* () {
+        const path = yield* Path.Path;
+
+        const world = yield* referenceWorld({
+          repository: NODE_FILES,
+        });
+
+        const edit = yield* world.run({
+          ...postToolUseEdit(path.join(world.root, 'src/app.ts')),
+          cwd: world.root,
+        });
+
+        assert.deepStrictEqual(edit, {
+          exitCode: 0,
+          stderr: 'format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `pnpm install --frozen-lockfile`; a fresh worktree has no node_modules.',
+          stdout: '',
+        });
+      });
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+});
