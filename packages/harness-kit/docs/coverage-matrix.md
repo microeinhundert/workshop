@@ -6,7 +6,7 @@ Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths 
 
 ## The coverage matrix tracks every case of the reference harness
 
-`tooling/coverage-matrix/coverage-matrix.json` gives every `###` entry of `docs/reference-harness/inventory/` a neutral id (`<inventory>/<entry>`) and every leaf of its "Edge cases covered" list one more (`<inventory>/<entry>/<n>`, the n-th leaf). A row names its heading or case by a fingerprint, the first 12 hexadecimal digits of the SHA-256 digest of its text (the case as its path of list items, whitespace collapsed; `tooling/coverage-matrix/inventory-cases.ts`), so the matrix quotes none of the reference harness's text and its names, and a reworded case no longer matches its row.
+`tooling/coverage-matrix/coverage-matrix.json` gives every `###` entry of `docs/reference-harness/inventory/` a neutral id (`<inventory>/<entry>`) and every leaf of its "Edge cases covered" list one more (`<inventory>/<entry>/<n>`, the n-th leaf). A row names its heading or case by a fingerprint, the first 12 hexadecimal digits of the SHA-256 digest of its text (the case as its path of list items, whitespace collapsed), so the matrix quotes none of the reference harness's text and its names, and a reworded case no longer matches its row.
 
 Each row maps to `{ "tests": ["<test file> > <test title>", …] }` (the file relative to this package; a test of a sibling package, such as the parser cases `@studio/shell-syntax` proves, as `../shell-syntax/tests/…`), to `{ "waived": "<reason>" }` (a `spec.md` §8 known gap, or out of v1 scope: the §5 recipes, the §6 maintenance commands, P3, P17 and P19, which are #667) or to `{ "planned": <n> }`, the open ticket of spec #643 (#645–#666, #706, the tracker command line, and #729, the comments of `tracker show`) that will prove it.
 
@@ -26,3 +26,9 @@ Paths are relative to `packages/harness-kit/`.
 | -------------------------- | -------------------------------- |
 | The matrix and its tooling | `tooling/coverage-matrix/`       |
 | Its check                  | `tests/tooling/coverage-matrix/` |
+
+### Files named on this page
+
+| Symbol | File                                         |
+| ------ | -------------------------------------------- |
+| —      | `tooling/coverage-matrix/inventory-cases.ts` |

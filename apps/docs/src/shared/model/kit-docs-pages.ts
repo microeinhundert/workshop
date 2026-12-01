@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Effect, Option, Order, pipe, String } from 'effect';
+import { Array, Effect, Option, Order, pipe, Predicate, String } from 'effect';
 
 import { DOCS_ROUTE, REPOSITORY_URL } from '#src/shared/model/docs-site.ts';
 import { KitDocUntitled } from '#src/shared/model/kit-docs-failures.ts';
@@ -35,10 +35,15 @@ export const KIT_DOC_READER_PAGES = LookupTable.make({
 });
 
 /**
+ * The kit's README on the repository's default branch.
+ */
+const README_URL = `${REPOSITORY_URL}/blob/main/packages/harness-kit/README.md`;
+
+/**
  * What a page of Internals opens with: who it is for, and the page of the site a reader using the kit reads instead.
  */
 const readerLead = (name: string) => {
-  const forContributors = 'This page is part of Internals: it records how harness-kit implements this part, for whoever changes the kit, and names its source files relative to `packages/harness-kit/`.';
+  const forContributors = `This page is part of Internals, the [kit's own documentation](${README_URL}): it records how harness-kit implements this part, for whoever changes the kit, and lists its source files, relative to \`packages/harness-kit/\`, under "Where it lives".`;
 
   return pipe(
     KIT_DOC_READER_PAGES.lookup(name),
@@ -70,11 +75,6 @@ const SIBLING_LINK = /\]\((?<name>[a-z0-9-]+)\.md(?<anchor>#[^)]*)?\)/gu;
  * The link to the kit's README, which the site does not render.
  */
 const README_LINK = '](../README.md)';
-
-/**
- * The kit's README on the repository's default branch.
- */
-const README_URL = `${REPOSITORY_URL}/blob/main/packages/harness-kit/README.md`;
 
 /**
  * A link to the repository's glossary, which the site does not render, with the section it points at.
@@ -118,6 +118,14 @@ const siteLinks = (text: string) => {
 };
 
 /**
+ * The line each doc opens with on GitHub, which names the kit's documentation it is part of; the site's own lead says
+ * the same, so the page keeps that one.
+ */
+const isDocsIntro = (line: string) => {
+  return pipe(line, String.startsWith('Part of the [`@microeinhundert/harness-kit` documentation](../README.md)'));
+};
+
+/**
  * One doc of the kit as a page of the site: its first heading as the title, the rest as the body, with its links
  * rewritten and what MDX would read as code escaped.
  */
@@ -139,7 +147,7 @@ export const kitDocPage = Effect.fn('kitDocPage')(function* (doc: KitDoc) {
 
   const page: GeneratedPage = {
     file: `${KIT_DOCS_FOLDER}/${pageName(doc.name)}.mdx`,
-    text: pageText(header, [readerLead(doc.name), pipe(Array.drop(lines, 1), Array.join('\n'), String.trim, siteLinks, mdxText)]),
+    text: pageText(header, [readerLead(doc.name), pipe(Array.drop(lines, 1), Array.filter(Predicate.not(isDocsIntro)), Array.join('\n'), String.trim, siteLinks, mdxText)]),
   };
 
   return page;

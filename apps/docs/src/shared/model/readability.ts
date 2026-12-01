@@ -26,6 +26,22 @@ export const DEEP_DIVE_LIMITS: ProseLimits = {
 };
 
 /**
+ * The most source paths (`src/…`, `tests/…`, `tooling/…`) a deep dive names in its text, outside its tables and its
+ * "Where it lives" section: a path stays in a sentence only where it is the point of it.
+ */
+export const MAX_SOURCE_PATHS = 12;
+
+/**
+ * The section of a deep dive that lists its source files.
+ */
+const WHERE_IT_LIVES = '\n## Where it lives\n';
+
+/**
+ * A source path of the kit as a code span names it.
+ */
+const SOURCE_PATH = /`(?:src|tests|tooling)\/[^`]+`/gu;
+
+/**
  * The front matter line that marks a page as a deep dive, where long explanations belong.
  */
 const DEEP_DIVE = /^---\n[\s\S]*?^deepDive: true$[\s\S]*?^---$/mu;
@@ -292,8 +308,46 @@ const hasSummary = (text: string) => {
 };
 
 /**
+ * The source paths a deep dive names outside its tables and its "Where it lives" section.
+ */
+const inlineSourcePaths = (text: string) => {
+  const body = pipe(String.split(text, WHERE_IT_LIVES), Array.headNonEmpty);
+
+  return pipe(
+    String.split(body, '\n'),
+    Array.filter((line) => {
+      return !pipe(String.trimStart(line), String.startsWith('|'));
+    }),
+    Array.flatMap((line) => {
+      return pipe(line, String.matchAll(SOURCE_PATH), Array.fromIterable);
+    }),
+    Array.length,
+  );
+};
+
+/**
+ * What a deep dive's source paths make hard to read: a page that names them without a "Where it lives" section to
+ * gather them, or more than {@link MAX_SOURCE_PATHS} of them in its text.
+ */
+const sourcePathProblems = (text: string): readonly string[] => {
+  const inline = inlineSourcePaths(text);
+  const gathered = pipe(text, String.includes(WHERE_IT_LIVES));
+
+  const missing = Array.filter(['source paths but no "## Where it lives" section'], () => {
+    return inline > 0 && !gathered;
+  });
+
+  const many = Array.filter([`${inline} source paths in its text (at most ${MAX_SOURCE_PATHS}); move them to "Where it lives"`], () => {
+    return inline > MAX_SOURCE_PATHS;
+  });
+
+  return [...missing, ...many];
+};
+
+/**
  * What makes a page hard to read where it stands: a page on the main path is held to {@link MAIN_PATH_LIMITS}; a deep
- * dive to {@link DEEP_DIVE_LIMITS}, and it opens with an `**In short:**` summary.
+ * dive to {@link DEEP_DIVE_LIMITS}, opens with an `**In short:**` summary, and gathers its source paths under "Where it
+ * lives", naming at most {@link MAX_SOURCE_PATHS} in its text.
  */
 export const readabilityProblems = (text: string, deepDive: boolean): readonly string[] => {
   if (!deepDive) {
@@ -304,5 +358,5 @@ export const readabilityProblems = (text: string, deepDive: boolean): readonly s
     return !hasSummary(text);
   });
 
-  return [...summary, ...proseProblems(text, DEEP_DIVE_LIMITS)];
+  return [...summary, ...sourcePathProblems(text), ...proseProblems(text, DEEP_DIVE_LIMITS)];
 };

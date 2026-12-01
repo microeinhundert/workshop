@@ -2,13 +2,20 @@ import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@studio/effect-kit';
 import { Array } from 'effect';
 
-import { isDeepDive, MAIN_PATH_LIMITS, readabilityProblems } from '#src/shared/model/readability.ts';
+import { isDeepDive, MAIN_PATH_LIMITS, MAX_SOURCE_PATHS, readabilityProblems } from '#src/shared/model/readability.ts';
 
 /**
  * A paragraph of the given number of words.
  */
 const words = (count: number) => {
   return Array.join(Array.replicate('word', count), ' ');
+};
+
+/**
+ * A sentence naming the given number of source paths.
+ */
+const paths = (count: number) => {
+  return Array.join(Array.replicate('`src/a.ts`', count), ', ');
 };
 
 describe('the shape of a page', () => {
@@ -85,5 +92,13 @@ describe('the shape of a page', () => {
 
     assert.deepStrictEqual(readabilityProblems(readable, true), []);
     assert.deepStrictEqual(readabilityProblems(dense, true), ['no "**In short:**" summary before its first section', 'a paragraph of 121 words (at most 120): "word word word word word word word word…"']);
+  });
+
+  it('wants the source paths of a deep dive gathered under "Where it lives", a table and a few in its sentences aside', () => {
+    const gathered = `# A\n\n**In short:** x.\n\n${paths(MAX_SOURCE_PATHS)}\n\n| File |\n| --- |\n| ${paths(3)} |\n\n## Where it lives\n\n${paths(20)}`;
+    const scattered = `# A\n\n**In short:** x.\n\n${paths(MAX_SOURCE_PATHS + 1)}`;
+
+    assert.deepStrictEqual(readabilityProblems(gathered, true), []);
+    assert.deepStrictEqual(readabilityProblems(scattered, true), ['source paths but no "## Where it lives" section', `${MAX_SOURCE_PATHS + 1} source paths in its text (at most ${MAX_SOURCE_PATHS}); move them to "Where it lives"`]);
   });
 });
