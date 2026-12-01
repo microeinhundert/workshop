@@ -1,16 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Boolean, Effect, FileSystem, Function, Option, Order, Path, pipe, Result, String, Tuple } from 'effect';
+import { Array, Boolean, Effect, Function, Option, pipe, Result, String, Tuple } from 'effect';
 
-/**
- * The repository root, five folders above this file's folder.
- */
-const ROOT = ['..', '..', '..', '..', '..'];
-
-/**
- * The repository's workflows folder.
- */
-const WORKFLOWS = [...ROOT, '.github', 'workflows'];
+import { rootCheckScript, workflowText, workflowTexts } from '#tests/helpers/repository-workflows.ts';
 
 /**
  * The tasks a line's `turbo run` command names: the words after `turbo run`, up to its first flag or expression.
@@ -65,16 +57,6 @@ const job = (workflow: string, name: string) => {
     Option.getOrElse(Function.constant('')),
   );
 };
-
-/**
- * The text of a workflow in the repository's workflows folder.
- */
-const workflowText = Effect.fnUntraced(function* (name: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  return yield* fileSystem.readFileString(path.join(import.meta.dirname, ...WORKFLOWS, name));
-});
 
 /**
  * A scope a workflow job's `permissions:` block names, with the level it grants or asks for.
@@ -184,28 +166,6 @@ const restoresSavedKey = (saved: readonly string[], field: string, key: string) 
   return Array.contains(saved, key);
 };
 
-/**
- * The text of every workflow in the repository's workflows folder, each with its file name.
- */
-const workflowTexts = Effect.fnUntraced(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const names = yield* fileSystem.readDirectory(path.join(import.meta.dirname, ...WORKFLOWS));
-  const workflows = pipe(names, Array.filter(String.endsWith('.yml')), Array.sort(Order.String));
-
-  return yield* Effect.forEach(
-    workflows,
-    (name) => {
-      return Effect.map(workflowText(name), (text) => {
-        return Tuple.make(name, text);
-      });
-    },
-    {
-      concurrency: 1,
-    },
-  );
-});
-
 layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
   it.effect('releases on a harness-kit@x.y.z tag, while the Site’s release workflow keeps its v* tags', () => {
     return Effect.gen(function* () {
@@ -307,12 +267,10 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
 
   it.effect('and CI run every task the root `check` script runs, the root format check included', () => {
     return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const manifest = yield* fileSystem.readFileString(path.join(import.meta.dirname, ...ROOT, 'package.json'));
+      const check = yield* rootCheckScript;
       const ci = yield* workflowText('ci.yml');
 
-      const checked = pipe(String.split(manifest, '\n'), Array.filter(String.includes('"check": ')), Array.flatMap(turboTasks));
+      const checked = turboTasks(check);
       const run = Array.flatMap(String.split(ci, '\n'), turboTasks);
 
       assert.include(checked, 'fmt:root:check');
