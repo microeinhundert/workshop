@@ -2,8 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { bundleBrowserEntries, PURE_CONSTRUCTORS } from '@studio/vite-plugins/browser-bundle';
 import { moduleName } from '@studio/vite-plugins/bundle-modules';
-import { Array, Duration, Effect, MutableList, Order, Path, pipe, Record, Result, String, Tuple } from 'effect';
-import { type BindingPattern, parseSync, type Program, Visitor } from 'oxc-parser';
+import { Array, Duration, Effect, FileSystem, Match, MutableList, Order, Path, pipe, Record, Result, String, Tuple } from 'effect';
+import { type BindingPattern, type Expression, parseSync, type Program, Visitor } from 'oxc-parser';
 
 import { BROWSER_ENTRIES } from '#tooling/vite/browser-bundle.ts';
 
@@ -126,6 +126,106 @@ const memberCallObjects = (program: Program): readonly string[] => {
 };
 
 /**
+ * The name a call's callee goes by in the source: a function's name (`Struct`), or a member of an object named by an
+ * identifier, as `<object>.<member>` (`Option.match`); none for any other callee.
+ */
+const calleeNames = (callee: Expression): readonly string[] => {
+  return Match.value(callee).pipe(
+    Match.discriminators('type')({
+      Identifier: ({ name }) => {
+        return [name];
+      },
+      MemberExpression: ({ object, property }) => {
+        if (object.type !== 'Identifier' || property.type !== 'Identifier') {
+          return [];
+        }
+
+        return [`${object.name}.${property.name}`];
+      },
+    }),
+    Match.orElse(Array.empty<string>),
+  );
+};
+
+/**
+ * Whether the bundler takes a callee as free of side effects with `pure` as its pure functions: the callee is named in
+ * it, or is a member of an object whose bare name is in it (a listed name covers its members' calls).
+ */
+const isTakenAsPure = (pure: readonly string[], callee: string) => {
+  return Array.contains(pure, callee) || Array.contains(pure, pipe(callee, String.split('.'), Array.headNonEmpty));
+};
+
+/**
+ * The calls of a module's source made for their side effects alone (a statement whose result nothing reads) that the
+ * bundler would drop with `pure` as its pure functions, as the names of their callees, one entry per call. Listing
+ * `Option` dropped every `Option.match(…, { onSome: … })` statement of `@studio/ui`, among them the one that lifts the
+ * page's `inert` when a modal closes (`modal/inert-page.ts`), so the Snapshot Finder's notices dialog no longer gave
+ * focus back to its button (#938).
+ */
+const droppedStatements = (program: Program, pure: readonly string[]): readonly string[] => {
+  const calls = MutableList.make<string>();
+
+  new Visitor({
+    ExpressionStatement: ({ expression }) => {
+      if (expression.type !== 'CallExpression') {
+        return;
+      }
+
+      Array.forEach(calleeNames(expression.callee), (callee) => {
+        if (isTakenAsPure(pure, callee)) {
+          MutableList.append(calls, callee);
+        }
+      });
+    },
+  }).visit(program);
+
+  return MutableList.takeAll(calls);
+};
+
+/**
+ * The source of every module of the Site's browser bundle that is a file, the Site's or a dependency's, by its module
+ * name: what the bundler reads, before it resolves a namespace's members to their own names.
+ */
+const bundledSources = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = path.join(import.meta.dirname, ...SITE_ROOT);
+
+  const { files } = yield* bundleBrowserEntries({
+    define: {},
+    entries: BROWSER_ENTRIES,
+    keptOut: [],
+    root,
+  });
+
+  const ids = Array.flatMap(files, (file) => {
+    if (file.type !== 'chunk') {
+      return [];
+    }
+
+    return Array.filter(file.moduleIds, (id) => {
+      return /^\/[^?\0]+\.[cm]?[jt]s$/u.test(id);
+    });
+  });
+
+  return yield* Effect.forEach(
+    ids,
+    (id) => {
+      return Effect.all([moduleName(root, id), fileSystem.readFileString(id)], {
+        concurrency: 1,
+      }).pipe(
+        Effect.map(([name, source]) => {
+          return Tuple.make(name, parseSync(id, source).program);
+        }),
+      );
+    },
+    {
+      concurrency: 1,
+    },
+  );
+});
+
+/**
  * The code of every module of the Site's browser bundle, before minifying, by its module name.
  */
 const bundledModules = Effect.gen(function* () {
@@ -196,6 +296,43 @@ layer(NodeServices.layer)('The browser bundle', (it) => {
         });
 
         assert.deepStrictEqual(calls, []);
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'makes no call for its side effects alone that the pure constructors would drop, in the source of any module it holds',
+    () => {
+      return Effect.gen(function* () {
+        const sources = yield* bundledSources;
+
+        const dropped = Array.flatMap(sources, ([name, program]) => {
+          return Array.map(droppedStatements(program, PURE_CONSTRUCTORS), (callee) => {
+            return `${callee} ${name}`;
+          });
+        });
+
+        assert.deepStrictEqual(dropped, []);
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'would drop the Option.match statements that give focus back if Option were a pure constructor',
+    () => {
+      return Effect.gen(function* () {
+        const sources = yield* bundledSources;
+
+        const dropped = Array.flatMap(sources, ([name, program]) => {
+          return Array.map(droppedStatements(program, [...PURE_CONSTRUCTORS, 'Option']), (callee) => {
+            return `${callee} ${name}`;
+          });
+        });
+
+        assert.include(dropped, 'Option.match ../../packages/ui/src/shared/ui/modal/inert-page.ts');
+        assert.include(dropped, 'Option.match ../../packages/ui/src/shared/ui/virtual-grid/focus-cell.ts');
       });
     },
     CASE_TIMEOUT,

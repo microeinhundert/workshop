@@ -98,9 +98,11 @@ const ENTRY_SAFE_CHUNKS = {
  * `Struct.map(…)`), so the Site's `tests/tooling/vite/browser-bundle.test.ts` fails on any declaration of a bare name in
  * its bundle that was not reviewed as a pure constructor, and on any call of a member of an object so named; today the
  * bundle declares each only in Effect's own modules and calls no such member, since a namespace's members are resolved
- * to their own names (`Struct.map` of `effect/Struct` is rendered as `map`). `Struct` saves 148 B gzipped. `Option` and
- * `Record` stay out: with them listed the Snapshot Finder's notices dialog no longer gave focus back to its button (found
- * by bisecting captures; which call they dropped was not pinned down). A call that may throw on bad input
+ * to their own names (`Struct.map` of `effect/Struct` is rendered as `map`); the same suite also fails on a call made
+ * for its side effects alone in the source of a bundled module that a listed name would drop. `Struct` saves 148 B
+ * gzipped. `Option` and `Record` stay out: a listed `Option` drops every `Option.match(…, { onSome: … })` statement,
+ * such as the one of `@studio/ui`'s `modal/inert-page.ts` that lifts the page's `inert` when a modal closes, so the
+ * Snapshot Finder's notices dialog no longer gave focus back to its button (#938). A call that may throw on bad input
  * (`zoneMakeNamedUnsafe`) is dropped only where its value is never read.
  */
 export const PURE_CONSTRUCTORS = [
