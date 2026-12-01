@@ -14,7 +14,7 @@
   "scripts": {
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "lint": "effect-tsgo --tsrs-lint vp lint",
+    "lint": "studio-lint",
     "test": "vp test --project unit",
     "test:coverage": "vp test --project unit --coverage",
     "test:live": "vp test --project live",

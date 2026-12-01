@@ -30,6 +30,7 @@ import { noNumberConstructor } from '../no-number-constructor.ts';
 import { noPipeFlatMap } from '../no-pipe-flat-map.ts';
 import { noRawChildProcessSpawn } from '../no-raw-child-process-spawn.ts';
 import { noReduceAccumulatorCopy } from '../no-reduce-accumulator-copy.ts';
+import { noRedundantSuspend } from '../no-redundant-suspend.ts';
 import { noSchemaOptional } from '../no-schema-optional.ts';
 import { noSensitiveLogAnnotations } from '../no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from '../no-service-constructor-imports.ts';
@@ -100,6 +101,7 @@ export const effectRules = {
   'no-pipe-flat-map': noPipeFlatMap,
   'no-raw-child-process-spawn': noRawChildProcessSpawn,
   'no-reduce-accumulator-copy': noReduceAccumulatorCopy,
+  'no-redundant-suspend': noRedundantSuspend,
   'no-schema-optional': noSchemaOptional,
   'no-sensitive-log-annotations': noSensitiveLogAnnotations,
   'no-service-constructor-imports': noServiceConstructorImports,

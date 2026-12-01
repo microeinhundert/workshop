@@ -249,6 +249,10 @@ export const STUDIO_LINT: OxlintConfig = {
     'unicorn/number-literal-case': 'off',
     // See `unicorn/escape-case`.
     'unicorn/prefer-string-raw': 'off',
+    // Reads every member named `catch` as a promise's, so it reports `Effect.catch(…)` in a pipe at module top level;
+    // `studio/prefer-top-level-await` reports the same promise chains, async IIFEs and async calls, but no call on a
+    // module of Effect.
+    'unicorn/prefer-top-level-await': 'off',
     // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already rejects calling a class without `new`.
     'unicorn/throw-new-error': 'off',
     // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's assertions;

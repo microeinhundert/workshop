@@ -4,11 +4,11 @@ import { Effect, Layer, pipe, String } from 'effect';
 import { HttpClient, HttpRouter, HttpStaticServer } from 'effect/http';
 
 import { SITE_BASE } from '#src/shared/model/docs-site.ts';
-import { BUILT_SITE } from '#tests/helpers/built-site.ts';
+import { BUILT_SITE, checkBuiltSite } from '#tests/helpers/built-site.ts';
 
 /**
  * The site the build laid out for GitHub Pages, served as Pages serves it: files only, below the base path; with Node's
- * file system, to list its pages.
+ * file system, to list its pages. Building it fails with the command that builds the site when there is none.
  */
 export const builtSiteLayer = HttpRouter.serve(
   HttpStaticServer.layer({
@@ -19,7 +19,7 @@ export const builtSiteLayer = HttpRouter.serve(
     disableListenLog: true,
     disableLogger: true,
   },
-).pipe(Layer.provideMerge(NodeHttpServer.layerTest), Layer.provideMerge(NodeServices.layer));
+).pipe(Layer.provide(Layer.effectDiscard(checkBuiltSite(BUILT_SITE))), Layer.provideMerge(NodeHttpServer.layerTest), Layer.provideMerge(NodeServices.layer));
 
 /**
  * The status the built site answers a path with.

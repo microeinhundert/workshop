@@ -9,12 +9,14 @@ Run them from this directory through the scripts, not the bare tools: a bare `vp
 ```sh
 npx turbo run lint typecheck test # harness-kit's build, then this package's lint, type check and tests
 npm run fmt:check                 # vp fmt --check
-npm run lint                      # effect-tsgo --tsrs-lint vp lint
+npm run lint                      # studio-lint: effect-tsgo --tsrs-lint vp lint, then one summary line
 npm run typecheck                 # effect-tsgo tsc -p tsconfig.json
 npm test                          # vp test; the build suite reads dist/pages, which npm run build writes
 npm run test:coverage             # vp test --coverage
 npm run build                     # the reference pages, then the prerendered site in dist/pages
 ```
+
+A suite also runs from the repository root, as a worktree agent that cannot `cd` runs it: `npx vp test <file> --root apps/docs`. `vite.config.ts` sets Vite's `root` to this directory, where React Router finds its configuration and `src/app/`, and the test run's setup (`tests/helpers/generated-pages-setup.ts`) makes it the working directory the suites read `content/`, `examples/` and `dist/` from.
 
 ## Every page is prerendered, and search runs in the browser
 

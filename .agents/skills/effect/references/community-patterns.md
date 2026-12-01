@@ -575,6 +575,7 @@ These rules are codified in community repos and agree with Studio's existing rul
 
 - **`Effect.gen` vs `pipe`.** Use `Effect.gen` for dependent steps and a short `pipe` suffix for instrumentation (timeout, retry, `withSpan`). This is effect-solutions and Barake; Studio says the same.
 - **No `yield* Effect.sync(...)` inside generators.** Run synchronous code directly; use `Effect.suspend` for thunks returning Effects (Barake).
+- **No suspend around a lazy constructor.** A thunk that only returns `Effect.sync`, `Effect.try`, `Effect.tryPromise`, `Effect.promise` or `Effect.gen` given only functions (or `{ try, catch }` of functions), with no `.pipe(…)`, needs no `Effect.suspend`: those already defer their functions. They defer nothing else, and a pipe's steps are evaluated when the effect is built, so keep the suspend around a pipe: a recursion guard (`.pipe(Effect.andThen(loop))`), a fresh resource per run (`.pipe(Effect.provideService(Registry, freshRegistry()))`) or a local function as a step all need it. `studio/no-redundant-suspend` reports only the case without a pipe.
 - **No Effect-returning sync helpers** (opencode).
 - **Namespace imports from leaf paths** (t3code, beep): `import * as RpcGroup from 'effect/rpc/RpcGroup'`.
   - This keeps bundles small; esbuild doesn't tree-shake barrels well (surveybeat measured 2–7× larger bundles).
