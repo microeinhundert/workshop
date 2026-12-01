@@ -180,3 +180,44 @@ export const refusals = (list: HookPolicyList, cwd: string, commands: readonly s
     },
   );
 };
+
+/**
+ * How Policies answer a call: `refuse` for a denial, `ask` for a question to the user, `allow` otherwise.
+ */
+export type Outcome = 'allow' | 'ask' | 'refuse';
+
+/**
+ * How the given Policies answer a call.
+ */
+export const outcomeOf = Effect.fn('outcomeOf')(function* (list: HookPolicyList, call: ToolCall) {
+  const verdict = yield* dispatchHook(list.policies, call);
+
+  const asked: Outcome = Option.isSome(verdict.question) ? 'ask' : 'allow';
+  const outcome: Outcome = Option.isSome(verdict.denial) ? 'refuse' : asked;
+
+  return outcome;
+});
+
+/**
+ * How the given Policies answer each of the given Bash commands, run at the given folder.
+ */
+export const outcomes = (list: HookPolicyList, cwd: string, commands: readonly string[]) => {
+  return Effect.forEach(
+    commands,
+    (command) => {
+      return outcomeOf(list, bashIn(cwd, command));
+    },
+    {
+      concurrency: 1,
+    },
+  );
+};
+
+/**
+ * The question the given Policies ask the user about a call, or `none`.
+ */
+export const questionTo = Effect.fn('questionTo')(function* (list: HookPolicyList, call: ToolCall) {
+  const verdict = yield* dispatchHook(list.policies, call);
+
+  return Option.getOrElse(verdict.question, Function.constant('none'));
+});

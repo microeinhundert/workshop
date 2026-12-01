@@ -1532,7 +1532,7 @@
           "id": "core-hooks/check-settings-write/13",
           "fingerprint": "b0d7321e7c78",
           "coverage": {
-            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > matches the raw text of a command it cannot parse, saying so, and lets an unparseable read through"]
+            "tests": ["tests/features/protection/lib/self-protection-rule.test.ts > matches the raw text of a command it cannot parse, saying so, and asks about an unparseable read"]
           }
         }
       ]

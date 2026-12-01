@@ -8,13 +8,26 @@ import { Array, Function, Match, Option, pipe, Predicate, String, Struct } from 
 const IDENTIFIER = /[A-Za-z_]\w*/gu;
 
 /**
+ * A name arithmetic reads as a variable: not a base's digits (`16#ff`), a number's letters (`0x1f`), a parameter's
+ * name or an option's (`-eq`).
+ */
+const ARITHMETIC_NAME = /(?<![\w#.$-])[A-Za-z_]\w*/gu;
+
+/**
+ * The subscripts of text bash reads as a variable name (`a[i]` of `unset 'a[i]'`), which it evaluates as arithmetic.
+ */
+const SUBSCRIPT = /\[([^\]]*)\]/gu;
+
+/**
  * What a command line evaluates: `texts` and the values of the variables `names` as arithmetic or subscripted names,
- * `code` and the values of `codeNames` as commands.
+ * `code` and the values of `codeNames` as commands, and the variables whose values bash evaluates in any of these ways
+ * (`reads`), which a guard must know to tell what the line runs.
  */
 export interface Evaluated {
   readonly code: readonly string[];
   readonly codeNames: readonly string[];
   readonly names: readonly string[];
+  readonly reads: readonly string[];
   readonly texts: readonly string[];
 }
 
@@ -25,6 +38,7 @@ export const NOTHING: Evaluated = {
   code: [],
   codeNames: [],
   names: [],
+  reads: [],
   texts: [],
 };
 
@@ -36,6 +50,7 @@ export const merged = (all: readonly Evaluated[]): Evaluated => {
     code: Array.flatMap(all, Struct.get('code')),
     codeNames: Array.flatMap(all, Struct.get('codeNames')),
     names: Array.flatMap(all, Struct.get('names')),
+    reads: Array.flatMap(all, Struct.get('reads')),
     texts: Array.flatMap(all, Struct.get('texts')),
   };
 };
@@ -93,7 +108,36 @@ export const identifiers = (text: string) => {
 };
 
 /**
- * What evaluating some parts as arithmetic or subscripted names reads: their text and the variables they name.
+ * The names arithmetic text reads as variables.
+ */
+export const arithmeticNames = (text: string) => {
+  return pipe(
+    text,
+    String.matchAll(ARITHMETIC_NAME),
+    Array.fromIterable,
+    Array.map((match) => {
+      return match[0];
+    }),
+  );
+};
+
+/**
+ * The names the subscripts of text read as variables, which bash evaluates when it reads the text as a name.
+ */
+const subscriptNames = (text: string) => {
+  return pipe(
+    text,
+    String.matchAll(SUBSCRIPT),
+    Array.fromIterable,
+    Array.flatMap((match) => {
+      return arithmeticNames(match[1] ?? '');
+    }),
+  );
+};
+
+/**
+ * What evaluating some parts as arithmetic or subscripted names reads: their text and the variables they name; every
+ * name in the text and every expanded variable is read as arithmetic.
  */
 export const evaluatedParts = (parts: readonly (ArithmeticPart | DoubleQuotedPart | WordPart)[]): Evaluated => {
   const text = literalText(parts);
@@ -101,7 +145,21 @@ export const evaluatedParts = (parts: readonly (ArithmeticPart | DoubleQuotedPar
   return {
     ...NOTHING,
     names: [...identifiers(text), ...parameterNames(parts)],
+    reads: [...arithmeticNames(text), ...parameterNames(parts)],
     texts: [text],
+  };
+};
+
+/**
+ * What reading some parts as a variable name reads (`unset`, `read`, `printf -v`, a `-v` test): as `evaluatedParts`,
+ * but only the names in its subscripts and the expanded variables are read as arithmetic.
+ */
+const namedParts = (parts: readonly (ArithmeticPart | DoubleQuotedPart | WordPart)[]): Evaluated => {
+  const text = literalText(parts);
+
+  return {
+    ...evaluatedParts(parts),
+    reads: [...subscriptNames(text), ...parameterNames(parts)],
   };
 };
 
@@ -117,19 +175,87 @@ const allArguments = (args: readonly Word[]) => {
 };
 
 /**
- * Every argument word, evaluated when one of them is one of the given operators.
+ * Every argument word, read as a variable name.
  */
-const argumentsWith = (operators: readonly string[]) => {
-  return (args: readonly Word[]) => {
-    const evaluates = Array.some(args, ({ parts }) => {
-      return Array.contains(operators, literalText(parts));
-    });
+const allNames = (args: readonly Word[]) => {
+  return merged(
+    Array.map(args, ({ parts }) => {
+      return namedParts(parts);
+    }),
+  );
+};
 
-    if (!evaluates) {
+/**
+ * The arithmetic comparisons of `[[`, whose operands it evaluates as arithmetic.
+ */
+const ARITHMETIC_COMPARISONS = ['-eq', '-ne', '-lt', '-le', '-gt', '-ge'];
+
+/**
+ * The words next to each of the given operators among some arguments.
+ */
+const operandsOf = (args: readonly Word[], operators: readonly string[], offsets: readonly number[]) => {
+  return Array.flatMap(args, (word, index) => {
+    if (!Array.contains(operators, literalText(word.parts))) {
+      return [];
+    }
+
+    return Array.getSomes(
+      Array.map(offsets, (offset) => {
+        return Array.get(args, index + offset);
+      }),
+    );
+  });
+};
+
+/**
+ * What a test evaluates when one of its arguments is an operator that evaluates (`-v`, and for `[[` the arithmetic
+ * comparisons): the text of every argument, the operand of `-v` read as a name and the operands of a comparison as
+ * arithmetic.
+ */
+const testArguments = (comparisons: readonly string[]) => {
+  return (args: readonly Word[]): Evaluated => {
+    const named = operandsOf(args, ['-v'], [1]);
+    const compared = operandsOf(args, comparisons, [-1, 1]);
+
+    if (Array.isReadonlyArrayEmpty(named) && Array.isReadonlyArrayEmpty(compared)) {
       return NOTHING;
     }
 
-    return allArguments(args);
+    return {
+      ...allArguments(args),
+      reads: merged([allNames(named), allArguments(compared)]).reads,
+    };
+  };
+};
+
+/**
+ * What an assigning builtin evaluates of its arguments: the subscript of every name it sets, and every value too as
+ * arithmetic when an option holds `i` (`declare -i`).
+ */
+const declaredArguments = (args: readonly Word[]): Evaluated => {
+  const integer = Array.some(args, ({ parts }) => {
+    const text = literalText(parts);
+
+    return pipe(text, String.startsWith('-')) && pipe(text, String.includes('i'));
+  });
+
+  if (!integer) {
+    return allNames(args);
+  }
+
+  const values = Array.flatMap(args, ({ parts }) => {
+    const text = literalText(parts);
+
+    if (pipe(text, String.startsWith('-'))) {
+      return [];
+    }
+
+    return arithmeticNames(pipe(text, String.split('='), Array.drop(1), Array.join('=')));
+  });
+
+  return {
+    ...allArguments(args),
+    reads: [...allNames(args).reads, ...values],
   };
 };
 
@@ -139,9 +265,9 @@ const argumentsWith = (operators: readonly string[]) => {
  * test of `test`, `[` and `[[` and the arithmetic comparisons of `[[`, and `eval`, which runs its arguments as code.
  */
 const EVALUATING_PROGRAMS = LookupTable.make({
-  '[': argumentsWith(['-v']),
-  '[[': argumentsWith(['-eq', '-ne', '-lt', '-le', '-gt', '-ge', '-v']),
-  declare: allArguments,
+  '[': testArguments([]),
+  '[[': testArguments(ARITHMETIC_COMPARISONS),
+  declare: declaredArguments,
   eval: (args: readonly Word[]): Evaluated => {
     const evaluated = allArguments(args);
 
@@ -149,10 +275,11 @@ const EVALUATING_PROGRAMS = LookupTable.make({
       ...NOTHING,
       code: evaluated.texts,
       codeNames: evaluated.names,
+      reads: evaluated.reads,
     };
   },
   let: allArguments,
-  local: allArguments,
+  local: declaredArguments,
   printf: (args: readonly Word[]) => {
     const index = Array.findFirstIndex(args, ({ parts }) => {
       return literalText(parts) === '-v';
@@ -165,12 +292,12 @@ const EVALUATING_PROGRAMS = LookupTable.make({
       Option.toArray,
     );
 
-    return allArguments(named);
+    return allNames(named);
   },
-  read: allArguments,
-  test: argumentsWith(['-v']),
-  typeset: allArguments,
-  unset: allArguments,
+  read: allNames,
+  test: testArguments([]),
+  typeset: declaredArguments,
+  unset: allNames,
 });
 
 /**

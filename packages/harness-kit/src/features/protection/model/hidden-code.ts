@@ -50,6 +50,7 @@ const parameterEvaluated = (parameter: Parameter): Evaluated => {
     return {
       ...NOTHING,
       names: identifiers(operator),
+      reads: identifiers(operator),
     };
   }
 
@@ -57,6 +58,7 @@ const parameterEvaluated = (parameter: Parameter): Evaluated => {
     return {
       ...NOTHING,
       codeNames: [parameter.name],
+      reads: [parameter.name],
     };
   }
 
@@ -180,4 +182,21 @@ export const hiddenCode = (script: Script) => {
   });
 
   return Array.head([...subscripted, ...code]);
+};
+
+/**
+ * The variables whose values bash evaluates (as arithmetic, a variable name, a prompt or code) where the line does not
+ * give them (`known`, by name and the offset of the command that evaluates it), each named once with the command that
+ * evaluates it: a guard cannot tell whether the value hides a command.
+ */
+export const unknownEvaluations = (script: Script, known: (name: string, offset: number) => boolean) => {
+  const commands: readonly Command[] = Array.flatMap(allPipelines(script), Struct.get('commands'));
+
+  const unknown = Array.flatMap(commands, (command) => {
+    return Array.filter(commandEvaluated(command).reads, (name) => {
+      return !known(name, command.span.start);
+    });
+  });
+
+  return Array.dedupe(unknown);
 };

@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { projectPolicies, protectedProject, refusals } from '#tests/helpers/protected-project.ts';
+import { outcomes, projectPolicies, protectedProject, refusals } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -32,15 +32,15 @@ layer(SESSION_STATE_LAYER)('protected-paths over expansions', (it) => {
     });
   });
 
-  it.effect('lets a write whose target a variable builds elsewhere through', () => {
+  it.effect('asks about a write whose target an expansion builds from text naming no protected path, which it cannot resolve', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(PROTECTED_CONFIG);
       const list = yield* projectPolicies(project);
       const commands = [`p=notes/token; echo k > \${p:0}`, 'echo k > "$(mktemp)"'];
 
-      const refused = yield* refusals(list, project.root, commands);
+      const found = yield* outcomes(list, project.root, commands);
 
-      assert.deepStrictEqual(refused, Array.replicate(false, commands.length));
+      assert.deepStrictEqual(found, Array.replicate('ask', commands.length));
     });
   });
 

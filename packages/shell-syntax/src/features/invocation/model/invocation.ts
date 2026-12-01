@@ -2,7 +2,7 @@ import { type Option, Schema } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
 import type { Span } from '#src/features/syntax/model/span.ts';
-import type { Redirection } from '#src/features/syntax/model/syntax-tree.ts';
+import type { Redirection, Script } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
  * A wrapper a command hides behind, unwrapped: its own words (`sudo -u root`, `sh -c`, `ssh host`), and how it runs
@@ -44,12 +44,35 @@ export interface Location {
 
 /**
  * A redirection of a file descriptor to or from a file, as a command line would open it: the redirection itself, its
- * target as text with the variables the walk knows expanded (else as written, `$UNKNOWN/out`), and the absolute path of
- * the file when the walk knows the folder and the target's value. A `>&` or `<&` onto a descriptor (`2>&1`, `>&-`) and a
+ * target as text with the variables the walk knows expanded (else as written, `$UNKNOWN/out`), the folder its command
+ * runs in when the walk knows it (none on a remote host), and the absolute path of the file when the walk knows the
+ * folder and the target's value. A `>&` or `<&` onto a descriptor (`2>&1`, `>&-`) and a
  * redirection on a remote host name no file here.
  */
 export interface FileRedirection {
+  readonly folder: Option.Option<string>;
   readonly path: Option.Option<string>;
   readonly redirection: Redirection;
   readonly target: string;
+}
+
+/**
+ * A script a wrapper runs from a string or its input, which the walk parsed again (`sh -c`, `eval`, a heredoc,
+ * here-string, pipe or process substitution into a shell): its syntax tree, the wrappers that led to it, outermost
+ * first, and whether it runs on a remote host (`ssh host …`), where no file of this one is written.
+ */
+export interface DerivedScript {
+  readonly remote: boolean;
+  readonly script: Script;
+  readonly wrappers: readonly Wrapper[];
+}
+
+/**
+ * Everything one walk through a command line finds: the commands it would run (`invocations`), the files it redirects
+ * (`fileRedirections`) and the scripts its wrappers run, parsed again, in the order the walk meets them.
+ */
+export interface CommandLineWalk {
+  readonly derived: readonly DerivedScript[];
+  readonly invocations: readonly Invocation[];
+  readonly redirections: readonly FileRedirection[];
 }

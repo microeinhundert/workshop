@@ -60,8 +60,8 @@ layer(SESSION_STATE_LAYER)('A command line the parser reads only in part', (it) 
     },
     {
       command: 'cat .claude/settings.json secrets/token "',
-      outcome: 'allow',
-      rule: 'every rule, on raw text that only reads',
+      outcome: 'ask',
+      rule: 'self-protection and protected-paths ask, on raw text that only reads, since they cannot tell what an unparsed command writes',
     },
   ])('is decided by each rule on its own: $rule', ({ command, outcome }) => {
     return Effect.gen(function* () {

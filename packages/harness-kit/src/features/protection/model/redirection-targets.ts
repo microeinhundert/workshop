@@ -1,4 +1,4 @@
-import { type DoubleQuotedPart, type FileRedirection, fileRedirections, type Location, type Script, type WordPart } from '@studio/shell-syntax';
+import type { DoubleQuotedPart, FileRedirection, Script, WordPart } from '@studio/shell-syntax';
 import { Array, pipe, Predicate, Record, RegExp, Result, String, Struct } from 'effect';
 
 import { assignedValues, lineAssignments, referencedValues, type Variables } from '#src/features/protection/model/line-variables.ts';
@@ -27,11 +27,11 @@ export interface WritingRedirection extends FileRedirection {
 }
 
 /**
- * The redirections of a script that write a file (`writesFile`), each with the form that writes it: in compound
- * commands, substitutions and the scripts of `sh -c` too.
+ * The redirections of a line's walk (`commandLineWalk`) that write a file (`writesFile`), each with the form that
+ * writes it: in compound commands, substitutions and the scripts of `sh -c` too.
  */
-export const writingRedirections = (script: Script, location: Location): readonly WritingRedirection[] => {
-  return Array.filterMap(fileRedirections(script, location), (found) => {
+export const writingRedirections = (redirections: readonly FileRedirection[]): readonly WritingRedirection[] => {
+  return Array.filterMap(redirections, (found) => {
     if (!writesFile(found)) {
       return Result.failVoid;
     }

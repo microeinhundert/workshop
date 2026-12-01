@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { answerTo, bashIn, EMPTY_CONFIG, projectPolicies, protectedProject, refusals } from '#tests/helpers/protected-project.ts';
+import { answerTo, bashIn, EMPTY_CONFIG, outcomes, projectPolicies, protectedProject, refusals } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 layer(SESSION_STATE_LAYER)('self-protection over arithmetic', (it) => {
@@ -20,15 +20,15 @@ layer(SESSION_STATE_LAYER)('self-protection over arithmetic', (it) => {
     });
   });
 
-  it.effect('lets arithmetic over plain values through', () => {
+  it.effect('lets arithmetic over plain values through, and asks about arithmetic over a value the line does not give', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
       const list = yield* projectPolicies(project);
-      const commands = ['let i=i+1', 'x=1; (( x ))', 'unset a', 'declare -i n=2', 'echo "[$(date)]"'];
+      const commands = ['i=0; let i=i+1', 'x=1; (( x ))', 'unset a', 'declare -i n=2', 'echo "[$(date)]"', 'let i=i+1'];
 
-      const refused = yield* refusals(list, project.root, commands);
+      const found = yield* outcomes(list, project.root, commands);
 
-      assert.deepStrictEqual(refused, Array.replicate(false, commands.length));
+      assert.deepStrictEqual(found, ['allow', 'allow', 'allow', 'allow', 'allow', 'ask']);
     });
   });
 
@@ -63,11 +63,11 @@ layer(SESSION_STATE_LAYER)('self-protection over arithmetic', (it) => {
       const project = yield* protectedProject(EMPTY_CONFIG);
       const list = yield* projectPolicies(project);
 
-      const commands = ['echo "[$(date)]"; (( i++ ))', `x='a[$(id)]'; echo "\${x}"; (( i++ ))`, `x='a[$(id)]'; echo \${x:-z}`, 'declare x=$(pwd)', "printf '%s' 'a[$(id)]'", "export 'a[$(id)]=1'"];
+      const commands = ['echo "[$(date)]"; i=0; (( i++ ))', `x='a[$(id)]'; echo "\${x}"; i=0; (( i++ ))`, `x='a[$(id)]'; echo \${x:-z}`, 'declare x=$(pwd)', "printf '%s' 'a[$(id)]'", "export 'a[$(id)]=1'"];
 
-      const refused = yield* refusals(list, project.root, commands);
+      const found = yield* outcomes(list, project.root, commands);
 
-      assert.deepStrictEqual(refused, Array.replicate(false, commands.length));
+      assert.deepStrictEqual(found, Array.replicate('allow', commands.length));
     });
   });
 
@@ -115,15 +115,15 @@ layer(SESSION_STATE_LAYER)('self-protection over arithmetic', (it) => {
     });
   });
 
-  it.effect('lets a redirection to a plain or plainly expanded target through', () => {
+  it.effect('lets a redirection to a plain target through, and asks about one a subscript or a value that is a pattern builds', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
       const list = yield* projectPolicies(project);
-      const commands = ['echo hi > out.txt', `x='a[$(id)]'; echo hi > "\${x}"`, `i=0; echo hi > "\${arr[i]}"`, 'cat <<EOF > out.txt\nhi\nEOF'];
+      const commands = ['echo hi > out.txt', 'cat <<EOF > out.txt\nhi\nEOF', `x='a[$(id)]'; echo hi > "\${x}"`, `i=0; echo hi > "\${arr[i]}"`];
 
-      const refused = yield* refusals(list, project.root, commands);
+      const found = yield* outcomes(list, project.root, commands);
 
-      assert.deepStrictEqual(refused, Array.replicate(false, commands.length));
+      assert.deepStrictEqual(found, ['allow', 'allow', 'ask', 'ask']);
     });
   });
 

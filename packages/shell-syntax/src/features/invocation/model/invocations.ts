@@ -1,7 +1,7 @@
 import { Array, Function, MutableRef, Option, pipe, Predicate, Schema, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
+import { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { producedText } from '#src/features/invocation/model/produced-text.ts';
 import { makeShell, type Shell, variableLookup } from '#src/features/invocation/model/shell-state.ts';
 import { type SimpleOutcome, walkSimpleCommand } from '#src/features/invocation/model/simple-invocation.ts';
@@ -218,13 +218,17 @@ const walkScript = (script: Script, shell: Shell, walk: Walk): Shell => {
 };
 
 /**
- * Walks a parsed command line from `location`, collecting the commands it would run and the files it redirects.
+ * Walks a parsed command line from `location` once, collecting the commands it would run, the files it redirects and
+ * the scripts its wrappers run, parsed again: what `invocations` and `fileRedirections` give, and the derived scripts,
+ * for a caller that reads their syntax trees too (a guard scanning every script a line runs for text bash evaluates).
  */
-const walkLine = (script: Script, location: Location) => {
+export const commandLineWalk = (script: Script, location: Location): CommandLineWalk => {
+  const derived = MutableRef.make<readonly DerivedScript[]>([]);
   const found = MutableRef.make<readonly Invocation[]>([]);
   const redirected = MutableRef.make<readonly FileRedirection[]>([]);
 
   walkScript(script, makeShell(location), {
+    derived,
     found,
     location,
     redirected,
@@ -235,6 +239,7 @@ const walkLine = (script: Script, location: Location) => {
   });
 
   return {
+    derived: MutableRef.get(derived),
     invocations: MutableRef.get(found),
     redirections: MutableRef.get(redirected),
   };
@@ -248,7 +253,7 @@ const walkLine = (script: Script, location: Location) => {
  * commands that all run as commands of their own is one `PipedCommand`.
  */
 export const invocations = (script: Script, location: Location): readonly Invocation[] => {
-  return walkLine(script, location).invocations;
+  return commandLineWalk(script, location).invocations;
 };
 
 /**
@@ -258,5 +263,5 @@ export const invocations = (script: Script, location: Location): readonly Invoca
  * Heredocs and here-strings open no file and are left out.
  */
 export const fileRedirections = (script: Script, location: Location): readonly FileRedirection[] => {
-  return walkLine(script, location).redirections;
+  return commandLineWalk(script, location).redirections;
 };
