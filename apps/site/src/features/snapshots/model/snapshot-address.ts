@@ -5,18 +5,17 @@ import { Data, Function, Option, Schema, String } from 'effect';
  * What a page address's `?snapshot=` names: nothing, the snapshot of a well-formed ID, which the lightbox opens, or text
  * that is no snapshot ID, which the page tells the person about instead of opening anything.
  */
-export type SnapshotAddress =
-  | {
-      readonly _tag: 'Malformed';
-      readonly text: string;
-    }
-  | {
-      readonly _tag: 'Named';
-      readonly id: SnapshotId;
-    }
-  | {
-      readonly _tag: 'None';
-    };
+export type SnapshotAddress = Data.TaggedEnum<{
+  readonly Malformed: {
+    readonly text: string;
+  };
+  readonly Named: {
+    readonly id: SnapshotId;
+  };
+  readonly None: {
+    readonly [Key in never]: never;
+  };
+}>;
 
 /**
  * Constructors and matchers of {@link SnapshotAddress}.
