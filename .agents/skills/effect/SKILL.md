@@ -57,7 +57,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
 
 - **Reusable effectful function**
   - Use: `Effect.fn('Service.op')(function* …)`, or `Effect.fnUntraced` in hot paths and small helpers
-  - Not: `(x) => Effect.gen(…)` wrappers (`studio/no-effect-gen-wrapper`)
+  - Not: `(x) => Effect.gen(…)` wrappers (`studio/no-effect-gen-wrapper`); `Effect.fn(function* …)` without a span name, which opens no span but captures a stack frame (`studio/effect-fn-span-name`)
 - **Inline effect**
   - Use: `Effect.gen(function* …)`
   - Not: `pipe(Effect.flatMap…)` chains

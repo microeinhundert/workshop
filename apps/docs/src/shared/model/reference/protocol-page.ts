@@ -17,7 +17,7 @@ export const operationHeading = (contract: string, operation: string) => {
 const contractSection = Effect.fn('contractSection')(function* (contract: string, operations: HarnessKitReference['protocol']['contracts'][string]) {
   const sections = yield* Effect.forEach(
     Record.toEntries(operations),
-    Effect.fn(function* ([name, messages]) {
+    Effect.fnUntraced(function* ([name, messages]) {
       const request = yield* jsonBlock(messages.request);
       const response = yield* jsonBlock(messages.response);
 

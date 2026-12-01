@@ -147,7 +147,7 @@ const referencedSurface = Effect.gen(function* () {
 
   const nested = yield* Effect.forEach(
     direct,
-    Effect.fn(function* ({ module }: SourceImport) {
+    Effect.fnUntraced(function* ({ module }: SourceImport) {
       const imports = yield* sourceImports(module);
 
       return Array.filterMap(imports, (imported) => {

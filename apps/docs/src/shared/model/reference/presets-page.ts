@@ -22,7 +22,7 @@ const formatterRow = (formatter: ReferenceFormatterPreset) => {
 const commandSection = Effect.fn('commandSection')(function* (reference: HarnessKitReference) {
   const presets = yield* Effect.forEach(
     reference.presets.command,
-    Effect.fn(function* (preset) {
+    Effect.fnUntraced(function* (preset) {
       const tables = yield* jsonBlock(preset.tables);
 
       return `### ${inlineCode(preset.name)}\n\n${tables}`;

@@ -12,7 +12,7 @@ export const configurationPage = Effect.fn('configurationPage')(function* (refer
 
   const keys = yield* Effect.forEach(
     reference.configuration.keys,
-    Effect.fn(function* (key) {
+    Effect.fnUntraced(function* (key) {
       const schema = yield* jsonBlock(key.schema);
 
       return `## ${inlineCode(key.name)}\n\n${key.required ? 'Required.' : 'Optional.'}\n\n${schema}`;
