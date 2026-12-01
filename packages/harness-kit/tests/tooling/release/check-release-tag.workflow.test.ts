@@ -3,9 +3,30 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Boolean, Effect, FileSystem, Function, Option, Order, Path, pipe, Result, String, Tuple } from 'effect';
 
 /**
- * The repository's workflows folder, five folders above this file's folder.
+ * The repository root, five folders above this file's folder.
  */
-const WORKFLOWS = ['..', '..', '..', '..', '..', '.github', 'workflows'];
+const ROOT = ['..', '..', '..', '..', '..'];
+
+/**
+ * The repository's workflows folder.
+ */
+const WORKFLOWS = [...ROOT, '.github', 'workflows'];
+
+/**
+ * The tasks a line's `turbo run` command names: the words after `turbo run`, up to its first flag or expression.
+ */
+const turboTasks = (line: string): readonly string[] => {
+  return pipe(
+    line,
+    String.match(/turbo run (?<tasks>(?:[\w:]+ ?)+)/u),
+    Option.flatMapNullishOr((match) => {
+      return match.groups?.tasks;
+    }),
+    Option.map(String.split(' ')),
+    Option.getOrElse(Array.empty<string>),
+    Array.filter(String.isNonEmpty),
+  );
+};
 
 /**
  * An action a step uses: a reference to another repository's action, pinned to a full commit, or this repository's own
@@ -281,6 +302,21 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
 
       assert.includeMembers(Array.map(callers, Tuple.get(0)), ['harness-kit-release.yml verify', 'release.yml verify']);
       assert.deepStrictEqual(Array.dedupe(missing), []);
+    });
+  });
+
+  it.effect('and CI run every task the root `check` script runs, the root format check included', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const manifest = yield* fileSystem.readFileString(path.join(import.meta.dirname, ...ROOT, 'package.json'));
+      const ci = yield* workflowText('ci.yml');
+
+      const checked = pipe(String.split(manifest, '\n'), Array.filter(String.includes('"check": ')), Array.flatMap(turboTasks));
+      const run = Array.flatMap(String.split(ci, '\n'), turboTasks);
+
+      assert.include(checked, 'fmt:root:check');
+      assert.deepStrictEqual(Array.difference(checked, run), []);
     });
   });
 
