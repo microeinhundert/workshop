@@ -50,7 +50,7 @@ Fix: Move the work onto a branch of its own first: git switch -c <task type>/<is
 ```
 
 ```text title="What the agent reads"
-Blocked: the branch name feature/x does not follow <task type>/<issue key>-<slug>: its slug x does not open with a lowercased issue key, such as abc-123.
+Blocked: the branch name feat/x does not follow <task type>/<issue key>-<slug>: its slug x does not open with a lowercased issue key, such as abc-123.
 Fix: Rename the branch while it has no commits of its own: git branch -m <task type>/<issue key>-<slug>, then commit as a separate command.
 ```
 

@@ -38,12 +38,12 @@ A file outside any repository, or a detached `HEAD`, records nothing.
 A blocked stop keeps the turn going, and the agent reads each objection with its fix:
 
 ```text title="What the agent reads"
-`npx turbo run lint --filter=...[origin/main]` failed (exit 1). Fix these issues:
+`npx turbo run lint --filter=...[f8d402eab443d9c1fabe57ce4c77b3a6042bda1b]` failed (exit 1). Fix these issues:
 
 src/a.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'.
 
-The full output is in .git/harness-kit/<session>/stop-output/lint.log.
-Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...[origin/main]` in /work/repository checks them.
+The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
+Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...[f8d402eab443d9c1fabe57ce4c77b3a6042bda1b]` in /work/repository checks them.
 ```
 
 <Cards>
