@@ -47,7 +47,8 @@ const resultCardOf = (origin: string, { _meta }: typeof ToolResultSchema.Type) =
 
 /**
  * The card the tool result the widget holds is shown as, none while the widget holds no result or one that no card
- * shows. The origin is the one the widget opens links on. A result is tried against each kind of card in turn; the first that decodes it is the card.
+ * shows. The origin is the one the widget opens links on. A result is tried against each kind of card in turn; the
+ * first that decodes it is the card.
  */
 export const cardOf = (model: typeof WidgetAppModel.Type, origin: string) => {
   return Option.flatMap(model.result, (result) => {

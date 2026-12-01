@@ -14,7 +14,8 @@ const WIDGET_FAILURE_MESSAGE = 'The Studio widget stopped.';
 
 /**
  * Mounts the widget in `#app` for the life of the frame, on the Studio's design tokens and element defaults (the
- * classes of the document root) and the origin the server pinned for its links in the `studio-origin` meta element (`pinnedOrigin`), and keeps it running; its host is the frame's parent window.
+ * classes of the document root) and the origin the server pinned for its links in the `studio-origin` meta element
+ * (`pinnedOrigin`), and keeps it running; its host is the frame's parent window.
  */
 const widget = Effect.gen(function* () {
   const container = yield* Effect.fromNullishOr(document.querySelector<HTMLElement>('#app'));

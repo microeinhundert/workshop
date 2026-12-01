@@ -5,7 +5,6 @@ import { Effect, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { OpenLink, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
-import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
 import { receivedToolResult, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
 
 /**
@@ -18,6 +17,11 @@ const STATUS_RESULT = {
 };
 
 /**
+ * The origin the widget was served with, not the Studio's own, so the story shows the command takes the prop.
+ */
+const SERVED_ORIGIN = 'https://studio.example.org';
+
+/**
  * A link the widget is asked to open.
  */
 const LINK = 'https://studio.example/a';
@@ -26,7 +30,7 @@ const LINK = 'https://studio.example/a';
  * The widget as a story, before any tool result arrives: a story runs no Subscription, so each result is delivered by key.
  */
 const widgetStory = Story.make(WidgetApp, {
-  origin: STUDIO_ORIGIN,
+  origin: SERVED_ORIGIN,
 });
 
 describe('Widget app story', () => {
@@ -68,7 +72,7 @@ describe('Widget app story', () => {
         )
         .resolve(
           OpenLink.make({
-            origin: STUDIO_ORIGIN,
+            origin: SERVED_ORIGIN,
             url: LINK,
           }),
           Component.noop,

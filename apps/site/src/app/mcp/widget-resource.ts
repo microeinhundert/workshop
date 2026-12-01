@@ -6,8 +6,9 @@ import { widgetHtml } from '#src/app/mcp/widget-html.ts';
 import { WIDGET_LISTING_META, WIDGET_MIME_TYPE, WIDGET_RESOURCE_URI, widgetContentsMeta, widgetOrigin } from '#src/app/mcp/widget-meta.ts';
 
 /**
- * Reads the widget: its HTML, which carries the origin the widget opens links on, with the frame's policy and that origin, from the request's `STUDIO_ORIGIN` setting. A
- * setting that is no https origin fails the read with an internal error that names it.
+ * Reads the widget: its HTML, which carries the origin the widget opens links on, with the frame's policy and that
+ * origin, from the request's `STUDIO_ORIGIN` setting. A setting that is no https origin fails the read with an internal
+ * error that names it.
  */
 const readWidget = (widget: FrontendAssets['widget']) => {
   return widgetOrigin.pipe(

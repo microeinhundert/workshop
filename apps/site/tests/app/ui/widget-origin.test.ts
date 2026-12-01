@@ -16,4 +16,15 @@ describe('Widget origin', () => {
   it('is the Studio origin for a document that names something that is no https origin', () => {
     assert.strictEqual(pinnedOrigin(Option.some('http://studio.example.org/path')), STUDIO_ORIGIN);
   });
+
+  it.each([
+    {
+      written: 'https://Studio.example.org',
+    },
+    {
+      written: 'https://studio.example.org:443',
+    },
+  ])('is the Studio origin for $written, which no parsed link origin equals', ({ written }) => {
+    assert.strictEqual(pinnedOrigin(Option.some(written)), STUDIO_ORIGIN);
+  });
 });

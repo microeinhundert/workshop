@@ -1,9 +1,27 @@
-import { Schema } from 'effect';
+import { Option, pipe, Result, Schema } from 'effect';
+import { Url } from 'effect/http';
 
 /**
- * An origin the widget's frame can run on and open links on: an https URL with a host and nothing after it.
+ * Accepts an origin written as a browser writes a parsed URL's origin (lower-case host, no default port, no trailing
+ * slash), so a link's origin can be compared to it as text; names the rule otherwise.
  */
-export const OriginSchema = Schema.String.check(Schema.isPattern(/^https:\/\/[^\s/?#@]+$/u));
+const checkNormalOrigin = (origin: string) => {
+  return (
+    pipe(
+      Url.fromString(origin),
+      Result.getSuccess,
+      Option.exists((url) => {
+        return url.origin === origin;
+      }),
+    ) || 'An origin must be written as the browser writes it: a lower-case host without its default port or a trailing slash'
+  );
+};
+
+/**
+ * An origin the widget's frame can run on and open links on: an https URL with a host and nothing after it, written as
+ * the browser writes a parsed URL's origin.
+ */
+export const OriginSchema = Schema.String.check(Schema.isPattern(/^https:\/\/[^\s/?#@]+$/u), Schema.makeFilter(checkNormalOrigin));
 
 /**
  * The name of the meta element of the widget's HTML that carries the origin the widget opens links on.
