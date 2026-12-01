@@ -1,5 +1,7 @@
-import { Duration, Effect, FileSystem, Path, Schema, Stream, String, Tuple } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Duration, Effect, FileSystem, Path, Schema, String, Tuple } from 'effect';
+import { ChildProcess, type ChildProcessSpawner } from 'effect/process';
+
+import { toolRun } from '#tests/helpers/tool-run.ts';
 
 /**
  * A JavaScript plugin of a probe's configuration: its name and the file URL of its module.
@@ -57,33 +59,16 @@ export interface ProbeRun extends OxlintRun {
 const OXLINT_SHUTDOWN_GRACE = Duration.seconds(5);
 
 /**
- * Everything a stream of Oxlint output carried, as text.
- */
-const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
-  return stream.pipe(Stream.decodeText, Stream.mkString);
-};
-
-/**
- * Runs the Oxlint CLI once with the given arguments and returns its exit code and its printed report. Both outputs are
- * read to their end at once, so neither pipe fills, and the exit code after them, as `runProcess` of
- * `@studio/effect-kit` does, which this package lints and so cannot depend on; a failing run shows its exit code and
- * its standard error, not only a missing substring.
+ * Runs the Oxlint CLI once with the given arguments and returns its exit code and its printed report, standard output
+ * then standard error, read as {@link toolRun} reads them.
  */
 export const oxlintRun = Effect.fn('oxlintRun')(function* (args: readonly string[]) {
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-
-  const handle = yield* childProcessSpawner.spawn(
+  const { exitCode, stderr, stdout } = yield* toolRun(
     ChildProcess.make('oxlint', args, {
       forceKillAfter: OXLINT_SHUTDOWN_GRACE,
       stdin: 'ignore',
     }),
   );
-
-  const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
-    concurrency: 2,
-  });
-
-  const exitCode = yield* handle.exitCode;
 
   const run: OxlintRun = {
     exitCode,
@@ -91,7 +76,7 @@ export const oxlintRun = Effect.fn('oxlintRun')(function* (args: readonly string
   };
 
   return run;
-}, Effect.scoped);
+});
 
 /**
  * The configuration file and the module files of a probe, written into a temporary directory of the scope.
