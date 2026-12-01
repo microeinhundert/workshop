@@ -217,9 +217,9 @@ const returnedFromBody = (scope: Scope, body: ESTree.Node): readonly ESTree.Node
 };
 
 /**
- * The expressions a function returns.
+ * The expressions a function returns, leaving the functions nested in it out; none for a node that is not a function.
  */
-const returnedExpressions = (scope: Scope, fn: ESTree.Node): readonly ESTree.Node[] => {
+export const returnedExpressions = (scope: Scope, fn: ESTree.Node): readonly ESTree.Node[] => {
   return pipe(
     Option.liftPredicate(fn, isRuntimeFunction),
     Option.flatMapNullishOr(({ body }) => {

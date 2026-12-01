@@ -69,6 +69,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-mutation': 'error',
   'studio/no-number-constructor': 'error',
   'studio/no-object-parameters': 'error',
+  'studio/no-option-in-filter-map': 'error',
   'studio/no-optional-undefined': 'error',
   // Enabled for tests below; only a test opens a `layer(…)` block of `@effect/vitest`.
   'studio/no-per-test-layer-timeout': 'off',
