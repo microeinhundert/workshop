@@ -26,25 +26,17 @@ const twoDistFolders = Effect.gen(function* () {
 });
 
 /**
- * The package folder of the working tree, which the measurement builds in place unless the command line names the build
- * after the change.
+ * The working tree, which the measurement builds in place unless the command line names the build after the change.
  */
-const workingTree = Effect.gen(function* () {
-  const path = yield* Path.Path;
-
-  return BuildSource.WorkingTree({
-    packageRoot: path.join(import.meta.dirname, '..', '..', '..'),
-  });
-});
+const WORKING_TREE: BuildSource = BuildSource.WorkingTree();
 
 layer(NodeServices.layer)('Measurement request', (it) => {
   it.effect('compares HEAD with the working tree over five runs when the command line names nothing', () => {
     return Effect.gen(function* () {
       const request = yield* requestOf([]);
-      const after = yield* workingTree;
 
       assert.deepStrictEqual(request, {
-        after,
+        after: WORKING_TREE,
         before: BuildSource.Revision({
           revision: 'HEAD',
         }),
@@ -56,10 +48,9 @@ layer(NodeServices.layer)('Measurement request', (it) => {
   it.effect('takes a revision and the runs the --runs option gives', () => {
     return Effect.gen(function* () {
       const request = yield* requestOf(['main', '--runs', '2']);
-      const after = yield* workingTree;
 
       assert.deepStrictEqual(request, {
-        after,
+        after: WORKING_TREE,
         before: BuildSource.Revision({
           revision: 'main',
         }),
@@ -165,11 +156,7 @@ layer(NodeServices.layer)('Measurement request', (it) => {
 
   it('labels each build by what it was built from', () => {
     assert.strictEqual(
-      labelOf(
-        BuildSource.WorkingTree({
-          packageRoot: '/repository/packages/harness-kit',
-        }),
-      ),
+      labelOf(WORKING_TREE),
       'working tree',
     );
     assert.strictEqual(

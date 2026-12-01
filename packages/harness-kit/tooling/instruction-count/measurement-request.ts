@@ -15,7 +15,7 @@ export type BuildSource = Data.TaggedEnum<{
     readonly revision: string;
   };
   readonly WorkingTree: {
-    readonly packageRoot: string;
+    readonly [Key in never]: never;
   };
 }>;
 
@@ -178,12 +178,16 @@ const HEAD: BuildSource = BuildSource.Revision({
 });
 
 /**
+ * The build after the change when the command line names none.
+ */
+const WORKING_TREE: BuildSource = BuildSource.WorkingTree();
+
+/**
  * What the command line (`[before] [after] [--runs N]`) asks for: the build before the change (`HEAD` unless given) and
  * the one after it (the working tree unless given), each a revision or a built `dist` folder, and the runs per build
  * and payload ({@link DEFAULT_RUNS} unless given); a relative folder is resolved against the folder the script runs in.
  */
 export const requestOf = Effect.fn('requestOf')(function* (args: readonly string[]) {
-  const path = yield* Path.Path;
   const { builds, runs } = yield* runsAndBuilds(args);
 
   const sources = yield* Effect.forEach(builds, sourceOf, {
@@ -197,11 +201,7 @@ export const requestOf = Effect.fn('requestOf')(function* (args: readonly string
   }
 
   const request: MeasurementRequest = {
-    after: Option.getOrElse(Array.get(sources, 1), () => {
-      return BuildSource.WorkingTree({
-        packageRoot: path.join(import.meta.dirname, '..', '..'),
-      });
-    }),
+    after: Option.getOrElse(Array.get(sources, 1), Function.constant(WORKING_TREE)),
     before: Option.getOrElse(Array.get(sources, 0), Function.constant(HEAD)),
     runs,
   };
