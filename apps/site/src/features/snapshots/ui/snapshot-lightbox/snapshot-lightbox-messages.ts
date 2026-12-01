@@ -23,7 +23,7 @@ export const LIGHTBOX_SHEET_KEY = 'snapshot-lightbox-details';
  * Props of the lightbox: the snapshot it shows (`id`), kept while its close plays out, the gallery's own record of it
  * when the gallery holds it (`card`), whose title and thumbnail show while the detail loads, the favorite saved under it
  * (`favorite`), none while it is none, how the last save of its rating and notes stands (`assessment`), the collections
- * marked with whether it is in them (`collections`), whether it is open, whether the gallery has a snapshot before and after it, and the licence mode the gallery searches under, which a
+ * marked with whether it is in them (`collections`), whether it is open, whether the gallery has a snapshot before and after it, its position among them as the counter reads it (`position`), and the licence mode the gallery searches under, which a
  * download is checked against.
  */
 export const SnapshotLightboxProps = Schema.Struct({
@@ -36,6 +36,7 @@ export const SnapshotLightboxProps = Schema.Struct({
   id: Schema.Option(SnapshotIdSchema),
   isOpen: Schema.Boolean,
   licenceMode: LicenceModeSchema,
+  position: Schema.Option(Schema.String),
 });
 
 /**

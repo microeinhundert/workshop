@@ -15,6 +15,7 @@ import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
 import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import { STAND_IN_GROUP } from '#src/pages/groups/group-page/group-page-stand-in.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
+import { PageFailure } from '#src/shared/ui/page-failure/page-failure.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 
@@ -153,13 +154,14 @@ export interface GroupPageContentViewProps {
 
 /**
  * Options of {@link GroupPageContent}: what the content reports (the addition submitted every image it asked for, the
- * hero's "Delete group" and "Refresh status", and an image of the grid was pressed), and its `props`.
+ * hero's "Delete group" and "Refresh status", "Try again" of a failed page, and an image of the grid was pressed), and its `props`.
  */
 export interface GroupPageContentOptions<Msg> {
   readonly onAdded: Msg;
   readonly onDelete: Msg;
   readonly onOpen: (index: number) => Msg;
   readonly onRefresh: Msg;
+  readonly onRetry: Msg;
   readonly props: GroupPageContentViewProps;
 }
 
@@ -302,8 +304,13 @@ export const GroupPageContent = <Msg>(h: Html.H<Msg>, options: GroupPageContentO
   const { content, state } = options.props;
 
   return GROUP_PAGE_CONTENT.$match(content, {
-    Failed: ({ message }) => {
-      return PageInset(h, PAGE_INSET.column).children(h.p.attr('role', 'alert').children(message));
+    Failed: (failed) => {
+      return PageInset(h, PAGE_INSET.full).children(
+        PageFailure(h, {
+          onRetry: options.onRetry,
+          props: failed,
+        }),
+      );
     },
     Shown: (shown) => {
       return GroupPageShown(h, {

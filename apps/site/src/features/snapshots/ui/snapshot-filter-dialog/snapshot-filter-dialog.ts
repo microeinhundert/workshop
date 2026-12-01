@@ -1,9 +1,8 @@
 import type { AlertDialogParts } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
-import { CloseIcon } from '@studio/icons/shared/ui/close.ts';
 import { SlidersIcon } from '@studio/icons/shared/ui/sliders.ts';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
-import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
+import { ModalHead } from '@studio/ui/shared/ui/modal-head/modal-head.ts';
 import { Modal, ModalIdSchema, ModalPanel } from '@studio/ui/shared/ui/modal/modal.ts';
 import { VISUALLY_HIDDEN } from '@studio/ui/shared/ui/visually-hidden/visually-hidden.ts';
 import { Array, Number, Option, pipe } from 'effect';
@@ -21,13 +20,6 @@ import styles from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-f
 const DIALOG_ID = ModalIdSchema.make('snapshot-filters-dialog');
 
 /**
- * Options of {@link SnapshotFilterDialogHead}: the parts of the kit's `Dialog` it draws with.
- */
-interface SnapshotFilterDialogHeadOptions {
-  readonly parts: AlertDialogParts;
-}
-
-/**
  * Options of {@link SnapshotFilterDialogPanel}: the parts of the kit's `Dialog` it draws with, and the dialog's props
  * with which select has its popup open, as its `props`.
  */
@@ -37,25 +29,6 @@ interface SnapshotFilterDialogPanelOptions {
     readonly openChoice: Option.Option<SnapshotFilterName>;
   };
 }
-
-/**
- * The panel's head: the title that names the dialog and the button that closes it.
- */
-const SnapshotFilterDialogHead = (h: Html.H<typeof SnapshotFilterDialogMessage.Type>, options: SnapshotFilterDialogHeadOptions) => {
-  return h.div.class(styles.head).children(
-    h.div.class(styles.heading).children(options.parts.title(h.h2.class(styles.title)).children('Search and filters')),
-    options.parts
-      .close(
-        IconButton(h, {
-          props: {
-            label: 'Close filters',
-            type: 'button',
-          },
-        }),
-      )
-      .children(CloseIcon(h)),
-  );
-};
 
 /**
  * The filters of the dialog's panel, which send the dialog's messages: a changed filter, a select's popup that opens or
@@ -93,7 +66,16 @@ const SnapshotFilterDialogPanel = (h: Html.H<typeof SnapshotFilterDialogMessage.
     props: {
       isWide: true,
     },
-    view: [SnapshotFilterDialogHead(h, options), SnapshotFilterDialogFilters(h, options)],
+    view: [
+      ModalHead(h, {
+        parts: options.parts,
+        props: {
+          closeLabel: 'Close filters',
+          title: 'Search and filters',
+        },
+      }),
+      SnapshotFilterDialogFilters(h, options),
+    ],
   });
 };
 

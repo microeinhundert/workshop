@@ -2,12 +2,11 @@ import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { RepeatIcon } from '@studio/icons/shared/ui/repeat.ts';
 import { TrashIcon } from '@studio/icons/shared/ui/trash.ts';
-import { Eyebrow } from '@studio/ui/shared/ui/eyebrow/eyebrow.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
 import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
 import { Array } from 'effect';
 
-import { groupSummary, groupTitle } from '#src/features/generations/model/group-display.ts';
+import { groupDay, groupSummary } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { GroupStatus } from '#src/features/generations/ui/group-status/group-status.ts';
 import { groupCoverImages } from '#src/features/results/model/group-cover.ts';
@@ -90,7 +89,7 @@ interface GroupHeroHeadingOptions {
 }
 
 /**
- * The group's title, its summary (`#group-summary`) and its status under the eyebrow, shimmering while the group is
+ * The group's title, the day it was made, its summary (`#group-summary`) and its status, shimmering while the group is
  * the page's stand-in.
  */
 const GroupHeroHeading = <Msg>(h: Html.H<Msg>, options: GroupHeroHeadingOptions) => {
@@ -103,8 +102,7 @@ const GroupHeroHeading = <Msg>(h: Html.H<Msg>, options: GroupHeroHeadingOptions)
   };
 
   return h.div.class(styles.heading).children(
-    Eyebrow(h).children('Group'),
-    h.h1.children(LoadingText(h, leaf).children(groupTitle(group))),
+    h.h1.children(LoadingText(h, leaf).children(groupDay(group))),
     h.p
       .id('group-summary')
       .class(styles.summary)

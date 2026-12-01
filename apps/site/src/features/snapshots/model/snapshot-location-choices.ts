@@ -59,11 +59,13 @@ export const LOCATION_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
     name: 'locationEvidence',
     options: [
       {
-        label: 'Strict: the camera’s coordinates or capture-location metadata',
+        detail: 'The camera’s coordinates or capture-location metadata',
+        label: 'Strict',
         value: 'strict',
       },
       {
-        label: 'Also locations inferred from categories and tags',
+        detail: 'Also locations inferred from categories and tags',
+        label: 'With inferred locations',
         value: 'with-inferred',
       },
     ],

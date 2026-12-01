@@ -5,7 +5,7 @@ import { DateTime, Effect, Function, Option } from 'effect';
 
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
-import { GroupsPageNoDeps } from '#src/pages/groups/groups-page/groups-page.ts';
+import { GroupsPageNoDeps, RetryGroups } from '#src/pages/groups/groups-page/groups-page.ts';
 import { DraftIdSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import type { OperationError } from '#src/shared/model/studio-failures.ts';
 
@@ -56,7 +56,7 @@ export const NO_GROUPS: ListingPage = {
  * The groups page with its listing answered by the given fetch.
  */
 export const groupsPageAnswering = (fetch: Effect.Effect<ListingPage, OperationError>) => {
-  return GroupsPageNoDeps.pipe(Component.provide(ListGroups.toLayer(fetch.pipe(Function.constant, Effect.succeed))));
+  return GroupsPageNoDeps.pipe(Component.provide([ListGroups.toLayer(fetch.pipe(Function.constant, Effect.succeed)), RetryGroups.layer]));
 };
 
 /**

@@ -76,7 +76,7 @@ layer(studioAppAt('/groups'), {
           failedLookup: Option.none(),
           fetched: ['@studio/site/features/generations/client/progress-queries/GroupProgress', '@studio/site/features/results/client/result-queries/ResultInfo'],
           props: undefined,
-          summary: 'Jan 1, 1970 · 2 ready · 2k resolution',
+          summary: '2 images · 2 ready · 2k resolution',
           title: 'Group · FLUX Person Compose Studio',
         },
       );

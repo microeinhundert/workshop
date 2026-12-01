@@ -6,13 +6,6 @@
 }
 
 /**
- * A search that failed with nothing to show says why in its place.
- */
-.failure {
-  padding-block: var(--space-4);
-}
-
-/**
  * The gallery's footer: the status of the results and the control that loads more, with room below so the page's own clearance of the dock is not the only thing between them.
  */
 .more {

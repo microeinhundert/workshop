@@ -24,6 +24,7 @@ Third-party skills are installed from [skills.sh](https://skills.sh) with the sk
 | `grill-with-docs`               | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/grill-with-docs`               | latest    | MIT        |
 | `grilling`                      | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/productivity/grilling`                     | latest    | MIT        |
 | `handoff`                       | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/productivity/handoff`                      | latest    | MIT        |
+| `impeccable`                    | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) `.agents/skills/impeccable`                      | latest    | Apache-2.0 |
 | `implement`                     | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/implement`                     | latest    | MIT        |
 | `implement-spec`                | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/implement-spec`                | latest    | MIT        |
 | `improve-codebase-architecture` | [mattpocock/skills](https://github.com/mattpocock/skills) `skills/engineering/improve-codebase-architecture` | latest    | MIT        |

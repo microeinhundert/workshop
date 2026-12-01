@@ -219,15 +219,14 @@ const defaultsLabel = (isSavedAsDefaults: boolean) => {
 };
 
 /**
- * The foot of the form: the note that only recent photographs are shown, the button that keeps the filters, the licence
- * mode among them, as the defaults of every search whose address names no filter, which rests while they are the
- * defaults already, and the button that closes the dialog on the results the filters already show.
+ * The foot of the form: the button that keeps the filters, the licence mode among them, as the defaults of every search
+ * whose address names no filter, which rests while they are the defaults already, and the button that closes the dialog
+ * on the results the filters already show.
  */
 const SnapshotFiltersActions = <Msg>(h: Html.H<Msg>, options: SnapshotFiltersOptions<Msg>) => {
   const { isSavedAsDefaults } = options.props;
 
   return h.div.class(styles.foot).children(
-    h.p.class(styles.note).children('Only photographs taken in the last five years, by their capture date, are shown.'),
     h.div.class(styles.actions).children(
       Button(h, {
         onPress: options.onSaveDefaults,

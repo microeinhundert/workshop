@@ -1,6 +1,6 @@
-import { Component, Head } from '@effect/ui';
+import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Number, Option, Predicate, Struct } from 'effect';
+import { Effect, Number, Option, Predicate, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
@@ -14,10 +14,34 @@ import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-
 import { LibraryPageHeader } from '#src/pages/library/library-page/library-page-header.ts';
 import { LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, replacedWith } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageViewer } from '#src/pages/library/library-page/library-page-viewer.ts';
-import { isSameLibraryQuery, type LibraryQuery } from '#src/shared/model/library-query.ts';
+import { isSameLibraryQuery, type LibraryQuery, LibraryQuerySchema, libraryStart } from '#src/shared/model/library-query.ts';
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
 import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
+
+/**
+ * Loads the library's listing again, for the "Try again" of a failed listing: it does nothing itself, and its run marks
+ * the entry of the listing the library query shows stale, the favorites or every image, which refetches it.
+ */
+export class RetryLibrary extends Command.Service<RetryLibrary>()('@studio/site/pages/library/library-page/library-page/RetryLibrary', {
+  args: LibraryQuerySchema,
+  invalidates: (query) => {
+    return [
+      shownListing(query, {
+        favorites: ListFavorites.entry(libraryStart(query)),
+        images: ListImages.entry(libraryStart(query)),
+      }),
+    ];
+  },
+  mode: 'queue',
+}) {
+  /**
+   * The command, which needs nothing: its invalidation does the work.
+   */
+  static readonly layer = this.toLayer(() => {
+    return Effect.void;
+  });
+}
 
 /**
  * The library query the page's route names: its search but the image its viewer shows.
@@ -127,6 +151,15 @@ export const LibraryPageNoDeps = Html.component({
 
       return shown.viewTransition(['library']);
     },
+    ClickedRetry: ($) => {
+      const query = libraryQuery($.props);
+
+      if (shownListing(query, $.queries).waiting) {
+        return $.model;
+      }
+
+      return $.run(RetryLibrary.make(query));
+    },
     ClosedViewer: ($) => {
       return $.evolve({
         opener: Option.none(),
@@ -179,14 +212,13 @@ export const LibraryPageNoDeps = Html.component({
   view: (h, model) => {
     const query = libraryQuery(h.props);
 
-    const place = viewerPlace(h.props.route.search, model);
-
     const libraryImages = libraryImagesProps(shownListing(query, h.queries), query);
 
     return PageShell(h, {
       content: [
         ...LibraryImages(h, {
           onOpen: openedAt,
+          onRetry: LibraryPageMessage.ClickedRetry(),
           props: {
             listing: libraryImages,
             state: imageGridState(JOINED_ENTER.get(model.listed), openerOf(model)),
@@ -195,7 +227,7 @@ export const LibraryPageNoDeps = Html.component({
         LibraryPageViewer(h, {
           props: {
             libraryImages,
-            place,
+            place: viewerPlace(h.props.route.search, model),
           },
         }),
       ],
@@ -215,4 +247,4 @@ export const LibraryPageNoDeps = Html.component({
  * The library page, answering its queries through the Studio RPC client the entry provides: over HTTP in the browser
  * and in process on the server.
  */
-export const LibraryPage = LibraryPageNoDeps.pipe(Component.provide([ListFavorites.layer, ListImages.layer]));
+export const LibraryPage = LibraryPageNoDeps.pipe(Component.provide([ListFavorites.layer, ListImages.layer, RetryLibrary.layer]));

@@ -1,5 +1,3 @@
-@value from-tablet from '#breakpoints';
-
 /**
  * The photograph fills the whole screen edge to edge over a blurred, darkened copy of itself, as the generation viewer's
  * slide does; the details sheet lies over its right side and the controls float over it.
@@ -28,8 +26,8 @@
 }
 
 /**
- * The controls float over the screen: the back button top left and the arrows at the vertical middle. While the details
- * sheet lies over the photograph's right side, a tablet or wider screen holds the next arrow in the gap before it.
+ * The controls float over the screen: the back button top left and the arrows at the vertical middle. The details sheet
+ * lies over them, the next arrow included, as in the library viewer.
  */
 .controls {
   position: absolute;
@@ -60,12 +58,6 @@
 
 .next {
   right: var(--space-gutter-right);
-}
-
-@media from-tablet {
-  .controls.docked .next {
-    right: calc(var(--size-sheet) + var(--space-gutter-right) + var(--space-3));
-  }
 }
 
 /**

@@ -2,7 +2,7 @@ import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.t
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { Function, Option, pipe, Struct } from 'effect';
 
-import { neighboursOf, type SnapshotNeighbours } from '#src/features/snapshots/model/snapshot-neighbours.ts';
+import { neighboursOf, positionOf, type SnapshotNeighbours } from '#src/features/snapshots/model/snapshot-neighbours.ts';
 
 /**
  * What the page knows of the lightbox: the snapshot its address names (`?snapshot=`), the one it remembers showing last,
@@ -19,12 +19,14 @@ export interface LightboxMemory {
 /**
  * Where the lightbox is: whether it is open (the address names a snapshot), the snapshot it shows, the gallery's own
  * record of it and of its neighbours, and whether the snapshot after the last one the gallery holds is yet to load
- * (`loadsNext`: the lightbox shows the last snapshot and the gallery has a next page).
+ * (`loadsNext`: the lightbox shows the last snapshot and the gallery has a next page), and its position among the
+ * gallery's snapshots as its counter reads it, none for a snapshot the gallery does not hold.
  */
 export interface LightboxPlace extends SnapshotNeighbours {
   readonly id: Option.Option<SnapshotId>;
   readonly isOpen: boolean;
   readonly loadsNext: boolean;
+  readonly position: Option.Option<string>;
 }
 
 /**
@@ -58,6 +60,9 @@ export const lightboxPlace = (memory: LightboxMemory): LightboxPlace => {
     id,
     isOpen: Option.isSome(memory.address),
     loadsNext: memory.hasMoreToLoad && Option.isSome(neighbours.shown) && Option.isNone(neighbours.next),
+    position: Option.flatMap(id, (shown) => {
+      return positionOf(memory.snapshots, shown, memory.hasMoreToLoad);
+    }),
   };
 };
 

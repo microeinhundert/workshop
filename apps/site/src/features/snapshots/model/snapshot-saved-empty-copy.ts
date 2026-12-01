@@ -21,13 +21,11 @@ export interface SnapshotSavedEmptyCopy extends EmptyListingCopy {
 export const SNAPSHOT_SAVED_EMPTY_COPY = LookupTable.make<SnapshotSavedListKind, SnapshotSavedEmptyCopy>({
   collection: {
     isBelowContent: true,
-    note: 'Keep what fits together',
     text: 'Open a snapshot and press this collection in its details to add it here.',
     title: 'This collection is empty',
   },
   favorites: {
     isBelowContent: false,
-    note: 'Star it. Find it here.',
     text: 'Open a snapshot and press F, or its Favorite button, and it appears here.',
     title: 'No favorites yet',
   },

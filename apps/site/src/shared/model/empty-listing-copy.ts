@@ -1,8 +1,7 @@
 /**
- * What an empty listing's placeholder says: its title, its explanation and its closing note.
+ * What an empty listing's placeholder says: its title, and its explanation.
  */
 export interface EmptyListingCopy {
-  readonly note: string;
   readonly text: string;
   readonly title: string;
 }

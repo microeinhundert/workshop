@@ -29,6 +29,7 @@ export const OPEN_AT_FIRST: typeof SnapshotLightboxProps.Type = {
   id: Option.some(SnapshotIdSchema.make('commons:1')),
   isOpen: true,
   licenceMode: 'commercial',
+  position: Option.some('1 of 3'),
 };
 
 /**

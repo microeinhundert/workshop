@@ -94,10 +94,10 @@ describe('Group page scenes', () => {
         .expectMount(placedTile('none', 0))
         .expect(BUSY)
         .toBeAbsent()
-        .expect(heading('1 image'))
+        .expect(heading('Nov 18, 2026'))
         .toExist()
         .expect(Locator.attr('id', 'group-summary'))
-        .toHaveText('Nov 18, 2026 · 1 ready · 2k resolution')
+        .toHaveText('1 image · 1 ready · 2k resolution')
         .expect(button('Open Image 1'))
         .toExist()
         .expect(button('Delete group'))
@@ -164,7 +164,7 @@ describe('Group page scenes', () => {
             counts: counts({}),
           }),
         )
-        .expect(heading('0 images'))
+        .expect(heading('Mar 4, 2026'))
         .toExist()
         .expect(Locator.tag('img'))
         .toBeAbsent();

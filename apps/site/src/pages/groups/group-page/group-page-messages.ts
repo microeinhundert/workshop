@@ -11,7 +11,7 @@ import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
  * What the group's page is told: a query of the group wrote a result; an image was opened in the viewer at its
  * position, the viewer was moved to another one or asked to close, the image the address names left the group for the
  * one that took its place, or none, the viewer deleted an image, emptying the group or not, and the saved group was
- * found generating; the user asked to refresh the status, the addition submitted every image, and the user asked to delete
+ * found generating; the user asked to refresh the status or to try again after the group failed to load, the addition submitted every image, and the user asked to delete
  * the group, kept it or confirmed its deletion, which ended.
  */
 export const GroupPageMessage = UiSchema.TaggedEnum({
@@ -20,6 +20,7 @@ export const GroupPageMessage = UiSchema.TaggedEnum({
   ClickedConfirmDeleteGroup: {},
   ClickedDeleteGroup: {},
   ClickedRefresh: {},
+  ClickedRetry: {},
   ClosedViewer: {},
   DeletedImageViewer: {
     emptiedGroup: Schema.Boolean,

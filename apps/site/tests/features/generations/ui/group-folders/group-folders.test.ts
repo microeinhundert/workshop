@@ -3,7 +3,7 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
+import { renderedSendingView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
 import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
 import { Data, Effect, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
@@ -52,7 +52,7 @@ const GROUP_FOLDERS = Data.taggedEnum<GroupFoldersProps>();
  * Renders the listing and its count for `props`; succeeds with the page they draw.
  */
 const renderedListing = (props: GroupFoldersProps) => {
-  return renderedView((h) => {
+  return renderedSendingView((h, sent) => {
     return h.main.children(
       h.p.children(
         ...GroupFoldersCount(h, {
@@ -60,6 +60,7 @@ const renderedListing = (props: GroupFoldersProps) => {
         }),
       ),
       ...GroupFolders(h, {
+        onRetry: sent('retry'),
         props,
       }),
     );

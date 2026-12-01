@@ -12,8 +12,9 @@ import { coverageOf } from '#src/features/snapshots/model/snapshot-scan.ts';
 import { withoutRejected } from '#src/features/snapshots/model/snapshot-visible.ts';
 import { SnapshotCoverage } from '#src/features/snapshots/ui/snapshot-coverage/snapshot-coverage.ts';
 import { SnapshotGrid } from '#src/features/snapshots/ui/snapshot-grid/snapshot-grid.ts';
-import { type CallFailure, callFailureMessage, causeFailureMessage } from '#src/shared/model/call-failure.ts';
+import { type CallFailure, callFailureMessage } from '#src/shared/model/call-failure.ts';
 import type { SnapshotQuery } from '#src/shared/model/snapshot-query.ts';
+import { PageFailureCause } from '#src/shared/ui/page-failure/page-failure-cause.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.module.css';
 
@@ -83,7 +84,7 @@ export const galleryItems = (result: GalleryResult): readonly Snapshot[] => {
 };
 
 /**
- * Options of {@link SnapshotGallery}: the message a press on a snapshot sends (`onOpen`), its F and R keys (`onFavorite`, `onReject`), the message that asks for the next page (`onRequestMore`), and the address's
+ * Options of {@link SnapshotGallery}: the message a press on a snapshot sends (`onOpen`), its F and R keys (`onFavorite`, `onReject`), the message that asks for the next page (`onRequestMore`), the message of "Try again" after a failed first page (`onRetry`), and the address's
  * query and the search as the page's query holds it, as its `props`.
  */
 export interface SnapshotGalleryOptions<Msg> {
@@ -91,6 +92,7 @@ export interface SnapshotGalleryOptions<Msg> {
   readonly onOpen: (id: SnapshotId) => Msg;
   readonly onReject: (id: SnapshotId) => Msg;
   readonly onRequestMore: Msg;
+  readonly onRetry: Msg;
   readonly props: {
     readonly favoriteIds: readonly SnapshotId[];
     readonly query: SnapshotQuery;
@@ -229,7 +231,10 @@ export const SnapshotGallery = <Msg>(h: Html.H<Msg>, options: SnapshotGalleryOpt
   const { result } = options.props;
 
   if (AsyncResult.isFailure(result) && result.pipe(AsyncResult.value, Option.isNone)) {
-    return h.p.attr('role', 'alert').class(styles.failure).children(causeFailureMessage(result.cause));
+    return PageFailureCause(h, {
+      onRetry: options.onRetry,
+      props: result,
+    });
   }
 
   return LoadingRegion(h, {

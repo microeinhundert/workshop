@@ -52,6 +52,12 @@ describe('Effect UI connection page', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
+      yield* fixture.request('/actions/connection', {
+        body: UrlParams.fromInput({
+          key: 'bfl-test-private-key',
+        }),
+      });
+
       const response = yield* fixture.get('/connect?notice=connected');
 
       const page = yield* responseText(response);

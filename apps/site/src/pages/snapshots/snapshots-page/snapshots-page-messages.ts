@@ -29,7 +29,7 @@ export const SnapshotsPageProps = Schema.Struct({
 
 /**
  * What the Snapshot Finder's page hears: its gallery asked for the next page, as the page scrolled to its end or as
- * "Show more" or "Try again" was pressed; the person changed one of its filters, named as its address carries it; or
+ * "Show more" was pressed, or "Try again" after its list failed to load; the person changed one of its filters, named as its address carries it; or
  * the person pressed to save the filters as their defaults or asked to save a rating and notes, and each save ended,
  * with the failure that ended it, if it failed; the person opened a snapshot's lightbox, the lightbox asked to close,
  * to show the next or the previous snapshot, or finished closing; the gallery's pages changed (`LoadedSnapshots`); a tile, the lightbox or a key asked to favorite a
@@ -74,6 +74,7 @@ export const SnapshotsPageMessage = UiSchema.TaggedEnum({
   RequestedRejectSnapshot: {
     id: SnapshotIdSchema,
   },
+  RequestedRetrySnapshots: {},
   RequestedSaveAssessmentSnapshot: {
     id: SnapshotIdSchema,
     ...SnapshotAssessmentDraftSchema.fields,

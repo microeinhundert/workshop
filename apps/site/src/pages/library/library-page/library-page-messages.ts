@@ -10,11 +10,12 @@ import { ListingAnswersSchema } from '#src/shared/ui/listing-answers.ts';
 /**
  * What the library page is told: the listing query of its filter wrote a result, an image of the page was opened in
  * the viewer at its position, the image its address names left the settled listing for the image that took its place,
- * or none, the viewer was moved to the image at another position, the viewer asked to close, and its close played out. A settled page after the first one swaps in under a view transition, so an image that left the listing fades
+ * or none, the viewer was moved to the image at another position, the viewer asked to close and its close played out, and "Try again" was pressed after the listing failed. A settled page after the first one swaps in under a view transition, so an image that left the listing fades
  * out while the others glide to their new places; the browser host skips it under reduced motion.
  */
 export const LibraryPageMessage = UiSchema.TaggedEnum({
   ChangedImages: {},
+  ClickedRetry: {},
   ClosedViewer: {},
   OpenedImage: {
     index: Schema.Int,

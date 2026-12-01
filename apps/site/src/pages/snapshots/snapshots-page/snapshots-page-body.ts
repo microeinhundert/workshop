@@ -114,6 +114,7 @@ const SnapshotsPageList = (h: Html.H<typeof SnapshotsPageMessage.Type>, options:
     onOpen: openedSnapshot,
     onReject: rejectedSnapshot,
     onRequestMore: SnapshotsPageMessage.RequestedMoreSnapshots(),
+    onRetry: SnapshotsPageMessage.RequestedRetrySnapshots(),
     props: {
       ...listingOf(route, results),
       favoriteIds: favoriteIdsOf(results),
@@ -148,10 +149,10 @@ const SnapshotsPageCollectionTools = (h: Html.H<typeof SnapshotsPageMessage.Type
 
 /**
  * The body of the pages that list saved snapshots in the gallery's layout: the favorites, and a collection with its
- * tools above the list.
+ * tools above the list, in the reading column as the group page keeps its own.
  */
 const SnapshotsPageSavedBody = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageBodyOptions) => {
-  return PageInset(h, PAGE_INSET.full).children(...SnapshotsPageCollectionTools(h, options), SnapshotsPageList(h, options));
+  return h.div.children(PageInset(h, PAGE_INSET.column).children(...SnapshotsPageCollectionTools(h, options)), PageInset(h, PAGE_INSET.full).children(SnapshotsPageList(h, options)));
 };
 
 /**
@@ -161,6 +162,7 @@ const SnapshotsPageCollectionsBody = (h: Html.H<typeof SnapshotsPageMessage.Type
   return PageInset(h, PAGE_INSET.full).children(
     SnapshotCollections(h, {
       onRequest: changedCollections,
+      onRetry: SnapshotsPageMessage.RequestedRetrySnapshots(),
       props: {
         lastCreatedId: options.props.lastCreatedId,
         result: options.props.results.collections,
@@ -189,6 +191,7 @@ export const SnapshotsPageBody = (h: Html.H<typeof SnapshotsPageMessage.Type>, o
     onOpen: openedSnapshot,
     onReject: rejectedSnapshot,
     onRequestMore: SnapshotsPageMessage.RequestedMoreSnapshots(),
+    onRetry: SnapshotsPageMessage.RequestedRetrySnapshots(),
     props: {
       favoriteIds: favoriteIdsOf(results),
       query,

@@ -58,7 +58,7 @@ describe('Snapshots page saved search defaults', () => {
         },
       );
 
-      scene.keepPending('snapshots').expect(removeChipOf('Licence: Noncommercial too (adds CC BY-NC, CC BY-NC-SA)')).toExist();
+      scene.keepPending('snapshots').expect(removeChipOf('Licence: Noncommercial too')).toExist();
     });
   });
 
@@ -78,7 +78,7 @@ describe('Snapshots page saved search defaults', () => {
         },
       );
 
-      scene.keepPending('snapshots').expect(removeChipOf('A phone')).toExist().expect(removeChipOf('Licence: Noncommercial too (adds CC BY-NC, CC BY-NC-SA)')).toBeAbsent();
+      scene.keepPending('snapshots').expect(removeChipOf('A phone')).toExist().expect(removeChipOf('Licence: Noncommercial too')).toBeAbsent();
     });
   });
 

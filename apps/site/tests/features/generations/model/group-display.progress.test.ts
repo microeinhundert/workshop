@@ -13,11 +13,11 @@ describe('Group progress display', () => {
           ready: 1,
         }),
       }),
-      text: 'Mar 4, 2026 · 1 ready · 2k resolution',
+      text: '1 image · 1 ready · 2k resolution',
     },
     {
       state: group(),
-      text: 'Mar 4, 2026 · 4 ready · 2k resolution',
+      text: '4 images · 4 ready · 2k resolution',
     },
   ])('summarizes a group as $text', ({ state, text }) => {
     assert.strictEqual(groupSummary(state), text);

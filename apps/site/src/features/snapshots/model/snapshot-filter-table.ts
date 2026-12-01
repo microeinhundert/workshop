@@ -11,11 +11,13 @@ export const SNAPSHOT_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
     name: 'licenceMode',
     options: [
       {
-        label: 'Commercial use with changes (CC0, public domain, CC BY, CC BY-SA)',
+        detail: 'With changes: CC0, public domain, CC BY, CC BY-SA',
+        label: 'Commercial use',
         value: 'commercial',
       },
       {
-        label: 'Noncommercial too (adds CC BY-NC, CC BY-NC-SA)',
+        detail: 'Adds CC BY-NC, CC BY-NC-SA',
+        label: 'Noncommercial too',
         value: 'noncommercial',
       },
     ],
@@ -121,11 +123,13 @@ export const SNAPSHOT_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
         value: 'any',
       },
       {
-        label: 'Indoors, by the photo’s categories',
+        detail: 'By the photo’s categories',
+        label: 'Indoors',
         value: 'indoor',
       },
       {
-        label: 'Outdoors, by the photo’s categories',
+        detail: 'By the photo’s categories',
+        label: 'Outdoors',
         value: 'outdoor',
       },
     ],
@@ -149,11 +153,13 @@ export const SNAPSHOT_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
     name: 'authenticity',
     options: [
       {
-        label: 'Reviewable: no AI, stylized or heavily processed photos',
+        detail: 'No AI, stylized or heavily processed photos',
+        label: 'Reviewable',
         value: 'reviewable',
       },
       {
-        label: 'Only photos the creator declares straight out of camera',
+        detail: 'Only photos the creator declares so',
+        label: 'Straight out of camera',
         value: 'sooc-declared',
       },
     ],

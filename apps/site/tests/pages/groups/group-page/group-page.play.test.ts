@@ -101,7 +101,7 @@ describe('Group page play', () => {
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(groupPageAnswering(Effect.succeed(finishedGroup(ADDRESS))), PAGE);
 
-        yield* play.expect(heading('1 image')).toExist();
+        yield* play.expect(heading('Nov 18, 2026')).toExist();
         assert.strictEqual(play.root.head().title, 'Group');
       });
     });
@@ -112,7 +112,7 @@ describe('Group page play', () => {
 
         const play = yield* HtmlPlay.make(GroupPage, groupAt(address));
 
-        yield* play.expect(heading('2 images')).toExist();
+        yield* play.expect(heading('Jan 1, 1970')).toExist();
 
         yield* play.click(button('Delete group'));
         yield* play.click(inDeleteDialog('Delete group'));
@@ -228,13 +228,13 @@ describe('Group page play', () => {
 
         const play = yield* HtmlPlay.make(GroupPage, groupAt(address));
 
-        yield* play.expect(heading('1 image')).toExist();
+        yield* play.expect(Locator.attr('id', 'group-summary')).toHaveText('1 image · 0 ready · 2k resolution');
 
         yield* play.click(button('Add images'));
         yield* play.click(button('Submit 1 paid image'));
         yield* settledRuns(play.root.pending);
 
-        yield* play.expect(heading('2 images')).toExist();
+        yield* play.expect(Locator.attr('id', 'group-summary')).toHaveText('2 images · 0 ready · 2k resolution');
       });
     });
   });
