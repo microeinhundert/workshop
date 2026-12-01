@@ -9,10 +9,10 @@ export const SubjectRuleSchema = Schema.Literals(['no_repeat_on_branch', 'not_br
 /**
  * The options of `commit-subject`: `rules`, both unless a configuration names fewer; `skipPrefixes`, the subjects git
  * writes for fix-ups, which pass (`fixup!`, `squash!`, `amend!`); `baseCandidates`, where the branch's own commits
- * start when `origin/HEAD` names no default branch, the first that exists.
+ * start when `origin/HEAD` names no default branch, the first that exists (`origin/main` unless named).
  */
 export const CommitSubjectOptionsSchema = Schema.Struct({
-  baseCandidates: Schema.Array(Schema.NonEmptyString).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['origin/develop', 'origin/main']))),
+  baseCandidates: Schema.Array(Schema.NonEmptyString).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['origin/main']))),
   rules: Schema.Array(SubjectRuleSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['no_repeat_on_branch', 'not_branch_slug']))),
   skipPrefixes: Schema.Array(Schema.NonEmptyString).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['amend!', 'fixup!', 'squash!']))),
 });

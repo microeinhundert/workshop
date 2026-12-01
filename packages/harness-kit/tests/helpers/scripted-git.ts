@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, pipe, Record } from 'effect';
+import { Array, Effect, Function, Option, pipe, Record, Ref } from 'effect';
 
 import { GitReadFailed, GitReads } from '#src/features/git/api/git-reads.ts';
 import type { GitLocation } from '#src/shared/model/git-commands.ts';
@@ -40,11 +40,37 @@ export const scriptedGit = (repositories: ScriptedRepositories) => {
 };
 
 /**
- * A repository at the given root (`/work/repository` unless named) with an `origin` remote and `HEAD` on the given
- * branch.
+ * Git reads answered from stand-in repositories, as {@link scriptedGit} answers them, that also record each read's
+ * arguments joined with spaces: the reads, and what they recorded so far.
+ */
+export const recordingGit = Effect.fnUntraced(function* (repositories: ScriptedRepositories) {
+  const recorded = yield* Ref.make<readonly string[]>([]);
+  const scripted = scriptedGit(repositories);
+
+  const gitReads = GitReads.of({
+    read: (location: GitLocation, args: readonly string[]) => {
+      return Effect.andThen(Ref.update(recorded, Array.append(Array.join(args, ' '))), scripted.read(location, args));
+    },
+  });
+
+  return {
+    gitReads,
+    reads: Ref.get(recorded),
+  };
+});
+
+/**
+ * The git read that names the branch `origin/HEAD` points at, the repository's default branch.
+ */
+export const REMOTE_HEAD = 'symbolic-ref --quiet refs/remotes/origin/HEAD';
+
+/**
+ * A repository at the given root (`/work/repository` unless named) with an `origin` remote whose `HEAD` names
+ * `develop`, the default branch, and `HEAD` on the given branch.
  */
 export const onBranch = (branch: string, root = '/work/repository') => {
   return {
+    [REMOTE_HEAD]: 'refs/remotes/origin/develop',
     'remote get-url origin': 'git@forge.example:team/app.git',
     'rev-parse --git-dir': '.git',
     'rev-parse --show-toplevel': root,

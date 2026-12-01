@@ -4,7 +4,7 @@ import { branchPullRequest } from '#src/features/forge/lib/branch-pull-request.t
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import { deployBranchesWith } from '#src/features/git/lib/command-start.ts';
 import { listed } from '#src/features/git/model/branch-conventions.ts';
-import { checkedOutBranch, commitOf, countBeyond } from '#src/features/pull-request/api/branch-refs.ts';
+import { checkedOutBranch, commitOf, countBeyond, sharedBranchesAt } from '#src/features/pull-request/api/branch-refs.ts';
 import { type BranchRequest, currencyReason, currencyState, owedCurrency } from '#src/features/pull-request/model/pull-request-currency.ts';
 import type { PrCurrentOptions } from '#src/features/pull-request/model/pull-request-options.ts';
 import type { Objection } from '#src/features/session/lib/stop-check.ts';
@@ -75,11 +75,20 @@ const openPullRequest = Effect.fnUntraced(function* (touch: Touch, options: PrCu
 });
 
 /**
+ * Whether a touched branch is a shared or deploy branch, which answers for no pull request.
+ */
+const sharedOrDeploy = Effect.fnUntraced(function* (touch: Touch, options: PrCurrentOptions, deploy: readonly string[]) {
+  const shared = yield* sharedBranchesAt(touch.root, options);
+
+  return listed(shared, touch.branch) || listed(deploy, touch.branch);
+});
+
+/**
  * A touched branch with its open pull request, read from git: none for a shared or deploy branch, a branch that is gone,
  * one without an open pull request, or one whose pull request comes from a fork.
  */
 const branchRequest = Effect.fnUntraced(function* (touch: Touch, options: PrCurrentOptions, deploy: readonly string[]) {
-  if (listed(options.protectedBranches, touch.branch) || listed(deploy, touch.branch)) {
+  if (yield* sharedOrDeploy(touch, options, deploy)) {
     return Option.none<BranchRequest>();
   }
 

@@ -1,6 +1,8 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Path } from 'effect';
+import { Array, ConfigProvider, Effect, Path } from 'effect';
 
+import { SELF_PROTECTION } from '#src/features/protection/lib/self-protection-constructor.ts';
+import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { bashIn, editIn, EMPTY_CONFIG, projectPolicies, protectedProject, refusals, refuses } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
@@ -91,6 +93,37 @@ layer(SESSION_STATE_LAYER)('self-protection of every area', (it) => {
       const actual12 = yield* refusals(list, project.root, commands);
 
       assert.deepStrictEqual(actual12, Array.replicate(true, commands.length));
+    });
+  });
+
+  it.effect('guards no configuration file when run on its own, outside a loaded configuration, and still the settings', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const rule = yield* Effect.fromResult(SELF_PROTECTION.requireRule({}));
+
+      const environment = ConfigProvider.fromUnknown({
+        CLAUDE_PROJECT_DIR: project.root,
+        HOME: project.home,
+        TMPDIR: project.home,
+      });
+
+      const answers = yield* Effect.forEach(
+        ['echo {} > harness.config.json', 'echo {} > .claude/settings.json'],
+        (command) => {
+          return rule.run(bashIn(project.root, command)).pipe(
+            placedAt(project.root),
+            Effect.provideService(ConfigProvider.ConfigProvider, environment),
+            Effect.map((decision) => {
+              return decision._tag;
+            }),
+          );
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(answers, ['Allow', 'Deny']);
     });
   });
 

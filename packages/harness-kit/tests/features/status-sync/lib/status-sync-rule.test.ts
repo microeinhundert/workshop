@@ -176,7 +176,7 @@ layer(SESSION_STATE_LAYER)('status-sync silent', (it) => {
     'a tracker that cannot be read fails the check, which fails open',
     () => {
       return Effect.gen(function* () {
-        const { root } = yield* clonedRepository;
+        const { root } = yield* clonedRepository();
         const stop = yield* stopWith(root);
         yield* touchBranch(root, 'feature/hap-12-login', stop);
 

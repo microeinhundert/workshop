@@ -489,7 +489,7 @@
       "fingerprint": "4535d856b09e",
       "coverage": {
         "tests": [
-          "tests/features/git/lib/branch-name-rule.test.ts > refuses a commit on develop, main and staging",
+          "tests/features/git/lib/branch-name-rule.test.ts > refuses a commit on each configured shared branch",
           "tests/features/git/lib/branch-name-rule.test.ts > refuses an owner prefix, a missing task type, a missing issue key, an uppercase key and an underscore, naming each fault",
           "tests/features/git/model/git-conventions.test.ts > runs its guards from a configuration that spreads it, on the repository’s own git",
           "tests/tooling/reference-config/reference-harness.screening.test.ts > P5: refuses a commit or a push on a shared branch, a stash that can lose work, a bypassed hook and a squash onto a preview branch"
@@ -535,7 +535,7 @@
           "id": "core-hooks/check-branch-name/6",
           "fingerprint": "3f3b41bce40e",
           "coverage": {
-            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > refuses a commit on develop, main and staging"]
+            "tests": ["tests/features/git/lib/branch-name-rule.test.ts > refuses a commit on each configured shared branch"]
           }
         },
         {

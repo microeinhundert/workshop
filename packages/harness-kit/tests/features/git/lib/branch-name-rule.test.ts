@@ -106,10 +106,14 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
     });
   });
 
-  it.effect('refuses a commit on develop, main and staging', () => {
+  it.effect('refuses a commit on each configured shared branch', () => {
     return Effect.gen(function* () {
+      const rule = guardRule(BranchNameOptionsSchema, branchNameRule, {
+        protectedBranches: ['develop', 'main', 'staging'],
+      });
+
       const answers = yield* inOrder(['develop', 'main', 'staging'], (branch) => {
-        return Effect.map(judge(RULE, repositoryOn(branch), bashIn('git commit -m wip')), reasonOf);
+        return Effect.map(judge(rule, repositoryOn(branch), bashIn('git commit -m wip')), reasonOf);
       });
 
       assert.deepStrictEqual(answers, ['Blocked: this commit would land on develop, a shared branch.', 'Blocked: this commit would land on main, a shared branch.', 'Blocked: this commit would land on staging, a shared branch.']);
@@ -261,12 +265,12 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
       const answer = yield* judge(
         RULE,
         {
-          '/elsewhere/project': onBranch('main', '/elsewhere/project'),
+          '/elsewhere/project': onBranch('develop', '/elsewhere/project'),
         },
         bashIn('git commit -m wip', '/elsewhere/project'),
       );
 
-      assert.strictEqual(reasonOf(answer), 'Blocked: this commit would land on main, a shared branch.');
+      assert.strictEqual(reasonOf(answer), 'Blocked: this commit would land on develop, a shared branch.');
     });
   });
 

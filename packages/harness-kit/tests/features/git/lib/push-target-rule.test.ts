@@ -1,26 +1,38 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, pipe, Predicate, String } from 'effect';
+import { Array, Effect, pipe, Predicate, Record, String } from 'effect';
 
 import { pushTargetRule } from '#src/features/git/lib/push-target-rule.ts';
 import { PushTargetOptionsSchema } from '#src/features/git/model/push-target.ts';
 import { allRefused, bashIn, failureWithoutGit, guardRule, judge, judgeAll, noneRefused, reasonOf, reasonsOf, WORK } from '#tests/helpers/command-guards.ts';
-import { onBranch, type ScriptedRepositories } from '#tests/helpers/scripted-git.ts';
+import { onBranch, REMOTE_HEAD, type ScriptedRepositories } from '#tests/helpers/scripted-git.ts';
 
 /**
- * The rule with the default options, its head gate off: no forge is given.
+ * The rule with the shared branches `develop`, `main` and `staging`, its head gate off: no forge is given.
  */
-const RULE = guardRule(PushTargetOptionsSchema, pushTargetRule, {});
+const RULE = guardRule(PushTargetOptionsSchema, pushTargetRule, {
+  protectedBranches: ['develop', 'main', 'staging'],
+});
+
+/**
+ * The rule with the default options, its head gate off.
+ */
+const DEFAULT_RULE = guardRule(PushTargetOptionsSchema, pushTargetRule, {});
+
+/**
+ * A repository on a feature branch that tracks itself.
+ */
+const FEATURE_REPOSITORY = {
+  ...onBranch('feature/abc-1-x'),
+  'config --get branch.feature/abc-1-x.merge': 'refs/heads/feature/abc-1-x',
+  'config --get branch.feature/abc-1-x.remote': 'origin',
+};
 
 /**
  * The stand-in repository on a feature branch that tracks itself.
  */
 const ON_FEATURE: ScriptedRepositories = {
-  [WORK.repository]: {
-    ...onBranch('feature/abc-1-x'),
-    'config --get branch.feature/abc-1-x.merge': 'refs/heads/feature/abc-1-x',
-    'config --get branch.feature/abc-1-x.remote': 'origin',
-  },
+  [WORK.repository]: FEATURE_REPOSITORY,
 };
 
 /**
@@ -35,6 +47,24 @@ const TRACKING_DEVELOP: ScriptedRepositories = {
 };
 
 layer(NodeServices.layer)('pushTargetRule', (it) => {
+  it.effect('shares by default only the default branch origin/HEAD names, else main', () => {
+    return Effect.gen(function* () {
+      const commands = ['git push origin develop', 'git push origin main', 'git push origin staging'];
+      const withHead = yield* judgeAll(DEFAULT_RULE, ON_FEATURE, commands);
+
+      const withoutHead = yield* judgeAll(
+        DEFAULT_RULE,
+        {
+          [WORK.repository]: Record.remove(FEATURE_REPOSITORY, REMOTE_HEAD),
+        },
+        commands,
+      );
+
+      assert.deepStrictEqual(reasonsOf(withHead), ['Blocked: this push writes to develop, a shared branch.', 'allow', 'allow']);
+      assert.deepStrictEqual(reasonsOf(withoutHead), ['allow', 'Blocked: this push writes to main, a shared branch.', 'allow']);
+    });
+  });
+
   it.effect('refuses every refspec that writes a shared branch, behind -C and -c too', () => {
     return Effect.gen(function* () {
       const answers = yield* judgeAll(RULE, ON_FEATURE, [
