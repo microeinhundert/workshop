@@ -1,17 +1,18 @@
 import { Effect, pipe, Schema, String } from 'effect';
 
-import { BranchListSchema, type Copies, CopiesSchema, DEFAULT_PROTECTED_BRANCHES } from '#src/features/git/model/branch-conventions.ts';
+import { BranchListSchema, type Copies, CopiesSchema } from '#src/features/git/model/branch-conventions.ts';
 import { compilesAsRegExp, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * What the pull request checks share: `protectedBranches`, globs of the shared branches work is cut from and merged
- * into, never judged themselves (default `develop`, `main`, `staging`; the deploy branches of the repository's project
- * are never judged either); `remote`, the remote branches are pushed to (default `origin`); and `copies`, how a
- * worktree's copy of a branch is named, so it answers for its original's pull request.
+ * into, never judged themselves (default: the repository's default branch, which `<remote>/HEAD` names, else `main`;
+ * the deploy branches of the repository's project are never judged either); `remote`, the remote branches are pushed
+ * to (default `origin`); and `copies`, how a worktree's copy of a branch is named, so it answers for its original's
+ * pull request.
  */
 interface SharedOptions {
   readonly copies: Copies;
-  readonly protectedBranches: readonly string[];
+  readonly protectedBranches?: readonly string[];
   readonly remote: string;
 }
 
@@ -114,7 +115,7 @@ export const PullRequestOptionsSchema = Schema.Struct({
   copies: CopiesSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   currency: section(CurrencySectionSchema),
   exists: section(ExistsSectionSchema),
-  protectedBranches: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_PROTECTED_BRANCHES))),
+  protectedBranches: Schema.optionalKey(BranchListSchema),
   remote: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
 });
 

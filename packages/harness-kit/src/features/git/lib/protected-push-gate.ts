@@ -9,7 +9,7 @@ import type { GitCommand, GitLocation } from '#src/shared/model/git-commands.ts'
 
 /**
  * A push as the gates judge it: the command, its arguments, where it runs (none: a folder the guard cannot follow),
- * the branch checked out there and the remote it names, else the forge remote.
+ * the branch checked out there, the remote it names, else the forge remote, and the shared branches no push may write.
  */
 export interface PushContext {
   readonly args: PushArguments;
@@ -17,6 +17,7 @@ export interface PushContext {
   readonly location: Option.Option<GitLocation>;
   readonly push: GitCommand;
   readonly remote: string;
+  readonly sharedBranches: readonly string[];
 }
 
 /**
@@ -40,10 +41,10 @@ const mergedBranch = (merge: string) => {
  * The step that pushes the work somewhere of its own: from a shared branch, a new branch first; from any other branch,
  * that branch.
  */
-const ownPushStep = (options: PushTargetOptions, context: PushContext) => {
+const ownPushStep = (context: PushContext) => {
   return Option.match(
     Option.filter(context.branch, (branch) => {
-      return !listed(options.protectedBranches, branch);
+      return !listed(context.sharedBranches, branch);
     }),
     {
       onNone: () => {
@@ -61,8 +62,8 @@ const ownPushStep = (options: PushTargetOptions, context: PushContext) => {
 /**
  * The refusal of a push to a shared branch.
  */
-const sharedBranchRefusal = (options: PushTargetOptions, context: PushContext, destination: string) => {
-  return refusal(`Blocked: this push writes to ${destination}, a shared branch.`, `${ownPushStep(options, context)} ${OWN_RUN}`);
+const sharedBranchRefusal = (context: PushContext, destination: string) => {
+  return refusal(`Blocked: this push writes to ${destination}, a shared branch.`, `${ownPushStep(context)} ${OWN_RUN}`);
 };
 
 /**
@@ -80,7 +81,7 @@ const writtenBranch = (refspec: string, branch: Option.Option<string>): Option.O
 /**
  * The first shared branch a refspec of the push writes to.
  */
-const sharedRefspec = (options: PushTargetOptions, context: PushContext) => {
+const sharedRefspec = (context: PushContext) => {
   const written = Array.getSomes(
     Array.map(context.args.refspecs, (refspec) => {
       return writtenBranch(refspec, context.branch);
@@ -88,7 +89,7 @@ const sharedRefspec = (options: PushTargetOptions, context: PushContext) => {
   );
 
   return Array.findFirst(written, (branch) => {
-    return listed(options.protectedBranches, branch);
+    return listed(context.sharedBranches, branch);
   });
 };
 
@@ -136,7 +137,7 @@ const upstreamsOf = (location: GitLocation, names: readonly string[]) => {
 /**
  * The refusal of a named branch whose upstream is a shared branch when `push.default` pushes it there.
  */
-const upstreamModeRefusal = Effect.fnUntraced(function* (options: PushTargetOptions, context: PushContext, location: GitLocation) {
+const upstreamModeRefusal = Effect.fnUntraced(function* (context: PushContext, location: GitLocation) {
   const mode = yield* pushDefault(context, location);
 
   if (
@@ -152,7 +153,7 @@ const upstreamModeRefusal = Effect.fnUntraced(function* (options: PushTargetOpti
   return pipe(
     Array.getSomes(upstreams),
     Array.findFirst(({ merge }) => {
-      return listed(options.protectedBranches, merge);
+      return listed(context.sharedBranches, merge);
     }),
     Option.flatMap(({ merge, name }) => {
       return refusal(
@@ -166,11 +167,11 @@ const upstreamModeRefusal = Effect.fnUntraced(function* (options: PushTargetOpti
 /**
  * The refusal of a bare push from a shared branch, or from a branch whose upstream is one.
  */
-const barePushRefusal = Effect.fnUntraced(function* (options: PushTargetOptions, context: PushContext, location: GitLocation) {
+const barePushRefusal = Effect.fnUntraced(function* (context: PushContext, location: GitLocation) {
   const branch = Option.getOrElse(context.branch, Function.constant('HEAD'));
 
-  if (listed(options.protectedBranches, branch)) {
-    return sharedBranchRefusal(options, context, branch);
+  if (listed(context.sharedBranches, branch)) {
+    return sharedBranchRefusal(context, branch);
   }
 
   const merge = yield* settingValue(location, `branch.${branch}.merge`);
@@ -179,7 +180,7 @@ const barePushRefusal = Effect.fnUntraced(function* (options: PushTargetOptions,
     merge,
     Option.map(mergedBranch),
     Option.filter((upstream) => {
-      return listed(options.protectedBranches, upstream);
+      return listed(context.sharedBranches, upstream);
     }),
     Option.flatMap((upstream) => {
       return refusal(
@@ -219,23 +220,23 @@ const unplacedRefusal = (options: PushTargetOptions, args: PushArguments) => {
  * `push.default`, and, unless `unknownLocation` allows it, a push whose branch depends on a folder it cannot place.
  */
 export const sharedBranchGate = Effect.fn('sharedBranchGate')(function* (options: PushTargetOptions, context: PushContext) {
-  const shared = sharedRefspec(options, context);
+  const shared = sharedRefspec(context);
 
   if (Option.isSome(shared)) {
-    return sharedBranchRefusal(options, context, shared.value);
+    return sharedBranchRefusal(context, shared.value);
   }
 
   if (Option.isNone(context.location)) {
     return unplacedRefusal(options, context.args);
   }
 
-  const upstream = yield* upstreamModeRefusal(options, context, context.location.value);
+  const upstream = yield* upstreamModeRefusal(context, context.location.value);
 
   if (Option.isSome(upstream) || Array.isReadonlyArrayNonEmpty(context.args.refspecs) || context.args.wholeRemote) {
     return upstream;
   }
 
-  return yield* barePushRefusal(options, context, context.location.value);
+  return yield* barePushRefusal(context, context.location.value);
 });
 
 /**

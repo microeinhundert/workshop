@@ -10,11 +10,17 @@ import { handOffRule, pullRequestForge, pullRequestOf, stopWith, touchBranch } f
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 
 /**
- * Only the PR-exists section of the pull request checks.
+ * The branches `sharedBranches` gives its origin, all of them shared.
+ */
+export const SHARED_BRANCHES = ['develop', 'main', 'staging'];
+
+/**
+ * Only the PR-exists section of the pull request checks, sharing {@link SHARED_BRANCHES}.
  */
 export const EXISTS = {
   body: false,
   currency: false,
+  protectedBranches: SHARED_BRANCHES,
 };
 
 /**

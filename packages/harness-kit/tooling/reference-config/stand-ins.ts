@@ -1,5 +1,7 @@
 /**
- * The branches the team shares: work is cut from and merged into them, and no agent commits or pushes to them.
+ * The branches the team shares: work is cut from and merged into them, and no agent commits or pushes to them. The
+ * kit's default shares only the repository's default branch (the one `origin/HEAD` names, else `main`) and counts a
+ * branch's commits from it, so the reference harness names its three branches and its base candidates itself.
  */
 export const SHARED_BRANCHES = ['main', 'next', 'preview'];
 

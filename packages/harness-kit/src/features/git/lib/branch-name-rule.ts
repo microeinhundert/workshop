@@ -1,10 +1,10 @@
 import { LookupTable } from '@studio/effect-kit';
 import type { Location } from '@studio/shell-syntax';
-import { Array, Effect, Function, Match, Option } from 'effect';
+import { Array, Effect, Function, Match, Option, Predicate } from 'effect';
 
 import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { deployBranchesWith, folderLocation } from '#src/features/git/lib/command-start.ts';
-import { commitsSince, currentBranch, firstCommit, hasRemote, namesCommit, toplevel } from '#src/features/git/lib/git-facts.ts';
+import { commitsSince, currentBranch, defaultBranch, firstCommit, hasRemote, namesCommit, sharedBranches, toplevel } from '#src/features/git/lib/git-facts.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
 import { listed } from '#src/features/git/model/branch-conventions.ts';
 import { type BranchNameOptions, exemptBranch, nameFault } from '#src/features/git/model/branch-name.ts';
@@ -99,11 +99,26 @@ const protectedBranchDecision = Effect.fnUntraced(function* (options: BranchName
 });
 
 /**
+ * The revisions a branch's own commits are counted from: the configured candidates, else the repository's default
+ * branch on the forge remote, then locally.
+ */
+const baseCandidates = (options: BranchNameOptions, location: GitLocation) => {
+  if (Predicate.isNotUndefined(options.baseCandidates)) {
+    return Effect.succeed(options.baseCandidates);
+  }
+
+  return Effect.map(defaultBranch(location, options.forgeRemote), (branch) => {
+    return [`${options.forgeRemote}/${branch}`, branch];
+  });
+};
+
+/**
  * Whether the branch has no commit of its own yet, counted from the first base candidate that exists; false without a
  * base.
  */
 const firstCommitPending = Effect.fnUntraced(function* (options: BranchNameOptions, location: GitLocation) {
-  const base = yield* firstCommit(location, options.baseCandidates);
+  const candidates = yield* baseCandidates(options, location);
+  const base = yield* firstCommit(location, candidates);
 
   if (Option.isNone(base)) {
     return false;
@@ -153,7 +168,9 @@ const commitDecision = Effect.fnUntraced(function* (options: BranchNameOptions, 
     return Option.none();
   }
 
-  if (listed(options.protectedBranches, branch.value)) {
+  const shared = yield* sharedBranches(context.location, options.forgeRemote, Option.fromUndefinedOr(options.protectedBranches));
+
+  if (listed(shared, branch.value)) {
     return yield* protectedBranchDecision(options, context, branch.value);
   }
 

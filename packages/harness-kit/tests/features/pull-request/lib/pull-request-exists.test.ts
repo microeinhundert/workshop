@@ -36,6 +36,27 @@ layer(SESSION_STATE_LAYER)('pull request exists', (it) => {
   );
 
   it.effect(
+    'shares by default only the default branch origin/HEAD names, else main, and asks against it',
+    () => {
+      return Effect.gen(function* () {
+        const defaults = {
+          body: false,
+          currency: false,
+        };
+
+        const root = yield* workBranch;
+        const withoutHead = yield* existsAnswer(root, {}, defaults);
+        yield* git(root, ['remote', 'set-head', 'origin', 'develop']);
+        const withHead = yield* existsAnswer(root, {}, defaults);
+
+        assert.include(blockText(withoutHead.decision), 'gh pr create --draft --base main');
+        assert.include(blockText(withHead.decision), 'gh pr create --draft --base develop');
+      }).pipe(withEnvironment({}));
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect(
     'an existing pull request passes, open or closed',
     () => {
       return Effect.gen(function* () {

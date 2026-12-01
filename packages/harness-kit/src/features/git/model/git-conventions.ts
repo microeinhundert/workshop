@@ -4,8 +4,8 @@ import type { PolicyEntrySchema } from '#src/features/config/model/harness-confi
  * The git-conventions preset: the git and agent guards with their default options, as configuration entries a
  * configuration spreads into its `policies` and overrides by id (`{ ...entry, options: { … } }`):
  *
- * - `branch-name`: no commit on `develop`, `main` or `staging`; a branch's first commit only once it is named
- *   `<task type>/<issue key>-<slug>`.
+ * - `branch-name`: no commit on the repository's default branch (the one `origin/HEAD` names, else `main`); a branch's
+ *   first commit only once it is named `<task type>/<issue key>-<slug>`.
  * - `push-target`: no push to a shared branch, nor to a branch that bypasses an open pull request's head.
  * - `stash-safety`: no `git stash pop`, `drop`, `clear` or `branch`.
  * - `commit-subject`: no subject that repeats an earlier commit or only restates the issue identifier.

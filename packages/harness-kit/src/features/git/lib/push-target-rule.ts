@@ -2,8 +2,9 @@ import type { Location } from '@studio/shell-syntax';
 import { Array, Effect, Option } from 'effect';
 
 import { bashRule } from '#src/features/git/lib/bash-guard.ts';
-import { deployBranchesWith } from '#src/features/git/lib/command-start.ts';
-import { pushBranch, sharedBranchGate } from '#src/features/git/lib/protected-push-gate.ts';
+import { deployBranchesWith, folderLocation } from '#src/features/git/lib/command-start.ts';
+import { sharedBranches } from '#src/features/git/lib/git-facts.ts';
+import { pushBranch, type PushContext, sharedBranchGate } from '#src/features/git/lib/protected-push-gate.ts';
 import { pullRequestHeadGate } from '#src/features/git/lib/pull-request-head-gate.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
 import { pushArguments } from '#src/features/git/model/push-arguments.ts';
@@ -11,26 +12,44 @@ import type { PushTargetOptions } from '#src/features/git/model/push-target.ts';
 import { type GitCommand, gitCommands } from '#src/shared/model/git-commands.ts';
 
 /**
+ * A push as the gates judge it. Its shared branches are the configured ones, else the default branch of the remote the
+ * push names, read where the push runs (where the line starts when the guard cannot follow it).
+ */
+const pushContext = Effect.fnUntraced(function* (options: PushTargetOptions, push: GitCommand, start: Location) {
+  const args = pushArguments(push.invocation.args);
+
+  const remote = Option.getOrElse(args.remote, () => {
+    return options.forgeRemote;
+  });
+
+  const place = Option.getOrElse(push.location, () => {
+    return folderLocation(start.cwd);
+  });
+
+  const context: PushContext = {
+    args,
+    branch: yield* pushBranch(push.location),
+    location: push.location,
+    push,
+    remote,
+    sharedBranches: yield* sharedBranches(place, remote, Option.fromUndefinedOr(options.protectedBranches)),
+  };
+
+  return context;
+});
+
+/**
  * The Decision for one push: a dry run passes when allowed; otherwise the shared-branch gate, then the pull-request
  * head gate.
  */
-const pushDecision = Effect.fnUntraced(function* (options: PushTargetOptions, push: GitCommand) {
+const pushDecision = Effect.fnUntraced(function* (options: PushTargetOptions, push: GitCommand, start: Location) {
   const args = pushArguments(push.invocation.args);
 
   if (args.dryRun && options.allowDryRun) {
     return Option.none();
   }
 
-  const context = {
-    args,
-    branch: yield* pushBranch(push.location),
-    location: push.location,
-    push,
-    remote: Option.getOrElse(args.remote, () => {
-      return options.forgeRemote;
-    }),
-  };
-
+  const context = yield* pushContext(options, push, start);
   const shared = yield* sharedBranchGate(options, context);
 
   if (Option.isSome(shared)) {
@@ -54,7 +73,7 @@ const pushTargetDecision = (options: PushTargetOptions) => {
     const decisions = yield* Effect.forEach(
       pushes,
       (push) => {
-        return pushDecision(options, push);
+        return pushDecision(options, push, start);
       },
       {
         concurrency: 1,

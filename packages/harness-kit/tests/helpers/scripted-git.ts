@@ -40,11 +40,17 @@ export const scriptedGit = (repositories: ScriptedRepositories) => {
 };
 
 /**
- * A repository at the given root (`/work/repository` unless named) with an `origin` remote and `HEAD` on the given
- * branch.
+ * The git read that names the branch `origin/HEAD` points at, the repository's default branch.
+ */
+export const REMOTE_HEAD = 'symbolic-ref --quiet --short refs/remotes/origin/HEAD';
+
+/**
+ * A repository at the given root (`/work/repository` unless named) with an `origin` remote whose `HEAD` names
+ * `develop`, the default branch, and `HEAD` on the given branch.
  */
 export const onBranch = (branch: string, root = '/work/repository') => {
   return {
+    [REMOTE_HEAD]: 'origin/develop',
     'remote get-url origin': 'git@forge.example:team/app.git',
     'rev-parse --git-dir': '.git',
     'rev-parse --show-toplevel': root,

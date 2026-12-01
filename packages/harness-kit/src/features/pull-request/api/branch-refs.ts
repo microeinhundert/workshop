@@ -2,6 +2,7 @@ import { Array, Effect, Function, Number, Option, pipe, String } from 'effect';
 
 import { GitReads, outputLines } from '#src/features/git/api/git-reads.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
+import { sharedBranches } from '#src/features/git/lib/git-facts.ts';
 
 /**
  * The output of a git read in a working copy; none when git refused it (an unknown revision, a ref that is missing).
@@ -10,6 +11,19 @@ const gitRead = (root: string, args: readonly string[]) => {
   return GitReads.use((gitReads) => {
     return gitReads.read(folderLocation(root), args);
   });
+};
+
+/**
+ * The shared branches of a working copy's repository: those the options name, else the default branch of their remote.
+ */
+export const sharedBranchesAt = (
+  root: string,
+  options: {
+    readonly protectedBranches?: readonly string[];
+    readonly remote: string;
+  },
+) => {
+  return sharedBranches(folderLocation(root), options.remote, Option.fromUndefinedOr(options.protectedBranches));
 };
 
 /**

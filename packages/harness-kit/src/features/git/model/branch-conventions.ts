@@ -3,10 +3,10 @@ import { Array, Effect, Function, Option, pipe, Schema, String } from 'effect';
 import { checkedRegExp, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
- * The branches a team shares, which an agent may not commit or push to: `main`, `develop` and `staging` unless a
- * configuration names others.
+ * The default branch of a repository whose remote's `HEAD` names none: the branches a team shares, which an agent may
+ * not commit or push to, are its default branch alone unless a configuration names others.
  */
-export const DEFAULT_PROTECTED_BRANCHES = ['develop', 'main', 'staging'];
+export const FALLBACK_DEFAULT_BRANCH = 'main';
 
 /**
  * A list of branch names or globs (`stage/*`), where `*` stands for any text, `/` included.

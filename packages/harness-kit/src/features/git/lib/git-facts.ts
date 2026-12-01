@@ -1,6 +1,7 @@
-import { Array, Effect, Number, Option } from 'effect';
+import { Array, Effect, Function, Number, Option, pipe, String } from 'effect';
 
 import { GitReads, outputLines } from '#src/features/git/api/git-reads.ts';
+import { FALLBACK_DEFAULT_BRANCH } from '#src/features/git/model/branch-conventions.ts';
 import type { GitLocation } from '#src/shared/model/git-commands.ts';
 
 /**
@@ -87,3 +88,26 @@ export const isLinkedWorktree = Effect.fn('isLinkedWorktree')(function* (locatio
     return Array.dedupe(lines).length > 1;
   });
 });
+
+/**
+ * The repository's default branch: the one the remote's `HEAD` names (`origin/HEAD` naming `origin/main` gives `main`),
+ * else `main`, as when the remote's `HEAD` was never set.
+ */
+export const defaultBranch = Effect.fnUntraced(function* (location: GitLocation, remote: string) {
+  const prefix = `${remote}/`;
+  const remoteHead = yield* gitRead(location, ['symbolic-ref', '--quiet', '--short', `refs/remotes/${remote}/HEAD`]);
+
+  return pipe(remoteHead, Option.filter(String.startsWith(prefix)), Option.map(String.slice(prefix.length)), Option.filter(String.isNonEmpty), Option.getOrElse(Function.constant(FALLBACK_DEFAULT_BRANCH)));
+});
+
+/**
+ * The shared branches of a location's repository: those a configuration names, else its default branch alone.
+ */
+export const sharedBranches = (location: GitLocation, remote: string, configured: Option.Option<readonly string[]>) => {
+  return Option.match(configured, {
+    onNone: () => {
+      return Effect.map(defaultBranch(location, remote), Array.of);
+    },
+    onSome: Effect.succeed,
+  });
+};
