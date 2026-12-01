@@ -3,6 +3,7 @@ import { Array, Duration, Effect, Option, Path, pipe, String } from 'effect';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import type { SessionCall } from '#src/features/session/api/state-entry.ts';
 import { decodeTouch, encodeTouch, type Touch } from '#src/features/session/model/touch.ts';
@@ -17,11 +18,6 @@ const TOUCHES = 'touches';
  * How many hexadecimal digits of a Touch's fingerprint name its entry.
  */
 const ENTRY_NAME_LENGTH = 16;
-
-/**
- * The tools that change a file whose path the call names.
- */
-const EDIT_TOOLS = ['Edit', 'MultiEdit', 'NotebookEdit', 'Write'];
 
 /**
  * How long recording a Touch may take: a few small file reads and one write.
@@ -167,5 +163,5 @@ export const touchPolicy: Policy<Path.Path | SessionState> = {
   id: PolicyIdSchema.make('touches'),
   run: recordCallTouches,
   timeout: TOUCH_TIMEOUT,
-  tools: [...EDIT_TOOLS, 'Bash'],
+  tools: [...EDITING_TOOLS, 'Bash'],
 };

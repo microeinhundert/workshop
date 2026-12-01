@@ -5,6 +5,7 @@ import type { isConfigCheckCommand, isReadOnlyCommand } from '#src/features/conf
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 
 /**
@@ -33,11 +34,6 @@ export const BROKEN_CONFIG_TIMEOUT = Duration.seconds(2);
  * The tools that only read, which a broken configuration lets through.
  */
 const READING_TOOLS = ['Glob', 'Grep', 'LS', 'Read'];
-
-/**
- * The tools that edit one file, named by `file_path` or `notebook_path`.
- */
-const EDITING_TOOLS = ['Edit', 'MultiEdit', 'NotebookEdit', 'Write'];
 
 /**
  * Resolves a path a tool call names against the call's working directory, to an absolute path.

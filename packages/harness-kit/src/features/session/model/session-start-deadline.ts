@@ -1,5 +1,8 @@
 import { Duration, Function, Option } from 'effect';
 
+import type { RuleMatchers } from '#src/features/config/lib/built-in-constructor.ts';
+import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
+
 /**
  * How long a session-start check may take by default before it is interrupted and says why. Claude Code stops a hook
  * after the `timeout` of its configuration (10 seconds is the usual one for a session start), and a stopped hook adds
@@ -45,3 +48,13 @@ export const sessionStartTimeout = (deadline: Duration.Duration): Duration.Durat
  * usually gives a session-start hook.
  */
 export const SESSION_START_TIMEOUT: Duration.Duration = sessionStartTimeout(SESSION_START_DEADLINE);
+
+/**
+ * The calls a session-start check of the worktree runs for: the session start, and the first tool call of an agent in a
+ * linked worktree, which gets no session start of its own (`worktreeFirstCallRule`). Only Bash and the editing tools,
+ * whose calls the kit's hook screens anyway, so the check adds no hook to any other tool's calls.
+ */
+export const WORKTREE_CHECK_MATCHERS: RuleMatchers = {
+  events: ['SessionStart', 'PreToolUse'],
+  tools: ['Bash', ...EDITING_TOOLS],
+};
