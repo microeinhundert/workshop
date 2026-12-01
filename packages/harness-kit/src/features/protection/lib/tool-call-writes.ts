@@ -1,6 +1,8 @@
 import { Array, Context, Effect, Function, MutableHashMap, Option, Path, pipe, Record } from 'effect';
 
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { unresolvedQuestionText } from '#src/features/hook/model/unresolved-question.ts';
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import type { Variables } from '#src/features/protection/model/line-variables.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
@@ -10,9 +12,10 @@ import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
- * A word in raw command text that may write a file: a redirection, or a program that writes the files it is given.
+ * A word in raw command text that may write a file: a redirection, a program that writes or changes the files it is
+ * given (`argv-writes.ts`), or an action of `find` that writes its list into a file.
  */
-export const WRITE_MARKER = />|\b(?:cp|dd|gsed|install|ln|mv|perl|rm|rsync|ruby|sed|shred|tee|truncate|unlink)\b/u;
+export const WRITE_MARKER = />|\b(?:chgrp|chmod|chown|cp|dd|gsed|install|ln|mv|perl|rm|rsync|ruby|sed|shred|tee|touch|truncate|unlink)\b|-f(?:ls|print0?|printf)\b/u;
 
 /**
  * The reader of a Bash command's writes, with the shell parser it reads the command by, loaded on the first Bash call
@@ -179,40 +182,37 @@ export const hiddenCodeReason = (text: string) => {
 export const HIDDEN_CODE_FIX = 'Run the command inside the substitution as a command of its own and use its result, so harness-kit can read what runs.';
 
 /**
- * How many unresolved constructs a question lists before it counts the rest.
- */
-const LISTED_UNRESOLVED = 4;
-
-/**
- * The unresolved constructs of a Bash command and the given ones, as a question lists them: each as its text and why,
- * the first few, then how many more; and the parser's failure to read the command completely.
+ * The unresolved constructs of a Bash command and the given ones, as a question lists them: the parser's failure to read
+ * the command completely, then each as its text and why, once.
  */
 const unresolvedItems = (found: ShellWrites, extra: readonly Unresolved[]) => {
-  const all = Array.dedupeWith([...extra, ...found.unresolved], (left, right) => {
-    return left.text === right.text && left.why === right.why;
-  });
-
-  const listed = Array.map(Array.take(all, LISTED_UNRESOLVED), ({ text, why }) => {
+  const listed = Array.map([...extra, ...found.unresolved], ({ text, why }) => {
     return `\`${text}\` (${why})`;
   });
 
-  const rest = all.length - LISTED_UNRESOLVED;
-  const more = rest > 0 ? [`${rest} more`] : [];
   const unparsed = Option.isSome(found.unparsed) ? ['the command as a whole, which the shell parser could not read completely'] : [];
 
-  return [...unparsed, ...listed, ...more];
+  return Array.dedupe([...unparsed, ...listed]);
 };
 
 /**
  * The question a guard asks the user about a Bash command whose writes or evaluated code it cannot resolve (`found`
- * and `extra`, such as a pattern that may name a guarded file): what it could not resolve, and what it guards; none when
- * it resolved everything. A guard lets a Bash call through on its own only when every write it can make resolves to a
- * literal path outside what it guards and the command evaluates no data as code.
+ * and `extra`, such as a pattern that may name a guarded file): what it could not resolve, and what it guards
+ * (`unresolvedQuestionText`), carried along so that the dispatcher merges it with another guard's question about the
+ * same call; none when it resolved everything.
  */
-export const unresolvedQuestion = (found: ShellWrites, extra: readonly Unresolved[], guards: string): Option.Option<string> => {
-  const items = unresolvedItems(found, extra);
+export const unresolvedQuestion = (found: ShellWrites, extra: readonly Unresolved[], guarded: string) => {
+  const listed: readonly string[] = unresolvedItems(found, extra);
 
-  return Option.map(Option.liftPredicate(items, Array.isReadonlyArrayNonEmpty), (listed) => {
-    return `harness-kit cannot tell what this command writes or runs: ${Array.join(listed, '; ')}. It lets a Bash call through on its own only when every write resolves to a literal path outside ${guards} and the command runs no data as code, so it asks you: allow it only if none of this touches ${guards}.`;
+  return Option.map(Option.liftPredicate(listed, Array.isReadonlyArrayNonEmpty), (items) => {
+    const unresolved = {
+      guarded,
+      items,
+    };
+
+    return DecisionSchema.cases.Ask.make({
+      reason: unresolvedQuestionText(unresolved),
+      unresolved,
+    });
   });
 };

@@ -35,8 +35,8 @@ const isPlainParameter = ({ name, text }: Parameter) => {
 };
 
 /**
- * The text a part expands to, or nothing when it depends on something the walk cannot know: a substitution, an
- * arithmetic expansion, a parameter expansion other than `$name` or `${name}` (`${d/a/b}`, `${#d}`, `${!d}`) or a variable
+ * The text a part expands to, or nothing when it depends on something the walk cannot know or is no one text: a
+ * substitution, an arithmetic expansion, an array value, a parameter expansion other than `$name` or `${name}` (`${d/a/b}`, `${#d}`, `${!d}`) or a variable
  * `lookup` does not know.
  */
 const partValue = (part: DoubleQuotedPart | WordPart, lookup: VariableLookup): Option.Option<string> => {
@@ -54,7 +54,7 @@ const partValue = (part: DoubleQuotedPart | WordPart, lookup: VariableLookup): O
         }),
       );
     }),
-    Match.tag('Arithmetic', 'CommandSubstitution', 'ProcessSubstitution', Function.constant(Option.none())),
+    Match.tag('Arithmetic', 'ArrayValue', 'CommandSubstitution', 'ProcessSubstitution', Function.constant(Option.none())),
     Match.exhaustive,
   );
 };

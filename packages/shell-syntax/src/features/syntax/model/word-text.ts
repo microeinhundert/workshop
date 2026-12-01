@@ -4,14 +4,14 @@ import type { DoubleQuotedPart, Word, WordPart } from '#src/features/syntax/mode
 import { Literal } from '#src/features/syntax/model/word-parts.ts';
 
 /**
- * The text of a part after quote removal; an expansion or substitution keeps its source text.
+ * The text of a part after quote removal; an expansion, a substitution or an array value keeps its source text.
  */
 const partText = (part: DoubleQuotedPart | WordPart): string => {
   return Match.value(part).pipe(
     Match.tag('DoubleQuoted', ({ parts }) => {
       return Array.join(Array.map(parts, partText), '');
     }),
-    Match.tag('AnsiCQuoted', 'Arithmetic', 'CommandSubstitution', 'Escaped', 'Literal', 'Parameter', 'ProcessSubstitution', 'SingleQuoted', ({ text }) => {
+    Match.tag('AnsiCQuoted', 'Arithmetic', 'ArrayValue', 'CommandSubstitution', 'Escaped', 'Literal', 'Parameter', 'ProcessSubstitution', 'SingleQuoted', ({ text }) => {
       return text;
     }),
     Match.exhaustive,

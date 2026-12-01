@@ -43,6 +43,11 @@ const holdsExpansion = (parts: readonly (ArithmeticPart | DoubleQuotedPart | Wor
       Match.tag('DoubleQuoted', ({ parts: inner }) => {
         return holdsExpansion(inner);
       }),
+      Match.tag('ArrayValue', ({ elements }) => {
+        return Array.some(elements, ({ parts: inner }) => {
+          return holdsExpansion(inner);
+        });
+      }),
       Match.tag('AnsiCQuoted', 'Escaped', 'Literal', 'SingleQuoted', Function.constFalse),
       Match.tag('Arithmetic', 'CommandSubstitution', 'Parameter', 'ProcessSubstitution', Function.constTrue),
       Match.exhaustive,
@@ -215,6 +220,11 @@ const holdsShellSubstitution = (parts: readonly (ArithmeticPart | DoubleQuotedPa
       }),
       Match.tag('DoubleQuoted', 'Arithmetic', 'Parameter', ({ parts: inner }) => {
         return holdsShellSubstitution(inner);
+      }),
+      Match.tag('ArrayValue', ({ elements }) => {
+        return Array.some(elements, ({ parts: inner }) => {
+          return holdsShellSubstitution(inner);
+        });
       }),
       Match.tag('AnsiCQuoted', 'Escaped', 'Literal', 'ProcessSubstitution', 'SingleQuoted', Function.constFalse),
       Match.exhaustive,

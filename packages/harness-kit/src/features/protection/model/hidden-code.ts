@@ -1,7 +1,7 @@
 import { allPipelines, type ArithmeticPart, type Command, commandWords, type DoubleQuotedPart, type Parameter, programName, type Script, type Word, type WordPart } from '@studio/shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, Record, String, Struct } from 'effect';
 
-import { type Evaluated, evaluatedArguments, evaluatedParts, identifiers, literalText, merged, NOTHING } from '#src/features/protection/model/evaluated-text.ts';
+import { arrayEvaluated, type Evaluated, evaluatedArguments, evaluatedParts, identifiers, literalText, merged, NOTHING } from '#src/features/protection/model/evaluated-text.ts';
 import { assignedValues, lineAssignments, type Variables } from '#src/features/protection/model/line-variables.ts';
 
 /**
@@ -86,6 +86,13 @@ const partsEvaluated = (parts: readonly (ArithmeticPart | DoubleQuotedPart | Wor
         Match.tag('Parameter', (parameter) => {
           return merged([parameterEvaluated(parameter), partsEvaluated(parameter.parts)]);
         }),
+        Match.tag('ArrayValue', ({ elements }) => {
+          return merged(
+            Array.map(elements, ({ parts: inner }) => {
+              return partsEvaluated(inner);
+            }),
+          );
+        }),
         Match.tag('AnsiCQuoted', 'CommandSubstitution', 'Escaped', 'Literal', 'ProcessSubstitution', 'SingleQuoted', Function.constant(NOTHING)),
         Match.exhaustive,
       );
@@ -102,23 +109,34 @@ const wordEvaluated = ({ parts }: Word) => {
 
 /**
  * What the program of a simple command evaluates among its arguments (`evaluatedArguments`), behind `builtin` or
- * `command` too; nothing for a compound command.
+ * `command` too, and what its array assignments (`x=([i]=a)`) evaluate; nothing for a compound command.
  */
 const programEvaluated = (command: Command): Evaluated => {
   if (!Predicate.isTagged(command, 'SimpleCommand')) {
     return NOTHING;
   }
 
+  const arrays = merged(
+    Array.map(command.assignments, ({ value }) => {
+      return arrayEvaluated(value.parts, {
+        associative: false,
+        integer: false,
+      });
+    }),
+  );
+
   const run = Array.dropWhile(command.words, ({ parts }) => {
     return Array.contains(BUILTIN_WRAPPERS, literalText(parts));
   });
 
-  return Option.match(Array.head(run), {
+  const program = Option.match(Array.head(run), {
     onNone: Function.constant(NOTHING),
     onSome: ({ parts }) => {
       return evaluatedArguments(programName(literalText(parts)), Array.drop(run, 1));
     },
   });
+
+  return merged([program, arrays]);
 };
 
 /**
@@ -163,21 +181,68 @@ const reachedValues = (names: readonly string[], variables: Variables) => {
 };
 
 /**
+ * What a script evaluates, read once for both questions the guards ask of it (`hiddenCode`, `unknownEvaluations`): the
+ * script, and each of its commands with what it evaluates (`commandEvaluated`).
+ */
+export interface ScriptEvaluation {
+  readonly commands: readonly {
+    readonly command: Command;
+    readonly evaluated: Evaluated;
+  }[];
+  readonly script: Script;
+}
+
+/**
+ * What a script and each of its commands evaluate.
+ */
+export const scriptEvaluation = (script: Script): ScriptEvaluation => {
+  return {
+    commands: Array.map(Array.flatMap(allPipelines(script), Struct.get('commands')), (command) => {
+      return {
+        command,
+        evaluated: commandEvaluated(command),
+      };
+    }),
+    script,
+  };
+};
+
+/**
+ * The values the line assigns the variables that evaluating the given names reaches, as arithmetic or names (`names`)
+ * and as code (`code`); the line's assignments are read only when it evaluates a variable at all.
+ */
+const reachedTexts = (evaluated: Evaluated, script: Script) => {
+  if (Array.isReadonlyArrayEmpty(evaluated.names) && Array.isReadonlyArrayEmpty(evaluated.codeNames)) {
+    return {
+      code: [],
+      names: [],
+    };
+  }
+
+  const variables = assignedValues(lineAssignments(script));
+
+  return {
+    code: reachedValues(evaluated.codeNames, variables),
+    names: reachedValues(evaluated.names, variables),
+  };
+};
+
+/**
  * The text of the first command a line hides from every parser in text bash evaluates: in the subscript of text it
  * evaluates as arithmetic or a subscripted name (`let 'a[$(id)]'`, `x='a[$(id)]'; (( x ))`, `${arr[x]}`, `${y:x}`,
  * `${!x}`, `declare`, `printf -v`, `unset`, `read`, the `-v` test) or anywhere in text it evaluates as code (`${x@P}`,
  * `eval`), directly or through the values of the variables the line assigns and that text names. None for a line that
  * evaluates no such text.
  */
-export const hiddenCode = (script: Script) => {
-  const evaluated = merged(Array.map(Array.flatMap(allPipelines(script), Struct.get('commands')), commandEvaluated));
-  const variables = assignedValues(lineAssignments(script));
+export const hiddenCode = ({ commands, script }: ScriptEvaluation) => {
+  const evaluated = merged(Array.map(commands, Struct.get('evaluated')));
+  const reached = reachedTexts(evaluated, script);
 
-  const subscripted = Array.filter([...evaluated.texts, ...reachedValues(evaluated.names, variables)], (text) => {
+  const subscripted = Array.filter([...evaluated.texts, ...reached.names], (text) => {
     return SUBSCRIPTED_CODE.test(text);
   });
 
-  const code = Array.filter([...evaluated.code, ...reachedValues(evaluated.codeNames, variables)], (text) => {
+  const code = Array.filter([...evaluated.code, ...reached.code], (text) => {
     return CODE.test(text);
   });
 
@@ -189,11 +254,9 @@ export const hiddenCode = (script: Script) => {
  * give them (`known`, by name and the offset of the command that evaluates it), each named once with the command that
  * evaluates it: a guard cannot tell whether the value hides a command.
  */
-export const unknownEvaluations = (script: Script, known: (name: string, offset: number) => boolean) => {
-  const commands: readonly Command[] = Array.flatMap(allPipelines(script), Struct.get('commands'));
-
-  const unknown = Array.flatMap(commands, (command) => {
-    return Array.filter(commandEvaluated(command).reads, (name) => {
+export const unknownEvaluations = ({ commands }: ScriptEvaluation, known: (name: string, offset: number) => boolean) => {
+  const unknown = Array.flatMap(commands, ({ command, evaluated }) => {
+    return Array.filter(evaluated.reads, (name) => {
       return !known(name, command.span.start);
     });
   });

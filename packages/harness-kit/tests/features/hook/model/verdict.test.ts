@@ -76,4 +76,33 @@ describe('Verdict', () => {
 
     assert.deepStrictEqual(verdict.question, Option.some('This deletes a database.\n\nThis runs in production.'));
   });
+
+  it('merges the questions of the guards that could not resolve a call into one, each construct once, before the other questions', () => {
+    const verdict = mergeDecisions([
+      DecisionSchema.cases.Ask.make({
+        reason: 'Deploy to production?',
+      }),
+      DecisionSchema.cases.Ask.make({
+        reason: 'first',
+        unresolved: {
+          guarded: 'the settings',
+          items: ['`eval` (it runs code)', '`> $d` (`$d` has no value)'],
+        },
+      }),
+      DecisionSchema.cases.Ask.make({
+        reason: 'second',
+        unresolved: {
+          guarded: 'the secrets',
+          items: ['`> $d` (`$d` has no value)', 'a', 'b', 'c'],
+        },
+      }),
+    ]);
+
+    assert.deepStrictEqual(
+      verdict.question,
+      Option.some(
+        'harness-kit cannot tell what this command writes or runs: `eval` (it runs code); `> $d` (`$d` has no value); a; b; 1 more. It lets a Bash call through on its own only when every write resolves to a literal path outside the settings, the secrets and the command runs no data as code, so it asks you: allow it only if none of this touches the settings, the secrets.\n\nDeploy to production?',
+      ),
+    );
+  });
 });

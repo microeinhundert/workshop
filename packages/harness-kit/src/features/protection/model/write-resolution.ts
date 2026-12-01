@@ -141,6 +141,9 @@ const partProblem = (part: DoubleQuotedPart | WordPart, lookup: ScopedLookup, of
     Match.tag('Arithmetic', ({ text }) => {
       return Option.some(`\`${text}\` is arithmetic`);
     }),
+    Match.tag('ArrayValue', ({ text }) => {
+      return Option.some(`\`${text}\` is an array`);
+    }),
     Match.tag('Parameter', (parameter) => {
       return parameterProblem(parameter, lookup, offset);
     }),

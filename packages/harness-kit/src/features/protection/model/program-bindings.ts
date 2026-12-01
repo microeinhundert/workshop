@@ -137,6 +137,11 @@ export const partsBindings = (parts: readonly (ArithmeticPart | DoubleQuotedPart
 
         return [...Array.map(assigning, bound('unknown')), ...partsBindings(inner)];
       }),
+      Match.tag('ArrayValue', ({ elements }) => {
+        return Array.flatMap(elements, ({ parts: inner }) => {
+          return partsBindings(inner);
+        });
+      }),
       Match.tag('AnsiCQuoted', 'CommandSubstitution', 'Escaped', 'Literal', 'ProcessSubstitution', 'SingleQuoted', Function.constant([])),
       Match.exhaustive,
     );

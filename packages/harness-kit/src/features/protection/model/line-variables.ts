@@ -1,5 +1,5 @@
 import { allPipelines, type DoubleQuotedPart, type Literal, type Script, type SimpleCommand, type Word, type WordPart } from '@studio/shell-syntax';
-import { Array, Option, pipe, Predicate, Record, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Record, String } from 'effect';
 
 /**
  * Whether a word part is unquoted text.
@@ -46,14 +46,23 @@ export interface LineAssignment {
 }
 
 /**
- * Whether a word part is a command or process substitution, or holds one inside double quotes.
+ * Whether a word part is a command or process substitution, or holds one inside double quotes or an element of an
+ * array value; every kind of part is named, so that a new one fails the type check instead of reading as text.
  */
 export const isSubstitution = (part: DoubleQuotedPart | WordPart): boolean => {
-  if (Predicate.isTagged(part, 'DoubleQuoted')) {
-    return Array.some(part.parts, isSubstitution);
-  }
-
-  return Predicate.isTagged(part, 'CommandSubstitution') || Predicate.isTagged(part, 'ProcessSubstitution');
+  return Match.value(part).pipe(
+    Match.tag('DoubleQuoted', ({ parts }) => {
+      return Array.some(parts, isSubstitution);
+    }),
+    Match.tag('ArrayValue', ({ elements }) => {
+      return Array.some(elements, ({ parts }) => {
+        return Array.some(parts, isSubstitution);
+      });
+    }),
+    Match.tag('CommandSubstitution', 'ProcessSubstitution', Function.constTrue),
+    Match.tag('AnsiCQuoted', 'Arithmetic', 'Escaped', 'Literal', 'Parameter', 'SingleQuoted', Function.constFalse),
+    Match.exhaustive,
+  );
 };
 
 /**

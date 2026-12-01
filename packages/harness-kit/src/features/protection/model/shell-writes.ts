@@ -1,11 +1,11 @@
-import { type CommandLineWalk, commandLineWalk, type Location, parse } from '@studio/shell-syntax';
+import { commandLineWalk, liveText, type Location, parse } from '@studio/shell-syntax';
 import { Array, Function, Option, pipe, Predicate, Record, RegExp, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
-import { lineResolution } from '#src/features/protection/model/line-resolution.ts';
+import { lineResolution, type WalkedLine } from '#src/features/protection/model/line-resolution.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
-import { candidateText, type LineValues, lineValues, type SubstitutedWrite, substitutedWrites, type WritingRedirection, writingRedirections } from '#src/features/protection/model/redirection-targets.ts';
+import { candidateText, expandedRedirections, type ExpandedWrite, lineValues, type SubstitutedWrite, type WritingRedirection, writingRedirections } from '#src/features/protection/model/redirection-targets.ts';
 import { resolvePath, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
 
@@ -18,7 +18,9 @@ import { standardCommands } from '#src/shared/model/command-words.ts';
  * - `unresolved`: what it writes or runs that the guards cannot resolve, which they ask the user about.
  * - `substituted`: the writes whose target an expansion builds, with the text a guard matches instead.
  * - `hidden`: text a script of it evaluates that hides a command substitution (`hiddenCode`).
- * - `unparsed`: when the parser could not read all of it, the raw text, which a guard then matches and says so.
+ * - `unparsed`: when the parser could not read all of it, the raw text a guard then matches and says so: the text it
+ *   runs as code (`liveText`), without the bodies of heredocs that feed no interpreter, an unquoted body's
+ *   substitutions kept.
  */
 export interface ShellWrites {
   readonly hidden: Option.Option<string>;
@@ -97,9 +99,9 @@ const redirectionWrites = (redirections: readonly WritingRedirection[], location
 
 /**
  * The files the commands a line would run name to write by text holding an expansion the walk could not resolve
- * (`tee ${d:0}`), each with the text a guard matches instead (`candidateText`).
+ * (`tee ${d:0}`).
  */
-const commandSubstitutedWrites = (command: ChildProcess.Command, values: LineValues): readonly SubstitutedWrite[] => {
+const commandExpandedWrites = (command: ChildProcess.Command): readonly ExpandedWrite[] => {
   return pipe(
     standardCommands(command),
     Array.flatMap(({ args, command: program }) => {
@@ -112,7 +114,7 @@ const commandSubstitutedWrites = (command: ChildProcess.Command, values: LineVal
 
       return Result.succeed({
         form,
-        text: candidateText(file, values),
+        target: file,
       });
     }),
   );
@@ -120,22 +122,36 @@ const commandSubstitutedWrites = (command: ChildProcess.Command, values: LineVal
 
 /**
  * The writes of a line whose target an expansion builds, its redirections' and its commands', each with the text a guard
- * matches instead.
+ * matches instead (`candidateText`); the line's assignments are read only when it has such a write.
  */
-const lineSubstitutedWrites = (redirections: readonly WritingRedirection[], walk: CommandLineWalk, values: LineValues) => {
-  return [
-    ...substitutedWrites(redirections, values),
+const lineSubstitutedWrites = ({ redirections, script, walk }: WalkedLine, location: Location): readonly SubstitutedWrite[] => {
+  const built = [
+    ...expandedRedirections(redirections),
     ...Array.flatMap(walk.invocations, ({ command: run }) => {
-      return commandSubstitutedWrites(run, values);
+      return commandExpandedWrites(run);
     }),
   ];
+
+  if (Array.isReadonlyArrayEmpty(built)) {
+    return [];
+  }
+
+  const values = lineValues(script, location.environment);
+
+  return Array.map(built, ({ form, target }) => {
+    return {
+      form,
+      text: candidateText(target, values),
+    };
+  });
 };
 
 /**
  * What the hook reads of a Bash command run from `location` (`ShellWrites`), from one walk of its syntax tree: the
  * files it writes through redirections (`>`, `>>`, `&>`, `>|`, also in substitutions, groups and the scripts of `sh -c`
  * and `eval`), `tee`, an in-place edit (`sed -i`, `perl -pi`), a copy or move (`cp`, `mv`, `install`, `rsync`, `ln`,
- * `dd of=`) and a removal (`rm`, `truncate`, `shred`), where each may land, and what the guards cannot resolve
+ * `dd of=`), a removal (`rm`, `shred`), a change of a file's size, times, mode or owner (`truncate`, `touch`, `chmod`,
+ * `chown`, `chgrp`), a list `find` writes (`-fprint`, `-fls`), where each may land, and what the guards cannot resolve
  * (`lineResolution`). Text the parser cannot read completely gives what it recovered and the raw text.
  */
 export const shellWrites = (command: string, location: Location): ShellWrites => {
@@ -143,21 +159,22 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
   const walk = commandLineWalk(result.script, location);
   const redirections = writingRedirections(walk.redirections);
 
-  const resolution = lineResolution(
-    {
-      redirections,
-      script: result.script,
-      walk,
-    },
-    location,
-  );
+  const line: WalkedLine = {
+    redirections,
+    script: result.script,
+    walk,
+  };
+
+  const resolution = lineResolution(line, location);
 
   return {
     hidden: resolution.hidden,
     patterns: resolution.patterns,
     resolved: resolution.resolved,
-    substituted: lineSubstitutedWrites(redirections, walk, lineValues(result.script, location.environment)),
-    unparsed: Option.as(Option.liftPredicate(result, Predicate.isTagged('Partial')), command),
+    substituted: lineSubstitutedWrites(line, location),
+    unparsed: Option.map(Option.liftPredicate(result, Predicate.isTagged('Partial')), () => {
+      return liveText(result);
+    }),
     unresolved: resolution.unresolved,
     writes: [
       ...redirectionWrites(redirections, location),

@@ -1,5 +1,5 @@
-import { allPipelines, type Command, commandWords, type Script, type Span, type Word } from '@studio/shell-syntax';
-import { Array, Match, Option, pipe } from 'effect';
+import { allPipelines, type Command, commandWords, type For, type Script, type Span, type Word } from '@studio/shell-syntax';
+import { Array, Function, Match, Option, pipe } from 'effect';
 
 import { partsText } from '#src/features/protection/model/line-variables.ts';
 import { arithmeticBindings, bound, type FoundBinding, partsBindings, simpleBindings } from '#src/features/protection/model/program-bindings.ts';
@@ -45,6 +45,20 @@ const loopBinding = (variable: string, items: Option.Option<readonly Word[]>): F
 };
 
 /**
+ * What a `select` loop binds besides its variable: `REPLY`, the line it reads from its input, which the line does not
+ * hold (as `read` binds it); nothing for a `for` loop.
+ */
+const menuReply = (keyword: For['keyword']): readonly FoundBinding[] => {
+  return Match.value(keyword).pipe(
+    Match.when('for', Function.constant<readonly FoundBinding[]>([])),
+    Match.when('select', () => {
+      return [bound('unknown')('REPLY')];
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
  * The bindings of a command that is no loop.
  */
 const unscoped = (found: readonly FoundBinding[]): CommandBindings => {
@@ -56,16 +70,16 @@ const unscoped = (found: readonly FoundBinding[]): CommandBindings => {
 
 /**
  * What a command binds besides what the expansions of its words bind: a simple command's assignments and program, a
- * `for` loop's variable, and the arithmetic of `((…))` and of a C-style `for` header, whose loop is their scope.
+ * `for` loop's variable (and a `select` loop's `REPLY`), and the arithmetic of `((…))` and of a C-style `for` header, whose loop is their scope.
  */
 const ownBindings = (command: Command): CommandBindings => {
   return Match.value(command).pipe(
     Match.tag('SimpleCommand', (simple) => {
       return unscoped(simpleBindings(simple));
     }),
-    Match.tag('For', ({ items, span, variable }) => {
+    Match.tag('For', ({ items, keyword, span, variable }) => {
       return {
-        found: [loopBinding(variable, items)],
+        found: [loopBinding(variable, items), ...menuReply(keyword)],
         scope: Option.some(span),
       };
     }),

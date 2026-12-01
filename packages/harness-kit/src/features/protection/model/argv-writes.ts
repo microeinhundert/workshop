@@ -9,9 +9,39 @@ import { launchedCommand } from '#src/shared/model/package-launchers.ts';
 const COPYING_PROGRAMS = ['cp', 'install', 'ln', 'rsync'];
 
 /**
- * The programs that remove, empty or overwrite the files they are given.
+ * The programs that remove or overwrite the files they are given.
  */
-const REMOVING_PROGRAMS = ['rm', 'rmdir', 'shred', 'truncate', 'unlink'];
+const REMOVING_PROGRAMS = ['rm', 'rmdir', 'shred', 'unlink'];
+
+/**
+ * The programs that change the owner or group of the files they are given, after the owner or group they set.
+ */
+const OWNER_PROGRAMS = ['chgrp', 'chown'];
+
+/**
+ * The options of `touch` that take a value in the next word: a date, a time stamp, a file to copy the times of.
+ */
+const TOUCH_VALUES = ['-d', '-t', '-r', '--date', '--reference'];
+
+/**
+ * The options of `truncate` that take a value in the next word: a size, a file to copy the size of.
+ */
+const TRUNCATE_VALUES = ['-s', '-r', '--size', '--reference'];
+
+/**
+ * The actions of `find` that write the list of what it finds into the file in the next word.
+ */
+const FIND_OUTPUTS = ['-fls', '-fprint', '-fprint0', '-fprintf'];
+
+/**
+ * A symbolic mode of `chmod` that takes permissions away (`-w`, `-rwx`), which reads like an option.
+ */
+const SUBTRACTED_MODE = /^-[rwxXst]+$/u;
+
+/**
+ * The option of `chmod`, `chown` and `chgrp` that copies the mode or owner of a file instead of naming it.
+ */
+const REFERENCE = '--reference=';
 
 /**
  * The stream editors whose `-i` edits their files in place.
@@ -34,7 +64,8 @@ const STREAM_EDITOR_IN_PLACE = /^(?:-[A-Za-z]*i|--in-place)/u;
 const INTERPRETER_IN_PLACE = /^-[a-hj-zA-Z]*i/u;
 
 /**
- * A file a command names to write, as written, with the form that writes it and whether it is removed or moved away.
+ * A file a command names to write, as written, with the form that writes it and whether it is removed, moved away or
+ * has its mode or owner changed (`removal`), which reaches below a folder and creates no file.
  */
 export interface NamedWrite {
   readonly file: string;
@@ -57,6 +88,63 @@ const operandsOf = (args: readonly string[]) => {
     onSome: (index) => {
       return [...Array.filter(Array.take(args, index), Predicate.not(String.startsWith('-'))), ...Array.drop(args, index + 1)];
     },
+  });
+};
+
+/**
+ * Whether the argument at an index comes right after one of the given options, as its value.
+ */
+const follows = (args: readonly string[], index: number, options: readonly string[]) => {
+  return Option.exists(Array.get(args, index - 1), (previous) => {
+    return Array.contains(options, previous);
+  });
+};
+
+/**
+ * The operands of a command whose given options take a value in the next word, those values left out.
+ */
+const operandsBeside = (args: readonly string[], valueOptions: readonly string[]) => {
+  return operandsOf(
+    Array.filter(args, (_, index) => {
+      return !follows(args, index, valueOptions);
+    }),
+  );
+};
+
+/**
+ * The files `chmod` changes the mode of: its operands after the mode, all of them when the mode is copied from a file
+ * (`--reference=`) or reads like an option (`-w`).
+ */
+const modeTargets = (args: readonly string[]) => {
+  const named = Array.some(args, (arg) => {
+    return pipe(arg, String.startsWith(REFERENCE)) || SUBTRACTED_MODE.test(arg);
+  });
+
+  if (named) {
+    return operandsOf(args);
+  }
+
+  return Array.drop(operandsOf(args), 1);
+};
+
+/**
+ * The files `chown` and `chgrp` change the owner of: their operands after the owner, all of them when the owner is
+ * copied from a file (`--reference=`).
+ */
+const ownerTargets = (args: readonly string[]) => {
+  if (Array.some(args, String.startsWith(REFERENCE))) {
+    return operandsOf(args);
+  }
+
+  return Array.drop(operandsOf(args), 1);
+};
+
+/**
+ * The files `find` writes the list of what it finds into: the word after each of its file-writing actions.
+ */
+const findOutputs = (args: readonly string[]) => {
+  return Array.filter(args, (_, index) => {
+    return follows(args, index, FIND_OUTPUTS);
   });
 };
 
@@ -175,6 +263,35 @@ const WRITING_PROGRAMS: readonly {
     programs: REMOVING_PROGRAMS,
     removal: true,
     targets: operandsOf,
+  },
+  {
+    programs: ['chmod'],
+    removal: true,
+    targets: modeTargets,
+  },
+  {
+    programs: OWNER_PROGRAMS,
+    removal: true,
+    targets: ownerTargets,
+  },
+  {
+    programs: ['touch'],
+    removal: false,
+    targets: (args) => {
+      return operandsBeside(args, TOUCH_VALUES);
+    },
+  },
+  {
+    programs: ['truncate'],
+    removal: false,
+    targets: (args) => {
+      return operandsBeside(args, TRUNCATE_VALUES);
+    },
+  },
+  {
+    programs: ['find'],
+    removal: false,
+    targets: findOutputs,
   },
   {
     programs: STREAM_EDITORS,
