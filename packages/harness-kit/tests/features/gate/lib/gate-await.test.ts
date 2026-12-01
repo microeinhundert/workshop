@@ -1,11 +1,11 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect, Fiber, FileSystem, Layer, Option, Path, pipe, String } from 'effect';
+import { Array, Effect, Fiber, FileSystem, Layer, Option, Path, pipe, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { awaitGateCall } from '#src/features/gate/lib/gate-await.ts';
 import { runGate } from '#src/features/gate/lib/gate-run.ts';
-import { DEAD_PID, GATE_SERVICES, inGateStore, ownGroup, printedLines, runFilesNamed, shellGate } from '#tests/helpers/gate-runs.ts';
+import { awaitRunFile, DEAD_PID, GATE_SERVICES, inGateStore, ownGroup, printedLines, shellGate } from '#tests/helpers/gate-runs.ts';
 
 /**
  * The exit code an await ended with: 0 for success, else the code its failure names.
@@ -26,21 +26,17 @@ const awaitCode = (store: string, target: string, limit: Option.Option<string>) 
 };
 
 /**
- * Starts a run of the given script in the background and returns its fiber and the path of its record once it is
- * named.
+ * Starts a run of the given script in the background and returns its fiber and the path of its record once its command
+ * started.
  */
 const startRun = Effect.fn('startRun')(function* (store: string, script: string) {
   const copy = yield* temporaryDirectory({});
   const fiber = yield* runGate(shellGate(copy, script)).pipe(inGateStore(store), Effect.ignore, Effect.forkChild);
-
-  yield* Effect.sleep(Duration.millis(400));
-
-  const records = yield* runFilesNamed(store, 'test', '.pid');
-  const pidFile = yield* Effect.fromOption(Array.head(records));
+  const groupFile = yield* awaitRunFile(store, 'test', '.group');
 
   return {
     fiber,
-    record: pipe(pidFile, String.replace(/\.pid$/u, '.exit')),
+    record: pipe(groupFile, String.replace(/\.group$/u, '.exit')),
   };
 });
 

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { runProcess } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, ConfigProvider, Duration, Effect, FileSystem, Layer, Option, Path, pipe, Schema, String } from 'effect';
+import { Array, ConfigProvider, Duration, Effect, FileSystem, Layer, Option, Path, pipe, Schedule, Schema, String } from 'effect';
 import { Digest } from 'effect/crypto';
 import { ChildProcess } from 'effect/process';
 import { TestConsole } from 'effect/testing';
@@ -72,6 +72,26 @@ export const runFilesNamed = Effect.fn('runFilesNamed')(function* (store: string
     }),
   );
 });
+
+/**
+ * The path of the first file of the gate's runs with the given suffix, once a run has written it: looks every 50
+ * milliseconds, so a test waits for what a loaded machine writes late instead of sleeping a fixed time.
+ */
+export const awaitRunFile = Effect.fn('awaitRunFile')(
+  function* (store: string, name: string, suffix: string) {
+    const files = yield* runFilesNamed(store, name, suffix).pipe(Effect.orElseSucceed(Array.empty<string>));
+
+    return yield* Effect.fromOption(Array.head(files));
+  },
+  Effect.retry(Schedule.spaced(Duration.millis(50))),
+);
+
+/**
+ * Waits until the gate's run has started its command, which its group file shows: a run that started holds its lock.
+ */
+export const awaitStarted = (store: string, name: string) => {
+  return Effect.asVoid(awaitRunFile(store, name, '.group'));
+};
 
 /**
  * The text of the only file of the gate's runs with the given suffix (`.exit`, `.log`).
