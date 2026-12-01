@@ -28,6 +28,14 @@ describe('referencePages of a reference written by hand', () => {
     });
   });
 
+  it.effect("shows a command's usage as plain text, since its placeholders are no shell syntax", () => {
+    return Effect.gen(function* () {
+      const text = yield* fixtureText;
+
+      assert.include(text, '```text\ntool run [flags] <file>...\n```');
+    });
+  });
+
   it.effect('shows the lists a Policy has and the defaults it has without them', () => {
     return Effect.gen(function* () {
       const text = yield* fixtureText;
