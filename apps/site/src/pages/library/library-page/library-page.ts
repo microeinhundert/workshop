@@ -1,9 +1,8 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Effect, Function, Number, Option, Predicate, Struct } from 'effect';
+import { Effect, Number, Option, Predicate, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import { RETRY_GENERATIONS } from '#src/features/generations/client/generation-retry.ts';
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { libraryLabel } from '#src/features/generations/model/library-display.ts';
 import { pageImages } from '#src/features/results/model/library-images.ts';
@@ -15,20 +14,33 @@ import { replacedImage } from '#src/features/results/ui/replaced-image/replaced-
 import { LibraryPageHeader } from '#src/pages/library/library-page/library-page-header.ts';
 import { LibraryPageMessage, LibraryPageModel, LibraryPageProps, openedAt, replacedWith } from '#src/pages/library/library-page/library-page-messages.ts';
 import { LibraryPageViewer } from '#src/pages/library/library-page/library-page-viewer.ts';
-import { isSameLibraryQuery, type LibraryQuery } from '#src/shared/model/library-query.ts';
+import { isSameLibraryQuery, type LibraryQuery, LibraryQuerySchema, libraryStart } from '#src/shared/model/library-query.ts';
 import { namedImage } from '#src/shared/model/routes/studio-route.ts';
 import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**
- * Loads the library's queries again, for the "Try again" of a failed listing: it does nothing itself, and its run marks
- * the entries of every query that shows generations stale, which refetches the watched ones.
+ * Loads the library's listing again, for the "Try again" of a failed listing: it does nothing itself, and its run marks
+ * the entry of the listing the library query shows stale, the favorites or every image, which refetches it.
  */
-export class RetryLibrary extends Command.Service<RetryLibrary>()('@studio/site/pages/library/library-page/library-page/RetryLibrary', RETRY_GENERATIONS) {
+export class RetryLibrary extends Command.Service<RetryLibrary>()('@studio/site/pages/library/library-page/library-page/RetryLibrary', {
+  args: LibraryQuerySchema,
+  invalidates: (query) => {
+    return [
+      shownListing(query, {
+        favorites: ListFavorites.entry(libraryStart(query)),
+        images: ListImages.entry(libraryStart(query)),
+      }),
+    ];
+  },
+  mode: 'queue',
+}) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
-  static readonly layer = this.toLayer(Function.constant(Effect.void));
+  static readonly layer = this.toLayer(() => {
+    return Effect.void;
+  });
 }
 
 /**
@@ -140,7 +152,13 @@ export const LibraryPageNoDeps = Html.component({
       return shown.viewTransition(['library']);
     },
     ClickedRetry: ($) => {
-      return $.run(RetryLibrary.make({}));
+      const query = libraryQuery($.props);
+
+      if (shownListing(query, $.queries).waiting) {
+        return $.model;
+      }
+
+      return $.run(RetryLibrary.make(query));
     },
     ClosedViewer: ($) => {
       return $.evolve({

@@ -273,7 +273,7 @@ export const SnapshotsPageNoDeps = Html.component({
       );
     },
     RequestedRetrySnapshots: ($) => {
-      return $.run(RetrySnapshotList.make(retryOf($.props.route)));
+      return $.run(RetrySnapshotList.make(retryOf($)));
     },
     RequestedSaveAssessmentSnapshot: ($, assessment) => {
       return $.evolve({

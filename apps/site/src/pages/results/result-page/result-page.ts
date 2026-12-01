@@ -2,22 +2,30 @@ import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { Effect, Function, Option } from 'effect';
 
-import { RETRY_GENERATIONS } from '#src/features/generations/client/generation-retry.ts';
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { ResultPageContent, resultPageContentProps } from '#src/pages/results/result-page/result-page-content.ts';
 import { ResultPageEvents, ResultPageMessage, ResultPageModel, ResultPageProps } from '#src/pages/results/result-page/result-page-messages.ts';
+import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { lookupFailure } from '#src/shared/model/lookup-failure.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**
  * Loads the result's details again after its page failed to load them: it does nothing itself, and its run marks the
- * entries of every query that shows generations stale, which refetches the watched ones.
+ * entry of the result's details stale, which refetches it.
  */
-export class RetryResult extends Command.Service<RetryResult>()('@studio/site/pages/results/result-page/result-page/RetryResult', RETRY_GENERATIONS) {
+export class RetryResult extends Command.Service<RetryResult>()('@studio/site/pages/results/result-page/result-page/RetryResult', {
+  args: GenerationRefSchema,
+  invalidates: (address) => {
+    return [ResultInfo.entry(address)];
+  },
+  mode: 'queue',
+}) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
-  static readonly layer = this.toLayer(Function.constant(Effect.void));
+  static readonly layer = this.toLayer(() => {
+    return Effect.void;
+  });
 }
 
 /**
@@ -65,7 +73,11 @@ export const ResultPageNoDeps = Html.component({
       });
     },
     ClickedRetry: ($) => {
-      return $.run(RetryResult.make({}));
+      if ($.queries.info.waiting) {
+        return $.model;
+      }
+
+      return $.run(RetryResult.make($.props.address));
     },
     DeletedImageViewer: ($) => {
       return $.emit(ResultPageEvents.RequestedLibrary());

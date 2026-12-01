@@ -1,9 +1,8 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Effect, Function, Schema } from 'effect';
+import { Effect, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
-import { RETRY_GENERATIONS } from '#src/features/generations/client/generation-retry.ts';
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
 import { GroupFolders, GroupFoldersCount, groupFoldersProps } from '#src/features/generations/ui/group-folders/group-folders.ts';
 import { GroupsPageMessage, GroupsPageModel } from '#src/pages/groups/groups-page/groups-page-messages.ts';
@@ -13,14 +12,22 @@ import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
 
 /**
- * Loads the groups' query again, for the "Try again" of a failed listing: it does nothing itself, and its run marks the
- * entries of every query that shows generations stale, which refetches the watched ones.
+ * Loads the page of groups again, for the "Try again" of a failed listing: it does nothing itself, and its run marks
+ * the entry of the page it starts at stale, which refetches it.
  */
-export class RetryGroups extends Command.Service<RetryGroups>()('@studio/site/pages/groups/groups-page/groups-page/RetryGroups', RETRY_GENERATIONS) {
+export class RetryGroups extends Command.Service<RetryGroups>()('@studio/site/pages/groups/groups-page/groups-page/RetryGroups', {
+  args: ListingStartSchema,
+  invalidates: (start) => {
+    return [ListGroups.entry(start)];
+  },
+  mode: 'queue',
+}) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
-  static readonly layer = this.toLayer(Function.constant(Effect.void));
+  static readonly layer = this.toLayer(() => {
+    return Effect.void;
+  });
 }
 
 /**
@@ -78,7 +85,11 @@ export const GroupsPageNoDeps = Html.component({
       return next.viewTransition(['groups']);
     },
     ClickedRetry: ($) => {
-      return $.run(RetryGroups.make({}));
+      if ($.queries.groups.waiting) {
+        return $.model;
+      }
+
+      return $.run(RetryGroups.make($.props.start));
     },
   },
   view: (h, model) => {

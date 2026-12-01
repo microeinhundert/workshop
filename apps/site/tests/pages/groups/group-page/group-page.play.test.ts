@@ -12,7 +12,7 @@ import { GroupProgress } from '#src/features/generations/client/progress-queries
 import { groupTitle } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { COMPOSITION_COPY } from '#src/features/results/model/group-composition.ts';
-import { DeleteGroup, GroupPage, GroupPageNoDeps, RefreshGroup, RetryGroup } from '#src/pages/groups/group-page/group-page.ts';
+import { DeleteGroup, GroupPage, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
@@ -52,7 +52,7 @@ const PAGE = groupAt(ADDRESS);
  * never, and its commands issued through the Studio RPC client.
  */
 const groupPageAnswering = (fetch: Effect.Effect<typeof GroupStateSchema.Type, OperationError>, progress: Stream.Stream<typeof GroupStateSchema.Type> = Stream.never) => {
-  return GroupPageNoDeps.pipe(Component.provide([DeleteGroup.layer, RefreshGroup.layer, RetryGroup.layer, GroupStatus.toLayer(fetch.pipe(Function.constant, Effect.succeed)), GroupProgress.toLayer(progress.pipe(Function.constant, Effect.succeed))]));
+  return GroupPageNoDeps.pipe(Component.provide([DeleteGroup.layer, RefreshGroup.layer, GroupStatus.toLayer(fetch.pipe(Function.constant, Effect.succeed)), GroupProgress.toLayer(progress.pipe(Function.constant, Effect.succeed))]));
 };
 
 /**
