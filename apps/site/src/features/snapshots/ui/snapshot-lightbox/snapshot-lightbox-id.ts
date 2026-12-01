@@ -22,21 +22,24 @@ export const SnapshotLightboxId = <Msg>(h: Html.H<Msg>, options: SnapshotLightbo
     onNone: Function.constant([]),
     onSome: (id) => {
       return [
-        h.div.class(styles.idBlock).children(
-          h.div.class(styles.snapshotId).children(
-            h.code.class(styles.idText).children(id),
-            Chip(h, {
-              leading: [],
-              props: {
-                label: 'Copy ID',
-                removable: false,
-              },
-            })
-              .attr('aria-keyshortcuts', 'C')
-              .on('click', options.onCopy),
+        h.div
+          .key('id')
+          .class(styles.idBlock)
+          .children(
+            h.div.class(styles.snapshotId).children(
+              h.code.class(styles.idText).children(id),
+              Chip(h, {
+                leading: [],
+                props: {
+                  label: 'Copy ID',
+                  removable: false,
+                },
+              })
+                .attr('aria-keyshortcuts', 'C')
+                .on('click', options.onCopy),
+            ),
+            h.p.class(styles.hint).children('Paste this ID in ChatGPT to use it as the scene.'),
           ),
-          h.p.class(styles.hint).children('Paste this ID in ChatGPT to use it as the scene.'),
-        ),
       ];
     },
   });

@@ -3,7 +3,7 @@
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
+import { type SnapshotDetail, SnapshotDetailSchema } from '@studio/image-search/shared/model/snapshot-detail.ts';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Effect, Option } from 'effect';
 
@@ -15,6 +15,22 @@ import { SnapshotPanelHost } from '#tests/helpers/snapshot-panel-host.ts';
  */
 const loadedPanel = HtmlScene.make(SnapshotPanelHost, {
   detail: Option.some(commonsSnapshotDetail(7)),
+  isFailed: false,
+});
+
+/**
+ * The panel of a detail whose authenticity has two reasons, strongest first.
+ */
+const twoReasonsPanel = HtmlScene.make(SnapshotPanelHost, {
+  detail: Option.some(
+    SnapshotDetailSchema.make({
+      ...commonsSnapshotDetail(7),
+      authenticity: {
+        reasons: ['EXIF camera: FUJIFILM X100V', 'No editing software in the EXIF'],
+        status: 'no-guarantee',
+      },
+    }),
+  ),
   isFailed: false,
 });
 
@@ -63,6 +79,14 @@ describe('Snapshot lightbox panel scene', () => {
         .toExist()
         .expect(Locator.text('Location evidence'))
         .toExist();
+    });
+  });
+
+  it.effect('lists every reason of the authenticity section, one row each', () => {
+    return Effect.gen(function* () {
+      const scene = yield* twoReasonsPanel;
+
+      scene.expect(exactText('EXIF camera: FUJIFILM X100V')).toExist().expect(exactText('No editing software in the EXIF')).toExist();
     });
   });
 

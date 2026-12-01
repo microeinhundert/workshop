@@ -42,7 +42,8 @@ const externalLink = (href: string) => {
 };
 
 /**
- * One group of facts as a titled definition list: each fact's name beside how it reads.
+ * One group of facts as a titled definition list: each fact's name beside how it reads, keyed by its place in the
+ * group, since a name repeats (the authenticity section has one `Reason` row per reason).
  */
 const SnapshotLightboxFactsSection = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxFactsSectionOptions) => {
   const { rows, title } = options.props;
@@ -50,8 +51,8 @@ const SnapshotLightboxFactsSection = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
   return h.section.class(styles.facts).children(
     SectionTitle(h).children(title),
     h.dl.class(styles.rows).children(
-      ...Array.flatMap(rows, (row) => {
-        return [h.dt.key(row.label).children(row.label), h.dd.key(`${row.label}-value`).children(row.value)];
+      ...Array.flatMap(rows, (row, index) => {
+        return [h.dt.key(`${index}-label`).children(row.label), h.dd.key(`${index}-value`).children(row.value)];
       }),
     ),
   );

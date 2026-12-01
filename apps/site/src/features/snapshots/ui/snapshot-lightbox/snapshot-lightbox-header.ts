@@ -90,5 +90,10 @@ const SnapshotLightboxHeaderCreator = <Msg>(h: Html.H<Msg>, options: SnapshotLig
  * licence and what its file is.
  */
 export const SnapshotLightboxHeader = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxHeaderOptions) => {
-  return [h.div.class(styles.header).children(h.h2.class(styles.title).children(options.props.subject.title), ...SnapshotLightboxHeaderCreator(h, options), SnapshotLightboxHeaderBadges(h, options))];
+  return [
+    h.div
+      .key('header')
+      .class(styles.header)
+      .children(h.h2.class(styles.title).children(options.props.subject.title), ...SnapshotLightboxHeaderCreator(h, options), SnapshotLightboxHeaderBadges(h, options)),
+  ];
 };
