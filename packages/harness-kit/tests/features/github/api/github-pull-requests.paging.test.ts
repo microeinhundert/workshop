@@ -4,7 +4,7 @@ import { Array, Duration, Effect, Option, type Schema } from 'effect';
 import type { ReviewThread } from '#src/features/forge/model/forge-records.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
 import { gitHubForge } from '#src/features/github/api/github-forge.ts';
-import { FINISH_MARKER, FIRST_PAGE, GQL_PULL_REQUEST, gqlComment, LAST_PAGE } from '#tests/helpers/github-graphql-answers.ts';
+import { FINISH_MARKER, GQL_PULL_REQUEST, gqlComment, LAST_PAGE } from '#tests/helpers/github-graphql-answers.ts';
 import { type GhCall, ghJson, runOnScriptedGh } from '#tests/helpers/scripted-gh.ts';
 
 /**
@@ -59,7 +59,8 @@ const carries = (call: GhCall, field: string) => {
 
 /**
  * A `gh` that answers the first page of threads (inside the pull request, or alone), the second page of threads after
- * `threads-1`, the second page of `thread-1`'s comments after `comments-1`, and the older comments before `older-1`.
+ * `threads-1`, the second page of `thread-1`'s comments after `comments-1`, and the older comments before `older-1`,
+ * which carry the finish marker and have older ones before them still.
  */
 const pagingGh = (pullRequest: Schema.Json) => {
   return (call: GhCall) => {
@@ -103,7 +104,10 @@ const pagingGh = (pullRequest: Schema.Json) => {
             pullRequest: {
               comments: {
                 nodes: [gqlComment('c0', `${FINISH_MARKER} ready`)],
-                pageInfo: FIRST_PAGE,
+                pageInfo: {
+                  hasPreviousPage: true,
+                  startCursor: 'older-2',
+                },
               },
             },
           },
@@ -162,9 +166,9 @@ describe('GitHub pull request paging', () => {
     });
   });
 
-  it.effect('pr_get pages its review threads, and looks for the finish comment before the newest 100 comments', () => {
+  it.effect('pr_get pages its review threads, and looks for the finish comment before the newest 100 comments, no further than it', () => {
     return Effect.gen(function* () {
-      const { result } = yield* runOnScriptedGh(
+      const { calls, result } = yield* runOnScriptedGh(
         pagingGh({
           ...GQL_PULL_REQUEST,
           comments: {
@@ -193,6 +197,11 @@ describe('GitHub pull request paging', () => {
           return comment.id;
         }),
         Option.some('c0'),
+      );
+      assert.isFalse(
+        Array.some(calls, (call) => {
+          return carries(call, 'before=older-2');
+        }),
       );
     });
   });

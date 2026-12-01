@@ -1,6 +1,6 @@
 import { Array, Effect, Function, Match, Number, Option, pipe, Predicate, Schema, String, Struct } from 'effect';
 
-import { ghApi, ghApiWithBody, ghReader, type GitHubConnection, invalidInput, runGh, withNote } from '#src/features/github/api/gh-run.ts';
+import { ghApi, ghApiWithBody, ghReader, type GhRequest, type GitHubConnection, invalidInput, runGh, withNote } from '#src/features/github/api/gh-run.ts';
 import { type GitHubIssuesConfig, requireIssueNumber } from '#src/features/github/api/github-issue-reads.ts';
 import { findStatus, GitHubIssueStateSchema, type GitHubIssueStatus, labelsAfter } from '#src/features/github/model/github-issue-status.ts';
 import type { AddLinkSchema, CREATE_ISSUE_OPERATION, LINK_OPERATION, UPDATE_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
@@ -268,6 +268,11 @@ interface LinkChange {
 }
 
 /**
+ * A builder of the REST request that changes a link: adds it or removes it.
+ */
+type LinkRequest = (connection: GitHubConnection, change: LinkChange) => Effect.Effect<GhRequest>;
+
+/**
  * The REST path of a link's issue `to`.
  */
 const targetPath = (connection: GitHubConnection, link: NumberedLink) => {
@@ -277,7 +282,7 @@ const targetPath = (connection: GitHubConnection, link: NumberedLink) => {
 /**
  * The REST request that adds a link: a sub-issue of `to`, or a dependency of `to` on the issue that blocks it.
  */
-const addRequest = (connection: GitHubConnection, change: LinkChange) => {
+const addRequest: LinkRequest = (connection, change) => {
   return Match.value(change.link.type).pipe(
     Match.when('parent', () => {
       return ghApiWithBody(
@@ -306,7 +311,7 @@ const addRequest = (connection: GitHubConnection, change: LinkChange) => {
 /**
  * The REST request that removes a link: a sub-issue of `to`, or a dependency of `to` on the issue that blocks it.
  */
-const removeRequest = (connection: GitHubConnection, change: LinkChange) => {
+const removeRequest: LinkRequest = (connection, change) => {
   return Match.value(change.link.type).pipe(
     Match.when('parent', () => {
       return ghApiWithBody(
@@ -328,7 +333,7 @@ const removeRequest = (connection: GitHubConnection, change: LinkChange) => {
 /**
  * Adds or removes a link with the given request: reads the issue `from` for its database id, then sends the request.
  */
-const changeLink = Effect.fn('changeLink')(function* (connection: GitHubConnection, link: NumberedLink, request: typeof addRequest) {
+const changeLink = Effect.fn('changeLink')(function* (connection: GitHubConnection, link: NumberedLink, request: LinkRequest) {
   const from = yield* restIssue(connection, 'link', link.from);
 
   const sent = yield* request(connection, {

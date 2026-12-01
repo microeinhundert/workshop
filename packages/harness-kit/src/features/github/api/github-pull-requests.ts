@@ -1,5 +1,4 @@
 import { Array, Effect, Function, Match, Option, Predicate, Schema, Stream, String, Tuple } from 'effect';
-import type { ChildProcessSpawner } from 'effect/process';
 
 import type { PR_GET_OPERATION, PR_LIST_OPERATION } from '#src/features/forge/model/forge-operations.ts';
 import type { ForgeComment } from '#src/features/forge/model/forge-records.ts';
@@ -19,7 +18,7 @@ import {
   toReviewThread,
   toSummary,
 } from '#src/features/github/model/github-graphql.ts';
-import { type ExternalFailure, ExternalNotFound } from '#src/shared/model/protocol-failures.ts';
+import { ExternalNotFound } from '#src/shared/model/protocol-failures.ts';
 
 /**
  * Where a GitHub forge works, with the marker of the comment that says a pull request is finished, if one is used.
@@ -247,21 +246,30 @@ const allThreads = Effect.fn('allThreads')(function* (connection: GitHubConnecti
  * The newest comment that carries the finish marker: in the given page, else in the pages before it, read one at a time
  * until one carries it; none without a marker.
  */
-const finishComment = Effect.fn('finishComment')(function* (
-  config: GitHubForgeConfig,
-  read: PullRequestRead,
-  page: typeof GqlPullRequestCommentsSchema.Type,
-): Effect.fn.Return<Option.Option<ForgeComment>, ExternalFailure, ChildProcessSpawner.ChildProcessSpawner> {
-  const found = finishOf(page.nodes, config.finishMarker);
-  const before = previousCursor(page);
-
-  if (Option.isSome(found) || Option.isNone(config.finishMarker) || Option.isNone(before)) {
-    return found;
+const finishComment = Effect.fn('finishComment')(function* (config: GitHubForgeConfig, read: PullRequestRead, newest: typeof GqlPullRequestCommentsSchema.Type) {
+  if (Option.isNone(config.finishMarker)) {
+    return Option.none<ForgeComment>();
   }
 
-  const answer = yield* readOlderComments(config, read.operation, graphql(config, OLDER_COMMENTS_QUERY, '-F', `number=${read.number}`, '-f', `before=${before.value}`));
+  // The state is the cursor of the page to read, none for the newest page, which is already in hand.
+  const finishes = Stream.paginate(Option.none<string>(), (cursor) => {
+    const page = Option.match(cursor, {
+      onNone: () => {
+        return Effect.succeed(newest);
+      },
+      onSome: (before) => {
+        return Effect.map(readOlderComments(config, read.operation, graphql(config, OLDER_COMMENTS_QUERY, '-F', `number=${read.number}`, '-f', `before=${before}`)), (answer) => {
+          return answer.data.repository.pullRequest.comments;
+        });
+      },
+    });
 
-  return yield* finishComment(config, read, answer.data.repository.pullRequest.comments);
+    return Effect.map(page, (comments) => {
+      return Tuple.make(Option.toArray(finishOf(comments.nodes, config.finishMarker)), Option.map(previousCursor(comments), Option.some));
+    });
+  });
+
+  return yield* Stream.runHead(finishes);
 });
 
 /**
