@@ -1,5 +1,5 @@
 import { runProcess, unindent } from '@studio/effect-kit';
-import { DateTime, Duration, Effect, FileSystem, Number, Option, Path } from 'effect';
+import { DateTime, Duration, Effect, FileSystem, Function, Option, Path, pipe } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { BUILD_ARGUMENTS, BUILD_LOG, endLine, INDEX_FILE, indexBuildOf } from '#src/features/codegraph/model/codegraph-build.ts';
@@ -78,14 +78,14 @@ export const readIndexBuild = Effect.fn('readIndexBuild')(function* (log: string
   const now = yield* DateTime.now;
 
   // A log the file system gives no time for counts as just changed, so its build counts as running.
-  const idle = Option.match(info.value.mtime, {
-    onNone: () => {
-      return Duration.zero;
-    },
-    onSome: (changed) => {
-      return Duration.millis(Number.max(0, DateTime.toEpochMillis(now) - changed.getTime()));
-    },
-  });
+  const idle = pipe(
+    info.value.mtime,
+    Option.flatMap(DateTime.make),
+    Option.map((changed) => {
+      return Duration.max(Duration.zero, DateTime.distance(changed, now));
+    }),
+    Option.getOrElse(Function.constant(Duration.zero)),
+  );
 
   return Option.some(indexBuildOf(text, idle));
 });
@@ -117,9 +117,23 @@ const createLog = Effect.fnUntraced(function* (log: string) {
 }, Effect.scoped);
 
 /**
+ * Removes the log of a build that did not start, so the next session start starts one; a log that is gone already is
+ * no failure.
+ */
+const removeLog = (log: string) => {
+  return FileSystem.FileSystem.use((fileSystem) => {
+    return fileSystem.remove(log, {
+      force: true,
+    });
+  });
+};
+
+/**
  * Starts `<bin> init --yes <root>` in the checkout at `root` in the background, its output in the log at `log`, and
  * returns at once: true when it started the build, false when the log exists, as another session start's build. The
- * build appends its end line to the log when it ends, which {@link readIndexBuild} reads.
+ * build appends its end line to the log when it ends, which {@link readIndexBuild} reads. A start that fails or is
+ * interrupted, as at the session-start deadline, removes the log again, so it never stands for a build that is not
+ * running.
  */
 export const startIndexBuild = Effect.fn('startIndexBuild')(function* (bin: string, root: string, log: string) {
   const created = yield* createLog(log);
@@ -136,7 +150,36 @@ export const startIndexBuild = Effect.fn('startIndexBuild')(function* (bin: stri
       forceKillAfter: COMMAND_SHUTDOWN_GRACE,
       stdin: 'ignore',
     }),
+  ).pipe(
+    Effect.onError(() => {
+      return Effect.ignore(removeLog(log));
+    }),
   );
 
   return true;
+});
+
+/**
+ * Starts a new build in place of the stale one whose log is at `log`, as {@link startIndexBuild} does: the stale log is
+ * first moved aside, which of two session starts that try at once only one does, and then removed. False when another
+ * session start moved it first, and so starts the build.
+ */
+export const restartIndexBuild = Effect.fn('restartIndexBuild')(function* (bin: string, root: string, log: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const retired = `${log}.stale`;
+
+  const moved = yield* fileSystem.rename(log, retired).pipe(
+    Effect.as(true),
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed(false);
+    }),
+  );
+
+  if (!moved) {
+    return false;
+  }
+
+  yield* removeLog(retired);
+
+  return yield* startIndexBuild(bin, root, log);
 });

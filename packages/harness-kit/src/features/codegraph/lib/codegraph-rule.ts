@@ -1,6 +1,6 @@
 import { Array, Effect, Option, Path } from 'effect';
 
-import { buildLogOf, hasIndex, readIndexBuild, startIndexBuild } from '#src/features/codegraph/api/codegraph-build.ts';
+import { buildLogOf, hasIndex, readIndexBuild, restartIndexBuild, startIndexBuild } from '#src/features/codegraph/api/codegraph-build.ts';
 import { installedCodeGraph, syncIndex } from '#src/features/codegraph/api/codegraph-sync.ts';
 import { IndexBuild, unbuiltReason } from '#src/features/codegraph/model/codegraph-build.ts';
 import { buildingContext, type CodeGraphOptions, type CodeGraphSettings, codeGraphSettings, skippedContext, syncedContext, unsyncedContext } from '#src/features/codegraph/model/codegraph-context.ts';
@@ -75,27 +75,35 @@ const buildContext = ({ manager, root, settings }: CodeGraphCheckout, log: strin
 
 /**
  * The contexts for a git checkout without an index, or with one a build still writes, whose build logs to `log` and
- * stands as `build` says: the build that is running, the build that stopped without an index, or, where none was
- * started, the build this session start begins in the background, without waiting for it.
+ * stands as `build` says: the build that is running; the build that failed without an index, recently; or the build
+ * this session start begins in the background, without waiting for it, where none was started or the last one is
+ * stale.
  */
 const unindexedContexts = Effect.fnUntraced(function* (checkout: CodeGraphCheckout, log: string, build: Option.Option<IndexBuild>) {
-  if (Option.isSome(build)) {
-    const context = IndexBuild.$match(build.value, {
+  const { bin, root } = checkout;
+
+  const context = yield* Option.match(build, {
+    onNone: () => {
+      return Effect.map(startIndexBuild(bin, root, log), (started) => {
+        return buildContext(checkout, log, started);
+      });
+    },
+    onSome: IndexBuild.$match({
+      Failed: ({ exitCode }) => {
+        return Effect.succeed(unbuiltContext(checkout, unbuiltReason(exitCode, log)));
+      },
       Running: () => {
-        return buildContext(checkout, log, false);
+        return Effect.succeed(buildContext(checkout, log, false));
       },
-      Stopped: ({ exitCode }) => {
-        return unbuiltContext(checkout, unbuiltReason(exitCode, log));
+      Stale: () => {
+        return Effect.map(restartIndexBuild(bin, root, log), (started) => {
+          return buildContext(checkout, log, started);
+        });
       },
-    });
+    }),
+  });
 
-    const contexts: readonly string[] = [context];
-
-    return contexts;
-  }
-
-  const started = yield* startIndexBuild(checkout.bin, checkout.root, log);
-  const contexts: readonly string[] = [buildContext(checkout, log, started)];
+  const contexts: readonly string[] = [context];
 
   return contexts;
 });

@@ -160,14 +160,20 @@ export const unindexedCheckout = Effect.fnUntraced(function* (exitCode: number) 
 const BUILD_WAIT = Duration.seconds(10);
 
 /**
- * The arguments of every build the stand-in started in the given checkout, once at least one has: looks every 50
- * milliseconds and fails after {@link BUILD_WAIT}.
+ * The arguments of every build the stand-in started in the given checkout, once it has started at least `count`: looks
+ * every 50 milliseconds and fails after {@link BUILD_WAIT}.
  */
-export const awaitRecordedBuilds = Effect.fn('awaitRecordedBuilds')(function* (root: string) {
+export const awaitRecordedBuilds = Effect.fn('awaitRecordedBuilds')(function* (root: string, count: number) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  const text = yield* fileSystem.readFileString(path.join(root, RECORDED_BUILDS)).pipe(
+  return yield* fileSystem.readFileString(path.join(root, RECORDED_BUILDS)).pipe(
+    Effect.map((text) => {
+      return pipe(text, String.trim, String.split('\n'));
+    }),
+    Effect.filterOrFail((builds) => {
+      return builds.length >= count;
+    }),
     Effect.retry(
       Schedule.spaced(Duration.millis(50)).pipe(
         Schedule.upTo({
@@ -176,11 +182,9 @@ export const awaitRecordedBuilds = Effect.fn('awaitRecordedBuilds')(function* (r
       ),
     ),
     Effect.mapError(() => {
-      return new Cause.NoSuchElementError(`No build of CodeGraph's index started in ${root} within ${Duration.format(BUILD_WAIT)}.`);
+      return new Cause.NoSuchElementError(`Fewer than ${count} builds of CodeGraph's index started in ${root} within ${Duration.format(BUILD_WAIT)}.`);
     }),
   );
-
-  return pipe(text, String.trim, String.split('\n'));
 });
 
 /**

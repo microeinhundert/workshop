@@ -1,4 +1,4 @@
-import { Array, Data, Duration, Function, Number, Option, pipe, String } from 'effect';
+import { Array, Data, Duration, Number, Option, pipe, String } from 'effect';
 
 /**
  * The file a CodeGraph index lives in, relative to the checkout's root; a checkout without it has no index, which
@@ -43,15 +43,20 @@ export const endLine = (exitCode: string) => {
  * Where the index build of a checkout stands, as its log says:
  *
  * - `Running`: the log has no end line and changed `idle` ago, within {@link BUILD_IDLE_LIMIT}.
- * - `Stopped`: the log ends with the end line, with `codegraph`'s exit code, or has had none for longer than
- *   {@link BUILD_IDLE_LIMIT}, as a build that was stopped without finishing.
+ * - `Failed`: the log ends with the end line, with `codegraph`'s exit code, within {@link BUILD_IDLE_LIMIT}; where it
+ *   left no index, the session start says how to build one by hand.
+ * - `Stale`: the log has not changed for longer than {@link BUILD_IDLE_LIMIT} (`idle`), whether the build ended or was
+ *   stopped without finishing; where it left no index, the session start replaces it with a new build.
  */
 export type IndexBuild = Data.TaggedEnum<{
+  readonly Failed: {
+    readonly exitCode: number;
+  };
   readonly Running: {
     readonly idle: Duration.Duration;
   };
-  readonly Stopped: {
-    readonly exitCode: Option.Option<number>;
+  readonly Stale: {
+    readonly idle: Duration.Duration;
   };
 }>;
 
@@ -78,30 +83,31 @@ const endedWith = (log: string) => {
  * Where a build stands whose log holds the given text and last changed `idle` ago.
  */
 export const indexBuildOf = (log: string, idle: Duration.Duration): IndexBuild => {
-  const exitCode = endedWith(log);
-
-  if (Option.isNone(exitCode) && Duration.isLessThanOrEqualTo(idle, BUILD_IDLE_LIMIT)) {
-    return IndexBuild.Running({
+  if (Duration.isGreaterThan(idle, BUILD_IDLE_LIMIT)) {
+    return IndexBuild.Stale({
       idle,
     });
   }
 
-  return IndexBuild.Stopped({
-    exitCode,
+  return Option.match(endedWith(log), {
+    onNone: () => {
+      return IndexBuild.Running({
+        idle,
+      });
+    },
+    onSome: (exitCode) => {
+      return IndexBuild.Failed({
+        exitCode,
+      });
+    },
   });
 };
 
 /**
  * Why a build left no index behind, for the context that says how to build it by hand: it ended with the given exit
- * code, or, with none, stopped without finishing; its output is in the log at `log`.
+ * code, its output in the log at `log`, which a session start replaces with a new build once it is older than
+ * {@link BUILD_IDLE_LIMIT}.
  */
-export const unbuiltReason = (exitCode: Option.Option<number>, log: string) => {
-  const ended = Option.match(exitCode, {
-    onNone: Function.constant('stopped without finishing'),
-    onSome: (code) => {
-      return `exited with code ${code} and left no index`;
-    },
-  });
-
-  return `the background \`codegraph init --yes\` ${ended}; its output is in ${log}`;
+export const unbuiltReason = (exitCode: number, log: string) => {
+  return `the background \`codegraph init --yes\` exited with code ${exitCode} and left no index; its output is in ${log}, and a session start ${Duration.format(BUILD_IDLE_LIMIT)} after it ended builds again`;
 };

@@ -91,7 +91,7 @@ layer(NodeServices.layer)('Bundled bin at a session start', (it) => {
       const first = yield* timedSessionStart(root);
       const second = yield* timedSessionStart(root);
       // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
-      const builds = yield* TestClock.withLive(awaitRecordedBuilds(root));
+      const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
 
       assert.deepStrictEqual([first.run.exitCode, second.run.exitCode], [0, 0]);
       assert.include(first.run.stdout, `CodeGraph has no index of ${root} yet, so harness-kit started`);
