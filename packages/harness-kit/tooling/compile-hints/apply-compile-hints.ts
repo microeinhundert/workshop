@@ -1,13 +1,14 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { runProcess, unindent } from '@studio/effect-kit';
-import { Array, Console, Duration, Effect, FileSystem, Number, Option, Path, Record, Schema, Stream, String } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Number, Option, Path, Schema, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { type HookEvent, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
 import { hookInputOf, hookPayloadOf, postToolUseEdit, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 
-import { executedFunctions, type FunctionRange, withCompileHints } from './compile-hints.ts';
+import { hintBundle } from './bundle-hints.ts';
+import { executedFunctions } from './compile-hints.ts';
 
 /**
  * A step of applying the compile hints failed: a run of the bin, or reading or writing a file of the bundle.
@@ -187,24 +188,6 @@ const coverageTexts = Effect.fn('coverageTexts')(function* (coverage: string) {
 });
 
 /**
- * Rewrites a chunk of the bundle with the compile hints for the functions that ran in it, and gives how many it hinted.
- */
-const hintChunk = Effect.fn('hintChunk')(function* (dist: string, file: string, executed: readonly FunctionRange[]) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const chunk = path.join(dist, file);
-  const source = yield* fileSystem.readFileString(chunk);
-  const hinted = withCompileHints(source, executed);
-
-  if (hinted !== source) {
-    yield* fileSystem.writeFileString(chunk, hinted);
-  }
-
-  // Each hinted function adds two parentheses.
-  return (hinted.length - source.length) / 2;
-});
-
-/**
  * Runs the bin on every profiled hook call, writing their coverage into the profile's folder, and gives the functions
  * that ran in the bundle at the given URL.
  */
@@ -227,9 +210,9 @@ const profiledFunctions = Effect.fn('profiledFunctions')(function* (profile: Pro
 
 /**
  * Runs the freshly built bundle on a few hook calls with Node recording which functions ran, then wraps those functions
- * in parentheses in the chunks (`withCompileHints`), so that V8 compiles them with their chunk and Node's compile cache
- * keeps them: a warm hook then compiles none of them, a large share of its CPU time (docs/bin.md, "A warm hook answers
- * within 200 ms of CPU time"). `npm run build` runs it after `vp pack`.
+ * in parentheses in the chunks, hoisting the declarations of their top level (`withCompileHints`), so that V8 compiles
+ * them with their chunk and Node's compile cache keeps them: a warm hook then compiles none of them, a large share of
+ * its CPU time (docs/bin.md, "A warm hook answers within 200 ms of CPU time"). `npm run build` runs it after `vp pack`.
  */
 const applyCompileHints = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -249,18 +232,9 @@ const applyCompileHints = Effect.gen(function* () {
   };
 
   const executed = yield* profiledFunctions(profile, `${distUrl.href}/`);
+  const added = yield* hintBundle(dist, executed);
 
-  const hinted = yield* Effect.forEach(
-    Record.toEntries(executed),
-    ([file, functions]) => {
-      return hintChunk(dist, file, functions);
-    },
-    {
-      concurrency: 'unbounded',
-    },
-  );
-
-  yield* Console.log(`compile hints: ${Number.sumAll(hinted)} functions in ${Array.length(Array.filter(hinted, Number.isGreaterThan(0)))} chunks`);
+  yield* Console.log(`compile hints: ${Number.sumAll(added)} characters added to ${Array.length(Array.filter(added, Number.isGreaterThan(0)))} chunks`);
 });
 
 applyCompileHints.pipe(Effect.scoped, Effect.provide(NodeServices.layer), NodeRuntime.runMain());
