@@ -3,7 +3,12 @@ title: Writing an external Policy or adapter
 description: Decide hook calls, or stand in for an issue tracker, with an executable in any language that speaks harness-kit's protocol.
 ---
 
-An executable can do two jobs for harness-kit: decide hook calls as an **external Policy**, or answer for a forge, a tracker or a project catalog as an **adapter**. Both read one JSON object on standard input and write one on standard output, as the [protocol](/docs/integrations/protocol) describes. This guide builds one of each as a shell script; any language works the same way.
+An executable can do two jobs for harness-kit:
+
+- decide hook calls as an **external Policy**;
+- answer for a forge, a tracker or a project catalog as an **adapter**.
+
+Both read one JSON object on standard input and write one on standard output, as the [protocol](/docs/integrations/protocol) describes. This guide builds one of each as a shell script; any language works the same way.
 
 ## An external Policy
 
@@ -30,7 +35,7 @@ npx harness-kit explain < payload.json
 
 When the agent tries `git push --force origin main`, it reads:
 
-```text
+```harness
 A forced push rewrites history others build on.
 Fix: Push without --force, or ask a person to.
 ```
@@ -45,7 +50,10 @@ An adapter stands in for one of the kit's contracts. This tracker answers `capab
   ../../../examples/guides/adapters/tracker
 </include>
 
-Its `capabilities` tells the kit the key pattern of its issues, the URL of each issue and which command lines and MCP tools write to it (none here). `get_issue` answers with the issue's fields, or exits with 1 and the error kind `not_found`, which the kit tells apart from every other failure. `harness-kit protocol schema` prints the exact shape of every request and answer.
+- `capabilities` tells the kit the key pattern of its issues, the URL of each issue, and which command lines and MCP tools write to it (none here).
+- `get_issue` answers with the issue's fields, or exits with 1 and the error kind `not_found`, which the kit tells apart from every other failure.
+
+`harness-kit protocol schema` prints the exact shape of every request and answer.
 
 The configuration names it `tracker`, which makes it the tracker every Policy and `harness-kit tracker` use:
 
@@ -55,15 +63,15 @@ The configuration names it `tracker`, which makes it the tracker every Policy an
 npx harness-kit tracker show OPS-1
 ```
 
-```text
+```md
 # OPS-1 Rotate the staging certificates
 
-| Field | Value |
-| --- | --- |
-| URL | https://tracker.example.com/browse/OPS-1 |
-| Type | Task |
-| Status | In Progress (in_progress) |
-| Assignee | Sam Lee |
+| Field    | Value                                    |
+| -------- | ---------------------------------------- |
+| URL      | https://tracker.example.com/browse/OPS-1 |
+| Type     | Task                                     |
+| Status   | In Progress (in_progress)                |
+| Assignee | Sam Lee                                  |
 
 ## Description
 

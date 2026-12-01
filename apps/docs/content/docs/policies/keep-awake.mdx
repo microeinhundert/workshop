@@ -7,6 +7,12 @@ A laptop that goes to sleep in the middle of a long agent turn stops the work un
 
 It is not on by default. It decides nothing and fails open, so a machine that cannot be held awake never blocks the agent.
 
+## Example
+
+<include meta='title="harness.config.ts"'>../../../examples/policies/keep-awake.config.ts</include>
+
+A `command` of your own is a program and its arguments, such as `['caffeinate', '-d', '-t', '7200']` to keep the display on too. Give it a time limit of its own, so a process the kit loses track of still ends.
+
 ## How it works
 
 - **A prompt arms it.** Once the other Policies let a prompt through, it starts a keep-awake process for the session, replacing any the session already holds.
@@ -15,12 +21,6 @@ It is not on by default. It decides nothing and fails open, so a machine that ca
 - **Nothing runs forever.** Without a `command`, it starts the first installed of `caffeinate -i -t 3600` (macOS) and `systemd-inhibit --what=idle … sleep 3600` (Linux), each ending by itself within an hour. A machine with neither is not held awake.
 
 <include>../../policy-options/keep-awake.mdx</include>
-
-## Example
-
-<include meta='title="harness.config.ts"'>../../../examples/policies/keep-awake.config.ts</include>
-
-A `command` of your own is a program and its arguments, such as `['caffeinate', '-d', '-t', '7200']` to keep the display on too. Give it a time limit of its own, so a process the kit loses track of still ends.
 
 ## What the agent sees
 

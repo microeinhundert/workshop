@@ -55,7 +55,9 @@ npx harness-kit tracker transition 12 "In Review"
 
 ## What goes wrong
 
-A failing `gh` is reported as one of the protocol's kinds: not found (404), not allowed (401, 403), invalid, or a network problem. A `gh` that is missing or signed out is a setup failure, which names the problem; a Policy that needed the answer then follows its fail mode. Under `harness-kit explain`, the tracker refuses every operation that would change an issue, so explaining a call never writes.
+A failing `gh` is reported as one of the protocol's kinds: not found (404), not allowed (401, 403), invalid, or a network problem. A `gh` that is missing or signed out is a setup failure that names the problem; a Policy that needed the answer follows its fail mode.
+
+<Callout title="explain never writes">Under `harness-kit explain`, the tracker refuses every operation that would change an issue.</Callout>
 
 ## Related
 

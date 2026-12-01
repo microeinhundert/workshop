@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Effect, Option, Order, pipe, String } from 'effect';
+import { Array, Effect, Option, Order, pipe, Predicate, String } from 'effect';
 
 import { DOCS_ROUTE, REPOSITORY_URL } from '#src/shared/model/docs-site.ts';
 import { KitDocUntitled } from '#src/shared/model/kit-docs-failures.ts';
@@ -35,10 +35,15 @@ export const KIT_DOC_READER_PAGES = LookupTable.make({
 });
 
 /**
+ * The kit's README on the repository's default branch.
+ */
+const README_URL = `${REPOSITORY_URL}/blob/main/packages/harness-kit/README.md`;
+
+/**
  * What a page of Internals opens with: who it is for, and the page of the site a reader using the kit reads instead.
  */
 const readerLead = (name: string) => {
-  const forContributors = 'This page is part of Internals: it records how harness-kit implements this part, for whoever changes the kit, and names its source files relative to `packages/harness-kit/`.';
+  const forContributors = `This page is part of Internals, the [kit's own documentation](${README_URL}): it records how harness-kit implements this part, for whoever changes the kit, and lists its source files, relative to \`packages/harness-kit/\`, under "Where it lives".`;
 
   return pipe(
     KIT_DOC_READER_PAGES.lookup(name),
@@ -72,9 +77,24 @@ const SIBLING_LINK = /\]\((?<name>[a-z0-9-]+)\.md(?<anchor>#[^)]*)?\)/gu;
 const README_LINK = '](../README.md)';
 
 /**
- * The kit's README on the repository's default branch.
+ * A link to the repository's glossary, which the site does not render, with the section it points at.
  */
-const README_URL = `${REPOSITORY_URL}/blob/main/packages/harness-kit/README.md`;
+const GLOSSARY_LINK = /\]\(\.\.\/\.\.\/\.\.\/GLOSSARY\.md(?<anchor>#[^)]*)?\)/gu;
+
+/**
+ * The glossary on the repository's default branch.
+ */
+const GLOSSARY_URL = `${REPOSITORY_URL}/blob/main/GLOSSARY.md`;
+
+/**
+ * An image of the kit's docs, a diagram of `docs/diagrams/`.
+ */
+const DIAGRAM_LINK = /\]\(diagrams\/(?<file>[a-z0-9-]+\.svg)\)/gu;
+
+/**
+ * The folder of the kit's diagrams as a page of `content/docs/internals/` reaches it, for the build to bundle them.
+ */
+const DIAGRAMS_FROM_PAGE = '../../../../../packages/harness-kit/docs/diagrams';
 
 /**
  * The page name of a doc file: its name without `.md`.
@@ -84,11 +104,25 @@ const pageName = (name: string) => {
 };
 
 /**
- * The doc's text with its links rewritten for the site: a link to another doc to that doc's page, the link to the README
- * to the README on GitHub.
+ * The doc's text with its links rewritten for the site: a link to another doc to that doc's page, the links to the README
+ * and the glossary to those files on GitHub, and a diagram to its file, which the build bundles.
  */
 const siteLinks = (text: string) => {
-  return pipe(text, String.replaceAll(README_LINK, `](${README_URL})`), String.replaceAll(SIBLING_LINK, `](${DOCS_ROUTE}/${KIT_DOCS_FOLDER}/$<name>$<anchor>)`));
+  return pipe(
+    text,
+    String.replaceAll(README_LINK, `](${README_URL})`),
+    String.replaceAll(GLOSSARY_LINK, `](${GLOSSARY_URL}$<anchor>)`),
+    String.replaceAll(DIAGRAM_LINK, `](${DIAGRAMS_FROM_PAGE}/$<file>)`),
+    String.replaceAll(SIBLING_LINK, `](${DOCS_ROUTE}/${KIT_DOCS_FOLDER}/$<name>$<anchor>)`),
+  );
+};
+
+/**
+ * The line each doc opens with on GitHub, which names the kit's documentation it is part of; the site's own lead says
+ * the same, so the page keeps that one.
+ */
+const isDocsIntro = (line: string) => {
+  return pipe(line, String.startsWith('Part of the [`@microeinhundert/harness-kit` documentation](../README.md)'));
 };
 
 /**
@@ -113,7 +147,7 @@ export const kitDocPage = Effect.fn('kitDocPage')(function* (doc: KitDoc) {
 
   const page: GeneratedPage = {
     file: `${KIT_DOCS_FOLDER}/${pageName(doc.name)}.mdx`,
-    text: pageText(header, [readerLead(doc.name), pipe(Array.drop(lines, 1), Array.join('\n'), String.trim, siteLinks, mdxText)]),
+    text: pageText(header, [readerLead(doc.name), pipe(Array.drop(lines, 1), Array.filter(Predicate.not(isDocsIntro)), Array.join('\n'), String.trim, siteLinks, mdxText)]),
   };
 
   return page;

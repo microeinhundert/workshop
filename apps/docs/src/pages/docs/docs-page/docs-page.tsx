@@ -2,7 +2,6 @@ import { Effect, Option } from 'effect';
 import { useFumadocsLoader } from 'fumadocs-core/source/client';
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { DocsBody, DocsDescription, DocsTitle, DocsPage as FumadocsDocsPage } from 'fumadocs-ui/layouts/docs/page';
-import defaultMdxComponents from 'fumadocs-ui/mdx';
 import { type ReactElement, use } from 'react';
 import { type LoaderFunctionArgs, useLoaderData } from 'react-router';
 
@@ -10,6 +9,7 @@ import { docsPageData } from '#src/pages/docs/docs-page/docs-page-queries.ts';
 import { docs } from '#src/shared/lib/docs-source.ts';
 import { DOCS_TITLE } from '#src/shared/model/docs-site.ts';
 import { LAYOUT_OPTIONS } from '#src/shared/ui/layout-options.ts';
+import { MDX_COMPONENTS } from '#src/shared/ui/mdx-components.ts';
 
 /**
  * Props of {@link DocsPageContent}: the path of the page's MDX file below `content/docs/`.
@@ -42,7 +42,7 @@ const DocsPageContent = ({ path }: DocsPageContentProps): ReactElement => {
       <DocsTitle>{page.title}</DocsTitle>
       <DocsDescription>{page.description}</DocsDescription>
       <DocsBody>
-        <Body components={defaultMdxComponents} />
+        <Body components={MDX_COMPONENTS} />
       </DocsBody>
     </FumadocsDocsPage>
   );
