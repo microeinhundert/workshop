@@ -5,3 +5,12 @@ node_modules
 
 # Coverage reports of `npm run test:coverage`.
 coverage/
+
+# Checkouts of Claude Code's worktree-isolated agents.
+.claude/worktrees/
+
+# Scratch output of model checks (the formal-verification skill).
+*.out
+
+# Local specs and notes, not committed.
+.scratch/

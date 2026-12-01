@@ -44,7 +44,7 @@ export interface GroupHeroOptions<Msg, Addition extends View.Children<Msg>> {
  */
 const GroupHeroControls = <Msg, Addition extends View.Children<Msg>>(h: Html.H<Msg>, options: GroupHeroOptions<Msg, Addition>) => {
   return h.div.class(styles.controls).children(
-    ...options.addition,
+    options.addition,
     IconButton(h, {
       onPress: options.onDelete,
       props: {

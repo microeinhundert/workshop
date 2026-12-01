@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 import { commandInIssuerFile } from '#src/app/lint/command-in-issuer-file.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
@@ -18,8 +20,25 @@ const COMMAND = "import { Command } from '@effect/ui';\n";
  */
 const ISSUER = "import { Html } from '@effect/ui/html';\nexport const Card = Html.component(definition).make(behaviour);\n";
 
+/**
+ * The fixture directories: `card/` holds a component that imports its commands module, `lone/` one that does not.
+ */
+const FIXTURES = join(import.meta.dirname, '..', '..', 'fixtures', 'issuer-directory');
+
 ruleTester.run('studio/command-in-issuer-file', commandInIssuerFile, {
   invalid: [
+    {
+      code: `${COMMAND}export const SaveLone = Command.make('lone/SaveLone', body);`,
+      errors: [COMMAND_ERROR],
+      filename: join(FIXTURES, 'lone', 'lone-commands.ts'),
+      name: 'a commands module that its component does not import',
+    },
+    {
+      code: `${COMMAND}export const SaveCard = Command.make('card/SaveCard', body);`,
+      errors: [COMMAND_ERROR],
+      filename: join(FIXTURES, 'card', 'card-other.ts'),
+      name: 'a module of the directory that is not the commands module',
+    },
     {
       code: `${COMMAND}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {}`,
       errors: [COMMAND_ERROR],
@@ -53,8 +72,25 @@ ruleTester.run('studio/command-in-issuer-file', commandInIssuerFile, {
       filename: 'src/features/notes/ui/note-commands.ts',
       name: 'a named import of Service',
     },
+    {
+      code: `${COMMAND}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {}`,
+      errors: [COMMAND_ERROR],
+      filename: 'src/features/notes/client/note-commands.ts',
+      name: 'a Command.Service in a client directory',
+    },
+    {
+      code: `${COMMAND}export const choice = (decide) => Command.make('notes/Choose', decide);`,
+      errors: [COMMAND_ERROR],
+      filename: 'src/features/notes/client/note-choice.ts',
+      name: 'a Command.make in a client directory',
+    },
   ],
   valid: [
+    {
+      code: `${COMMAND}export const SaveCard = Command.make('card/SaveCard', body);`,
+      filename: join(FIXTURES, 'card', 'card-commands.ts'),
+      name: 'the commands module of a component that defines and imports it',
+    },
     {
       code: `${COMMAND}import { Html } from '@effect/ui/html';\nexport default Html.component(definition).make(behaviour);\nexport const MintId = Command.make('notes/MintId', body);`,
       filename: 'src/features/notes/ui/ids.ts',
@@ -70,8 +106,9 @@ ruleTester.run('studio/command-in-issuer-file', commandInIssuerFile, {
       filename: 'src/features/notes/ui/card/card.ts',
     },
     {
-      code: `${COMMAND}export const choice = (decide) => Command.make('notes/Choose', decide);`,
-      filename: 'src/features/notes/client/note-choice.ts',
+      code: `${COMMAND}export const NOTE_SAVE = { mode: 'queue' satisfies Command.Mode };`,
+      filename: 'src/features/notes/client/note-save.ts',
+      name: 'the pieces a Command is built from in a client directory',
     },
     {
       code: `${COMMAND}export const ended = Command.asNoop(task);`,

@@ -53,7 +53,7 @@ export const forwardImages = Effect.fn('forwardImages')(function* (result: Schem
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const guide = yield* fileSystem.readFileString(path.resolve('../plugin/skills/flux-person-compose-studio/references/image-inspection.md'));
-  const match = yield* pipe(guide, String.match(LookupTable.get(FORWARDING_BLOCKS, kind)), Effect.fromOption);
+  const match = yield* pipe(guide, String.match(FORWARDING_BLOCKS.get(kind)), Effect.fromOption);
   const source = yield* Effect.fromOption(Option.fromUndefinedOr(match[1]));
 
   return emitImages(source, result);

@@ -21,6 +21,7 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@studio/effect-kit": "*",
     "effect": "4.1.6",
     "vite-plus": "1.7.0"
   },

@@ -8,6 +8,13 @@ import { InspectionService } from '#src/features/results/lib/inspection-service.
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
+import { snapshotChoiceOperations } from '#src/features/snapshots/lib/snapshot-choice-operations.ts';
+import { snapshotCollectionOperations } from '#src/features/snapshots/lib/snapshot-collection-operations.ts';
+import { SnapshotDownloadService } from '#src/features/snapshots/lib/snapshot-download-service.ts';
+import { SnapshotPreviewService } from '#src/features/snapshots/lib/snapshot-preview-service.ts';
+import { snapshotSavedOperations } from '#src/features/snapshots/lib/snapshot-saved-operations.ts';
+import { SnapshotSceneService } from '#src/features/snapshots/lib/snapshot-scene-service.ts';
+import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 
 /**
  * Makes an operation that calls no provider and downloads nothing (it reads and writes the user's storage only) run to
@@ -93,6 +100,52 @@ const makeResultOperations = Effect.gen(function* () {
 });
 
 /**
+ * The use cases on the person's snapshot collections, whose writes run to their end.
+ */
+const snapshotCollectionFacade = {
+  addToSnapshotCollection: committed(snapshotCollectionOperations.addToSnapshotCollection),
+  createSnapshotCollection: committed(snapshotCollectionOperations.createSnapshotCollection),
+  deleteSnapshotCollection: committed(snapshotCollectionOperations.deleteSnapshotCollection),
+  listSnapshotCollectionMembers: snapshotCollectionOperations.listSnapshotCollectionMembers,
+  listSnapshotCollections: snapshotCollectionOperations.listSnapshotCollections,
+  listSnapshotMemberships: snapshotCollectionOperations.listSnapshotMemberships,
+  removeFromSnapshotCollection: committed(snapshotCollectionOperations.removeFromSnapshotCollection),
+  renameSnapshotCollection: committed(snapshotCollectionOperations.renameSnapshotCollection),
+};
+
+/**
+ * The Snapshot Finder's operations: the gallery's search, one snapshot's detail, its file and its attribution manifest,
+ * previews of snapshots at a bounded size, attaching a snapshot as a draft's scene, and what the person chose of the snapshots (favorites with their rating and
+ * notes, rejections, search defaults and collections), whose writes run to their end. The attach calls the provider and downloads
+ * first and protects only its write steps, so it is not wrapped; neither is the preview, which only reads.
+ */
+const makeSnapshotOperations = Effect.gen(function* () {
+  const snapshot = yield* SnapshotService;
+  const snapshotDownload = yield* SnapshotDownloadService;
+  const snapshotPreview = yield* SnapshotPreviewService;
+  const snapshotScene = yield* SnapshotSceneService;
+
+  return {
+    ...snapshotCollectionFacade,
+    assessSnapshot: committed(snapshotChoiceOperations.assessSnapshot),
+    attachSnapshotScene: snapshotScene.attach,
+    favoriteSnapshot: committed(snapshotChoiceOperations.favoriteSnapshot),
+    inspectSnapshots: snapshotPreview.preview,
+    listFavoriteSnapshots: snapshotChoiceOperations.listFavoriteSnapshots,
+    listSnapshotRejections: snapshotChoiceOperations.listSnapshotRejections,
+    readSavedSnapshots: snapshotSavedOperations.readSavedSnapshots,
+    readSnapshotPreferences: snapshotChoiceOperations.readSnapshotPreferences,
+    saveSnapshotPreferences: committed(snapshotChoiceOperations.saveSnapshotPreferences),
+    searchSnapshots: snapshot.search,
+    setSnapshotRejection: committed(snapshotChoiceOperations.setSnapshotRejection),
+    snapshotAttribution: snapshotDownload.attribution,
+    snapshotDetail: snapshot.detail,
+    snapshotFile: snapshotDownload.file,
+    unfavoriteSnapshot: committed(snapshotChoiceOperations.unfavoriteSnapshot),
+  };
+});
+
+/**
  * Builds the single application facade the inbound adapters talk to, combining the use cases
  * of every feature slice under one flat set of operation names.
  */
@@ -101,6 +154,7 @@ const make = Effect.gen(function* () {
     ...(yield* makeDraftOperations),
     ...(yield* makeGenerationOperations),
     ...(yield* makeResultOperations),
+    ...(yield* makeSnapshotOperations),
   };
 });
 

@@ -7,6 +7,7 @@ import { NetAddress } from 'effect/net';
 import { createServer, type Plugin, resolveConfig } from 'vite-plus';
 
 import { devToolsDefinesOf, studioDevTools } from '#src/app/vite/studio-devtools.ts';
+import { DevServerFailed } from '#tests/helpers/dev-server-failures.ts';
 
 /**
  * The define the Worker and the browser bundle read whether the DevTools run from.
@@ -68,18 +69,6 @@ const heldPort = Effect.gen(function* () {
  * A loopback port nothing listens on when this returns: held, then released.
  */
 const freePort = Effect.scoped(heldPort);
-
-/**
- * A dev server that failed to start, and whether Vite rejected with the DevTools server's failure to listen.
- */
-class DevServerFailed extends Schema.TaggedError<
-  DevServerFailed,
-  {
-    readonly brand: unique symbol;
-  }
->()('DevServerFailed', {
-  serveError: Schema.Boolean,
-}) {}
 
 /**
  * Creates, without listening, a dev server whose DevTools server uses the given port; a rejection fails it with

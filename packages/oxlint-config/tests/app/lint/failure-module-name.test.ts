@@ -82,6 +82,26 @@ ruleTester.run('studio/failure-module-name', failureModuleName, {
       filename: 'src/shared/model/pair.ts',
       name: 'Schema.Error classes',
     },
+    {
+      code: ONE,
+      errors: [
+        {
+          messageId: 'failureModuleName',
+        },
+      ],
+      filename: 'src/shared/model/tool-failed.ts',
+      name: 'one failure in a module named for it',
+    },
+    {
+      code: ONE,
+      errors: [
+        {
+          messageId: 'failureModuleName',
+        },
+      ],
+      filename: 'src/shared/lib/tool-run.ts',
+      name: 'one failure beside the code that raises it',
+    },
   ],
   valid: [
     {
@@ -90,8 +110,8 @@ ruleTester.run('studio/failure-module-name', failureModuleName, {
     },
     {
       code: ONE,
-      filename: 'src/shared/model/tool-failed.ts',
-      name: 'one failure named for its module',
+      filename: 'src/shared/model/tool-failures.ts',
+      name: 'one failure in a failures module',
     },
     {
       code: 'export class Kind {}\nexport class Other {}',

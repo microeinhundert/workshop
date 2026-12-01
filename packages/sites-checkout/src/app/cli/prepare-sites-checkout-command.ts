@@ -3,7 +3,7 @@ import { Argument, Command } from 'effect/cli';
 import { Url } from 'effect/http';
 
 import { prepareSitesCheckout } from '#src/features/checkout/lib/sites-checkout-preparation.ts';
-import { failedWith } from '#src/shared/model/preparation-failed.ts';
+import { failedWith } from '#src/shared/model/preparation-failures.ts';
 
 /**
  * The repository root, relative to this module in `packages/sites-checkout/src/app/cli/`.

@@ -35,13 +35,13 @@ export const ViewerHost = Html.component({
   }),
   name: 'ViewerHost',
   props: Schema.Struct({
-    isOpen: Schema.Boolean,
+    initialIsOpen: Schema.Boolean,
   }),
 }).make({
   init: ($) => {
     return {
       hasClosedOut: false,
-      isOpen: $.props.isOpen,
+      isOpen: $.props.initialIsOpen,
     };
   },
   update: {

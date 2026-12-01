@@ -16,9 +16,9 @@ const UI_LINT: OxlintConfig = {
   overrides: [
     ...(STUDIO_LINT.overrides ?? []),
     {
-      // A DOM listener offers to its stream's queue during the event's dispatch, outside the stream's fiber, as
-      // `Stream.fromEventListener` does (`reportEach`).
-      files: ['src/shared/lib/event-streams.ts'],
+      // A DOM listener or a resize observer offers to its stream's queue during the event's dispatch, outside the
+      // stream's fiber, as `Stream.fromEventListener` does (`reportEach`, `boxWidths`).
+      files: ['src/shared/lib/event-streams.ts', 'src/shared/lib/box-widths.ts'],
       rules: {
         'studio/no-unsafe-effect-apis': [
           'error',
@@ -72,6 +72,8 @@ const UI_LINT: OxlintConfig = {
 const BROWSER_SUITES = [
   'tests/shared/ui/alert-modal/alert-modal.nested.test.ts',
   'tests/shared/ui/alert-modal/alert-modal.test.ts',
+  'tests/shared/ui/justified-virtual-grid/justified-virtual-grid.browser.test.ts',
+  'tests/shared/ui/modal/modal.select.test.ts',
   'tests/shared/ui/modal/modal.test.ts',
   'tests/shared/ui/sheet/sheet.deferral.test.ts',
   'tests/shared/ui/sheet/sheet.test.ts',

@@ -15,7 +15,7 @@ import { scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { type ProviderState, stubProvider, TEST_KEY } from '#tests/helpers/studio-network.ts';
 import { toolCalls } from '#tests/helpers/tool-calls.ts';
 import { scenarios } from '#tests/helpers/tool-scenarios.ts';
-import { createGet, createSend, type Handler } from '#tests/helpers/worker-requests.ts';
+import { createGet, createHead, createSend, type Handler } from '#tests/helpers/worker-requests.ts';
 
 /**
  * Credential encryption key of the fixture environment.
@@ -29,10 +29,12 @@ export const MIGRATION_TOKEN = 'test-migration-token';
 
 /**
  * Per-test replacements for the fixture's defaults: whether the database starts migrated (it does unless a test
- * says otherwise), the configured migration token (`MIGRATION_TOKEN` unless a test says otherwise), the provider's
- * result image and layers for further services of the Worker, such as `Layer.succeed(Clock.Clock, clock)`.
+ * says otherwise), the configured migration token (`MIGRATION_TOKEN` unless a test says otherwise), further Worker
+ * bindings and settings such as `FLICKR_API_KEY`, the provider's result image and layers for further services of the
+ * Worker, such as `Layer.succeed(Clock.Clock, clock)`.
  */
 export interface StudioOptions {
+  readonly bindings?: Partial<Environment>;
   readonly isMigrated?: boolean;
   readonly migrationToken?: string;
   readonly replacements?: Layer.Layer<never>;
@@ -121,26 +123,33 @@ const workerClients = (handler: Handler, state: ProviderState) => {
     }),
     connect,
     get: createGet(request),
+    head: createHead(request),
     request,
     rpc,
   };
 };
 
 /**
- * The Worker bindings of the fixture: its bucket, credential encryption key and the configured migration token.
+ * The Worker bindings of the fixture: its bucket, credential encryption key and the configured migration token, and the
+ * further bindings a test asked for.
  */
-const fixtureEnvironment = (bucket: Environment['BUCKET'], migrationToken: string): Environment => {
+const fixtureEnvironment = (bucket: Environment['BUCKET'], migrationToken: string, bindings: Partial<Environment>): Environment => {
   return {
     BUCKET: bucket,
     CREDENTIAL_ENCRYPTION_KEY: ENCRYPTION_KEY,
     MIGRATION_TOKEN: migrationToken,
+    ...bindings,
   };
 };
 
 /**
  * Each test owns its storage, provider state, metric registry and automatically restored mocks.
+ *
+ * The Worker under it runs on the real clock, whatever clock the test runs on: `it.effect` runs the test on `TestClock`,
+ * which starts in 1970, so a test whose helper needs the Worker's date (`recentSnapshot`, a capture window) runs under
+ * `it.live`, or passes a `Clock` of its own in `replacements`.
  */
-export const studio = Effect.fn('studio')(function* ({ isMigrated = true, migrationToken = MIGRATION_TOKEN, replacements = Layer.empty, result }: StudioOptions = {}) {
+export const studio = Effect.fn('studio')(function* ({ bindings = {}, isMigrated = true, migrationToken = MIGRATION_TOKEN, replacements = Layer.empty, result }: StudioOptions = {}) {
   const recorded = yield* recordedConsole;
   const provider = stubProvider(result ?? defaultResult());
   const bucket = scriptedBucket();
@@ -148,7 +157,7 @@ export const studio = Effect.fn('studio')(function* ({ isMigrated = true, migrat
   const database = yield* isMigrated ? migratedDatabase : memoryDatabase;
 
   const { executionContext, handler } = yield* createHandler(
-    fixtureEnvironment(bucket, migrationToken),
+    fixtureEnvironment(bucket, migrationToken, bindings),
     {
       console: recorded.console,
       database,

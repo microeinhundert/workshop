@@ -1,0 +1,49 @@
+# Snapshots as the scene
+
+A snapshot is a provider photograph of a real place, found in the Studio's Snapshot Finder. It fills the scene role in place of an uploaded photo; the person photo still follows ([attachments](draft-rules.md#attachments)).
+
+## Snapshot IDs
+
+A snapshot ID is `<provider>:<id>`, in exactly one of three forms:
+
+| Provider  | Form                         | Example                                          |
+| --------- | ---------------------------- | ------------------------------------------------ |
+| Commons   | `commons:<digits>`           | `commons:128734512`                              |
+| Flickr    | `flickr:<digits>`            | `flickr:53012345678`                             |
+| Openverse | `openverse:<lowercase uuid>` | `openverse:9070e62d-f73b-41f9-b7aa-28f35a5ee13c` |
+
+`<digits>` starts with 1–9 (Flickr: at most 20 digits). The UUID is lowercase hexadecimal in the 8-4-4-4-12 grouping. The provider is lowercase.
+
+A message that contains such an ID is a snapshot scene request, whether the ID stands alone or sits inside a sentence. Take the ID as the token, ignoring surrounding words, spaces and punctuation:
+
+| Message                                   | Reading                                                           |
+| ----------------------------------------- | ----------------------------------------------------------------- |
+| `commons:128734512`                       | Scene `commons:128734512`.                                        |
+| `use commons:128734512 as the scene.`     | Scene `commons:128734512`; the final full stop is not part of it. |
+| `try (flickr:53012345678) for me`         | Scene `flickr:53012345678`.                                       |
+| `commons:0`, `commons:12ab`, `unsplash:5` | No snapshot ID: ask what the text is meant to be.                 |
+
+## Attach
+
+1. Recover or create the draft ([run loop](../SKILL.md#run-loop) step 1): a chat without a draft gets compose_create first.
+2. compose_attach_snapshot({draftId, snapshotId}) with the ID as the user wrote it. The tool checks rights and fetches the file; a typed refusal is reported with its reason ([failures](context-and-recovery.md#failures)) and the scene stays needed.
+3. Verify the scene as for an upload: compose_read confirms the stored scene and supplies [its pixels](image-inspection.md#saved-reference-pixels).
+4. Ask for the person photo as usual ([photo cards](rich-chat-ui.md#photo-cards)).
+
+The step ends when the draft's scene is saved and the person photo is asked for.
+
+## Favorites
+
+"Use one of my favorites" (or collections) reads snapshot_saved and lists what it returns, favorites and collections apart, as [candidates](#candidates). The user's pick is attached as above.
+
+## No scene photo
+
+When the user has no scene photo, offer a snapshot search instead of an upload. On a yes, or when they already described the place: call snapshot_search with their words and filters, then snapshot_inspect on up to 4 of the candidates that best fit, forwarding the previews ([pixels](image-inspection.md#result-inspection)), and show them as [candidates](#candidates). A further page continues with the returned nextCursor only when the user asks for more. Results that share an originKey are one photograph listed by several providers, possibly on different pages: show it once.
+
+## Candidates
+
+Show each inspected snapshot as one **Scene photo** [card](rich-chat-ui.md#photo-cards) with status **Needed**, its title, place, licence class and snapshot ID in place of the purpose line, and beside it the forwarded preview. At most 4 cards; the user picks one by typing or speaking it ([choices](choice-ui.md)).
+
+## Licence and claims
+
+After a snapshot is attached, say in chat its licence and attribution as the draft returns them (creator, licence, source page). A snapshot is a provider photograph, never a verified camera original, and a composite made from it never documents a real event: say neither, and correct the user's own wording if it does.

@@ -4,7 +4,7 @@ import { ChildProcess } from 'effect/process';
 import { ffmpegExecutableNames, ffmpegInstallLocation, ffmpegMissingMessage } from '#src/features/browser/model/ffmpeg-install.ts';
 import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { PLAYWRIGHT } from '#src/shared/model/playwright-command.ts';
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Where the ffmpeg build belongs and what its executable may be called, as the pinned Playwright says.

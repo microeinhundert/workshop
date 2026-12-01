@@ -5,6 +5,7 @@ import { Effect, Schema } from 'effect';
 import { UrlParams } from 'effect/http';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';
+import { SHORT_KEY_MESSAGE } from '#src/features/connections/model/connection-request.ts';
 import { CONNECTED_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { responseText } from '#tests/helpers/response-bodies.ts';
@@ -59,7 +60,7 @@ describe('Effect UI connection page', () => {
     });
   });
 
-  it.effect('answers a key posted without JavaScript that the Worker rejects at the form’s action, with the failure', () => {
+  it.effect('answers a key posted without JavaScript that is too short at the form’s action, with the failure on the key field', () => {
     return Effect.gen(function* () {
       const response = yield* postKey('short');
 
@@ -68,9 +69,10 @@ describe('Effect UI connection page', () => {
       const route = yield* Schema.encodeEffect(StudioRoute)(StudioRoute.ConnectionAnswer());
 
       assert.strictEqual(response.status, 400);
-      assert.match(page, /<output [^>]*data-state="error"[^>]*id="status"[^>]*>Enter a valid BFL key<\/output>/u);
+      assert.match(page, /<input [^>]*aria-invalid="true"[^>]*id="key"|<input [^>]*id="key"[^>]*aria-invalid="true"/u);
+      assert.include(page, SHORT_KEY_MESSAGE);
       assert.deepStrictEqual(state['~props'], {
-        rejection: 'Enter a valid BFL key',
+        rejection: SHORT_KEY_MESSAGE,
         route,
       });
     });

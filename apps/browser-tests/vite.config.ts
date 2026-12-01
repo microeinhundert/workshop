@@ -15,8 +15,8 @@ const CONFIG_FILES = ['playwright.config.ts', 'seed.vitest.config.ts', 'site-ove
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
-    // The capture script runs inside the page Playwright drives, where the document is what it measures.
-    files: ['src/features/capture/api/specs/in-page.ts'],
+    // These scripts run inside the page Playwright drives, where the document is what they measure.
+    files: ['src/features/capture/api/specs/in-page.ts', 'src/shared/api/specs/page-dom.ts'],
     rules: {
       'studio/no-dom-outside-primitives': 'off',
     },

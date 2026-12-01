@@ -28,12 +28,20 @@ const ListingEmptyStateGhosts = <Msg>(h: Html.H<Msg>) => {
 };
 
 /**
+ * Props of {@link ListingEmptyState}: the copy it shows, and whether it stands below other content of the page (a form or
+ * tools), where it needs no room for the page's heading and centres itself in the space that is left.
+ */
+export interface ListingEmptyStateProps extends EmptyListingCopy {
+  readonly isBelowContent?: boolean;
+}
+
+/**
  * Options of {@link ListingEmptyState}: its action and icon, and the copy it shows, as its `props`.
  */
 export interface ListingEmptyStateOptions<Msg, Icon extends View.Children<Msg>, Action extends View.Children<Msg> = readonly []> {
   readonly action?: Action;
   readonly icon: Icon;
-  readonly props: EmptyListingCopy;
+  readonly props: ListingEmptyStateProps;
 }
 
 /**
@@ -47,13 +55,13 @@ export const ListingEmptyState = <Msg, const Icon extends View.Children<Msg>, co
   return PageInset(h, PAGE_INSET.full).children(
     h.section
       .attr('id', 'empty-state')
-      .class(styles.empty)
+      .class(styles.empty, copy.isBelowContent === true && styles.below)
       .children(
         h.div.class(styles.art).children(ListingEmptyStateGhosts(h), h.span.attr('aria-hidden', 'true').class(styles.lens).children(options.icon)),
         Eyebrow(h).class(styles.note).children(copy.note),
         h.h2.class(styles.title).children(copy.title),
         h.p.class(styles.text).children(copy.text),
-        ...(options.action ?? []),
+        options.action ?? [],
       ),
   );
 };

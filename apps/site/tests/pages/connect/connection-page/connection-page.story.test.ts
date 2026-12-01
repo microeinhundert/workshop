@@ -26,7 +26,7 @@ describe('Connection page story', () => {
       assert.deepStrictEqual(story.model, {
         busy: true,
         notice: Option.none(),
-        submittedKeys: 1,
+        rejection: Option.none(),
       });
       story.resolve(
         ConnectKey,
@@ -64,12 +64,12 @@ describe('Connection page story', () => {
           failed: false,
           message: REMOVED_NOTICE,
         }),
-        submittedKeys: 0,
+        rejection: Option.none(),
       });
     });
   });
 
-  it.effect('shows the message of a key that failed to connect and stops being busy', () => {
+  it.effect('keeps the Worker’s rejection of a key for the key form, not the notice, until a key is sent again', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(ConnectionPageNoDeps, {});
 
@@ -78,11 +78,44 @@ describe('Connection page story', () => {
           connected: false,
         })
         .send(submitted(TEST_KEY))
-        .expectExact(ConnectKey);
+        .resolve(
+          ConnectKey,
+          ConnectionPageMessage.FailedConnectKey({
+            message: 'Enter a valid BFL key',
+          }),
+        );
+
+      const rejected = story.model;
+
+      story.send(submitted(TEST_KEY)).expectExact(ConnectKey);
+
+      assert.deepStrictEqual([rejected.rejection, rejected.notice, rejected.busy], [Option.some('Enter a valid BFL key'), Option.none(), false]);
+      assert.deepStrictEqual(story.model.rejection, Option.none());
       story.resolve(
         ConnectKey,
-        ConnectionPageMessage.FailedConnectKey({
-          message: 'The key was refused',
+        ConnectionPageMessage.SucceededConnectKey({
+          state: {
+            connected: true,
+          },
+        }),
+      );
+    });
+  });
+
+  it.effect('shows the message of a failed disconnect in the notice and stops being busy', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(ConnectionPageNoDeps, {});
+
+      story
+        .loaded('status', {
+          connected: true,
+        })
+        .send(ConnectionPageMessage.SubmittedDisconnect())
+        .expectExact(Disconnect);
+      story.resolve(
+        Disconnect,
+        ConnectionPageMessage.FailedDisconnect({
+          message: 'Studio could not remove the key',
         }),
       );
 
@@ -90,9 +123,9 @@ describe('Connection page story', () => {
         busy: false,
         notice: Option.some({
           failed: true,
-          message: 'The key was refused',
+          message: 'Studio could not remove the key',
         }),
-        submittedKeys: 1,
+        rejection: Option.none(),
       });
     });
   });

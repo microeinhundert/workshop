@@ -9,7 +9,8 @@ import { McpSchema } from 'effect/ai';
 import { storedBytes } from '#tests/helpers/bucket.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { storedFormOf } from '#tests/helpers/image-inspection.ts';
-import { NOISY_PHOTO, NOISY_PHOTO_TIMEOUT } from '#tests/helpers/noisy-photo.ts';
+import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
+import { NOISY_PHOTO } from '#tests/helpers/noisy-photo.ts';
 import { prepared, referenceKeys, referencePurposes, upload } from '#tests/helpers/reference-scenarios.ts';
 import { imageKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
@@ -313,6 +314,6 @@ describe('Optional reference image attachments', () => {
         assert.match(failure.message, /20 MiB/u);
       });
     },
-    NOISY_PHOTO_TIMEOUT,
+    IMAGE_WORK_TIMEOUT,
   );
 });

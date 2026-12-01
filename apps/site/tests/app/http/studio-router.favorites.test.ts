@@ -26,7 +26,7 @@ const FAVORITES_PATH = StudioRoute.print(
  * The result links of the image tiles a page renders, in order.
  */
 const tileLinks = (page: string) => {
-  return capturesOf(page, new RegExp(`<a\\b(?=[^>]*\\bclass="${tile.tile}")(?=[^>]*\\bhref="([^"]+)")[^>]*>`, 'gu'));
+  return capturesOf(page, new RegExp(`<a\\b(?=[^>]*\\bclass="(?:[^"]*\\s)?${tile.tile}(?:\\s[^"]*)?")(?=[^>]*\\bhref="([^"]+)")[^>]*>`, 'gu'));
 };
 
 /**

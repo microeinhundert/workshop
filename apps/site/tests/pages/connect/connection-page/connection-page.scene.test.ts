@@ -2,14 +2,16 @@
 
 import { HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Redacted } from 'effect';
 
-import { ClearKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
-import { ConnectionPageNoDeps } from '#src/pages/connect/connection-page/connection-page.ts';
-import { KEY_FORM } from '#tests/helpers/connection-harness.ts';
+import { ConnectionKeyFormEvents } from '#src/features/connections/ui/connection-key-form/connection-key-form-messages.ts';
+import { ConnectionKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
+import { ConnectionPageMessage } from '#src/pages/connect/connection-page/connection-page-messages.ts';
+import { ConnectionPageNoDeps, ConnectKey } from '#src/pages/connect/connection-page/connection-page.ts';
+import { TEST_KEY } from '#tests/helpers/studio-network.ts';
 
 describe('Connection page scene', () => {
-  it.effect('clears the key form once for each submitted key', () => {
+  it.effect('saves the key its key form submits, and nothing before', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(ConnectionPageNoDeps, {});
 
@@ -17,15 +19,20 @@ describe('Connection page scene', () => {
         .loaded('status', {
           connected: false,
         })
-        .expectMount(
-          ClearKeyForm({
-            submittedKeys: 0,
+        .expectNone()
+        .childEmit(
+          ConnectionKeyForm,
+          ConnectionKeyFormEvents.Submitted({
+            key: Redacted.make(TEST_KEY),
           }),
         )
-        .submit(KEY_FORM)
-        .expectMount(
-          ClearKeyForm({
-            submittedKeys: 1,
+        .expectExact(ConnectKey)
+        .resolve(
+          ConnectKey,
+          ConnectionPageMessage.SucceededConnectKey({
+            state: {
+              connected: true,
+            },
           }),
         );
     });

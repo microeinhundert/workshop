@@ -1,48 +1,92 @@
 // @vitest-environment happy-dom
 
+import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
-import { Array, Effect } from 'effect';
+import { submissionHost } from '@studio/test-kit/features/views/lib/submission-host.ts';
+import { Array, Effect, Redacted } from 'effect';
 
-import { ConnectionKeyField } from '#src/features/connections/ui/connection-key-field/connection-key-field.ts';
+import { ConnectionKeyField, type ConnectionKeyFieldProps } from '#src/features/connections/ui/connection-key-field/connection-key-field.ts';
 
 /**
- * The key field, locked or not.
+ * A field nobody typed in, not locked and not judged.
  */
-const field = (isDisabled: boolean) => {
-  return renderedView((h) => {
-    return h.form(
-      ...ConnectionKeyField(h, {
-        props: {
-          isDisabled,
-        },
-      }),
-    );
-  });
+const IDLE: ConnectionKeyFieldProps = {
+  busy: false,
+  key: Redacted.make(''),
+  state: {},
 };
 
+/**
+ * The key field with the given props, rendered on the server.
+ */
+const field = Effect.fnUntraced(function* (props: ConnectionKeyFieldProps) {
+  const { container } = yield* ssr(
+    submissionHost((h, sent) => {
+      return ConnectionKeyField(h, {
+        onEnter: () => {
+          return sent('typed');
+        },
+        props,
+      });
+    }),
+    {},
+  );
+
+  return container;
+});
+
 layer(TestHost.layer())('Connection key field', (it) => {
-  it.effect('is a required password field named key, labelled and described by how the key is kept', () => {
+  it.effect('is a password field named key, labelled and described by how the key is kept', () => {
     return Effect.gen(function* () {
-      const view = yield* field(false);
+      const view = yield* field(IDLE);
 
-      const input = view.querySelector('label > input');
+      const input = view.querySelector('input');
 
-      const attributes = Array.map(['id', 'name', 'type', 'required', 'autocomplete', 'minlength', 'maxlength', 'aria-describedby', 'disabled'], (name) => {
+      const attributes = Array.map(['id', 'name', 'type', 'autocomplete', 'disabled', 'aria-invalid'], (name) => {
         return input?.getAttribute(name);
       });
 
-      assert.deepStrictEqual(attributes, ['key', 'key', 'password', '', 'off', '8', '4096', 'key-help', null]);
-      assert.strictEqual(view.querySelector('label > span')?.textContent, 'API key');
-      assert.strictEqual(view.querySelector('#key-help')?.textContent, 'Encrypted on the server. Never shared in your conversation.');
+      assert.deepStrictEqual(attributes, ['key', 'key', 'password', 'off', null, null]);
+      assert.strictEqual(view.querySelector('label')?.textContent, 'API key');
+      assert.strictEqual(view.querySelector('p')?.textContent, 'Encrypted on the server. Never shared in your conversation.');
+      assert.include(input?.getAttribute('aria-describedby') ?? '', view.querySelector('p')?.id ?? 'missing');
+    });
+  });
+
+  it.effect('shows the key it holds', () => {
+    return Effect.gen(function* () {
+      const view = yield* field({
+        ...IDLE,
+        key: Redacted.make('bfl-test-private-key'),
+      });
+
+      assert.strictEqual(view.querySelector('input')?.value, 'bfl-test-private-key');
+    });
+  });
+
+  it.effect('marks itself invalid and shows its error as an alert', () => {
+    return Effect.gen(function* () {
+      const view = yield* field({
+        ...IDLE,
+        state: {
+          error: 'Enter a valid BFL API key.',
+          invalid: true,
+        },
+      });
+
+      assert.strictEqual(view.querySelector('input')?.getAttribute('aria-invalid'), 'true');
+      assert.strictEqual(view.querySelector('[role="alert"]')?.textContent, 'Enter a valid BFL API key.');
     });
   });
 
   it.effect('is locked while a change is in flight', () => {
     return Effect.gen(function* () {
-      const view = yield* field(true);
+      const view = yield* field({
+        ...IDLE,
+        busy: true,
+      });
 
       assert.isTrue(view.querySelector('input')?.disabled);
     });
@@ -50,7 +94,7 @@ layer(TestHost.layer())('Connection key field', (it) => {
 
   it.effect('passes every accessibility check', () => {
     return Effect.gen(function* () {
-      const view = yield* field(false);
+      const view = yield* field(IDLE);
 
       const violations = yield* accessibilityViolations(view);
 

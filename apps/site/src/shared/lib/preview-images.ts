@@ -1,4 +1,7 @@
-import { Array, Function, Match, String } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Array, Function, Option, String } from 'effect';
+
+import type { PreviewView } from '#src/shared/model/preview-view.ts';
 
 /**
  * Every width, in pixels, at which a detail preview of an image can be requested: three widths a phone, a laptop and a
@@ -23,6 +26,28 @@ export const DETAIL_PREVIEW_WIDTH = 960;
 export const TILE_PREVIEW_WIDTH = 640;
 
 /**
+ * The widths a preview view offers and the width it requests when it names none.
+ */
+interface PreviewWidths {
+  readonly defaultWidth: number;
+  readonly widths: readonly number[];
+}
+
+/**
+ * The preview widths of each view: the tile widths for tiles, the detail widths for detail views.
+ */
+export const PREVIEW_VIEW_WIDTHS = LookupTable.make<PreviewView, PreviewWidths>({
+  detail: {
+    defaultWidth: DETAIL_PREVIEW_WIDTH,
+    widths: DETAIL_PREVIEW_WIDTHS,
+  },
+  tile: {
+    defaultWidth: TILE_PREVIEW_WIDTH,
+    widths: TILE_PREVIEW_WIDTHS,
+  },
+});
+
+/**
  * Version prefix of stored previews and their saved dimensions, also named by every preview URL.
  * Changing it makes Studio render fresh previews under new URLs instead of reusing ones from an older rendering.
  */
@@ -32,7 +57,12 @@ export const PREVIEW_VERSION = 'v1';
  * The preview widths offered for a view: the tile widths, or the detail widths for detail views.
  */
 const previewWidthsFor = (view: string) => {
-  return Match.value(view).pipe(Match.when('tile', Function.constant(TILE_PREVIEW_WIDTHS)), Match.orElse(Function.constant(DETAIL_PREVIEW_WIDTHS)));
+  return PREVIEW_VIEW_WIDTHS.lookup(view).pipe(
+    Option.map((policy) => {
+      return policy.widths;
+    }),
+    Option.getOrElse(Function.constant(DETAIL_PREVIEW_WIDTHS)),
+  );
 };
 
 /**

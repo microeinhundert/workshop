@@ -1,0 +1,1013 @@
+## Core hooks (plugins/core/hooks/)
+
+Overview. Core ships 17 hook scripts and one shared library, `lib.sh`. Every hook sources `lib.sh` first and fails open with a stderr notice if it cannot. Every Bash-screening hook parses the command the same way:
+
+1. Lift `tool_input.command` with jq. Without jq, read the raw payload in degraded mode, where `"` counts as a boundary and a note is added.
+2. Drop heredoc bodies (`strip_heredocs`).
+3. Match only where a command starts (`command_start_anchor`, with the backtick withheld so that backticked prose stays inert), then `git_invocation SUB` (git global options allowed between `git` and the subcommand), then `command_end_anchor`.
+4. Hooks that act on a repository then work out where the command runs (`command_location`, which follows `cd`/`pushd`/`-C`/`GIT_DIR`).
+
+Exit contract:
+
+- PreToolUse gates block with exit 2 and stderr.
+- PostToolUse and Stop checks print `{"decision":"block","reason":...}` and exit 0. The exception is check-pr-jira-link, which exits 2.
+- SessionStart hooks print notices to stdout and never block.
+- Every hook fails open on any uncertainty: no jq, gh or git, no repository, or a network failure.
+- Two hooks deliberately fail closed (over-match): the shared-branch push gate, and the settings-write gate.
+
+Wiring (`hooks.json`, no timeouts set). Order is significant within each event:
+
+- **SessionStart:** write-rules, check-environment, check-plugin-version.
+- **PreToolUse `Bash`:** check-branch-name, check-push-target, check-stash-safety, check-commit-hooks, check-settings-write, check-readonly-agent-writes, check-branch-switch.
+- **PostToolUse `Bash`:** check-pr-jira-link, check-pr-current, check-commit-subject.
+- **PostToolUse `Edit|Write|MultiEdit|NotebookEdit|Bash`:** check-work-saved.
+- **Stop:** check-pr-exists, check-work-saved, check-pr-current, check-references.
+
+Two hooks are registered twice, once for PostToolUse and once for Stop, and branch on `hook_event_name`: check-pr-current and check-work-saved.
+
+---
+
+### lib.sh (shared helpers)
+
+- **Source:** `plugins/core/hooks/lib.sh`, 1011 lines. Every plugin ships a byte-identical copy, and `bin/check` enforces it. Test: `plugins/core/hooks/tests/lib.test.sh`.
+- **Event:** none (sourced library). It also holds a UserPromptSubmit gate, `env_skew_gate`, that Core does not wire up. Other plugins use it.
+- **Behavior (helper inventory):**
+  - **Basics:**
+    - `have TOOL`: is the tool on PATH.
+    - `payload_field JSON FILTER`: runs `jq -r`, and prints empty on any failure.
+    - `resolve_repo_root`: git toplevel, else `pwd`.
+  - **State files:**
+    - `write_state_file TARGET`: stdin goes to `mktemp TARGET.XXXXXX`, then `mv -f`. Atomic and best-effort. Returns 1 on failure.
+    - `state_file_present FILE`: true only for a regular file that is not a symlink and is owned by the current user. This is the defence against planted symlinks in `/tmp`.
+    - `hook_session_id PAYLOAD`: `session_id` via jq, or a grep fallback. Sanitised to `[A-Za-z0-9_-]` and at most 64 characters. Defaults to `shared`.
+  - **Command lifting:**
+    - `lift_command PAYLOAD`: sets the globals `command`, `anchor` and `jq_note`.
+      - With jq: `command` is `.tool_input.command`, and `anchor` is empty.
+      - Without jq: `command` is the raw payload, `anchor='"'`, and `jq_note` holds "jq is not on PATH ... brew install jq".
+  - **Command anchoring:**
+    - `command_start_anchor [EXTRA] [WITHHELD]`: an ERE that matches where a command starts. A command starts at:
+      - the start of a line;
+      - after an unescaped `|`, found by backslash-parity counting `(^|[^\\])(\\\\)*\|`;
+      - after `;`, `&`, `(` or a backtick, minus WITHHELD and plus EXTRA.
+        After that come optional whitespace and repeated prefixes:
+      - a shell-wrapper prefix;
+      - `VAR=val `;
+      - `sudo`, `time`, `env`, `command`, `do`, `then`, `nohup`, `exec`, `{ `.
+        Two documented costs:
+      - an over-match on commit messages that narrate "; then git push ...";
+      - an under-match on prose like echo with `git stash pop; ls` inside backticks.
+    - `command_end_anchor [EXTRA]`: `([[:space:];&|)'"EXTRA]|$)`.
+    - `shell_wrapper_prefix`: `(ba|z|k|da)?sh +(-[A-Za-z]+ +)*-[A-Za-z]*c +['"]?`. Covers `zsh -ic '...'`, `bash -lc`, `sh -c "..."` and `zsh -i -c`.
+    - `git_invocation SUB`: `git`, then any number of git global options, then whitespace, then SUB. Global options are `-c`, `-C`, `--git-dir`, `--work-tree`, `--namespace`, `--exec-path` and `--config-env`, each with a separate value that may be quoted and contain spaces, or any `-x` flag.
+    - `invocation_arguments CMD PATTERN [FENCE]`: the argument text after the first match of PATTERN.
+      - It is cut at a newline or at `;&|`)`, and also at `"` when FENCE is set.
+      - It returns nothing when the match did not end on whitespace.
+      - Only the first invocation is read.
+  - **Heredoc stripping:**
+    - `strip_heredocs` (stdin to stdout) removes heredoc bodies and keeps the opener line.
+    - It masks the `<<<` here-string first.
+    - `<<-` allows an indented closer.
+    - If an opener's delimiter never arrives, its held lines are printed unchanged, so the opener is not treated as one.
+    - Only the last opener on a line is tracked.
+    - A `<<` inside a quoted string opens nothing.
+  - **Command location:**
+    - `command_location PAYLOAD BEFORE MATCH SUBCOMMAND` sets `command_dir`, `command_git_opts`, `command_dir_known` and `command_dir_missing`.
+    - The start is the payload's `cwd`, else `$PWD`.
+    - It substitutes `$(git rev-parse --show-toplevel)`, `$PWD`, `${PWD}` and `$CLAUDE_PROJECT_DIR`.
+    - It removes closed `( ... )` subshell groups iteratively, rewrites `||` to `;`, and drops a `cd X |` that sits before a pipe.
+    - It collects `cd` and `pushd` hops that sit after the start of the line, after `;&({`, after `then`/`do`/`else`/`if`, or after the opening quote of `-c '`.
+    - It applies `GIT_DIR=` and `GIT_WORK_TREE=` prefixes, then `-C`, `--git-dir` and `--work-tree` between `git` and the subcommand.
+    - Known limit: a `; cd X` inside a quoted string counts as a hop.
+  - `command_location_move PATH`:
+    - Expands `~`, `$HOME` and `${HOME}`.
+    - Any other `$` or a backtick makes the location unknown (`command_dir_known=''`).
+    - An absolute path replaces the location and a relative path appends to it.
+    - A path that does not exist sets `command_dir_missing=yes`.
+  - `enter_command_location`: `cd` into the location and export `GIT_DIR` and `GIT_WORK_TREE`.
+  - **Working-copy resolution:**
+    - `repo_root DIR`: the git toplevel, unless that toplevel is `$HOME`.
+    - `working_copy [PAYLOAD]`: `CLAUDE_PROJECT_DIR`, else the payload `cwd`, else `pwd`, passed through `repo_root`.
+    - `session_dir`: the same order, without climbing to the toplevel.
+    - `working_copy_with FILE`: the session folder if it holds FILE, else the git root.
+    - `is_home_or_config_dir DIR`: compares physical paths with `$HOME` and with `CLAUDE_CONFIG_DIR` or `~/.claude`.
+    - `repo_name`: the basename of the origin URL without `.git`, else the folder basename.
+  - **Manifest:**
+    - `manifest_path` looks in this order:
+      1. `REFINE_MANIFEST`;
+      2. the harness clone's `../../manifest.yaml`;
+      3. a daily cache at `~/.claude/refine/manifest.yaml`, refreshed with `gh api repos/refine-studio/harness/contents/manifest.yaml`.
+    - `manifest_entry NAME` parses the YAML with Ruby.
+    - `deploy_branch_namespaces ROOT` returns the entry's `deploy_branches`, else the default for its kind.
+    - `is_deploy_branch BRANCH ROOT` does an unquoted glob `case` against those namespaces.
+    - `working_copy_group` returns the entry's group, and rejects a name that could escape a folder.
+    - `working_copy_stack` takes the manifest stack first. Without one it reads files: `Gemfile` means backend; `pnpm-lock.yaml` or `package.json` means frontend; a `kustomization.yaml` up to 3 levels deep means ops.
+  - **Pull-request snapshot:**
+    - `pull_request_snapshot BRANCH` makes one `gh api graphql` call with `{owner}/{repo}`. It reads the first 50 PRs whose `headRefName` is the branch, sorted by CREATED_AT descending.
+    - It skips cross-repository (fork) PRs. If all 50 are forks and `hasNextPage` is set, the result is "truncated".
+    - Output: `{default, pr:{number,url,state,isDraft,baseRefName,headRefOid,createdAt,lastEditedAt,mergedAt,headCommittedAt,finish:{verdict,head},threads:[{id,path,line,url,isResolved,answer}]}}`.
+      - `finish` comes from the newest comment written by the viewer that starts with `<!-- finish-pr -->`. Its verdict is ready, blocked or unknown, read from the heading on the next line. Its head is the sha in "Head `sha`".
+      - A thread `path` has control characters removed and is cut to 200 characters.
+      - A thread `url` is kept only if it is a github.com URL.
+      - A thread `answer` comes from the `<!-- refine-thread: fixed|open -->` markers in replies.
+  - `tracked_snapshot BRANCH` retries with the suffix removed when there is no PR, the branch ends in `-<digits>`, and the name does not contain `-onto-`. It adds `.head`, the branch the PR tracks.
+  - **Environment skew (used by stack plugins):**
+    - `skew_dir` is `$TMPDIR/refine-env-skew`. `skew_path KEY` is the file inside it.
+    - `env_skew_set KEY MSG` records MSG and prints it. It records nothing when `REFINE_ALLOW_ENV_SKEW=1`.
+    - `env_skew_clear KEY` removes the record.
+    - `env_skew_gate KEY` is for UserPromptSubmit. It exits 2 with the recorded message when this session has a record for KEY.
+  - **Other helpers for sibling plugins:**
+    - `twg_json` and `fields_for`: Jira CLI wrappers.
+    - `install_hint`.
+    - `ruby_version_pin` and `nvmrc_major`.
+    - `caffeinate`, `wake_assertion_pid_file` and `release_wake_assertion`.
+    - `plugin_root`.
+    - `cli_version_notice TOOL REF`: compares the installed version with the "verified against TOOL X.Y.Z." line in a reference file.
+    - `exclude_generated DIR`: appends `.claude/rules/refine/` to `.git/info/exclude`, adding a newline first if the file lacks a final one.
+- **Decision:** none. It is a library. `env_skew_gate` exits 2.
+- **Inputs:**
+  - Hook payload fields: `session_id`, `cwd`, `tool_input.command`.
+  - Environment: `CLAUDE_PROJECT_DIR`, `CLAUDE_PLUGIN_ROOT`, `CLAUDE_CONFIG_DIR`, `REFINE_MANIFEST`, `REFINE_ALLOW_ENV_SKEW`, `TMPDIR`, `HOME`.
+  - Files: `manifest.yaml`.
+  - Network: `gh` (GraphQL, contents API).
+- **Edge cases covered (tests/lib.test.sh):**
+  - **Command anchor:**
+    - `CI=1 sudo <cmd>` matches ("an env- and sudo-prefixed command still matches at its start").
+    - `git commit -m "run <cmd>"` is inert ("a quoted mention inside another command never matches").
+    - `for ...; do <cmd>` and `if ...; then <cmd>` match.
+    - Wrappers match: `zsh -ic '<cmd>'`, `sh -c "<cmd>"`, `bash -lc`, `zsh -i -c` ("a command inside zsh -… matches").
+    - `cat f | jq '.a | {<cmd>}'` is inert ("a jq object filter anchors nothing").
+    - `git commit -m 'run <cmd>'` is inert ("a single-quoted mention is not a wrapper").
+  - **Escaped pipe:**
+    - `grep -nE "have jq\|<cmd>"` is inert ("an escaped pipe is not a command boundary").
+    - A real pipe matches. An even run of backslashes leaves the pipe a boundary. An odd run escapes it.
+  - **Withheld backtick:**
+    - `echo "run `<cmd>` first"` is inert when the backtick is withheld, and matches when nothing is withheld.
+    - `$(...)` is still anchored ("a $(…) substitution is anchored even with the backtick withheld").
+    - Pinned losses ("the withheld backtick loses: ...").
+  - **do/then cost:** narrated "; then <cmd>" in a commit message matches ("do and then cost: ...").
+  - **git_invocation:**
+    - Matches `git -C path push`, `git -c "user.name=A B" push`, `--git-dir`, and similar.
+    - "git_invocation reads another subcommand as no invocation" and "reads the bare word as no invocation".
+  - **invocation_arguments:**
+    - "the slice starts where the pattern matched, not at the first push".
+    - "the slice ends at the next command" and "...at the newline".
+    - A match ending at end-of-command or on a separator yields nothing.
+    - "the fence closes the list when the payload arrived as raw JSON".
+  - **strip_heredocs:**
+    - A real body is removed. A `<<\EOF` body is removed. A `<<-` indented closer works. The line after a body is kept.
+    - A here-string opens no body. A quoted `<<` opens no body.
+    - An unclosed opener is not an opener. A bare `<<` is not closed by an indented delimiter.
+  - **Deploy branches:**
+    - `stage/hap-1-x` with the kind list gives yes. `release/3-2` (second namespace) gives yes. `feature/hap-1-x` gives no.
+    - A manifest without `deploy_branches` gives no.
+    - An entry list replaces the kind default (`hotfix/hap-1` yes, `stage/...` no).
+    - An unlisted repository exempts nothing.
+  - **working_copy_stack:**
+    - The kind default answers. An entry's stack beats the files.
+    - Gemfile plus package.json gives backend. A pnpm lockfile gives frontend. A nested kustomization.yaml gives ops. No marker gives empty.
+  - **working_copy_group:** a listed repository gives its group. An unlisted one gives empty. An escaping name gives empty.
+  - **repo_root and working_copy:**
+    - Climbs from a subfolder. Keeps a non-repository folder. Ignores a repository rooted at `$HOME`.
+    - Resolves `CLAUDE_PROJECT_DIR` and the payload `cwd` to the root.
+  - **session_dir and working_copy_with:**
+    - `session_dir` prefers `CLAUDE_PROJECT_DIR`, then the payload `cwd`.
+    - `working_copy_with` keeps a session folder that holds the file, and otherwise climbs to the git root.
+  - **Environment skew:**
+    - `env_skew_set` prints the notice.
+    - `env_skew_gate` exits 2 with the recorded message, lets another session through, and ignores another key.
+    - `env_skew_clear` lifts the refusal. `REFINE_ALLOW_ENV_SKEW=1` records nothing.
+    - "a session id with a path in it records nothing".
+  - Copy-run notes: "a failing suite run from a copy names an incomplete copy as a cause".
+- **Company coupling:**
+  - The manifest location `refine-studio/harness`, `REFINE_*` variable names, and the cache at `~/.claude/refine/`.
+  - Manifest schema: groups, kinds, stacks and `deploy_branches`.
+  - Ruby is required for YAML.
+  - `twg_json` and `fields_for` (Jira).
+  - The marker strings `<!-- finish-pr -->`, "🏁 Finish PR — ✅/🚧" and `<!-- refine-thread: fixed|open -->`.
+  - The "Reinstall the refine-core plugin" text and the `.claude/rules/refine/` path.
+  - The pull-request snapshot is hard-wired to GitHub GraphQL.
+- **Generic form:** a `harness-lib` with the same parsing primitives, which are already generic. Configuration lives in `harness.yaml`:
+  - `state.dir` (default `/tmp`), `state.prefix` (default `claude-`).
+  - `repos.source` (path or command; replaces the manifest), `repos.<name>.kind`, `repos.<name>.stack`, `kinds.<kind>.deploy_branches[]`.
+  - `stack.detect[]`: a list of `{file_glob, stack, max_depth}`.
+  - `rules.target_dir` (default `.claude/rules/<harness>/`).
+  - `bypass_env.env_skew` (default `HARNESS_ALLOW_ENV_SKEW`).
+  - `forge.pr_get` returns `{number,url,state,isDraft,base,headOid,createdAt,lastEditedAt,headCommittedAt,threads[]}` and replaces `pull_request_snapshot`.
+  - `forge.pr_threads` returns `{id,path,line,url,isResolved,answer}`.
+  - `markers.finish_comment`, `markers.thread_fixed` and `markers.thread_open` are configurable strings.
+  - `git.worktree_suffix_pattern` (default `-[0-9]+$`) and `git.multi_target_suffix` (default `-onto-`).
+  - YAML parsing through a pluggable reader, not Ruby.
+
+### write-rules.sh
+
+- **Source:** `plugins/core/hooks/write-rules.sh`. Test: `tests/write-rules.test.sh`.
+- **Event:** SessionStart (first).
+- **Behavior:**
+  - **Finding the harness root.** It takes the first candidate that holds a `rules/` folder:
+    1. `REFINE_HARNESS_ROOT`;
+    2. `${CLAUDE_PLUGIN_ROOT:-hooks/..}/../..`, the dev checkout;
+    3. `${CLAUDE_CONFIG_DIR:-~/.claude}/plugins/marketplaces/refine-harness`, the marketplace clone.
+  - **Choosing the target.** The order is `CLAUDE_PROJECT_DIR`, then the payload `cwd` (only with jq), then `$1`, then the git toplevel, then `pwd`. The target is the session folder, not the repository root.
+  - **Copying.** Copies every `rules/*.md` into `<target>/.claude/rules/refine/` and overwrites on every start. Other subfolders there survive, such as those the stack plugins write.
+  - **Ignore check.** If the target is a git work tree and git does not ignore `.claude/rules/refine/writing.md`, it calls `exclude_generated`, which writes `.git/info/exclude`. If the file is still not ignored, it prints a warning that asks for `.claude/rules/refine/` in `.gitignore`.
+- **Decision:** never blocks. It always exits 0, including when `lib.sh` is missing, in which case it exits silently. Notices go to stdout as agent context.
+- **Inputs:** the payload `cwd` and these environment variables: `CLAUDE_PROJECT_DIR`, `CLAUDE_PLUGIN_ROOT`, `CLAUDE_CONFIG_DIR`, `REFINE_HARNESS_ROOT`, `HOME`. Also the harness `rules/*.md` files, and git.
+- **Edge cases covered:**
+  - **Copying:**
+    - A working copy gets every rule, byte-identical, with no output ("a working copy receives every always-on rule, byte-identical and silently").
+    - Each named rule file is written ("<name>.md is written").
+    - A hand edit is overwritten and the stack subfolder kept ("a hand edit is overwritten, and a stack plugin's subfolder stays").
+  - **Ignore handling:**
+    - A copy that is not ignored is fixed silently through `info/exclude` ("a working copy that does not ignore the folder is not warned", "the folder lands in the repository's exclude file and never shows as untracked").
+    - An unwritable exclude file leads to the warning "git does not ignore it" ("an exclude file that cannot be written still warns").
+    - A final line without a newline is preserved ("an exclude file with no final newline keeps its last pattern whole").
+  - **Where the session runs:**
+    - A session in `$HOME` writes nothing and says why ("a session in the home folder writes no rules and says why").
+    - Installed layout with no marketplace clone: a "missing" notice. Installed layout with a marketplace clone: the rules are found.
+    - A session started in `apps/web` writes there and not at the repository root ("writes the rules into the session folder", "writes nothing at the repository root").
+- **Company coupling:**
+  - The marketplace name `refine-harness`, the `REFINE_HARNESS_ROOT` variable, and the target folder `refine/`.
+  - The `writing.md` probe file name.
+  - The assumption that the rules live in the harness repository root (ADR-0002).
+- **Generic form:**
+  - `rules.sources[]`: folders or globs, default `<harness_root>/rules/*.md`.
+  - `rules.harness_root_env` (default `HARNESS_ROOT`) and `rules.marketplace_name`.
+  - `rules.target_dir` (default `.claude/rules/harness/`) and `rules.target_base`: `session_dir` or `repo_root`.
+  - `rules.ignore_strategy`: `info_exclude`, `gitignore_warn` or `none`.
+  - `rules.skip_dirs` (default `$HOME` and the config folder).
+
+### check-environment.sh
+
+- **Source:** `plugins/core/hooks/check-environment.sh`. Test: `tests/check-environment.test.sh`.
+- **Event:** SessionStart (second).
+- **Behavior:** prints one stdout line for each missing tool:
+  - jq: "brew install jq";
+  - gh: "brew install gh, then run gh auth login";
+  - git: "xcode-select --install".
+- **Decision:** never blocks. Exits 0.
+- **Inputs:** PATH.
+- **Edge cases covered:** all tools present prints nothing. Each missing tool prints exactly one line, with its install hint.
+- **Company coupling:** macOS/Homebrew install hints. The tool list is fixed in the script.
+- **Generic form:** `environment.required_tools[]`, each `{name, install_hint}`. Default: jq, gh, git. `environment.notice_channel` is `stdout`.
+
+### check-plugin-version.sh
+
+- **Source:** `plugins/core/hooks/check-plugin-version.sh`. Test: `tests/check-plugin-version.test.sh`.
+- **Event:** SessionStart (third).
+- **Behavior:**
+  - Reads its own version from the last segment of `CLAUDE_PLUGIN_ROOT`, which must match `^\d+\.\d+\.\d+$`.
+  - Requires the layout `<...>/cache/<marketplace>/<plugin>/<version>`.
+  - Lists the sibling version folders, skipping any that hold `.orphaned_at` and any that are not plain semver.
+  - Compares versions with pure-bash integers, without `sort -V`.
+  - When a newer version is installed, prints "This session runs X, and Y is installed... `/plugin marketplace update <marketplace>`".
+- **Decision:** a stdout notice only. Exits 0.
+- **Inputs:** the `CLAUDE_PLUGIN_ROOT` variable and the plugin cache folder layout.
+- **Edge cases covered:**
+  - 0.9.0 against 0.10.0 gives a notice (numeric, not lexical).
+  - The newest version prints nothing.
+  - A layout that is not an install prints nothing.
+  - A `0.10.0-beta` folder is ignored.
+  - The marketplace name is taken from the path.
+  - An orphaned folder is ignored.
+  - Works with no `sort` binary.
+  - No `CLAUDE_PLUGIN_ROOT` prints nothing.
+  - A copied tree outside `cache/` prints nothing.
+- **Company coupling:** none beyond the Claude Code plugin cache layout. The marketplace name is read, not hard-coded.
+- **Generic form:** `plugins.version_check: true`, `plugins.version_pattern` (default semver), `plugins.ignore_marker` (default `.orphaned_at`).
+
+### check-branch-name.sh
+
+- **Source:** `plugins/core/hooks/check-branch-name.sh`, 283 lines. Test: `tests/check-branch-name.test.sh`.
+- **Event:** PreToolUse `Bash` (first).
+- **Behavior:**
+  - **Matching the commit.** A fast exit unless the command contains `commit`. Then the degraded unescape when jq is missing, then `strip_heredocs`, then `${start}git<own copy of the git-option regex>*[[:space:]]+commit${end}`.
+  - **Locating the repository.** Runs `command_location`. A missing folder exits 0. Otherwise it enters the location. No `origin` remote exits 0. No current branch (detached HEAD) exits 0.
+  - **Shared branch (`develop|main|staging`).**
+    - Allowed when a merge is in progress (`git rev-parse --git-path MERGE_HEAD` exists).
+    - Allowed when the commit is preceded by an all-`&&` chain that ends in `git ... (switch|checkout) [opts] (-c|-C|-b|-B|--create) <name> ... &&`. The opener must resolve to the same toplevel as the commit, checked with `command_location` in a subshell with `GIT_DIR` unset.
+    - Otherwise refused: "this commit would land on `X`, a shared branch ... git switch -c <task-type>/<slug>".
+  - **Exempt names:** `^release-.*` and `is_deploy_branch`.
+  - **Name rule:** a name matching `^(epic|feature|bug-fix|chore|refactor)/[a-z][a-z0-9]*-[0-9]+(-[a-z0-9]+)*$` passes.
+  - **First commit only.** The base is the first of these that resolves: `origin/develop`, `develop`, `origin/main`, `main`, `origin/staging`, `staging`. No base exits 0. If `rev-list --count base..HEAD` is above 0, or not a number, it exits 0. The name is judged only at the first commit, while a rename is still cheap.
+  - **Diagnosis.** Names one fault:
+    - no task-type prefix;
+    - a prefix that is not one of the five task types;
+    - a slug that does not open with a lowercased issue key;
+    - other characters in the slug.
+  - **Repair text:** `git branch -m <new>`, then commit as a separate command.
+- **Decision:** exit 2 with stderr.
+- **Inputs:** `tool_input.command`, the payload `cwd`, git (remote, branch, MERGE_HEAD, rev-list), and the manifest's deploy branches.
+- **Edge cases covered:**
+  - **Names:**
+    - Pass: `feature/hap-1-x`, the `-4` worktree suffix, `-onto-release-3-2`.
+    - Block: `lseipp-refine/hap-...` (owner prefix), `hap-13011-no-task-type`, `chore/no-issue-key-here`, `chore/HAP-13011-shouting`, `chore/hap-13011-under_score`.
+    - `git branch -m ... && git commit` in one command still blocks.
+    - A branch with commits passes. A master-only repository with no base passes.
+    - `release-3-2`, `stage/*` (a manifest deploy branch) and `hotfix/3-2-1` pass.
+  - **Shared branches:**
+    - `develop`, `main` and `staging` block.
+    - `zsh -ic 'git commit -m wip'` blocks.
+    - `git status` passes.
+    - `git -C /somewhere/else commit` (missing folder) passes.
+    - Without jq it still blocks.
+  - **Openers:**
+    - `git switch -c x && git commit`, `checkout -b x && commit` and `switch --create` pass.
+    - These block:
+      - `;` or `||` between the opener and the commit;
+      - `echo git switch -c x;`;
+      - a background `&`;
+      - an opener with `-C /tmp/other`, `--git-dir=` or `--work-tree`;
+      - a commit that comes before the switch.
+  - **Other states:** a merge in progress passes. Detached HEAD passes. Outside a repository passes.
+  - **Prose:** a quoted echo, a backticked commit and a heredoc body all pass.
+  - **Locations (RS-2376).**
+    - Blocked on develop:
+      - `cd repo && commit`;
+      - `-C repo`;
+      - `if true; then cd ...`;
+      - `cd "$HOME/repo"`;
+      - `cd "$(git rev-parse --show-toplevel)"`;
+      - `for r in */; do (cd $r && ...)` from inside the repository;
+      - `bash -c 'cd ...'`;
+      - `pushd`;
+      - `cd $TMPDIR; cd /abs`.
+    - Passing:
+      - the same `-C` on the opener and the commit;
+      - a scratch repository without origin;
+      - the documented `cd x && git switch -c ... --no-track origin/develop && git commit`;
+      - `-C x` against `-C ./x`;
+      - an unknown folder when starting from a non-repository.
+    - The payload `cwd` outranks the hook's own working folder.
+- **Company coupling:**
+  - The protected list `develop|main|staging` is hard-coded.
+  - The five task types and the slug shape `<jira-key-lower>-<n>` are the Jira branch convention.
+  - The `release-*` exemption.
+  - Deploy namespaces come from `manifest.yaml`.
+  - The base-branch order.
+- **Generic form:**
+  - `git.protected_branches` (default `[develop, main, staging]`).
+  - `git.branch_pattern` (the regex), or a structured form: `git.branch.task_types[]` plus `git.branch.slug_pattern` (default `^[a-z][a-z0-9]*-[0-9]+(-[a-z0-9]+)*$`).
+  - `git.branch_exempt_patterns[]` (default `^release-`), plus `git.deploy_branches[]` as globs.
+  - `git.base_candidates[]`.
+  - `git.check_branch_name_on: first_commit | every_commit`.
+  - `git.allow_commit_on_protected_when: [merge_in_progress, same_command_branch_create]`.
+  - The issue-key slug check uses `tracker.key_pattern` (default `[a-z][a-z0-9]*-[0-9]+`).
+
+### check-push-target.sh
+
+- **Source:** `plugins/core/hooks/check-push-target.sh`, 648 lines. Test: `tests/check-push-target.test.sh`, 1120 lines.
+- **Event:** PreToolUse `Bash` (second).
+- **Behavior.** There are two gates, both on an anchored `git_invocation push`.
+  - **Every push is judged (RS-2477).** When the command holds N pushes and jq is present, the hook re-runs itself N-1 times with `CHECK_PUSH_TARGET_SINGLE=1`. Each re-run gets a payload in which the earlier pushes are rewritten to `pusx`. If the rewrite fails self-verification, the hook refuses with "holds several `git push` calls ... Run each push in its own command".
+  - **Location.** `command_location` plus `enter_command_location` on the first push.
+  - **Token parsing,** read through `invocation_arguments` with globbing off:
+    - `--dry-run` or `-n` exits 0.
+    - `--repo=X` and `--repo X` set the remote.
+    - `-o`, `--push-option`, `--receive-pack` and `--exec` swallow the next token.
+    - `--delete` or `-d` set deleting.
+    - `--tags`, `--all` and `--mirror` set whole_remote.
+    - Other `-*` are skipped.
+    - The first positional is the remote, and the rest are refspecs.
+  - **Destination of a refspec:** strip quotes, a leading `+` and the text before the last `:`, then `refs/heads/`.
+  - **Gate 1, shared branch.** It blocks when:
+    - any refspec destination is protected;
+    - there are no refspecs, the folder is known, and the upstream (`@{u}`) or `branch.<cur>.merge` is protected (the bare-push trap, HAP-12098);
+    - `push.default` is `upstream` or `tracking`, from config or from `-c push.default=` on the push itself, and a named refspec without a colon has `branch.<name>.merge` set to a protected branch;
+    - fail closed: the folder is unknown, there is no whole_remote and no delete, and the push is bare or has named refspecs. This gives the "runs in a folder this hook cannot place ... git push -u origin HEAD" refusal.
+  - **Gate 1 refusal text** depends on the cause:
+    - standing on a protected branch: "Move the work onto a feature branch ... git switch -c <name> --no-track origin/<cur>";
+    - blocked through `push.default=upstream`: `git branch --set-upstream-to=origin/<name> <name>` and `git push origin <name>:refs/heads/<name>`;
+    - blocked through the upstream: repoint, then `git push origin HEAD:refs/heads/<cur>`, plus "create branches with --no-track";
+    - otherwise: `git push origin HEAD:refs/heads/<cur>`.
+    - Every refusal ends with "If you genuinely need to move X ... run it yourself outside the agent".
+  - **Gate 2, the pull-request head.** It runs only when gate 1 passed. It stands down when:
+    - the folder is unknown;
+    - jq is missing;
+    - the remote is set and is not `origin`;
+    - there is no current branch.
+  - **Gate 2 destinations:**
+    - Every refspec, skipping `:x` deletions and plain names under `--delete`. `HEAD` means the current branch.
+    - When there are no refspecs and no whole_remote: no upstream means the current branch; an explicit remote that differs from the upstream's remote means the current branch; an upstream remote other than `origin` exits; otherwise the upstream branch.
+  - **Gate 2 filtering:** skips deploy branches, `assets/*` branches (RS-2514), and destinations with no issue key. The key is `^([A-Za-z][A-Za-z0-9]*-[0-9]+)` on the last path segment, uppercased.
+  - **Gate 2 lookup:**
+    - Calls `gh pr list --state open --limit 500 --json headRefName,number` under a 5-second watchdog.
+    - A result of exactly 500 rows counts as unknown and passes.
+    - For each destination, the open PRs whose head key equals the destination's key must number exactly 1. Otherwise it passes.
+    - A destination equal to the PR head passes.
+    - `differing_onto_copies` passes: both names carry `-onto-<target>` with different targets, and they are not a worktree-suffix pair.
+    - Otherwise it refuses: "this push writes to D, and pull request #N for KEY tracks H ... git push origin HEAD:refs/heads/H ... git push origin :refs/heads/D" (HAP-12680).
+- **Decision:** exit 2 with stderr. Gate 1 adds `jq_note` in degraded mode.
+- **Inputs:**
+  - The payload `tool_input.command`, `cwd` and the full payload (rewritten for the re-runs).
+  - git: upstream, `branch.*.merge`, `push.default`, the current branch.
+  - `gh pr list`, the manifest deploy branches, and the `CHECK_PUSH_TARGET_SINGLE` environment variable.
+- **Edge cases covered:**
+  - **Shared-branch refspecs:**
+    - These block: `git push origin develop|main|staging`, `HEAD:develop`, `HEAD:refs/heads/develop`, `--force ... HEAD:refs/heads/main`, `+develop`, `:develop`, `-u origin develop`, `--repo=origin develop`.
+    - So do `git -C <path> push origin develop` and `git -c core.pager=cat push origin develop`.
+    - A git option with a feature target passes.
+    - A bare push on a branch that tracks develop blocks, and the message names `--set-upstream-to`. An explicit refspec is not blamed on the upstream.
+  - **Passing:**
+    - `HEAD:refs/heads/feature/...`, `feature/x`, `-u origin feature/x`, `epic/...`, `develop-ish`, `mainline`.
+    - `git status`, a commit message mentioning develop, and `echo 'git push origin develop'`.
+    - A bare push on a branch that tracks itself. `--dry-run` against develop.
+  - **Prose and chaining:**
+    - A quoted push inside a commit message is spared. A push chained after `&&` blocks.
+    - Without jq it blocks and says it is degraded.
+    - A heredoc commit message quoting a push does not block, and a real develop push after a heredoc blocks.
+    - A backticked push in prose is inert. A push inside `$( ... )` is caught.
+    - A later `git fetch origin develop` is not read as the target.
+  - **Standing on a protected branch:**
+    - `git push origin staging`, `git push` and `HEAD:refs/heads/develop` block.
+    - The advice does not push back to that branch. A feature branch is still told its own push command.
+  - **Wrappers:**
+    - `zsh -ic`, `sh -c "..."`, `bash -lc` and `zsh -i -c` block.
+    - A bare wrapped push on a develop-tracking branch blocks.
+    - A quoted protected refspec blocks. A quoted feature refspec passes.
+  - **An earlier "push" word:**
+    - `git config push.default current && git push origin staging`, `echo push && git push origin develop` and `git log | grep push; git push origin main` block (HAP-12701).
+    - `echo "push develop staging" && git push origin feature/x` and `echo "push origin develop" && git push` pass.
+  - **Prefixes:** a push after `do`, after `then`, in `{ ...; }`, under `nohup` and under `exec` blocks.
+  - **Several pushes:**
+    - These block: `feature/x; develop`, `fetch && feature/x && develop`, three pushes ending in staging, `develop; develop`, and a newline between two pushes. The refusal names develop.
+    - These pass: `feature/x; feature/y`, `feature/x && --dry-run develop`, and `feature/x; echo 'then git push origin develop'`.
+  - **Backticked mentions:** `{ ...; }`, `nohup` and `exec` inside backticks are prose.
+  - **Pipes and here-strings:**
+    - An escaped `\|` is not a pipeline. A real pipe is still caught.
+    - A here-string or a `<<` inside a quote does not disarm the gate.
+  - **Gate 2 refusals:**
+    - A bare push from a `-2` branch, and from a `-12` branch, is refused. The message names `git push origin HEAD:refs/heads/<pr-head>` and "pull request #1462". The GitHub question is `pr list --state open`.
+    - An explicit refspec to a third branch is refused.
+    - `git push -u origin HEAD` from the suffixed branch is refused.
+  - **Gate 2 passes:**
+    - A bare push from the tracked branch.
+    - An explicit refspec at the PR head.
+    - `-u origin HEAD` from the tracked branch.
+    - The stray-branch deletes `:refs/heads/x` and `--delete origin x`.
+    - An `assets/` branch passes, while another work branch with the key is refused and develop is still refused beside the exemption.
+  - **Deploy branches:**
+    - A manifest without `deploy_branches` exempts nothing, so a stage push is refused.
+    - `stage/`, `release/` and `hotfix/` pass when listed.
+    - An unlisted namespace is refused. A namespace added only to the manifest is honoured.
+  - **Remotes and flags:**
+    - A remote other than origin passes. `--tags origin` passes.
+    - A branch ref alongside `--tags` or `--delete` is refused.
+    - `-o ci.skip` and `--push-option ci.skip` with a branch refspec are refused. `-o ci.skip origin HEAD:develop` is a shared-branch refusal.
+    - A bare push on a branch that tracks another remote passes. An explicit `origin` push from such a branch is refused.
+  - **Gate 2 uncertainty:**
+    - Two open PRs with one key pass.
+    - The first push of an `-onto-` copy passes. An explicit refspec to its own branch passes.
+    - A `-2` worktree of an `-onto-` copy is refused. An `-onto-` suffix on only one side is refused.
+    - No open PR passes. A branch with no key passes.
+    - The cap: an answer of exactly 500 rows passes silently, an answer one row short of the cap is still judged, and the cap counted against is the `--limit` the hook asked for.
+    - gh absent, gh exiting non-zero, and gh hanging (bounded) all pass silently.
+    - Gate 2 is off without jq, but develop is still refused.
+    - A deploy push asks GitHub nothing.
+  - **Locations (RS-2376):**
+    - From a folder of repositories: `cd repo && git push` and `git -C repo push` are refused.
+    - `cd ../sibling && git push` is refused.
+    - A bare push in `for r in */; do (cd $r && git push)` gives the "cannot place" refusal. The same loop with `-u origin HEAD` passes.
+    - The payload `cwd` is used.
+  - **push.default=upstream:**
+    - A named branch that tracks develop is refused, with and without `-u`.
+    - `HEAD` passes.
+    - A `-c push.default=upstream` on the push is read.
+    - Under the default `push.default`, a named branch passes.
+    - The refusal repoints the named branch.
+  - **Hops that are followed:** `-C push-svc`, `cd` after `then`, inside `{}`, after `||`, inside `bash -lc`, `pushd`, `if cd X; then`, the `GIT_DIR=` prefix, an absolute `cd` after an unknown one, `cd "$(git rev-parse --show-toplevel)"`, `git -C push push`, and `cd` under `$HOME`.
+  - A deletion in an unknown-folder loop passes.
+- **Company coupling:**
+  - The protected list is hard-coded.
+  - The issue-key-in-branch convention.
+  - `origin` is assumed to be the forge remote.
+  - GitHub through `gh pr list`.
+  - The `assets/` namespace.
+  - The `-onto-<target>` convention from the Jira rule.
+  - The `-N` worktree convention.
+  - Manifest deploy branches.
+  - Incident keys in the messages.
+- **Generic form:**
+  - Gate 1:
+    - `git.protected_branches`;
+    - `git.push.allow_dry_run: true`;
+    - `git.push.unknown_location: refuse | allow` (default `refuse`);
+    - `git.push.read_push_default: true`.
+  - Gate 2:
+    - `git.push.pr_head_gate: true`;
+    - `git.forge_remote` (default `origin`);
+    - `forge.pr_list_open` returns `[{head, number}]`, with `forge.timeout_seconds` (default 5) and `forge.pr_list_limit` (default 500, where saturation means unknown);
+    - `tracker.key_pattern` and `git.key_from_branch: last_segment_prefix`;
+    - `git.push.exempt_namespaces[]` (default `[assets/]`) plus `git.deploy_branches[]`;
+    - `git.multi_target_suffix` (default `-onto-`) and `git.worktree_suffix_pattern`.
+
+### check-stash-safety.sh
+
+- **Source:** `plugins/core/hooks/check-stash-safety.sh`. Test: `tests/check-stash-safety.test.sh`.
+- **Event:** PreToolUse `Bash` (third).
+- **Behavior:**
+  - **Matching.** A fast exit unless the command contains `stash`. Then `strip_heredocs`, then `${start}git_invocation(stash)\s+(-opt\s+)*['"]?(pop|drop|clear|branch)${end}`.
+  - **Naming the subcommand.** The message names the leftmost matching invocation's subcommand.
+  - **Finding the repository.** The target comes from the first `-C X` or `--git-dir X` anywhere in the command, else the current folder. With no explicit target and no repository, it exits 0.
+  - **Reading the stack.** Reads `--git-dir` against `--git-common-dir` to tell a linked worktree from the main checkout, and counts the `git stash list` entries.
+  - **Message.** Built from the stack count (empty, 1 or N entries), the worktree status, and a verb per subcommand. It prescribes `git stash list` and `git stash apply stash@{0}`, and says to run the real thing yourself.
+- **Decision:** exit 2 with stderr. Over-matches without jq.
+- **Inputs:** `tool_input.command`, git (`rev-parse`, `stash list`). Location tracking is limited to `-C` and `--git-dir`; it does not use `command_location`.
+- **Edge cases covered:**
+  - **Blocks:**
+    - `stash pop`, `drop`, `clear`, `pop stash@{2}`, `drop stash@{0}`, `--quiet drop`, `"pop"`, `'drop'`.
+    - `branch rescue` and `branch rescue stash@{0}`.
+    - `git -C ../elsewhere stash pop` and `git --git-dir=/tmp/x/.git stash drop`.
+    - The HAP-12113 shape `cd x && git stash push ... ; git stash pop`.
+  - **Passes:**
+    - `stash list`, `show -p`, bare `stash`, `push -m`, `push -- file`, `save`, `apply`, `apply stash@{0}`, `git push origin HEAD`, `git reset --hard`.
+    - A wrapper around an unrelated command.
+  - **Prose:**
+    - A heredoc commit quoting the pop is inert. A real drop after a heredoc blocks.
+    - A here-string or a quoted `<<` does not disarm the gate. A `<<\EOF` body still fences.
+    - A backticked pop in prose is inert. A real pop after the documentation blocks.
+  - **Targets:**
+    - A `-C` target outside any repository blocks and counts the target's stack.
+    - A `--git-dir` target blocks.
+    - An unreadable named repository blocks and says it "cannot read from here".
+  - **Message content:**
+    - Names the written subcommand and prescribes `apply`.
+    - Uses the singular "1 entry".
+    - Tells a main checkout that the stack is shared.
+    - Gives `branch` its own verb.
+    - Names the first subcommand written.
+    - Inside a linked worktree it blocks and names the worktree.
+  - **Fail-open and degraded mode:**
+    - Outside a repository it passes.
+    - Without jq it blocks and says so, and a read-only stash still passes.
+    - A missing `lib.sh` fails open and names the reinstall.
+- **Company coupling:** only the incident key and the "refine-core" reinstall text.
+- **Generic form:** `git.stash.refuse_subcommands[]` (default `[pop, drop, clear, branch]`), `git.stash.enabled: true`.
+
+### check-commit-hooks.sh
+
+- **Source:** `plugins/core/hooks/check-commit-hooks.sh`, 335 lines. Test: `tests/check-commit-hooks.test.sh`.
+- **Event:** PreToolUse `Bash` (fourth).
+- **Behavior:**
+  - **Preparing the command.** A fast exit unless the command contains `commit`. Then the degraded unescape, then `strip_heredocs`.
+  - **Removing message values (`strip_quoted_messages`).**
+    - Matches the flags `-[A-Za-z]*[mFCt]` and `--message|file|template|reuse-message|reedit-message|fixup|squash|trailer|author|date|cleanup|pathspec-from-file`.
+    - Each flag is followed by space or `=` and a quoted value: `$'...'`, `'...'` (including `\''`-spliced values), or `"..."` with escapes.
+    - The flag is kept and the value removed.
+  - **Per commit invocation.** Requires an anchored `git_invocation commit`. Then, for every invocation, read through `invocation_arguments` with glob off and quotes stripped:
+    - `--no-verify` refuses, and so does a short cluster containing `n`;
+    - a `-c core.hookspath=` or `--config-env core.hookspath=` on that invocation refuses (case-insensitive);
+    - a `HUSKY=0` prefix on that invocation refuses, but only if `<working_copy>/.husky` exists.
+  - **Whole command, only when it contains a commit:**
+    - `git config [set|--global|--system|--local|--worktree]* core.hooksPath` followed by a value refuses. The repair is `git config --unset core.hooksPath`.
+    - `export ... HUSKY=0` refuses (husky repositories only).
+    - An inherited environment `HUSKY=0` with `.husky` present refuses. The repair is `unset HUSKY`.
+  - **Message:** "Blocked: ... Commit with the hooks on: git commit -m "<message>"".
+- **Decision:** exit 2 with stderr.
+- **Inputs:** `tool_input.command`, the `HUSKY` environment variable, `working_copy` (for `.husky`), and git.
+- **Edge cases covered:**
+  - **Blocks:**
+    - `--no-verify`, `-n`, `-nm`, `-an`, `--amend --no-verify`, `-C .`, and the same after `git add &&`.
+    - A hooks path with any value or case: `-c core.hooksPath=.husky`, `-ccore...`, a quoted value with spaces, `--config-env=`.
+    - The config route, including `git config set --global core.hooksPath`.
+    - Wrappers: `zsh -ic`, `sh -c`, `bash -lc`.
+    - `-m 'wip' '--no-verify'`.
+    - A heredoc commit followed by `--amend --no-verify`, and a here-string followed by `--no-verify`.
+    - Without jq: `--no-verify` and the `-c` hooks path.
+  - **Passes:**
+    - `-c user.name`, `-c core.pager` on log, a hooks path on status/log, and a hooks path on a neighbour command before `&& git commit`.
+    - `config --get`, `--unset`, `get`, `unset`, `config user.name`, and a hooks-path config with no commit.
+    - `HUSKY=0` in a non-husky repository, `HUSKY=0 pnpm install && git commit`, `export PATH=... && HUSKY=0 pnpm i && git commit`, `HUSKY=1` in the environment.
+    - Messages that quote a route: single, double, `-am`, `--amend -m`, `-m'..'`, `--message=`, escaped `\"`, multi-line, ANSI-C, spliced.
+    - Backticked prose, grep/rg/echo mentions, and a heredoc message (with and without jq).
+    - A broken `lib.sh` passes.
+- **Known limits (documented):** an abbreviated `--no-veri`, `GIT_CONFIG_KEY_0`, `git config --add` or `-f`, a setting made by an earlier command, and an over-match when a commit and a config command share one chain.
+- **Company coupling:** none, apart from husky awareness (a common tool) and the reinstall text.
+- **Generic form:**
+  - `git.commit.forbid_no_verify: true`.
+  - `git.commit.forbid_hooks_path_override: true`.
+  - `git.commit.hook_disable_envs[]`, each `{name: HUSKY, value: "0", only_if_exists: .husky}`.
+
+### check-settings-write.sh
+
+- **Source:** `plugins/core/hooks/check-settings-write.sh`, 155 lines. Test: `tests/check-settings-write.test.sh`.
+- **Event:** PreToolUse `Bash` (fifth).
+- **Behavior.** A fast exit unless the command contains `.claude/settings.json`. Then `strip_heredocs`. The path pattern is `\.claude/settings\.json([^A-Za-z0-9_.-]|$)`. Write routes, checked in order:
+  1. A redirect `>`, `>>`, `>|`, `&>`, `&>>` or `N>`, followed by optional quotes, `./` or `$CLAUDE_PROJECT_DIR/`, then the path.
+  2. A `tee` segment that holds the path.
+  3. A `sed`, `gsed`, `perl` or `ruby` segment with `-…i…` or `--in-place` that holds the path.
+  4. A `cp`, `mv`, `install` or `rsync` segment whose last argument is the path.
+  5. `dd of=<path>`.
+     These checks are unanchored on purpose, so a quoted mention in an echo is refused too.
+- **Decision:** exit 2 with stderr: "would write .claude/settings.json ... Hand the operator the registration entry ... reading is unaffected".
+- **Inputs:** `tool_input.command`. Without jq it reads the raw payload.
+- **Edge cases covered:**
+  - **Blocks:**
+    - `>`, `>>`, `>|`, `&>`, `1>`.
+    - `tee`, `tee -a`.
+    - `sed -i ''`, `sed -i.bak`, `gsed -i`, `perl -pi -e`, `ruby -i -pe`.
+    - `cp`, `mv`, `install -m`, `rsync` onto the path. `dd of=`.
+    - `"./.claude/settings.json"`, `$CLAUDE_PROJECT_DIR/...` and its quoted form.
+  - **Passes:**
+    - `cat`, `grep -i`, `grep -n`, `jq .`.
+    - `cp` with the path as source, `cp ... && cat`, `diff`.
+    - `git checkout --` and `git restore`.
+    - An echo mention with no redirect.
+    - Writes to `.bak` or `.orig`, and reading `settings.local.json`.
+  - **Over-matches (documented):** `echo "run: sed -i .claude/settings.json"`, `echo "> .claude/settings.json"`, `grep -rn "sed -i .claude/settings.json"`.
+  - **Prose and messages:** a heredoc commit quoting the path is inert, and a write after a heredoc blocks. The refusal names the file and the operator route, and says reads still work.
+  - **Fail-open and degraded mode:** without jq it blocks and notes it, and a read still passes. A missing `lib.sh` fails open.
+- **Out of scope (documented):** `git apply`, `patch`, and interpreter `-c` writes.
+- **Company coupling:** none, beyond the Claude Code file convention.
+- **Generic form:**
+  - `protect.paths[]` (default `[.claude/settings.json]`).
+  - `protect.write_verbs[]` (default `[redirect, tee, inplace:sed|gsed|perl|ruby, copy:cp|mv|install|rsync, dd]`).
+  - `protect.message`.
+
+### check-readonly-agent-writes.sh
+
+- **Source:** `plugins/core/hooks/check-readonly-agent-writes.sh`, 202 lines. Test: `tests/check-readonly-agent-writes.test.sh`.
+- **Event:** PreToolUse `Bash` (sixth).
+- **Behavior:**
+  - **Scope.** Needs jq, and fails open without it. Acts only when `agent_type` is `refine-core:verify` or `Explore`. The `--agent` main thread also carries `agent_type`, and that case is deliberately included.
+  - **Git verbs.** After `strip_heredocs`, an anchored `git_invocation (add|commit|push)` blocks.
+  - **`gh pr`.** Every anchored `gh pr` is judged. The verb is the first word that is not an option, skipping `-R` or `--repo` and its value. A verb outside `view|diff|checks|list|status` blocks. Words with no verb block, and a bare `gh pr` passes.
+  - **`gh api`.** Every anchored `gh api` is judged. The endpoint is the first plain word after quoted strings are collapsed, skipping every option that takes a value.
+    - For `graphql`: blocks when the whole command holds the word `mutation`, or when the arguments use `--input` or `=@`.
+    - Otherwise: blocks on `-X` or `--method` with POST, PUT, PATCH or DELETE. Passes on an explicit GET. Otherwise blocks when `-f`, `-F`, `--field`, `--raw-field` or `--input` is present.
+- **Decision:** exit 2 with stderr: "`<verb>` from the <agent> subagent ... Report this block in your own output ... Hand the write back to whoever spawned you".
+- **Inputs:** the payload `agent_type` and `tool_input.command`.
+- **Edge cases covered:**
+  - **Git verbs:**
+    - For both agents, these block: `git add a.txt`, `git commit -m "x"`, `git push`, `git push origin HEAD`.
+    - The bare `verify` is not the plugin's agent and passes.
+    - Blocks: `-C` target, `sudo`, `zsh -ic`, a chained add inside Explore.
+    - A heredoc quoting push is inert, and a real push after it blocks.
+    - Passes: `git status`, `diff`, `log`, `stash list`, `bin/gates --run`, an echo mention.
+    - A top-level session (no `agent_type`) passes, including commit and push. Another subagent type passes.
+  - **gh writes that block:**
+    - `gh pr ready 12`, `ready`, `merge --squash`, `edit`, `close`, `reopen`, `comment`, `review --approve`, `create --draft`, `checkout`.
+    - `gh api -XPATCH`, `--method='PUT'`, `-fbody=x`, `--input body.json`, `graphql -F query=@file`.
+    - `echo ok && gh pr ready`, and `zsh -ic 'gh pr ready'`.
+    - `-X PATCH -f`, `--method DELETE`, `-f body=x`.
+    - A read followed by a PATCH, and `gh pr view && gh pr ready`.
+    - `gh pr -R o/r ready`, `--repo=o/r ready`, `--repo o/r merge`, and `gh pr -R ready` (no verb).
+    - An api `-f body='fix graphql bug'`, and `-H "X: graphql" ... -f`.
+    - A graphql `mutation` query.
+  - **gh reads that pass:**
+    - `gh pr view`, `diff`, `checks`, `list`, `status`, `-R o/r view`.
+    - `gh api repos/...`, a GET with `-f per_page`, a graphql `query {viewer}`.
+    - An echo mention, and `pr view && api GET`.
+    - A top-level session may run `gh pr ready`.
+  - **Message:** names the verb and the agent, and says to report the block rather than route around it.
+  - **Fail-open:** no jq fails open. A broken `lib.sh` fails open.
+- **Company coupling:** the agent name `refine-core:verify`, and GitHub (`gh`). Incident keys appear in the message.
+- **Generic form:**
+  - `agents.readonly[]` (default `[Explore]` plus the harness verify agent).
+  - `agents.readonly_forbid.git[]` (default `[add, commit, push]`).
+  - `agents.readonly_forbid.forge_writes: true`, which uses an adapter verb list: `forge.read_verbs` (`pr_get`, `checks`, `pr_threads`) allowed, every other forge verb refused.
+  - For the CLI-level rules: `agents.readonly_cli_rules[]`, each `{cli: gh, subcommand: pr, allow_verbs: [...]}`, plus `{cli: gh, subcommand: api, method_rule: write_methods}`.
+
+### check-branch-switch.sh
+
+- **Source:** `plugins/core/hooks/check-branch-switch.sh`. Test: `tests/check-branch-switch.test.sh`.
+- **Event:** PreToolUse `Bash` (seventh, last).
+- **Behavior:**
+  - **Scope.** Needs jq. Acts only when `agent_id` is present, which means a subagent. `agent_type` alone is not enough, because `--agent` sessions carry it.
+  - **Preparing the command.** Joins `\`+newline continuations, takes a fast exit without `switch` or `checkout`, then runs `strip_heredocs` and anchors.
+  - **`git switch`.** Any anchored `git switch` blocks.
+  - **`git checkout`.** Each anchored `git checkout`, with its rest up to `;&|)`:
+    - Options are the part before `--`.
+    - These block: `-b`, `-B`, `--orphan`, `--detach`, `-d`, a bare `-`, and a cluster `-[a-zA-Z]*[bB]`.
+    - Without `--`, it collects positional words, skipping redirects (`>`, `>>`, `<` with their target, `2>&1`, `&>`, `>x`), `#` comments and flags, and stripping quotes.
+      - Any word holding `$` or a backtick blocks.
+      - Exactly one word that is not `HEAD` blocks when it resolves to a commit (`rev-parse --verify --quiet word^{commit}`) or to a remote ref (`refs/remotes/*/word`). Both checks run in the location that `command_location` found.
+- **Decision:** exit 2 with stderr: "`git X` from the <agent_type> subagent ... switches the shared checkout ... use EnterWorktree or spawn with isolation: \"worktree\"".
+- **Inputs:** the payload `agent_id`, `agent_type`, `tool_input.command` and `cwd`, and git refs.
+- **Edge cases covered:**
+  - **Blocks:**
+    - `checkout epic/other`, `develop`, `v1` (tag), `-b`, `-B`, `--detach`, `--orphan`, `-b evil --`, `-bevil`, `-`, `-q -`, `-qb`, `-tb`, `-fb`, `-qB`, `HEAD~0`.
+    - Chains after file restores, redirect variants, `# note`, line continuations.
+    - `switch`, `-C ../elsewhere switch`, `cd apps/web && checkout`, the zsh wrapper.
+    - A sibling-only branch reached through `-C`, `cd` or `~`.
+    - `(cd sibling); checkout`, `$(cd sibling) &&`, `cd sibling | checkout`, `cd sibling && cd ../main &&`.
+    - The remote-only `upstream-only`, `$(git rev-parse ...)`, `"$BRANCH"`.
+  - **Passes:**
+    - `-- a.txt`, `a.txt`, `epic/other -- a.txt`, `HEAD -- a.txt`, `-f a.txt`, redirects on restores, `-q a.txt`, `--ours a.txt`.
+    - `-C sibling checkout epic/other` (not a ref there), and `(cd sibling && checkout epic/other)`.
+    - `git status`, `diff`, `worktree list`. Echo and grep mentions. A heredoc commit message.
+    - A top-level session. An `--agent` session.
+  - **Fail-open:** no jq, and a missing `lib.sh`.
+- **Company coupling:** none. It names the Claude Code `EnterWorktree` and `isolation: "worktree"` features.
+- **Generic form:** `agents.forbid_branch_switch: subagents` (or `all` / `none`), `agents.branch_switch_advice`.
+
+### check-pr-jira-link.sh
+
+- **Source:** `plugins/core/hooks/check-pr-jira-link.sh`. Test: `tests/check-pr-jira-link.test.sh`.
+- **Event:** PostToolUse `Bash` (first).
+- **Behavior:**
+  - **Scope.** Needs jq and gh. `tool_name` must be Bash. After `strip_heredocs`, it needs an anchored `gh +pr +(create|edit)` (backtick withheld).
+  - **Finding the PR.** The number is the first `/pull/N` in `tool_response`, converted to a string; none means exit. The repository is `github.com/owner/repo` from the response URL, else the command's `--repo`.
+  - **Checking the body.** Reads the body back with `gh pr view N [--repo R] --json body -q .body`, strips CR, and takes the first non-blank line. That line must match `^https://bumg\.atlassian\.net/browse/[A-Z][A-Z0-9]*-[0-9]+$`.
+  - **Repair text.** Otherwise it guesses a key from the title (`[A-Z][A-Z0-9]+-[0-9]+`) and prints the fix-it: `gh pr view N --json body -q .body > /tmp/pr-N-body.md`, put `https://bumg.atlassian.net/browse/KEY` on the first line, `gh pr edit N --body-file ...`.
+- **Decision:** exit 2 with stderr. This is the PostToolUse exception: Claude Code feeds the stderr back after the tool has already run.
+- **Inputs:** the payload `tool_name`, `tool_input.command` and `tool_response`, and `gh pr view`.
+- **Edge cases covered:**
+  - **The body check:**
+    - A bare link on line 1 passes.
+    - Blocks: a Markdown-wrapped link, prose around the link, the link on a later line, an empty body.
+    - Leading blank lines are fine. CRLF is handled both ways.
+    - The message names the guessed key, or says it could not guess one.
+  - **Repository and reach:**
+    - `--repo` is taken from the response. With no repository in the response, no flag is passed.
+    - An edit without `--body` still re-checks.
+    - An env-prefixed create (`CI=1 sudo gh pr create`) and a `zsh -ic` wrapper are matched.
+    - A read (`gh pr view`) is never blocked.
+  - **Prose:**
+    - A commit message, an echo and a grep that mention the commands are inert.
+    - A heredoc commit narrating the command is inert.
+    - A backticked create in prose is inert, but a write after that documentation is still checked.
+  - **Fail-open:** no URL in the response, another tool, missing gh or jq, a broken `lib.sh`.
+- **Company coupling:** high. The Jira site `bumg.atlassian.net`, the "first line is a bare tracker link" convention, GitHub `gh`, and the `/pull/N` URL shape.
+- **Generic form:**
+  - `pr.body.first_line_pattern`, defaulting to `^{tracker.issue_url_pattern}$`.
+  - `tracker.issue_url_template` (for example `https://<site>/browse/{key}`) and `tracker.key_pattern`.
+  - `forge.pr_get {number, repo}` returning `{body, title, url}` replaces `gh pr view`.
+  - The PR number comes from `tool_response` through `forge.pr_url_pattern`.
+  - `pr.body.enforce_on: [create, edit]`.
+
+### check-pr-current.sh
+
+- **Source:** `plugins/core/hooks/check-pr-current.sh`. Test: `tests/check-pr-current.test.sh`.
+- **Event:** PostToolUse `Bash` (second), and Stop (third).
+- **Behavior:**
+  - **State files.** Claims are kept at `/tmp/claude-pr-current-<sid>.claims`, one `root<TAB>branch` per line. The last block is kept at `/tmp/claude-pr-current-<sid>.blocked`, as a fingerprint.
+  - **PostToolUse.**
+    - After `strip_heredocs`, needs an anchored `git_invocation (commit|push|merge|revert|cherry-pick)`.
+    - `cd` to the payload `cwd`, take the root and branch, and append a deduplicated claim through `write_state_file`.
+    - No network.
+  - **Stop.** Needs gh. Each claim is evaluated in a subshell (`owed_on`):
+    - Skip `develop`, `main`, `staging` and deploy branches.
+    - Call `tracked_snapshot`. The PR state must be OPEN.
+    - **ahead:** commits on the local branch tip that are not in the PR's `headRefOid`. If that oid is not local, compare with `origin/<head>`.
+    - **stale body:** `(lastEditedAt // createdAt) < headCommittedAt`.
+    - **owed threads:** unresolved threads whose answer is not `open`. Each is listed as `unresolved` (answer fixed) or `unanswered`, with `path:line url`.
+    - **unready:** the PR is a draft, the finish verdict is `ready`, and `headRefOid` starts with the finish head, which must be at least 7 characters.
+    - **fingerprint:** `root|branch|tip|oid|ahead|stale|threads|unready`. A fingerprint equal to the `.blocked` file stays silent.
+  - **Reason sections:**
+    - **push:** `git push origin HEAD:<prhead>`, or `branch:prhead` when the branch is not checked out. A worktree branch is described as "a worktree copy of it".
+    - **body:** `gh pr edit N --body-file`, following references/pull-requests.md "Keep it current".
+    - **threads:** `pr-threads resolve|reply <id> --body-file`, `pr-threads list --branch`.
+    - **ready:** `gh pr ready N`, then move the Jira issue to first review.
+    - The reason ends with "say why in your hand-off".
+- **Decision:** prints `{decision:"block", reason}`, exit 0.
+- **Inputs:** the payload `hook_event_name`, `session_id`, `tool_input.command` and `cwd`; git; `gh api graphql` (the snapshot); the manifest's deploy branches; the core `pr-threads` script path.
+- **Edge cases covered:**
+  - **Claims:**
+    - A push records a claim. A second command on the same branch adds no line.
+    - `git log`, a backticked mention and other commands record nothing. A merge records.
+    - Recording makes no gh call.
+  - **Silent cases:** no claim (and no gh call), a fresh body, a thread answered "open", a resolved thread, a MERGED PR, gh failing, no jq.
+  - **Blocks:**
+    - A stale body, silent on the repeat.
+    - An unanswered thread, listed as `unanswered  app.rb:3  url`.
+    - A fixed but unresolved thread.
+    - An unpushed commit: "1 commit(s) ahead ... git push origin HEAD:feature/hap-1-x".
+  - **Hostile data:** a fork PR is ignored. A control character in a path is stripped, and an evil URL is dropped.
+  - **Finished draft:**
+    - A ready verdict at the head blocks with `gh pr ready 7` and "first review", once.
+    - Silent cases: a 🚧 verdict, a moved head, a non-draft, another author, a verdict that is not on the line after the marker.
+  - **Branch shapes:**
+    - A `-2` worktree branch is told to push `HEAD:feature/hap-1-x`, "a worktree copy of it".
+    - An `-onto-release-3-2` branch does not read another copy's request.
+    - A branch whose upstream is develop is measured against its PR head.
+    - A turn that ends on develop still owes the request of the branch it left.
+- **Company coupling:**
+  - The protected list is hard-coded.
+  - GitHub GraphQL.
+  - The finish-pr comment marker and verdict emoji.
+  - The refine-thread markers.
+  - The `pr-threads` script.
+  - "First review", a Jira status.
+  - The manifest's deploy branches.
+- **Generic form:**
+  - `pr.currency.checks[]`: `[ahead, stale_body, open_threads, ready_when_finished]`.
+  - `git.protected_branches` and `git.deploy_branches[]`.
+  - `forge.pr_get` returns `{state, isDraft, headOid, head, lastEditedAt, createdAt, headCommittedAt, threads[], finish}`.
+  - `forge.pr_threads`, `forge.pr_reply` and `forge.pr_resolve` are named in the repair text.
+  - `markers.finish_comment`, `markers.finish_ready` and `markers.thread_fixed|open`.
+  - `pr.currency.on_ready` (repair text): for example `forge.pr_ready` plus `tracker.transition {status: <review status>}`.
+  - `state.dir`.
+
+### check-commit-subject.sh
+
+- **Source:** `plugins/core/hooks/check-commit-subject.sh`. Test: `tests/check-commit-subject.test.sh`.
+- **Event:** PostToolUse `Bash` (third).
+- **Behavior:**
+  - **Scope.** Needs jq and git, and `tool_name` must be Bash. After `strip_heredocs`, needs an anchored `git_invocation commit`.
+  - **Location.** `cd` to the payload `cwd`. It does not follow `-C` or `cd` in the command, and it does not read `tool_response`.
+  - **Skips:**
+    - no repository, or no branch;
+    - a merge commit, where `HEAD^2` exists;
+    - an empty subject, or one starting with `fixup! `, `squash! ` or `amend! `.
+  - **Base.** `symbolic-ref refs/remotes/origin/HEAD`, else `origin/develop`, else `origin/main`. With none, it exits.
+  - **Earlier subjects:** `git log --no-merges --format=%s HEAD^ --not <base>`.
+  - **Problems it reports:**
+    - an exact repeat of an earlier subject on this branch;
+    - `slug(subject) == slug(branch after the first /)`, where slug lowercases the text and collapses runs of non-alphanumerics to `-`. The reason is that the subject restates the issue identifier.
+  - **Repair text:** asks for `git commit --amend`, with the format `<KEY> - <emoji> <what this commit does>`.
+- **Decision:** prints `{decision:"block", reason}`, exit 0.
+- **Inputs:** the payload `tool_name`, `tool_input.command` and `cwd`; git log.
+- **Edge cases covered:**
+  - A non-commit command is silent.
+  - A first commit passes.
+  - A subject that only develop holds is not a repeat.
+  - A fixup passes.
+  - A repeat blocks, even through `-F - <<EOF`.
+  - An identifier subject blocks with `git -C . commit`.
+  - A merge commit is silent. Outside a repository is silent. No jq is silent.
+- **Company coupling:** the subject format `<KEY> - <emoji> ...` and the issue identifier convention (the branch slug equals the issue identifier). The base order assumes develop or main.
+- **Generic form:**
+  - `git.commit.subject_rules[]`: `[no_repeat_on_branch, not_branch_slug]`.
+  - `git.commit.subject_format` (help text, or a regex to enforce, for example `^{tracker.key_pattern} - .+`).
+  - `git.commit.skip_prefixes[]` (default `[fixup!, squash!, amend!]`).
+  - `git.base_candidates[]`.
+
+### check-work-saved.sh
+
+- **Source:** `plugins/core/hooks/check-work-saved.sh`, 131 lines. Test: `tests/check-work-saved.test.sh`.
+- **Event:** PostToolUse `Edit|Write|MultiEdit|NotebookEdit|Bash` (only entry), and Stop (second).
+- **Behavior:**
+  - **Requirements and state files.** Needs jq and git. Claims are kept at `/tmp/claude-work-saved-<sid>.claims` (`root<TAB>branch`). The last block is kept at `/tmp/claude-work-saved-<sid>.blocked`.
+  - **What is protected.** An empty branch, `develop`, `main`, `staging`, and `is_deploy_branch`.
+  - **PostToolUse.**
+    - For Bash: an anchored `git_invocation commit` after `strip_heredocs`, with the location taken from the payload `cwd`.
+    - For edit tools: the location is the folder of `tool_input.file_path` or `notebook_path`.
+    - It then `cd`s there, takes the toplevel and branch, skips protected branches, and appends a deduplicated claim.
+  - **Stop.**
+    - Needs a claims file, the repository root from `resolve_repo_root`, a current branch that is not protected, and that `root+branch` among the claims.
+    - Skips while `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `rebase-merge` or `rebase-apply` exists.
+    - `dirty` is `git status --porcelain --untracked-files=normal`, and `files` is its line count.
+    - `ahead` is `rev-list --count @{u}..HEAD`, giving `push=git push`. With no upstream it is `rev-list --count HEAD --not --remotes`, giving `push=git push -u origin HEAD`.
+    - If anything is dirty or ahead, the fingerprint is `git hash-object` of `root|branch|head|ahead|dirty`. The same fingerprint stays silent. Otherwise the fingerprint is written and the hook blocks.
+  - **Reason:** "`<branch>` holds work that is only on this machine ... commit and push without asking". It lists commit N files ("subject says what this commit does, never the issue's identifier; leave out others' files") and Push: `<push>`. It ends with "If rightly left local, say why in your hand-off".
+- **Decision:** prints `{decision:"block", reason}`, exit 0.
+- **Inputs:** the payload `hook_event_name`, `session_id`, `tool_name`, `tool_input.command`, `tool_input.file_path`/`notebook_path` and `cwd`; git; the manifest's deploy branches.
+- **Edge cases covered:**
+  - **Claims:**
+    - An edit outside a repository records nothing. A read-only command records nothing.
+    - An edit in a repository records the branch. A commit records the branch.
+    - An edit on develop records nothing.
+  - **Stop:**
+    - A session that recorded nothing owes nothing. A clean, pushed branch owes nothing.
+    - An uncommitted file blocks with "Commit the 1 changed file(s)" and "without asking". The same state blocks once.
+    - A commit past the upstream gives "Push: git push". A pushed branch owes nothing.
+    - A branch never pushed gives `git push -u origin HEAD`.
+  - **Exceptions:** a merge in progress owes nothing. No jq fails open. A turn on develop owes nothing.
+- **Company coupling:** the protected list, the manifest's deploy branches, and the team rule "commit and push every checkpoint unasked".
+- **Generic form:**
+  - `work_saved.enabled: true`.
+  - `work_saved.require: [committed, pushed]`.
+  - `work_saved.track_tools[]` (default `[Edit, Write, MultiEdit, NotebookEdit, Bash:git commit]`).
+  - `git.protected_branches` and `git.deploy_branches[]`.
+  - `git.forge_remote`.
+  - `work_saved.skip_states[]` (merge, rebase, cherry-pick, revert).
+
+### check-pr-exists.sh
+
+- **Source:** `plugins/core/hooks/check-pr-exists.sh`, 450 lines. Test: `tests/check-pr-exists.test.sh`, 1119 lines.
+- **Event:** Stop (first).
+- **Behavior:**
+  - **Requirements and marker.** Needs jq and gh. The marker is `/tmp/claude-pr-gate-<sid>.blocked`.
+    - If `stop_hook_active` is true and the marker is present (`state_file_present`), exit 0.
+    - Otherwise remove the marker.
+  - **Scope.** `cd` to `resolve_repo_root`. Exit on an empty branch, `develop`, `main`, `staging`, or a deploy branch.
+  - **Seen cache.** The file `/tmp/claude-pr-gate-<sid>.seen` holds `root\nbranch`. It is valid for 60 minutes, judged with `find -mmin`. A match exits.
+  - **Base candidates.** `origin/develop`, `origin/main`, `origin/staging`, and every `refs/remotes/origin/epic/*` except the branch's own. None exits.
+  - **Pending commits.**
+    - `pending` is `rev-list --parents HEAD --not <candidates>`. Empty exits.
+    - `pending_roots` are the pending commits whose parents all lie outside the set.
+  - **Dependency detection.**
+    - Refs from `for-each-ref --merged HEAD refs/remotes/origin/` whose tip is in `pending`, excluding name-prefix variants of the branch itself.
+    - Refs from `for-each-ref --contains <root>` that pass `merge-base --fork-point ref HEAD`.
+    - Both kinds are added to the candidates, then `rev-list -1 HEAD --not <candidates>` is rechecked. Empty exits.
+  - **Worktree sibling.** Applies when the branch is `<name>-<digits>` and the name has no `-onto-`.
+    - The sibling ref is `origin/<sibling>`, else `refs/heads/<sibling>`.
+    - If the sibling has a PR in any state and HEAD holds nothing beyond the sibling ref, exit.
+    - If the sibling's PR is open, use sibling-push mode, plus a behind note when `origin/sibling` holds commits HEAD lacks.
+  - **PR lookup.** `gh pr list --head <branch> --state all`. Any result writes the seen cache and exits. A gh failure exits.
+  - **Block.** Writes the marker, then blocks.
+  - **Sibling message:** "Push to the sibling branch. Open no new pull request: [git merge origin/<sibling>] git push origin HEAD:<sibling>".
+  - **Base choice for the main message.**
+    - Among the candidates' merge-bases, pick the one every other merge-base is an ancestor of. A tie goes to the earlier-listed ref: protected branches, then epics, then dependencies.
+    - RS-2488: an epic whose tip equals the chosen merge point wins over a protected branch.
+    - The base name must match `[A-Za-z0-9._/-]`. Otherwise the message uses the placeholder "<the branch this one was cut from>".
+  - **Main message:**
+    - `git push -u origin HEAD`.
+    - `gh pr create --draft --base "<B>" --title "<the identifier field of the issue, verbatim>" --body-file <file>`.
+    - Pointers to references/pull-requests.md and the refine-jira rules/jira.md, and "say why ...".
+- **Decision:** prints `{decision:"block", reason}`, exit 0.
+- **Inputs:** the payload `session_id` and `stop_hook_active`; git (branches, rev-list, for-each-ref, merge-base); `gh pr list`; the manifest's deploy branches.
+- **Edge cases covered:**
+  - **Blocking:** a work branch with commits blocks. The message names the branch and both commands, points to the reference, uses the base the branch was cut from, and asks for a base that does not dominate.
+  - **Passing:** an existing PR, a closed PR.
+  - **Seen cache:**
+    - A second turn asks GitHub nothing.
+    - A record is never read for another branch or checkout.
+    - An expired record is re-asked.
+  - **Markers:**
+    - A continuation after this hook's own block passes.
+    - A continuation that another hook blocked is still asked.
+    - A fresh stop blocks again.
+    - Symlink plants: a dangling one is replaced, and a symlink to a real file does not silence the hook.
+    - No temp files are left behind.
+  - **Protected and deploy branches:** protected and deploy branches are skipped. A manifest namespace is honoured, and an unlisted namespace is still asked.
+  - **No base:** detached HEAD, and no fetched base.
+  - **Bases:**
+    - A branch ahead of staging.
+    - An epic child targets the epic.
+    - An unmerged dependency is detected, and its later commit targets the dependency.
+    - An epic merged by staging still targets the epic. The epic itself is still asked.
+    - Own commits already pushed still ask against develop.
+  - **Siblings:**
+    - `-2` or `-12` on the same commits pass.
+    - A diverged sibling is told to push. A behind sibling is told to merge.
+    - A sibling without a PR, or with a merged or closed PR, asks its own.
+    - A commit after an earlier sibling pass still blocks.
+    - `-onto-` with a digit target asks its own.
+  - **Fail-open:** missing gh or jq, gh failing, a broken `lib.sh`.
+- **Company coupling:**
+  - The protected list and `epic/*` as integration branches.
+  - `origin` as the remote.
+  - GitHub `gh pr list` and `gh pr create`.
+  - The title "identifier field of the issue" (Jira).
+  - The refine-jira rule path.
+  - The `-N` and `-onto-` conventions.
+  - The manifest's deploy branches.
+- **Generic form:**
+  - `pr.require_open: true`.
+  - `git.protected_branches` and `git.integration_branch_globs[]` (default `[epic/*]`).
+  - `git.forge_remote`.
+  - `forge.pr_get {head, state: all}` replaces `gh pr list`.
+  - `pr.create_command_template`, for example a draft with `--base {base}`, `--title {tracker.title_field}` and `--body-file`.
+  - `pr.seen_cache_minutes` (default 60).
+  - `git.worktree_suffix_pattern` and `git.multi_target_suffix`.
+  - `git.deploy_branches[]`.
+
+### check-references.sh
+
+- **Source:** `plugins/core/hooks/check-references.sh`, 171 lines. Test: `tests/check-references.test.sh`.
+- **Event:** Stop (fourth, last).
+- **Behavior:**
+  - **Requirements and marker.** Needs jq. The marker is `/tmp/claude-reference-gate-<sid>.blocked`.
+    - If `stop_hook_active` is true and the marker is present, exit.
+    - Otherwise remove the marker.
+    - This scopes the hook to one block per continuation chain, even when another Stop hook set `stop_hook_active`.
+  - **The message.** Taken from the payload `last_assistant_message`. If that is absent, the hook reads the last 400 lines of `transcript_path` and joins every text block that shares the last assistant `message.id`.
+  - **Board keys.** Read from every group's `jira` list in `manifest.yaml`, through Ruby. With no manifest or no Ruby, Jira keys are not checked.
+  - **Scanning (awk).**
+    - Skips fenced blocks (``` or ~~~) and blockquotes.
+    - Removes inline code, Markdown links `[..](..)` and bare URLs from each line.
+    - Reference shapes, each reported once:
+      - a Jira key `[A-Z][A-Z0-9]+-[0-9]+` whose prefix is a board key, not followed by `-<digit>` (sprint names);
+      - `owner/repo#N`;
+      - `#N` with N starting 1–9, not after a letter, digit, `&` or `/`;
+      - `PR N` and `pull request N`.
+    - A reference passes when its URL appears anywhere in the message: `/browse/KEY`, `/pull/N`, `/issues/N`, or `/owner/repo/pull|issues/N`.
+  - **Writing the marker.** The marker is written before the reply. A failed write lets the turn end.
+- **Decision:** prints `{decision:"block", reason:"Bare reference: X, Y. Restate each with its link, as [RS-1831](https://bumg.atlassian.net/browse/RS-1831) or [#32](https://github.com/refine-studio/<repo>/pull/32) ... rules/writing.md"}`, exit 0.
+- **Inputs:** the payload `session_id`, `stop_hook_active`, `last_assistant_message` and `transcript_path`; the manifest; Ruby.
+- **Edge cases covered:**
+  - **Passes:**
+    - A Markdown link whose text holds the reference. A title followed by a bare Jira URL, PR URL or issue URL.
+    - Fenced code, inline code. A branch name written without inline code.
+    - A key-shaped word whose prefix is no board key (`UTF-8`). A hex colour, an HTML entity, a URL fragment.
+    - A bare mention after the same reference has been linked. A blockquote.
+    - A cross-repository reference with its URL, a PR number with its URL. A sprint name.
+  - **Blocks:**
+    - A bare `#32` and a bare `RS-1836`.
+    - A key beside a sprint name, and a key before a hyphenated word (`HAP-14221, RS-1836`).
+    - A URL to another number is no link (`#33`).
+    - Each reference is named once (`HAPI-7, HAP-13398, #5`).
+    - A bare `refine-studio/gitops#12`, and one linked to another repository.
+    - `PR 12, PR 13` without `#`.
+    - The reason names `rules/writing.md` and asks for the link alone, not a title.
+  - **Message sources:**
+    - Only the last assistant message is read (an earlier `#99` passes).
+    - Every text block of the last message is read.
+    - `last_assistant_message` is preferred over the transcript.
+  - **Continuations:**
+    - `stop_hook_active` after this hook's own block passes.
+    - `stop_hook_active` set by another Stop hook still blocks.
+    - A planted symlink at the marker is no marker, and nothing is written through it.
+  - **Fail-open and degraded:**
+    - A missing transcript passes. No jq passes.
+    - Without Ruby the number still blocks and Jira keys are left alone.
+    - A broken `lib.sh` fails open.
+- **Company coupling:** the Jira site URL and the `refine-studio` organisation in the reason text, the manifest groups' `jira` board keys, Ruby, and the `rules/writing.md` path.
+- **Generic form:**
+  - `references.enabled: true`.
+  - `references.shapes[]` (default `[tracker_key, hash_number, owner_repo_number, pr_word_number]`).
+  - `tracker.key_prefixes[]`, a static list or `tracker.search`/`tracker.fields` returning project keys. This replaces the manifest boards.
+  - `tracker.issue_url_template` and `forge.pr_url_template` / `forge.issue_url_template` (example links).
+  - `references.skip: [fenced, inline_code, blockquote]`.
+  - `references.rule_doc` (path named in the reason).

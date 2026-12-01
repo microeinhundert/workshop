@@ -1,4 +1,5 @@
 import type { Architecture, RoleRule } from '@studio/architecture-lint/architecture';
+import { LookupTable } from '@studio/effect-kit';
 import { HashMap, Tuple } from 'effect';
 
 /**
@@ -8,7 +9,7 @@ import { HashMap, Tuple } from 'effect';
  * the pages sit below the app, so a page imports features, shared components and queries, and none of them imports a
  * page.
  */
-const SOURCE_LAYERS = Tuple.make('src/shared', 'src/features/connections', 'src/features/drafts', 'src/features/generations', 'src/features/results', 'src/pages', 'src/app');
+const SOURCE_LAYERS = Tuple.make('src/shared', 'src/features/connections', 'src/features/drafts', 'src/features/generations', 'src/features/results', 'src/features/snapshots', 'src/pages', 'src/app');
 
 /**
  * Hexagonal role of a source module, derived from its path.
@@ -19,7 +20,7 @@ export type SourceRole = 'application' | 'composition' | 'contract' | 'domain' |
  * Dependency rules of the hexagonal architecture.
  * Domain and application code stay free of infrastructure; adapters depend inward only.
  */
-const ROLE_RULES: { readonly [Key in SourceRole]: RoleRule<SourceRole> } = {
+const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
   application: {
     packages: ['@studio/effect-kit', 'effect'],
     roles: ['application', 'domain', 'kernel'],
@@ -52,7 +53,7 @@ const ROLE_RULES: { readonly [Key in SourceRole]: RoleRule<SourceRole> } = {
     packages: ['@effect/ui', '@effect/ui-devtools', '@effect/ui-kit', '@studio/effect-kit', 'effect'],
     roles: ['contract', 'domain', 'kernel', 'presentation'],
   },
-};
+});
 
 /**
  * Roles whose modules span the feature layers: the browser-to-server contract lives in `shared` so that every
@@ -97,12 +98,16 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
 /**
  * Modules of the workspace packages with their role, below every layer of the Site: the UI kit's mutation progress is a
  * plain value the domain may describe, every other module of `@studio/ui` and every icon of `@studio/icons` is
- * presentation.
+ * presentation, and the modules of `@studio/image-search` take the role of their segment: its provider adapters
+ * (`api/`) are outbound, its search (`lib/`) application and its records and rules (`model/`) domain.
  */
 const PACKAGE_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
   [/^@studio\/ui\/shared\/model\/mutation-progress\.ts$/u, 'domain'],
   [/^@studio\/ui\//u, 'presentation'],
   [/^@studio\/icons\//u, 'presentation'],
+  [/^@studio\/image-search\/(?:.+\/)?api\//u, 'outbound'],
+  [/^@studio\/image-search\/(?:.+\/)?lib\//u, 'application'],
+  [/^@studio\/image-search\/(?:.+\/)?model\//u, 'domain'],
 ];
 
 /**

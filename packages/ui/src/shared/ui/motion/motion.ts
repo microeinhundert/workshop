@@ -2,6 +2,7 @@ import { Component, Mount } from '@effect/ui';
 import { LookupTable } from '@studio/effect-kit';
 import { Array, Effect, Exit, Function, Option, Ref, Schema, Stream } from 'effect';
 
+import { MotionCutShort } from '#src/shared/model/motion-failures.ts';
 import { Springs, type SpringTiming } from '#src/shared/ui/motion/springs.ts';
 
 /**
@@ -134,16 +135,6 @@ const LEAVING: Movement = {
 };
 
 /**
- * A motion that stopped before it played out: another replaced it, or its element left.
- */
-class MotionCutShort extends Schema.TaggedError<
-  MotionCutShort,
-  {
-    readonly brand: unique symbol;
-  }
->()('MotionCutShort', {}) {}
-
-/**
  * Where an element sits in its offset parent, scroll aside.
  */
 interface Offset {
@@ -211,8 +202,10 @@ const playedOut = (animation: Option.Option<Playing>) => {
     onNone: Function.constant(Effect.void),
     onSome: (started) => {
       return Effect.tryPromise({
-        catch: () => {
-          return MotionCutShort.make({});
+        catch: (cause) => {
+          return MotionCutShort.make({
+            cause,
+          });
         },
         try: () => {
           return started.finished;
@@ -274,7 +267,7 @@ const enterPage = Effect.fn('Motion.enterPage')(function* (page: PageNode) {
     Effect.forEach(
       page.querySelectorAll(ENTERING_PARTS),
       (part) => {
-        return start(part, LookupTable.get(ENTERING, 'rise'));
+        return start(part, ENTERING.get('rise'));
       },
       {
         concurrency: 1,
@@ -304,7 +297,7 @@ const moveFrom = Effect.fn('Motion.moveFrom')(function* (node: MovingNode, last:
  */
 const follow = Effect.fn('Motion.follow')(function* (node: MovingNode, args: AnimateArgs, changes: Stream.Stream<AnimateArgs>) {
   if (args.enter !== 'none') {
-    yield* start(node, LookupTable.get(ENTERING, args.enter));
+    yield* start(node, ENTERING.get(args.enter));
   }
 
   const last = yield* Ref.make(offsetOf(node));

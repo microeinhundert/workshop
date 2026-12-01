@@ -5,8 +5,3 @@
   font-weight: var(--font-weight-semibold);
   color: var(--color-faint);
 }
-
-.compact {
-  letter-spacing: var(--tracking-tight);
-  text-transform: none;
-}

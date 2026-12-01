@@ -1,19 +1,10 @@
 import { LookupTable } from '@studio/effect-kit';
 import { Array, Effect, Result, Schema, SchemaTransformation } from 'effect';
 
-import { DETAIL_PREVIEW_WIDTH, DETAIL_PREVIEW_WIDTHS, PREVIEW_VERSION, TILE_PREVIEW_WIDTH, TILE_PREVIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
+import { PREVIEW_VERSION, PREVIEW_VIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';
 import { type PreviewKey, PreviewKeySchema } from '#src/shared/model/preview-key.ts';
+import { type PreviewView, PreviewViewSchema } from '#src/shared/model/preview-view.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
-
-/**
- * The views a preview is rendered for.
- */
-export const PreviewViewSchema = Schema.Literals(['detail', 'tile']);
-
-/**
- * A view a preview is rendered for.
- */
-type PreviewView = typeof PreviewViewSchema.Type;
 
 /**
  * A width in pixels as a query names it: decimal digits only, so an empty, signed, hexadecimal, exponent or padded
@@ -47,38 +38,19 @@ export interface PreviewSpec {
 }
 
 /**
- * The supported widths, default width and JPEG quality of one preview view.
+ * JPEG quality of each preview view.
  */
-interface ViewPolicy {
-  readonly defaultWidth: number;
-  readonly quality: number;
-  readonly widths: readonly number[];
-}
-
-/**
- * Supported widths, default width and JPEG quality of each preview view.
- */
-const VIEW_POLICIES = LookupTable.make<PreviewView, ViewPolicy>({
-  detail: {
-    defaultWidth: DETAIL_PREVIEW_WIDTH,
-    quality: 84,
-    widths: DETAIL_PREVIEW_WIDTHS,
-  },
-  tile: {
-    defaultWidth: TILE_PREVIEW_WIDTH,
-    quality: 78,
-    widths: TILE_PREVIEW_WIDTHS,
-  },
+const VIEW_QUALITIES = LookupTable.make<PreviewView, number>({
+  detail: 84,
+  tile: 78,
 });
 
 /**
  * Validates a preview request against the widths its view supports, using the view's default width when it names
  * none.
  */
-export const requirePreviewSpec = ({ view, width = LookupTable.get(VIEW_POLICIES, view).defaultWidth }: PreviewRequest): Result.Result<PreviewSpec, ValidationError> => {
-  const policy = LookupTable.get(VIEW_POLICIES, view);
-
-  if (!Array.contains(policy.widths, width)) {
+export const requirePreviewSpec = ({ view, width = PREVIEW_VIEW_WIDTHS.get(view).defaultWidth }: PreviewRequest): Result.Result<PreviewSpec, ValidationError> => {
+  if (!Array.contains(PREVIEW_VIEW_WIDTHS.get(view).widths, width)) {
     return Result.fail(
       ValidationError.make({
         message: 'Unsupported preview width',
@@ -88,7 +60,7 @@ export const requirePreviewSpec = ({ view, width = LookupTable.get(VIEW_POLICIES
 
   return Result.succeed({
     key: PreviewKeySchema.make(`${PREVIEW_VERSION}/${view}-${width}`),
-    quality: policy.quality,
+    quality: VIEW_QUALITIES.get(view),
     view,
     width,
   });

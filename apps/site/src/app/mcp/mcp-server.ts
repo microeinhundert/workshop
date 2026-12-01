@@ -1,53 +1,20 @@
 import { Layer } from 'effect';
-import { McpProtocol, McpServer, Toolkit } from 'effect/ai';
+import { McpProtocol, McpServer } from 'effect/ai';
 
 import { contentTools } from '#src/app/mcp/content-tools.ts';
 import { callerMiddleware, respond } from '#src/app/mcp/mcp-caller.ts';
-import {
-  ComposeCreate,
-  ComposeDeleteGeneration,
-  ComposeDeleteGroup,
-  ComposeDraftState,
-  ComposeEdit,
-  ComposeGenerate,
-  ComposeGenerations,
-  ComposeHistory,
-  ComposeOpen,
-  ComposePoll,
-  ComposeRemoveReference,
-  ComposeRepeat,
-  ComposeStageCatalog,
-  ComposeStatus,
-  ComposeUpdate,
-} from '#src/app/mcp/tool-definitions.ts';
+import { JsonTools } from '#src/app/mcp/tool-registry.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
+import { SNAPSHOT_TOOL_VIEWS } from '#src/app/views/snapshot-tool-views.ts';
 import { PlatformRoute } from '#src/shared/model/routes/platform-route.ts';
-
-/**
- * The tools whose results are plain JSON: the structured content, and its JSON text as the summary.
- */
-const JsonTools = Toolkit.make(
-  ComposeOpen,
-  ComposeStatus,
-  ComposeCreate,
-  ComposeDraftState,
-  ComposeGenerations,
-  ComposeDeleteGeneration,
-  ComposeRemoveReference,
-  ComposeUpdate,
-  ComposeHistory,
-  ComposeEdit,
-  ComposeGenerate,
-  ComposeRepeat,
-  ComposePoll,
-  ComposeDeleteGroup,
-  ComposeStageCatalog,
-);
 
 /**
  * Each JSON tool answers with the linked view of its query or command, for the caller of the request.
  */
 const jsonToolHandlers = JsonTools.toLayer({
+  compose_attach_snapshot: (input) => {
+    return respond(SNAPSHOT_TOOL_VIEWS.attachSnapshot, input);
+  },
   compose_create: (input) => {
     return respond(LINKED_VIEWS.create, input);
   },
@@ -92,6 +59,12 @@ const jsonToolHandlers = JsonTools.toLayer({
   },
   compose_update: (input) => {
     return respond(LINKED_VIEWS.update, input);
+  },
+  snapshot_saved: (input) => {
+    return respond(SNAPSHOT_TOOL_VIEWS.savedSnapshots, input);
+  },
+  snapshot_search: (input) => {
+    return respond(SNAPSHOT_TOOL_VIEWS.findSnapshots, input);
   },
 });
 

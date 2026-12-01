@@ -1,10 +1,6 @@
+import { MAX_ATTACHMENT_BYTES } from '#src/features/drafts/model/image-size-limits.ts';
 import type { DownloadLimit } from '#src/shared/api/bounded-download.ts';
 import { AttachmentDownloadFailed, AttachmentError, AttachmentTooLarge } from '#src/shared/model/attachment-failures.ts';
-
-/**
- * Largest image Studio downloads for an attachment, in bytes (9 MiB).
- */
-const MAX_ATTACHMENT_BYTES = 9 * 1024 * 1024;
 
 /**
  * Retryable failure for an attachment download that could not complete.

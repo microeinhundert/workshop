@@ -5,6 +5,7 @@ import { CHUNK_BYTES, requireChunkOffset } from '#src/features/results/model/res
 import type { ResultChunkRequestSchema } from '#src/features/results/model/result-views.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
+import { sceneCreditField } from '#src/shared/model/scene-credit.ts';
 import { ASSET_TYPE_AND_SIZE_KEYS } from '#src/shared/model/stored-asset.ts';
 
 /**
@@ -53,12 +54,16 @@ const make = Effect.gen(function* () {
   });
 
   /**
-   * Returns the stored original of a finished generation.
+   * Returns the stored original of a finished generation with the credit of its scene, when the scene came from a
+   * snapshot.
    */
   const download = Effect.fn('Results.download')(function* (ref: GenerationRef) {
     const ready = yield* storedResult.ready(ref);
 
-    return yield* ready.original;
+    return {
+      ...sceneCreditField(ready.generation.input?.scene),
+      asset: yield* ready.original,
+    };
   });
 
   return {

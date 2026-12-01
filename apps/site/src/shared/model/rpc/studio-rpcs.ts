@@ -1,4 +1,5 @@
-import { Schema } from 'effect';
+import { SnapshotDetailSchema } from '@studio/image-search/shared/model/snapshot-detail.ts';
+import { SnapshotPageSchema, SnapshotSearchStartSchema } from '@studio/image-search/shared/model/snapshot-page.ts';
 import { Rpc, RpcGroup } from 'effect/rpc';
 
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
@@ -8,26 +9,31 @@ import { GenerationDeletionSchema, PollOutcomeSchema, RepeatRequestSchema, Submi
 import { GroupAdditionRequestSchema, GroupDeletionSchema, GroupStateSchema, GroupSubmissionSchema } from '#src/features/generations/model/group-views.ts';
 import { ListingPageSchema } from '#src/features/generations/model/listing-views.ts';
 import { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import {
+  SnapshotAssessmentSchema,
+  SnapshotChoiceRequestSchema,
+  SnapshotFavoriteRequestSchema,
+  SnapshotFavoriteSchema,
+  SnapshotFavoritesSchema,
+  SnapshotPreferencesSchema,
+  SnapshotRejectionChoiceSchema,
+  SnapshotRejectionsSchema,
+  SnapshotRejectionStateSchema,
+} from '#src/features/snapshots/model/snapshot-choices.ts';
+import { SnapshotDetailRequestSchema } from '#src/features/snapshots/model/snapshot-detail-request.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
-import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
-
-/**
- * How a defect of a call travels to the browser: its name and message, without a stack and without the error it
- * wraps. The pages show every defect as the same unexpected-failure notice.
- */
-export const RPC_DEFECT = Schema.Defect({
-  excludeCause: true,
-});
-
-/**
- * How every Studio RPC fails: with a Studio failure, and with its defects sent through `RPC_DEFECT`. Every call spreads
- * these options, and the contract's tests reject a call that fails any other way.
- */
-const STUDIO_FAILURES = {
-  defect: RPC_DEFECT,
-  error: StudioFailureSchema,
-};
+import { STUDIO_FAILURES } from '#src/shared/model/rpc/rpc-failure-options.ts';
+import {
+  AddToSnapshotCollection,
+  CreateSnapshotCollection,
+  DeleteSnapshotCollection,
+  ListSnapshotCollectionMembers,
+  ListSnapshotCollections,
+  ListSnapshotMemberships,
+  RemoveFromSnapshotCollection,
+  RenameSnapshotCollection,
+} from '#src/shared/model/rpc/snapshot-collection-rpcs.ts';
 
 /**
  * One page of the favorites, newest favorite first, from the cursor of its payload or from the newest favorite when
@@ -179,7 +185,135 @@ export const Disconnect = Rpc.make('Disconnect', {
 });
 
 /**
+ * One page of the Snapshot Finder's gallery: recent photographs from the place its filters name (Germany by default) whose capture date lies in the rolling
+ * five-year window, narrowed by the scene preset and the free text of its filters, from the cursor of its payload or from
+ * the first page when the payload has none.
+ */
+export const SearchSnapshots = Rpc.make('SearchSnapshots', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotSearchStartSchema,
+  success: SnapshotPageSchema,
+});
+
+/**
+ * The detail of one snapshot by its id, fetched from its provider when the lightbox opens: its large preview, EXIF,
+ * dates with their evidence, licence and attribution. It fails not found for a photograph the provider does not hold.
+ */
+export const SnapshotDetail = Rpc.make('SnapshotDetail', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotDetailRequestSchema,
+  success: SnapshotDetailSchema,
+});
+
+/**
+ * The snapshots the signed-in user saved as favorites, newest first, each with the finder's record of it, the time its
+ * licence was checked, its rating and its notes.
+ */
+export const ListSnapshotFavorites = Rpc.make('ListSnapshotFavorites', {
+  ...STUDIO_FAILURES,
+  success: SnapshotFavoritesSchema,
+});
+
+/**
+ * Saves a snapshot as a favorite, storing the finder's record of it and never its bytes; saving it again refreshes the
+ * record and its licence check and keeps its rating and notes.
+ */
+export const FavoriteSnapshot = Rpc.make('FavoriteSnapshot', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotFavoriteRequestSchema,
+  success: SnapshotChoiceRequestSchema,
+});
+
+/**
+ * Removes a snapshot from the favorites with its rating and notes.
+ */
+export const UnfavoriteSnapshot = Rpc.make('UnfavoriteSnapshot', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotChoiceRequestSchema,
+  success: SnapshotChoiceRequestSchema,
+});
+
+/**
+ * Saves the rating and notes of a favorite snapshot; it fails not found for a snapshot that is no favorite.
+ */
+export const AssessSnapshot = Rpc.make('AssessSnapshot', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotAssessmentSchema,
+  success: SnapshotFavoriteSchema,
+});
+
+/**
+ * The ids of the snapshots the signed-in user rejected.
+ */
+export const ListSnapshotRejections = Rpc.make('ListSnapshotRejections', {
+  ...STUDIO_FAILURES,
+  success: SnapshotRejectionsSchema,
+});
+
+/**
+ * Rejects a snapshot, which the gallery then leaves out, or takes its rejection back, as of the time of the press the
+ * payload carries: the later press wins, whatever order the saves arrive in.
+ */
+export const SetSnapshotRejection = Rpc.make('SetSnapshotRejection', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotRejectionChoiceSchema,
+  success: SnapshotRejectionStateSchema,
+});
+
+/**
+ * The search defaults the signed-in user saved, or the filters' own defaults while none are saved.
+ */
+export const SnapshotPreferences = Rpc.make('SnapshotPreferences', {
+  ...STUDIO_FAILURES,
+  success: SnapshotPreferencesSchema,
+});
+
+/**
+ * Saves the search defaults, licence mode included, which apply to a search whose address names no filter.
+ */
+export const SaveSnapshotPreferences = Rpc.make('SaveSnapshotPreferences', {
+  ...STUDIO_FAILURES,
+  payload: SnapshotPreferencesSchema,
+  success: SnapshotPreferencesSchema,
+});
+
+/**
  * The calls Studio pages make to the Worker, each answered for the signed-in user. Successes are the view
  * schemas the pages render; failures are Studio's tagged errors.
  */
-export class StudioRpcs extends RpcGroup.make(ListFavorites, ListImages, ListGroups, GroupStatus, GroupProgress, ResultInfo, GenerationProgress, Repeat, AddToGroup, DeleteGeneration, DeleteGroup, Favorite, Unfavorite, ConnectionStatus, Connect, Disconnect) {}
+export class StudioRpcs extends RpcGroup.make(
+  ListFavorites,
+  ListImages,
+  ListGroups,
+  GroupStatus,
+  GroupProgress,
+  ResultInfo,
+  GenerationProgress,
+  Repeat,
+  AddToGroup,
+  DeleteGeneration,
+  DeleteGroup,
+  Favorite,
+  Unfavorite,
+  ConnectionStatus,
+  Connect,
+  Disconnect,
+  SearchSnapshots,
+  SnapshotDetail,
+  ListSnapshotFavorites,
+  FavoriteSnapshot,
+  UnfavoriteSnapshot,
+  AssessSnapshot,
+  ListSnapshotRejections,
+  SetSnapshotRejection,
+  SnapshotPreferences,
+  SaveSnapshotPreferences,
+  ListSnapshotCollections,
+  ListSnapshotCollectionMembers,
+  ListSnapshotMemberships,
+  CreateSnapshotCollection,
+  RenameSnapshotCollection,
+  DeleteSnapshotCollection,
+  AddToSnapshotCollection,
+  RemoveFromSnapshotCollection,
+) {}

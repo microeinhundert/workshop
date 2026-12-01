@@ -1,31 +1,18 @@
-import { submissionHost } from '@studio/test-kit/features/views/lib/submission-host.ts';
+import { HtmlLocator } from '@effect/ui/html/testing';
+import { Option } from 'effect';
 
-import type { ConnectionView } from '#src/features/connections/model/connection-view.ts';
-import { ConnectionKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
+import type { ConnectionKeyFormProps } from '#src/features/connections/ui/connection-key-form/connection-key-form-messages.ts';
 
 /**
- * A page without a saved key and nothing in flight.
+ * The props of a key form for a page without a saved key, nothing in flight and no rejected key.
  */
-export const IDLE: ConnectionView = {
+export const IDLE_FORM: typeof ConnectionKeyFormProps.Type = {
   busy: false,
   connected: false,
-  failed: false,
-  message: '',
+  rejection: Option.none(),
 };
 
 /**
- * The key form for the given page.
+ * The key form's field, found by its label.
  */
-export const formFor = (view: ConnectionView) => {
-  return submissionHost((h, sent) => {
-    return ConnectionKeyForm(h, {
-      onSubmit: () => {
-        return sent('connect');
-      },
-      props: {
-        submittedKeys: 0,
-        view,
-      },
-    });
-  });
-};
+export const KEY_FIELD = HtmlLocator.label('API key');

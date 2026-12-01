@@ -38,6 +38,10 @@ const ERROR_STATUSES = LookupTable.make<(InboundFailure | StudioFailure)['_tag']
   PreviewUnavailableError: 503,
   ResultUnavailableError: 404,
   SchemaUpdatingError: 503,
+  SnapshotDownloadConfigurationError: 500,
+  SnapshotDownloadFailedError: 502,
+  SnapshotDownloadRefusedError: 403,
+  SnapshotSearchError: 502,
   StorageConflictError: 409,
   ValidationError: 400,
 });
@@ -46,7 +50,7 @@ const ERROR_STATUSES = LookupTable.make<(InboundFailure | StudioFailure)['_tag']
  * The HTTP status of a typed failure.
  */
 export const failureStatus = (tag: (InboundFailure | StudioFailure)['_tag']) => {
-  return LookupTable.get(ERROR_STATUSES, tag);
+  return ERROR_STATUSES.get(tag);
 };
 
 /**

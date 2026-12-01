@@ -1,4 +1,5 @@
 .topbar {
+  flex-wrap: wrap;
   position: fixed;
   z-index: var(--layer-topbar);
   inset: 0 0 auto;
@@ -35,10 +36,20 @@
 }
 
 .heading {
-  flex: 1;
+  flex: 1 1 10rem;
   min-width: 0;
   display: grid;
   gap: var(--space-2);
+  pointer-events: none;
+}
+
+/**
+ * The title and the line of facts let a press through to what scrolls beneath them; only a button or a link among them
+ * takes it, so the head never covers a tile that lies under its text.
+ */
+.heading button,
+.heading a {
+  pointer-events: auto;
 }
 
 .heading h1 {
@@ -62,10 +73,12 @@
 
 /**
  * The page's controls sit in the top right corner, as far from the top as from the right edge, like the viewer's
- * position counter: the bar's top padding is the top gutter.
+ * position counter: the bar's top padding is the top gutter. On a narrow screen they wrap to a row of their own, at the
+ * right.
  */
 .controls {
   align-self: flex-start;
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: var(--space-2);

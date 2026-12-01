@@ -3,6 +3,7 @@ import { Url } from 'effect/http';
 import type { Plugin } from 'vite';
 
 import { CHAT_FILES_PREFIX } from '#src/features/stand-in/lib/fake-chat-files-routes.ts';
+import { COMMONS_PREFIX, OPENVERSE_PREFIX } from '#src/features/stand-in/lib/fake-snapshot-provider-routes.ts';
 
 /**
  * The Site's Worker entry, whose module the redirect is installed ahead of.
@@ -35,8 +36,8 @@ const INSTALLER = {
 const REDIRECTED_FETCH_MODULE = Result.getOrThrow(Url.fromString('outbound-redirects.ts', import.meta.url)).pathname;
 
 /**
- * The hosts the Worker calls and where the stand-in answers them: BFL at the root, chat attachments below their
- * prefix.
+ * The hosts the Worker calls and where the stand-in answers them: BFL at the root, chat attachments, the Commons API
+ * and the Openverse API below their prefixes.
  */
 const REDIRECTS = [
   {
@@ -46,6 +47,14 @@ const REDIRECTS = [
   {
     hostSuffix: 'oaiusercontent.com',
     pathPrefix: CHAT_FILES_PREFIX,
+  },
+  {
+    hostSuffix: 'commons.wikimedia.org',
+    pathPrefix: COMMONS_PREFIX,
+  },
+  {
+    hostSuffix: 'api.openverse.org',
+    pathPrefix: OPENVERSE_PREFIX,
   },
 ];
 

@@ -1,11 +1,11 @@
-import { Command, View } from '@effect/ui';
+import { Command, Component, Mount, View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { LookupTable } from '@studio/effect-kit';
 import { Duration, Effect, Function, Match, Number, Option, Schema } from 'effect';
 
 import { FADE_IN, PreviewImageFallback } from '#src/shared/ui/preview-image/preview-image-fallback.ts';
 import { PreviewImageMessage, PreviewImageModel, PreviewImageProps, type PreviewPriority } from '#src/shared/ui/preview-image/preview-image-messages.ts';
-import { savedPreview } from '#src/shared/ui/preview-image/preview-image-state.ts';
+import { isLoadedImage, savedPreview } from '#src/shared/ui/preview-image/preview-image-state.ts';
 import { retryDelay } from '#src/shared/ui/preview-image/retry-delay.ts';
 
 /**
@@ -23,6 +23,21 @@ export const WaitBeforeRetry = Command.make(
     return Effect.as(Effect.sleep(Duration.millis(pause)), PreviewImageMessage.CompletedWaitBeforeRetry());
   },
 );
+
+/**
+ * Reports an image that holds its picture as it is mounted, as a server-rendered one does that the browser finished
+ * before the page hydrated: no `load` event follows for it. An element takes one mount, so a retried image, which fades
+ * in, never takes this one.
+ */
+export const SettleCompleteImage = Mount.make('SettleCompleteImage', {}, (node: HTMLImageElement) => {
+  return Effect.sync(() => {
+    if (!isLoadedImage(node)) {
+      return Component.noop;
+    }
+
+    return PreviewImageMessage.LoadedImage();
+  });
+});
 
 /**
  * The loading attributes of each priority: the main picture is fetched first, a visible one at once, a deferred one as
@@ -49,10 +64,12 @@ const LOADING = LookupTable.make<PreviewPriority, { readonly [Property in 'fetch
 const NOTHING = View.text('');
 
 /**
- * Props of {@link PreviewImagePicture}: the preview's props and how many times its image has been tried again.
+ * Props of {@link PreviewImagePicture}: the preview's props, whether its image has loaded and how many times it has
+ * been tried again.
  */
 interface PreviewImagePictureProps {
   readonly image: typeof PreviewImageProps.Type;
+  readonly isLoaded: boolean;
   readonly retries: number;
 }
 
@@ -65,26 +82,28 @@ interface PreviewImagePictureOptions {
 
 /**
  * The image of a preview on its `retries`th try, a new element each time, so the browser fetches it again; one tried
- * again fades in.
+ * again fades in, and a first one that holds its picture as it mounts is marked loaded, since the browser sent no event for it. Once it has loaded it is marked `data-loaded`, which ends the loading sweep of the frame it lies in
+ * (`IMAGE_SHEEN`).
  */
-const PreviewImagePicture = <Msg>(h: Html.H<Msg>, options: PreviewImagePictureOptions) => {
-  const { image: props, retries } = options.props;
+const PreviewImagePicture = (h: Html.H<typeof PreviewImageMessage.Type>, options: PreviewImagePictureOptions) => {
+  const { image: props, isLoaded, retries } = options.props;
 
   const image = h.img
     .key(`${retries}`)
     .attrs({
       alt: props.alt,
+      'data-loaded': isLoaded ? '' : undefined,
       decoding: 'async',
       draggable: 'false',
       sizes: props.sizes,
       src: props.src,
       srcset: props.srcset,
-      ...LookupTable.get(LOADING, props.priority ?? 'deferred'),
+      ...LOADING.get(props.priority ?? 'deferred'),
     })
     .class(props.class);
 
   if (retries === 0) {
-    return image;
+    return image.onMount(SettleCompleteImage());
   }
 
   return image.onMount(FADE_IN);
@@ -159,18 +178,26 @@ export const PreviewImage = Html.component({
         },
       });
     },
+    LoadedImage: ($) => {
+      return $.evolve({
+        phase: 'loaded',
+      });
+    },
   },
   view: (h, model) => {
     const { props } = h;
 
     return Match.value(model.phase).pipe(
-      Match.when('loading', () => {
+      Match.whenOr('loaded', 'loading', (phase) => {
         return PreviewImagePicture(h, {
           props: {
             image: props,
+            isLoaded: phase === 'loaded',
             retries: model.retries,
           },
-        }).on('error', PreviewImageMessage.ErroredImage());
+        })
+          .on('error', PreviewImageMessage.ErroredImage())
+          .on('load', PreviewImageMessage.LoadedImage());
       }),
       Match.when('retrying', Function.constant(NOTHING)),
       Match.orElse(() => {

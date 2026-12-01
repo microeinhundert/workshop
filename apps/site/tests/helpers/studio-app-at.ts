@@ -3,6 +3,7 @@ import { TestHost } from '@effect/ui/testing';
 import { Context, Effect, Layer } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { recordingClipboard } from '#tests/helpers/clipboard-fixture.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 
 /**
@@ -28,6 +29,7 @@ export const studioAppWith = <Client, Failure, Needs>(url: string, client: Layer
       url,
     }),
     client,
+    recordingClipboard,
   ).pipe(Layer.provideMerge(TestHost.layer()));
 };
 
@@ -53,6 +55,7 @@ export const studioAppRecording = (url: string) => {
           routes: StudioRoute,
         }),
         studioClientLayer,
+        recordingClipboard,
         Layer.succeed(AddressHistory, history),
       ).pipe(Layer.provideMerge(TestHost.layer()));
     }),

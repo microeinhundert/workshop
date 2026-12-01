@@ -12,6 +12,15 @@ import { GENERATED_PATHS } from '../vite/project-paths.ts';
  */
 const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
+    // The key form holds the BFL API key in a named password field, which its post needs without JavaScript, and the
+    // kit's Form records every named field of a submit in its message log unredacted, so the key form stays a plain
+    // form with `novalidate` whose own messages carry the key redacted.
+    files: ['src/features/connections/ui/connection-key-form/connection-key-form.ts'],
+    rules: {
+      'studio/prefer-kit-form': 'off',
+    },
+  },
+  {
     // The memo map the runtime and the Effect HTTP handlers share exists before either is built.
     files: ['src/app/worker.ts'],
     rules: {
@@ -25,8 +34,15 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The polling schedule turns a reading it already took from the clock into a DateTime without reading the clock
-    // again; the stand-ins give their placeholder cards a fixed creation instant, with no clock to read.
-    files: ['src/features/generations/lib/generation-wait.ts', 'src/features/generations/ui/group-folders/group-folders-stand-in.ts', 'src/features/results/ui/library-images/library-images-stand-in.ts', 'src/pages/groups/group-page/group-page-stand-in.ts'],
+    // again; the stand-ins give their placeholder cards a fixed creation instant, with no clock to read, as the pending favorite
+    // does for the times the Worker sets.
+    files: [
+      'src/features/generations/lib/generation-wait.ts',
+      'src/features/snapshots/model/snapshot-pending-favorite.ts',
+      'src/features/generations/ui/group-folders/group-folders-stand-in.ts',
+      'src/features/results/ui/library-images/library-images-stand-in.ts',
+      'src/pages/groups/group-page/group-page-stand-in.ts',
+    ],
     rules: {
       'studio/no-unsafe-effect-apis': [
         'error',
@@ -130,7 +146,7 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // A build step's failure never crosses a wire, so its cause may encode.
-    files: ['tooling/esbuild.ts'],
+    files: ['tooling/esbuild-failures.ts'],
     rules: {
       'studio/no-encoded-failure-cause': 'off',
     },
@@ -204,12 +220,28 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The bounded readers are the one place a stream is held in memory, after a size check on every chunk. A test reads
+    // the whole body of a stub it scripted itself.
+    files: ['src/shared/api/byte-stream.ts', 'tests/**'],
+    rules: {
+      'studio/no-unbounded-byte-buffer': 'off',
+    },
+  },
+  {
     // The use cases of the Site's `lib/` are the only code that takes the request's Worker bindings: these two modules
     // open the D1 database and the R2 bucket from them, and the entry hands the record on as the `ConfigProvider`
     // every `Config` reads. Tests build the record they pass in.
     files: ['src/app/worker.ts', 'src/app/request-database.ts', 'src/app/stored-user-data.ts', 'tests/**'],
     rules: {
       'studio/no-worker-environment-import': 'off',
+    },
+  },
+  {
+    // The root component holds the route in its Model and feeds route changes into its `update` with `Router.subscription`;
+    // a page keys a `Subscription.make` on the prop that carries the route.
+    files: ['src/app/ui/studio-app/studio-app.ts'],
+    rules: {
+      'studio/router-subscription-in-root': 'off',
     },
   },
   {
@@ -251,9 +283,15 @@ export const SITE_LINT: OxlintConfig = {
     ],
     // The Site lifts a `Result` with `domain(() => …)`, and no module reads configuration from the Worker's `env` record.
     'studio/no-effect-from-result': 'error',
+    // A command settles its call with `settleCall` (`src/shared/model/call-failure.ts`), never with `Effect.ignore`.
+    'studio/no-silent-command-failure': 'error',
+    // The Worker reads a body into memory only through the bounded readers of `src/shared/api/byte-stream.ts`.
+    'studio/no-unbounded-byte-buffer': 'error',
     'studio/no-worker-environment-import': 'error',
     // `settleCall` lives in the Site (`src/shared/model/call-failure.ts`), so only the Site's commands can settle with it.
     'studio/require-settle-call': 'error',
+    // Every statement of a per-user SQL adapter names `user_id`; one scoped elsewhere or global carries `studio-allow-unscoped-sql`.
+    'studio/require-user-scoped-sql': 'error',
     // A use case's `lib/*-service.ts` module exports exactly one service.
     'studio/single-service-module': 'error',
   },

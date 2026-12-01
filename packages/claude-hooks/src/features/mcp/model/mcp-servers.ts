@@ -1,5 +1,7 @@
 import { Array, Effect, Filter, Function, Option, pipe, Record, Schema, String } from 'effect';
 
+import { McpConfigInvalid } from '#src/features/mcp/model/mcp-server-failures.ts';
+
 /**
  * An MCP server as both agent configurations declare it, reduced to what decides how it starts: the address of a remote
  * server, or the command and arguments of a local one. Fields only one agent reads (Claude Code's `type` and
@@ -24,20 +26,6 @@ export const McpServersSchema = Schema.Record(Schema.String, McpServerSchema);
  * The MCP servers of a configuration by name.
  */
 export type McpServers = typeof McpServersSchema.Type;
-
-/**
- * A line of the Codex configuration that this reader does not understand. The reader knows the `[mcp_servers.<name>]`
- * tables with string and string-list values that the file uses; anything else is refused instead of skipped, so the
- * comparison never passes for what it did not read.
- */
-export class McpConfigInvalid extends Schema.TaggedError<
-  McpConfigInvalid,
-  {
-    readonly brand: unique symbol;
-  }
->()('McpConfigInvalid', {
-  message: Schema.String,
-}) {}
 
 /**
  * Claude Code's `.mcp.json`: a JSON document whose `mcpServers` member holds the servers by name.

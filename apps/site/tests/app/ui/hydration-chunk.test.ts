@@ -3,7 +3,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Function, MutableRef } from 'effect';
 
-import { HydrationChunkUnavailable } from '#src/app/ui/hydration-chunk-unavailable.ts';
+import { HydrationChunkUnavailable } from '#src/app/ui/hydration-chunk-failures.ts';
 import { loadHydrationChunk } from '#src/app/ui/hydration-chunk.ts';
 import { countedReload } from '#tests/helpers/counted-reload.ts';
 

@@ -3,7 +3,7 @@ import { ChildProcess } from 'effect/process';
 
 import type { PullRequest } from '#src/features/pull-request/api/pull-requests.ts';
 import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * The commits the checkout stands on: its `HEAD` and, when `HEAD` is a merge commit such as the one GitHub tests a

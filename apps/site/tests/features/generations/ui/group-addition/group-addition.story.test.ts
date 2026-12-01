@@ -4,6 +4,7 @@ import { BUSY, failedFor, IDLE } from '@studio/ui/shared/model/mutation-progress
 import { Effect, Option, Schema } from 'effect';
 
 import { GroupAdditionEvents, GroupAdditionMessage, GroupAdditionModel } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';
+import { additionDraft, countField } from '#src/features/generations/ui/group-addition/group-addition-state.ts';
 import { AddToGroup, GroupAdditionNoDeps, MintRequestId } from '#src/features/generations/ui/group-addition/group-addition.ts';
 import { RequestIdSchema } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
@@ -41,7 +42,7 @@ describe('Group addition', () => {
             entry: '3',
           }),
         )
-        .send(GroupAdditionMessage.ClickedConfirmAddition())
+        .send(GroupAdditionMessage.SubmittedAddition())
         .expectExact(MintRequestId.make({}))
         .resolve(
           MintRequestId,
@@ -82,7 +83,7 @@ describe('Group addition', () => {
             entry: '3',
           }),
         )
-        .send(GroupAdditionMessage.ClickedConfirmAddition())
+        .send(GroupAdditionMessage.SubmittedAddition())
         .resolve(
           MintRequestId,
           GroupAdditionMessage.CompletedMintRequestId({
@@ -90,7 +91,7 @@ describe('Group addition', () => {
           }),
         )
         .send(GroupAdditionMessage.RequestedCloseDialog())
-        .send(GroupAdditionMessage.ClickedConfirmAddition())
+        .send(GroupAdditionMessage.SubmittedAddition())
         .send(
           GroupAdditionMessage.SteppedCount({
             step: 1,
@@ -98,7 +99,7 @@ describe('Group addition', () => {
         )
         .expectExact(ROUND);
 
-      assert.deepStrictEqual([story.model.isOpen, story.model.progress, story.model.draft.entry], [true, BUSY, '3']);
+      assert.deepStrictEqual([story.model.isOpen, story.model.progress, story.model.draft.form.values.count], [true, BUSY, '3']);
 
       story
         .resolve(
@@ -107,7 +108,7 @@ describe('Group addition', () => {
             message: 'Studio could not add the images',
           }),
         )
-        .send(GroupAdditionMessage.ClickedConfirmAddition())
+        .send(GroupAdditionMessage.SubmittedAddition())
         .expectExact(ROUND)
         .resolve(
           AddToGroup,
@@ -120,7 +121,7 @@ describe('Group addition', () => {
     });
   });
 
-  it.effect('submits nothing while its count is no valid count', () => {
+  it.effect('submits nothing while its count is no valid count, and marks the field invalid', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(GroupAdditionNoDeps, {
         group: GROUP,
@@ -133,8 +134,30 @@ describe('Group addition', () => {
             entry: 'many',
           }),
         )
-        .send(GroupAdditionMessage.ClickedConfirmAddition())
+        .send(GroupAdditionMessage.SubmittedAddition())
         .expectNone();
+
+      assert.strictEqual(countField(story.model.draft)._tag, 'Invalid');
+    });
+  });
+
+  it.effect('shows the error of its count once the field was left, not while it is typed in', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupAdditionNoDeps, {
+        group: GROUP,
+      });
+
+      story.send(GroupAdditionMessage.ClickedAddImages()).send(
+        GroupAdditionMessage.EnteredCount({
+          entry: '',
+        }),
+      );
+
+      const typing = countField(story.model.draft)._tag;
+
+      story.send(GroupAdditionMessage.LeftCount());
+
+      assert.deepStrictEqual([typing, countField(story.model.draft)._tag], ['NotValidated', 'Invalid']);
     });
   });
 
@@ -146,10 +169,7 @@ describe('Group addition', () => {
       const saved = yield* Schema.decodeUnknownEffect(GroupAdditionModel)(
         save(
           {
-            draft: {
-              entry: '3',
-              isSubmitted: true,
-            },
+            draft: additionDraft('3', true),
             isOpen: true,
             progress: BUSY,
             requestId: Option.some(MINTED),

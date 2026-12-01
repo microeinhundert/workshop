@@ -2,10 +2,17 @@ import { preferEffectMatch } from '#src/app/lint/prefer-effect-match.ts';
 import { scriptRuleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
- * The diagnostic a rejected ternary reports.
+ * The diagnostic of a ternary chain, or a ternary over several literals of one value.
  */
 const TERNARY = {
   messageId: 'preferMatch',
+};
+
+/**
+ * The diagnostic a rejected ternary between two values reports.
+ */
+const TWO_WAY = {
+  messageId: 'preferTwoWay',
 };
 
 /**
@@ -27,7 +34,17 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
     },
     {
       code: 'const width = view === "tile" ? small : large;',
+      errors: [TWO_WAY],
+    },
+    {
+      code: 'const widths = Record.map(entries, (value, name) => name === "x" ? value : fallback);',
+      errors: [TWO_WAY],
+      name: 'a two-way ternary in a callback names the helper with an early return',
+    },
+    {
+      code: 'const width = view === "tile" || "cover" === view ? small : large;',
       errors: [TERNARY],
+      name: 'a ternary over several literals of one value is a Match.whenOr',
     },
     {
       code: 'function pick(view) { if (view === "tile") { return small; } return large; }',
@@ -49,8 +66,20 @@ scriptRuleTester.run('prefer-effect-match', preferEffectMatch, {
       code: 'const width = view === "tile" || "cover" === view || view === "folder" ? small : large;',
       errors: [TERNARY],
     },
+    {
+      code: 'function pick(filters, status) { if (filters.setting === "any" || status === filters.setting) { return true; } return false; }',
+      errors: [STATEMENT],
+      name: 'an || of a literal test and an equality test of the same value',
+    },
+    {
+      code: 'function pick(filters, status) { if (filters.setting === "any" && status === filters.setting) { return small; } return large; }',
+      errors: [STATEMENT],
+      name: 'an && of a literal test and an equality test of the same value',
+    },
   ],
   valid: [
+    'function pick(filters, status) { if (filters.setting === "any" || other === status) { return small; } return large; }',
+    'function pick(filters, status) { if (filters.setting === "any" || status === filters.setting || ready) { return small; } return large; }',
     'function pick(card) { if (card.kind !== "group") return single(card); return group(card); }',
     'function pick(card) { if (card.kind != "group") { return single(card); } return group(card); }',
     'function pick(card) { if ("group" !== card.kind) { return single(card); } else { return group(card); } }',

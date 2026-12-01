@@ -1,13 +1,14 @@
 import { UiSchema } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
-import { Redacted, Schema } from 'effect';
+import { Schema } from 'effect';
 
 import { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
 import { PageNoticeSchema } from '#src/shared/model/page-notice.ts';
 
 /**
- * What the connection page is told: the key form or the disconnect form was submitted, and the key connection or the
- * disconnection they started was saved, with the state the Worker answered, or failed with its message.
+ * What the connection page is told: the key form submitted a key or the disconnect form was submitted, and the key
+ * connection or the disconnection they started was saved, with the state the Worker answered, or failed with its
+ * message: the Worker's rejection of the key, which the key form shows, or the failure of the disconnect, which the
+ * page's notice shows.
  */
 export const ConnectionPageMessage = UiSchema.TaggedEnum({
   FailedConnectKey: {
@@ -41,19 +42,10 @@ export const ConnectionPageProps = Schema.Struct({
 
 /**
  * What the connection page holds beside the connection status it queries: whether a change is in flight, the latest
- * notice, a confirmation or a failure, and how many keys its form submitted, each of which clears the form.
+ * notice, a confirmation or a failure, and the Worker's rejection of the last key the key form submitted.
  */
 export const ConnectionPageModel = Schema.Struct({
   busy: Schema.Boolean,
   notice: Schema.Option(PageNoticeSchema),
-  submittedKeys: Schema.Finite,
+  rejection: Schema.Option(Schema.String),
 });
-
-/**
- * The message of a submitted key form: its key, redacted at once, or an empty one when the form had none.
- */
-export const submittedKey = ({ fields }: Html.SubmitPayload) => {
-  return ConnectionPageMessage.SubmittedKey({
-    key: Redacted.make(fields.key ?? ''),
-  });
-};

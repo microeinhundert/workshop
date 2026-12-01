@@ -9,6 +9,13 @@ const ERROR = {
 };
 
 /**
+ * The diagnostic of a module-scope array searched by a key.
+ */
+const ARRAY_ERROR = {
+  messageId: 'arrayLookupTable',
+};
+
+/**
  * The diagnostic of an assertion on the entries of `LookupTable.make`.
  */
 const MAKE_ERROR = {
@@ -31,6 +38,41 @@ const INLINE_ERROR = {
 
 ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
   invalid: [
+    {
+      code: "export const LABELS: { readonly [Key in Scene]: string } = { a: 'A', b: 'B' };",
+      errors: [ERROR],
+      name: 'an exported table annotated with a mapped type, never read in its own file',
+    },
+    {
+      code: "export const LABELS = { a: 'A', b: 'B' } satisfies { readonly [key: string]: string };",
+      errors: [ERROR],
+      name: 'an exported table checked with an index signature',
+    },
+    {
+      code: "import { Record } from 'effect'; const REASONS = { a: 'A', b: 'B' }; const all = Record.toEntries(REASONS);",
+      errors: [ERROR],
+      name: 'a table iterated with Record.toEntries',
+    },
+    {
+      code: "import { Record } from 'effect'; const REASONS = { a: 'A' }; const all = pipe(REASONS, Record.keys);",
+      errors: [ERROR],
+      name: 'a table listed as a pipe step',
+    },
+    {
+      code: "const REASONS = { a: 'A' }; const all = Object.values(REASONS);",
+      errors: [ERROR],
+      name: 'a table listed with Object.values',
+    },
+    {
+      code: "import { Array } from 'effect'; const PRESETS = [{ scene: 'a', label: 'A' }]; const find = (scene) => Array.findFirst(PRESETS, (entry) => entry.scene === scene);",
+      errors: [ARRAY_ERROR],
+      name: 'an array constant searched by a key, data-first',
+    },
+    {
+      code: "import { Array, pipe } from 'effect'; export const PRESETS = [{ scene: 'a' }] as const; const find = (scene) => pipe(PRESETS, Array.findFirst((entry) => { return scene === entry.scene; }));",
+      errors: [ARRAY_ERROR],
+      name: 'an exported array constant searched by a key, as a pipe step',
+    },
     {
       code: 'const TONES = { error: 1 }; const read = (key) => TONES[key];',
       errors: [ERROR],
@@ -133,6 +175,13 @@ ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
     },
   ],
   valid: [
+    "export const labels: { readonly [Key in Scene]: string } = { a: 'A', b: 'B' };",
+    "export const SETTINGS = { a: 'A', b: 'B' } satisfies Settings;",
+    "const OPTIONS = { a: 'A' }; const all = Record.toEntries(other);",
+    "import { Array } from 'effect'; const PRESETS = [{ scene: 'a' }]; const find = (rows) => Array.findFirst(rows, (entry) => entry.scene === 'a');",
+    "import { Array } from 'effect'; const find = (scene) => { const rows = [{ scene: 'a' }]; return Array.findFirst(rows, (entry) => entry.scene === scene); };",
+    "import { Array } from 'effect'; const PRESETS = [{ scene: 'a' }]; const find = () => Array.findFirst(PRESETS, (entry) => entry.scene === 'a');",
+    "import { Array } from 'effect'; const PRESETS = [{ scene: 'a' }]; const find = (limit) => Array.findFirst(PRESETS, (entry) => entry.size > limit);",
     'const SEEN = {}; const mark = (key) => { SEEN[key] = true; };',
     'const COUNTS = { error: 0 }; const bump = (key) => { COUNTS[key] += 1; COUNTS[key]++; delete COUNTS[key]; };',
     "const TONES = { error: 1 }; const has = () => 'error' in TONES;",
@@ -147,8 +196,7 @@ ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
     'const CONFIG = { retries: 3 }; const copy = { ...CONFIG };',
     'let tones = { error: 1 }; const read = (key) => tones[key];',
     'const TONES = makeTable(); const read = (key) => TONES[key];',
-    "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 }); const read = (key) => LookupTable.lookup(TONES, key);",
-    'const TONES = { error: 1 }; const names = Object.keys(TONES);',
+    "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 }); const read = (key) => TONES.lookup(key);",
     'const TONES = { error: 1 }; const read = (key) => Record.get(other, key) ?? TONES.error;',
     'const TONES = { error: 1 }; const read = (key) => Object.hasOwn(other, key) && TONES.error;',
   ],

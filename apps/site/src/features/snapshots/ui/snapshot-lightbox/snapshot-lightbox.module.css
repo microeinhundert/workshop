@@ -1,0 +1,415 @@
+@value from-tablet, from-laptop from '#breakpoints';
+
+/**
+ * The lightbox's layers on the kit dialog: the backdrop covers the page in the viewer's ground, and the popup fills the
+ * screen. The popup grows and fades in as it opens and back out as it closes, without motion under reduced motion; the
+ * dialog stays shown until the close has played out.
+ */
+.backdrop,
+.popup {
+  position: fixed;
+  inset: 0;
+  background: var(--color-viewer);
+  transition:
+    opacity var(--spring-smooth),
+    transform var(--spring-smooth);
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style],
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  transform: scale(var(--scale-enter));
+}
+
+.backdrop[data-ending-style],
+.popup[data-ending-style] {
+  transition:
+    opacity var(--motion-leave),
+    transform var(--motion-leave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .popup,
+  .backdrop[data-ending-style],
+  .popup[data-ending-style] {
+    transition: none;
+  }
+}
+
+/**
+ * The photograph's frame fills the screen on a phone, beneath the sheet drawer. From a tablet up it is a framed card, a
+ * gutter from every screen edge and the radius of the gallery's tiles, and stops short of the sheet docked beside it; the
+ * sheet is narrower to just below a laptop. From a laptop up the frame also leaves a column for each arrow beside it,
+ * so the arrows never cover the photograph. The frame eases to its new width as the sheet opens or closes.
+ */
+.popup {
+  --lightbox-arrow-column: calc(var(--size-touch) + var(--space-3));
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transition: right var(--spring-smooth);
+}
+
+@media from-tablet {
+  .popup {
+    --size-sheet: var(--size-panel);
+  }
+
+  .stage {
+    inset: var(--space-gutter-top) var(--space-gutter-right) var(--space-gutter-bottom) var(--space-gutter-left);
+    border-radius: var(--radius-large);
+    background: var(--color-tile);
+    box-shadow: inset 0 0 0 var(--size-border) var(--color-divider);
+  }
+
+  .docked {
+    right: calc(var(--size-sheet) + 2 * var(--space-gutter-right));
+  }
+}
+
+@media from-laptop {
+  .popup {
+    --size-sheet: var(--size-sheet-wide);
+  }
+
+  .stage {
+    left: calc(var(--space-gutter-left) + var(--lightbox-arrow-column));
+    right: calc(var(--space-gutter-right) + var(--lightbox-arrow-column));
+  }
+
+  .docked {
+    right: calc(var(--size-sheet) + var(--space-gutter-right) + var(--lightbox-arrow-column) + var(--space-3));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage {
+    transition: none;
+  }
+}
+
+.picture {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/**
+ * The controls float over the screen: the close button top left, level with the details panel's top, and the arrows at
+ * the vertical middle. A phone has them over the photograph and a tablet inside its frame's edges; from a laptop up each
+ * stands in the column beside the frame, the next one in the gap before the docked sheet.
+ */
+.controls {
+  position: absolute;
+  inset: 0;
+  z-index: var(--layer-label);
+  pointer-events: none;
+}
+
+.controls > * {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.controls > :first-child {
+  top: var(--space-gutter-top);
+  left: var(--space-gutter-left);
+}
+
+.previous,
+.next {
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.previous {
+  left: var(--space-gutter-left);
+}
+
+.next {
+  right: var(--space-gutter-right);
+}
+
+@media from-tablet {
+  .previous {
+    left: calc(var(--space-gutter-left) + var(--space-3));
+  }
+
+  .next {
+    right: calc(var(--space-gutter-right) + var(--space-3));
+  }
+
+  .controls.docked .next {
+    right: calc(var(--size-sheet) + 2 * var(--space-gutter-right) + var(--space-3));
+  }
+}
+
+@media from-laptop {
+  .previous {
+    left: var(--space-gutter-left);
+  }
+
+  .next {
+    right: var(--space-gutter-right);
+  }
+
+  .controls.docked .next {
+    right: calc(var(--size-sheet) + var(--space-gutter-right) + var(--space-3));
+  }
+}
+
+/**
+ * The round trigger that reopens the details sheet, at the top right.
+ */
+.details {
+  position: absolute;
+  z-index: var(--layer-label);
+  top: var(--space-gutter-top);
+  right: var(--space-gutter-right);
+  display: grid;
+  place-items: center;
+  min-width: var(--size-round);
+  min-height: var(--size-round);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+}
+
+.details svg {
+  width: var(--size-icon-large);
+  height: var(--size-icon-large);
+}
+
+.details[data-popup-open] {
+  visibility: hidden;
+}
+
+/**
+ * The details panel: a column of blocks in the order a person weighs a photograph, a block's own parts close together
+ * and the blocks a step apart. Its title leaves room for the sheet's close button.
+ */
+.panel {
+  display: grid;
+  gap: var(--space-5);
+  color: var(--color-ink);
+}
+
+.header {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.title {
+  padding-inline-end: var(--space-8);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-heading);
+  letter-spacing: var(--tracking-heading);
+  overflow-wrap: anywhere;
+}
+
+.creator {
+  color: var(--color-muted);
+  font-size: var(--font-size-body);
+}
+
+/**
+ * The badges that say where the snapshot comes from, on what licence and what its file is, in a row that wraps.
+ */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
+}
+
+/**
+ * The snapshot's ID, which the person selects and copies by hand, in a well beside the chip that copies it, with its hint
+ * beneath.
+ */
+.idBlock {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.snapshotId {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.idText {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--size-border) solid var(--color-line);
+  border-radius: var(--radius-small);
+  background: var(--color-field);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-control);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.hint {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+}
+
+.description {
+  color: var(--color-muted);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+}
+
+/**
+ * The download: the primary action fills the row, with what the file is and the attribution manifest beneath it and the
+ * notes in quiet rows, an info icon beside the words.
+ */
+.download {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.manifest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-small);
+}
+
+.caption {
+  color: var(--color-muted);
+}
+
+.note {
+  display: grid;
+  grid-template-columns: var(--size-icon-small) 1fr;
+  align-items: start;
+  gap: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-control);
+}
+
+.noteIcon {
+  display: grid;
+  color: var(--color-faint);
+}
+
+.noteIcon svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--font-size-small);
+}
+
+/**
+ * The favorite and reject chips and the collection chips wrap onto further rows; a favorite fills its star.
+ */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.favorite svg {
+  transition: fill var(--spring-snappy);
+}
+
+.favorite[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+/**
+ * A titled group of controls: its title and, beside it, the link that goes with it.
+ */
+.section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.sectionLink {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+/**
+ * A titled group of facts, set off by a hairline: each fact's name in the muted ink beside how it reads.
+ */
+.facts {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: var(--size-border) solid var(--color-divider);
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-control);
+}
+
+.rows dt {
+  color: var(--color-muted);
+}
+
+.rows dd {
+  overflow-wrap: anywhere;
+}
+
+.shortcuts {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  list-style: none;
+}
+
+.shortcuts kbd {
+  display: inline-block;
+  min-width: var(--space-6);
+  padding: 0 var(--space-1);
+  text-align: center;
+  border: var(--size-border) solid var(--color-line);
+  border-radius: var(--radius-small);
+  background: var(--color-field);
+  color: var(--color-ink);
+  font-family: inherit;
+}

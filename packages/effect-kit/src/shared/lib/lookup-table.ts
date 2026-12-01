@@ -1,9 +1,9 @@
-import { Array, Function, Option, pipe, Pipeable, Predicate, Record, Schema } from 'effect';
+import { Array, Option, pipe, Pipeable, Predicate, Record, Schema, Struct, Tuple } from 'effect';
 
 /**
  * The keys of a table's entries, which are strings.
  */
-type KeyOf<Table> = Extract<keyof Table, string>;
+type KeyOf<Table> = keyof Table & string;
 
 /**
  * A record of any string keys, which carries no required key.
@@ -50,24 +50,71 @@ type EntriesOf<Key extends string, Value> = {
  */
 export interface LookupTable<Table> extends Pipeable.Pipeable {
   readonly entries: Table;
+  /**
+   * The value of a key of the table, typed by that key: total, since the key is one the table holds.
+   */
+  readonly get: <Key extends KeyOf<Table>>(key: Key) => Table[Key];
+  /**
+   * Whether an input is a key of the table, as a refinement to the table's keys (`Schema.is` of `keys`), usable as a
+   * callback (`Array.filter(names, TABLE.isKey)`).
+   */
+  readonly isKey: Predicate.Refinement<unknown, KeyOf<Table>>;
   readonly keys: Schema.Codec<KeyOf<Table>>;
+  /**
+   * The value of an input that may be a key of the table: `Option.some` of it for a key, `Option.none` for any other
+   * string, including an inherited name such as `toString`.
+   */
+  readonly lookup: (input: string) => Option.Option<Table[KeyOf<Table>]>;
+  /**
+   * The table's entries as key and value pairs, in the order the table was made, each value typed by the table's value
+   * type: the way to walk every entry, as `Record.toEntries` does for a plain record.
+   */
+  readonly toEntries: () => readonly (readonly [keyof Table & string, Table[keyof Table & string]])[];
 }
 
 /**
- * The table of an entries object, which `Pipeable.Class` makes pipeable.
+ * The table of an entries object, which `Pipeable.Class` makes pipeable. Its readers are arrow fields, bound to the
+ * table, so each can be passed as a callback.
  */
-class Table<Held> extends Pipeable.Class implements LookupTable<Held> {
+class Table<Held extends object> extends Pipeable.Class implements LookupTable<Held> {
   readonly entries: Held;
+  readonly isKey: Predicate.Refinement<unknown, KeyOf<Held>>;
   readonly keys: Schema.Codec<KeyOf<Held>>;
 
   /**
-   * Holds the entries and the schema of their keys.
+   * Holds the entries and the schema of their keys, and the refinement to those keys.
    */
   constructor(entries: Held, keys: Schema.Codec<KeyOf<Held>>) {
     super();
     this.entries = entries;
     this.keys = keys;
+    this.isKey = Schema.is(keys);
   }
+
+  /**
+   * The value of a key of the table.
+   */
+  readonly get = <Key extends KeyOf<Held>>(key: Key): Held[Key] => {
+    return this.entries[key];
+  };
+
+  /**
+   * The value of an input that may be a key of the table, or none.
+   */
+  readonly lookup = (input: string): Option.Option<Held[KeyOf<Held>]> => {
+    return Option.map(Option.liftPredicate(input, this.isKey), (key) => {
+      return this.entries[key];
+    });
+  };
+
+  /**
+   * The table's entries as key and value pairs, in the order the table was made.
+   */
+  readonly toEntries = (): readonly (readonly [keyof Held & string, Held[keyof Held & string]])[] => {
+    return Array.map(Struct.keys(this.entries), (key) => {
+      return Tuple.make(key, this.entries[key]);
+    });
+  };
 }
 
 /**
@@ -108,43 +155,12 @@ function make<Value>(entries: EntriesOf<string, Value>): LookupTable<EntriesOf<s
 }
 
 /**
- * Whether an input is a key of the table, as a refinement to the table's keys.
- */
-const isKey = <Held>(table: LookupTable<Held>) => {
-  return Schema.is(table.keys);
-};
-
-/**
- * The value of a key of the table, typed by that key, in data-first and data-last form.
- */
-const get: {
-  <Key extends string>(key: Key): <Held extends { readonly [Name in Key]: unknown }>(table: LookupTable<Held>) => Held[Key];
-  <Held, Key extends KeyOf<Held>>(table: LookupTable<Held>, key: Key): Held[Key];
-} = Function.dual(2, <Held, Key extends KeyOf<Held>>(table: LookupTable<Held>, key: Key): Held[Key] => {
-  return table.entries[key];
-});
-
-/**
- * The value of an input that may be a key of the table: `Option.some` of it for a key, `Option.none` for any other
- * string, in data-first and data-last form.
- */
-const lookup: {
-  (input: string): <Held>(table: LookupTable<Held>) => Option.Option<Held[KeyOf<Held>]>;
-  <Held>(table: LookupTable<Held>, input: string): Option.Option<Held[KeyOf<Held>]>;
-} = Function.dual(2, <Held>(table: LookupTable<Held>, input: string): Option.Option<Held[KeyOf<Held>]> => {
-  return Option.map(Option.liftPredicate(input, isKey(table)), (key) => {
-    return table.entries[key];
-  });
-});
-
-/**
- * The module of static tables read by a key that is not a literal: `make` a table once, then read it with `get` for a
- * key it has, `lookup` for any string, and `isKey` to narrow a string to its keys. `Record.get` infers its key type from
- * the record, so it takes no `string` for a table with exact keys; this does.
+ * The module of static tables read by a key that is not a literal: `make` a table once, then read it through the table
+ * itself, `table.get(key)` for a key it has, `table.lookup(input)` for any string, `table.isKey(input)` to narrow a
+ * string to its keys and `table.toEntries()` to walk every entry. `Record.get` infers its key type from the record, so it takes no `string` for a table with exact
+ * keys; this does. Keys are string literals: a table keyed by a number union (`0 | 4 | 6`) is refused, with a type error
+ * that does not say why. Key a numeric code by its string (`'0' | '4' | '6'`) and read it with `String(code)`.
  */
 export const LookupTable = {
-  get,
-  isKey,
-  lookup,
   make,
 };

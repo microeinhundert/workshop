@@ -3,15 +3,16 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
+import type { References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapTypedExpression } from '../../shared/lib/typed-wrappers.ts';
-import { isVitestIt, type VitestReferences, vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { isVitestIt, vitestReferences } from '../../shared/lib/vitest-testers.ts';
 
 /**
  * Whether a callee registers a table of cases on the `it` of `@effect/vitest`: `it.each` or the `each` of one of its
  * runners (`it.effect.each`, `it.live.each`).
  */
-const isTableCallee = (references: VitestReferences, callee: ESTree.Expression): boolean => {
+const isTableCallee = (references: References, callee: ESTree.Expression): boolean => {
   if (callee.type !== 'MemberExpression' || !isMemberNamed(callee, 'each')) {
     return false;
   }
@@ -28,7 +29,7 @@ const isTableCallee = (references: VitestReferences, callee: ESTree.Expression):
 /**
  * The array a table argument writes, inline or as the initializer of a constant of the module.
  */
-const tableArray = (references: VitestReferences, table: ESTree.Expression): Option.Option<ESTree.ArrayExpression> => {
+const tableArray = (references: References, table: ESTree.Expression): Option.Option<ESTree.ArrayExpression> => {
   const unwrapped = unwrapTypedExpression(table);
 
   return Match.value(unwrapped).pipe(

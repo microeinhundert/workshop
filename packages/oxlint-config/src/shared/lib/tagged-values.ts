@@ -15,7 +15,7 @@ export const EQUALITY_OPERATORS = HashSet.make('!=', '!==', '==', '===');
 /**
  * `Effect` error handlers that receive every failure, or every failure a predicate or filter admits, rather than one tag.
  */
-const BROAD_EFFECT_CATCH_METHODS = ['Effect.catch', 'Effect.catchEager', 'Effect.catchFilter', 'Effect.catchIf'];
+export const BROAD_EFFECT_CATCH_METHODS = ['Effect.catch', 'Effect.catchEager', 'Effect.catchFilter', 'Effect.catchIf'];
 
 /**
  * The `Match` functions that take a pattern.

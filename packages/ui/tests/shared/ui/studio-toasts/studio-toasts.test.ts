@@ -23,6 +23,7 @@ import styles from '#src/shared/ui/studio-toasts/studio-toasts.module.css';
 const PageMessage = UiSchema.TaggedEnum({
   ClickedFail: {},
   ClickedFinish: {},
+  ClickedSucceed: {},
   ClickedUpload: {},
 });
 
@@ -55,6 +56,16 @@ const Uploader = Html.component({
     ClickedFinish: ($) => {
       return $.send(ToastProvider, Toasts.close(UPLOAD));
     },
+    ClickedSucceed: ($) => {
+      return $.send(
+        ToastProvider,
+        Toasts.show({
+          id: ToastIdSchema.make('success'),
+          message: 'Copied',
+          tone: 'success',
+        }),
+      );
+    },
     ClickedUpload: ($) => {
       return $.send(
         ToastProvider,
@@ -70,6 +81,7 @@ const Uploader = Html.component({
     return h.div.children(
       h.button.attr('id', 'upload').on('click', PageMessage.ClickedUpload()).children('Upload'),
       h.button.attr('id', 'finish').on('click', PageMessage.ClickedFinish()).children('Finish'),
+      h.button.attr('id', 'succeed').on('click', PageMessage.ClickedSucceed()).children('Succeed'),
       h.button.attr('id', 'fail').on('click', PageMessage.ClickedFail()).children('Fail'),
     );
   },
@@ -155,6 +167,22 @@ describe('Studio toasts', () => {
         assert.strictEqual(page.toasts()[0]?.attrs?.['data-type'], 'progress');
 
         yield* page.press('finish');
+
+        assert.strictEqual(page.toasts()[0]?.attrs?.['data-ending-style'], '');
+      });
+    });
+
+    it.effect('closes a toast that tells a success by itself after a few seconds', () => {
+      return Effect.gen(function* () {
+        const page = yield* mountedPage;
+
+        yield* page.press('succeed');
+
+        assert.strictEqual(page.toasts()[0]?.attrs?.['data-type'], 'success');
+        assert.isUndefined(page.toasts()[0]?.attrs?.['data-ending-style']);
+
+        yield* TestClock.adjust(Duration.seconds(5));
+        yield* TestHost.settle;
 
         assert.strictEqual(page.toasts()[0]?.attrs?.['data-ending-style'], '');
       });

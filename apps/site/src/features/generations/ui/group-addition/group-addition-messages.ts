@@ -2,17 +2,30 @@ import { UiSchema } from '@effect/ui';
 import { MutationProgressSchema } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Schema } from 'effect';
 
-import { AdditionDraftSchema } from '#src/features/generations/model/group-addition.ts';
+import { AdditionValidation } from '#src/features/generations/ui/group-addition/group-addition-state.ts';
 import { GenerationRefSchema, RequestIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
- * What the addition is told: the user pressed "Add images", asked to close the dialog, typed or stepped the count and
- * confirmed it; the request ID of the addition was minted, and a round of its submission was accepted, with more
+ * An addition the group page is preparing in its dialog: the count field's validation state, and whether it was
+ * submitted, after which the count stays as it is until the addition is accepted or abandoned.
+ */
+export const AdditionDraftSchema = Schema.Struct({
+  form: AdditionValidation.State,
+  isSubmitted: Schema.Boolean,
+});
+
+/**
+ * An addition the group page is preparing, as {@link AdditionDraftSchema} holds it.
+ */
+export type AdditionDraft = typeof AdditionDraftSchema.Type;
+
+/**
+ * What the addition is told: the user pressed "Add images", asked to close the dialog, typed or stepped the count, left its field
+ * and submitted the dialog's form; the request ID of the addition was minted, and a round of its submission was accepted, with more
  * images still to submit or not, or failed.
  */
 export const GroupAdditionMessage = UiSchema.TaggedEnum({
   ClickedAddImages: {},
-  ClickedConfirmAddition: {},
   CompletedMintRequestId: {
     requestId: RequestIdSchema,
   },
@@ -22,10 +35,12 @@ export const GroupAdditionMessage = UiSchema.TaggedEnum({
   FailedAddToGroup: {
     message: Schema.String,
   },
+  LeftCount: {},
   RequestedCloseDialog: {},
   SteppedCount: {
     step: Schema.Literals([-1, 1]),
   },
+  SubmittedAddition: {},
   SucceededAddToGroup: {
     submissionRemaining: Schema.Boolean,
   },

@@ -14,6 +14,16 @@ const DEFINITION = `${HTML}export const GroupPageNoDeps = Html.component({ name:
 ruleTester.run('studio/component-file-kind', componentFileKind, {
   invalid: [
     {
+      code: 'export const GroupPageCommandsView = (h) => { return h.div; };',
+      errors: [
+        {
+          messageId: 'viewInKind',
+        },
+      ],
+      filename: 'src/pages/groups/group-page/group-page-commands.ts',
+      name: 'a view in a commands module',
+    },
+    {
       code: `${HTML}export default Html.component({ name: 'GroupPage' }).make({ view });`,
       errors: [
         {
@@ -144,6 +154,11 @@ ruleTester.run('studio/component-file-kind', componentFileKind, {
     },
   ],
   valid: [
+    {
+      code: "export class SaveGroupChoice extends Command.Service<SaveGroupChoice>()('groups/SaveGroupChoice', {}) {}",
+      filename: 'src/pages/groups/group-page/group-page-commands.ts',
+      name: 'a commands module holds Commands and no view',
+    },
     {
       code: "export class GroupPageEntry extends Schema.Class<GroupPageEntry>('GroupPageEntry')({}) {}",
       filename: 'src/pages/groups/group-page/group-page-messages.ts',

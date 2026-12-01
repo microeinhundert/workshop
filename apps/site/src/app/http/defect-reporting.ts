@@ -1,9 +1,10 @@
-import { Cause, Effect, ErrorReporter, HashSet } from 'effect';
+import { Cause, Effect, ErrorReporter, HashSet, Record } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { HttpServerResponse } from 'effect/http';
 
 import { errorBodyResponse } from '#src/app/http/error-responses.ts';
 import { FailureReportIdSchema, newId } from '#src/shared/model/identifiers.ts';
+import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 /**
  * Built-in error names that are safe to log; any other name could carry user data and is reported as `Unknown`.
@@ -23,17 +24,52 @@ const reportedErrorType = (error: Error) => {
 };
 
 /**
- * The application's error reporter: logs every reported failure as one error line on the reporting fiber, so the
- * line carries that fiber's log annotations (request id, route, method) and goes to its loggers.
+ * What an error reporter is told of one reported error, as `ErrorReporter.make` hands it.
  */
-export const defectReporter = ErrorReporter.make(({ error, fiber }) => {
-  Effect.runSyncWith(fiber.context)(
-    Effect.logError('studio_request_defect').pipe(
+type ReportedError = Parameters<Parameters<typeof ErrorReporter.make>[0]>[0];
+
+/**
+ * The tags of the failures Studio classifies, which a caller can meet: a reported error that carries one as its name
+ * is such a failure rather than a defect. The reporters are handed an `Error` rebuilt from the failure, which keeps its
+ * tag as its name.
+ */
+const STUDIO_FAILURE_TAGS = HashSet.fromIterable(Record.keys(StudioFailureSchema.cases));
+
+/**
+ * Whether a reported error is a failure Studio classifies.
+ */
+const isStudioFailure = (error: Error) => {
+  return HashSet.has(STUDIO_FAILURE_TAGS, error.name);
+};
+
+/**
+ * The log line of a reported error: a classified Studio failure, or any error its class marks `Warn`, is an expected
+ * failure, logged as a warning with its tag and the attributes its class names for the reporters; anything else is a
+ * defect, logged as an error with its built-in type only.
+ */
+const reportLine = ({ attributes, error, severity }: ReportedError) => {
+  if (isStudioFailure(error) || severity === 'Warn') {
+    return Effect.logWarning('studio_request_failure').pipe(
       Effect.annotateLogs({
-        errorType: reportedErrorType(error),
+        ...attributes,
+        failure: isStudioFailure(error) ? error.name : reportedErrorType(error),
       }),
-    ),
+    );
+  }
+
+  return Effect.logError('studio_request_defect').pipe(
+    Effect.annotateLogs({
+      errorType: reportedErrorType(error),
+    }),
   );
+};
+
+/**
+ * The application's error reporter: logs every reported failure as one line on the reporting fiber, so the line
+ * carries that fiber's log annotations (request id, route, method) and goes to its loggers ({@link reportLine}).
+ */
+export const defectReporter = ErrorReporter.make((report) => {
+  Effect.runSyncWith(report.fiber.context)(reportLine(report));
 });
 
 /**

@@ -9,7 +9,7 @@ import { seedSite } from '#src/features/seeding/api/seed-site.ts';
 import { siteDevServer } from '#src/features/site/api/site-dev-server.ts';
 import { emptySiteState } from '#src/features/site/api/site-state.ts';
 import { standInOrigin, standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
-import { commandFailed } from '#src/shared/model/tool-failed.ts';
+import { commandFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * The page the mock sign-in sends a person to: the connection page, where a key is entered.

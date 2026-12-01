@@ -6,6 +6,7 @@ import { Effect, Struct } from 'effect';
 
 import { generationPath, ORIGIN } from '#tests/helpers/addresses.ts';
 import { dimensionsOf, metadataOf } from '#tests/helpers/image-inspection.ts';
+import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
 import { completedStudio, CURRENT_VERSION, NARROW_PREVIEW, previewPath } from '#tests/helpers/preview-requests.ts';
 import { errorAnswer, responseBytes, responseText } from '#tests/helpers/response-bodies.ts';
 import { reviseGeneration } from '#tests/helpers/stored-records.ts';
@@ -14,12 +15,6 @@ import { reviseGeneration } from '#tests/helpers/stored-records.ts';
  * Query of a tile thumbnail at the smallest supported width.
  */
 const TILE_THUMBNAIL = `?view=tile&width=320&${CURRENT_VERSION}`;
-
-/**
- * Time a case may take to decode and resize a large image. The work is CPU-bound, so a busy machine slows it far past
- * Vitest's default of five seconds; no case waits on the clock.
- */
-const IMAGE_WORK_TIMEOUT = 30_000;
 
 /**
  * A large uncompressed result, for tests about resizing and the bytes a preview saves.

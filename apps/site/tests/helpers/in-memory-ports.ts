@@ -17,6 +17,8 @@ import type { SceneFaceMasking } from '#src/features/generations/model/scene-fac
 import { R2Results } from '#src/features/results/api/r2-results.ts';
 import { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
 import type { PreviewRenderer } from '#src/features/results/model/preview-renderer.ts';
+import { SqlSnapshotChoices } from '#src/features/snapshots/api/sql-snapshot-choices.ts';
+import { SqlSnapshotCollections } from '#src/features/snapshots/api/sql-snapshot-collections.ts';
 import type { RecordDatabase } from '#src/shared/api/database/record-database.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
@@ -26,6 +28,7 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 import { OWNER } from '#tests/helpers/addresses.ts';
 import { type ScriptedBucket, scriptedBucket } from '#tests/helpers/scripted-bucket.ts';
 import { type ScriptedGenerations, scriptedGenerations } from '#tests/helpers/scripted-generations.ts';
+import { type ScriptedSnapshotDetail, scriptedSnapshotDetail, type ScriptedSnapshotFile, scriptedSnapshotFiles, type ScriptedSnapshotRead, type ScriptedSnapshotSearch, scriptedSnapshotSearch } from '#tests/helpers/scripted-snapshot-provider.ts';
 import { userRecords } from '#tests/helpers/user-records.ts';
 
 /**
@@ -109,7 +112,7 @@ interface ScriptedFaceMask {
 
 /**
  * The fixture ports: the in-memory repositories, the production generation and result adapters over one scripted
- * bucket and an in-memory database, and the scripted provider and preview renderer.
+ * bucket and an in-memory database, and the scripted provider, preview renderer and snapshot provider search.
  */
 export interface Ports {
   readonly bucket: ScriptedBucket;
@@ -127,6 +130,12 @@ export interface Ports {
   readonly previewRenderer: ScriptedPreviewRenderer;
   readonly random: SecureRandom.SecureRandom['Service'];
   readonly results: R2Results;
+  readonly snapshotChoices: SqlSnapshotChoices;
+  readonly snapshotCollections: SqlSnapshotCollections;
+  readonly snapshotDetail: ScriptedSnapshotDetail;
+  readonly snapshotFile: ScriptedSnapshotFile;
+  readonly snapshotRead: ScriptedSnapshotRead;
+  readonly snapshotSearch: ScriptedSnapshotSearch;
 }
 
 /**
@@ -264,7 +273,6 @@ const createCredentials = (): CredentialVault => {
 export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports => {
   const bucket = scriptedBucket();
   const storage = new UserStorage(bucket, OWNER);
-
   const records = userRecords(database, OWNER);
 
   return {
@@ -285,5 +293,10 @@ export const createPorts = (bytes: Uint8Array, database: RecordDatabase): Ports 
     previewRenderer: createPreviewRenderer(),
     random: SecureRandom.make(SecureRandom.randomBytesUnsafe),
     results: new R2Results(storage, new SqlPreviewDimensions(records)),
+    snapshotChoices: new SqlSnapshotChoices(records),
+    snapshotCollections: new SqlSnapshotCollections(records),
+    snapshotDetail: scriptedSnapshotDetail(),
+    ...scriptedSnapshotFiles(),
+    snapshotSearch: scriptedSnapshotSearch(),
   };
 };

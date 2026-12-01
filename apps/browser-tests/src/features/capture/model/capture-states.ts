@@ -10,8 +10,8 @@ interface CaptureState extends SeededState {
 
 /**
  * Every state the Site is captured in, which together reach every page and every state of a page: a user without a
- * key, a user with a key and no images, a library of completed and failed images, and generation groups in progress
- * and completed.
+ * key, a user with a key and no images, a library of completed and failed images, the Snapshot Finder's gallery, and
+ * generation groups in progress and completed.
  */
 export const CAPTURE_STATES: readonly CaptureState[] = [
   {
@@ -38,6 +38,15 @@ export const CAPTURE_STATES: readonly CaptureState[] = [
       },
       {
         builder: 'failed-generation',
+      },
+    ],
+  },
+  {
+    bflBehaviour: 'success',
+    name: 'snapshots',
+    scenario: [
+      {
+        builder: 'connected-key',
       },
     ],
   },

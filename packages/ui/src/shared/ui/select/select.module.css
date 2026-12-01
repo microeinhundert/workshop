@@ -1,0 +1,155 @@
+/**
+ * The trigger is a text box that opens a list: its chosen choice on the left, its chevron on the right.
+ */
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.trigger:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.value[data-placeholder] {
+  color: var(--color-faint);
+}
+
+/**
+ * The chevron turns over while the popup is open.
+ */
+.chevron {
+  display: grid;
+  flex: none;
+  color: var(--color-muted);
+  transition: transform var(--spring-bouncy);
+}
+
+.chevron svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+.chevron[data-popup-open] {
+  transform: rotate(180deg);
+}
+
+/**
+ * The positioner is a manual popover, which the browser gives a border, padding, a background and a scroll of its own:
+ * all of them are reset here, and the popup is styled instead.
+ */
+.positioner {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: inherit;
+}
+
+/**
+ * The popup is a dense glass panel, as wide as the trigger at least and no taller than the room the kit leaves it, that
+ * grows from the trigger on the springs and shrinks away faster.
+ */
+.popup {
+  min-width: var(--anchor-width);
+  max-height: min(var(--available-height), 20rem);
+  overflow-y: auto;
+  padding: var(--space-1);
+  border: var(--glass-border);
+  border-radius: var(--radius-medium);
+  background: var(--glass-background-dense);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-shadow);
+  color: var(--color-ink);
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity var(--spring-smooth),
+    transform var(--spring-bouncy);
+}
+
+.popup:focus {
+  outline: none;
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+  transform: scale(var(--scale-enter));
+}
+
+.popup[data-ending-style] {
+  transition:
+    opacity var(--motion-leave),
+    transform var(--motion-leave);
+}
+
+/**
+ * A choice: its label and, while it is the chosen one, a tick; the choice under the pointer or the keys is highlighted.
+ */
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-small);
+  color: var(--color-ink);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-control);
+  cursor: pointer;
+  transition:
+    background var(--spring-snappy),
+    color var(--spring-snappy);
+}
+
+.item[data-highlighted] {
+  background: var(--color-control);
+}
+
+.item[aria-selected='true'] {
+  color: var(--color-accent);
+}
+
+.item[data-disabled] {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.item:focus {
+  outline: none;
+}
+
+.text {
+  min-width: 0;
+}
+
+.tick {
+  display: grid;
+  flex: none;
+}
+
+.tick svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup,
+  .popup[data-ending-style],
+  .chevron {
+    transition: none;
+  }
+}
