@@ -311,14 +311,15 @@ const programBindings = (program: string, args: readonly Word[]): readonly Found
 };
 
 /**
- * The variables a simple command binds: its assignments (`value` alone, `unknown` before a command or appending), and
+ * The variables a simple command binds: its assignments (`value` alone, `unknown` before a command, appending or
+ * setting an element, `a[0]=x`), and
  * what its program binds from its arguments, behind `builtin` or `command` too.
  */
 export const simpleBindings = (command: SimpleCommand): readonly FoundBinding[] => {
   const alone = Array.isReadonlyArrayEmpty(command.words);
 
-  const assigned = Array.map(command.assignments, ({ append, name, value }): FoundBinding => {
-    if (!alone || append) {
+  const assigned = Array.map(command.assignments, ({ append, name, subscript, value }): FoundBinding => {
+    if (!alone || append || Option.isSome(subscript)) {
       return bound('unknown')(name);
     }
 

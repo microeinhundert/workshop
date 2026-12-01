@@ -33,11 +33,16 @@ interface Scope {
 }
 
 /**
- * The environment the `NAME=value` prefixes of a command give it; a value the walk cannot know keeps its source text.
+ * The environment the `NAME=value` prefixes of a command give it, element assignments (`a[0]=x`) aside, which bash
+ * does not export; a value the walk cannot know keeps its source text.
  */
 const prefixEnvironment = (assignments: readonly Assignment[], lookup: VariableLookup) => {
+  const scalars = Array.filter(assignments, ({ subscript }) => {
+    return Option.isNone(subscript);
+  });
+
   return Record.fromEntries(
-    Array.map(assignments, ({ name, value }): readonly [string, string] => {
+    Array.map(scalars, ({ name, value }): readonly [string, string] => {
       return [
         name,
         Option.getOrElse(wordValue(value, lookup), () => {

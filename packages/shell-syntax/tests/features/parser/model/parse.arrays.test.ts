@@ -3,6 +3,7 @@ import { Array, Option, pipe, Schema } from 'effect';
 
 import { parse } from '#src/features/parser/model/parse.ts';
 import { ArrayValue, For, SimpleCommand, type Word } from '#src/features/syntax/model/syntax-tree.ts';
+import { wordText } from '#src/features/syntax/model/word-text.ts';
 import { commandsOf, simpleCommandTexts, textsOf } from '#tests/helpers/script-nodes.ts';
 
 /**
@@ -51,6 +52,28 @@ describe('parse: array values and select', () => {
         [['typeset'], []],
       ],
     );
+  });
+
+  it('reads element assignments, a[0]=x, a[$i]+=y, m["k k"]=$z and b[c[1]]=2, with the subscript as a word of its own', () => {
+    const result = parse('a[0]=x a[$i]+=y m["k k"]=$z b[c[1]]=2 plain=v cmd a[1]=w; a[0]x');
+    const commands = Array.filter(commandsOf(result.script), Schema.is(SimpleCommand));
+
+    assert.strictEqual(result._tag, 'Parsed');
+    assert.deepStrictEqual(
+      Array.flatMap(commands, ({ assignments }) => {
+        return Array.map(assignments, ({ append, name, subscript, value }) => {
+          return [name, append, Option.map(subscript, wordText), wordText(value)];
+        });
+      }),
+      [
+        ['a', false, Option.some('0'), 'x'],
+        ['a', true, Option.some('$i'), 'y'],
+        ['m', false, Option.some('k k'), '$z'],
+        ['b', false, Option.some('c[1]'), '2'],
+        ['plain', false, Option.none(), 'v'],
+      ],
+    );
+    assert.deepStrictEqual(simpleCommandTexts(result.script), [['cmd', 'a[1]=w'], ['a[0]x']]);
   });
 
   it('reads select … in …; do …; done as a loop over its words, and one without in', () => {

@@ -197,13 +197,16 @@ export const changeDirectory = (shell: Shell, lookup: VariableLookup, { args, pr
 
 /**
  * The shell after assignments to its own variables (`DIR=/tmp` alone, or after `export`): a variable whose value the
- * walk cannot know is known to be unknown, so that it no longer reads from the starting environment.
+ * walk cannot know (an appended or element assignment too) is known to be unknown, so that it no longer reads from the
+ * starting environment.
  */
 export const assignVariables = (shell: Shell, lookup: VariableLookup, assignments: readonly Assignment[]): Shell => {
   return {
     ...shell,
     variables: Array.reduce(assignments, shell.variables, (variables, assignment) => {
-      return HashMap.set(variables, assignment.name, assignment.append ? Option.none() : wordValue(assignment.value, lookup));
+      const replaced = !assignment.append && Option.isNone(assignment.subscript);
+
+      return HashMap.set(variables, assignment.name, replaced ? wordValue(assignment.value, lookup) : Option.none());
     }),
   };
 };

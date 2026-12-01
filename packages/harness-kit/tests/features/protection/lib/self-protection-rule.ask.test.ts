@@ -49,7 +49,16 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
       family: 'a write target an operator expansion builds from a known variable',
     },
     {
-      commands: ['d=a; if true; then d=b; fi; echo hi > "$d"', 'd=a; d=b; echo hi > "$d"', 'true && d=a; echo hi > "$d"', 'd=a; echo hi > "$d"; unset d; rm "x$d"', "f='a b'; rm $f", 'd=a echo hi > "$d"', 'export -n d=a; echo hi > "$d"'],
+      commands: [
+        'd=a; if true; then d=b; fi; echo hi > "$d"',
+        'd=a; d=b; echo hi > "$d"',
+        'true && d=a; echo hi > "$d"',
+        'd=a; echo hi > "$d"; unset d; rm "x$d"',
+        "f='a b'; rm $f",
+        'd=a echo hi > "$d"',
+        'export -n d=a; echo hi > "$d"',
+        'd[0]=a; echo hi > "$d"',
+      ],
       family: 'a write target with a variable bound twice, conditionally, to a value that splits, or not by a plain assignment',
     },
     {
@@ -93,7 +102,7 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
       family: 'a command the parser reads only in part',
     },
     {
-      commands: ['a=([n]=1)', 'declare -a a=([$i]=1)', 'local -ai a=(n)', `x=(a); echo hi > "\${x[0]}"`],
+      commands: ['a=([n]=1)', 'declare -a a=([$i]=1)', 'local -ai a=(n)', `x=(a); echo hi > "\${x[0]}"`, 'a[$i]=x', 'a[n]+=x', 'declare -A m; a[$k]=v'],
       family: 'an array subscript or integer element over a variable with no known value, and a write target an array element names',
     },
     {
@@ -126,6 +135,8 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
         'x=(a "$(echo {} > .claude/settings.json)")',
         'declare -a x=($(rm .claude/settings.json))',
         'select f in a b; do echo {} > .claude/settings.json; done',
+        'a[$(rm .claude/settings.json)]=1',
+        "x='b[$(id)]'; a[x]=1",
       ];
 
       const found = yield* answered(commands);
@@ -238,6 +249,8 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
         'declare -a xs=(1 2 [5]=6); typeset -A m=([key]=v [other]="$HOME")',
         `f() { local -a ys=("$@"); echo "\${ys[@]}"; }`,
         'select f in a.txt b.txt; do cat "$f"; break; done',
+        'a[0]=x; a[1]+=y; i=2; a[$i]=z',
+        'declare -A m; m[$key]=v; m["k k"]=w; local -A n=(); n[$1]=x',
       ];
 
       const found = yield* answered(commands);

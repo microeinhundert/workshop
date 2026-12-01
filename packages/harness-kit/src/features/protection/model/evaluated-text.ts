@@ -170,7 +170,7 @@ const namedParts = (parts: readonly (ArithmeticPart | DoubleQuotedPart | WordPar
 /**
  * Whether an option word of an assigning builtin holds a letter: `i` for `declare -ai`, `A` for `local -A`.
  */
-const optionHolds = (args: readonly Word[], letter: string) => {
+export const optionHolds = (args: readonly Word[], letter: string) => {
   return Array.some(args, ({ parts }) => {
     const text = literalText(parts);
 

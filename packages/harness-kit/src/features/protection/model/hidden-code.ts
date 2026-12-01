@@ -1,6 +1,7 @@
-import { allPipelines, type ArithmeticPart, type Command, commandWords, type DoubleQuotedPart, type Parameter, programName, type Script, type Word, type WordPart } from '@studio/shell-syntax';
+import { allPipelines, type ArithmeticPart, type Command, commandWords, type DoubleQuotedPart, type Parameter, programName, type Script, type SimpleCommand, type Word, type WordPart } from '@studio/shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, Record, String, Struct } from 'effect';
 
+import { associativeNames } from '#src/features/protection/model/associative-arrays.ts';
 import { arrayEvaluated, type Evaluated, evaluatedArguments, evaluatedParts, identifiers, literalText, merged, NOTHING } from '#src/features/protection/model/evaluated-text.ts';
 import { assignedValues, lineAssignments, type Variables } from '#src/features/protection/model/line-variables.ts';
 
@@ -108,46 +109,98 @@ const wordEvaluated = ({ parts }: Word) => {
 };
 
 /**
- * What the program of a simple command evaluates among its arguments (`evaluatedArguments`), behind `builtin` or
- * `command` too, and what its array assignments (`x=([i]=a)`) evaluate; nothing for a compound command.
+ * The program a simple command runs and its argument words, behind `builtin` or `command` too; none for a command of
+ * assignments alone.
  */
-const programEvaluated = (command: Command): Evaluated => {
-  if (!Predicate.isTagged(command, 'SimpleCommand')) {
-    return NOTHING;
-  }
-
-  const arrays = merged(
-    Array.map(command.assignments, ({ value }) => {
-      return arrayEvaluated(value.parts, {
-        associative: false,
-        integer: false,
-      });
-    }),
-  );
-
+const programRun = (command: SimpleCommand) => {
   const run = Array.dropWhile(command.words, ({ parts }) => {
     return Array.contains(BUILTIN_WRAPPERS, literalText(parts));
   });
 
-  const program = Option.match(Array.head(run), {
-    onNone: Function.constant(NOTHING),
-    onSome: ({ parts }) => {
-      return evaluatedArguments(programName(literalText(parts)), Array.drop(run, 1));
-    },
+  return Option.map(Array.head(run), ({ parts }) => {
+    return {
+      args: Array.drop(run, 1),
+      program: programName(literalText(parts)),
+    };
   });
-
-  return merged([program, arrays]);
 };
 
 /**
- * What a command evaluates itself, outside the scripts it nests: what its program evaluates among its arguments, and
- * the expansions of every word it holds (`commandWords`): a simple command's words and assignment values, the
- * arithmetic of an arithmetic command or a C-style `for` header, the words a `for … in` list, a `case` subject and its
- * patterns expand, and the targets and here-strings of its redirections, a heredoc opener's and an unquoted heredoc's body
- * included.
+ * What a simple command's assignments evaluate: the subscript of an element assignment (`a[i]=x`) as arithmetic, and
+ * the index of each `[index]=` element of an array value (`x=([i]=a)`), but nothing of an array the line declares
+ * associative (`associative`), whose subscripts bash expands as text.
  */
-const commandEvaluated = (command: Command): Evaluated => {
-  return merged([programEvaluated(command), ...Array.map(commandWords(command), wordEvaluated)]);
+const assignmentsEvaluated = (command: SimpleCommand, associative: readonly string[]) => {
+  return merged(
+    Array.map(command.assignments, ({ name, subscript, value }) => {
+      if (Array.contains(associative, name)) {
+        return NOTHING;
+      }
+
+      const element = Option.match(subscript, {
+        onNone: Function.constant(NOTHING),
+        onSome: ({ parts }) => {
+          return evaluatedParts(parts);
+        },
+      });
+
+      return merged([
+        element,
+        arrayEvaluated(value.parts, {
+          associative: false,
+          integer: false,
+        }),
+      ]);
+    }),
+  );
+};
+
+/**
+ * What the program of a simple command evaluates among its arguments (`evaluatedArguments`), behind `builtin` or
+ * `command` too, and what its assignments evaluate (`assignmentsEvaluated`); nothing for a compound command.
+ */
+const programEvaluated = (command: Command, associative: readonly string[]): Evaluated => {
+  if (!Predicate.isTagged(command, 'SimpleCommand')) {
+    return NOTHING;
+  }
+
+  const program = Option.match(programRun(command), {
+    onNone: Function.constant(NOTHING),
+    onSome: ({ args, program: name }) => {
+      return evaluatedArguments(name, args);
+    },
+  });
+
+  return merged([program, assignmentsEvaluated(command, associative)]);
+};
+
+/**
+ * The arrays the commands of a line declare associative (`associativeNames`).
+ */
+const lineAssociativeNames = (commands: readonly Command[]) => {
+  return Array.flatMap(commands, (command) => {
+    if (!Predicate.isTagged(command, 'SimpleCommand')) {
+      return [];
+    }
+
+    return Option.match(programRun(command), {
+      onNone: Array.empty<string>,
+      onSome: ({ args, program }) => {
+        return associativeNames(program, args);
+      },
+    });
+  });
+};
+
+/**
+ * What a command evaluates itself, outside the scripts it nests: what its program and assignments evaluate, and
+ * the expansions of every word it holds (`commandWords`): a simple command's words, assignment subscripts and values,
+ * the arithmetic of an arithmetic command or a C-style `for` header, the words a `for … in` list, a `case` subject and
+ * its patterns expand, and the targets and here-strings of its redirections, a heredoc opener's and an unquoted
+ * heredoc's body included.
+ */
+const commandEvaluated = (command: Command, associative: readonly string[]): Evaluated => {
+  return merged([programEvaluated(command, associative), ...Array.map(commandWords(command), wordEvaluated)]);
 };
 
 /**
@@ -196,11 +249,14 @@ export interface ScriptEvaluation {
  * What a script and each of its commands evaluate.
  */
 export const scriptEvaluation = (script: Script): ScriptEvaluation => {
+  const commands = Array.flatMap(allPipelines(script), Struct.get('commands'));
+  const associative = lineAssociativeNames(commands);
+
   return {
-    commands: Array.map(Array.flatMap(allPipelines(script), Struct.get('commands')), (command) => {
+    commands: Array.map(commands, (command) => {
       return {
         command,
-        evaluated: commandEvaluated(command),
+        evaluated: commandEvaluated(command, associative),
       };
     }),
     script,
