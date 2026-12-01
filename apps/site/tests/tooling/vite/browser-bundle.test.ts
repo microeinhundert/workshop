@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { bundleBrowserEntries, PURE_CONSTRUCTORS } from '@studio/vite-plugins/browser-bundle';
+import { bundleBrowserEntries, type BundleFile, PURE_CONSTRUCTORS } from '@studio/vite-plugins/browser-bundle';
 import { moduleName } from '@studio/vite-plugins/bundle-modules';
-import { Array, Duration, Effect, FileSystem, Match, MutableList, Order, Path, pipe, Record, Result, String, Tuple } from 'effect';
+import { Array, Context, Duration, Effect, FileSystem, Layer, Match, MutableList, Order, Path, pipe, Record, Result, String, Tuple } from 'effect';
 import { type BindingPattern, type Expression, parseSync, type Program, Visitor } from 'oxc-parser';
 
 import { BROWSER_ENTRIES } from '#tooling/vite/browser-bundle.ts';
@@ -13,9 +13,47 @@ import { BROWSER_ENTRIES } from '#tooling/vite/browser-bundle.ts';
 const SITE_ROOT = ['..', '..', '..'];
 
 /**
- * How long the suite may take: each case builds the Site's browser bundle.
+ * How long building the Site's browser bundle, which every case of the suite reads, may take.
  */
-const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(2));
+const BUILD_TIMEOUT = Duration.toMillis(Duration.minutes(2));
+
+/**
+ * The Site's browser bundle: the files the build emits and the Site's root, which names their modules.
+ */
+interface BuiltBundle {
+  readonly files: readonly BundleFile[];
+  readonly root: string;
+}
+
+/**
+ * The Site's browser bundle, built once for every case of the suite.
+ */
+class SiteBundle extends Context.Service<SiteBundle, BuiltBundle>()('@studio/site/tests/tooling/vite/browser-bundle.test/SiteBundle') {}
+
+/**
+ * Builds the Site's browser bundle once, as the Worker embeds it.
+ */
+const siteBundleLayer = Layer.effect(
+  SiteBundle,
+  Effect.gen(function* () {
+    const path = yield* Path.Path;
+    const root = path.join(import.meta.dirname, ...SITE_ROOT);
+
+    const { files } = yield* bundleBrowserEntries({
+      define: {},
+      entries: BROWSER_ENTRIES,
+      keptOut: [],
+      root,
+    });
+
+    const bundle: BuiltBundle = {
+      files,
+      root,
+    };
+
+    return bundle;
+  }),
+);
 
 /**
  * Every top-level declaration of the bundle named like a bare entry of `PURE_CONSTRUCTORS`, as `<name> <module>`, each
@@ -193,15 +231,7 @@ const droppedStatements = (program: Program, pure: readonly string[]): readonly 
  */
 const bundledSources = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const root = path.join(import.meta.dirname, ...SITE_ROOT);
-
-  const { files } = yield* bundleBrowserEntries({
-    define: {},
-    entries: BROWSER_ENTRIES,
-    keptOut: [],
-    root,
-  });
+  const { files, root } = yield* SiteBundle;
 
   const ids = Array.flatMap(files, (file) => {
     if (file.type !== 'chunk') {
@@ -234,15 +264,7 @@ const bundledSources = Effect.gen(function* () {
  * The code of every module of the Site's browser bundle, before minifying, by its module name.
  */
 const bundledModules = Effect.gen(function* () {
-  const path = yield* Path.Path;
-  const root = path.join(import.meta.dirname, ...SITE_ROOT);
-
-  const { files } = yield* bundleBrowserEntries({
-    define: {},
-    entries: BROWSER_ENTRIES,
-    keptOut: [],
-    root,
-  });
+  const { files, root } = yield* SiteBundle;
 
   const modules = Array.flatMap(files, (file) => {
     if (file.type !== 'chunk') {
@@ -265,81 +287,67 @@ const bundledModules = Effect.gen(function* () {
   );
 });
 
-layer(NodeServices.layer)('The browser bundle', (it) => {
-  it.effect(
-    'declares each bare name of the pure constructors only where it was reviewed as a constructor without side effects',
-    () => {
-      return Effect.gen(function* () {
-        const modules = yield* bundledModules;
+layer(Layer.provideMerge(siteBundleLayer, NodeServices.layer), {
+  timeout: BUILD_TIMEOUT,
+})('The browser bundle', (it) => {
+  it.effect('declares each bare name of the pure constructors only where it was reviewed as a constructor without side effects', () => {
+    return Effect.gen(function* () {
+      const modules = yield* bundledModules;
 
-        const declarations = Array.flatMap(modules, ([name, program]) => {
-          return Array.filterMap(declaredNames(program), (declared) => {
-            if (!Array.contains(BARE_NAMES, bareName(declared))) {
-              return Result.failVoid;
-            }
+      const declarations = Array.flatMap(modules, ([name, program]) => {
+        return Array.filterMap(declaredNames(program), (declared) => {
+          if (!Array.contains(BARE_NAMES, bareName(declared))) {
+            return Result.failVoid;
+          }
 
-            return Result.succeed(`${bareName(declared)} ${name}`);
-          });
+          return Result.succeed(`${bareName(declared)} ${name}`);
         });
-
-        assert.deepStrictEqual(Array.sort(Array.dedupe(declarations), Order.String), REVIEWED_DECLARATIONS);
       });
-    },
-    CASE_TIMEOUT,
-  );
 
-  it.effect(
-    'calls no member of an object named like a bare name of the pure constructors, whose calls the bundler would drop too',
-    () => {
-      return Effect.gen(function* () {
-        const modules = yield* bundledModules;
+      assert.deepStrictEqual(Array.sort(Array.dedupe(declarations), Order.String), REVIEWED_DECLARATIONS);
+    });
+  });
 
-        const calls = Array.flatMap(modules, ([name, program]) => {
-          return Array.map(memberCallObjects(program), (object) => {
-            return `${object} ${name}`;
-          });
+  it.effect('calls no member of an object named like a bare name of the pure constructors, whose calls the bundler would drop too', () => {
+    return Effect.gen(function* () {
+      const modules = yield* bundledModules;
+
+      const calls = Array.flatMap(modules, ([name, program]) => {
+        return Array.map(memberCallObjects(program), (object) => {
+          return `${object} ${name}`;
         });
-
-        assert.deepStrictEqual(calls, []);
       });
-    },
-    CASE_TIMEOUT,
-  );
 
-  it.effect(
-    'makes no call for its side effects alone that the pure constructors would drop, in the source of any module it holds',
-    () => {
-      return Effect.gen(function* () {
-        const sources = yield* bundledSources;
+      assert.deepStrictEqual(calls, []);
+    });
+  });
 
-        const dropped = Array.flatMap(sources, ([name, program]) => {
-          return Array.map(droppedStatements(program, PURE_CONSTRUCTORS), (callee) => {
-            return `${callee} ${name}`;
-          });
+  it.effect('makes no call for its side effects alone that the pure constructors would drop, in the source of any module it holds', () => {
+    return Effect.gen(function* () {
+      const sources = yield* bundledSources;
+
+      const dropped = Array.flatMap(sources, ([name, program]) => {
+        return Array.map(droppedStatements(program, PURE_CONSTRUCTORS), (callee) => {
+          return `${callee} ${name}`;
         });
-
-        assert.deepStrictEqual(dropped, []);
       });
-    },
-    CASE_TIMEOUT,
-  );
 
-  it.effect(
-    'would drop the Option.match statements that give focus back if Option were a pure constructor',
-    () => {
-      return Effect.gen(function* () {
-        const sources = yield* bundledSources;
+      assert.deepStrictEqual(dropped, []);
+    });
+  });
 
-        const dropped = Array.flatMap(sources, ([name, program]) => {
-          return Array.map(droppedStatements(program, [...PURE_CONSTRUCTORS, 'Option']), (callee) => {
-            return `${callee} ${name}`;
-          });
+  it.effect('would drop the Option.match statements that give focus back if Option were a pure constructor', () => {
+    return Effect.gen(function* () {
+      const sources = yield* bundledSources;
+
+      const dropped = Array.flatMap(sources, ([name, program]) => {
+        return Array.map(droppedStatements(program, [...PURE_CONSTRUCTORS, 'Option']), (callee) => {
+          return `${callee} ${name}`;
         });
-
-        assert.include(dropped, 'Option.match ../../packages/ui/src/shared/ui/modal/inert-page.ts');
-        assert.include(dropped, 'Option.match ../../packages/ui/src/shared/ui/virtual-grid/focus-cell.ts');
       });
-    },
-    CASE_TIMEOUT,
-  );
+
+      assert.include(dropped, 'Option.match ../../packages/ui/src/shared/ui/modal/inert-page.ts');
+      assert.include(dropped, 'Option.match ../../packages/ui/src/shared/ui/virtual-grid/focus-cell.ts');
+    });
+  });
 });
