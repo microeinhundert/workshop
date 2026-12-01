@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
+import { COVERAGE } from './src/app/coverage-run.ts';
 import { STUDIO_LINT } from './src/app/studio-lint.ts';
 
 /**
@@ -14,6 +15,17 @@ const TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
     'eslint/no-restricted-imports': 'off',
     // Oxlint loads a plugin as its module's default export.
     'import/no-default-export': 'off',
+  },
+};
+
+/**
+ * Vite loads every package's configuration outside any application runtime, so the one module the configurations
+ * read the switch of a coverage run from (`COVERAGE` of `src/app/coverage-run.ts`) runs its `Config` read itself.
+ */
+const COVERAGE_RUN_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['src/app/coverage-run.ts'],
+  rules: {
+    'studio/no-detached-effect-run': 'off',
   },
 };
 
@@ -155,6 +167,7 @@ export default defineConfig({
     overrides: [
       ...(STUDIO_LINT.overrides ?? []),
       TOOLING_EXEMPTIONS,
+      COVERAGE_RUN_EXEMPTIONS,
       MESSAGE_ID_EXEMPTIONS,
       FAILURE_CAUSE_EXEMPTIONS,
       PACKAGE_FILE_EXEMPTIONS,
@@ -168,6 +181,7 @@ export default defineConfig({
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
     coverage: {
+      enabled: COVERAGE,
       include: ['src/**/*.ts'],
       provider: 'v8',
       // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.

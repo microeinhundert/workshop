@@ -6,7 +6,7 @@ Primitives the Studio builds from Effect's own parts where Effect has no single 
 import { LookupTable } from '@studio/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` and `gzippedSize` run in the Worker and in Node.js (`gzippedSize` uses `CompressionStream`, which both provide); `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `runProcess` and `ProcessSignalled` out, and the Site's `BROWSER_KEPT_OUT` (`apps/site/tooling/vite/browser-bundle.ts`) fails its page and widget builds when they come back. It is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
+The package has no runtime dependency but `effect`. `LookupTable`, `gzippedSize` and `platformGzip` run in the Worker and in Node.js (`platformGzip` uses `CompressionStream`, which both provide); `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `runProcess` and `ProcessSignalled` out, and the Site's `BROWSER_KEPT_OUT` (`apps/site/tooling/vite/browser-bundle.ts`) fails its page and widget builds when they come back. It is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -47,7 +47,7 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 ## gzippedSize
 
-`gzippedSize(bytes)` is the size of some bytes once gzipped, as a server compresses them for the wire: the Site's widget budget (`@studio/vite-plugins`) and the browser tests' performance budget measure their scripts with it. It fails with `GzipFailed` when the compression stream rejects, keeping the rejection as its never-encoded cause; its second argument, the platform's gzip `CompressionStream` by default, takes another compression, which is how a test makes it fail.
+`gzippedSize(bytes)` is the size of some bytes once gzipped, as a server compresses them for the wire: the Site's widget budget (`@studio/vite-plugins`, provided in `studio-assets.ts`) and the browser tests' performance budget (`RUNTIME` of `apps/browser-tests/src/features/capture/api/specs/node-runtime.ts`) measure their scripts with it. It compresses with the `GzipCompressor` port in context (`src/shared/model/gzip-compressor.ts`) and fails with its `GzipFailed`. `platformGzip`, the adapter's layer (`src/shared/api/platform-gzip.ts`), is the platform's gzip `CompressionStream`, which fails with `GzipFailed` when the stream rejects, keeping the rejection as its never-encoded cause; `gzipCompressorFrom(read)` beside it runs the compression `read` returns, and a test provides a compressor of its own, one that fails included (`Layer.succeed(GzipCompressor, GzipCompressor.of({ compress }))`).
 
 ## unindent
 
@@ -74,6 +74,12 @@ const script = unindent`
 
 - `tests/tooling/agents/primitive-map.test.ts` checks the Effect playbook's [primitive map](../../.agents/skills/effect/references/primitive-map.md) that `effect-auditor` searches with: every module it names exists in the installed packages and is exported, and every command it shows is a single read-only `grep`, `find` or `sed -n`, so the map fails when an Effect upgrade renames or removes a module.
 - `tests/tooling/agents/mcp-servers.test.ts` checks that `.mcp.json` (Claude Code) and `.codex/config.toml` (Codex) declare the same MCP servers with the same addresses, commands and arguments.
+
+This package's `turbo.json` adds the primitive map, `.mcp.json` and `.codex/config.toml` to the inputs of `test` and `test:coverage`, so the checks rerun when one of them changes.
+
+## Every package's coverage script passes its arguments on
+
+Every workspace package's `test:coverage` script is `STUDIO_COVERAGE=true vp test`, and its `vite.config.ts` turns the coverage on (`coverage.enabled`) with `COVERAGE` of `@studio/oxlint-config/coverage-run`, which reads `STUDIO_COVERAGE`, so the arguments after `npm run test:coverage --` (`run <files>`, `<files>`, `--run`, `--coverage.include=<file>`) read as they would after `vp test`; a script ending in a flag (`vp test --coverage`) takes a trailing `run` as that flag's value or a file filter. `tests/tooling/workspace/coverage-scripts.workspace.test.ts` reads every package manifest the root `package.json`'s `workspaces` name and fails on a script of any other form (`isOpenCoverageScript`, `tooling/workspace/coverage-scripts.ts`). This package's `turbo.json` adds those manifests to the inputs of `test` and `test:coverage`, so the test reruns when one changes.
 
 ## ServerOnlyCause
 
