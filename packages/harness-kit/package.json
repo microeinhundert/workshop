@@ -2,7 +2,7 @@
   "name": "@microeinhundert/harness-kit",
   "version": "0.1.0",
   "description": "A configurable kit for agent-harness guardrails on Effect: Claude Code hooks answered by one `harness-kit` command line that runs from its bundled build, with the kit's library, its testing helpers and the one copy of Effect they share as subpath exports.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/microeinhundert/flux-person-compose-studio.git",
