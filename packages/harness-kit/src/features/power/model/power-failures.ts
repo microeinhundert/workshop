@@ -10,5 +10,6 @@ export class KeepAwakeFailed extends Schema.TaggedError<
     readonly brand: unique symbol;
   }
 >()('KeepAwakeFailed', {
+  cause: Schema.optionalKey(Schema.Defect()),
   message: Schema.String,
 }) {}

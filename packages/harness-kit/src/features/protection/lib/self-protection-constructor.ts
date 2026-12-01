@@ -4,7 +4,7 @@ import { builtInConstructor } from '#src/features/config/lib/built-in-constructo
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
-import { PROTECTED_AREAS, type ProtectedArea } from '#src/features/protection/model/protected-areas.ts';
+import { type ProtectedArea, ProtectedAreaSchema } from '#src/features/protection/model/protected-areas.ts';
 
 /**
  * An area that is guarded unless the configuration switches it off.
@@ -41,7 +41,7 @@ export const describeArea = Match.type<ProtectedArea>().pipe(
  * The ways local options loosen the extended configuration's: each area it switches off.
  */
 const areaLoosenings = (central: SelfProtectionOptions, local: SelfProtectionOptions) => {
-  return Array.filterMap(PROTECTED_AREAS, (area) => {
+  return Array.filterMap(ProtectedAreaSchema.literals, (area) => {
     if (!central[area] || local[area]) {
       return Result.failVoid;
     }

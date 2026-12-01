@@ -60,12 +60,6 @@ const stillDead = Effect.fnUntraced(function* (store: GateStore, lock: string, h
 });
 
 /**
- * How long an entry that names no run must have stood before a waiter clears it: a live holder may name itself in a
- * form this kit does not read, so only an entry as old as a dead clearer's mutex counts as left behind.
- */
-const UNREADABLE_STALE_AGE = MUTEX_STALE_AGE;
-
-/**
  * Whether the lock is there and names no run.
  */
 const isUnreadable = (lock: string) => {
@@ -73,7 +67,9 @@ const isUnreadable = (lock: string) => {
 };
 
 /**
- * Under the mutex: whether the lock still cannot be read and has stood for {@link UNREADABLE_STALE_AGE}.
+ * Under the mutex: whether the lock still cannot be read and has stood for {@link MUTEX_STALE_AGE}. A live holder may
+ * name itself in a form this kit does not read, so only an entry that names no run and is as old as a dead clearer's
+ * mutex counts as left behind.
  */
 const stillUnreadable = Effect.fnUntraced(function* (lock: string) {
   if (!(yield* isUnreadable(lock))) {
@@ -82,7 +78,7 @@ const stillUnreadable = Effect.fnUntraced(function* (lock: string) {
 
   const age = yield* entryAge(lock);
 
-  return Option.exists(age, Duration.isGreaterThanOrEqualTo(UNREADABLE_STALE_AGE));
+  return Option.exists(age, Duration.isGreaterThanOrEqualTo(MUTEX_STALE_AGE));
 });
 
 /**
@@ -161,7 +157,7 @@ const afterHeld = Effect.fnUntraced(function* (wait: LockWait, announced: Ref.Re
 
 /**
  * One step after the lock was found held by an entry that names no run: the run sleeps the first time, and on a later
- * try clears the entry when it is still unreadable and has stood for {@link UNREADABLE_STALE_AGE}; otherwise it sleeps
+ * try clears the entry when it is still unreadable and has stood for {@link MUTEX_STALE_AGE}; otherwise it sleeps
  * again. True to try again, false once the deadline passed.
  */
 const afterUnreadable = Effect.fnUntraced(function* (wait: LockWait, unreadable: Ref.Ref<boolean>) {
@@ -216,7 +212,7 @@ const acquireWith = Effect.fnUntraced(function* (wait: LockWait, watch: LockWatc
 /**
  * Takes the lock of the run's repository root (`tryLock`), waiting while a live run holds it and clearing it once both
  * its holder's runner and command group are dead (`isRunAlive`) or, on a later try, while it stays unreadable (an
- * entry that is no link to a run) and has stood for {@link UNREADABLE_STALE_AGE}; announces the first holder it waits behind with
+ * entry that is no link to a run) and has stood for {@link MUTEX_STALE_AGE}; announces the first holder it waits behind with
  * `onQueued`. True once the run holds the lock, false when its deadline passed while it waited.
  */
 export const acquireLock = Effect.fn('acquireLock')(function* (wait: LockWait) {

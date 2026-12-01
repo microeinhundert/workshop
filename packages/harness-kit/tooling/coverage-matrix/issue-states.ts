@@ -2,6 +2,8 @@ import { runProcess } from '@studio/effect-kit';
 import { Context, Duration, Effect, FileSystem, Layer, Path, pipe, Predicate, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { IssueStateUnreadable } from './coverage-matrix-failures.ts';
+
 /**
  * How long GitHub's CLI gets to answer for one issue.
  */
@@ -44,20 +46,6 @@ const decodeManifestRepository = Schema.decodeEffect(
     }),
   ),
 );
-
-/**
- * The state of an issue could not be read: GitHub's CLI is missing, not signed in, offline, or answered something else.
- * `cause` holds what failed; the failure never leaves the process that checks the matrix.
- */
-export class IssueStateUnreadable extends Schema.TaggedError<
-  IssueStateUnreadable,
-  {
-    readonly brand: unique symbol;
-  }
->()('IssueStateUnreadable', {
-  cause: Schema.Defect(),
-  message: Schema.String,
-}) {}
 
 /**
  * The failure for an issue whose state could not be read, with the reason and what failed.

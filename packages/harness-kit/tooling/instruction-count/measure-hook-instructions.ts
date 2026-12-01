@@ -9,7 +9,7 @@ import { hookInputOf, hookPayloadOf, postToolUseEdit, preToolUse } from '#src/fe
 
 import { type Build, prepareBuilds, SHUTDOWN_GRACE } from './hook-builds.ts';
 import { comparisonLine, instructionsOf, type PayloadCounts } from './instruction-counts.ts';
-import { MeasurementFailed } from './measurement-failed.ts';
+import { MeasurementFailed } from './measurement-failures.ts';
 import { labelOf, requestOf } from './measurement-request.ts';
 
 /**

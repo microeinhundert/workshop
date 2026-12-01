@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Deferred, Duration, Effect, Fiber, Function, Option, Ref, Schema } from 'effect';
+import { Array, Deferred, Duration, Effect, Fiber, Function, Option, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
@@ -8,6 +8,7 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { type FailMode, type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
+import { ForgeUnreachable } from '#tests/helpers/stand-in-failures.ts';
 
 /**
  * How long each stand-in Policy may take.
@@ -55,18 +56,6 @@ const waitingFor = (mine: Deferred.Deferred<void>, theirs: Deferred.Deferred<voi
     return Deferred.succeed(mine, undefined).pipe(Effect.andThen(Deferred.await(theirs)), Effect.as(ALLOW));
   };
 };
-
-/**
- * A stand-in Policy's failure.
- */
-class ForgeUnreachable extends Schema.TaggedError<
-  ForgeUnreachable,
-  {
-    readonly brand: unique symbol;
-  }
->()('ForgeUnreachable', {
-  message: Schema.String,
-}) {}
 
 /**
  * What a Policy does after the Verdict when it records the Verdict's denial in the given reference.

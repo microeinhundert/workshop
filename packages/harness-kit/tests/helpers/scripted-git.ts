@@ -1,6 +1,7 @@
 import { Array, Effect, Function, Option, pipe, Record, Ref } from 'effect';
 
-import { GitReadFailed, GitReads } from '#src/features/git/api/git-reads.ts';
+import { GitReads } from '#src/features/git/api/git-reads.ts';
+import { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 import type { GitLocation } from '#src/shared/model/git-commands.ts';
 
 /**

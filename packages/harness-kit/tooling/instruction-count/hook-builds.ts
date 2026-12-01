@@ -2,7 +2,7 @@ import { runProcess } from '@studio/effect-kit';
 import { Array, Console, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { MeasurementFailed } from './measurement-failed.ts';
+import { MeasurementFailed } from './measurement-failures.ts';
 import { BuildSource, labelOf, type MeasurementRequest } from './measurement-request.ts';
 
 /**

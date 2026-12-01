@@ -1,6 +1,6 @@
 import { Array, Data, Effect, Equal, FileSystem, Function, Number, Option, Path, pipe, String } from 'effect';
 
-import { MeasurementFailed } from './measurement-failed.ts';
+import { MeasurementFailed } from './measurement-failures.ts';
 
 /**
  * What a build the measurement compares is built from: a revision, which it builds in a detached worktree; a `dist`

@@ -179,11 +179,12 @@ const hookPathSizes = Effect.gen(function* () {
     };
   });
 
-  return Array.sort(
+  return Array.sortWith(
     sizes,
-    Order.mapInput(Order.flip(Number.Order), ({ bytes }: { readonly bytes: number }) => {
+    ({ bytes }) => {
       return bytes;
-    }),
+    },
+    Order.flip(Number.Order),
   );
 });
 

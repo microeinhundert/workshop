@@ -1,10 +1,11 @@
-import { Array, Config, Effect, FileSystem, Function, Option, Path, pipe, Predicate, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import type { SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { StateEntryRefused } from '#src/features/session/model/session-failures.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
+import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
  * The parts of a hook call that place its session state: the session and the folder it runs in.
@@ -74,9 +75,9 @@ const OWNER_BITS = 0o100;
  * The folder a session works in: `CLAUDE_PROJECT_DIR`, which Claude Code sets for hooks, else the call's folder.
  */
 const sessionFolder = (call: SessionCall) => {
-  return Config.String('CLAUDE_PROJECT_DIR').pipe(
-    Config.withDefault(call.cwd),
-    Effect.orElseSucceed(() => {
+  return Effect.map(
+    sessionVariable('CLAUDE_PROJECT_DIR'),
+    Option.getOrElse(() => {
       return call.cwd;
     }),
   );
@@ -90,7 +91,7 @@ const DEFAULT_TEMPORARY_FOLDER = '/tmp';
 /**
  * The temporary folder: `TMPDIR`, else `/tmp`.
  */
-const temporaryFolder = Config.String('TMPDIR').pipe(Config.withDefault(DEFAULT_TEMPORARY_FOLDER), Effect.orElseSucceed(Function.constant(DEFAULT_TEMPORARY_FOLDER)));
+const temporaryFolder = Effect.map(sessionVariable('TMPDIR'), Option.getOrElse(Function.constant(DEFAULT_TEMPORARY_FOLDER)));
 
 /**
  * The refusal of a state entry, with the problem it has and the step that clears it.

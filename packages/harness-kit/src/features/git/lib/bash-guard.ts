@@ -1,9 +1,9 @@
 import { type Location, parse, Partial } from '@studio/shell-syntax';
 import { Effect, Function, Option, Schema } from 'effect';
 
-import type { GitReadFailed } from '#src/features/git/api/git-reads.ts';
 import { commandStart } from '#src/features/git/lib/command-start.ts';
 import { type BashCall, bashCallOf } from '#src/features/git/model/bash-call.ts';
+import type { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
 
@@ -18,11 +18,6 @@ const ALLOW = DecisionSchema.cases.Allow.make({});
 const PARTIAL_NOTE = 'The command line could not be read completely, so it was judged on the part that could.';
 
 /**
- * Whether a Decision refuses the call.
- */
-const isDeny = DecisionSchema.guards.Deny;
-
-/**
  * Whether a parse result is a partial one.
  */
 const isPartial = Schema.is(Partial);
@@ -35,7 +30,7 @@ const notedDecision = (decision: Decision, command: string): Decision => {
     backticks: 'text',
   });
 
-  if (!isDeny(decision) || !isPartial(read)) {
+  if (!DecisionSchema.guards.Deny(decision) || !isPartial(read)) {
     return decision;
   }
 

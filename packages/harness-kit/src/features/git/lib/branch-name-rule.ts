@@ -2,7 +2,7 @@ import { LookupTable } from '@studio/effect-kit';
 import type { Location } from '@studio/shell-syntax';
 import { Array, Effect, Function, Match, Option, Predicate } from 'effect';
 
-import type { GitReadFailed, GitReads } from '#src/features/git/api/git-reads.ts';
+import type { GitReads } from '#src/features/git/api/git-reads.ts';
 import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { deployBranchesWith, folderLocation } from '#src/features/git/lib/command-start.ts';
 import { commitsSince, currentBranch, defaultBranch, firstCommit, hasRemote, namesCommit, sharedBranches, toplevel } from '#src/features/git/lib/git-facts.ts';
@@ -10,6 +10,7 @@ import type { BashCall } from '#src/features/git/model/bash-call.ts';
 import { listed } from '#src/features/git/model/branch-conventions.ts';
 import { type BranchNameOptions, exemptBranch, nameFault } from '#src/features/git/model/branch-name.ts';
 import { chainedBefore } from '#src/features/git/model/command-chain.ts';
+import type { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 import { type GitCommand, gitCommands, type GitLocation } from '#src/shared/model/git-commands.ts';
 
 /**

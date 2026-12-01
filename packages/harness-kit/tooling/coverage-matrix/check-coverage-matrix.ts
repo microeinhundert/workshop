@@ -1,21 +1,10 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Effect, Layer, Path, Schema } from 'effect';
+import { Array, Console, Effect, Layer, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { coverageProblems } from './coverage-check.ts';
+import { CoverageMatrixIncomplete } from './coverage-matrix-failures.ts';
 import { IssueStates } from './issue-states.ts';
-
-/**
- * The coverage matrix leaves an inventory entry or edge case unproven, or is planned on an issue that has closed.
- */
-class CoverageMatrixIncomplete extends Schema.TaggedError<
-  CoverageMatrixIncomplete,
-  {
-    readonly brand: unique symbol;
-  }
->()('CoverageMatrixIncomplete', {
-  message: Schema.String,
-}) {}
 
 /**
  * Checks the package's coverage matrix with the issue states GitHub reports, and fails with every problem found.

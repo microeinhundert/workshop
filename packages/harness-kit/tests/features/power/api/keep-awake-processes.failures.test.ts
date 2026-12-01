@@ -123,6 +123,7 @@ describe('KeepAwakeProcesses failures', () => {
       const failure = yield* startFailure(spawnerOf('nohup: failed\n', Effect.succeed(ChildProcessSpawner.ExitCode(0))));
 
       assert.strictEqual(failure.message, 'The keep-awake start printed no PID (exit 0): ');
+      assert.isDefined(failure.cause);
     });
   });
 

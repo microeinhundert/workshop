@@ -25,11 +25,6 @@ export type ConstructorServices = ChildProcessSpawner.ChildProcessSpawner | Conf
 export type PolicyRule = Omit<Policy<ConstructorServices | PolicyServices>, 'failMode' | 'id' | 'override' | 'timeout'>;
 
 /**
- * Configuration options as they are written: JSON, which the constructor decodes.
- */
-type WrittenOptions = Schema.Json;
-
-/**
  * What a constructor's `make` learns of the entry it builds a rule for: the folder of the configuration file that
  * names it (`configFolder`, none for a rule built alone), which its relative paths start from; its `id`, which a stop
  * check keys its marker by
@@ -73,9 +68,9 @@ export interface PolicyConstructor {
   readonly defaultId: Option.Option<PolicyId>;
   readonly failMode: FailMode;
   readonly name: PolicyConstructorName;
-  readonly requireLoosenings: (central: WrittenOptions, local: WrittenOptions) => Result.Result<readonly string[], Schema.SchemaError>;
-  readonly requireRule: (options: WrittenOptions, entry?: RuleEntry) => Result.Result<PolicyRule, Schema.SchemaError>;
-  readonly timeoutFor: (options: WrittenOptions) => Duration.Duration;
+  readonly requireLoosenings: (central: Schema.Json, local: Schema.Json) => Result.Result<readonly string[], Schema.SchemaError>;
+  readonly requireRule: (options: Schema.Json, entry?: RuleEntry) => Result.Result<PolicyRule, Schema.SchemaError>;
+  readonly timeoutFor: (options: Schema.Json) => Duration.Duration;
 }
 
 /**
@@ -115,7 +110,7 @@ const CHANGED_OPTIONS = ['changes options its constructor cannot compare; keep t
 /**
  * The loosenings of options a constructor cannot compare: none when they are written the same way, else one.
  */
-const unchangedOptions = (central: WrittenOptions, local: WrittenOptions) => {
+const unchangedOptions = (central: Schema.Json, local: Schema.Json) => {
   if (sameOptions(central, local)) {
     return Array.empty<string>();
   }

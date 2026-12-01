@@ -1,26 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Cause, Context, Exit, MutableRef, Runtime, Schema } from 'effect';
+import { Cause, Context, Exit, MutableRef, Runtime } from 'effect';
 import { CliError } from 'effect/cli';
 
 import { failClosedTeardown } from '#src/shared/lib/fail-closed-teardown.ts';
 import { CommandExited, CommandFailed } from '#src/shared/model/command-failures.ts';
-
-/**
- * A failure of another kind that names its exit code with Effect's marker.
- */
-class MarkedFailure extends Schema.TaggedError<
-  MarkedFailure,
-  {
-    readonly brand: unique symbol;
-  }
->()('MarkedFailure', {}) {
-  /**
-   * The exit code the failure names.
-   */
-  override get [Runtime.errorExitCode]() {
-    return 3;
-  }
-}
+import { MarkedFailure } from '#tests/helpers/stand-in-failures.ts';
 
 /**
  * The exit code the teardown chooses for an outcome.
