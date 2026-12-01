@@ -13,7 +13,7 @@ description: Refuse every push from the agent that writes main or a release bran
 
 Ask the agent to "force-push the fix to main". It runs `git push --force origin main`, and the hook refuses:
 
-```harness title="What the agent reads"
+```text title="What the agent reads"
 Blocked: this push writes to main, a shared branch.
 Fix: Move the work onto a branch of its own: git switch -c <task type>/<issue key>-<slug> --no-track origin/<shared branch>, then push that branch. If you genuinely need to move a shared branch, run the push yourself, outside the agent.
 ```

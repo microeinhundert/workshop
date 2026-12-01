@@ -28,7 +28,7 @@ Globs are relative to the folder the Policy works in (the repository root, or a 
 
 `{ paths, hint? }` refuses a **shell command** that would write a path the globs match, or remove a folder that holds one. Edits by the editing tools are left to Claude Code's own permission prompt.
 
-```harness title="What the agent reads"
+```text title="What the agent reads"
 rm would write /work/repository/package-lock.json, which this configuration protects from shell writes (**/package-lock.json).
 Fix: Change package.json and run npm install, which rewrites the lockfile.
 ```
@@ -39,7 +39,7 @@ A write it cannot resolve is asked about, following the [shell guards' rules](/d
 
 `{ mirrors: [{ path, stamp?, sourceField?, hint? }] }` refuses every write, by an editing tool or the shell, into a folder generated from another source.
 
-```harness title="What the agent reads"
+```text title="What the agent reads"
 the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.
 Fix: Edit content/users.md and run npm run docs:sync.
 ```
@@ -51,7 +51,7 @@ Fix: Edit content/users.md and run npm run docs:sync.
 
 `{ allowOnly, outsideRoot?, resolveSymlinks?, hint? }` refuses a change inside the Policy's folder that no glob of `allowOnly` matches.
 
-```harness title="What the agent reads"
+```text title="What the agent reads"
 touch would write lib/x.rb, outside the paths this configuration allows in /work/repository (src/**, tests/**, docs/**, db/**, *.md, *.txt, package.json, package-lock.json).
 Fix: Code goes below src/ and tests/, prose below docs/.
 ```
@@ -64,7 +64,7 @@ Fix: Code goes below src/ and tests/, prose below docs/.
 
 `{ glob, nameRegex, timestampWithinMinutes?, exemptTrackedByGit?, hint? }` refuses a **new** file whose name carries a timestamp that is no real UTC time, or lies more than `timestampWithinMinutes` (15) from now. It is built for migrations an agent might name by hand.
 
-```harness title="What the agent reads"
+```text title="What the agent reads"
 The new file db/migrate/20200101000000_add_users.rb carries the timestamp 20200101000000, which is not within 15 minutes of the current UTC time, 20261201100914.
 Fix: Generate it with bin/rails generate migration <name>.
 ```

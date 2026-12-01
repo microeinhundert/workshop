@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
 
-import { includedFiles, inlineCheckedExamples, unhighlightedBlocks } from '#src/shared/model/code-examples.ts';
+import { blocksWithoutKnownLanguage, includedFiles, inlineCheckedExamples } from '#src/shared/model/code-examples.ts';
 import { everyContentPage, handWrittenPages } from '#tests/helpers/docs-files.ts';
 
 /**
@@ -54,12 +54,12 @@ layer(NodeServices.layer)('The code examples of the docs', (it) => {
     });
   });
 
-  it.effect('name a language the site highlights, on every page, the generated ones included', () => {
+  it.effect('name their language on every page, the generated ones included: one the site highlights, or text for plain text', () => {
     return Effect.gen(function* () {
       const pages = yield* everyContentPage;
 
       const plain = Array.flatMap(pages, (page) => {
-        return Array.map(unhighlightedBlocks(page.text), (language) => {
+        return Array.map(blocksWithoutKnownLanguage(page.text), (language) => {
           return `${page.file}: a code block in ${language}`;
         });
       });

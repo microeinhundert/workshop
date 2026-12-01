@@ -22,7 +22,7 @@ Refuses writes, by an editing tool or a shell command, to four areas. Reading st
 
 <include>../../policy-options/self-protection.mdx</include>
 
-```harness title="What the agent reads"
+```text title="What the agent reads"
 a > redirection would write /work/repository/.claude/settings.json, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.
 Fix: Leave /work/repository/.claude/settings.json as it is and hand the change to the person running the session; reading it is unaffected. Only they may let the agent write Claude Code's settings, which register the hooks: with `settings: false` in the options of the `self-protection` entry of the harness configuration, or through an override that entry declares.
 ```
@@ -39,7 +39,7 @@ Refuses a git command that runs hooks (`commit`, `push`, `merge`, `rebase`, `am`
 
 `disableEnvs` items are `{ name, value, onlyIfExists? }`: the variable is refused only where `onlyIfExists`, a path in the working copy, exists.
 
-```harness title="What the agent reads"
+```text title="What the agent reads"
 Blocked: git commit --no-verify skips the hooks, which the repository's git hooks exist to run.
 Fix: Commit with the hooks on: git commit -m "<message>", and fix what the hooks report.
 ```
@@ -56,7 +56,7 @@ Fix: Commit with the hooks on: git commit -m "<message>", and fix what the hooks
 | <Decision kind="deny" />  | a write resolves into a guarded file, from any folder it may land in, or removes a folder that holds one      |
 | <Decision kind="ask" />   | the Policies cannot resolve a write or tell what runs: Claude Code's permission prompt, so the person decides |
 
-```harness title="What the person is asked"
+```text title="What the person is asked"
 harness-kit cannot tell what this command writes or runs: `> $d/a` (`$d` has no value the line gives). It lets a Bash call through on its own only when every write resolves to a literal path outside a file of the harness configuration, Claude Code's settings, which register the hooks, a plugin's hook registration, the harness's session state and the command runs no data as code, so it asks you: allow it only if none of this touches a file of the harness configuration, Claude Code's settings, which register the hooks, a plugin's hook registration, the harness's session state.
 ```
 

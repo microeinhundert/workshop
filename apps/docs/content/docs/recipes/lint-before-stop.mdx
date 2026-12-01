@@ -15,7 +15,7 @@ description: Run the project's lint when the agent ends a turn that changed code
 
 The agent edits `src/cart.ts` in `/work/shop` and wants to end its turn. Lint finds an unused variable, so the stop is blocked:
 
-```harness title="What the agent reads"
+```text title="What the agent reads"
 `npm run --silent lint` failed (exit 1). Fix these issues:
 
 src/cart.ts

@@ -27,7 +27,7 @@ npx harness-kit config check
 
 It loads the configuration as a hook would and names every problem with its fix. A misspelt option is an error, not a silently looser guardrail:
 
-```harness title="What config check prints"
+```text title="What config check prints"
 The harness configuration harness.config.ts is invalid: the options of kubectl do not decode (Expected no excess property
   at ["bogus"]).
 Fix: Correct harness.config.ts, then run `harness-kit config check` until it passes.
@@ -51,7 +51,7 @@ This writes the hook entries into `.claude/settings.json`, leaving every other s
 
 Start Claude Code in the repository and ask the agent to delete a pod. The hook refuses, and the agent reads why and what to do instead:
 
-```harness title="What the agent reads"
+```text title="What the agent reads"
 `kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ```
@@ -79,7 +79,7 @@ echo '{"session_id":"try","transcript_path":"","cwd":"'"$PWD"'","hook_event_name
 npx harness-kit explain < payload.json
 ```
 
-```harness title="What explain prints"
+```text title="What explain prints"
 PreToolUse of Bash in session try
 - kubectl denies (20.9 ms): `kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.

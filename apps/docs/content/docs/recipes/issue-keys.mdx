@@ -15,7 +15,7 @@ The Jira adapter reads `JIRA_EMAIL` and `JIRA_API_TOKEN` from the environment; t
 
 The agent made a branch `feature/checkout` and commits on it:
 
-```harness title="What the agent reads"
+```text title="What the agent reads"
 Blocked: the branch name feature/checkout does not follow <task type>/<issue key>-<slug>: its prefix feature is not a task type (feat, fix, chore).
 Fix: Rename the branch while it has no commits of its own: git branch -m <task type>/<issue key>-<slug>, then commit as a separate command.
 ```
