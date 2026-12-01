@@ -10,11 +10,17 @@ import { handOffRule, pullRequestForge, pullRequestOf, stopWith, touchBranch } f
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 
 /**
- * Only the PR-exists section of the pull request checks.
+ * The branches `sharedBranches` gives its origin, all of them shared.
+ */
+export const SHARED_BRANCHES = ['develop', 'main', 'staging'];
+
+/**
+ * Only the PR-exists section of the pull request checks, sharing {@link SHARED_BRANCHES}.
  */
 export const EXISTS = {
   body: false,
   currency: false,
+  protectedBranches: SHARED_BRANCHES,
 };
 
 /**
@@ -41,7 +47,7 @@ type PullRequests = {
  * A clone whose origin has `develop`, `main` and `staging` at the first commit, checked out on `develop`.
  */
 export const sharedBranches = Effect.gen(function* () {
-  const repository = yield* clonedRepository;
+  const repository = yield* clonedRepository();
 
   yield* git(repository.root, ['checkout', '--quiet', '-b', 'develop']);
   yield* git(repository.root, ['push', '--quiet', 'origin', 'develop', 'main:staging']);
@@ -105,7 +111,7 @@ export const workBranch = Effect.gen(function* () {
  * as `feature/hap-1-x`: its root and the pushed commit.
  */
 export const pushedWork = Effect.fnUntraced(function* (branch: string = BRANCH) {
-  const { root } = yield* clonedRepository;
+  const { root } = yield* clonedRepository();
   yield* git(root, ['checkout', '--quiet', '-b', 'develop']);
   yield* git(root, ['push', '--quiet', 'origin', 'develop']);
   const stop = yield* stopWith(root);

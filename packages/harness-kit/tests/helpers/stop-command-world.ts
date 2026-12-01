@@ -88,7 +88,7 @@ export const checkAnswer = Effect.fnUntraced(function* (root: string, tools: str
  * first commit, whose check runs exit with the given codes.
  */
 export const touchedClone = Effect.fnUntraced(function* (codes: string) {
-  const repository = yield* clonedRepository;
+  const repository = yield* clonedRepository();
   const tools = yield* toolsWith(codes, DATED_TRANSCRIPT);
   yield* git(repository.root, ['checkout', '--quiet', '-b', 'feature/login']);
   yield* recordTouch(stopIn(repository.root, tools), repository.root);

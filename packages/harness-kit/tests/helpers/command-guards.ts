@@ -10,7 +10,7 @@ import { ProjectResolver } from '#src/features/project/model/project-resolver.ts
 import type { ProjectSettings } from '#src/features/project/model/project-settings.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
-import { scriptedGit, type ScriptedRepositories, silentGit } from '#tests/helpers/scripted-git.ts';
+import { recordingGit, scriptedGit, type ScriptedRepositories, silentGit } from '#tests/helpers/scripted-git.ts';
 import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
@@ -124,6 +124,25 @@ const answerOn = Effect.fnUntraced(function* (rule: GuardRuleOf, repositories: S
 export const judge = (rule: GuardRuleOf, repositories: ScriptedRepositories, input: HookInput) => {
   return answerOn(rule, repositories, input).pipe(placedAt(WORK.repository));
 };
+
+/**
+ * The git reads a guard's rule makes for a call on stand-in repositories, in the stand-in repository's root, each its
+ * arguments joined with spaces, in order.
+ */
+export const readsOf = Effect.fnUntraced(function* (rule: GuardRuleOf, repositories: ScriptedRepositories, input: HookInput) {
+  const built = yield* rule;
+  const { gitReads, reads } = yield* recordingGit(repositories);
+
+  yield* built.run(input).pipe(
+    Effect.provideService(GitReads, gitReads),
+    withEnvironment({
+      HOME: WORK.home,
+    }),
+    placedAt(WORK.repository),
+  );
+
+  return yield* reads;
+});
 
 /**
  * {@link judge} with the repository's project resolved by the given settings.

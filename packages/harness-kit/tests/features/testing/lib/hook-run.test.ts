@@ -9,6 +9,7 @@ import { sessionTouches } from '#src/features/session/lib/touches.ts';
 import { checkoutAt, inMemorySessionState } from '#src/features/testing/api/in-memory-session-state.ts';
 import { hookInputOf, postToolUseEdit, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { runHook } from '#src/features/testing/lib/hook-run.ts';
+import { callFailureFields, ExternalRefused } from '#src/shared/model/protocol-failures.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
 import { withEnvironment } from '#tests/helpers/session-state.ts';
@@ -49,6 +50,24 @@ const FAILS_OPEN: Policy = {
   failMode: 'open',
   id: PolicyIdSchema.make('fails-open'),
   run: Function.constant(Effect.die(new Error('a bug'))),
+  timeout: Duration.seconds(1),
+};
+
+/**
+ * A Policy whose tracker call is refused, and fails open.
+ */
+const TRACKER_REFUSED: Policy = {
+  events: ['PreToolUse'],
+  failMode: 'open',
+  id: PolicyIdSchema.make('issue-status'),
+  run: Function.constant(
+    Effect.fail(
+      ExternalRefused.make({
+        ...callFailureFields('jira', 'issue_get', 'the token has expired'),
+        kind: 'auth',
+      }),
+    ),
+  ),
   timeout: Duration.seconds(1),
 };
 
@@ -130,6 +149,16 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
 
       assert.strictEqual(answer.exitCode, 2);
       assert.include(answer.stderr, 'does not exist');
+    });
+  });
+
+  it.effect('names the Policy that failed open and its failure on the policy_failed_open line', () => {
+    return Effect.gen(function* () {
+      const answer = yield* runHook([TRACKER_REFUSED], preToolUse('git status'));
+
+      assert.strictEqual(answer.exitCode, 0);
+      assert.notInclude(answer.stderr, '[object Object]');
+      assert.match(answer.stderr, /policy_failed_open \{"policy":"issue-status","problem":"ExternalRefused: jira issue_get: the token has expired"\}$/u);
     });
   });
 

@@ -151,7 +151,7 @@ const statusRunner = Effect.fnUntraced(function* (root: string, world: World) {
  * Runs the status check on a world, ending with a stop, and answers the stop's decision and what was asked.
  */
 export const statusWorld = Effect.fnUntraced(function* (world: World) {
-  const { root } = yield* clonedRepository;
+  const { root } = yield* clonedRepository();
   const stop = yield* stopWith(root);
   const { asked, calls, run } = yield* statusRunner(root, world);
 

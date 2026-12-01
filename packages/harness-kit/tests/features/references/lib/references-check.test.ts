@@ -59,7 +59,7 @@ const transcriptOf = (messages: readonly (readonly [string, readonly string[]])[
  * The references check's answer to a stop in a touched working copy, with the given transcript and final reply.
  */
 const referencesAnswer = Effect.fnUntraced(function* (transcript: string, reply: Option.Option<string> = Option.none(), options: Schema.Json = {}) {
-  const { root } = yield* clonedRepository;
+  const { root } = yield* clonedRepository();
   const stop = yield* stopWith(root, transcript, reply);
   yield* touchBranch(root, 'feature/login', stop);
   const rule = yield* handOffRule('references', options);
@@ -107,7 +107,7 @@ layer(SESSION_STATE_LAYER)('references check', (it) => {
 
   it.effect('a missing transcript passes', () => {
     return Effect.gen(function* () {
-      const { root } = yield* clonedRepository;
+      const { root } = yield* clonedRepository();
       const stop = yield* stopWith(root);
       yield* touchBranch(root, 'feature/login', stop);
       const rule = yield* handOffRule('references');
@@ -137,7 +137,7 @@ layer(SESSION_STATE_LAYER)('references check', (it) => {
 
   it.effect('takes the tracker key prefixes from the repository’s project and the key pattern from the tracker', () => {
     return Effect.gen(function* () {
-      const { root } = yield* clonedRepository;
+      const { root } = yield* clonedRepository();
       const stop = yield* stopWith(root, '', Option.some('Shipped PLAT-12, UTF-8 safe, and ZZ-3.'));
       yield* touchBranch(root, 'feature/login', stop);
       const rule = yield* handOffRule('references');

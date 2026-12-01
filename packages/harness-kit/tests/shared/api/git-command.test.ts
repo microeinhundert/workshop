@@ -10,7 +10,7 @@ import { clonedRepository } from '#tests/helpers/git-repositories.ts';
 layer(NodeServices.layer)('git command', (it) => {
   it.effect('gitText gives git’s trimmed standard output in the working copy', () => {
     return Effect.gen(function* () {
-      const { first, root } = yield* clonedRepository;
+      const { first, root } = yield* clonedRepository();
 
       const head = yield* gitText(root, ['rev-parse', 'HEAD']);
 
@@ -20,7 +20,7 @@ layer(NodeServices.layer)('git command', (it) => {
 
   it.effect('gitRun gives the exit code of a git that refuses, without failing', () => {
     return Effect.gen(function* () {
-      const { root } = yield* clonedRepository;
+      const { root } = yield* clonedRepository();
 
       const run = yield* gitRun(root, ['rev-parse', '--verify', '--quiet', 'no-such-ref']);
 

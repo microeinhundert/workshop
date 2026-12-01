@@ -1,6 +1,6 @@
 import { Array, Effect, Option, pipe, Schema, String } from 'effect';
 
-import { BranchListSchema, type Copies, CopiesSchema, DEFAULT_COPIES, DEFAULT_PROTECTED_BRANCHES, listed, originalBranch } from '#src/features/git/model/branch-conventions.ts';
+import { BranchListSchema, type Copies, CopiesSchema, DEFAULT_COPIES, listed, originalBranch } from '#src/features/git/model/branch-conventions.ts';
 import { checkedRegExp, type RegExpText, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -15,22 +15,24 @@ export const ProtectedAllowanceSchema = Schema.Literals(['branch_created_in_same
  * - `taskTypes`, `slugPattern`: a branch is named `<task type>/<slug>`, the slug opening with a lowercased issue key.
  * - `exempt`: patterns of names that need no such name (`^release-`); `deployBranches`: globs of deploy branches, which
  *   pass too, beside those of the repository's project.
- * - `protectedBranches`: the shared branches, on which a commit is refused unless `allowOnProtectedWhen` allows it.
+ * - `protectedBranches`: the shared branches, on which a commit is refused unless `allowOnProtectedWhen` allows it; the
+ *   repository's default branch alone unless named (`sharedBranches`).
  * - `checkOn`: `first_commit` judges the name only while the branch has no commit of its own, so a rename is still
  *   cheap; `every_commit` judges it at each.
- * - `baseCandidates`: the revisions the branch's own commits are counted from, the first that exists.
+ * - `baseCandidates`: the revisions the branch's own commits are counted from, the first that exists; the default
+ *   branch on the forge remote, then locally, unless named.
  * - `forgeRemote`: a repository without this remote is a scratch repository and is left alone.
  * - `copies`: the suffixes of a branch's copies, which the name is judged without.
  */
 export const BranchNameOptionsSchema = Schema.Struct({
   allowOnProtectedWhen: Schema.Array(ProtectedAllowanceSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['branch_created_in_same_command', 'merge_in_progress']))),
-  baseCandidates: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(['origin/develop', 'develop', 'origin/main', 'main', 'origin/staging', 'staging']))),
+  baseCandidates: Schema.optionalKey(BranchListSchema),
   checkOn: Schema.Literals(['every_commit', 'first_commit']).pipe(Schema.withDecodingDefaultKey(Effect.succeed('first_commit'))),
   copies: CopiesSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_COPIES))),
   deployBranches: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   exempt: Schema.Array(RegExpTextSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['^release-']))),
   forgeRemote: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
-  protectedBranches: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_PROTECTED_BRANCHES))),
+  protectedBranches: Schema.optionalKey(BranchListSchema),
   slugPattern: RegExpTextSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('^[a-z][a-z0-9]*-[0-9]+(-[a-z0-9]+)*$'))),
   taskTypes: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(['chore', 'epic', 'feature', 'fix', 'refactor']))),
 });

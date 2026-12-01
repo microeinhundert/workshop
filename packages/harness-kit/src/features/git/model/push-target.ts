@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 
-import { BranchListSchema, CopiesSchema, DEFAULT_PROTECTED_BRANCHES } from '#src/features/git/model/branch-conventions.ts';
+import { BranchListSchema, CopiesSchema } from '#src/features/git/model/branch-conventions.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -26,7 +26,7 @@ export const PullRequestHeadSchema = Schema.Struct({
  * The options of `push-target`:
  *
  * - `protectedBranches`: the shared branches no push may write to, directly, through the branch's upstream or
- *   through `push.default=upstream`.
+ *   through `push.default=upstream`; the default branch of the remote the push names alone unless named.
  * - `allowDryRun`: a `--dry-run` passes (on unless `false`).
  * - `unknownLocation`: `refuse` (the default) refuses a push that writes the current branch from a folder the guard
  *   cannot follow; `allow` lets it run.
@@ -40,7 +40,7 @@ export const PushTargetOptionsSchema = Schema.Struct({
   copies: CopiesSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   deployBranches: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   forgeRemote: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
-  protectedBranches: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_PROTECTED_BRANCHES))),
+  protectedBranches: Schema.optionalKey(BranchListSchema),
   pullRequestHead: PullRequestHeadSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   unknownLocation: Schema.Literals(['allow', 'refuse']).pipe(Schema.withDecodingDefaultKey(Effect.succeed('refuse'))),
 });
