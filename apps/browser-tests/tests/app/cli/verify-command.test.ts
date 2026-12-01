@@ -1,11 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path, String } from 'effect';
+import { Array, Effect, FileSystem, Path, Ref, String } from 'effect';
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
-import { captureCommand } from '#src/app/cli/capture-command.ts';
+import { captureCommand, PERFORMANCE_FOLDER } from '#src/app/cli/capture-command.ts';
 import { verifyCommand } from '#src/app/cli/verify-command.ts';
+import { BASELINE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { MODULES_FILE } from '#src/features/capture/model/bundle-modules.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { type PlaywrightBehaviour, withPlaywright } from '#tests/helpers/fake-playwright.ts';
@@ -37,7 +38,7 @@ const verify = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'installe
 };
 
 /**
- * A capture folder with the baseline and budget of a capture whose pages passed every check.
+ * A capture folder with the screenshots and budget of a capture whose pages passed every check.
  */
 const capturedFolder = Effect.fnUntraced(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -71,7 +72,7 @@ layer(NodeServices.layer, {
         }),
       );
 
-      yield* verify(['--baseline', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+      yield* verify(['--references', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
 
       const lines = yield* loggedLines;
       const logged = Array.join(lines, '\n');
@@ -85,7 +86,7 @@ layer(NodeServices.layer, {
       const folder = yield* capturedFolder();
       const siteSpecs = yield* siteSpecsStub(capturedHome([]));
 
-      yield* verify(['--baseline', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+      yield* verify(['--references', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
 
       const lines = yield* loggedLines;
 
@@ -103,8 +104,8 @@ layer(NodeServices.layer, {
       const folder = yield* capturedFolder();
       const siteSpecs = yield* siteSpecsStub(capturedHome([]));
 
-      yield* fileSystem.remove(path.join(folder, MODULES_FILE));
-      yield* verify(['--baseline', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+      yield* fileSystem.remove(path.join(folder, PERFORMANCE_FOLDER, MODULES_FILE));
+      yield* verify(['--references', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
 
       const lines = yield* loggedLines;
 
@@ -117,7 +118,25 @@ layer(NodeServices.layer, {
       const folder = yield* capturedFolder();
       const siteSpecs = yield* siteSpecsStub(capturedHome([]));
 
-      yield* verify(['--baseline', folder, '--timings']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+      yield* verify(['--references', folder, '--timings']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+    });
+  });
+
+  it.effect('compares every state with the screenshots folder of the references', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const folder = yield* capturedFolder();
+      const compared = yield* Ref.make<readonly (string | undefined)[]>([]);
+
+      const siteSpecs = yield* siteSpecsStub((spec) => {
+        return Effect.andThen(Ref.update(compared, Array.append(spec.variables?.[BASELINE_FOLDER_VARIABLE])), capturedHome([])(spec));
+      });
+
+      yield* verify(['--references', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const folders = yield* Ref.get(compared);
+
+      assert.deepStrictEqual(Array.dedupe(folders), [path.join(folder, 'screenshots')]);
     });
   });
 
@@ -126,7 +145,7 @@ layer(NodeServices.layer, {
       const folder = yield* capturedFolder();
       const siteSpecs = yield* siteSpecsStub(capturedHome(['color-contrast: .eyebrow']));
 
-      const message = yield* toolFailureMessage(verify(['--baseline', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
+      const message = yield* toolFailureMessage(verify(['--references', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
 
       assert.include(message, 'The Site does not hold to its screenshots, axe or its performance budget:');
       assert.include(message, 'library/home.1280: color-contrast: .eyebrow');
@@ -139,7 +158,7 @@ layer(NodeServices.layer, {
       const folder = yield* fileSystem.makeTempDirectoryScoped();
       const siteSpecs = yield* siteSpecsStub(capturedHome([]));
 
-      const message = yield* toolFailureMessage(verify(['--baseline', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
+      const message = yield* toolFailureMessage(verify(['--references', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
 
       assert.include(message, 'verify could not finish');
     });
@@ -154,7 +173,7 @@ layer(NodeServices.layer, {
         return Effect.die('no spec should run');
       });
 
-      const message = yield* toolFailureMessage(verify(['--baseline', folder], 'missing').pipe(Effect.provideService(SiteSpecs, siteSpecs)));
+      const message = yield* toolFailureMessage(verify(['--references', folder], 'missing').pipe(Effect.provideService(SiteSpecs, siteSpecs)));
 
       assert.include(message, 'The ffmpeg build the pinned Playwright records video with is missing');
     });

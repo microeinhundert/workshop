@@ -34,9 +34,9 @@ export const PerformanceBudgetFileSchema = Schema.fromJsonString(PerformanceBudg
 });
 
 /**
- * Name of the budget file in the capture folder.
+ * Name of the budget file in the performance folder of the capture folder.
  */
-export const BUDGET_FILE = 'performance-budget.json';
+export const BUDGET_FILE = 'budget.json';
 
 /**
  * The sum of the sizes of the files whose path ends with `extension`.
