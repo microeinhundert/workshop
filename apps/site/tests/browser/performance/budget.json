@@ -1,7 +1,7 @@
 {
   "bundle": {
     "cssGzipBytes": 15117,
-    "jsGzipBytes": 296281
+    "jsGzipBytes": 295833
   },
   "interactions": {
     "connected-empty/connect-disconnected": {
