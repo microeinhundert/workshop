@@ -29,6 +29,11 @@ Each slice of the kit is documented in its own file under `docs/`, so changes to
 
 While the kit lives in this repository (ADR 0009), the repository's own Claude Code hooks are its first configuration: `harness.config.ts` at the repository root (the session-start built-ins with `workspace-links` scoped to `@studio/`, and a `command-policy` allow-list with `denyWrites` and `denyAssignments` for the `verifier` agent type), whose entries `settings sync` writes into `.claude/settings.json` and CI checks with `settings check`. The verifier declares no hook of its own: the project's `PreToolUse` entry fires inside subagents too and runs the allow-list for the payload's `agent_type`. The package's `typecheck` type-checks that file (`tsconfig.json`, with the file among the task's inputs in `turbo.json`, as for the tests), and the root `prepare` script builds `dist/` on every `npm ci`. `tests/app/cli.repository.test.ts` checks that configuration with this build: what the verifier may run and what it is refused, that no other agent is screened by it, and its session start in the bundled bin; the startup test times it.
 
+## Testing
+
+- **The bundled bin**: the tests that run `dist/` stop on a bundle older than its sources; see [The bin runs from one bundled build](docs/bin.md#the-bin-runs-from-one-bundled-build).
+- **A rewritten configuration**: Node imports a `harness.config.ts` once per process and serves the first version from its ES module cache to every later load by the same URL, so a test that rewrites one in place runs on the old configuration without a word. A test changes a project's configuration with `rewriteConfig` (`tests/helpers/config-files.ts`), which refuses to replace a configuration module the project already holds: write the new configuration as JSON, into a new project (`configProject`), or under a new name passed with `--config`.
+
 ## Extending the kit
 
 - **A subcommand** is one module, `src/app/cli/<name>-command.ts`, added to the list in `src/app/cli/harness-kit-command.ts`; it wires a `features/<slice>/lib/` function and holds no logic of its own. Its tests run the command tree in-process through `tests/helpers/harness-kit-run.ts`.
