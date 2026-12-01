@@ -1,9 +1,9 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { runProcess } from '@studio/effect-kit';
-import { Array, Console, Effect, FileSystem, Path, Stdio, Stream } from 'effect';
+import { Array, Console, Effect, FileSystem, Option, Path, Stdio, Stream } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import type { HookEvent, HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { type HookEvent, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
 import { hookInputOf, hookPayloadOf, postToolUseEdit, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 
@@ -22,7 +22,8 @@ interface MeasuredPayload {
 }
 
 /**
- * The payloads measured: a prompt, a Bash call, which loads the shell parser, and an edit.
+ * The payloads measured: a prompt, a Bash call of the main agent, which loads the shell parser, one of the verifier,
+ * which the repository's command tables screen too (the call `tests/app/cli.startup.test.ts` times), and an edit.
  */
 const PAYLOADS: readonly MeasuredPayload[] = [
   {
@@ -34,6 +35,14 @@ const PAYLOADS: readonly MeasuredPayload[] = [
     event: 'PreToolUse',
     input: preToolUse('git status'),
     name: 'PreToolUse Bash',
+  },
+  {
+    event: 'PreToolUse',
+    input: HookInputSchema.cases.PreToolUse.make({
+      ...preToolUse('npm run test -- --filter=@studio/site'),
+      agentType: Option.some('verifier'),
+    }),
+    name: 'PreToolUse Bash verifier',
   },
   {
     event: 'PostToolUse',

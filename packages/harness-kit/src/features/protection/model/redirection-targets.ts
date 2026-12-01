@@ -104,11 +104,18 @@ export const lineValues = (script: Script, environment: Variables): LineValues =
 };
 
 /**
- * The writing redirections of a script whose target holds an expansion (`> "$(echo .claude)/settings.json"`,
- * `> ${d:0}`), which the hook cannot resolve to one path, each with the text a guard matches instead
- * (`candidateText`).
+ * A write whose target holds an expansion, as written, with the form that writes it.
  */
-export const substitutedWrites = (redirections: readonly WritingRedirection[], values: LineValues): readonly SubstitutedWrite[] => {
+export interface ExpandedWrite {
+  readonly form: string;
+  readonly target: string;
+}
+
+/**
+ * The writing redirections of a script whose target holds an expansion (`> "$(echo .claude)/settings.json"`,
+ * `> ${d:0}`), which the hook cannot resolve to one path.
+ */
+export const expandedRedirections = (redirections: readonly WritingRedirection[]): readonly ExpandedWrite[] => {
   return Array.filterMap(redirections, ({ form, redirection, target }) => {
     if (!Array.some(redirection.target.parts, isExpansion)) {
       return Result.failVoid;
@@ -116,7 +123,7 @@ export const substitutedWrites = (redirections: readonly WritingRedirection[], v
 
     return Result.succeed({
       form,
-      text: candidateText(target, values),
+      target,
     });
   });
 };
