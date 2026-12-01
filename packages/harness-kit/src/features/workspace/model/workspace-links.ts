@@ -3,15 +3,9 @@ import { Array, type Duration, Function, Option, Schema } from 'effect';
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
- * The options of the workspace-links Policy, as a configuration writes them; each is optional:
- *
- * - `manifests`: the glob, relative to the checkout, of its workspace packages' manifests (default: the
- *   `package.json` of each folder below `apps/` and `packages/`).
- * - `scope`: the prefix of the workspace package names the check reads, such as `@acme/`; every workspace package when
- *   absent.
- * - `installCommand`: the command the context tells the agent to run in the checkout (default: the project's package
- *   manager's, such as `npm ci` or `pnpm install --frozen-lockfile`).
- * - `deadlineMillis`: how long the check may take before it says why it could not finish (default 6000).
+ * The options of the workspace-links Policy, as a configuration writes them. Each option's meaning and default are on
+ * the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and
+ * the docs site's option tables render.
  */
 export const WorkspaceLinksOptionsSchema = Schema.Struct({
   deadlineMillis: Schema.optionalKey(

@@ -79,11 +79,9 @@ const PresetFormatterSchema = Schema.Struct({
 });
 
 /**
- * The options of `format-on-edit`:
- *
- * - `formatters`: the formatters in the order they are tried; the first whose glob takes the edited file and whose
- *   `whenFile` the folder holds runs, and no other.
- * - `deadlineMillis`: how long the formatter may run before it is stopped (10000).
+ * The options of `format-on-edit`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 export const FormatOnEditOptionsSchema = Schema.Struct({
   deadlineMillis: Schema.optionalKey(

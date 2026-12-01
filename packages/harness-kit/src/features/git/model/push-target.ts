@@ -23,17 +23,9 @@ export const PullRequestHeadSchema = Schema.Struct({
 });
 
 /**
- * The options of `push-target`:
- *
- * - `protectedBranches`: the shared branches no push may write to, directly, through the branch's upstream or
- *   through `push.default=upstream`; the default branch of the remote the push names alone unless named.
- * - `allowDryRun`: a `--dry-run` passes (on unless `false`).
- * - `unknownLocation`: `refuse` (the default) refuses a push that writes the current branch from a folder the guard
- *   cannot follow; `allow` lets it run.
- * - `forgeRemote`: the remote the forge's pull requests live on.
- * - `deployBranches`: globs of deploy branches, which the head gate leaves alone, beside the project's.
- * - `pullRequestHead`: {@link PullRequestHeadSchema}.
- * - `copies`: the suffixes of a branch's copies.
+ * The options of `push-target`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 export const PushTargetOptionsSchema = Schema.Struct({
   allowDryRun: Schema.Boolean.annotate({

@@ -4,7 +4,7 @@ import { CliError, TerminalCapabilities } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
 import { withFailureReport } from '#src/shared/lib/failure-report.ts';
-import { HookRefused } from '#src/shared/model/hook-failures.ts';
+import { HookInputInvalid, HookRefused } from '#src/shared/model/hook-failures.ts';
 
 /**
  * A terminal without colors, as a hook's standard error is.
@@ -46,15 +46,27 @@ describe('Failure report', () => {
     });
   });
 
-  it.effect('reports a failure with a user message as the command line does, which no command line printed', () => {
+  it.effect('reports a refusal no command line printed as its message alone, as the command line does', () => {
     return Effect.gen(function* () {
       const refusal = HookRefused.make({
-        message: 'Pushing is not allowed here.',
+        message: 'Pushing is not allowed here.\nFix: Open a pull request instead.',
       });
 
       const lines = yield* reportOf(refusal.pipe(Effect.fail)).pipe(Effect.provideService(TerminalCapabilities.TerminalCapabilities, PLAIN_TERMINAL));
 
-      assert.deepStrictEqual(lines, ['\nERROR\n  Pushing is not allowed here.']);
+      assert.deepStrictEqual(lines, ['Pushing is not allowed here.\nFix: Open a pull request instead.']);
+    });
+  });
+
+  it.effect('reports another failure with a user message under the command line’s ERROR heading', () => {
+    return Effect.gen(function* () {
+      const invalid = HookInputInvalid.make({
+        message: 'The hook could not read its Claude Code payload.',
+      });
+
+      const lines = yield* reportOf(invalid.pipe(Effect.fail)).pipe(Effect.provideService(TerminalCapabilities.TerminalCapabilities, PLAIN_TERMINAL));
+
+      assert.deepStrictEqual(lines, ['\nERROR\n  The hook could not read its Claude Code payload.']);
     });
   });
 

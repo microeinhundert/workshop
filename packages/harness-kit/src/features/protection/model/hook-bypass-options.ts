@@ -35,9 +35,9 @@ const HUSKY = HookDisableEnvSchema.make({
 });
 
 /**
- * The options of `hook-bypass`: `noVerify` (`--no-verify`, `-n` on a commit), `hooksPath` (`core.hooksPath` set on the
- * command line or with `git config` in a line that commits), both on unless set to `false`, and `disableEnvs`, the
- * variables that turn a hook manager off (`HUSKY=0` where `.husky` exists, unless given).
+ * The options of `hook-bypass`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 export const HookBypassOptionsSchema = Schema.Struct({
   disableEnvs: Schema.Array(HookDisableEnvSchema)

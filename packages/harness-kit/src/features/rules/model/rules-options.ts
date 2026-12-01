@@ -84,13 +84,9 @@ export const IgnoreModeSchema = Schema.Literals(['info-exclude', 'warn', 'none']
 export type IgnoreMode = typeof IgnoreModeSchema.Type;
 
 /**
- * The options of the rules Policy, as a configuration writes them:
- *
- * - `sources`: the folders of rules, by scope.
- * - `target`: the folder, relative to the session's folder, that the sync owns and refills at each start (default
- *   `.claude/rules/harness`).
- * - `ignore`: what it does when git does not ignore the target (default `info-exclude`).
- * - `deadlineMillis`: how long the sync may take before it says why it could not finish (default 6000).
+ * The options of the rules Policy, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 export const RulesOptionsSchema = Schema.Struct({
   deadlineMillis: Schema.optionalKey(

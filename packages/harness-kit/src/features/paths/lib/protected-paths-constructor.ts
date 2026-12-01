@@ -4,8 +4,9 @@ import { builtInConstructor } from '#src/features/config/lib/built-in-constructo
 import { GlobSchema } from '#src/shared/model/glob-match.ts';
 
 /**
- * The options of `protected-paths`: `paths`, globs relative to the folder the Policy works in, and `hint`, the step
- * that clears a refusal, in place of the kit's own.
+ * The options of `protected-paths`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 const ProtectedPathsOptionsSchema = Schema.Struct({
   hint: Schema.optionalKey(

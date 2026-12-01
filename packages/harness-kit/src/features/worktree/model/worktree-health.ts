@@ -26,15 +26,9 @@ const LowDiskSchema = Schema.NonEmptyString.annotate({
 );
 
 /**
- * The options of the worktree-health Policy, as a configuration writes them; each is optional:
- *
- * - `lowDisk`: the free space below which the disk counts as low, a size with its unit (`Schema.ByteSizeFromString`:
- *   `"10 GiB"`, `"1.5 GB"`; default `"10 GiB"`, about five installs of a JavaScript workspace).
- * - `measureMillis`: how long measuring the other worktrees' `node_modules` with `du` may take before they are listed
- *   without sizes (default 4000).
- * - `deadlineMillis`: how long the whole check may take before it says why it could not finish (default 6000).
- * - `worktreesFolder`: the folder below the main checkout where worktrees are made, searched for installs beside the
- *   worktrees git registers (default `.claude/worktrees`, where Claude Code makes them).
+ * The options of the worktree-health Policy, as a configuration writes them. Each option's meaning and default are on
+ * the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and
+ * the docs site's option tables render.
  */
 export const WorktreeHealthOptionsSchema = Schema.Struct({
   deadlineMillis: Schema.optionalKey(

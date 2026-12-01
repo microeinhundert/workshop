@@ -22,7 +22,9 @@ export const MergeMethodRuleSchema = Schema.Struct({
 });
 
 /**
- * The options of `merge-method`: its rules, such as `[{ onto: ['staging', 'stage/*'], forbid: ['squash'] }]`.
+ * The options of `merge-method`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 export const MergeMethodOptionsSchema = Schema.Struct({
   rules: Schema.Array(MergeMethodRuleSchema)

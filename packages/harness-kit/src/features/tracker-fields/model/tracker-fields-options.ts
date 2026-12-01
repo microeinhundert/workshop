@@ -38,10 +38,9 @@ export const RequiredFieldsSchema = Schema.Struct({
 export type RequiredFields = typeof RequiredFieldsSchema.Type;
 
 /**
- * The options of the tracker-fields check (P16): the required fields, `overrideFile`, a user-level JSON file of the
- * same form (`~/` is the home folder) deep-merged on top, so a person may switch a field off for themselves, and
- * `issueKeyFields`, the field of an MCP write tool's input that names the issue it wrote, by tool name or a prefix
- * ending in `*` (`{ "mcp__linear__*": "id" }`; the most specific entry wins, `issueIdOrKey`, Atlassian's, without one).
+ * The options of the tracker-fields check (P16), as a configuration writes them. Each option's meaning and default are
+ * on the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and
+ * the docs site's option tables render.
  */
 export const TrackerFieldsOptionsSchema = Schema.Struct({
   ...RequiredFieldsSchema.fields,

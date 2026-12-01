@@ -1,8 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { checkoutAt, inMemorySessionState, preToolUse, runHook } from '@microeinhundert/harness-kit/testing';
-import { Array, Effect, FileSystem, Layer, Option, Path, pipe, String } from 'effect';
+import type { HookInput } from '@microeinhundert/harness-kit';
+import { checkoutAt, hookPayloadOf, inMemorySessionState, preToolUse, runHook } from '@microeinhundert/harness-kit/testing';
+import { runProcess } from '@studio/effect-kit';
+import { Array, Duration, Effect, FileSystem, Layer, Option, Path, pipe, Predicate, Stream, String } from 'effect';
+import { ChildProcess } from 'effect/process';
 
+import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
 import { CONTENT_FOLDER } from '#tests/helpers/docs-files.ts';
 
 /**
@@ -118,6 +122,39 @@ const QUOTED_MESSAGES: readonly QuotedMessage[] = [
 ];
 
 /**
+ * Runs harness-kit's bundled bin as a hook configuration does, on a call with the configuration at the given path: its
+ * exit code and what it wrote, standard error being what Claude Code shows the agent of a refusal, byte for byte.
+ */
+const runBin = Effect.fn('runBin')(function* (config: string, input: HookInput) {
+  const path = yield* Path.Path;
+  const dist = yield* harnessKitDist;
+  const payload = yield* hookPayloadOf(input);
+
+  return yield* runProcess(
+    ChildProcess.make('node', [path.join(dist, 'cli.mjs'), 'hook', input._tag, '--config', config], {
+      forceKillAfter: Duration.seconds(1),
+      stdin: Stream.encodeText(Stream.make(payload)),
+    }),
+  );
+});
+
+/**
+ * How long the quoted messages' case may run: each quoted message runs the bundled bin once, a Node process per call.
+ */
+const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(1));
+
+/**
+ * Whether the bin's standard error is the refusal a page quotes, byte for byte: the quoted text and a line break, or,
+ * as a page may quote a refusal without its fix, the quoted text followed by its `Fix:` line. Nothing may come before
+ * it.
+ */
+const isRefusalQuoting = (text: string): Predicate.Predicate<string> => {
+  return Predicate.or(String.startsWith(`${text}\nFix: `), (stderr: string) => {
+    return stderr === `${text}\n`;
+  });
+};
+
+/**
  * A call a recipe's table of what it catches answers, with the answer it shows: refused (exit 2) or let through (0).
  */
 interface DecidedCall {
@@ -153,43 +190,54 @@ const DECIDED_CALLS: readonly DecidedCall[] = [
 layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/repository', 'feat/abc-1-docs')])), {
   buildPerTest: true,
 })('What the pages say the agent reads', (it) => {
-  it.effect('is what the hook writes for the call, from the example configuration the page shows', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
+  it.effect(
+    'is what the hook writes for the call, from the example configuration the page shows',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
 
-      const problems = yield* Effect.forEach(
-        QUOTED_MESSAGES,
-        Effect.fnUntraced(function* (quoted: QuotedMessage) {
-          const call = preToolUse(quoted.command);
+        const problems = yield* Effect.forEach(
+          QUOTED_MESSAGES,
+          Effect.fnUntraced(function* (quoted: QuotedMessage) {
+            const call = preToolUse(quoted.command);
 
-          const run = yield* runHook(path.resolve('examples', quoted.config), {
-            ...call,
-            agentType: Option.fromUndefinedOr(quoted.agentType),
-          });
+            const input: HookInput = {
+              ...call,
+              agentType: Option.fromUndefinedOr(quoted.agentType),
+            };
 
-          const page = yield* fileSystem.readFileString(path.join(CONTENT_FOLDER, quoted.page));
+            const run = yield* runHook(path.resolve('examples', quoted.config), input);
+            const bin = yield* runBin(path.resolve('examples', quoted.config), input);
 
-          const answered = pipe(run.stderr, String.includes(quoted.text));
-          const quotedOnPage = pipe(page, String.includes(quoted.text));
+            const page = yield* fileSystem.readFileString(path.join(CONTENT_FOLDER, quoted.page));
 
-          return [
-            ...Array.filter([`${quoted.config} answers \`${quoted.command}\` with: ${run.stderr}`], () => {
-              return !answered;
-            }),
-            ...Array.filter([`${quoted.page} does not quote: ${quoted.text}`], () => {
-              return !quotedOnPage;
-            }),
-          ];
-        }),
-        {
-          concurrency: 1,
-        },
-      );
+            const answered = pipe(run.stderr, String.includes(quoted.text));
+            const answeredByBin = bin.exitCode === 2 && isRefusalQuoting(quoted.text)(bin.stderr);
+            const quotedOnPage = pipe(page, String.includes(quoted.text));
 
-      assert.deepStrictEqual(Array.flatten(problems), []);
-    });
-  });
+            return [
+              ...Array.filter([`${quoted.config} answers \`${quoted.command}\` with: ${run.stderr}`], () => {
+                return !answered;
+              }),
+              ...Array.filter([`the bin answers \`${quoted.command}\` under ${quoted.config} with exit ${bin.exitCode} and: ${bin.stderr}`], () => {
+                return !answeredByBin;
+              }),
+              ...Array.filter([`${quoted.page} does not quote: ${quoted.text}`], () => {
+                return !quotedOnPage;
+              }),
+            ];
+          }),
+          {
+            concurrency: 1,
+          },
+        );
+
+        assert.deepStrictEqual(Array.flatten(problems), []);
+      });
+    },
+    CASE_TIMEOUT,
+  );
 
   it.effect("answers each call of a recipe's table of what it catches as the table shows", () => {
     return Effect.gen(function* () {

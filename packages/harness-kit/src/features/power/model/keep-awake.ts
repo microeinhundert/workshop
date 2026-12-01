@@ -30,12 +30,9 @@ export const DEFAULT_KEEP_AWAKE_COMMANDS: readonly [KeepAwakeCommand, ...KeepAwa
 ];
 
 /**
- * The options of the keep-awake Policy, as a configuration writes them:
- *
- * - `command`: the keep-awake command, its program and arguments; the first of {@link DEFAULT_KEEP_AWAKE_COMMANDS} the
- *   machine has when absent.
- * - `rearmOnStopBlock`: whether a stop that a stop check blocks keeps the machine awake for the turn that goes on
- *   (default `true`); when `false`, every stop releases it.
+ * The options of the keep-awake Policy, as a configuration writes them. Each option's meaning and default are on the
+ * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
+ * docs site's option tables render.
  */
 export const KeepAwakeOptionsSchema = Schema.Struct({
   command: Schema.String.pipe(Schema.NonEmptyArray)

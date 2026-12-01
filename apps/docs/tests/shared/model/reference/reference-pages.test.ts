@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, pipe, Record, String } from 'effect';
+import { Array, Effect, Function, pipe, Record, String } from 'effect';
 
 import { harnessKitReference } from '#src/shared/lib/generated-pages.ts';
 import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
@@ -100,11 +100,32 @@ layer(NodeServices.layer)('referencePages', (it) => {
       const { pages } = yield* generated;
       const text = yield* pageText(pages, 'reference/protocol.mdx');
 
-      const sections = Array.map(['ChangedFileEncoded', 'ForgeCommentEncoded', 'ForgeCommitEncoded', 'ReviewThread'], (name) => {
+      const names = [
+        'ChangedFileEncoded',
+        'FoundIssue',
+        'ForgeCommentEncoded',
+        'ForgeCommitEncoded',
+        'IssueCommentEncoded',
+        'IssueDetailsEncoded',
+        'IssueLink',
+        'IssueStatus',
+        'IssueType',
+        'PersonEncoded',
+        'ReviewThread',
+        'Sprint',
+        'TrackerCapabilitiesEncoded',
+      ];
+
+      const sections = Array.map(names, (name) => {
         return Array.length(String.split(text, `\n### \`${name}\`\n`)) - 1;
       });
 
-      assert.deepStrictEqual(sections, [1, 1, 1, 1]);
+      // Effect 4.1.6 inlines `Person` where an `encodeKeys` record holds it (`IssueDetails`, `IssueComment`); the page
+      // still refers to the one definition there, since the inlined part equals it.
+      const personReferences = Array.length(String.split(text, '"$ref": "#/$defs/PersonEncoded"')) - 1;
+
+      assert.deepStrictEqual(sections, Array.map(names, Function.constant(1)));
+      assert.isAtLeast(personReferences, 4);
       assert.include(text, '"$ref": "#/$defs/ReviewThread"');
       assert.notInclude(text, '"$defs":');
       assert.notInclude(text, '"$schema":');

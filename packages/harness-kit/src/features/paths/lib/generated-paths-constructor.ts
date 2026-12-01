@@ -25,7 +25,9 @@ const GeneratedMirrorSchema = Schema.Struct({
 export type GeneratedMirror = typeof GeneratedMirrorSchema.Type;
 
 /**
- * The options of `generated-paths`: its `mirrors`.
+ * The options of `generated-paths`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 const GeneratedPathsOptionsSchema = Schema.Struct({
   mirrors: Schema.NonEmptyArray(GeneratedMirrorSchema).annotate({

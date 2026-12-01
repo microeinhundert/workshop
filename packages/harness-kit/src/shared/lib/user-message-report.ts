@@ -1,20 +1,7 @@
-import { Console, Context, Effect, Option } from 'effect';
-import { CliError, CliOutput, TerminalCapabilities } from 'effect/cli';
+import { Console, Effect } from 'effect';
+import { CliError } from 'effect/cli';
 
-/**
- * The formatter `Command.run` prints a user message with: the one installed, else the default one, in color only where
- * the terminal shows it.
- */
-const cliFormatter = Effect.gen(function* () {
-  const context = yield* Effect.context();
-  const terminalCapabilities = yield* TerminalCapabilities.TerminalCapabilities;
-
-  return Option.getOrElse(Option.fromUndefinedOr(Context.getOrUndefined(context, CliOutput.Formatter)), () => {
-    return CliOutput.defaultFormatter({
-      colors: terminalCapabilities.canColor,
-    });
-  });
-});
+import { cliFormatter } from '#src/shared/lib/cli-formatter.ts';
 
 /**
  * A failure that carries a user message through `CliError.userMessage`, with the message.
@@ -25,8 +12,9 @@ export interface UserFailure {
 }
 
 /**
- * Writes a failure with a user message to standard error as `Command.run` writes it. `withFailureReport` loads it only
- * for a failure the command line has not printed, so a hook call that is let through never loads `effect/cli`'s output.
+ * Writes a failure with a user message to standard error as the kit's command line writes it, with the kit's formatter
+ * (`cliFormatter`). `withFailureReport` loads it only for a failure the command line has not printed, so a hook call that
+ * is let through never loads `effect/cli`'s output.
  */
 export const reportUserFailure = Effect.fnUntraced(function* ({ failure, message }: UserFailure) {
   const formatter = yield* cliFormatter;

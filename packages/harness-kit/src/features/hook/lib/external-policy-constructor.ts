@@ -6,10 +6,9 @@ import { externalPolicyTimeout } from '#src/features/hook/lib/external-policy.ts
 import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
 /**
- * The options of an external Policy: the adapter that decides, by its name under the configuration's `adapters`, the
- * events it runs for and its matchers (`tools`, `agentTypes`), as a Policy's, and `timeoutMillis`, how long one
- * `decide` may take (the adapter's own timeout when shorter; 10 seconds when absent), from which the Policy's timeout
- * follows.
+ * The options of an external Policy, as a configuration writes them. Each option's meaning and default are on the
+ * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
+ * docs site's option tables render.
  */
 export const ExternalPolicyOptionsSchema = Schema.Struct({
   adapter: Schema.NonEmptyString.annotate({

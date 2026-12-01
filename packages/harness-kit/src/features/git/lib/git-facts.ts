@@ -44,9 +44,28 @@ export const namesCommit = (location: GitLocation, revision: string) => {
 /**
  * Whether a location's repository has the given remote.
  */
-export const hasRemote = (location: GitLocation, remote: string) => {
+const hasRemote = (location: GitLocation, remote: string) => {
   return Effect.map(gitRead(location, ['remote', 'get-url', remote]), Option.isSome);
 };
+
+/**
+ * Whether a location's repository holds a remote-tracking ref of the given remote (`refs/remotes/<remote>/…`), as a
+ * clone does after its remote was removed or a checkout that fetched without configuring one.
+ */
+export const hasRemoteRefs = (location: GitLocation, remote: string) => {
+  return Effect.map(gitRead(location, ['for-each-ref', '--count=1', '--format=%(refname)', `refs/remotes/${remote}/`]), Option.exists(String.isNonEmpty));
+};
+
+/**
+ * Whether a location's repository works with the given remote: it has the remote configured, or holds refs of it.
+ */
+export const knowsRemote = Effect.fnUntraced(function* (location: GitLocation, remote: string) {
+  if (yield* hasRemote(location, remote)) {
+    return true;
+  }
+
+  return yield* hasRemoteRefs(location, remote);
+});
 
 /**
  * The value of a git setting at a location; none when it is unset.

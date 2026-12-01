@@ -106,13 +106,9 @@ const section = <Section>(schema: Schema.Codec<Section, object>, description: st
 };
 
 /**
- * The options of the pull request checks (P13), as a configuration writes them: the options they share
- * ({@link SharedOptions}) and a section per check, each on unless it is `false`:
- *
- * - `exists`: every touched work branch with commits beyond the branches it was cut from has a pull request, or pushes
- *   to its worktree sibling's.
- * - `currency`: the open pull request of every touched branch is current.
- * - `body`: after a create or an edit, the body opens with the configured first line.
+ * The options of the pull request checks (P13): the options they share ({@link SharedOptions}) and a section per check,
+ * as a configuration writes them. Each option's meaning and default are on the option itself, its `description`
+ * annotation and decoding default, which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const PullRequestOptionsSchema = Schema.Struct({
   body: section(BodySectionSchema, "After a create or an edit, the body opens with the configured first line, such as the issue's URL; `false` switches the check off."),

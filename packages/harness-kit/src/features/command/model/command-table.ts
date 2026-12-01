@@ -272,10 +272,9 @@ export const CommandPresetNameSchema = Schema.Literals(['argocd', 'bun', 'django
 export type CommandPresetName = typeof CommandPresetNameSchema.Type;
 
 /**
- * The options of the command Policy: a command table, or `preset`, a preset of the kit, whose fields the ones written
- * beside it replace (`{ "preset": "kubectl", "production": ["^prod-"] }`). The preset `package-manager` refuses the
- * commands of every package manager but the repository's own: `packageManager` names it (`{ "preset":
- * "package-manager", "packageManager": "yarn" }` refuses those of npm, pnpm and bun), or the kit detects it.
+ * The options of the command Policy: a command table, or a `preset` of the kit with fields beside it, as a
+ * configuration writes them. Each option's meaning and default are on the option itself, its `description` annotation
+ * and decoding default, which the reference (`optionsReference`) and the docs site's option tables render.
  */
 export const CommandPolicyOptionsSchema = Schema.Struct({
   ...COMMAND_TABLE_FIELDS,

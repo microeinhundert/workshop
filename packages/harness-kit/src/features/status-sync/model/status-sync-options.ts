@@ -25,21 +25,9 @@ const RolesSchema = Schema.Array(
 );
 
 /**
- * The options of the status-follows-PR check (P15), as a configuration writes them:
- *
- * - `roles`: the board's roles in workflow order, such as `[{ "role": "pre_work", "status": "Next up" }, { "role":
- *   "in_flight", "status": "In Progress" }, { "role": "first_review", "status": "In Review" }, { "role": "deploy_queue",
- *   "status": "Deploying" }]`; `projects` gives a tracker project roles of its own (`{ "OPS": { "roles": [] } }` holds
- *   it to nothing).
- * - `map`: the role each pull request stage asks of its issue (default draft → `in_flight`, ready → `first_review`,
- *   merged into the default branch → `deploy_queue`).
- * - `regressFrom`: the roles an issue moves back from when its pull request moves back, by the role asked (default
- *   `{ "in_flight": ["first_review"] }`: a pull request back in draft takes its issue back in flight).
- * - `branchKey`: the pattern whose first group is the branch's issue key, read in capitals (default
- *   `^[^/]+/([a-z]+-[0-9]+)`); `skipBranches`: patterns of branches never judged (default `^epic/`).
- * - `transitionHint`: the fix that moves an issue, with `{key}` and `{status}` in place (default the command that moves
- *   it, `harness-kit tracker transition {key} "{status}"`).
- * - `copies`: how a worktree's copy of a branch is named, so `feature/t-1-x-2` answers for `feature/t-1-x`.
+ * The options of the status-follows-PR check (P15), as a configuration writes them. Each option's meaning and default
+ * are on the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`)
+ * and the docs site's option tables render.
  */
 export const StatusSyncOptionsSchema = Schema.Struct({
   branchKey: RegExpTextSchema.annotate({

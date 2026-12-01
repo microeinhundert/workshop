@@ -8,9 +8,9 @@ import { CommandKindSchema } from '#src/features/forge/model/forge-records.ts';
 const VerdictKindSchema = CommandKindSchema.pick(['approve', 'merge']);
 
 /**
- * The options of `forge-guard`: `refuse`, the verdicts no agent may give (`merge` and `approve` unless a configuration
- * names fewer), and `unreadable`: `refuse` (the default) refuses a forge command whose effect cannot be read, `allow`
- * lets it run. Scope it to a stack with the entry's `stack`.
+ * The options of `forge-guard`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 export const ForgeGuardOptionsSchema = Schema.Struct({
   refuse: Schema.Array(VerdictKindSchema)

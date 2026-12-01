@@ -10,19 +10,9 @@ import { checkedRegExp, type RegExpText, RegExpTextSchema } from '#src/shared/mo
 export const ProtectedAllowanceSchema = Schema.Literals(['branch_created_in_same_command', 'merge_in_progress']);
 
 /**
- * The options of `branch-name`:
- *
- * - `taskTypes`, `slugPattern`: a branch is named `<task type>/<slug>`, the slug opening with a lowercased issue key.
- * - `exempt`: patterns of names that need no such name (`^release-`); `deployBranches`: globs of deploy branches, which
- *   pass too, beside those of the repository's project.
- * - `protectedBranches`: the shared branches, on which a commit is refused unless `allowOnProtectedWhen` allows it; the
- *   repository's default branch alone unless named (`sharedBranches`).
- * - `checkOn`: `first_commit` judges the name only while the branch has no commit of its own, so a rename is still
- *   cheap; `every_commit` judges it at each.
- * - `baseCandidates`: the revisions the branch's own commits are counted from, the first that exists; the default
- *   branch on the forge remote, then locally, unless named.
- * - `forgeRemote`: a repository without this remote is a scratch repository and is left alone.
- * - `copies`: the suffixes of a branch's copies, which the name is judged without.
+ * The options of `branch-name`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 export const BranchNameOptionsSchema = Schema.Struct({
   allowOnProtectedWhen: Schema.Array(ProtectedAllowanceSchema)
@@ -52,7 +42,7 @@ export const BranchNameOptionsSchema = Schema.Struct({
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed(['^release-']))),
   forgeRemote: Schema.NonEmptyString.annotate({
-    description: "The forge's remote; a repository without it is a scratch repository and is left alone.",
+    description: "The forge's remote; a repository that neither has it configured nor holds refs of it is a scratch repository and is left alone.",
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
   protectedBranches: Schema.optionalKey(
     BranchListSchema.annotate({
