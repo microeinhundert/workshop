@@ -33,6 +33,21 @@ ruleTester.run('studio/effect-fn-span-name', effectFnSpanName, {
       name: 'an anonymous Effect.fn bound to nothing',
     },
     {
+      code: "import { Effect } from 'effect'; class Images { readonly download = Effect.fn({ self: this }, function* () {}); }",
+      errors: [ANONYMOUS_ERROR],
+      name: 'an anonymous Effect.fn given its options before the generator',
+    },
+    {
+      code: "import { Effect } from 'effect'; function* read() {} const readRecord = Effect.fn(read);",
+      errors: [ANONYMOUS_ERROR],
+      name: 'an anonymous Effect.fn given a generator function declared by name',
+    },
+    {
+      code: "import { Effect } from 'effect'; const read = function* () {}; const readRecord = Effect.fn(read);",
+      errors: [ANONYMOUS_ERROR],
+      name: 'an anonymous Effect.fn given a generator bound to a constant',
+    },
+    {
       code: "import { Effect as Fx } from 'effect'; const writeRecord = Fx.fn('UserStorage.write')(function* () {});",
       errors: [
         {
@@ -127,6 +142,9 @@ ruleTester.run('studio/effect-fn-span-name', effectFnSpanName, {
     "import { Effect } from 'effect'; const readRecord = Effect.fnUntraced(function* () {}, Effect.orDie);",
     "import { Effect } from 'effect'; const readRecord = Effect.fn('Records.readRecord')(function* () {});",
     "import { Effect } from 'effect'; const readRecord = Effect.fn(read);",
+    "import { Effect } from 'effect'; const span = 'Records.readRecord'; const readRecord = Effect.fn(span)(function* () {});",
+    "import { Effect } from 'effect'; class Images { readonly download = Effect.fn('Images.download')({ self: this }, function* () {}); }",
+    "import { Effect } from 'effect'; const read = () => Effect.void; const readRecord = Effect.fn(read);",
     'const named = Effect.fn(spanName)(function* () {});',
     "const handlers = Array.map(tools, (tool) => { return Effect.fn('Tools.call')(function* () {}); });",
   ],

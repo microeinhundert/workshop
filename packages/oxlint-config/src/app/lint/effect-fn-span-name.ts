@@ -1,7 +1,10 @@
 import { Array, Match, Option, pipe, String } from 'effect';
-import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { resolveVariable } from '../../shared/lib/scope.ts';
 import { staticKeyName, staticString } from '../../shared/lib/static-name.ts';
 
 /**
@@ -109,14 +112,72 @@ const checkSpan = (context: Context, references: References) => {
 };
 
 /**
- * Whether a call is `Effect.fn(function* …)`: `Effect.fn` given its generator without a span name, which opens no span
- * and still captures a stack frame on every call.
+ * Whether a node is a generator function, written in place or declared.
+ */
+const isGeneratorFunction = (node: ESTree.Node): boolean => {
+  if (node.type !== 'FunctionExpression' && node.type !== 'FunctionDeclaration') {
+    return false;
+  }
+
+  return node.generator;
+};
+
+/**
+ * Whether a variable is a generator function: a `function*` declaration, or a `const` that holds one.
+ */
+const isGeneratorVariable = (variable: Variable): boolean => {
+  const declared = Array.some(variable.defs, ({ node }) => {
+    return isGeneratorFunction(node);
+  });
+
+  if (declared) {
+    return true;
+  }
+
+  return Option.exists(stableConstInitializer(variable), isGeneratorFunction);
+};
+
+/**
+ * Whether an argument is a generator: written in place, or a name bound to a `function*` declaration or to a `const`
+ * holding a generator function.
+ */
+const isGenerator = (references: References, argument: ESTree.Node): boolean => {
+  if (isGeneratorFunction(argument)) {
+    return true;
+  }
+
+  return pipe(
+    Option.liftPredicate(argument, isNodeOfType('Identifier')),
+    Option.flatMap((identifier) => {
+      return resolveVariable(references.sourceCode, identifier);
+    }),
+    Option.exists(isGeneratorVariable),
+  );
+};
+
+/**
+ * The argument of `Effect.fn` that holds its body: the second after an options object (`Effect.fn({ self }, function* …)`),
+ * else the first.
+ */
+const bodyArgument = (call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  const first = Array.head(call.arguments);
+
+  if (Option.exists(first, isNodeOfType('ObjectExpression'))) {
+    return Array.get(call.arguments, 1);
+  }
+
+  return first;
+};
+
+/**
+ * Whether a call is `Effect.fn(function* …)`: `Effect.fn` given its generator without a span name, in place, by name or
+ * after its options, which opens no span and still captures a stack frame on every call.
  */
 const isAnonymousEffectFn = (references: References, call: ESTree.CallExpression): boolean => {
   return (
     isReferenceTo(references, call.callee, ['Effect.fn']) &&
-    Option.exists(Array.head(call.arguments), (body) => {
-      return body.type === 'FunctionExpression' && body.generator;
+    Option.exists(bodyArgument(call), (body) => {
+      return isGenerator(references, body);
     })
   );
 };
