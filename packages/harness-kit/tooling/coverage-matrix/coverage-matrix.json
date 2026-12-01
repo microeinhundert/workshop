@@ -320,7 +320,8 @@
         "tests": [
           "tests/features/rules/lib/rules-rule.test.ts > a working copy receives every always-on rule, byte-identical and silently",
           "tests/features/rules/lib/rules-rule.exclude.test.ts > a working copy that does not ignore the target gets it in its exclude file, silently, and it never shows as untracked",
-          "tests/features/rules/lib/rules-rule.places.test.ts > a session in the home folder, the config folder or below it writes no rules and says why"
+          "tests/features/rules/lib/rules-rule.places.test.ts > a session in the home folder, the config folder or below it writes no rules and says why",
+          "tests/tooling/reference-config/reference-harness.session.test.ts > P1: a session start copies the rules every repository gets and those of its stack into the working copy"
         ]
       },
       "cases": [
@@ -394,7 +395,10 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "3bef501640df",
       "coverage": {
-        "tests": ["tests/features/toolchain/lib/toolchain-rule.test.ts > names each missing required tool with its install hint, and nothing when all are installed"]
+        "tests": [
+          "tests/features/toolchain/lib/toolchain-rule.test.ts > names each missing required tool with its install hint, and nothing when all are installed",
+          "tests/tooling/reference-config/reference-harness.session.test.ts > P2: a session start names a skewed pinned tool, and every prompt of the session is refused with the fix"
+        ]
       },
       "cases": [
         {
@@ -487,7 +491,8 @@
         "tests": [
           "tests/features/git/lib/branch-name-rule.test.ts > refuses a commit on develop, main and staging",
           "tests/features/git/lib/branch-name-rule.test.ts > refuses an owner prefix, a missing task type, a missing issue key, an uppercase key and an underscore, naming each fault",
-          "tests/features/git/model/git-conventions.test.ts > runs its guards from a configuration that spreads it, on the repository’s own git"
+          "tests/features/git/model/git-conventions.test.ts > runs its guards from a configuration that spreads it, on the repository’s own git",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P5: refuses a commit or a push on a shared branch, a stash that can lose work, a bypassed hook and a squash onto a preview branch"
         ]
       },
       "cases": [
@@ -732,7 +737,8 @@
         "tests": [
           "tests/features/git/lib/push-target-rule.test.ts > refuses every refspec that writes a shared branch, behind -C and -c too",
           "tests/features/git/lib/push-target-rule.heads.test.ts > refuses a bare push from a -2 and a -12 copy, naming the head to push to and the pull request, after asking for open pull requests",
-          "tests/features/git/lib/push-target-rule.locations.test.ts > refuses cd repo && git push and git -C repo from a folder of repositories, and cd ../sibling"
+          "tests/features/git/lib/push-target-rule.locations.test.ts > refuses cd repo && git push and git -C repo from a folder of repositories, and cd ../sibling",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P5: refuses a commit or a push on a shared branch, a stash that can lose work, a bypassed hook and a squash onto a preview branch"
         ]
       },
       "cases": [
@@ -1161,7 +1167,8 @@
       "coverage": {
         "tests": [
           "tests/features/git/lib/stash-safety-rule.test.ts > refuses pop, drop and clear, with an entry, after an option and quoted",
-          "tests/features/git/lib/stash-safety-rule.test.ts > names the written subcommand and prescribes apply, gives branch its own verb and names the first subcommand written"
+          "tests/features/git/lib/stash-safety-rule.test.ts > names the written subcommand and prescribes apply, gives branch its own verb and names the first subcommand written",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P5: refuses a commit or a push on a shared branch, a stash that can lose work, a bypassed hook and a squash onto a preview branch"
         ]
       },
       "cases": [
@@ -1324,7 +1331,8 @@
       "coverage": {
         "tests": [
           "tests/features/protection/lib/hook-bypass-rule.test.ts > refuses --no-verify, -n, -nm, -an, --amend --no-verify and -C ., also after git add &&",
-          "tests/features/protection/lib/hook-bypass-rule.test.ts > a configuration switches a route off, and an extending one may not"
+          "tests/features/protection/lib/hook-bypass-rule.test.ts > a configuration switches a route off, and an extending one may not",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P5: refuses a commit or a push on a shared branch, a stash that can lose work, a bypassed hook and a squash onto a preview branch"
         ]
       },
       "cases": [
@@ -1431,7 +1439,8 @@
       "coverage": {
         "tests": [
           "tests/features/protection/lib/self-protection-rule.test.ts > refuses a redirect onto the settings: >, >>, >|, &> and 1>",
-          "tests/features/protection/lib/self-protection-rule.areas.test.ts > refuses every write form onto each protected area: the edit tools, redirections, tee, sed -i, cp, mv, dd and rm"
+          "tests/features/protection/lib/self-protection-rule.areas.test.ts > refuses every write form onto each protected area: the edit tools, redirections, tee, sed -i, cp, mv, dd and rm",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P7: refuses a shell write to the settings, an edit of a mirrored record and, in a GitOps repository, an edit outside the manifest trees"
         ]
       },
       "cases": [
@@ -1533,7 +1542,11 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "86f8f3c14b86",
       "coverage": {
-        "tests": ["tests/features/agents/lib/readonly-agents-rule.test.ts > refuses git add, commit and push for both read-only agents", "tests/features/agents/lib/readonly-agents-rule.test.ts > refuses gh pr verbs that write and gh api calls that write"]
+        "tests": [
+          "tests/features/agents/lib/readonly-agents-rule.test.ts > refuses git add, commit and push for both read-only agents",
+          "tests/features/agents/lib/readonly-agents-rule.test.ts > refuses gh pr verbs that write and gh api calls that write",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P6: a read-only agent may not commit, and no subagent switches the branch"
+        ]
       },
       "cases": [
         {
@@ -1688,7 +1701,8 @@
       "coverage": {
         "tests": [
           "tests/features/agents/lib/branch-switch-rule.test.ts > refuses a checkout of a branch, a tag or a commit and every option that moves HEAD",
-          "tests/features/agents/lib/branch-switch-rule.test.ts > refuses git switch, also behind -C, after cd and in a zsh wrapper"
+          "tests/features/agents/lib/branch-switch-rule.test.ts > refuses git switch, also behind -C, after cd and in a zsh wrapper",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P6: a read-only agent may not commit, and no subagent switches the branch"
         ]
       },
       "cases": [
@@ -2058,7 +2072,8 @@
       "coverage": {
         "tests": [
           "tests/features/work-saved/lib/work-saved-constructor.test.ts > a session that recorded nothing owes nothing",
-          "tests/features/work-saved/lib/work-saved-constructor.test.ts > an uncommitted file blocks with \"Commit the 1 changed file(s)\" and \"without asking\"; the same state blocks once"
+          "tests/features/work-saved/lib/work-saved-constructor.test.ts > an uncommitted file blocks with \"Commit the 1 changed file(s)\" and \"without asking\"; the same state blocks once",
+          "tests/tooling/reference-config/reference-harness.hand-off.test.ts > P11, P12: a stop after an uncommitted change of the web app is blocked until lint can run and the work is committed and pushed"
         ]
       },
       "cases": [
@@ -2143,7 +2158,10 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "5908d6c56e2b",
       "coverage": {
-        "tests": ["tests/features/pull-request/lib/pull-request-exists.test.ts > a work branch with commits blocks, naming the branch, the push, the create command and the base it was cut from"]
+        "tests": [
+          "tests/features/pull-request/lib/pull-request-exists.test.ts > a work branch with commits blocks, naming the branch, the push, the create command and the base it was cut from",
+          "tests/tooling/reference-config/reference-harness.hand-off.test.ts > P13: a stop on a pushed work branch without a pull request is blocked with the command that opens one"
+        ]
       },
       "cases": [
         {
@@ -2314,7 +2332,11 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "c659ad152ad7",
       "coverage": {
-        "tests": ["tests/features/references/model/bare-references.test.ts > blocks a bare #32 and a bare RS-1836", "tests/features/references/lib/references-check.test.ts > reads every text block of the last message"]
+        "tests": [
+          "tests/features/references/model/bare-references.test.ts > blocks a bare #32 and a bare RS-1836",
+          "tests/features/references/lib/references-check.test.ts > reads every text block of the last message",
+          "tests/tooling/reference-config/reference-harness.hand-off.test.ts > P14: a stop whose reply names an issue or a pull request without its link is blocked"
+        ]
       },
       "cases": [
         {
@@ -2474,7 +2496,7 @@
       "inventory": "02-core-scripts.md",
       "fingerprint": "ad1a5de7e503",
       "coverage": {
-        "tests": ["tests/app/cli/gates-command.test.ts > an app gets the app defaults"]
+        "tests": ["tests/app/cli/gates-command.test.ts > an app gets the app defaults", "tests/tooling/reference-config/reference-harness.test.ts > P18: resolves the gates of the application kind, then the translations gate its package.json calls for"]
       },
       "cases": [
         {
@@ -3966,7 +3988,8 @@
           "tests/features/paths/lib/generated-paths-rule.test.ts > refuses an edit of a file inside a mirror by its absolute path, naming the mirror",
           "tests/features/paths/lib/generated-paths-rule.test.ts > names the source page from the file front matter in the fix",
           "tests/features/paths/lib/generated-paths-rule.test.ts > refuses a path inside a stamped mirror, naming the page, and a new file there",
-          "tests/features/paths/lib/generated-paths-rule.test.ts > an extending configuration may add a mirror but not drop one or add a stamp to one"
+          "tests/features/paths/lib/generated-paths-rule.test.ts > an extending configuration may add a mirror but not drop one or add a stamp to one",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P7: refuses a shell write to the settings, an edit of a mirrored record and, in a GitOps repository, an edit outside the manifest trees"
         ]
       },
       "cases": [
@@ -4134,7 +4157,10 @@
       "inventory": "03-tracker-jira.md",
       "fingerprint": "c048fe026730",
       "coverage": {
-        "tests": ["tests/features/status-sync/lib/status-sync-rule.blocking.test.ts > a draft request and an issue still in pre-work blocks with the in-flight status, and the same state never blocks twice"]
+        "tests": [
+          "tests/features/status-sync/lib/status-sync-rule.blocking.test.ts > a draft request and an issue still in pre-work blocks with the in-flight status, and the same state never blocks twice",
+          "tests/tooling/reference-config/reference-harness.hand-off.test.ts > P15: a stop after a push whose draft pull request’s issue still waits to start is blocked with the transition that fixes it"
+        ]
       },
       "cases": [
         {
@@ -4300,7 +4326,8 @@
       "coverage": {
         "tests": [
           "tests/features/tracker-fields/lib/tracker-fields-rule.test.ts > a missing estimate, owner or sprint gives one fix each; all three give three",
-          "tests/features/tracker-fields/lib/tracker-fields-rule.writes.test.ts > an MCP transition is matched by the issue its input names; an MCP create through the key it answered"
+          "tests/features/tracker-fields/lib/tracker-fields-rule.writes.test.ts > an MCP transition is matched by the issue its input names; an MCP create through the key it answered",
+          "tests/tooling/reference-config/reference-harness.hand-off.test.ts > P16: a tracker write that leaves an issue in progress without its required fields is answered with a fix per gap"
         ]
       },
       "cases": [
@@ -6115,7 +6142,10 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "adae88f3117b",
       "coverage": {
-        "tests": ["tests/features/rules/lib/rules-rule.stacks.test.ts > a working copy of a stack receives its stack rules in their subfolder and nothing of another stack"]
+        "tests": [
+          "tests/features/rules/lib/rules-rule.stacks.test.ts > a working copy of a stack receives its stack rules in their subfolder and nothing of another stack",
+          "tests/tooling/reference-config/reference-harness.session.test.ts > P1: a session start copies the rules every repository gets and those of its stack into the working copy"
+        ]
       },
       "cases": [
         {
@@ -6256,7 +6286,10 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "526e00cf3c3b",
       "coverage": {
-        "tests": ["tests/features/toolchain/lib/toolchain-rule.gate.test.ts > refuses every prompt of a session started on another version, naming the mismatch and the override"]
+        "tests": [
+          "tests/features/toolchain/lib/toolchain-rule.gate.test.ts > refuses every prompt of a session started on another version, naming the mismatch and the override",
+          "tests/tooling/reference-config/reference-harness.session.test.ts > P2: a session start names a skewed pinned tool, and every prompt of the session is refused with the fix"
+        ]
       },
       "cases": [
         {
@@ -6335,7 +6368,8 @@
           "tests/features/format/lib/format-on-edit-rule.test.ts > a formatter that fails is ignored: the call is allowed and nothing is written",
           "tests/features/format/lib/format-on-edit-rule.process.test.ts > a formatter that outlasts its deadline is stopped and noted",
           "tests/features/format/lib/format-on-edit-rule.test.ts > a configuration refuses a formatter whose command has no {file}, so it never formats the whole repository",
-          "tests/features/format/lib/format-on-edit-rule.presets.test.ts > the Biome, gofmt and Ruff presets run their formatters on the one file"
+          "tests/features/format/lib/format-on-edit-rule.presets.test.ts > the Biome, gofmt and Ruff presets run their formatters on the one file",
+          "tests/tooling/reference-config/reference-harness.session.test.ts > P10: an edited file whose formatter is not installed is left as it is, with a note and never a block"
         ]
       },
       "cases": [
@@ -6385,7 +6419,10 @@
       "inventory": "04-stacks-backend-frontend.md",
       "fingerprint": "b0fd222edb73",
       "coverage": {
-        "tests": ["tests/features/command/lib/command-policy-rule.database.test.ts > deny Rails and rake tasks that drop or reload a database, with flags before the task and at any position of a task list"]
+        "tests": [
+          "tests/features/command/lib/command-policy-rule.database.test.ts > deny Rails and rake tasks that drop or reload a database, with flags before the task and at any position of a task list",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P4: refuses changing cluster commands, deploy-tool commands, database drops and another package manager, and passes their safe neighbours"
+        ]
       },
       "cases": [
         {
@@ -6427,7 +6464,8 @@
           "tests/features/paths/lib/new-file-rule.test.ts > lets a new migration through whose timestamp is now, five minutes ago or five minutes ahead",
           "tests/features/paths/lib/new-file-rule.test.ts > refuses yesterday's date, local time an hour off, half an hour ago, a stale one in a pack or by a relative path, and month 13",
           "tests/features/paths/lib/new-file-rule.test.ts > lets a rewrite, an untracked migration moved into a pack, a deleted one restored and a known one moved into a new folder through",
-          "tests/features/paths/lib/new-file-rule.test.ts > refuses a known version under another name, untracked or in history, and an unknown stale version beside known ones"
+          "tests/features/paths/lib/new-file-rule.test.ts > refuses a known version under another name, untracked or in history, and an unknown stale version beside known ones",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P9: refuses a new migration whose timestamp is not the time it is written"
         ]
       },
       "cases": [
@@ -6491,7 +6529,8 @@
       "coverage": {
         "tests": [
           "tests/features/command/lib/command-policy-rule.package-manager.test.ts > takes the repository’s own manager and refuses the install commands of every other one",
-          "tests/features/command/lib/command-policy-rule.package-manager.test.ts > passes a chain of plain cds joined by && or ;: cd sibling && npm install, cd sibling; npm install, cd repo && cd sibling && npm install"
+          "tests/features/command/lib/command-policy-rule.package-manager.test.ts > passes a chain of plain cds joined by && or ;: cd sibling && npm install, cd sibling; npm install, cd repo && cd sibling && npm install",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P4: refuses changing cluster commands, deploy-tool commands, database drops and another package manager, and passes their safe neighbours"
         ]
       },
       "cases": [
@@ -6578,7 +6617,8 @@
         "tests": [
           "tests/features/git/lib/merge-method-rule.test.ts > refuses a squash of a pull request onto staging or a stage/* base, by number, URL, branch or the current branch, and allows it onto develop",
           "tests/features/git/lib/merge-method-rule.test.ts > refuses a git squash on staging or a stage/* branch, naming git merge --no-ff, and after a switch, a checkout, a quoted name or git options before the switch",
-          "tests/features/git/model/git-conventions.test.ts > keeps the merge-method rule to Node folders: inert in a Rails copy, refusing in a pnpm copy"
+          "tests/features/git/model/git-conventions.test.ts > keeps the merge-method rule to Node folders: inert in a Rails copy, refusing in a pnpm copy",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P5: refuses a commit or a push on a shared branch, a stash that can lose work, a bypassed hook and a squash onto a preview branch"
         ]
       },
       "cases": [
@@ -6710,7 +6750,8 @@
       "coverage": {
         "tests": [
           "tests/features/stop-command/lib/stop-command-constructor.test.ts > an uncommitted edit fires: the command runs on `{diff_base}`, and a failure blocks with its output and log",
-          "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > is a built-in constructor"
+          "tests/features/stop-command/lib/stop-command-constructor.run.test.ts > is a built-in constructor",
+          "tests/tooling/reference-config/reference-harness.hand-off.test.ts > P11, P12: a stop after an uncommitted change of the web app is blocked until lint can run and the work is committed and pushed"
         ]
       },
       "cases": [
@@ -7133,7 +7174,8 @@
       "coverage": {
         "tests": [
           "tests/features/command/lib/command-policy-rule.kubectl.test.ts > allows every allow verb and denies every deny verb in a development context",
-          "tests/features/command/lib/command-policy-rule.test.ts > applies deny before local, local before the production context, and allow before the default"
+          "tests/features/command/lib/command-policy-rule.test.ts > applies deny before local, local before the production context, and allow before the default",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P4: refuses changing cluster commands, deploy-tool commands, database drops and another package manager, and passes their safe neighbours"
         ]
       },
       "cases": [
@@ -7305,7 +7347,11 @@
       "inventory": "05-ops.md",
       "fingerprint": "811036650cea",
       "coverage": {
-        "tests": ["tests/features/command/lib/command-policy-rule.second-cli.test.ts > allows every allow entry and denies every deny entry under k8s", "tests/features/command/lib/command-policy-rule.second-cli.test.ts > expands an alias: opsctl kl passes"]
+        "tests": [
+          "tests/features/command/lib/command-policy-rule.second-cli.test.ts > allows every allow entry and denies every deny entry under k8s",
+          "tests/features/command/lib/command-policy-rule.second-cli.test.ts > expands an alias: opsctl kl passes",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P4: refuses changing cluster commands, deploy-tool commands, database drops and another package manager, and passes their safe neighbours"
+        ]
       },
       "cases": [
         {
@@ -7380,7 +7426,8 @@
       "coverage": {
         "tests": [
           "tests/features/command/lib/command-policy-rule.tokens.test.ts > denies kubectl apply -f and k apply -k in a development context",
-          "tests/features/command/lib/command-policy-rule.tokens.test.ts > denies argocd wherever it runs or is named as a word: argocd app sync, echo \"argocd app list\", bash -c \"argocd login\""
+          "tests/features/command/lib/command-policy-rule.tokens.test.ts > denies argocd wherever it runs or is named as a word: argocd app sync, echo \"argocd app list\", bash -c \"argocd login\"",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P4: refuses changing cluster commands, deploy-tool commands, database drops and another package manager, and passes their safe neighbours"
         ]
       },
       "cases": [
@@ -7530,7 +7577,8 @@
         "tests": [
           "tests/features/forge/lib/forge-guard-rule.test.ts > refuses a merge behind a variable, sudo and zsh -ic",
           "tests/features/forge/lib/forge-guard-rule.test.ts > refuses REST merges with a quoted method, a trailing slash and a clustered -X",
-          "tests/features/git/model/git-conventions.test.ts > keeps the forge guard to GitOps folders: refused in a subfolder of a kustomize repository, passed in Node, Ruby, unknown and non-repository folders"
+          "tests/features/git/model/git-conventions.test.ts > keeps the forge guard to GitOps folders: refused in a subfolder of a kustomize repository, passed in Node, Ruby, unknown and non-repository folders",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P8: refuses a merge from a GitOps working copy, as the forge classifies it"
         ]
       },
       "cases": [
@@ -7692,7 +7740,8 @@
           "tests/features/paths/lib/allowed-paths-rule.test.ts > lets an edit in each tree, of a root kustomization and of a nested one through",
           "tests/features/paths/lib/allowed-paths-rule.test.ts > refuses an edit outside the trees: top files, sources, CI, a patch beside a kustomization, look-alikes and a new deep folder",
           "tests/features/paths/lib/allowed-paths-rule.links.test.ts > follows .. physically: refuses one from a tree into src and through a missing folder, lets one into a tree and out of the repository through",
-          "tests/features/paths/lib/allowed-paths-rule.links.test.ts > follows symbolic links: refuses a tree folder or file linked to src, lets a link from outside into a tree and one out of the repository through"
+          "tests/features/paths/lib/allowed-paths-rule.links.test.ts > follows symbolic links: refuses a tree folder or file linked to src, lets a link from outside into a tree and one out of the repository through",
+          "tests/tooling/reference-config/reference-harness.screening.test.ts > P7: refuses a shell write to the settings, an edit of a mirrored record and, in a GitOps repository, an edit outside the manifest trees"
         ]
       },
       "cases": [
