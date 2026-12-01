@@ -67,8 +67,10 @@ interface StudioBundles {
 }
 
 /**
- * Builds the page entries and the widget entry side by side, on the project's root and defines, each checked against
- * the same modules kept out of the browser.
+ * Builds the page entries, then the widget entry, on the project's root and defines, each checked against the same
+ * modules kept out of the browser. One after the other: Vite's `build` runs to its end even when its fiber is
+ * interrupted, so a page bundle refused for a kept-out module would otherwise leave the widget build running. The
+ * sequence costs no measurable time: a Site build took 7.3 to 7.9 s with it, 7.7 to 8.5 s with the two side by side.
  */
 const bundleStudioAssets = Effect.fn('bundleStudioAssets')(function* (state: StudioAssetsState, { entries, keptOut, widget }: StudioAssetsOptions) {
   const build = {
@@ -77,23 +79,17 @@ const bundleStudioAssets = Effect.fn('bundleStudioAssets')(function* (state: Stu
     root: MutableRef.get(state.root),
   };
 
-  const [page, widgetFiles] = yield* Effect.all(
-    [
-      bundleBrowserEntries({
-        ...build,
-        entries,
-      }),
-      bundleWidgetEntry({
-        ...build,
-        entries: {
-          widget,
-        },
-      }),
-    ],
-    {
-      concurrency: 'unbounded',
+  const page = yield* bundleBrowserEntries({
+    ...build,
+    entries,
+  });
+
+  const widgetFiles = yield* bundleWidgetEntry({
+    ...build,
+    entries: {
+      widget,
     },
-  );
+  });
 
   const bundles: StudioBundles = {
     page: page.files,

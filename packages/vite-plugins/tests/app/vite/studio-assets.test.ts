@@ -175,6 +175,27 @@ layer(Layer.merge(NodeServices.layer, FetchHttpClient.layer))('Studio assets plu
     });
   });
 
+  it.effect('refuses a page bundle that holds a module kept out of it before the widget build starts', () => {
+    return Effect.gen(function* () {
+      const served = yield* studioAssetsServer(
+        Record.remove(BROWSER_PROJECT, 'widget.ts'),
+        {},
+        {
+          keptOut: [
+            {
+              module: 'greeting.ts',
+              reason: 'greet on the server',
+            },
+          ],
+        },
+      );
+
+      const result = yield* Effect.flip(importStudioAssets(served));
+
+      assert.include(result.message, 'greeting.ts: greet on the server');
+    });
+  });
+
   it.effect('fails to load when the bundle holds a module kept out of it, naming it with its reason', () => {
     return Effect.gen(function* () {
       const served = yield* studioAssetsServer(
