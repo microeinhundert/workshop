@@ -1,82 +1,15 @@
 import { assert, layer } from '@effect/vitest';
 import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Exit, FileSystem, Number, Option, Order, Path, Ref } from 'effect';
+import { Array, Effect, Exit, FileSystem, Number, Option, Order, Path, PlatformError, Ref } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
-import { latestGeneration, type NextBuild, startIndexBuild } from '#src/features/codegraph/api/codegraph-build.ts';
+import { latestGeneration, startIndexBuild } from '#src/features/codegraph/api/codegraph-build.ts';
+import { buildStarted, checkout, firstBuild, logsIn, secondBuild } from '#tests/helpers/build-logs.ts';
 import { interruptedWhilePaused, PAUSE, pausingListing, pausingOpen } from '#tests/helpers/claim-interruption.ts';
-import { awaitRecordedBuilds, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
-import { pausingSpawner, signalledSpawner, unspawnableSpawner } from '#tests/helpers/scripted-spawner.ts';
+import { awaitRecordedBuilds } from '#tests/helpers/fake-codegraph.ts';
+import { pausingSpawner, printingSpawner, signalledSpawner, unspawnableSpawner } from '#tests/helpers/scripted-spawner.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-
-/**
- * A git checkout without an index, whose stand-in `codegraph` builds one once released: its root, the base path of its
- * build logs, the folder they are in and its `codegraph`.
- */
-const checkout = Effect.fnUntraced(function* () {
-  const path = yield* Path.Path;
-  const root = yield* unindexedCheckout(0);
-  const folder = path.join(root, '.git', 'harness-kit');
-
-  return {
-    bin: path.join(root, 'node_modules', '.bin', 'codegraph'),
-    folder,
-    log: path.join(folder, 'codegraph-index.log'),
-    root,
-  };
-});
-
-/**
- * The first build of the logs whose base path is `log`.
- */
-const firstBuild = (log: string): NextBuild => {
-  return {
-    generation: 1,
-    log,
-  };
-};
-
-/**
- * The build that follows the first of the logs whose base path is `log`.
- */
-const secondBuild = (log: string): NextBuild => {
-  return {
-    generation: 2,
-    log,
-  };
-};
-
-/**
- * The logs in the build logs' folder, by name, with their text, sorted by name.
- */
-const logsIn = Effect.fnUntraced(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const names = yield* fileSystem.readDirectory(folder);
-
-  return yield* Effect.forEach(
-    Array.sort(names, Order.String),
-    (name) => {
-      return Effect.map(fileSystem.readFileString(path.join(folder, name)), (text) => {
-        return `${name}: ${text}`;
-      });
-    },
-    {
-      concurrency: 1,
-    },
-  );
-});
-
-/**
- * Whether the stand-in `codegraph` of the checkout at `root` started a build.
- */
-const buildStarted = Effect.fnUntraced(function* (root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  return yield* fileSystem.exists(path.join(root, 'codegraph-builds'));
-});
 
 layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) => {
   it.effect('keeps the claimed log, which reads as stale later, when the call is interrupted right after claiming its generation', () => {
@@ -142,6 +75,34 @@ layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) =>
     });
   });
 
+  it.effect('removes the claimed log and starts nothing when listing the generations again fails', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { bin, folder, log, root } = yield* checkout();
+
+      const unlistable = FileSystem.make({
+        ...fileSystem,
+        readDirectory: () => {
+          return Effect.fail(
+            PlatformError.systemError({
+              _tag: 'PermissionDenied',
+              method: 'readDirectory',
+              module: 'FileSystem',
+            }),
+          );
+        },
+      });
+
+      const exit = yield* startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(FileSystem.FileSystem, unlistable), Effect.exit);
+      const logs = yield* logsIn(folder);
+      const started = yield* buildStarted(root);
+
+      assert.isTrue(Exit.isFailure(exit));
+      assert.deepStrictEqual(logs, []);
+      assert.isFalse(started);
+    });
+  });
+
   it.effect('keeps the claim and starts the build when closing the log it created dies', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -194,7 +155,7 @@ layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) =>
         }),
       });
 
-      const started = yield* startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(FileSystem.FileSystem, unlistable));
+      const started = yield* startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(FileSystem.FileSystem, unlistable), Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner('')));
       const names = yield* fileSystem.readDirectory(folder);
 
       assert.isTrue(started);
@@ -277,7 +238,7 @@ layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) =>
         'codegraph-index.log': 'Indexing\n',
       });
 
-      const started = yield* startIndexBuild(bin, root, firstBuild(log));
+      const started = yield* startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner('')));
       const names = yield* fileSystem.readDirectory(folder);
 
       assert.isTrue(started);

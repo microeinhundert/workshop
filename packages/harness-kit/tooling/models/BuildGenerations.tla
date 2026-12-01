@@ -16,6 +16,10 @@
 (* winner lists the generations once and removes the older ones by those  *)
 (* names, one at a time. No file is removed before a claim.                *)
 (*                                                                         *)
+(* A re-listing that fails with a platform error releases the claim (its  *)
+(* log removed), as a fork that fails before `sh` runs does. A signal that *)
+(* ends `sh` maps to Interrupt at fork or return: the log stays.           *)
+(*                                                                         *)
 (* A call may be killed (SIGKILL) at any step, and interrupted (its        *)
 (* deadline) after its claim, both before and after the fork; either way   *)
 (* its log stays, and a claimed log whose build never started reads as     *)
@@ -137,10 +141,12 @@ Create(c) ==
          ELSE /\ Goto(c, "done") /\ UNCHANGED <<log, claimant, mine>>
   /\ UNCHANGED <<seen, doomed, alive, kills>>
 
-(* List again: give the claim up when a newer generation exists.           *)
+(* List again: give the claim up when a newer generation exists; a       *)
+(* listing that fails (a platform error) releases the claim too.          *)
 Recheck(c) ==
   /\ Live(c) /\ pc[c] = "recheck"
-  /\ Goto(c, IF \E g \in Present : g > mine[c] THEN "release" ELSE "fork")
+  /\ \/ Goto(c, IF \E g \in Present : g > mine[c] THEN "release" ELSE "fork")
+     \/ Goto(c, "release")
   /\ UNCHANGED <<log, claimant, seen, mine, doomed, alive, kills>>
 
 (* The claim's release removes the call's own log by name, whatever that  *)

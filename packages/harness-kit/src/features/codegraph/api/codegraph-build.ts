@@ -201,9 +201,11 @@ const standsForNothing = <Failure>(exit: Exit.Exit<unknown, Failure>) => {
 /**
  * Claims a build log as a resource of the current scope: its acquisition is the exclusive create and the close
  * ({@link createLog}), which runs uninterruptibly, and its release, once the scope ends, removes the log when the
- * claim stands for nothing ({@link standsForNothing}). True when this call created the log.
+ * claim stands for nothing ({@link standsForNothing}). True when this call created the log. Telling a failure before
+ * `sh` ran from one after relies on `NodeChildProcessSpawner` raising no `PlatformError` once the process spawned, other
+ * than through `ProcessSignalled`; another spawner must keep that.
  */
-export const claimLog = (log: string) => {
+const claimLog = (log: string) => {
   return Effect.acquireRelease(createLog(log), (created, exit) => {
     if (!created || !standsForNothing(exit)) {
       return Effect.void;
@@ -350,7 +352,7 @@ const claimedStart = Effect.fnUntraced(function* (bin: string, root: string, { g
  * end line to its log when it ends, which {@link readIndexBuild} reads. No file is removed before the claim, so of the
  * calls that found the same generation stale, the one whose exclusive create of the next wins starts the build. Once
  * the build runs, the older generations are removed by name, best-effort ({@link removeOlder}). Uninterruptible are
- * only the exclusive create with its close, and each single removal.
+ * only the exclusive create with its close, and the release's removal; the older generations' removals run interruptibly.
  */
 export const startIndexBuild = Effect.fn('startIndexBuild')(function* (bin: string, root: string, next: NextBuild) {
   const fileSystem = yield* FileSystem.FileSystem;
