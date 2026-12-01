@@ -139,6 +139,12 @@ const runBin = Effect.fn('runBin')(function* (config: string, input: HookInput) 
 });
 
 /**
+ * How many bundled bins run at once: about one per core of a CI runner, so the case stays near a second under coverage
+ * on a loaded machine instead of starting all of them together.
+ */
+const BIN_CONCURRENCY = 4;
+
+/**
  * The quoted messages the bundled bin is run on: the first of each example configuration, one Node process each, so
  * every configuration loads under the bundle while the messages themselves are checked in process.
  */
@@ -250,7 +256,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/re
           });
         }),
         {
-          concurrency: 'unbounded',
+          concurrency: BIN_CONCURRENCY,
         },
       );
 
