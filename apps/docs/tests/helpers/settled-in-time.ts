@@ -1,7 +1,7 @@
-import { Effect, type Function, pipe, Predicate, String } from 'effect';
+import { Duration, Effect, Function, pipe, Predicate, String } from 'effect';
 import { errors } from 'playwright';
 
-import { WaitRejected } from '#tests/helpers/settled-in-time-failures.ts';
+import { WaitRejected, WaitTimedOut } from '#tests/helpers/settled-in-time-failures.ts';
 
 /**
  * The name Playwright gives its timeout errors (its bundled class itself is named otherwise).
@@ -35,5 +35,49 @@ export const settledInTime = (wait: Function.LazyArg<Promise<unknown>>) => {
       return Effect.die(rejected.cause);
     }),
     Effect.isSuccess,
+  );
+};
+
+/**
+ * What a Playwright wait on a page waits for, with its own timeout: the page's URL, what it waits for and how long it may
+ * take.
+ */
+export interface PageWaitTarget {
+  readonly awaited: string;
+  readonly page: string;
+  readonly timeout: Duration.Duration;
+}
+
+/**
+ * A Playwright wait on a page with its own timeout, and the wait itself, handed that time in milliseconds as
+ * Playwright's `timeout` option.
+ */
+export interface PageWait<Value> extends PageWaitTarget {
+  readonly wait: (timeout: number) => Promise<Value>;
+}
+
+/**
+ * What a wait that gave up says: the page, what it waited for and how long.
+ */
+export const timedOutMessage = ({ awaited, page, timeout }: PageWaitTarget) => {
+  return `${page}: gave up waiting for ${awaited} after ${Duration.format(timeout)}`;
+};
+
+/**
+ * Runs a Playwright wait with its own timeout, so that a wait for what never comes ends there rather than at the test's
+ * timeout: fails with `WaitTimedOut`, naming the page and what it waited for, when Playwright gives up; a defect for
+ * any other rejection, as with `settledInTime`.
+ */
+export const waitedInTime = <Value>(pageWait: PageWait<Value>) => {
+  return pipe(
+    settledInTime(() => {
+      return pageWait.wait(Duration.toMillis(pageWait.timeout));
+    }),
+    Effect.filterOrFail(Function.identity, () => {
+      return WaitTimedOut.make({
+        message: timedOutMessage(pageWait),
+      });
+    }),
+    Effect.asVoid,
   );
 };
