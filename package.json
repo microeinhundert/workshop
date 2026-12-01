@@ -8,6 +8,7 @@
   "type": "module",
   "scripts": {
     "boundaries": "turbo boundaries",
+    "browser-tests": "npm run browser-tests --workspace=@studio/browser-tests --",
     "build": "turbo run build",
     "check": "turbo run fmt:check fmt:root:check lint typecheck test && turbo boundaries",
     "dev": "turbo run dev --filter=@studio/site",
