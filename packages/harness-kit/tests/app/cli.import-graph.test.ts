@@ -33,7 +33,7 @@ const EXCLUDED_TEXTS = ['Agent-harness guardrails for Claude Code', 'Answer a Cl
 /**
  * The most bytes the bundle's files a hook call loads may hold together. Node reads and deserializes every one of them
  * on every hook, so the figure follows the startup cost; it sits a few percent above the current size, so a change
- * that grows the hook path notably fails here and is measured before the budget is raised (README, "A hook call loads
+ * that grows the hook path notably fails here and is measured before the budget is raised (docs/bin.md, "A hook call loads
  * only what answering it needs").
  */
 const HOOK_PATH_BUDGET = 925_000;
@@ -41,7 +41,7 @@ const HOOK_PATH_BUDGET = 925_000;
 /**
  * The most files of the bundle a hook call may load. Node resolves, links and evaluates each one on every hook, so a
  * module split out of a chunk the hook path already loads costs more in its import and export lists than the code it
- * moves: a built-in whose descriptor and rule share a module that rolldown cannot merge back (README, "A hook call
+ * moves: a built-in whose descriptor and rule share a module that rolldown cannot merge back (docs/bin.md, "A hook call
  * loads only what answering it needs") fails here.
  */
 const HOOK_PATH_FILES = 25;

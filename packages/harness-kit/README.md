@@ -4,7 +4,7 @@ A configurable kit for agent-harness guardrails on Effect: Claude Code hooks ans
 
 ## Documentation
 
-Each slice of the kit is documented in its own file under `docs/`, so changes to different slices never touch the same file; a reference such as (README, "A hook call loads only what answering it needs") names a section listed here.
+Each slice of the kit is documented in its own file under `docs/`, so changes to different slices never touch the same file; code and docs cite a section by its file and title, such as (docs/bin.md, "A hook call loads only what answering it needs").
 
 - **[The bin and its bundle](docs/bin.md)**: [The bin runs from one bundled build](docs/bin.md#the-bin-runs-from-one-bundled-build); [A warm hook answers within 200 ms of CPU time](docs/bin.md#a-warm-hook-answers-within-200-ms-of-cpu-time); [A hook call loads only what answering it needs](docs/bin.md#a-hook-call-loads-only-what-answering-it-needs); [The bin refuses an unsupported environment before it loads anything](docs/bin.md#the-bin-refuses-an-unsupported-environment-before-it-loads-anything).
 - **[Hook calls and Policies](docs/hooks.md)**: [A hook call runs every Policy that applies to it](docs/hooks.md#a-hook-call-runs-every-policy-that-applies-to-it); [Only the codec knows Claude Code's wire format](docs/hooks.md#only-the-codec-knows-claude-codes-wire-format); [A hook fails closed](docs/hooks.md#a-hook-fails-closed).
