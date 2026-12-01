@@ -1,4 +1,4 @@
-import { Array, Console, Effect, FileSystem, Option, Path, Schema, Struct } from 'effect';
+import { Array, Console, Effect, FileSystem, Option, Path, Struct } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { portFlag } from '#src/app/cli/port-flag.ts';
@@ -6,7 +6,7 @@ import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { CAPTURE_FOLDER_VARIABLE, REFERENCE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { checkBundleBudget, writeBudget } from '#src/features/capture/api/budget-files.ts';
 import { readCapturedPages } from '#src/features/capture/api/capture-files.ts';
-import { measuredModules, MODULES_FILE, ModuleSizesFileSchema } from '#src/features/capture/model/bundle-modules.ts';
+import { writeModuleSizes } from '#src/features/capture/api/module-sizes-file.ts';
 import { CAPTURE_STATES, captureSpec } from '#src/features/capture/model/capture-states.ts';
 import type { CapturedPage } from '#src/features/capture/model/captured-page.ts';
 import { performanceBudget } from '#src/features/capture/model/performance-budget.ts';
@@ -41,11 +41,6 @@ interface CaptureCommandOptions {
   readonly port: number;
   readonly state: readonly string[];
 }
-
-/**
- * Writes the module sizes file.
- */
-const encodeModuleSizes = Schema.encodeEffect(ModuleSizesFileSchema);
 
 /**
  * Options of {@link captureState}: the folder its run's outputs go to, the dev server's port, and the variables that
@@ -122,21 +117,31 @@ const captureStaged = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES
 });
 
 /**
- * Writes the module sizes of the bundle the capture measured into the performance folder of the capture folder, next to
- * the budget, ended by a line break, so `verify` can name the modules that grew; writes nothing when the capture
- * measured none.
+ * What {@link writePerformance} writes: what the capture measured, the states it captured and whether those are all of
+ * them.
  */
-const writeModuleSizes = Effect.fnUntraced(function* (folder: string, captured: readonly CapturedPage[]) {
-  const fileSystem = yield* FileSystem.FileSystem;
+interface WritePerformanceOptions {
+  readonly captured: readonly CapturedPage[];
+  readonly isWhole: boolean;
+  readonly states: readonly string[];
+}
+
+/**
+ * Writes the performance budget and the module sizes of the bundle the capture measured into the performance folder of
+ * the capture folder, and returns the budget folder.
+ */
+const writePerformance = Effect.fnUntraced(function* (folder: string, { captured, isWhole, states }: WritePerformanceOptions) {
   const path = yield* Path.Path;
 
-  yield* Effect.transposeOption(
-    Option.map(measuredModules(captured), (sizes) => {
-      return Effect.flatMap(encodeModuleSizes(sizes), (text) => {
-        return fileSystem.writeFileString(path.join(folder, PERFORMANCE_FOLDER, MODULES_FILE), `${text}\n`);
-      });
-    }),
-  );
+  const budgetFolder = yield* writeBudget(path.join(folder, PERFORMANCE_FOLDER), {
+    isWhole,
+    measured: performanceBudget(captured),
+    states,
+  });
+
+  yield* writeModuleSizes(path.join(folder, PERFORMANCE_FOLDER), captured);
+
+  return budgetFolder;
 });
 
 /**
@@ -307,16 +312,14 @@ const checkCapturedBundle = (folder: string) => {
  * bundle the capture of the states measured.
  */
 const writeReferences = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES, captured: readonly CapturedPage[], options: PromoteStagedOptions) {
-  const path = yield* Path.Path;
   const screenshots = yield* promoteStaged(states, options);
 
-  const budgetFolder = yield* writeBudget(path.join(options.folder, PERFORMANCE_FOLDER), {
+  const budgetFolder = yield* writePerformance(options.folder, {
+    captured,
     isWhole: options.isWhole,
-    measured: performanceBudget(captured),
     states: Array.map(states, Struct.get('name')),
   });
 
-  yield* writeModuleSizes(options.folder, captured);
   yield* Console.log(`Wrote the screenshots to ${screenshots}, and the performance budget to ${budgetFolder} with the module sizes of the bundle beside it.`);
 });
 
@@ -326,15 +329,12 @@ const writeReferences = Effect.fnUntraced(function* (states: typeof CAPTURE_STAT
  * staged screenshots are dropped with the staging folder.
  */
 const writeBundle = Effect.fnUntraced(function* (folder: string, captured: readonly CapturedPage[]) {
-  const path = yield* Path.Path;
-
-  const budgetFolder = yield* writeBudget(path.join(folder, PERFORMANCE_FOLDER), {
+  const budgetFolder = yield* writePerformance(folder, {
+    captured,
     isWhole: false,
-    measured: performanceBudget(captured),
     states: [],
   });
 
-  yield* writeModuleSizes(folder, captured);
   yield* Console.log(`Wrote the bundle totals to ${budgetFolder} with the module sizes of the bundle beside it; the screenshots and the budget of every state are as they were.`);
 });
 

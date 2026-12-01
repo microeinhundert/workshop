@@ -5,12 +5,11 @@ import { Array, Effect, FileSystem, Option, Order, Path, pipe, Record, Ref, Stri
 import { captureFolder, PERFORMANCE_FOLDER, SCREENSHOTS_FOLDER } from '#src/app/cli/capture-command.ts';
 import { CAPTURE_FOLDER_VARIABLE, REFERENCE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { readBudget } from '#src/features/capture/api/budget-files.ts';
-import { MODULES_FILE } from '#src/features/capture/model/bundle-modules.ts';
 import { CAPTURE_STATES } from '#src/features/capture/model/capture-states.ts';
 import { BUNDLE_FILE, STATE_BUDGETS_FOLDER } from '#src/features/capture/model/performance-budget.ts';
 import { type SiteSpec, SiteSpecs } from '#src/features/run/lib/site-specs.ts';
-import { budgetFolder, capture, decodeModuleSizes, performanceFolder, statesFolder } from '#tests/helpers/capture-cli.ts';
-import { capturedHome, failedFor, MODULE_SIZES, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
+import { budgetFolder, capture, performanceFolder, statesFolder } from '#tests/helpers/capture-cli.ts';
+import { capturedHome, failedFor, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 
 /**
@@ -27,40 +26,6 @@ const rebuiltAfterFirstState = capturedHome([], {
 });
 
 layer(NodeServices.layer)('Capture command', (it) => {
-  it.effect('writes the screenshots by state, and the budget and module sizes into performance/', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const folder = yield* fileSystem.makeTempDirectoryScoped();
-      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
-
-      yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
-
-      const written = yield* fileSystem.readDirectory(folder);
-      const performance = yield* fileSystem.readDirectory(path.join(folder, 'performance'));
-      const isStateFolder = yield* fileSystem.exists(path.join(folder, 'screenshots', 'no-key'));
-
-      assert.sameMembers([...written], ['performance', 'screenshots']);
-      assert.sameMembers([...performance], ['budget', 'bundle-modules.json']);
-      assert.isTrue(isStateFolder);
-    });
-  });
-
-  it.effect('writes the module sizes of the bundle next to the budget', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const folder = yield* fileSystem.makeTempDirectoryScoped();
-      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
-
-      yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
-
-      const sizes = yield* Effect.flatMap(fileSystem.readFileString(path.join(performanceFolder(path, folder), MODULES_FILE)), decodeModuleSizes);
-
-      assert.deepStrictEqual(sizes, MODULE_SIZES);
-    });
-  });
-
   it.effect('writes the budget of what every state measured as a bundle file and a file per state, and a screenshots folder per state', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

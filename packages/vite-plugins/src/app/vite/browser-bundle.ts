@@ -1,4 +1,4 @@
-import { Array, Effect, pipe, Predicate, Record, String, Struct } from 'effect';
+import { Array, Effect, pipe, Predicate, Record, String } from 'effect';
 import { build, type InlineConfig, type Rolldown } from 'vite-plus';
 
 import { BrowserBundleError, BrowserModuleKeptOut } from '#src/app/vite/browser-bundle-failures.ts';
@@ -47,28 +47,9 @@ interface BrowserBuild {
 }
 
 /**
- * The part of the bundler's output options that keeps a build to one script, or nothing for a build that splits shared
- * chunks.
+ * File name pattern of the page stylesheet, content-hashed so that its URL changes whenever its rules do.
  */
-const singleScriptOutput = (isSingleScript: boolean) => {
-  if (isSingleScript) {
-    return {
-      codeSplitting: false,
-    };
-  }
-
-  return {};
-};
-
-/**
- * File names of the build's output: the entries by their names, the shared chunks and the page stylesheet
- * content-hashed, so that their URLs change whenever their code or rules do.
- */
-const OUTPUT_FILE_NAMES = {
-  assetFileNames: 'studio-[hash][extname]',
-  chunkFileNames: 'shared-[hash].js',
-  entryFileNames: '[name].js',
-};
+const STYLESHEET_FILE_NAMES = 'studio-[hash][extname]';
 
 /**
  * Source maps of the chunks, which the build hands over without naming them in the code, so the chunks the browser
@@ -154,6 +135,27 @@ export type BundleFile = Rolldown.OutputAsset | Rolldown.OutputChunk;
 export type BrowserEntry = keyof BrowserEntries | keyof WidgetEntry;
 
 /**
+ * The bundler's output options of a build: stable entry names, content-hashed shared chunks and stylesheet, and, for a
+ * build kept to one script, no shared chunks at all.
+ */
+const browserOutput = (isSingleScript: boolean) => {
+  const output = {
+    assetFileNames: STYLESHEET_FILE_NAMES,
+    chunkFileNames: 'shared-[hash].js',
+    entryFileNames: '[name].js',
+  };
+
+  if (isSingleScript) {
+    return {
+      ...output,
+      codeSplitting: false,
+    };
+  }
+
+  return output;
+};
+
+/**
  * The Vite config of one browser build: minified ES modules, stable entry names that keep their exports,
  * content-hashed shared chunks and one content-hashed stylesheet of every CSS module the entries import, scoped like
  * the Worker's. A relative base resolves the chunks a dynamic import preloads against the importing module, so they load
@@ -172,7 +174,7 @@ const browserBuildConfig = ({ define, entries, isSingleScript, root }: BrowserBu
         input: {
           ...entries,
         },
-        output: Struct.assign(OUTPUT_FILE_NAMES, singleScriptOutput(isSingleScript)),
+        output: browserOutput(isSingleScript),
         preserveEntrySignatures: 'exports-only',
         treeshake: BROWSER_TREESHAKE,
       },

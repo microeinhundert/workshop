@@ -2,7 +2,7 @@ import { LookupTable } from '@studio/effect-kit';
 import { Array, Effect, Option, Order, pipe, Predicate, String } from 'effect';
 
 import { DOCS_ROUTE, REPOSITORY_URL } from '#src/shared/model/docs-site.ts';
-import { KitDocUntitled } from '#src/shared/model/kit-docs-failures.ts';
+import { KitDocTablePipe, KitDocUntitled } from '#src/shared/model/kit-docs-failures.ts';
 import { encodeJson, frontMatter, type GeneratedPage, mdxText, pageText } from '#src/shared/model/markdown.ts';
 
 /**
@@ -126,8 +126,48 @@ const isDocsIntro = (line: string) => {
 };
 
 /**
+ * A line that opens or closes a fenced code block.
+ */
+const FENCE = /^\s*(?:`{3,}|~{3,})/u;
+
+/**
+ * A `|` without a backslash before it.
+ */
+const UNESCAPED_PIPE = /(?<!\\)\|/u;
+
+/**
+ * Whether a line outside code blocks is a row of a table with an unescaped `|` inside one of its code spans, which
+ * GitHub and the site both read as the end of the cell, since GFM splits a row before it reads its code spans.
+ */
+const hasCodeSpanPipe = (line: string) => {
+  if (!pipe(line, String.trimStart, String.startsWith('|'))) {
+    return false;
+  }
+
+  return Array.some(String.split(line, '`'), (part, index) => {
+    return index % 2 === 1 && UNESCAPED_PIPE.test(part);
+  });
+};
+
+/**
+ * The numbers of a doc's table rows that have an unescaped `|` inside a code span, outside fenced code blocks.
+ */
+const codeSpanPipeLines = (lines: readonly string[]) => {
+  const [, found] = Array.mapAccum(lines, false, (fenced, line, index) => {
+    if (FENCE.test(line)) {
+      return [!fenced, Option.none<number>()];
+    }
+
+    return [fenced, !fenced && hasCodeSpanPipe(line) ? Option.some(index + 1) : Option.none<number>()];
+  });
+
+  return Array.getSomes(found);
+};
+
+/**
  * One doc of the kit as a page of the site: its first heading as the title, the rest as the body, with its links
- * rewritten and what MDX would read as code escaped.
+ * rewritten and what MDX would read as code escaped. A table row with an unescaped `|` inside a code span fails the
+ * page: the pipe ends the cell, on GitHub as on the site, where MDX may then fail on what the cell left open.
  */
 export const kitDocPage = Effect.fn('kitDocPage')(function* (doc: KitDoc) {
   const lines = String.split(doc.text, '\n');
@@ -142,6 +182,19 @@ export const kitDocPage = Effect.fn('kitDocPage')(function* (doc: KitDoc) {
       });
     }),
   );
+
+  const pipeLines = codeSpanPipeLines(lines);
+
+  if (Array.isReadonlyArrayNonEmpty(pipeLines)) {
+    return yield* KitDocTablePipe.make({
+      message: `${Array.join(
+        Array.map(pipeLines, (line) => {
+          return `packages/harness-kit/docs/${doc.name}:${line}`;
+        }),
+        ', ',
+      )}: a | inside a code span of a table row ends the cell, on GitHub as on the site; write it \\| there, which both show as |`,
+    });
+  }
 
   const header = yield* frontMatter(title, `How harness-kit implements this part, for contributors: rendered from packages/harness-kit/docs/${doc.name}.`);
 

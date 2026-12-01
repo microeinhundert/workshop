@@ -19,8 +19,8 @@ interface QuotedMessage {
 
 /**
  * The messages the pages quote that a `PreToolUse` call of Bash in the stand-in repository, `/work/repository`, makes
- * the hook write; the calls that need a real repository (the git guards, the stop checks) are quoted from runs of the
- * kit by hand.
+ * the hook write; those of the calls that need a real repository (the git guards, the stop checks) are checked by
+ * `code-examples.recipes.test.ts` and `code-examples.policies.test.ts`.
  */
 const QUOTED_MESSAGES: readonly QuotedMessage[] = [
   {

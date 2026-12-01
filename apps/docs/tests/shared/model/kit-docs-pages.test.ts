@@ -71,6 +71,33 @@ describe('kitDocsPages', () => {
         assert.include(failure.message, 'packages/harness-kit/docs/untitled.md');
       });
     });
+
+    it.effect('fails on a pipe inside a code span of a table row, which ends the cell on GitHub and the site, and names its line', () => {
+      return Effect.gen(function* () {
+        const failure = yield* Effect.flip(
+          kitDocPage({
+            name: 'gates.md',
+            text: '# Gates\n\n| Command | Runs |\n| --- | --- |\n| `lint` | the linter |\n| `fmt | lint` | both |\n',
+          }),
+        );
+
+        assert.strictEqual(failure._tag, 'KitDocTablePipe');
+        assert.include(failure.message, 'packages/harness-kit/docs/gates.md:6');
+        assert.include(failure.message, '\\|');
+      });
+    });
+
+    it.effect('keeps an escaped pipe in a table, and a pipe in a code block or in a code span outside a table', () => {
+      return Effect.gen(function* () {
+        const page = yield* kitDocPage({
+          name: 'gates.md',
+          text: '# Gates\n\n| Command | Runs |\n| --- | --- |\n| `fmt \\| lint` | both |\n\nRun `fmt | lint`.\n\n```sh\n| `a | b` |\n```\n',
+        });
+
+        assert.include(page.text, '| `fmt \\| lint` | both |');
+        assert.include(page.text, 'Run `fmt | lint`.');
+      });
+    });
   });
 
   describe('kitDocsOrder', () => {
