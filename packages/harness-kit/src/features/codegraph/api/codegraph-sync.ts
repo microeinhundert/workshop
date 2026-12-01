@@ -2,8 +2,8 @@ import { runProcess } from '@studio/effect-kit';
 import { Duration, Effect, FileSystem, Option, Path, Random, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { idleSince, removeLogged } from '#src/features/codegraph/api/codegraph-build.ts';
-import { CLEARING_STALE_AFTER, LOCK_NONCE_RANGE } from '#src/features/codegraph/model/codegraph-build.ts';
+import { clearUnderMutex, idleSince, removeLogged } from '#src/features/codegraph/api/codegraph-build.ts';
+import { LOCK_NONCE_RANGE } from '#src/features/codegraph/model/codegraph-build.ts';
 import { CodeGraphSyncFailed } from '#src/features/codegraph/model/codegraph-failures.ts';
 import { FOLDER_MODE } from '#src/features/session/api/state-entry.ts';
 import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
@@ -115,55 +115,9 @@ const isStillStale = Effect.fnUntraced(function* ({ file, staleAfter }: SyncLock
 });
 
 /**
- * Breaks a clearing mutex older than {@link CLEARING_STALE_AFTER}, which a call killed while it cleared left behind.
- */
-const breakDeadMutex = Effect.fnUntraced(function* (mutex: string) {
-  const idle = yield* idleSince(mutex);
-
-  if (Option.exists(idle, Duration.isGreaterThanOrEqualTo(CLEARING_STALE_AFTER))) {
-    yield* removeLogged(mutex, 'sync_mutex');
-  }
-});
-
-/**
- * Clears the lock left behind by the holder of the nonce `seen`: takes the mutex `<lock>.clearing` (a folder), so two
- * calls never both clear, checks again that the lock still holds `seen` and is stale, and removes it only then, then
- * releases the mutex. False when another call holds the mutex, after breaking one a dead clearer left.
- * `tooling/models/SyncLock.tla` checks that no two live calls ever hold the lock at once.
- */
-const clearStale = Effect.fnUntraced(function* (lock: SyncLock, seen: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const mutex = `${lock.file}.clearing`;
-
-  const taken = yield* fileSystem
-    .makeDirectory(mutex, {
-      mode: FOLDER_MODE,
-    })
-    .pipe(
-      Effect.as(true),
-      Effect.catchReason('PlatformError', 'AlreadyExists', () => {
-        return Effect.succeed(false);
-      }),
-    );
-
-  if (!taken) {
-    yield* breakDeadMutex(mutex);
-
-    return false;
-  }
-
-  yield* Effect.gen(function* () {
-    if (yield* isStillStale(lock, seen)) {
-      yield* fileSystem.remove(lock.file);
-    }
-  }).pipe(Effect.ensuring(removeLogged(mutex, 'sync_mutex')));
-
-  return true;
-});
-
-/**
  * Takes the sync lock for the call with the given nonce ({@link claimLock}): true when the call holds it. A lock that
- * is held and stale is cleared ({@link clearStale}) and claimed once more; one that changed more recently stands for a
+ * is held and stale is cleared under its mutex ({@link clearUnderMutex}), only while it still holds the same nonce, and
+ * claimed once more; one that changed more recently stands for a
  * sync that still runs.
  */
 const takeSyncLock = Effect.fnUntraced(function* (lock: SyncLock, nonce: string) {
@@ -174,7 +128,7 @@ const takeSyncLock = Effect.fnUntraced(function* (lock: SyncLock, nonce: string)
   const seen = yield* readNonce(lock.file);
   const stale = Option.isSome(seen) && (yield* isStillStale(lock, seen.value));
 
-  if (!stale || !(yield* clearStale(lock, seen.value))) {
+  if (!stale || !(yield* clearUnderMutex(lock.file, isStillStale(lock, seen.value)))) {
     return false;
   }
 

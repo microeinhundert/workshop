@@ -48,6 +48,19 @@ layer(NodeServices.layer, {
   );
 
   it.effect(
+    'every reachable state of the build log’s clearing, which asks only whether the log is stale, keeps one live holder',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* modelCheck('SyncLockStaleOnly.cfg');
+
+        assert.strictEqual(run.exitCode, 0, run.stdout);
+        assert.include(run.stdout, 'No error has been found');
+      });
+    },
+    Duration.toMillis(CHECK_TIMEOUT),
+  );
+
+  it.effect(
     'taking a stale lock over by moving it to a name of its own lets a third call take the lock beside the first',
     () => {
       return Effect.gen(function* () {

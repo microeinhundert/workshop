@@ -29,8 +29,8 @@ export const SYNC_LOCK = 'codegraph-sync.lock';
 export const SYNC_LOCK_STALE_AFTER = Duration.minutes(1);
 
 /**
- * How old the mutex that clears a stale sync lock must be before a call breaks it: clearing takes milliseconds, so a
- * mutex this old was left by a call killed while it cleared.
+ * How old the mutex that clears a stale sync lock or build log must be before a call breaks it: clearing takes
+ * milliseconds, so a mutex this old was left by a call killed while it cleared.
  */
 export const CLEARING_STALE_AFTER = Duration.seconds(10);
 

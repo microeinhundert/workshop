@@ -2,7 +2,7 @@ import { runProcess, unindent } from '@studio/effect-kit';
 import { DateTime, Duration, Effect, Exit, FileSystem, Function, Option, Path, pipe } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { BUILD_ARGUMENTS, BUILD_LOG, endLine, INDEX_FILE, indexBuildOf, SYNC_LOCK } from '#src/features/codegraph/model/codegraph-build.ts';
+import { BUILD_ARGUMENTS, BUILD_LOG, CLEARING_STALE_AFTER, endLine, INDEX_FILE, IndexBuild, indexBuildOf, SYNC_LOCK } from '#src/features/codegraph/model/codegraph-build.ts';
 import { FOLDER_MODE, STATE_FOLDER } from '#src/features/session/api/state-entry.ts';
 import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 
@@ -144,7 +144,7 @@ export const claimFile = Effect.fnUntraced(function* (log: string) {
 /**
  * The files the codegraph Policy claims and removes, as its log of a failed removal names them.
  */
-export type ClaimedFile = 'build_log' | 'staged_nonce' | 'sync_lock' | 'sync_mutex';
+export type ClaimedFile = 'build_log' | 'clearing_mutex' | 'staged_nonce' | 'sync_lock';
 
 /**
  * Removes a file the kit claimed, of the given kind; one that is gone already is no failure, and one that cannot be
@@ -221,26 +221,67 @@ export const startIndexBuild = Effect.fn('startIndexBuild')(function* (bin: stri
 });
 
 /**
- * Starts a new build in place of the stale one whose log is at `log`, as {@link startIndexBuild} does: the stale log is
- * first moved aside, which of two hook calls that try at once only one does, and then removed. False when another
- * hook call moved it first, and so starts the build.
+ * Breaks a clearing mutex older than {@link CLEARING_STALE_AFTER}, which a call killed while it cleared left behind.
  */
-export const restartIndexBuild = Effect.fn('restartIndexBuild')(function* (bin: string, root: string, log: string) {
+const breakDeadMutex = Effect.fnUntraced(function* (mutex: string) {
+  const idle = yield* idleSince(mutex);
+
+  if (Option.exists(idle, Duration.isGreaterThanOrEqualTo(CLEARING_STALE_AFTER))) {
+    yield* removeLogged(mutex, 'clearing_mutex');
+  }
+});
+
+/**
+ * Clears a file the kit claimed and its holder left behind, a stale sync lock or build log: takes the mutex
+ * `<file>.clearing` (a folder), so two calls never both clear it, asks `stillStale` again under it and removes the file
+ * only then, then releases the mutex. False when another call holds the mutex, after breaking one a dead clearer left;
+ * true when this call held it, whether or not it removed the file. A call that then claims the file anew gets it only
+ * if no other call claimed it first. It runs uninterruptibly, so a call stopped at its deadline never leaves the mutex
+ * behind. `tooling/models/SyncLock.tla` checks that no two live callers ever hold the file at once.
+ */
+export const clearUnderMutex = Effect.fnUntraced(function* <Failure, Requirements>(file: string, stillStale: Effect.Effect<boolean, Failure, Requirements>) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const retired = `${log}.stale`;
+  const mutex = `${file}.clearing`;
 
-  const moved = yield* fileSystem.rename(log, retired).pipe(
-    Effect.as(true),
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeed(false);
-    }),
-  );
+  const taken = yield* fileSystem
+    .makeDirectory(mutex, {
+      mode: FOLDER_MODE,
+    })
+    .pipe(
+      Effect.as(true),
+      Effect.catchReason('PlatformError', 'AlreadyExists', () => {
+        return Effect.succeed(false);
+      }),
+    );
 
-  if (!moved) {
+  if (!taken) {
+    yield* breakDeadMutex(mutex);
+
     return false;
   }
 
-  yield* removeLog(retired);
+  yield* Effect.gen(function* () {
+    if (yield* stillStale) {
+      yield* fileSystem.remove(file);
+    }
+  }).pipe(Effect.ensuring(removeLogged(mutex, 'clearing_mutex')));
+
+  return true;
+}, Effect.uninterruptible);
+
+/**
+ * Starts a new build in place of the stale one whose log is at `log`, as {@link startIndexBuild} does: the stale log is
+ * cleared under its mutex ({@link clearUnderMutex}), only while it still reads as stale, and then claimed anew, which
+ * of two hook calls only one does. False when another hook call clears it or claimed the log first, and so starts the
+ * build.
+ */
+export const restartIndexBuild = Effect.fn('restartIndexBuild')(function* (bin: string, root: string, log: string) {
+  const stillStale = Effect.map(readIndexBuild(log), Option.exists(IndexBuild.$is('Stale')));
+  const cleared = yield* clearUnderMutex(log, stillStale);
+
+  if (!cleared) {
+    return false;
+  }
 
   return yield* startIndexBuild(bin, root, log);
 });

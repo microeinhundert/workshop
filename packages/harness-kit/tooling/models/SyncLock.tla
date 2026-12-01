@@ -22,15 +22,24 @@
 (* stale here only once its holder is dead; the model lets that happen at  *)
 (* once, which allows more orders than the clock does.                     *)
 (*                                                                         *)
+(* The background build of the index claims its log the same way, and    *)
+(* `restartIndexBuild` (src/features/codegraph/api/codegraph-build.ts)     *)
+(* clears a stale log through the same helper (`clearUnderMutex`). A log   *)
+(* holds no nonce: under the mutex the clearer asks only whether the log   *)
+(* is stale now, whoever wrote it.                                         *)
+(*                                                                         *)
 (* `Design` names how a stale lock is taken over:                          *)
-(*   "kit"    - the design above;                                          *)
+(*   "kit"       - the design above;                                       *)
+(*   "staleOnly" - the build log's: the clearer under the mutex removes    *)
+(*                 the file while it is stale, whatever nonce it holds;    *)
 (*   "rename" - no mutex: the call moves the lock to a name of its own,    *)
 (*              reads the moved file and goes on only while it is still    *)
 (*              the stale one; otherwise it links it back, which fails     *)
 (*              when another call took the lock in between.                *)
 (*                                                                         *)
 (* Promise: Exclusive (at most one live call holds the lock at a time).    *)
-(* "kit" keeps it (SyncLock.cfg); "rename" breaks it (SyncLockRename.cfg): *)
+(* "kit" and "staleOnly" keep it (SyncLock.cfg, SyncLockStaleOnly.cfg);    *)
+(* "rename" breaks it (SyncLockRename.cfg):                                *)
 (* two calls see the same stale lock, the first moves it aside, removes    *)
 (* it and takes the lock, the second then moves the first's fresh lock,    *)
 (* finds it is not the stale one, and before it links it back a third     *)
@@ -45,7 +54,7 @@ EXTENDS Naturals, FiniteSets, TLC
 CONSTANTS
   Calls,     \* the calls of `codegraph_explore` from one worktree
   MaxKills,  \* how many calls may be killed
-  Design     \* "kit" or "rename"
+  Design     \* "kit", "staleOnly" or "rename"
 
 None == "none"
 
@@ -121,12 +130,15 @@ Clear(c) ==
   /\ UNCHANGED <<lock, moved, seen, owns, alive, kills>>
 
 (* Under the mutex: remove the lock only while it still holds the stale    *)
-(* nonce. No claim (the lock exists), release (its holder is dead) or       *)
-(* other clearer (the mutex) can change it between the read and the        *)
-(* removal, so the two are one step here.                                  *)
+(* nonce ("staleOnly": while it is stale). No claim (the lock exists),     *)
+(* release (its holder is dead) or other clearer (the mutex) can change it *)
+(* between the read and the removal, so the two are one step here.         *)
+StillStale(c) ==
+  IF Design = "staleOnly" THEN lock # None /\ Dead(lock) ELSE lock = seen[c] /\ Dead(seen[c])
+
 Recheck(c) ==
   /\ Live(c) /\ pc[c] = "recheck"
-  /\ lock' = IF lock = seen[c] /\ Dead(seen[c]) THEN None ELSE lock
+  /\ lock' = IF StillStale(c) THEN None ELSE lock
   /\ Goto(c, "unmutex")
   /\ UNCHANGED <<clearing, moved, seen, owns, alive, kills>>
 
