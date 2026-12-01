@@ -267,8 +267,11 @@ const scriptCommands = (script: string) => {
  */
 const INSTALL_TABS = /^```npm\n(?<commands>npm install[\s\S]*?)\n```$/mu;
 
+// The fixture packs the kit once for the block, so its build gets the block's timeout: Vitest's 10 s hook default is
+// too short for `npm pack` on a loaded machine.
 layer(InstallFixture.layer.pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto))), {
   excludeTestServices: true,
+  timeout: Duration.minutes(1),
 })('The installation page', (it) => {
   it.effect('shows in its install tabs the commands of the script the test installs with', () => {
     return Effect.gen(function* () {
