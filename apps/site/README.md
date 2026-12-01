@@ -96,6 +96,14 @@ Completed results include a private `result.viewUrl` to `/results/:draftId/:requ
 
 Chat attachment downloads accept HTTPS subdomains of the OpenAI file hosts and of `blob.core.windows.net`; each suffix includes a leading dot to reject deceptive lookalikes, and credentials, custom ports, fragments and redirects are blocked. `compose_attach_image_url` attaches a linked web image: only plain public HTTPS URLs are fetched, and every redirect target is checked by the same policy before it is requested. Both share the 9 MiB download limit, the image validation and the upright JPEG storage. Attachments open with every stable purejsimage codec and its experimental HEIC/HEIF codec (`#src/shared/api/opened-image.ts`); HEIC commonly carries HEVC/H.265 content that may be subject to third-party patent rights.
 
+## Chat cards
+
+The eight draft tools (`compose_create`, `compose_draft_state`, `compose_read`, `compose_attach_image`, `compose_attach_image_url`, `compose_attach_snapshot`, `compose_update`, `compose_remove_reference`) and the four result tools (`compose_result`, `compose_poll`, `compose_group_status`, `compose_poll_group`) link an MCP Apps widget, the resource `ui://studio/widget-v1.html` of type `text/html;profile=mcp-app`. Hosts that show widgets draw a draft card (thumbnails, prompt and options, attachment status, and for a snapshot scene the credit and share-alike note) or a result card (the images, size, model, date, and **Download** and **Details** buttons); other hosts read the tool's text and structured result as before.
+
+The pictures travel in the tool result's `_meta`, which only the widget receives: `_meta.draftCard` carries the `card-640` thumbnails, and `_meta['studio/resultCard']` carries one preview per image, at most 96 KiB each and 384 KiB per result (an image past the budget shows no picture and keeps its buttons). The resource declares a content security policy with no connections and no outside resources, and `_meta.ui.domain` names the Site's origin. **Download** and **Details** ask the host to open the original's download URL and the result page (`ui/open-link`) in the user's browser.
+
+The widget only shows: it starts no tool calls, so every change goes through the chat. There are no snapshot widgets yet and no zip download. See [ARCHITECTURE.md](ARCHITECTURE.md#mcp-apps-widget).
+
 ## Library and favorites
 
 `/library` (also `/`) lists every image, group members included; `/groups` shows a folder per generation group. While the viewer is open the address names the shown image (`?image=<key>`), so the image can be shared or reloaded; Back leaves the page as before. Without JavaScript a tile links to its result page. Favorites are site-only: no MCP tool reads or changes them, and deleting a generation clears its favorite.
