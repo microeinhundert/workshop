@@ -1,28 +1,17 @@
-import { NodeServices } from '@effect/platform-node';
-import { Array, Duration, Effect, Layer, Match, Option, pipe, Record, Result, Schema, Struct } from 'effect';
-import { Digest } from 'effect/crypto';
+import { Array, Duration, Effect, Match, Option, pipe, Record, Result, Schema, Struct } from 'effect';
 
 import { PROTOCOL_CONTRACTS } from '#src/app/cli/protocol-command.ts';
 import { COMMAND_PRESETS, PACKAGE_MANAGER_TABLES } from '#src/features/command/model/command-presets.ts';
 import { type CommandPresetName, CommandPresetNameSchema, type CommandTable, CommandTableSchema } from '#src/features/command/model/command-table.ts';
-import { PolicySource } from '#src/features/config/lib/policy-source.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { BuiltInAdapterNameSchema, HarnessConfigSchema } from '#src/features/config/model/harness-config.ts';
 import type { PolicyConstructor, PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { formatterOf, type FormatterPresetName, FormatterPresetNameSchema } from '#src/features/format/model/formatter.ts';
 import { GIT_CONVENTIONS } from '#src/features/git/model/git-conventions.ts';
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
-import { SessionState } from '#src/features/session/api/session-state.ts';
-import { TrackerSource } from '#src/features/tracker/lib/tracker-source.ts';
 import { protocolSchemas, type StandaloneJsonSchema, standaloneSchema } from '#src/shared/model/protocol-schema.ts';
 
 import { commandReferences } from './command-reference.ts';
-
-/**
- * The services the command tree names, as the command line's composition root provides them (`src/app/cli.ts`,
- * `src/app/cli/command-line.ts`), for {@link referenceModel}; help uses none of them.
- */
-export const REFERENCE_LAYER = Layer.mergeAll(PolicySource.layerNoDeps, Layer.effect(TrackerSource, TrackerSource.make)).pipe(Layer.provideMerge(SessionState.layerNoDeps), Layer.provideMerge(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto)));
 
 /**
  * A top-level key of the configuration: its name, whether a configuration must write it, and its JSON Schema.
@@ -216,7 +205,7 @@ const presetsReference = Effect.gen(function* () {
  */
 export const referenceModel = Effect.gen(function* () {
   const commands = yield* commandReferences;
-  const root = yield* Effect.fromNullishOr(Array.head(commands).pipe(Option.getOrUndefined));
+  const root = yield* Effect.fromOption(Array.head(commands));
   const configuration = yield* configurationReference;
   const presets = yield* presetsReference;
 

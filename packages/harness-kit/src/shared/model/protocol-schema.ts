@@ -64,10 +64,10 @@ export const protocolSchemas = (contracts: ProtocolContracts) => {
 };
 
 /**
- * Writes the JSON Schemas of the protocol as JSON text indented by two spaces, as `harness-kit protocol schema` prints
- * them.
+ * Writes a JSON value as text indented by two spaces: the JSON Schemas of the protocol as `harness-kit protocol schema`
+ * prints them, and the reference the docs site is generated from.
  */
-export const encodeProtocolSchemas = Schema.encodeEffect(
+export const encodeIndentedJson = Schema.encodeEffect(
   Schema.fromJsonString(Schema.Unknown, {
     space: 2,
   }),

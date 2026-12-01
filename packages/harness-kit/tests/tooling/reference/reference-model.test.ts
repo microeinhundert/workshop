@@ -7,7 +7,8 @@ import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-const
 import { FormatterPresetNameSchema } from '#src/features/format/model/formatter.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-import { type HarnessKitReference, REFERENCE_LAYER, referenceModel } from '#tooling/reference/reference-model.ts';
+import { REFERENCE_LAYER } from '#tooling/reference/reference-layer.ts';
+import { type HarnessKitReference, referenceModel } from '#tooling/reference/reference-model.ts';
 
 /**
  * What `protocol schema` printed, as one JSON value.
