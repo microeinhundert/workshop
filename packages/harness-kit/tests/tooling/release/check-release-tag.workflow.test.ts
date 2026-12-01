@@ -205,12 +205,14 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
     });
   });
 
-  it.effect('runs as a dry run, everything but the publish, by hand and on a pull request that changes the kit', () => {
+  it.effect('runs as a dry run, everything but the publish, only by hand, and never for a pull request', () => {
     return Effect.gen(function* () {
       const release = yield* workflowText('harness-kit-release.yml');
 
       assert.include(release, '\n  workflow_dispatch:\n');
-      assert.include(release, '\n  pull_request:\n    paths:\n      - packages/harness-kit/**\n');
+      assert.notInclude(release, 'pull_request');
+      assert.include(job(release, 'verify'), 'uses: ./.github/workflows/ci.yml');
+      assert.notInclude(job(release, 'verify'), 'if:');
       assert.match(job(release, 'package'), /if: \$\{\{ !failure\(\) && !cancelled\(\) \}\}/u);
     });
   });

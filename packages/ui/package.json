@@ -27,7 +27,7 @@
     "lint": "studio-lint",
     "prepare": "npm run css:types",
     "test": "vp test",
-    "test:coverage": "vp test --coverage",
+    "test:coverage": "STUDIO_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {

@@ -7,7 +7,7 @@
   "cacheMaxAge": "14d",
   "cacheMaxSize": "2GB",
   "globalDependencies": [".node-version"],
-  "globalPassThroughEnv": ["CI", "GITHUB_ACTIONS", "FORCE_COLOR", "NO_COLOR", "TERM", "COLORTERM"],
+  "globalPassThroughEnv": ["CI", "GITHUB_ACTIONS", "FORCE_COLOR", "NO_COLOR", "TERM", "COLORTERM", "PLAYWRIGHT_BROWSERS_PATH"],
   "futureFlags": {
     "affectedUsingTaskInputs": true,
     "errorsOnlyShowHash": true,

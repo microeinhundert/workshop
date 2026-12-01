@@ -1,4 +1,5 @@
 import { NodeFileSystem, NodeStdio } from '@effect/platform-node';
+import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { sites } from '@studio/sites-vite-plugin';
 import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
 import { studioAssets } from '@studio/vite-plugins/studio-assets';
@@ -122,14 +123,6 @@ const UNBUILT_SUITES = IS_VITEST
  * testing), `0`, `no`, `n` or `off`, and a value it does not read as a boolean fails the config.
  */
 const DEVTOOLS = Config.Boolean('STUDIO_DEVTOOLS').pipe(Config.withDefault(true), Effect.runSync);
-
-/**
- * Whether this is the test run of `npm run test:coverage`, which sets `STUDIO_COVERAGE`; read as `Config.Boolean`. It
- * turns the coverage of src/ on and lengthens the test timeout here, so the script passes Vitest no flag and arguments
- * after `npm run test:coverage --` (`run`, files, `--coverage.include`) read as they would after `vp test`, and it is
- * handed to the tests as the provided value `coverage` (`tests/helpers/test-run.ts`).
- */
-const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false), Effect.runSync);
 
 /**
  * How long a test may take, in milliseconds: 30 s in the coverage run, whose instrumented source runs slower, and
