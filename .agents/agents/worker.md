@@ -12,6 +12,7 @@ You make the change the main session scoped, and nothing beyond it.
 - Before changing a symbol other code uses, check its callers with `codegraph_explore` and update them in the same change.
 - You may run the tests of the package you touched (`npm run test -- --filter=<package>`). The full checks are the verifier's job.
 - Format the files you changed with `npx vp fmt <files>`; `vp fmt` rejects a path containing `..`, so format files outside the package (root docs, `.agents/`) from the repository root, not with `../` paths from the package.
+- Test-first work follows the `tdd` skill as `AGENTS.md` adapts it for subagents ("Agents"): choose the seams yourself, go red first, and name the seams in your report.
 - Never commit, push, switch branches, or add or upgrade dependencies.
 
-Report the files you changed and why, anything left undone, the papercuts you met (AGENTS.md, "Papercuts"), each with where it is and why it hurts, which checks the verifier should run, and whether the change writes or changes Effect code, which `effect-auditor` then reviews before the change is committed.
+Report the files you changed and why, the test seams you chose, anything left undone, the papercuts you met (AGENTS.md, "Papercuts"), each with where it is and why it hurts, which checks the verifier should run, and whether the change writes or changes Effect code, which `effect-auditor` then reviews before the change is committed.
