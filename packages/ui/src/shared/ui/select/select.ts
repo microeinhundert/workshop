@@ -75,6 +75,13 @@ interface SelectChoiceOptions {
 }
 
 /**
+ * Options of {@link SelectChoiceDetail}: the choice whose detail it draws, as its `props`.
+ */
+interface SelectChoiceDetailOptions {
+  readonly props: SelectItem;
+}
+
+/**
  * Options of {@link SelectTrigger}: the kit's `parts`.
  */
 interface SelectTriggerOptions {
@@ -108,8 +115,8 @@ const pickedValue = (picked: SelectValue) => {
 /**
  * The detail under a choice's label in the popup, in a quieter voice; none for a choice without one.
  */
-const SelectChoiceDetail = <Msg>(h: Html.H<Msg>, item: SelectItem) => {
-  return Option.match(Option.fromUndefinedOr(item.detail), {
+const SelectChoiceDetail = <Msg>(h: Html.H<Msg>, options: SelectChoiceDetailOptions) => {
+  return Option.match(Option.fromUndefinedOr(options.props.detail), {
     onNone: Function.constant([]),
     onSome: (detail) => {
       return [h.div.class(styles.detail).children(detail)];
@@ -130,7 +137,12 @@ const SelectChoice = <Msg>(h: Html.H<Msg>, options: SelectChoiceOptions) => {
       value,
     })
     .children(
-      h.div.class(styles.words).children(select.itemText(h.div.class(styles.text)).children(item.label), ...SelectChoiceDetail(h, item)),
+      h.div.class(styles.words).children(
+        select.itemText(h.div.class(styles.text)).children(item.label),
+        ...SelectChoiceDetail(h, {
+          props: item,
+        }),
+      ),
       select
         .itemIndicator({
           element: h.span.class(styles.tick),
