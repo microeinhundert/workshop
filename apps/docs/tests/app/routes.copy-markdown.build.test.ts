@@ -7,7 +7,7 @@ import { markdownUrl, SITE_BASE } from '#src/shared/model/docs-site.ts';
 import { scopedBrowser, scopedContext, scopedPage } from '#tests/helpers/accessibility.ts';
 import { builtPagePaths } from '#tests/helpers/built-site.ts';
 import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
-import { settledInTime, waitedInTime } from '#tests/helpers/settled-in-time.ts';
+import { settledInTime, waitedInTime, withinTime } from '#tests/helpers/settled-in-time.ts';
 
 /**
  * How long copying every docs page may take: some 60 pages, one at a time, since they share the clipboard.
@@ -23,6 +23,11 @@ const COPIED_TIMEOUT = Duration.toMillis(Duration.seconds(3));
  * How long a page's "Copy Markdown" button may take to show up and take the click.
  */
 const CLICK_TIMEOUT = Duration.seconds(3);
+
+/**
+ * How long reading the clipboard back may take, a `page.evaluate` that takes no timeout of its own.
+ */
+const CLIPBOARD_TIMEOUT = Duration.seconds(3);
 
 /**
  * What the clipboard holds after clicking a page's "Copy Markdown" button, none when the button never says it copied.
@@ -66,7 +71,13 @@ const copiedMarkdown = Effect.fn('copiedMarkdown')(function* (context: BrowserCo
     return page.evaluate(() => {
       return navigator.clipboard.readText();
     });
-  });
+  }).pipe(
+    withinTime({
+      awaited: 'the clipboard to be read',
+      page: url,
+      timeout: CLIPBOARD_TIMEOUT,
+    }),
+  );
 
   return Option.some(text);
 }, Effect.scoped);
@@ -86,7 +97,10 @@ const copyProblems = (path: string, copied: Option.Option<string>, served: strin
   return [];
 };
 
-layer(builtSiteLayer)('The built site in a browser', (it) => {
+// The live clock, so that the caps of the page waits (`withinTime`) run out.
+layer(builtSiteLayer, {
+  excludeTestServices: true,
+})('The built site in a browser', (it) => {
   it.effect(
     'copies the Markdown the site serves of every docs page with its "Copy Markdown" button',
     () => {

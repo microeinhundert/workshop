@@ -3,8 +3,7 @@ import type { Result } from 'axe-core';
 import { Array, Duration, Effect } from 'effect';
 import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from 'playwright';
 
-import { WaitTimedOut } from '#tests/helpers/settled-in-time-failures.ts';
-import { timedOutMessage, waitedInTime } from '#tests/helpers/settled-in-time.ts';
+import { waitedInTime, withinTime } from '#tests/helpers/settled-in-time.ts';
 
 /**
  * The axe rule tags the pages are checked for: WCAG 2.2 at level AA, as the Site's browser checks run them
@@ -137,7 +136,8 @@ export const scopedPage = (context: BrowserContext, url: string) => {
 };
 
 /**
- * The violations axe finds on a page as it is, failing naming the page when axe takes longer than `AXE_CHECK_TIMEOUT`.
+ * The violations axe finds on a page as it is, failing naming the page when axe takes longer than `AXE_CHECK_TIMEOUT`
+ * on the live clock.
  */
 const pageViolations = (page: Page, url: string) => {
   return Effect.promise(() => {
@@ -148,17 +148,10 @@ const pageViolations = (page: Page, url: string) => {
       .disableRules(SKIPPED_RULES)
       .analyze();
   }).pipe(
-    Effect.timeoutOrElse({
-      duration: AXE_CHECK_TIMEOUT,
-      orElse: () => {
-        return WaitTimedOut.make({
-          message: timedOutMessage({
-            awaited: "axe's check",
-            page: url,
-            timeout: AXE_CHECK_TIMEOUT,
-          }),
-        });
-      },
+    withinTime({
+      awaited: "axe's check",
+      page: url,
+      timeout: AXE_CHECK_TIMEOUT,
     }),
   );
 };

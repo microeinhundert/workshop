@@ -59,8 +59,29 @@ export interface PageWait<Value> extends PageWaitTarget {
 /**
  * What a wait that gave up says: the page, what it waited for and how long.
  */
-export const timedOutMessage = ({ awaited, page, timeout }: PageWaitTarget) => {
+const timedOutMessage = ({ awaited, page, timeout }: PageWaitTarget) => {
   return `${page}: gave up waiting for ${awaited} after ${Duration.format(timeout)}`;
+};
+
+/**
+ * Caps a wait on a page that takes no timeout of its own, such as axe's check or a `page.evaluate`: fails with
+ * `WaitTimedOut`, naming the page and what it waited for, once the timeout runs out. The timeout runs on the `Clock` of
+ * the context, so a caller must run on the live clock (`it.live`, or a `layer(…)` with `excludeTestServices`): under
+ * the `TestClock` it never runs out.
+ */
+export const withinTime = (target: PageWaitTarget) => {
+  return <Value, Failure, Requirements>(wait: Effect.Effect<Value, Failure, Requirements>) => {
+    return Effect.timeoutOrElse(wait, {
+      duration: target.timeout,
+      orElse: () => {
+        return Effect.fail(
+          WaitTimedOut.make({
+            message: timedOutMessage(target),
+          }),
+        );
+      },
+    });
+  };
 };
 
 /**
