@@ -1,0 +1,59 @@
+import { reactRouter } from '@react-router/dev/vite';
+import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import tailwindcss from '@tailwindcss/vite';
+import { fumadocsMdx } from 'fumadocs-mdx/vite';
+import { defineConfig } from 'vite-plus';
+import type { OxlintConfig } from 'vite-plus/lint';
+
+/**
+ * Where a house rule does not apply in this package, with its reason.
+ */
+const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
+  {
+    // Vite and React Router take their configuration, and React Router a route's component and the route table, as a
+    // module's default export.
+    files: ['vite.config.ts', 'react-router.config.ts', 'src/app/root.tsx', 'src/app/routes.ts', 'src/pages/**/*-page.tsx'],
+    rules: {
+      'import/no-default-export': 'off',
+    },
+  },
+  {
+    // React Router calls the prerender list of its configuration and a route's loader itself, outside any application
+    // runtime: each starts its own effect and hands React Router the promise it awaits.
+    files: ['react-router.config.ts', 'src/pages/**/*-page.tsx'],
+    rules: {
+      'studio/no-detached-effect-run': 'off',
+    },
+  },
+];
+
+/**
+ * The lint configuration for this package: the shared preset of `@studio/oxlint-config` with its house rules, and this
+ * package's exemptions.
+ */
+const PACKAGE_LINT: OxlintConfig = {
+  ...STUDIO_LINT,
+  overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+};
+
+export default defineConfig({
+  lint: PACKAGE_LINT,
+  plugins: [fumadocsMdx(), tailwindcss(), reactRouter()],
+  test: {
+    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's TypeScript modules; the
+    // pages (`*.tsx`) are checked in the prerendered build instead.
+    coverage: {
+      include: ['src/**/*.ts'],
+      provider: 'v8',
+      reportOnFailure: true,
+      thresholds: {
+        branches: 90,
+        lines: 90,
+      },
+    },
+    include: ['tests/**/*.test.ts'],
+    isolate: false,
+    restoreMocks: true,
+    unstubGlobals: true,
+  },
+});

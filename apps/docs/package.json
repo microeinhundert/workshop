@@ -1,0 +1,52 @@
+{
+  "name": "@studio/docs",
+  "private": true,
+  "description": "The documentation site of harness-kit: fumadocs on React Router and Vite, prerendered to static HTML with a static search index, for GitHub Pages.",
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
+  },
+  "scripts": {
+    "build": "react-router build",
+    "dev": "react-router dev",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "effect-tsgo --tsrs-lint vp lint",
+    "test": "vp test",
+    "test:coverage": "vp test --coverage",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@react-router/dev": "8.5.3",
+    "@react-router/node": "8.5.3",
+    "effect": "4.1.6",
+    "fumadocs-core": "16.19.8",
+    "fumadocs-mdx": "15.6.4",
+    "fumadocs-ui": "16.19.8",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.3"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "4.1.6",
+    "@effect/tsgo": "0.73.4",
+    "@effect/vitest": "4.1.6",
+    "@studio/oxlint-config": "*",
+    "@studio/typescript-config": "*",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/mdx": "2.0.14",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.0",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vite-plus": "1.7.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

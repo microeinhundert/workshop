@@ -1,0 +1,4 @@
+dist/
+
+# The route typings React Router generates in every build and dev server start.
+.react-router/
