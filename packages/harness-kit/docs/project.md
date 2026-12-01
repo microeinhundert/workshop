@@ -2,6 +2,8 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
+**In short:** a Policy can be scoped to a [**stack**](../../../GLOSSARY.md#agent-harness) (the ecosystem of a folder, such as Ruby or Node) and runs in that folder. The kit also resolves the repository's [**project**](../../../GLOSSARY.md#agent-harness) from a catalog: its group, kind, gates and deploy branches.
+
 ## A Policy runs where its stack is, and the kit resolves the repository's project
 
 `src/features/project/` replaces the reference harness's manifest and its stack launcher (`spec.md` §2.4 and "Stack scoping"). Later Policies use three things from it:
@@ -16,3 +18,11 @@ The configuration's `projects` names where projects come from and `stacks` how t
 - **The catalog** (`ProjectCatalogSchema`, checked by `requireValidCatalog` in `model/catalog-rules.ts` when a project is first resolved): `groups.<name>` (`tracker.projects`, `docs.space`, `notify.channel`, `errors.project`, all optional), `kinds.<name>` (defaults `stack`, `gates`, `deploy_branches`; `stackless: true` takes no stack), `projects[]` (`name`, `group`, `kind`, and `stack`, `gates`, `deploy_branches`, `deprecated`, `review_gate` of its own) and `excluded[]`. Unknown keys, a name listed twice across projects and excluded, an undeclared group or kind, an unknown stack, a stack on a stackless kind and a project with no stack are problems. A listed project's stack is its own, else its kind's, never the files'.
 - **`projects.identity`**: `origin-basename` (the default: the last segment of `git remote get-url origin` without `.git`, else the root folder's name), `dirname`, `remote-url` or `{ explicit: '<name>' }`.
 - **`stacks.<name>.detect`** (`model/stacks.ts`, detection in `api/stack-detection.ts`): markers `{ file, depth? }` (a file in the folder, or up to `depth` folders below it, skipping hidden folders and `node_modules`); the first stack written whose marker a folder holds is its stack. The defaults keep the reference order: `ruby` (`Gemfile`), `node` (`package.json` or `pnpm-lock.yaml`), `kustomize` (`kustomization.yaml` up to two folders down).
+
+## Where it lives
+
+Paths are relative to `packages/harness-kit/`.
+
+| What                                | Where                   |
+| ----------------------------------- | ----------------------- |
+| Stacks, the catalog and the project | `src/features/project/` |

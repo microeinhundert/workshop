@@ -2,6 +2,8 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
+**In short:** four Policies judge the files a tool call would write: protected paths, generated folders, an allow-list of folders, and timestamped new files. They read shell commands the same way self-protection does.
+
 ## Path policies keep files where they belong
 
 Four constructors in `src/features/paths/` judge the files a `PreToolUse` call would write, read the same way as self-protection reads them (`callWrites`, `src/features/protection/lib/tool-call-writes.ts`: the editing tools' paths, and `shellWrites` for Bash). Their globs are relative to the folder the Policy works in (`PolicyRoot`), so an entry with a `stack` judges paths from that stack's folder. Every glob of the kit goes through `src/shared/model/glob-match.ts`: Effect's `Glob` with `dot: true` (so `**` sees `.github` and `.claude`), and `GlobSchema`, which refuses at decoding a glob that starts at `/` or holds a `.` or `..` segment, since it would match no relative path.
@@ -10,3 +12,13 @@ Four constructors in `src/features/paths/` judge the files a `PreToolUse` call w
 - **`generated-paths`** (P7, `generated-paths-constructor.ts`, its rule `generated-paths-rule.ts`): `{ mirrors: [{ path, stamp?, sourceField?, hint? }] }` refuses every write, by an editing tool or Bash, into a generated mirror's folder (by whole segments). A mirror with a `stamp` is the generated mirror only while that file exists in its folder, so another repository's folder of the same name passes. The fix is the mirror's `hint` with `{source}` replaced by the `sourceField` (`source`) of the file's front matter (`model/front-matter.ts`), else a pointer at that header line. An extending configuration may add mirrors but not drop one or add a stamp.
 - **`allowed-paths`** (P7, `allowed-paths-constructor.ts`, its rule `allowed-paths-rule.ts`): `{ allowOnly, outsideRoot?, resolveSymlinks?, hint? }` refuses a change inside the Policy's folder that no glob matches. It judges the path where the file system puts it (`physicalPath`, `api/physical-path.ts`: `..` takes the physical parent, every symbolic link is followed, a missing tail is kept as written, and an editing tool's path is taken as written so its `..` resolves physically), unless `resolveSymlinks` is `false`. A change outside the folder passes unless `outsideRoot` is `deny`. It fails closed; with a `stack` that means closed in that stack only, since elsewhere it does not run. An empty `allowOnly` is refused by the configuration, so a missing list never lets everything through. An extending configuration may narrow the globs but not widen them, allow changes outside or stop resolving links.
 - **`new-file`** (P9, `new-file-constructor.ts`, its rule `new-file-rule.ts`): `{ glob, nameRegex, timestampWithinMinutes?, exemptTrackedByGit?, hint? }` refuses a new file the glob matches, written by `Write` or by Bash, whose name carries (in the first capture group of `nameRegex`) a `%Y%m%d%H%M%S` timestamp that is no real UTC time or lies more than `timestampWithinMinutes` (15) from the clock (`model/file-timestamp.ts`). A file that exists is a rewrite, and a name git already knows, tracked, untracked or in the history of any branch (`knownToGit`, `api/git-known-name.ts`, from the nearest existing folder), is a move or a restore, unless `exemptTrackedByGit` is `false`; outside a repository every new file is checked. It fails open: a git that cannot be run, does not answer within 3 seconds or fails inside a repository fails the Policy with `GitLookupFailed`, which its fail mode turns into an allow and a `policy_failed_open` line on standard error, never a refusal of a file it could not judge.
+
+## Where it lives
+
+Paths are relative to `packages/harness-kit/`.
+
+| What                   | Where                                             |
+| ---------------------- | ------------------------------------------------- |
+| The four path Policies | `src/features/paths/`                             |
+| What a call writes     | `src/features/protection/lib/tool-call-writes.ts` |
+| Glob matching          | `src/shared/model/glob-match.ts`                  |

@@ -2,7 +2,11 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
+**In short:** a [**gate**](../../../GLOSSARY.md#agent-harness) is a named check a repository must pass, such as its tests. `harness-kit gate run` runs one under a time limit and, when it must run alone, under a lock per repository; it writes a one-line record that `gate await` waits for. The lock's design is model-checked.
+
 ## Gates are resolved from the project, run under a lock and awaited
+
+![A gate run under the repository's lock: take the lock or wait behind its holder, run the command in a process group of its own, write the one-line record, release the lock; gate await reads the record](diagrams/gate-run.svg)
 
 `src/features/gate/` holds P18: the checks a repository must pass (test, lint, …), what runs them and how an agent waits for one.
 
@@ -23,3 +27,13 @@ Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths 
 - **`harness-kit gate await RECORD [--for S]`** (`lib/gate-await.ts`) takes a record's path or a run id (as a `queued behind` line names it, with or without `.exit`) and waits up to `--for` seconds (540 by default, inside one tool call): it exits as the run did, 75 while the run still goes on, 125 when its runner ended without a record (naming the process group its command still runs as, if any) or for a record the kit did not write, and 2 for a run that was never started. A dead runner's record is read once more before the run counts as lost.
 - **The store**: each run's files (`<name>.<UTC time to the millisecond>.<runner pid>.{pid,group,log,exit}`, written atomically) live in `runs/` and the locks in `locks/` below `HARNESS_KIT_GATE_DIR`, else `$TMPDIR/harness-kit-<uid>/gates/`, folders kept owner-only as the session state's are. `HARNESS_KIT_GATE_POLL_MILLIS` sets how often waiting runs and awaits look (5000 by default). These two variables stand for the spec's `gate_runner.state_dir` and `poll_s`, since `gate run` and `gate await` work without a configuration.
 - **The model** `tooling/models/GateLock.tla` checks the lock, its staleness and await with `everystate` for three exclusive runs and two killed runners: `GateLock.cfg` (the kit's design) keeps both promises, at most one run's command group alive at a time and "ended without a record" only for a run that will never have one; `GateLockPidOnly.cfg` (stale once the runner died) and `GateLockNoMutex.cfg` (clearing without the mutex and second look) run two commands at once, and `GateLockAwait.cfg` (no second look at the record) calls a finished run lost. `tests/features/gate/lib/gate-lock.model.test.ts` runs all four; run one by hand with `npx everystate -config "$PWD/GateLock.cfg" "$PWD/GateLock.tla"` in that folder. Not modelled: a lock entry no run wrote (an unreadable holder), a runner killed between starting its command and the command writing its group id, a process id reused by another process of the same user (which only keeps a lock longer), and how long a run waits. Last confirmed against the code with the commit that adds it (#663).
+
+## Where it lives
+
+Paths are relative to `packages/harness-kit/`.
+
+| What                                  | Where                         |
+| ------------------------------------- | ----------------------------- |
+| Resolving, running and awaiting gates | `src/features/gate/`          |
+| The model of the lock                 | `tooling/models/GateLock.tla` |
+| The tests                             | `tests/features/gate/`        |

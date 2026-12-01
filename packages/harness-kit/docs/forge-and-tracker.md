@@ -2,6 +2,8 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
+**In short:** a **forge** (pull requests) and a **tracker** (issues) are ports a Policy reads through. The kit brings GitHub adapters, which run `gh`, and a Jira adapter, which calls Jira's REST API; any other adapter is an executable of the protocol. `harness-kit tracker` gives the agent the same tracker on the command line.
+
 ## The GitHub adapters run `gh` behind the Forge and Tracker ports
 
 `Forge` (`src/features/forge/model/forge.ts`) and `Tracker` (`src/features/tracker/model/tracker.ts`) are the ports a Policy reads a forge and an issue tracker through: one method per operation of `spec.md` §4, named in camelCase, each taking and returning what the operation's protocol messages carry (`src/features/forge/model/forge-operations.ts`, `src/features/tracker/model/tracker-operations.ts`) and failing with the protocol's failures, so an in-process adapter fails as an executable does and `not_found` stays `ExternalNotFound`. `@microeinhundert/harness-kit/github` provides both for a GitHub repository (`src/features/github/`), through GitHub's CLI signed in as the user or with `GH_TOKEN`, on github.com or, with `host`, a GitHub Enterprise Server (each call `gh api … --hostname <host>`, and the issue URLs on that host); each layer needs a process spawner, such as `NodeServices.layer`.
@@ -57,3 +59,14 @@ Tests run the adapter against recorded Jira responses (`tests/helpers/jira-recor
 `create` never creates twice (`src/features/tracker/lib/issue-create.ts`): a title that breaks the configured `titleRule` (`emojiPrefixMaxWords`: at most that many words after a leading emoji; `src/features/tracker/model/title-rule.ts`) is refused before any call; an issue of the project with exactly the title, created within `dedupeWindowMinutes` (60 by default), is printed instead; a search that fails creates nothing; and a create that fails is followed by a second search, which prints the issue the tracker stored anyway, or fails with the create's reason and "Never retry a create blind".
 
 The command gets its tracker and settings (`TrackerSettingsSchema`, `src/features/tracker/model/tracker-settings.ts`) from `TrackerSource` (`src/features/tracker/lib/tracker-source.ts`) for the configuration `--config` names: the adapter named `tracker` ([The configuration chooses the forge and the tracker](#the-configuration-chooses-the-forge-and-the-tracker)) and the configuration's `tracker` settings (`{ "titleRule": { "emojiPrefixMaxWords": 6 }, "dedupeWindowMinutes": 60 }`, from the nearest file of the `extend` chain that sets them). A configuration that cannot be used, or names no tracker, ends every subcommand with exit 2 before anything runs, naming the error and its fix (`tests/features/tracker/lib/tracker-source.test.ts`). The tests run the command tree on a fake tracker that records its calls (`tests/helpers/fake-tracker.ts`, `tests/helpers/tracker-run.ts`), with the exit code the teardown would choose.
+
+## Where it lives
+
+Paths are relative to `packages/harness-kit/`.
+
+| What                  | Where                                          |
+| --------------------- | ---------------------------------------------- |
+| The ports             | `src/features/forge/`, `src/features/tracker/` |
+| The GitHub adapters   | `src/features/github/`                         |
+| The Jira adapter      | `src/features/jira/`                           |
+| `harness-kit tracker` | `src/app/cli/tracker-command.ts`               |

@@ -2,6 +2,8 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
+**In short:** an external Policy or [adapter](../../../GLOSSARY.md#agent-harness) is an executable in any language. The kit runs it with the operation's name as its only argument; it reads one JSON object on standard input and writes one on standard output.
+
 ## External Policies and adapters speak one protocol
 
 A Policy or an adapter (a tracker, a forge) may be an executable in any language. The kit calls it with `callExternal` (`src/shared/api/external-call.ts`) as `<executable> <operation>`: the operation's name, such as `get_issue`, is its only argument, so a secret never goes on its command line. The executable reads one JSON object on standard input and prints one on standard output, and every message carries `"protocol": 1`:
@@ -21,3 +23,13 @@ The request is `{"protocol": 1, "input": …}`; secrets the operation needs, suc
 - **`harness-kit protocol schema`** prints the JSON Schemas (draft 2020-12) generated from these Effect Schemas: the refusal and the request and response of every operation the kit calls, by the contract that answers it and the operation's name (`contracts.tracker.capabilities`, `contracts.forge.pr_get`), as `src/app/cli/protocol-command.ts` lists them. The contracts are `adapter` (the `capabilities` every adapter answers), `policy`, `tracker`, `forge` and `project`, so the same name may carry other messages in another contract: a tracker's `capabilities` adds `key_pattern`, `issue_url_template` and the write patterns.
 
 An adapter (#657, #658) adds its operations to `src/features/<kind>/model/<kind>-operations.ts` with `defineOperation`, lists them under their contract in `src/app/cli/protocol-command.ts`, and calls them with `callExternal`, or with `callOrFallback` where the core has a fallback.
+
+## Where it lives
+
+Paths are relative to `packages/harness-kit/`.
+
+| What                                | Where                             |
+| ----------------------------------- | --------------------------------- |
+| Calling an executable               | `src/shared/api/external-call.ts` |
+| The protocol's messages and Schemas | `src/shared/model/`               |
+| `harness-kit protocol`              | `src/app/cli/`                    |

@@ -2,6 +2,8 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
+**In short:** a hook loads `harness.config.ts` (or `.json`), checks it against the configuration's Schema, and runs the [Policies](../../../GLOSSARY.md#agent-harness) it names. A repository may extend a central configuration but only tighten it. This page also covers the tools around the file: `settings sync`, `config check` and `explain`.
+
 ## A hook runs the Policies of its configuration
 
 `PolicySource` (`src/features/config/lib/policy-source.ts`, provided in `src/app/cli.ts`) gives the hook its Policies from a configuration:
@@ -21,3 +23,13 @@ The bin turns on Node's compile cache (`src/app/bin.ts`) before it loads its pro
 - **`HARNESS_KIT_DEBUG=1`** (any true value `Config.Boolean` reads: `1`, `true`, `yes`, `on`; unset or malformed is off) turns on the debug log (`debug-log.ts`): every log line of a hook call, each Policy's `policy_decided` with its Decision and `duration_ms` among them, goes through Effect's `Logger` in logfmt into `debug/<time>-<event>-<n>.log` of the session's state. The command line logs through Effect's default logger without debug lines (`CONSOLE_LOGGER` in `src/app/cli.ts`), so debug lines never reach standard error; a debug log that cannot be written, even one whose write dies, is dropped and never changes the answer. `runHook` logs the same way.
 - **`harness-kit config check`** (`src/features/check/`) loads and decodes the configuration, asks each of its `adapters` ([The configuration chooses the forge and the tracker](forge-and-tracker.md#the-configuration-chooses-the-forge-and-the-tracker)) for `capabilities`, and each of the kit's own for its account, and runs the settings check, naming every problem and its fix; it takes `--root <folder>` and `--plugin <folder>` as `settings check` does.
 - **`@microeinhundert/harness-kit/testing`**: payload builders (`preToolUse`, `postToolUseEdit`, `stop`, `sessionStartIn`, `hookInputOf`, `hookPayloadOf`, `hookPayload`), `hookStdio`, fake layers for every service (`inMemorySessionState` with `checkoutAt`, `fixedHookPolicies`, `fixedPolicySource`) and `runHook(config, input)`, which answers a call in-process as the hook does, from a configuration file's path or a list of Policies, and gives its exit code, standard output and standard error (each console call one line, an object in it formatted, so a `policy_failed_open` line names the Policy and its problem).
+
+## Where it lives
+
+Paths are relative to `packages/harness-kit/`.
+
+| What                                            | Where                    |
+| ----------------------------------------------- | ------------------------ |
+| Loading, extending and checking a configuration | `src/features/config/`   |
+| `settings sync` and `settings check`            | `src/features/settings/` |
+| The command line tests                          | `tests/app/cli/`         |

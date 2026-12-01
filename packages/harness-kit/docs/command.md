@@ -2,6 +2,8 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
+**In short:** `command-policy` checks every Bash command line against a **command table**: lists of allowed, denied and local commands, production contexts, and refused arguments. It reads the line the way the shell would, so a command hidden behind `sudo`, `sh -c` or a pipe is still checked, and it refuses when it cannot decide.
+
 ## A command table guards any command line
 
 The constructor `command-policy` (P4, `src/features/command/`) screens every Bash command line before it runs against a command table (`CommandTableSchema` in `model/command-table.ts`), and allows every other call: `{ "use": "command-policy", "id": "kubectl", "options": { "preset": "kubectl" }, "override": { "allowFile": "~/.config/harness/allow.txt" } }`. It fails closed unless the entry says otherwise.
@@ -16,3 +18,12 @@ The constructor `command-policy` (P4, `src/features/command/`) screens every Bas
 - **Presets** (`model/command-presets.ts`), named by `preset`, with any field written beside it in its place: `kubectl` (read-only verbs, writes and `exec` refused, unknown verbs refused, production contexts matching `prod`, `apply` refused anywhere), `helm` and `argocd` (refused wherever it runs or is named), `rails-db`, `prisma-db` and `django-db` (tasks that drop or reload a database), and the package managers `npm`, `pnpm`, `yarn` and `bun` (the commands that change what is installed, a bare `yarn` included, exempt in another repository). `{ "preset": "package-manager" }` gives the tables of every other manager, telling the agent which one the repository uses: the project's package manager ([The kit names the project's package manager](package-manager.md#the-kit-names-the-projects-package-manager)), detected on each Bash call in the folder the Policy works in, a manager it cannot name failing the call, which the Policy's fail mode answers; `"packageManager": "yarn"` (or any of the four) beside it names the manager instead (`packageManagerTables`).
 
 Tests screen lines through the constructor on a scripted machine that answers `kubectl` and records its runs (`tests/helpers/command-screening.ts`), and name the reference harness's cases with stand-in names (`opsctl` for its second cluster CLI).
+
+## Where it lives
+
+Paths are relative to `packages/harness-kit/`.
+
+| What                                  | Where                   |
+| ------------------------------------- | ----------------------- |
+| Command tables and their presets      | `src/features/command/` |
+| The shell parser they read lines with | `src/shared/model/`     |

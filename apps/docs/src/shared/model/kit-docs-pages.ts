@@ -77,6 +77,26 @@ const README_LINK = '](../README.md)';
 const README_URL = `${REPOSITORY_URL}/blob/main/packages/harness-kit/README.md`;
 
 /**
+ * A link to the repository's glossary, which the site does not render, with the section it points at.
+ */
+const GLOSSARY_LINK = /\]\(\.\.\/\.\.\/\.\.\/GLOSSARY\.md(?<anchor>#[^)]*)?\)/gu;
+
+/**
+ * The glossary on the repository's default branch.
+ */
+const GLOSSARY_URL = `${REPOSITORY_URL}/blob/main/GLOSSARY.md`;
+
+/**
+ * An image of the kit's docs, a diagram of `docs/diagrams/`.
+ */
+const DIAGRAM_LINK = /\]\(diagrams\/(?<file>[a-z0-9-]+\.svg)\)/gu;
+
+/**
+ * The folder of the kit's diagrams as a page of `content/docs/internals/` reaches it, for the build to bundle them.
+ */
+const DIAGRAMS_FROM_PAGE = '../../../../../packages/harness-kit/docs/diagrams';
+
+/**
  * The page name of a doc file: its name without `.md`.
  */
 const pageName = (name: string) => {
@@ -84,11 +104,17 @@ const pageName = (name: string) => {
 };
 
 /**
- * The doc's text with its links rewritten for the site: a link to another doc to that doc's page, the link to the README
- * to the README on GitHub.
+ * The doc's text with its links rewritten for the site: a link to another doc to that doc's page, the links to the README
+ * and the glossary to those files on GitHub, and a diagram to its file, which the build bundles.
  */
 const siteLinks = (text: string) => {
-  return pipe(text, String.replaceAll(README_LINK, `](${README_URL})`), String.replaceAll(SIBLING_LINK, `](${DOCS_ROUTE}/${KIT_DOCS_FOLDER}/$<name>$<anchor>)`));
+  return pipe(
+    text,
+    String.replaceAll(README_LINK, `](${README_URL})`),
+    String.replaceAll(GLOSSARY_LINK, `](${GLOSSARY_URL}$<anchor>)`),
+    String.replaceAll(DIAGRAM_LINK, `](${DIAGRAMS_FROM_PAGE}/$<file>)`),
+    String.replaceAll(SIBLING_LINK, `](${DOCS_ROUTE}/${KIT_DOCS_FOLDER}/$<name>$<anchor>)`),
+  );
 };
 
 /**

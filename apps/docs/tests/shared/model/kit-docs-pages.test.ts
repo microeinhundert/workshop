@@ -42,6 +42,18 @@ describe('kitDocsPages', () => {
       });
     });
 
+    it.effect('points a link to the glossary at it on GitHub, and a diagram at its file in the kit, for the build to bundle', () => {
+      return Effect.gen(function* () {
+        const page = yield* kitDocPage({
+          name: 'gates.md',
+          text: '# Gates\n\nA [gate](../../../GLOSSARY.md#agent-harness) runs.\n\n![A gate run](diagrams/gate-run.svg)\n',
+        });
+
+        assert.include(page.text, '[gate](https://github.com/microeinhundert/flux-person-compose-studio/blob/main/GLOSSARY.md#agent-harness)');
+        assert.include(page.text, '![A gate run](../../../../../packages/harness-kit/docs/diagrams/gate-run.svg)');
+      });
+    });
+
     it.effect('fails on a doc without a title', () => {
       return Effect.gen(function* () {
         const failure = yield* Effect.flip(
