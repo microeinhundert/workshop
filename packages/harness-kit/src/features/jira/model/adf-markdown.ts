@@ -123,7 +123,7 @@ const MARKS = LookupTable.make({
 const markedText: Renderer = (node) => {
   return Array.reduce(node.marks ?? Array.empty<AdfMark>(), node.text ?? '', (text, mark) => {
     return pipe(
-      LookupTable.lookup(MARKS, mark.type),
+      MARKS.lookup(mark.type),
       Option.match({
         onNone: Function.constant(text),
         onSome: (wrap) => {
@@ -172,7 +172,7 @@ const TASK_BOXES = LookupTable.make({
  * A task item with its check box.
  */
 const taskItem: Renderer = (node, render) => {
-  const box = pipe(LookupTable.lookup(TASK_BOXES, node.attrs?.state ?? 'TODO'), Option.getOrElse(Function.constant(TASK_BOXES.entries.TODO)));
+  const box = pipe(TASK_BOXES.lookup(node.attrs?.state ?? 'TODO'), Option.getOrElse(Function.constant(TASK_BOXES.entries.TODO)));
 
   return pipe(box, String.concat(inline(node, render)));
 };
@@ -307,7 +307,7 @@ const RENDERERS = LookupTable.make({
  */
 export const adfToMarkdown = (node: AdfNode): string => {
   return pipe(
-    LookupTable.lookup(RENDERERS, node.type),
+    RENDERERS.lookup(node.type),
     Option.match({
       onNone: () => {
         return node.text ?? inline(node, adfToMarkdown);

@@ -177,7 +177,7 @@ const EVALUATING_PROGRAMS = LookupTable.make({
  * What a program evaluates of its argument words; nothing for a program that evaluates none.
  */
 export const evaluatedArguments = (program: string, args: readonly Word[]) => {
-  return Option.match(LookupTable.lookup(EVALUATING_PROGRAMS, program), {
+  return Option.match(EVALUATING_PROGRAMS.lookup(program), {
     onNone: Function.constant(NOTHING),
     onSome: (evaluate) => {
       return evaluate(args);

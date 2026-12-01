@@ -77,7 +77,7 @@ const isSupported = Schema.is(SupportedPackageManagerSchema);
  * What the kit knows of the given manager.
  */
 export const packageManagerOf = (name: SupportedPackageManager) => {
-  return LookupTable.get(PACKAGE_MANAGERS, name);
+  return PACKAGE_MANAGERS.get(name);
 };
 
 /**
@@ -105,7 +105,7 @@ const requireLockfileManager = ({ folder, lockfiles }: ManagerFacts): Result.Res
   const managers = pipe(
     lockfiles,
     Array.map((lockfile) => {
-      return LookupTable.lookup(LOCKFILE_MANAGERS, lockfile);
+      return LOCKFILE_MANAGERS.lookup(lockfile);
     }),
     Array.getSomes,
     Array.dedupe,

@@ -260,7 +260,7 @@ const eventTimeout = (event: HookEvent, policies: readonly Pick<Policy, 'timeout
     return Number.max(seconds, globalThis.Math.ceil(Duration.toSeconds(policy.timeout)));
   });
 
-  return Number.max(LookupTable.get(EVENT_TIMEOUTS, event), longest + TIMEOUT_MARGIN);
+  return Number.max(EVENT_TIMEOUTS.get(event), longest + TIMEOUT_MARGIN);
 };
 
 /**

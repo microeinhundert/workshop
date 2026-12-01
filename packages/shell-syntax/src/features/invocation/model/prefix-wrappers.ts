@@ -211,7 +211,7 @@ const splitScript = (rule: PrefixRule, words: PrefixWords, rest: readonly string
  * (`env` alone prints the environment, `command -v` looks a program up).
  */
 export const takePrefix = (unwrapped: Unwrapped, program: string) => {
-  return Option.flatMap(LookupTable.lookup(PREFIX_RULES, program), (rule) => {
+  return Option.flatMap(PREFIX_RULES.lookup(program), (rule) => {
     const words = prefixWords(unwrapped.argv, rule);
     const rest = Array.drop(unwrapped.argv, words.taken);
     const script = splitScript(rule, words, rest);

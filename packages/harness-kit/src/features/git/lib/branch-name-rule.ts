@@ -30,7 +30,7 @@ const POINTING_OPTIONS = ['--git-dir', '--work-tree'];
  */
 const createsBranch = (command: GitCommand) => {
   const creating = Option.flatMap(command.invocation.subcommand, (subcommand) => {
-    return LookupTable.lookup(CREATING_OPTIONS, subcommand);
+    return CREATING_OPTIONS.lookup(subcommand);
   });
 
   return Option.exists(creating, (options) => {

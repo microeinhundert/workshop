@@ -33,7 +33,7 @@ const ASSIGNMENT_TARGETS = LookupTable.make({
  * The names of every identifier a node assigns to, in a pattern too.
  */
 const assignedNames = (node: Node): readonly string[] => {
-  const targets = Option.match(LookupTable.lookup(ASSIGNMENT_TARGETS, node.type), {
+  const targets = Option.match(ASSIGNMENT_TARGETS.lookup(node.type), {
     onNone: Function.constant([]),
     onSome: (key) => {
       return nodesInField(node, key);

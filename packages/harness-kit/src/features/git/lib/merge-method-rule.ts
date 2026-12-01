@@ -116,7 +116,7 @@ const gitMergeRefusal = Effect.fnUntraced(function* (options: MergeMethodOptions
       return forbidsOnto(options, merge.method, branch);
     }),
     (branch) => {
-      return refusal(`Blocked: this would put ${LookupTable.get(LANDED, merge.method)} on ${branch}.`, `Merge with a merge commit instead: git merge --no-ff ${ref}.`);
+      return refusal(`Blocked: this would put ${LANDED.get(merge.method)} on ${branch}.`, `Merge with a merge commit instead: git merge --no-ff ${ref}.`);
     },
   );
 });
@@ -202,7 +202,7 @@ const baseRefusal = (options: MergeMethodOptions, { method, subject }: Requested
     return Option.none();
   }
 
-  return refusal(`Blocked: this would put ${LookupTable.get(LANDED, method)} on ${base.value}.`, `Merge with a merge commit instead: gh pr merge ${named} --merge.`);
+  return refusal(`Blocked: this would put ${LANDED.get(method)} on ${base.value}.`, `Merge with a merge commit instead: gh pr merge ${named} --merge.`);
 };
 
 /**

@@ -131,7 +131,7 @@ export const parseCommand = (parser: Parser): Command => {
     });
   }
 
-  const parse = Option.getOrElse(LookupTable.lookup(COMPOUND_PARSERS, reservedWord(token)), Function.constant(parseSimpleOrFunction));
+  const parse = Option.getOrElse(COMPOUND_PARSERS.lookup(reservedWord(token)), Function.constant(parseSimpleOrFunction));
 
   return parse(parser);
 };

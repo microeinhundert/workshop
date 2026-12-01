@@ -302,8 +302,8 @@ const presetTables = (preset: CommandPresetName, allowed: Option.Option<PackageM
         onSome: packageManagerTables,
       });
     }),
-    Match.when(LookupTable.isKey(COMMAND_PRESETS), (name) => {
-      return [LookupTable.get(COMMAND_PRESETS, name)];
+    Match.when(COMMAND_PRESETS.isKey, (name) => {
+      return [COMMAND_PRESETS.get(name)];
     }),
     Match.exhaustive,
   );

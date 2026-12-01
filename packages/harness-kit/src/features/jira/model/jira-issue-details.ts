@@ -27,7 +27,7 @@ const STATUS_CATEGORIES = LookupTable.make({
  */
 export const issueStatus = (status: JiraStatus): IssueStatus => {
   return {
-    category: pipe(LookupTable.lookup(STATUS_CATEGORIES, status.statusCategory.key), Option.getOrElse(Function.constant<StatusCategory>('to_do'))),
+    category: pipe(STATUS_CATEGORIES.lookup(status.statusCategory.key), Option.getOrElse(Function.constant<StatusCategory>('to_do'))),
     name: status.name,
   };
 };
