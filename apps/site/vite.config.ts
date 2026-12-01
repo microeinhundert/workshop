@@ -12,6 +12,7 @@ import hosting from './.openai/hosting.json' with { type: 'json' };
 import { SITE_LINT } from './tooling/lint/oxlint.ts';
 import { ArtifactSuiteUnbuilt } from './tooling/vite/artifact-suite-failures.ts';
 import { BROWSER_ENTRIES, BROWSER_KEPT_OUT } from './tooling/vite/browser-bundle.ts';
+import { PERSIST_STATE } from './tooling/vite/persist-state.ts';
 
 /**
  * The Worker as the hosting platform runs it: the source entry plus the bindings declared in `.openai/hosting.json`.
@@ -136,6 +137,11 @@ const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false
 const CLOCK_START = IS_VITEST ? Option.none() : Config.schema(Schema.DateTimeUtcFromString, 'STUDIO_CLOCK_START').pipe(Config.option, Effect.runSync);
 
 /**
+ * Where `vp dev` keeps its local R2 bucket and D1 database, as `PERSIST_STATE` reads it from `STUDIO_STATE_FOLDER`.
+ */
+const STATE_FOLDER = Effect.runSync(PERSIST_STATE);
+
+/**
  * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into `dist/server`
  * with the hosting manifest in `dist/.openai`. Vitest imports the Worker from source in Node instead, so it skips both.
  * `lazyPlugins` also skips them when a command loads this file only to read its configuration (`vp lint`, `vp fmt`,
@@ -158,6 +164,7 @@ const SITE_PLUGINS = IS_VITEST
           cloudflare({
             config: WORKER,
             inspectorPort: false,
+            persistState: STATE_FOLDER,
             viteEnvironment: {
               name: 'server',
             },

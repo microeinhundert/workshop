@@ -64,7 +64,7 @@ const growthReport = (earlier: Option.Option<ModuleSizes>, pages: readonly Captu
     return ['No module of the bundle grew since the capture.'];
   }
 
-  return ['Modules that grew since the capture (bytes of their code before minifying):', ...grown];
+  return ['Modules that grew since the capture (bytes of their minified code):', ...grown];
 };
 
 /**

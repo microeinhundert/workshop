@@ -3,6 +3,17 @@ import { Effect } from 'effect';
 
 import { gzippedSize } from '#src/shared/lib/gzipped-size.ts';
 
+/**
+ * A compression stream that fails on its first chunk, as a platform's may.
+ */
+const BROKEN_COMPRESSION = () => {
+  return new TransformStream<BufferSource, Uint8Array<ArrayBuffer>>({
+    transform: (_chunk, controller) => {
+      controller.error(new Error('the stream broke'));
+    },
+  });
+};
+
 describe('gzippedSize', () => {
   it.effect('measures a compressible input as smaller than it is', () => {
     return Effect.gen(function* () {
@@ -20,6 +31,15 @@ describe('gzippedSize', () => {
       const size = yield* gzippedSize(new Uint8Array(0));
 
       assert.strictEqual(size, 20);
+    });
+  });
+
+  it.effect('fails with GzipFailed naming the rejection when the compression stream fails', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(gzippedSize(new Uint8Array(1), BROKEN_COMPRESSION));
+
+      assert.strictEqual(failure._tag, 'GzipFailed');
+      assert.include(failure.message, 'the stream broke');
     });
   });
 });

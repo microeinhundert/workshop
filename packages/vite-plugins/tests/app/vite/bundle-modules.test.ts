@@ -1,10 +1,49 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Record } from 'effect';
+import { Array, Effect, Record } from 'effect';
 
 import { bundleBrowserEntries } from '#src/app/vite/browser-bundle.ts';
 import { moduleName, moduleSizes } from '#src/app/vite/bundle-modules.ts';
 import { BROWSER_ENTRIES, BROWSER_PROJECT, projectOf } from '#tests/helpers/browser-projects.ts';
+
+/**
+ * A module that builds a big table with the call of a pure constructor, beside the one export the entry reads.
+ */
+const TABLES = "import { LookupTable } from './lookup-table.ts';\n\nexport const used = 'used';\n\nexport const table = LookupTable.make({\n  marker: 'A_TABLE_OF_SOME_LENGTH_THAT_THE_BUNDLE_MEASURES',\n});\n";
+
+/**
+ * A project whose `hydrate` entry reads only `used` of {@link TABLES}, so the bundler drops the table.
+ */
+const DROPPED_TABLE_PROJECT = {
+  'document.ts': 'export const page = 1;\n',
+  'hydrate.ts': "import { used } from './tables.ts';\n\ndocument.title = used;\n",
+  'lookup-table.ts': 'export const LookupTable = {\n  make: <Entries>(entries: Entries): Entries => {\n    return entries;\n  },\n};\n',
+  'tables.ts': TABLES,
+};
+
+/**
+ * {@link DROPPED_TABLE_PROJECT} with an entry that also reads the table, so the bundle keeps it.
+ */
+const KEPT_TABLE_PROJECT = {
+  ...DROPPED_TABLE_PROJECT,
+  'hydrate.ts': "import { table, used } from './tables.ts';\n\ndocument.title = used + Object.keys(table).join();\n",
+};
+
+/**
+ * The measured size of `tables.ts` in the browser bundle of a project.
+ */
+const tablesSize = Effect.fnUntraced(function* (files: { readonly [key: string]: string }) {
+  const root = yield* projectOf(files);
+
+  const { sizes } = yield* bundleBrowserEntries({
+    define: {},
+    entries: BROWSER_ENTRIES,
+    keptOut: [],
+    root,
+  });
+
+  return sizes['tables.ts'] ?? 0;
+});
 
 layer(NodeServices.layer)('Bundle modules', (it) => {
   it.effect("names a dependency's module by its path below the last node_modules", () => {
@@ -33,7 +72,7 @@ layer(NodeServices.layer)('Bundle modules', (it) => {
     });
   });
 
-  it.effect('measures the rendered code of every module the bundle holds, by its name', () => {
+  it.effect('measures the final code of every module the bundle holds, by its name', () => {
     return Effect.gen(function* () {
       const root = yield* projectOf(BROWSER_PROJECT);
 
@@ -49,6 +88,44 @@ layer(NodeServices.layer)('Bundle modules', (it) => {
       assert.includeMembers(Record.keys(sizes), ['document.ts', 'greeting.ts', 'hydrate.ts']);
       assert.isAbove(sizes['greeting.ts'] ?? 0, 0);
       assert.deepStrictEqual(measured, sizes);
+    });
+  });
+
+  it.effect('measures a module after tree shaking, so a top-level statement the bundler drops shrinks it', () => {
+    return Effect.gen(function* () {
+      const dropped = yield* tablesSize(DROPPED_TABLE_PROJECT);
+      const kept = yield* tablesSize(KEPT_TABLE_PROJECT);
+
+      assert.isAbove(kept - dropped, 'A_TABLE_OF_SOME_LENGTH_THAT_THE_BUNDLE_MEASURES'.length);
+    });
+  });
+
+  it.effect('fails naming a chunk without a source map, whose modules it could not measure', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectOf(BROWSER_PROJECT);
+
+      const { files } = yield* bundleBrowserEntries({
+        define: {},
+        entries: BROWSER_ENTRIES,
+        keptOut: [],
+        root,
+      });
+
+      const unmapped = Array.map(files, (file) => {
+        if (file.type !== 'chunk') {
+          return file;
+        }
+
+        return {
+          ...file,
+          map: null,
+        };
+      });
+
+      const failure = yield* Effect.flip(moduleSizes(unmapped, root));
+
+      assert.strictEqual(failure._tag, 'ChunkWithoutSourceMap');
+      assert.include(failure.message, 'has no source map');
     });
   });
 });

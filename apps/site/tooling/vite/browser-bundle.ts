@@ -10,7 +10,8 @@ export const BROWSER_ENTRIES: BrowserEntries = {
 };
 
 /**
- * The modules the browser bundle must not hold, each with its reason: the browser build fails when one is in it.
+ * The modules the browser bundles, the pages' and the MCP Apps widget's, must not hold, each with its reason: either
+ * build fails when one is in it.
  */
 export const BROWSER_KEPT_OUT: readonly KeptOutModule[] = [
   {

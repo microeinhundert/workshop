@@ -1,6 +1,6 @@
 import { NodeHttpClient, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, Layer, pipe, Schedule, String } from 'effect';
+import { Duration, Effect, FileSystem, Layer, Path, pipe, Schedule, String } from 'effect';
 import { HttpClient } from 'effect/http';
 
 import type { Scenario } from '#src/features/scenarios/model/scenario.ts';
@@ -8,7 +8,7 @@ import { seedSite } from '#src/features/seeding/api/seed-site.ts';
 import { SIGN_IN_COOKIE } from '#src/features/seeding/api/site-handler.ts';
 import { freePort } from '#src/features/site/api/free-port.ts';
 import { siteDevServer } from '#src/features/site/api/site-dev-server.ts';
-import { emptySiteState } from '#src/features/site/api/site-state.ts';
+import { freshSiteState } from '#src/features/site/api/site-state.ts';
 import { standInOrigin, standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
 
 /**
@@ -61,17 +61,21 @@ const renderedPageText = (siteOrigin: string, path: string) => {
 };
 
 /**
- * Seeds a scenario on an empty Site and loads the library, the groups and the connection page through the app.
+ * Seeds a scenario on an empty Site, kept in a state folder of its own, and loads the library, the groups and the
+ * connection page through the app; also tells the state folder and whether the Site's database was made in it.
  */
 const seeded = Effect.fnUntraced(function* (scenario: Scenario) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const standIn = yield* standInOrigin;
-  yield* emptySiteState;
+  const stateFolder = yield* freshSiteState;
 
   const site = yield* siteDevServer({
     devTools: false,
     fixedClock: true,
     port: yield* freePort,
     standInOrigin: standIn,
+    stateFolder,
   });
 
   yield* seedSite(
@@ -84,8 +88,10 @@ const seeded = Effect.fnUntraced(function* (scenario: Scenario) {
 
   return {
     connection: yield* renderedPageText(site.origin, '/connect'),
+    databaseInStateFolder: yield* fileSystem.exists(path.join(stateFolder, 'v3', 'd1')),
     groups: yield* renderedPageText(site.origin, '/groups'),
     library: yield* renderedPageText(site.origin, '/'),
+    stateFolder,
   };
 }, Effect.scoped);
 
@@ -118,6 +124,27 @@ layer(seedingLayer, {
 
         assert.include(pages.library, 'Your library starts here');
         assert.include(pages.connection, 'Not connected');
+      });
+    },
+    CASE_LIMIT,
+  );
+
+  it.effect(
+    'keeps the local storage in a state folder of its own run, so a run beside it does not share its database, and removes it when the run ends',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+
+        const pages = yield* seeded([
+          {
+            builder: 'connected-key',
+          },
+        ]);
+
+        const kept = yield* fileSystem.exists(pages.stateFolder);
+
+        assert.isTrue(pages.databaseInStateFolder);
+        assert.isFalse(kept);
       });
     },
     CASE_LIMIT,

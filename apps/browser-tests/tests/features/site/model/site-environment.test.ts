@@ -9,12 +9,18 @@ import { FIXED_CLOCK_START, siteEnvironment, type SiteEnvironmentOptions } from 
 const STAND_IN = 'http://127.0.0.1:5300';
 
 /**
+ * A run's own state folder; the environment only passes it on.
+ */
+const STATE_FOLDER = '/tmp/studio-site-state-1';
+
+/**
  * The environment of a dev server that a run measures: no DevTools and the fixed clock.
  */
 const MEASURED: SiteEnvironmentOptions = {
   devTools: false,
   fixedClock: true,
   standInOrigin: STAND_IN,
+  stateFolder: STATE_FOLDER,
 };
 
 /**
@@ -24,6 +30,7 @@ const FOR_A_PERSON: SiteEnvironmentOptions = {
   devTools: true,
   fixedClock: false,
   standInOrigin: STAND_IN,
+  stateFolder: STATE_FOLDER,
 };
 
 describe('The Site environment', () => {
@@ -41,6 +48,10 @@ describe('The Site environment', () => {
 
   it("leaves the Site's clock start unset when the dev server is for a person", () => {
     assert.isUndefined(siteEnvironment(FOR_A_PERSON).STUDIO_CLOCK_START);
+  });
+
+  it('keeps the local storage of the dev server in the state folder it is given', () => {
+    assert.strictEqual(siteEnvironment(MEASURED).STUDIO_STATE_FOLDER, STATE_FOLDER);
   });
 
   it('identifies the dev server to Wikimedia, which turns the Commons provider on', () => {
