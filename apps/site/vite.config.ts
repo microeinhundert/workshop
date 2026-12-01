@@ -136,6 +136,21 @@ const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false
 const CLOCK_START = IS_VITEST ? Option.none() : Config.schema(Schema.DateTimeUtcFromString, 'STUDIO_CLOCK_START').pipe(Config.option, Effect.runSync);
 
 /**
+ * Where `vp dev` keeps its local R2 bucket and D1 database (`persistState` of the Cloudflare plugin): the folder the
+ * `STUDIO_STATE_FOLDER` environment variable names (browser testing gives every run one of its own, so two dev servers
+ * at once never open the same database), `.wrangler/state` of the Site when it is unset.
+ */
+const PERSIST_STATE = Config.String('STUDIO_STATE_FOLDER').pipe(
+  Config.map((path) => {
+    return {
+      path,
+    };
+  }),
+  Config.withDefault(true),
+  Effect.runSync,
+);
+
+/**
  * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into `dist/server`
  * with the hosting manifest in `dist/.openai`. Vitest imports the Worker from source in Node instead, so it skips both.
  * `lazyPlugins` also skips them when a command loads this file only to read its configuration (`vp lint`, `vp fmt`,
@@ -158,6 +173,7 @@ const SITE_PLUGINS = IS_VITEST
           cloudflare({
             config: WORKER,
             inspectorPort: false,
+            persistState: PERSIST_STATE,
             viteEnvironment: {
               name: 'server',
             },
