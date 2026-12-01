@@ -145,6 +145,15 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
     });
   });
 
+  it.effect('refuses a write to the guarded file a variable holds, which an element assignment does not hide', () => {
+    return Effect.gen(function* () {
+      const commands = ['a=.claude/settings.json; a[1]=x; echo hi > $a', `a=.claude/settings.json; a[1]=x; echo hi > "\${a}"`];
+      const found = yield* answered(commands);
+
+      assert.deepStrictEqual(found, expecting(commands, 'refuse'));
+    });
+  });
+
   it.effect('names what it could not resolve and what it guards in its question', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
