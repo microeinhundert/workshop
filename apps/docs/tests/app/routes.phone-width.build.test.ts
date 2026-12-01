@@ -39,6 +39,12 @@ const DESKTOP_WIDTH = 1280;
 const PAGES_TIMEOUT = Duration.toMillis(Duration.minutes(5));
 
 /**
+ * How long a check of the diagram of a hook call may take: launching Chromium and loading the page once or twice, a few
+ * seconds on a quiet machine but more than Vitest's 5 s default on a busy one.
+ */
+const DIAGRAM_TIMEOUT = Duration.toMillis(Duration.minutes(1));
+
+/**
  * The page with the diagram of a hook call, the site's numbered timeline in a card.
  */
 const HOOK_FLOW_PAGE = 'docs/getting-started/how-a-hook-call-is-decided';
@@ -225,47 +231,55 @@ layer(builtSiteLayer)('The built site on a phone', (it) => {
     PAGES_TIMEOUT,
   );
 
-  it.effect("keeps the step markers of the diagram of a hook call clear of its card's border by the site's card padding, on a phone and on a desktop", () => {
-    return Effect.gen(function* () {
-      const browser = yield* scopedBrowser;
+  it.effect(
+    "keeps the step markers of the diagram of a hook call clear of its card's border by the site's card padding, on a phone and on a desktop",
+    () => {
+      return Effect.gen(function* () {
+        const browser = yield* scopedBrowser;
 
-      const url = yield* HttpServer.addressFormattedWith((origin) => {
-        return Effect.succeed(pipe(origin, String.concat(SITE_BASE), String.concat(HOOK_FLOW_PAGE)));
+        const url = yield* HttpServer.addressFormattedWith((origin) => {
+          return Effect.succeed(pipe(origin, String.concat(SITE_BASE), String.concat(HOOK_FLOW_PAGE)));
+        });
+
+        const problems = yield* Effect.forEach(
+          [PHONE_WIDTH, DESKTOP_WIDTH],
+          (width) => {
+            return markerProblems(browser, url, width);
+          },
+          {
+            concurrency: 1,
+          },
+        );
+
+        assert.deepStrictEqual(Array.flatten(problems), []);
       });
+    },
+    DIAGRAM_TIMEOUT,
+  );
 
-      const problems = yield* Effect.forEach(
-        [PHONE_WIDTH, DESKTOP_WIDTH],
-        (width) => {
-          return markerProblems(browser, url, width);
-        },
-        {
-          concurrency: 1,
-        },
-      );
+  it.effect(
+    "spaces a wrapped step title of the diagram of a hook call no wider than the step's text, as the site's headings are",
+    () => {
+      return Effect.gen(function* () {
+        const browser = yield* scopedBrowser;
+        const context = yield* scopedWidthContext(browser, PHONE_WIDTH);
 
-      assert.deepStrictEqual(Array.flatten(problems), []);
-    });
-  });
+        const url = yield* HttpServer.addressFormattedWith((origin) => {
+          return Effect.succeed(pipe(origin, String.concat(SITE_BASE), String.concat(HOOK_FLOW_PAGE)));
+        });
 
-  it.effect("spaces a wrapped step title of the diagram of a hook call no wider than the step's text, as the site's headings are", () => {
-    return Effect.gen(function* () {
-      const browser = yield* scopedBrowser;
-      const context = yield* scopedWidthContext(browser, PHONE_WIDTH);
+        const steps = yield* stepLeading(context, url);
 
-      const url = yield* HttpServer.addressFormattedWith((origin) => {
-        return Effect.succeed(pipe(origin, String.concat(SITE_BASE), String.concat(HOOK_FLOW_PAGE)));
+        assert.lengthOf(steps, 4);
+
+        assert.deepStrictEqual(
+          Array.filter(steps, (step) => {
+            return step.title > step.detail + SUBPIXEL;
+          }),
+          [],
+        );
       });
-
-      const steps = yield* stepLeading(context, url);
-
-      assert.lengthOf(steps, 4);
-
-      assert.deepStrictEqual(
-        Array.filter(steps, (step) => {
-          return step.title > step.detail + SUBPIXEL;
-        }),
-        [],
-      );
-    });
-  });
+    },
+    DIAGRAM_TIMEOUT,
+  );
 });
