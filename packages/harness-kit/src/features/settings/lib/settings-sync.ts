@@ -9,7 +9,7 @@ import type { PackageManagerFailure } from '#src/features/package-manager/model/
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
-import { hookDrift, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
+import { type HookBin, hookDrift, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
 import { SettingsConfigBroken, SettingsDrifted } from '#src/features/settings/model/settings-failures.ts';
 
 /**
@@ -84,24 +84,54 @@ const pluginPlace = Effect.fn('pluginPlace')(function* (plugin: string, flag: Op
 });
 
 /**
- * Where the kit is installed below `root` under the package manager's layout: the first of its module folders whose
- * `@studio/harness-kit` holds the bundled bin (pnpm's `node_modules/.pnpm/node_modules` too), else `node_modules`, and
- * whether it is installed there at all.
+ * Whether a file exists; a file that cannot be looked at counts as missing.
  */
-const kitInstall = Effect.fnUntraced(function* (root: string, manager: ProjectPackageManager) {
+const fileExists = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const candidates = modulePaths(manager, KIT_PACKAGE);
 
-  const found = yield* Effect.findFirst(candidates, (candidate) => {
-    return fileSystem.exists(path.join(root, candidate, KIT_BIN)).pipe(Effect.orElseSucceed(Function.constFalse));
+  return yield* fileSystem.exists(file).pipe(Effect.orElseSucceed(Function.constFalse));
+});
+
+/**
+ * Where the hook entries find the kit's bin, relative to `root` (or absolute), and whether it is there yet: the bin the
+ * configuration names with `hookBin`, else the bundled bin of the first module folder of the package manager's layout
+ * whose `@studio/harness-kit` holds it (pnpm's `node_modules/.pnpm/node_modules` too), else that of `node_modules`.
+ */
+const kitInstall = Effect.fnUntraced(function* (root: string, manager: ProjectPackageManager, hookBin: Option.Option<string>) {
+  const path = yield* Path.Path;
+
+  if (Option.isSome(hookBin)) {
+    const installed = yield* fileExists(path.resolve(root, hookBin.value));
+
+    const bin: HookBin = {
+      absolute: path.isAbsolute(hookBin.value),
+      path: hookBin.value,
+    };
+
+    return {
+      bin,
+      installed,
+    };
+  }
+
+  const candidates = Array.map(modulePaths(manager, KIT_PACKAGE), (folder) => {
+    return `${folder}/${KIT_BIN}`;
   });
 
-  return {
-    installed: Option.isSome(found),
-    kit: Option.getOrElse(found, () => {
+  const found = yield* Effect.findFirst(candidates, (candidate) => {
+    return fileExists(path.join(root, candidate));
+  });
+
+  const bin: HookBin = {
+    absolute: false,
+    path: Option.getOrElse(found, () => {
       return Array.headNonEmpty(candidates);
     }),
+  };
+
+  return {
+    bin,
+    installed: Option.isSome(found),
   };
 });
 
@@ -122,13 +152,13 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
 
   const config = yield* activeConfig(place.configFile).pipe(Effect.mapError(configBroken));
   const manager = yield* projectPackageManager(place.root).pipe(Effect.provideService(PackageManagerChoice, config.packageManager), Effect.mapError(configBroken));
-  const install = yield* kitInstall(place.root, manager);
+  const install = yield* kitInstall(place.root, manager, config.hookBin);
   const read = yield* readSettings(place.file);
 
   const target: HookTarget = {
     ...place.target,
+    bin: install.bin,
     install: manager.install,
-    kit: install.kit,
   };
 
   return {
@@ -153,7 +183,7 @@ export const syncSettings = Effect.fn('syncSettings')(function* (scope: Settings
   const { current, json, kit, place, synced } = yield* settingsOf(scope, flag);
 
   if (!kit.installed) {
-    yield* Console.log(`${place.root} has no ${kit.kit}/${KIT_BIN} yet, which the hook entries run: run \`${kit.manager.install}\` there before the hooks run.`);
+    yield* Console.log(`${place.root} has no ${kit.bin.path} yet, which the hook entries run: run \`${kit.manager.install}\` there before the hooks run.`);
   }
 
   if (Array.isReadonlyArrayEmpty(hookDrift(current, synced))) {

@@ -1,31 +1,12 @@
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
-import { readJson, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, FileSystem, Path, pipe, Predicate, Record, Schema, String } from 'effect';
+import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { Effect, Path, pipe, Record, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { hookCommand, pluginTarget, PROJECT_TARGET, SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
-import { configProject, inProject } from '#tests/helpers/config-files.ts';
-import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
+import { hookCommand, pluginTarget, PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
+import { configProject } from '#tests/helpers/config-files.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-
-/**
- * A configuration with a Policy on Bash before a tool call and one on every stop; with the kit's own Policy on edits
- * after a tool call, a hook runs for three events.
- */
-const GUARD_CONFIG = unindent`
-  import { DecisionSchema, defineConfig } from '@studio/harness-kit';
-  import { Duration, Effect } from '@studio/harness-kit/effect';
-
-  const allow = () => Effect.succeed(DecisionSchema.cases.Allow.make({}));
-
-  export default defineConfig({
-    policies: [
-      { events: ['PreToolUse'], failMode: 'closed', id: 'guard', run: allow, timeout: Duration.seconds(1), tools: ['Bash'] },
-      { events: ['Stop'], failMode: 'open', id: 'stop-check', run: allow, timeout: Duration.seconds(1) },
-    ],
-  });
-`;
+import { failureMessage, GUARD_CONFIG, harnessKitIn, hooksIn, settingsIn } from '#tests/helpers/settings-project.ts';
 
 /**
  * A hook entry of another tool, which every sync keeps.
@@ -41,47 +22,6 @@ const FOREIGN_GROUP = {
 };
 
 /**
- * The command line run as a hook of the project in the given folder, on the given arguments.
- */
-const harnessKitIn = (root: string, args: readonly string[]) => {
-  return runHarnessKit(args, Effect.succeed('')).pipe(inProject(root));
-};
-
-/**
- * What the failed command line printed to standard error.
- */
-const failureMessage = Effect.fn('failureMessage')(function* <Failure, Requirements>(run: Effect.Effect<void, Failure, Requirements>) {
-  yield* Effect.flip(run);
-
-  const lines = yield* TestConsole.errorLines;
-
-  return globalThis.String(lines);
-});
-
-/**
- * Reads a settings file's JSON.
- */
-const decodeSettings = Schema.decodeUnknownEffect(SettingsFileSchema);
-
-/**
- * The settings a file below the given folder holds.
- */
-const settingsIn = Effect.fn('settingsIn')(function* (root: string, file: string) {
-  const json = yield* readJson(root, file);
-
-  return yield* decodeSettings(json);
-});
-
-/**
- * The entries of each event a settings file holds.
- */
-const hooksIn = Effect.fn('hooksIn')(function* (root: string, file: string) {
-  const settings = yield* settingsIn(root, file);
-
-  return settings.hooks ?? {};
-});
-
-/**
  * Removes an event's entries from a plugin's `hooks/hooks.json`.
  */
 const dropEvent = Effect.fn('dropEvent')(function* (plugin: string, event: string) {
@@ -92,19 +32,6 @@ const dropEvent = Effect.fn('dropEvent')(function* (plugin: string, event: strin
       hooks: Record.remove(hooks, event),
     },
   });
-});
-
-/**
- * The keys, in file order, of the object a settings file holds at the given steps (object keys and array indexes).
- */
-const keysAt = Effect.fn('keysAt')(function* (root: string, file: string, steps: readonly (number | string)[]) {
-  const json = yield* readJson(root, file);
-
-  const found = Array.reduce(steps, json, (current: unknown, step) => {
-    return Predicate.hasProperty(current, step) ? current[step] : undefined;
-  });
-
-  return Predicate.isObject(found) ? globalThis.Object.keys(found) : [];
 });
 
 // A test console per case, so each reads only what its own run printed.
@@ -145,62 +72,6 @@ layer(SESSION_STATE_LAYER, {
       assert.deepStrictEqual(settings.permissions, {
         allow: ['Bash(git status)'],
       });
-    });
-  });
-
-  it.effect('keeps the key order of .claude/settings.json and changes only the entries harness-kit owns', () => {
-    return Effect.gen(function* () {
-      const root = yield* configProject({
-        '.claude/settings.json': {
-          permissions: {
-            allow: ['Bash(git status)'],
-          },
-          hooks: {
-            Stop: [
-              {
-                hooks: [
-                  {
-                    type: 'command',
-                    command: 'node "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook Stop',
-                  },
-                ],
-              },
-            ],
-            PreToolUse: [
-              {
-                matcher: 'Write',
-                hooks: [
-                  {
-                    type: 'command',
-                    command: 'echo other',
-                    timeout: 5,
-                  },
-                ],
-              },
-            ],
-          },
-          env: {
-            DEBUG: '1',
-          },
-        },
-        'harness.config.ts': GUARD_CONFIG,
-      });
-
-      yield* harnessKitIn(root, ['settings', 'sync']);
-
-      const file = '.claude/settings.json';
-      const topKeys = yield* keysAt(root, file, []);
-      const eventKeys = yield* keysAt(root, file, ['hooks']);
-      const foreignKeys = yield* keysAt(root, file, ['hooks', 'PreToolUse', 0]);
-      const foreignHandlerKeys = yield* keysAt(root, file, ['hooks', 'PreToolUse', 0, 'hooks', 0]);
-      const ownHandlerKeys = yield* keysAt(root, file, ['hooks', 'Stop', 0, 'hooks', 0]);
-      const settings = yield* settingsIn(root, file);
-      assert.deepStrictEqual(topKeys, ['permissions', 'hooks', 'env']);
-      assert.deepStrictEqual(Array.take(eventKeys, 2), ['Stop', 'PreToolUse']);
-      assert.deepStrictEqual(foreignKeys, ['matcher', 'hooks']);
-      assert.deepStrictEqual(foreignHandlerKeys, ['type', 'command', 'timeout']);
-      assert.deepStrictEqual(ownHandlerKeys, ['type', 'command']);
-      assert.deepNestedPropertyVal(settings, 'hooks.Stop[0].hooks[0].command', hookCommand(PROJECT_TARGET, 'Stop'));
     });
   });
 
@@ -297,50 +168,6 @@ layer(SESSION_STATE_LAYER, {
       const message = yield* failureMessage(harnessKitIn(root, ['settings', 'check']));
 
       assert.include(message, 'PreToolUse has an entry of harness-kit that differs from the one the configuration needs');
-    });
-  });
-
-  it.effect("writes the git toplevel's .claude/settings.json when run from a subfolder", () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-
-      const root = yield* configProject({
-        '.git/HEAD': 'ref: refs/heads/main\n',
-        'apps/site/package.json': '{}',
-        'harness.config.ts': GUARD_CONFIG,
-      });
-
-      yield* harnessKitIn(path.join(root, 'apps', 'site'), ['settings', 'sync']);
-
-      const hooks = yield* hooksIn(root, '.claude/settings.json');
-      const nested = yield* fileSystem.exists(path.join(root, 'apps', 'site', '.claude'));
-      assert.sameMembers(Record.keys(hooks), ['PreToolUse', 'PostToolUse', 'Stop']);
-      assert.isFalse(nested);
-    });
-  });
-
-  it.effect("writes a nested worktree's own .claude/settings.json when run from a subfolder of it", () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-
-      const root = yield* configProject({
-        '.git/HEAD': 'ref: refs/heads/main\n',
-        '.git/worktrees/feature/HEAD': 'ref: refs/heads/feature\n',
-        '.worktrees/feature/.git': 'gitdir: ../../.git/worktrees/feature\n',
-        '.worktrees/feature/harness.config.ts': GUARD_CONFIG,
-        '.worktrees/feature/src/index.ts': '',
-      });
-
-      const worktree = path.join(root, '.worktrees', 'feature');
-
-      yield* harnessKitIn(path.join(worktree, 'src'), ['settings', 'sync']);
-
-      const hooks = yield* hooksIn(worktree, '.claude/settings.json');
-      const outer = yield* fileSystem.exists(path.join(root, '.claude'));
-      assert.sameMembers(Record.keys(hooks), ['PreToolUse', 'PostToolUse', 'Stop']);
-      assert.isFalse(outer);
     });
   });
 

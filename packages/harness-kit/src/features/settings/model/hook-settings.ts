@@ -58,15 +58,25 @@ export const SettingsFileSchema = Schema.StructWithRest(
 export type SettingsFile = typeof SettingsFileSchema.Type;
 
 /**
+ * The kit's bundled bin as the hook entries name it: its path, and whether that path is absolute (`settings sync` tells,
+ * with `Path.isAbsolute`) or relative to the folder the settings belong to.
+ */
+export interface HookBin {
+  readonly absolute: boolean;
+  readonly path: string;
+}
+
+/**
  * Where the hook entries of a settings file find the kit: the variable that names the folder the settings belong to,
- * the kit's installed package relative to that folder (`kit`, as the project's package manager lays it out), the
- * configuration to pass with `--config`, relative to that folder, when the hook cannot find it on its own, and the
- * project's install command, which a hook names when the kit is not built (`install`).
+ * the kit's bundled bin (`bin`: as the project's package manager lays out the installed package, or as the
+ * configuration's `hookBin` names it), the configuration to pass with `--config`, relative to that folder, when the hook
+ * cannot find it on its own, and the project's install command, which a hook names when the kit is not built
+ * (`install`).
  */
 export interface HookTarget {
+  readonly bin: HookBin;
   readonly config: Option.Option<string>;
   readonly install: string;
-  readonly kit: string;
   readonly root: string;
 }
 
@@ -81,12 +91,25 @@ export const DEFAULT_INSTALL = 'npm ci';
 export const KIT_PACKAGE = 'node_modules/@studio/harness-kit';
 
 /**
+ * The kit's bundled bin, relative to its package.
+ */
+export const KIT_BIN = 'dist/cli.mjs';
+
+/**
+ * The kit's bundled bin below a folder when nothing tells otherwise: in the package of its `node_modules`.
+ */
+export const DEFAULT_BIN: HookBin = {
+  absolute: false,
+  path: `${KIT_PACKAGE}/${KIT_BIN}`,
+};
+
+/**
  * The hook entries of a project's `.claude/settings.json`, whose hooks find the configuration at the project root.
  */
 export const PROJECT_TARGET: HookTarget = {
+  bin: DEFAULT_BIN,
   config: Option.none(),
   install: DEFAULT_INSTALL,
-  kit: KIT_PACKAGE,
   root: '$CLAUDE_PROJECT_DIR',
 };
 
@@ -96,22 +119,23 @@ export const PROJECT_TARGET: HookTarget = {
  */
 export const pluginTarget = (config: string): HookTarget => {
   return {
+    bin: DEFAULT_BIN,
     config: Option.some(config),
     install: DEFAULT_INSTALL,
-    kit: KIT_PACKAGE,
     root: `\${CLAUDE_PLUGIN_ROOT}`,
   };
 };
 
 /**
- * What tells a handler the kit wrote from every other: its command runs the kit's bundled bin.
+ * How the note a hook prints when the bin is not built ({@link notBuiltNote}) begins.
  */
-const BIN_MARKER = 'harness-kit/dist/cli.mjs';
+const NOT_BUILT = 'harness-kit is not built';
 
 /**
- * The kit's bundled bin, relative to its package.
+ * What tells a handler the kit wrote from every other: its command runs the kit's installed bundled bin, or holds the
+ * note for a bin that is not built, as every entry written for a bin the configuration names (`hookBin`) does.
  */
-export const KIT_BIN = 'dist/cli.mjs';
+const OWN_MARKERS = ['harness-kit/dist/cli.mjs', NOT_BUILT];
 
 /**
  * The Node options a hook runs the bin with. `--min-semi-space-size=16` starts V8's young generation at 16 MB, so the
@@ -128,11 +152,12 @@ export const HOOK_NODE_OPTIONS = ['--min-semi-space-size=16'];
  * start and a prompt.
  */
 const notBuiltNote = (install: string) => {
-  return `harness-kit is not built, so its hooks do not run: install the dependencies with ${install}.`;
+  return `${NOT_BUILT}, so its hooks do not run: install the dependencies with ${install}.`;
 };
 
 /**
- * The command a hook entry runs for the given event: the bundled bin, installed beside the settings, with
+ * The command a hook entry runs for the given event: the bundled bin, at its path below the settings' folder (or its
+ * absolute path), with
  * {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start; when the bin is missing, it
  * prints {@link notBuiltNote} and allows the call instead. `settings check` reads an entry written in any other form,
  * such as one without the options, as one that differs.
@@ -145,7 +170,7 @@ export const hookCommand = (target: HookTarget, event: HookEvent) => {
     },
   });
 
-  const bin = `"${target.root}/${target.kit}/${KIT_BIN}"`;
+  const bin = target.bin.absolute ? `"${target.bin.path}"` : `"${target.root}/${target.bin.path}"`;
 
   return `[ -f ${bin} ] || { echo "${notBuiltNote(target.install)}"; exit 0; }; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
 };
@@ -232,8 +257,13 @@ const wantedGroup = (target: HookTarget, policies: readonly Pick<Policy, 'events
 /**
  * Whether a handler is one the kit wrote.
  */
-const isOwnHandler = (handler: HookGroup['hooks'][number]) => {
-  return Predicate.isNotUndefined(handler.command) && pipe(handler.command, String.includes(BIN_MARKER));
+const isOwnHandler = ({ command }: HookGroup['hooks'][number]) => {
+  return (
+    Predicate.isNotUndefined(command) &&
+    Array.some(OWN_MARKERS, (marker) => {
+      return pipe(command, String.includes(marker));
+    })
+  );
 };
 
 /**
