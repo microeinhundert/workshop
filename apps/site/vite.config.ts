@@ -124,10 +124,18 @@ const UNBUILT_SUITES = IS_VITEST
 const DEVTOOLS = Config.Boolean('STUDIO_DEVTOOLS').pipe(Config.withDefault(true), Effect.runSync);
 
 /**
- * Whether this is the test run of `npm run test:coverage`, which instruments every module of src/ and sets `STUDIO_COVERAGE`; read
- * as `Config.Boolean` and handed to the tests as the provided value `coverage` (`tests/helpers/test-run.ts`).
+ * Whether this is the test run of `npm run test:coverage`, which sets `STUDIO_COVERAGE`; read as `Config.Boolean`. It
+ * turns the coverage of src/ on and lengthens the test timeout here, so the script passes Vitest no flag and arguments
+ * after `npm run test:coverage --` (`run`, files, `--coverage.include`) read as they would after `vp test`, and it is
+ * handed to the tests as the provided value `coverage` (`tests/helpers/test-run.ts`).
  */
 const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false), Effect.runSync);
+
+/**
+ * How long a test may take, in milliseconds: 30 s in the coverage run, whose instrumented source runs slower, and
+ * Vitest's default of 5 s in every other run.
+ */
+const TEST_TIMEOUT = COVERAGE ? 30_000 : 5000;
 
 /**
  * The instant the Worker's clock starts at under `vp dev`, as the `STUDIO_CLOCK_START` environment variable gives it in
@@ -215,6 +223,7 @@ export default defineConfig({
     // time, ran 3 to 8 times slower and the whole run took twice the plain one. Istanbul instruments only the included
     // source and measures the same percentages to within a tenth (issue #954).
     coverage: {
+      enabled: COVERAGE,
       include: ['src/**/*.ts'],
       provider: 'istanbul',
       // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
@@ -249,6 +258,7 @@ export default defineConfig({
       coverage: COVERAGE,
     },
     restoreMocks: true,
+    testTimeout: TEST_TIMEOUT,
     unstubGlobals: true,
   },
 });
