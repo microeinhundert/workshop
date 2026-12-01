@@ -1,59 +1,59 @@
 {
   "interactions": {
     "library/delete-dialog": {
-      "inp": 344
+      "inp": 240
     },
     "library/result-details": {
       "inp": 104
     },
     "library/viewer": {
-      "inp": 88
-    },
-    "library/viewer-details": {
-      "inp": 112
-    },
-    "library/viewer-failed": {
       "inp": 56
     },
+    "library/viewer-details": {
+      "inp": 208
+    },
+    "library/viewer-failed": {
+      "inp": 48
+    },
     "library/viewer-favorite": {
-      "inp": 136
+      "inp": 192
     }
   },
   "loads": {
     "library/favorites": {
       "cls": 0,
-      "fcp": 180,
-      "lcp": 180,
+      "fcp": 88,
+      "lcp": 88,
       "tbt": 0,
-      "ttfb": 74
+      "ttfb": 35
     },
     "library/favorites-empty": {
       "cls": 0,
-      "fcp": 144,
-      "lcp": 144,
+      "fcp": 92,
+      "lcp": 92,
       "tbt": 0,
-      "ttfb": 56
+      "ttfb": 35
     },
     "library/home": {
       "cls": 0,
-      "fcp": 172,
-      "lcp": 172,
+      "fcp": 136,
+      "lcp": 136,
       "tbt": 0,
-      "ttfb": 67
+      "ttfb": 46
     },
     "library/library": {
       "cls": 0,
-      "fcp": 192,
-      "lcp": 208,
+      "fcp": 112,
+      "lcp": 112,
       "tbt": 0,
-      "ttfb": 54
+      "ttfb": 37
     },
     "library/result": {
       "cls": 0,
-      "fcp": 244,
-      "lcp": 244,
+      "fcp": 220,
+      "lcp": 220,
       "tbt": 0,
-      "ttfb": 42
+      "ttfb": 35
     }
   }
 }
