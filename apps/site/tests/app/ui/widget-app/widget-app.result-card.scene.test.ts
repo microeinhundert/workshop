@@ -2,11 +2,10 @@
 
 import { Component } from '@effect/ui';
 import { Locator } from '@effect/ui/testing';
-import { layer } from '@effect/vitest';
+import { describe, it } from '@effect/vitest';
 import { Effect, type Schema } from 'effect';
 
 import { OpenLink } from '#src/app/ui/widget-app/widget-app.ts';
-import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
 import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
 import { widgetSceneShowing } from '#tests/helpers/widget-scenes.ts';
 
@@ -74,7 +73,7 @@ const opening = (url: string) => {
  */
 const BUTTONS = Locator.tag('button');
 
-layer(McpAppsBridge.layerTest)('Widget result card scenes', (it) => {
+describe('Widget result card scenes', () => {
   it.effect('shows a single result with its header, picture, summary and two buttons', () => {
     return Effect.gen(function* () {
       const scene = yield* widgetSceneShowing(toolResultOf([finishedImage('request-1')]));

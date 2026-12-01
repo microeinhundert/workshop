@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
 
 import { Locator } from '@effect/ui/testing';
-import { layer } from '@effect/vitest';
+import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
 import { ATTACHED_DRAFT_CARD, EMPTY_DRAFT_CARD, SHARE_ALIKE_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { waitingWidgetScene, widgetSceneShowing } from '#tests/helpers/widget-scenes.ts';
 
@@ -23,7 +22,7 @@ const DRAFT = Locator.attr('aria-label', 'Draft');
  */
 const PICTURE = Locator.tag('img');
 
-layer(McpAppsBridge.layerTest)('Widget app scenes', (it) => {
+describe('Widget app scenes', () => {
   it.effect('waits for the tool result of the host', () => {
     return Effect.gen(function* () {
       const scene = yield* waitingWidgetScene;

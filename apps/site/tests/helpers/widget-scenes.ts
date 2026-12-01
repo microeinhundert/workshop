@@ -11,7 +11,7 @@ import type { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-mess
 export const TOOL_RESULTS = 'ToolResults';
 
 /**
- * The widget as a scene, before the host has sent any tool result; it needs a host (`McpAppsBridge.layerTest`).
+ * The widget as a scene, before the host has sent any tool result.
  */
 export const waitingWidgetScene = HtmlScene.make(WidgetApp, {});
 

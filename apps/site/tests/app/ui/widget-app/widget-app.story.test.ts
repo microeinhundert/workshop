@@ -1,11 +1,10 @@
 import { Component } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
-import { assert, layer } from '@effect/vitest';
+import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { OpenLink, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
-import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
 import { receivedToolResult, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
 
 /**
@@ -27,12 +26,20 @@ const LINK = 'https://studio.example/a';
  */
 const widgetStory = Story.make(WidgetApp, {});
 
-layer(McpAppsBridge.layerTest)('Widget app story', (it) => {
+describe('Widget app story', () => {
   it.effect('holds no tool result until the host sends one', () => {
     return Effect.gen(function* () {
       const story = yield* widgetStory;
 
       assert.deepStrictEqual(story.model.result, Option.none());
+    });
+  });
+
+  it.effect('hears the host through the tool results subscription', () => {
+    return Effect.gen(function* () {
+      const story = yield* widgetStory;
+
+      assert.deepStrictEqual(story.subscriptions, [TOOL_RESULTS]);
     });
   });
 
