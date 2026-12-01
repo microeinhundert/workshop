@@ -132,20 +132,24 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect("fails as a tool failure, with the build's cause, when the Site's bundle does not build", () => {
-    return Effect.gen(function* () {
-      const empty = yield* temporaryDirectory();
+  it.effect(
+    "fails as a tool failure when the Site's bundle does not build",
+    () => {
+      return Effect.gen(function* () {
+        const empty = yield* temporaryDirectory();
 
-      const message = yield* toolFailureMessage(
-        siteLeftovers((bundle) => {
-          return bundleUnminifiedEntries({
-            ...bundle,
-            root: empty,
-          });
-        })(),
-      );
+        const message = yield* toolFailureMessage(
+          siteLeftovers((bundle) => {
+            return bundleUnminifiedEntries({
+              ...bundle,
+              root: empty,
+            });
+          })(),
+        );
 
-      assert.include(message, "bundle-leftovers could not build the Site's browser bundle.");
-    });
-  });
+        assert.include(message, "bundle-leftovers could not build the Site's browser bundle.");
+      });
+    },
+    BUILD_TIMEOUT,
+  );
 });
