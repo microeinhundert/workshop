@@ -142,6 +142,29 @@ const bracedName = (named: Option.Option<RegExpMatchArray>) => {
 };
 
 /**
+ * Bash 5.3's command substitution in braces, `${ …; }` (a blank after the brace) or `${| …; }`, which runs its
+ * commands in the current shell.
+ */
+const BRACE_SUBSTITUTION = /^\$\{(?:\||[ \t\n])/u;
+
+/**
+ * Bash 5.3's command substitution in braces, `${ …; }` or `${| …; }`, whose script the parser reads up to its closing
+ * brace.
+ */
+const lexBraceSubstitution = (lexer: Lexer, start: number) => {
+  advance(lexer, isAt(lexer, '${|') ? 3 : 2);
+
+  const script = lexer.parseNested(lexer, 'brace');
+
+  return CommandSubstitution.make({
+    backtick: false,
+    script,
+    span: spanFrom(lexer, start),
+    text: pipe(lexer.source, String.slice(start, position(lexer))),
+  });
+};
+
+/**
  * A braced parameter expansion, `${…}`, with the expansions and substitutions after its name (in a default, a
  * subscript, an offset or a pattern), which `readExpansion` reads.
  */
@@ -177,6 +200,17 @@ const lexBracedParameter = (lexer: Lexer, start: number, readExpansion: Expansio
     span: spanFrom(lexer, start),
     text,
   });
+};
+
+/**
+ * What `${` at the cursor opens: bash 5.3's command substitution in braces, or a braced parameter expansion.
+ */
+const lexBraced = (lexer: Lexer, start: number, readExpansion: ExpansionReader): CommandSubstitution | Parameter => {
+  if (BRACE_SUBSTITUTION.test(rest(lexer))) {
+    return lexBraceSubstitution(lexer, start);
+  }
+
+  return lexBracedParameter(lexer, start, readExpansion);
 };
 
 /**
@@ -231,7 +265,7 @@ const lexBacktickSubstitution = (lexer: Lexer, start: number) => {
 };
 
 /**
- * The expansion or substitution at the cursor (`$((…))`, `$(…)`, `${…}`, `$name`, or a backtick pair unless the
+ * The expansion or substitution at the cursor (`$((…))`, `$(…)`, `${ …; }`, `${…}`, `$name`, or a backtick pair unless the
  * caller withholds the backtick), or nothing when the cursor is at none.
  */
 export const lexExpansion = (lexer: Lexer): Option.Option<Arithmetic | CommandSubstitution | Parameter> => {
@@ -246,7 +280,7 @@ export const lexExpansion = (lexer: Lexer): Option.Option<Arithmetic | CommandSu
   }
 
   if (isAt(lexer, '${')) {
-    return Option.some(lexBracedParameter(lexer, start, lexExpansion));
+    return Option.some(lexBraced(lexer, start, lexExpansion));
   }
 
   if (isAt(lexer, '`') && lexer.backticks === 'substitution') {

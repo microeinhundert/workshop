@@ -11,10 +11,10 @@ import type { Script } from '#src/features/syntax/model/syntax-tree.ts';
 export type BacktickReading = 'substitution' | 'text';
 
 /**
- * Where a nested script ends: at the `)` that closes `$(` or `<(`, which the parser consumes, or at the end of the
- * text, such as the inside of a backtick pair.
+ * Where a nested script ends: at the `)` that closes `$(` or `<(`, or the `}` that closes bash 5.3's `${ …; }`, which
+ * the parser consumes, or at the end of the text, such as the inside of a backtick pair.
  */
-export type NestedEnd = 'parenthesis' | 'text';
+export type NestedEnd = 'brace' | 'parenthesis' | 'text';
 
 /**
  * The heredoc bodies waiting below the current line: where the first starts, right after the line's newline, and

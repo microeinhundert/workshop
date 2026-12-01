@@ -134,6 +134,40 @@ describe('invocations', () => {
       assert.deepStrictEqual(commandsOf(source), commands);
     });
 
+    it.each([
+      {
+        commands: ['echo hi', `echo '\${ echo hi; }'`],
+        source: `echo \${ echo hi; }`,
+      },
+      {
+        commands: ['echo hi', `echo '\${| echo hi; }'`],
+        source: `echo \${| echo hi; }`,
+      },
+      {
+        commands: ['rm -rf .claude', `echo '\${\\trm -rf .claude;}'`],
+        source: `echo \${\trm -rf .claude;}`,
+      },
+    ])(`a command run by bash 5.3's \${ …; } and \${| …; } matches: $source`, ({ commands, source }) => {
+      assert.deepStrictEqual(commandsOf(source), commands);
+    });
+
+    it.each([
+      {
+        commands: [`echo '\${#x}'`],
+        source: `x=abc; echo \${#x}`,
+      },
+      {
+        commands: [`echo '\${!x}'`],
+        source: `x=abc; echo \${!x}`,
+      },
+      {
+        commands: [`echo '\${!x*}'`],
+        source: `x=abc; echo \${!x*}`,
+      },
+    ])(`a length or an indirection has no value the walk knows: $source`, ({ commands, source }) => {
+      assert.deepStrictEqual(commandsOf(source), commands);
+    });
+
     it('a command inside zsh -ic, sh -c, bash -lc and zsh -i -c matches', () => {
       const sources = ["zsh -ic 'git push'", 'sh -c "git push"', "bash -lc 'git push'", "zsh -i -c 'git push'"];
 

@@ -16,4 +16,16 @@ layer(SESSION_STATE_LAYER)('self-protection over parameter expansions', (it) => 
       assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
     });
   });
+
+  it.effect(`refuses a write bash 5.3's \${ …; } and \${| …; } run`, () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = [`echo \${ echo {} > .claude/settings.json; }`, `echo "\${| rm -rf .claude; }"`];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
+    });
+  });
 });
