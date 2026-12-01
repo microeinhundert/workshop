@@ -2,6 +2,7 @@ import { NodeHttpServer, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess } from '@studio/effect-kit';
 import { Array, Duration, Effect, FileSystem, Layer, Path, pipe, Ref, Schema, String } from 'effect';
+import { SecureRandom } from 'effect/crypto';
 import { HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { ChildProcess } from 'effect/process';
 
@@ -119,9 +120,9 @@ const packedKit = Effect.fn('packedKit')(function* (folder: string) {
 });
 
 /**
- * What the stand-in registry lists for the kit: its one version, whose tarball it serves at the given origin.
+ * What the stand-in registry lists for the kit: its one version, whose tarball it serves below the given registry URL.
  */
-const packument = (manifest: KitManifest, origin: string) => {
+const packument = (manifest: KitManifest, registry: string) => {
   return {
     'dist-tags': {
       latest: manifest.version,
@@ -131,7 +132,7 @@ const packument = (manifest: KitManifest, origin: string) => {
       [manifest.version]: {
         ...manifest,
         dist: {
-          tarball: `${origin}/tarballs/harness-kit-${manifest.version}.tgz`,
+          tarball: `${registry}/tarballs/harness-kit-${manifest.version}.tgz`,
         },
       },
     },
@@ -139,7 +140,8 @@ const packument = (manifest: KitManifest, origin: string) => {
 };
 
 /**
- * A stand-in for GitHub Packages that serves the kit alone and records the `Authorization` header of every request.
+ * A stand-in for GitHub Packages that serves the kit alone and records the `Authorization` header of every request. It
+ * answers below any path, the registry URL an install names (`registryFor`), and lists the tarball below the same one.
  */
 const standInRegistry = (manifest: KitManifest, tarball: Uint8Array, authorizations: Ref.Ref<readonly string[]>) => {
   const routes = Layer.unwrap(
@@ -147,7 +149,8 @@ const standInRegistry = (manifest: KitManifest, tarball: Uint8Array, authorizati
       const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
 
       /**
-       * Answers a request for the kit's tarball with its bytes, and any other with the kit's listing.
+       * Answers a request for the kit's tarball with its bytes, and any other with the kit's listing below the registry
+       * URL of the request: its path up to the package's name.
        */
       const answer = Effect.fn('answer')(function* (request: HttpServerRequest.HttpServerRequest) {
         yield* Ref.update(authorizations, Array.append(request.headers.authorization ?? 'none'));
@@ -158,7 +161,7 @@ const standInRegistry = (manifest: KitManifest, tarball: Uint8Array, authorizati
           });
         }
 
-        return yield* HttpServerResponse.json(packument(manifest, origin));
+        return yield* HttpServerResponse.json(packument(manifest, String.concat(origin, pipe(request.url, String.replace(/\/[^/]*$/u, '')))));
       });
 
       return HttpRouter.add('GET', '/*', answer);
@@ -172,11 +175,61 @@ const standInRegistry = (manifest: KitManifest, tarball: Uint8Array, authorizati
 };
 
 /**
- * The page's `.npmrc` with GitHub Packages replaced by the stand-in registry at the given origin, `http://host:port`.
+ * The page's `.npmrc` with GitHub Packages replaced by the stand-in registry at the given URL, `http://host:port/path`.
  */
-const npmrcFor = (npmrc: string, origin: string) => {
-  return pipe(npmrc, String.replaceAll(`https://${GITHUB_PACKAGES}`, origin), String.replaceAll(`//${GITHUB_PACKAGES}/`, `${pipe(origin, String.replace(/^http:/u, ''))}/`));
+const npmrcFor = (npmrc: string, registry: string) => {
+  return pipe(npmrc, String.replaceAll(`https://${GITHUB_PACKAGES}`, registry), String.replaceAll(`//${GITHUB_PACKAGES}/`, `${pipe(registry, String.replace(/^http:/u, ''))}/`));
 };
+
+/**
+ * A registry URL of the stand-in at the given origin that no install named before: a fresh path below it. npm keeps
+ * what a registry answered in the cache the test run shares, keyed by URL, and with `prefer_offline` answers from it
+ * without asking; an install that named the origin alone could get a port an earlier install had used and never
+ * reach the stand-in.
+ */
+const registryFor = Effect.fn('registryFor')(function* (origin: string) {
+  const secureRandom = yield* SecureRandom.SecureRandom;
+  const run = yield* secureRandom.uuidV4();
+
+  return `${origin}/${run}`;
+});
+
+/**
+ * The environment the case installs and runs the kit with in the given project: the token, and npm's cache shared with
+ * the test run's, preferred over the network for the kit's public dependencies.
+ */
+const installEnvironment = (project: string) => {
+  return {
+    GITHUB_TOKEN: TOKEN,
+    npm_config_audit: 'false',
+    npm_config_fund: 'false',
+    npm_config_prefer_offline: 'true',
+    npm_config_prefix: project,
+  };
+};
+
+/**
+ * Sets up the given folder as a project with the page's `.npmrc` pointed at a fresh registry URL of the stand-in at the
+ * given origin, and runs the page's install script in it.
+ */
+const installKit = Effect.fn('installKit')(function* (project: string, origin: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const npmrc = yield* fileSystem.readFileString(path.join(INSTALLATION, '.npmrc'));
+  const registry = yield* registryFor(origin);
+
+  yield* fileSystem.writeFileString(path.join(project, '.npmrc'), npmrcFor(npmrc, registry));
+  yield* fileSystem.writeFileString(path.join(project, 'package.json'), '{ "name": "fixture", "private": true, "type": "module" }\n');
+
+  return yield* runIn(
+    project,
+    {
+      args: [path.resolve(INSTALLATION, 'install.sh')],
+      command: 'sh',
+    },
+    installEnvironment(project),
+  );
+});
 
 /**
  * The commands of a shell script, without its shebang, comments, `set` lines and blank lines.
@@ -192,7 +245,7 @@ const scriptCommands = (script: string) => {
  */
 const INSTALL_TABS = /^```npm\n(?<commands>npm install[\s\S]*?)\n```$/mu;
 
-layer(NodeServices.layer, {
+layer(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto), {
   excludeTestServices: true,
 })('The installation page', (it) => {
   it.effect('shows in its install tabs the commands of the script the test installs with', () => {
@@ -217,29 +270,12 @@ layer(NodeServices.layer, {
         const authorizations = yield* Ref.make<readonly string[]>([]);
         const registry = yield* Layer.build(standInRegistry(manifest, tarball, authorizations));
         const origin = yield* HttpServer.addressFormattedWith(Effect.succeed).pipe(Effect.provideContext(registry));
-        const npmrc = yield* fileSystem.readFileString(path.join(INSTALLATION, '.npmrc'));
         const config = yield* fileSystem.readFileString('examples/getting-started/quick-start.config.ts');
 
-        yield* fileSystem.writeFileString(path.join(project, '.npmrc'), npmrcFor(npmrc, origin));
-        yield* fileSystem.writeFileString(path.join(project, 'package.json'), '{ "name": "fixture", "private": true, "type": "module" }\n');
         yield* fileSystem.writeFileString(path.join(project, 'harness.config.ts'), config);
 
-        const environment = {
-          GITHUB_TOKEN: TOKEN,
-          npm_config_audit: 'false',
-          npm_config_fund: 'false',
-          npm_config_prefer_offline: 'true',
-          npm_config_prefix: project,
-        };
-
-        const install = yield* runIn(
-          project,
-          {
-            args: [path.resolve(INSTALLATION, 'install.sh')],
-            command: 'sh',
-          },
-          environment,
-        );
+        const install = yield* installKit(project, origin);
+        const environment = installEnvironment(project);
 
         const sync = yield* runIn(
           project,
@@ -269,6 +305,43 @@ layer(NodeServices.layer, {
         assert.include(settings, 'node_modules/@microeinhundert/harness-kit/dist/cli.mjs');
         assert.isNotEmpty(sent);
         assert.deepStrictEqual(Array.dedupe(sent), [`Bearer ${TOKEN}`]);
+      });
+    },
+    CASE_TIMEOUT,
+  );
+
+  it.effect(
+    'sends every install to the stand-in registry, even one on the port of an install before it',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const packFolder = yield* fileSystem.makeTempDirectoryScoped();
+        const { manifest, tarball } = yield* packedKit(packFolder);
+        const authorizations = yield* Ref.make<readonly string[]>([]);
+        const registry = yield* Layer.build(standInRegistry(manifest, tarball, authorizations));
+        const origin = yield* HttpServer.addressFormattedWith(Effect.succeed).pipe(Effect.provideContext(registry));
+
+        const sentByInstall = yield* Effect.forEach(
+          [1, 2],
+          () => {
+            return Effect.gen(function* () {
+              const project = yield* fileSystem.makeTempDirectoryScoped();
+              const install = yield* installKit(project, origin);
+
+              assert.strictEqual(install.exitCode, 0, install.stderr);
+
+              return yield* Ref.getAndSet(authorizations, []);
+            });
+          },
+          {
+            concurrency: 1,
+          },
+        );
+
+        assert.deepStrictEqual(sentByInstall, [
+          [`Bearer ${TOKEN}`, `Bearer ${TOKEN}`],
+          [`Bearer ${TOKEN}`, `Bearer ${TOKEN}`],
+        ]);
       });
     },
     CASE_TIMEOUT,
