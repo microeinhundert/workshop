@@ -128,10 +128,10 @@ interface CardDependencies {
 }
 
 /**
- * A tile preview to read: the generation, the width and the room left of the result's preview budget.
+ * A tile preview to read: the stored result already read, the width and the room left of the result's preview budget.
  */
 interface PreviewRequest {
-  readonly ref: GenerationRef;
+  readonly ready: ReadyResult;
   readonly room: number;
   readonly width: number;
 }
@@ -141,13 +141,13 @@ interface PreviewRequest {
  * be read is none, and none is rendered once the room left is below
  * `MAX_CARD_PREVIEW_BYTES`, the most one image carries, since a preview rendered past the budget reaches no one.
  */
-const previewWithin = ({ preview }: CardDependencies, { ref, room, width }: PreviewRequest) => {
+const previewWithin = ({ preview }: CardDependencies, { ready, room, width }: PreviewRequest) => {
   if (room < MAX_CARD_PREVIEW_BYTES) {
     return Effect.succeed(Option.none<CardPreview>());
   }
 
   return withReleasedAsset(
-    preview.image(ref, {
+    preview.imageOfReady(ready, {
       version: PREVIEW_VERSION,
       view: 'tile',
       width,
@@ -168,7 +168,7 @@ const withGeneration = (dependencies: CardDependencies, width: number) => {
       const ready = yield* dependencies.storedResult.ready(ref);
 
       const loaded = yield* previewWithin(dependencies, {
-        ref,
+        ready,
         room: MAX_CARD_PREVIEW_TOTAL_BYTES - run.previewBytes,
         width,
       });
