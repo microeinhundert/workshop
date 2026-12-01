@@ -1,0 +1,57 @@
+---
+title: Writing a harness.config.ts
+description: Presets, built-in Policies, extending a central configuration, Policies in code, and external adapters and Policies over the protocol.
+---
+
+A configuration is the default export of `harness.config.ts` at the repository root (or the content of `harness.config.json`), typed where it is written by `defineConfig` from `@studio/harness-kit`. The kit decodes it when a hook loads it and refuses a key it does not know, so a misspelt option fails the configuration instead of leaving a Policy looser than written. The [configuration reference](/docs/reference/configuration) lists every key.
+
+Every example on this page is a file the docs site's type check covers, and its tests load each one as a hook does.
+
+## Presets and built-in Policies
+
+An entry `{ use, id, options }` builds a Policy with one of the kit's [built-in Policies](/docs/reference/policies); `failMode` and `timeoutMillis` override the defaults it has. A preset is spread into `policies` (`GIT_CONVENTIONS`) or named in an entry's options (`preset: 'kubectl'`), and a field written beside it replaces the preset's:
+
+<include meta='title="harness.config.ts"'>../../../examples/writing-a-config/starter.config.ts</include>
+
+## Turning it on
+
+`harness-kit settings sync` writes one hook entry per event a Policy of the configuration runs for into `.claude/settings.json`, keeping every other setting, and `harness-kit settings check` fails when the file no longer matches, which is what CI runs:
+
+```sh
+npx harness-kit settings sync
+npx harness-kit settings check
+```
+
+`harness-kit config check` loads the configuration, asks each adapter what it can do and runs the settings check, naming every problem and its fix; `harness-kit explain < payload.json` shows which Policies a call runs and what each decides.
+
+## Extending a central configuration
+
+`extend` names a configuration, relative to the file, that this one may only tighten: every Policy of it stays, an entry with the id of one of them may close its fail mode, lengthen its timeout or narrow its options, and other entries add Policies. An entry that loosens one fails the configuration and names what it loosens.
+
+<include meta='title="central.config.ts"'>../../../examples/writing-a-config/central.config.ts</include>
+
+<include meta='title="harness.config.ts"'>../../../examples/writing-a-config/repository.config.ts</include>
+
+## Overrides
+
+An entry's `override` lets a person, never the agent, loosen one Policy on purpose: `env` names an environment variable that, set in the environment the session started with, lets through what the Policy refuses, and `allowFile` names a file of the user's, outside the project, whose lines name the Policies it lets through.
+
+## Policies in code
+
+A Policy written in code sits beside the entries in a TypeScript configuration. It imports Effect from `@studio/harness-kit/effect`, the copy the kit's bin has already loaded, and builds its Decisions with `DecisionSchema`:
+
+<include meta='title="harness.config.ts"'>../../../examples/writing-a-config/custom-policy.config.ts</include>
+
+Its `run` may fail or die; its fail mode answers that as it answers a timeout.
+
+## External adapters and Policies
+
+An adapter or a Policy may be an executable in any language that speaks the kit's [protocol](/docs/reference/protocol): the kit runs it as `<executable> <operation>`, writes one JSON object to its standard input and reads one from its standard output, each with `"protocol": 1`. `harness-kit protocol schema` prints the JSON Schemas of every message. A configuration names the executable under `adapters`, and the built-in `external` Policy has it decide calls:
+
+<include meta='title="harness.config.ts"'>../../../examples/writing-a-config/external-policy.config.ts</include>
+
+<include lang="sh" meta='title="adapters/no-force-push"'>
+  ../../../examples/writing-a-config/adapters/no-force-push
+</include>
+
+An adapter for the `forge` or the `tracker` answers the operations of its contract the same way; `{ use: 'github', options }` or `{ use: 'jira', options }` puts one of the kit's own adapters in its place.

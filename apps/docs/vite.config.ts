@@ -12,6 +12,16 @@ import { SITE_BASE } from '#src/shared/model/docs-site.ts';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
+    // The guides embed the files of `examples/` as their code examples, which the type check covers and the suites run:
+    // each is a configuration as a reader writes one, harness-kit's `harness.config.ts` with its default export, beside
+    // the executables it names, so they keep the folders the guides show rather than the package's layout.
+    files: ['examples/**'],
+    rules: {
+      'import/no-default-export': 'off',
+      'studio/package-layout': 'off',
+    },
+  },
+  {
     // Vite and React Router take their configuration, and React Router a route's component and the route table, as a
     // module's default export.
     files: ['vite.config.ts', 'react-router.config.ts', 'src/app/root.tsx', 'src/app/routes.ts', 'src/pages/**/*-page.tsx'],

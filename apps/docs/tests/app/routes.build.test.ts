@@ -106,9 +106,11 @@ layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
 
   it.effect('serves every page, script and stylesheet the pages reference below the base path', () => {
     return Effect.gen(function* () {
-      const landing = yield* servedText('');
-      const guide = yield* servedText('docs/');
-      const urls = Array.dedupe([...referencedUrls(landing), ...referencedUrls(guide)]);
+      const pages = yield* Effect.forEach(['', 'docs/', 'docs/guides/concepts/', 'docs/guides/writing-a-config/', 'docs/guides/migrating/', 'docs/how-it-works/configuration/'], servedText, {
+        concurrency: 1,
+      });
+
+      const urls = Array.dedupe(Array.flatMap(pages, referencedUrls));
 
       const statuses = yield* Effect.forEach(urls, servedStatus, {
         concurrency: 'unbounded',
@@ -153,6 +155,20 @@ layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
       assert.include(hooks, '<title>Hook calls and Policies | harness-kit</title>');
       assert.include(hooks, 'id="a-hook-fails-closed"');
       assert.include(configuration, 'href="/flux-person-compose-studio/docs/how-it-works/project#a-policy-runs-where-its-stack-is-and-the-kit-resolves-the-repositorys-project"');
+    });
+  });
+
+  it.effect('has the guides, with their examples embedded from the files the type check covers', () => {
+    return Effect.gen(function* () {
+      const concepts = yield* servedText('docs/guides/concepts/');
+      const writing = yield* servedText('docs/guides/writing-a-config/');
+      const migrating = yield* servedText('docs/guides/migrating/');
+
+      assert.include(concepts, '<title>Concepts | harness-kit</title>');
+      assert.include(concepts, 'id="how-a-hook-call-is-dispatched"');
+      assert.include(writing, 'no-env-files');
+      assert.include(writing, 'A forced push rewrites history others build on.');
+      assert.include(migrating, 'verifier-commands');
     });
   });
 
