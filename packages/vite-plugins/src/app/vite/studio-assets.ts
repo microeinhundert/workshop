@@ -35,9 +35,9 @@ const encodeFiles = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Sche
 const encodeModuleSizes = Schema.encodeEffect(Schema.fromJsonString(ModuleSizesSchema));
 
 /**
- * Options of {@link studioAssets}: the page entries the Worker serves, the modules the pages' bundle must not hold, each
- * with its reason, and the source of the widget entry it inlines into the MCP Apps resource, with the budget its script
- * must stay within.
+ * Options of {@link studioAssets}: the page entries the Worker serves, the modules the pages' bundle and the widget's
+ * must not hold, each with its reason, and the source of the widget entry it inlines into the MCP Apps resource, with
+ * the budget its script must stay within.
  */
 interface StudioAssetsOptions {
   readonly entries: BrowserEntries;
@@ -67,26 +67,27 @@ interface StudioBundles {
 }
 
 /**
- * Builds the page entries and the widget entry side by side, on the project's root and defines.
+ * Builds the page entries and the widget entry side by side, on the project's root and defines, each checked against
+ * the same modules kept out of the browser.
  */
 const bundleStudioAssets = Effect.fn('bundleStudioAssets')(function* (state: StudioAssetsState, { entries, keptOut, widget }: StudioAssetsOptions) {
-  const define = MutableRef.get(state.define);
-  const root = MutableRef.get(state.root);
+  const build = {
+    define: MutableRef.get(state.define),
+    keptOut,
+    root: MutableRef.get(state.root),
+  };
 
   const [page, widgetFiles] = yield* Effect.all(
     [
       bundleBrowserEntries({
-        define,
+        ...build,
         entries,
-        keptOut,
-        root,
       }),
       bundleWidgetEntry({
-        define,
+        ...build,
         entries: {
           widget,
         },
-        root,
       }),
     ],
     {

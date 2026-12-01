@@ -280,11 +280,13 @@ interface PageBundle {
 }
 
 /**
- * The widget's browser build: what it replaces, its entry and the project root it resolves from.
+ * The widget's browser build: what it replaces, its entry, the modules it must not hold and the project root it
+ * resolves from.
  */
 interface WidgetBundle {
   readonly define: BrowserBuild['define'];
   readonly entries: WidgetEntry;
+  readonly keptOut: readonly KeptOutModule[];
   readonly root: string;
 }
 
@@ -314,11 +316,20 @@ export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* 
 
 /**
  * Output files of the widget build: one script, `widget.js`, and the stylesheet of the CSS modules it imports, apart
- * from the page's files, since the MCP server inlines both into one HTML document.
+ * from the page's files, since the MCP server inlines both into one HTML document. The widget is browser code too, so
+ * it fails like the page build when it holds a module kept out of the browser.
  */
-export const bundleWidgetEntry = (widgetBundle: WidgetBundle) => {
-  return bundleFiles({
-    ...widgetBundle,
+export const bundleWidgetEntry = Effect.fn('bundleWidgetEntry')(function* ({ define, entries, keptOut, root }: WidgetBundle) {
+  const files = yield* bundleFiles({
+    define,
+    entries,
     isSingleScript: true,
-  }).pipe(Effect.map(servedOutput));
-};
+    root,
+  });
+
+  const sizes = yield* moduleSizes(files, root);
+
+  yield* refuseKeptOutModules(sizes, keptOut);
+
+  return servedOutput(files);
+});

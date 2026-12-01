@@ -257,6 +257,31 @@ layer(NodeServices.layer)('Browser bundle', (it) => {
     });
   });
 
+  it.effect('fails naming a module kept out of the browser bundle that the widget holds, with its reason', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectOf({
+        ...HEAVY_MODULE_PROJECT,
+        'widget.ts': HEAVY_MODULE_PROJECT['hydrate.ts'],
+      });
+
+      const failure = yield* Effect.flip(
+        bundleWidgetEntry({
+          define: {},
+          entries: WIDGET_ENTRY,
+          keptOut: [
+            {
+              module: 'heavy.ts',
+              reason: 'it is too heavy',
+            },
+          ],
+          root,
+        }),
+      );
+
+      assert.include(failure.message, 'heavy.ts: it is too heavy');
+    });
+  });
+
   it.effect('fails when the widget entry does not exist', () => {
     return Effect.gen(function* () {
       const root = yield* projectOf({});
@@ -265,6 +290,7 @@ layer(NodeServices.layer)('Browser bundle', (it) => {
         bundleWidgetEntry({
           define: {},
           entries: WIDGET_ENTRY,
+          keptOut: [],
           root,
         }),
       );
