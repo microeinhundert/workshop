@@ -20,9 +20,10 @@ import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
 import { type LibraryQuery, libraryStart } from '#src/shared/model/library-query.ts';
 import { ListingContent } from '#src/shared/ui/listing-content/listing-content.ts';
 import { ListingEmptyState } from '#src/shared/ui/listing-empty-state/listing-empty-state.ts';
-import { ListingFailure, type ListingFailureOptions } from '#src/shared/ui/listing-failure/listing-failure.ts';
 import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { ListingPagination } from '#src/shared/ui/listing-pagination/listing-pagination.ts';
+import { PageFailure, type PageFailureOptions } from '#src/shared/ui/page-failure/page-failure.ts';
+import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 
 /**
@@ -303,8 +304,8 @@ const LibraryImagesEmpty = <Msg>(h: Html.H<Msg>, options: LibraryImagesEmptyOpti
 /**
  * A listing that failed: the failure's copy.
  */
-const LibraryImagesFailed = <Msg>(h: Html.H<Msg>, options: ListingFailureOptions) => {
-  return [ListingFailure(h, options)];
+const LibraryImagesFailed = <Msg>(h: Html.H<Msg>, options: PageFailureOptions) => {
+  return [ListingContent(h).children(PageInset(h, PAGE_INSET.full).children(PageFailure(h, options)))];
 };
 
 /**

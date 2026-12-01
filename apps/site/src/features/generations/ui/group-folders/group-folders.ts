@@ -17,9 +17,9 @@ import type { EmptyListingCopy } from '#src/shared/model/empty-listing-copy.ts';
 import type { ListingStart } from '#src/shared/model/listing-start.ts';
 import { ListingContent } from '#src/shared/ui/listing-content/listing-content.ts';
 import { ListingEmptyState } from '#src/shared/ui/listing-empty-state/listing-empty-state.ts';
-import { ListingFailure } from '#src/shared/ui/listing-failure/listing-failure.ts';
 import { groupsPageHref, libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { ListingPagination } from '#src/shared/ui/listing-pagination/listing-pagination.ts';
+import { PageFailure } from '#src/shared/ui/page-failure/page-failure.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.ts';
@@ -297,9 +297,13 @@ export const GroupFolders = <Msg>(h: Html.H<Msg>, options: GroupFoldersOptions) 
     },
     Failed: (failed) => {
       return [
-        ListingFailure(h, {
-          props: failed,
-        }),
+        ListingContent(h).children(
+          PageInset(h, PAGE_INSET.full).children(
+            PageFailure(h, {
+              props: failed,
+            }),
+          ),
+        ),
       ];
     },
     Listed: (listed) => {

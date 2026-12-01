@@ -11,9 +11,10 @@ import { AsyncResult } from 'effect/reactivity';
 
 import { SNAPSHOT_SAVED_EMPTY_COPY, type SnapshotSavedListKind } from '#src/features/snapshots/model/snapshot-saved-empty-copy.ts';
 import { SnapshotGrid } from '#src/features/snapshots/ui/snapshot-grid/snapshot-grid.ts';
-import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-failure.ts';
+import type { CallFailure } from '#src/shared/model/call-failure.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { ListingEmptyState } from '#src/shared/ui/listing-empty-state/listing-empty-state.ts';
+import { PageFailureCause } from '#src/shared/ui/page-failure/page-failure-cause.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-list/snapshot-list.module.css';
 
@@ -110,7 +111,9 @@ export const SnapshotList = <Msg>(h: Html.H<Msg>, options: SnapshotListOptions<M
   const { label, result } = options.props;
 
   if (AsyncResult.isFailure(result) && result.pipe(AsyncResult.value, Option.isNone)) {
-    return h.p.attr('role', 'alert').class(styles.failure).children(causeFailureMessage(result.cause));
+    return PageFailureCause(h, {
+      props: result,
+    });
   }
 
   return LoadingRegion(h, {
