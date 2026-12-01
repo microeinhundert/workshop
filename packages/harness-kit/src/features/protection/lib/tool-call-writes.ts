@@ -112,6 +112,7 @@ export const callWrites = Effect.fnUntraced(function* (call: ToolUse) {
     const edited = yield* editedFile(call);
 
     const writes: ShellWrites = {
+      hidden: Option.none<string>(),
       substituted: [],
       unparsed: Option.none<string>(),
       writes: Option.toArray(edited),
@@ -128,3 +129,15 @@ export const callWrites = Effect.fnUntraced(function* (call: ToolUse) {
     environment,
   });
 });
+
+/**
+ * Why a guard refuses a command that hides a command substitution in text bash evaluates, `text`.
+ */
+export const hiddenCodeReason = (text: string) => {
+  return `The command makes bash evaluate \`${text}\` (as arithmetic, a subscripted name, a prompt or code), which runs a command substitution no parser reads as one, so harness-kit cannot tell what it writes.`;
+};
+
+/**
+ * The step that clears the refusal of a command that hides a command substitution in text bash evaluates.
+ */
+export const HIDDEN_CODE_FIX = 'Run the command inside the substitution as a command of its own and use its result, so harness-kit can read what runs.';

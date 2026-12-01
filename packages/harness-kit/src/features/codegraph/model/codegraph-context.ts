@@ -69,7 +69,7 @@ const codegraphCommand = (exec: Option.Option<string>) => {
 
 /**
  * How the agent asks CodeGraph a structural question in the repository at `root`, running its command line with the
- * given program runner.
+ * given program runner, and pointing the MCP tool at `root`, since its server may serve another checkout.
  */
 const howToAsk = (root: string, exec: Option.Option<string>) => {
   const codegraph = codegraphCommand(exec);
@@ -78,6 +78,7 @@ const howToAsk = (root: string, exec: Option.Option<string>) => {
     [
       'For structural questions (how something works, what calls a function, what a change would break), ask CodeGraph before grepping or reading files:',
       `the codegraph_explore MCP tool, or, where that tool is not loaded, \`${codegraph} explore "<question>"\` run in ${root}.`,
+      `Its MCP server answers for the checkout it was started in, which for an agent in a git worktree is another one: pass \`projectPath: "${root}"\` to codegraph_explore so it reads this checkout's index.`,
       `Without the MCP server no file watcher keeps the index current: after editing files, run \`${codegraph} sync\` there before the next CLI query.`,
     ],
     ' ',

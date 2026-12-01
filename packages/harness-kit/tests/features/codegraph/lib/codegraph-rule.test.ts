@@ -89,6 +89,23 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
     });
   });
 
+  it.effect('tells the agent to point codegraph_explore at the checkout, whose MCP server may serve another one', () => {
+    return Effect.gen(function* () {
+      const synced = yield* syncingRoot;
+
+      const unsynced = yield* fakeCodeGraphRoot({
+        exitCode: 1,
+        output: 'CodeGraph not initialized',
+      });
+
+      const syncedContext = yield* startIn(synced);
+      const unsyncedContext = yield* startIn(unsynced);
+
+      assert.include(syncedContext, `pass \`projectPath: "${synced}"\` to codegraph_explore`);
+      assert.include(unsyncedContext, `pass \`projectPath: "${unsynced}"\` to codegraph_explore`);
+    });
+  });
+
   it.effect('adds nothing for a synced index when the context is turned off', () => {
     return Effect.gen(function* () {
       const root = yield* syncingRoot;

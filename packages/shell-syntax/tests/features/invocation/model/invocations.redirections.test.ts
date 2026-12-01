@@ -32,6 +32,17 @@ describe('fileRedirections', () => {
     assert.deepStrictEqual(redirectionsOf('echo a > "$CLAUDE_PROJECT_DIR/x.txt"; echo b > ~/y.txt; echo c > "$UNKNOWN/z.txt"; echo d > $(mktemp)'), ['> /work/repo/x.txt', '> /home/agent/y.txt', '> ?', '> ?']);
   });
 
+  it('tells no value for a length, an indirection or an operator after the name', () => {
+    const targets = [`\${#CLAUDE_PROJECT_DIR}`, `\${!CLAUDE_PROJECT_DIR}`, `\${!CLAUDE*}`, `\${CLAUDE_PROJECT_DIR:0}`, `\${CLAUDE_PROJECT_DIR}`];
+
+    assert.deepStrictEqual(
+      Array.flatMap(targets, (target) => {
+        return redirectionsOf(Array.join(['echo a > ', target, '/x.txt'], ''));
+      }),
+      ['> ?', '> ?', '> ?', '> ?', '> /work/repo/x.txt'],
+    );
+  });
+
   it('keeps the target text of a redirection whose file it cannot tell', () => {
     const [unknown] = fileRedirections(parse('echo c > "$UNKNOWN/z.txt"').script, TEST_LOCATION);
 

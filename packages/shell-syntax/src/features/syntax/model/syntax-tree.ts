@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 import { Span } from '#src/features/syntax/model/span.ts';
-import { AnsiCQuoted, Escaped, Literal, Parameter, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';
+import { AnsiCQuoted, Escaped, Literal, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';
 
 /**
  * A command substitution, `$(…)` or a backtick pair, with the script it runs and its source text.
@@ -34,6 +34,27 @@ export class ProcessSubstitution extends Schema.TaggedClass<
   script: Schema.suspend((): Schema.Codec<Script, unknown> => {
     return Script;
   }),
+  span: Span,
+  text: Schema.String,
+}) {}
+
+/**
+ * A parameter expansion (`$HOME`, `${HOME}`, `${name:-default}`, `$1`, `$?`): the variable it reads, its source text,
+ * and the parts of what follows the name inside the braces (a default, a subscript, an offset, a pattern), whose
+ * expansions and substitutions the shell runs.
+ */
+export class Parameter extends Schema.TaggedClass<
+  Parameter,
+  {
+    readonly brand: unique symbol;
+  }
+>()('Parameter', {
+  name: Schema.String,
+  parts: Schema.Array(
+    Schema.suspend((): Schema.Codec<CommandSubstitution | Literal | Parameter, unknown> => {
+      return ArithmeticPart;
+    }),
+  ),
   span: Span,
   text: Schema.String,
 }) {}

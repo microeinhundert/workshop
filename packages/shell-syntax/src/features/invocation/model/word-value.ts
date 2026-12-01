@@ -1,6 +1,6 @@
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 
-import type { DoubleQuotedPart, Word, WordPart } from '#src/features/syntax/model/syntax-tree.ts';
+import type { DoubleQuotedPart, Parameter, Word, WordPart } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
  * What a variable holds, or nothing when the walk cannot tell.
@@ -27,16 +27,25 @@ const joinedValues = (values: readonly Option.Option<string>[]) => {
 };
 
 /**
+ * Whether a parameter expansion gives its variable's value as it is: `$name` or `${name}`, not a length (`${#name}`),
+ * an indirection (`${!name}`) or an operator after the name.
+ */
+const isPlainParameter = ({ name, text }: Parameter) => {
+  return Array.contains([String.concat('$', name), pipe('${', String.concat(name), String.concat('}'))], text);
+};
+
+/**
  * The text a part expands to, or nothing when it depends on something the walk cannot know: a substitution, an
- * arithmetic expansion or a variable `lookup` does not know.
+ * arithmetic expansion, a parameter expansion other than `$name` or `${name}` (`${d/a/b}`, `${#d}`, `${!d}`) or a variable
+ * `lookup` does not know.
  */
 const partValue = (part: DoubleQuotedPart | WordPart, lookup: VariableLookup): Option.Option<string> => {
   return Match.value(part).pipe(
     Match.tag('AnsiCQuoted', 'Escaped', 'Literal', 'SingleQuoted', ({ text }) => {
       return Option.some(text);
     }),
-    Match.tag('Parameter', ({ name }) => {
-      return lookup(name);
+    Match.tag('Parameter', (parameter) => {
+      return Option.flatMap(Option.liftPredicate(parameter.name, Function.constant(isPlainParameter(parameter))), lookup);
     }),
     Match.tag('DoubleQuoted', ({ parts }) => {
       return joinedValues(
