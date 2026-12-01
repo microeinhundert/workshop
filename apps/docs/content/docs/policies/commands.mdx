@@ -42,17 +42,17 @@ A line is judged in this order: `denyWrites`, `denyAssignments`, always-denied t
 
 ## What the agent sees
 
-```harness title="A production context"
+```text title="A production context"
 `kubectl --context prod-eu get pods` is refused: context `prod-eu` is a production context, where the kubectl command table allows only local commands.
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ```
 
-```harness title="The wrong package manager"
+```text title="The wrong package manager"
 `yarn add left-pad` is refused: `add` is on the deny list of the yarn command table.
 Fix: This repository uses npm: run the command with npm instead.
 ```
 
-```harness title="A subagent's allow-list"
+```text title="A subagent's allow-list"
 `npm publish` is on no list of the command table.
 Fix: The reviewer only reads: git status, git diff, git log and npm test.
 ```

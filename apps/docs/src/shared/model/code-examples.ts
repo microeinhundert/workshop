@@ -121,10 +121,10 @@ export const codeBlockLanguages = (text: string): readonly string[] => {
 };
 
 /**
- * The code blocks of a page the docs would not highlight, each named by its language, or `(none)` for one that names
- * none.
+ * The code blocks of a page that name no language the docs know, each named by its language, or `(none)` for one that
+ * names none: every block names its language explicitly, `text` for prose and plain output.
  */
-export const unhighlightedBlocks = (text: string): readonly string[] => {
+export const blocksWithoutKnownLanguage = (text: string): readonly string[] => {
   return Array.filterMap(codeBlockLanguages(text), (language) => {
     if (isKnownLanguage(language)) {
       return Result.failVoid;

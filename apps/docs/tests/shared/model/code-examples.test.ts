@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@studio/effect-kit';
 
-import { codeBlockLanguages, includedFiles, inlineCheckedExamples, unhighlightedBlocks } from '#src/shared/model/code-examples.ts';
+import { blocksWithoutKnownLanguage, codeBlockLanguages, includedFiles, inlineCheckedExamples } from '#src/shared/model/code-examples.ts';
 
 describe('code examples', () => {
   it('names the TypeScript, JavaScript and JSON a page writes inline, but not a shell block', () => {
@@ -39,9 +39,35 @@ describe('code examples', () => {
     assert.deepStrictEqual(codeBlockLanguages(page), ['sh', 'md', '', 'ts', 'sh', '']);
   });
 
-  it('names the blocks the docs would not highlight: plain text, one without a language or with an unknown one', () => {
-    const page = '```text\nplain\n```\n\n```\nnone\n```\n\n```harness\nFix: x\n```\n\n```npm\nnpm ci\n```\n\n```console\n$ ls\n```\n\n```klingon\nx\n```';
+  it('names the blocks that name no language or an unknown one, but accepts plain text', () => {
+    const page = unindent`
+      ~~~text title="What the agent reads"
+      Fix: x
+      ~~~
 
-    assert.deepStrictEqual(unhighlightedBlocks(page), ['text', '(none)', 'klingon']);
+      ~~~
+      none
+      ~~~
+
+      ~~~harness
+      Fix: x
+      ~~~
+
+      ~~~npm
+      npm ci
+      ~~~
+
+      ~~~console
+      $ ls
+      ~~~
+
+      ~~~klingon
+      x
+      ~~~
+
+      <include>../examples/script</include>
+    `;
+
+    assert.deepStrictEqual(blocksWithoutKnownLanguage(page), ['(none)', 'harness', 'klingon', '(none)']);
   });
 });

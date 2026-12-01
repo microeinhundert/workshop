@@ -15,14 +15,14 @@ The `kubectl` preset is a ready-made command table; `production` names your prod
 
 Ask the agent to "deploy the new manifest". It runs `kubectl apply -f deploy.yaml`:
 
-```harness title="What the agent reads"
+```text title="What the agent reads"
 `kubectl apply -f deploy.yaml` is refused: the kubectl command table never allows `apply`.
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ```
 
 Reading production is refused too:
 
-```harness title="What the agent reads"
+```text title="What the agent reads"
 `kubectl --context prod-eu get pods` is refused: context `prod-eu` is a production context, where the kubectl command table allows only local commands.
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ```

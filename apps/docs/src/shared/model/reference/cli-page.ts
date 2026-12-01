@@ -36,7 +36,7 @@ const commandSection = (command: ReferenceCommand) => {
     [
       `## ${inlineCode(Array.join(command.path, ' '))}`,
       mdxText(command.description),
-      codeBlock('sh', command.usage),
+      codeBlock('text', command.usage),
       ...(Array.isReadonlyArrayNonEmpty(command.arguments) ? [argumentsTable] : []),
       ...(Array.isReadonlyArrayNonEmpty(command.flags) ? [flagTable(command.flags)] : []),
       ...(Array.isReadonlyArrayNonEmpty(subcommands) ? [`Subcommands:\n\n${Array.join(subcommands, '\n')}`] : []),
