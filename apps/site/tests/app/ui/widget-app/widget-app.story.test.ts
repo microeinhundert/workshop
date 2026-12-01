@@ -5,6 +5,7 @@ import { Effect, Option } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { OpenLink, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
+import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
 import { receivedToolResult, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
 
 /**
@@ -60,11 +61,13 @@ describe('Widget app story', () => {
       story
         .send(
           WidgetAppMessage.RequestedOpenLink({
+            origin: STUDIO_ORIGIN,
             url: LINK,
           }),
         )
         .resolve(
           OpenLink.make({
+            origin: STUDIO_ORIGIN,
             url: LINK,
           }),
           Component.noop,

@@ -36,10 +36,11 @@ const TOOL_RESULTS = Subscription.make(
 
 /**
  * Asks the MCP Apps host to open a URL in the user's browser, through `openSiteLink`, which refuses any URL off the
- * Studio's origin. The widget takes no action on the host's answer, so the command is silent.
+ * origin of the result card the link belongs to. The widget takes no action on the host's answer, so the command is silent.
  */
 export class OpenLink extends Command.Service<OpenLink>()('@studio/site/app/ui/widget-app/widget-app/OpenLink', {
   args: {
+    origin: Schema.String,
     url: Schema.String,
   },
 }) {
@@ -48,8 +49,8 @@ export class OpenLink extends Command.Service<OpenLink>()('@studio/site/app/ui/w
    */
   static readonly layer = this.toLayer(
     McpAppsBridge.useSync((mcpAppsBridge) => {
-      return ({ url }) => {
-        return openSiteLink(mcpAppsBridge, url);
+      return ({ origin, url }) => {
+        return openSiteLink(mcpAppsBridge, origin, url);
       };
     }),
   );
@@ -78,9 +79,10 @@ export const WidgetApp = Html.component({
           result: Option.some(result),
         });
       },
-      RequestedOpenLink: ($, { url }) => {
+      RequestedOpenLink: ($, { origin, url }) => {
         return $.run(
           OpenLink.make({
+            origin,
             url,
           }),
         );
@@ -89,8 +91,9 @@ export const WidgetApp = Html.component({
     view: (h, model) => {
       return h.main.class(styles.widget).children(
         WidgetAppCard(h, {
-          onOpenLink: (url) => {
+          onOpenLink: (origin, url) => {
             return WidgetAppMessage.RequestedOpenLink({
+              origin,
               url,
             });
           },

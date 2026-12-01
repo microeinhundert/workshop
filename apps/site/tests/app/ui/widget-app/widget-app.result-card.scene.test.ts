@@ -22,6 +22,7 @@ const toolResultOf = (images: readonly Schema.Json[]) => {
     _meta: {
       'studio/resultCard': {
         images,
+        origin: STUDIO_ORIGIN,
       },
     },
     structuredContent: {
@@ -64,6 +65,7 @@ const pendingImage = (requestId: string) => {
  */
 const opening = (url: string) => {
   return OpenLink.make({
+    origin: STUDIO_ORIGIN,
     url,
   });
 };

@@ -29,6 +29,7 @@ const GROUP_CARD = ResultCardSchema.make({
       status: 'Pending',
     },
   ],
+  origin: STUDIO_ORIGIN,
 });
 
 /**

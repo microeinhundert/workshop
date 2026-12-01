@@ -13,6 +13,7 @@ export const WidgetAppMessage = UiSchema.TaggedEnum({
     result: ToolResultSchema,
   },
   RequestedOpenLink: {
+    origin: Schema.String,
     url: Schema.String,
   },
 });

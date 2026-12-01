@@ -56,6 +56,7 @@ describe(
         assert.deepStrictEqual([card.images.length, image.status, image.mime, image.downloadUrl, image.detailsUrl, image.preview?.mime], [1, 'Ready', 'image/png', ORIGIN + generationPath('download', ref), ORIGIN + generationPath('results', ref), 'image/png']);
         assert.isDefined(image.size);
         assert.isDefined(image.created);
+        assert.strictEqual(card.origin, ORIGIN);
       });
     });
 
