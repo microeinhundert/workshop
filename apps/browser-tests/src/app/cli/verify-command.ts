@@ -1,7 +1,7 @@
 import { Array, Console, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
-import { BASELINE_FOLDER, captureFolder, captureState } from '#src/app/cli/capture-command.ts';
+import { captureFolder, captureState, PERFORMANCE_FOLDER, SCREENSHOTS_FOLDER } from '#src/app/cli/capture-command.ts';
 import { portFlag } from '#src/app/cli/port-flag.ts';
 import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { BASELINE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
@@ -18,8 +18,8 @@ import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
  * and whether the timings count.
  */
 interface VerifyCommandOptions extends VerificationOptions {
-  readonly baseline: Option.Option<string>;
   readonly port: number;
+  readonly references: Option.Option<string>;
 }
 
 /**
@@ -33,7 +33,7 @@ const decodeBudget = Schema.decodeEffect(PerformanceBudgetFileSchema);
 const decodeModuleSizes = Schema.decodeEffect(ModuleSizesFileSchema);
 
 /**
- * Reads the module sizes of the capture in the folder, when it holds them.
+ * Reads the module sizes of the capture in the performance folder, when it holds them.
  */
 const capturedModules = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -71,10 +71,10 @@ const growthReport = (earlier: Option.Option<ModuleSizes>, pages: readonly Captu
 };
 
 /**
- * Captures every state with its spec checking the pages against the screenshots in the baseline folder, and returns
+ * Captures every state with its spec checking the pages against the screenshots in the screenshots folder, and returns
  * what the specs measured and checked.
  */
-const checkedCapture = Effect.fnUntraced(function* (baseline: string, port: number) {
+const checkedCapture = Effect.fnUntraced(function* (screenshots: string, port: number) {
   const fileSystem = yield* FileSystem.FileSystem;
   const outputs = yield* fileSystem.makeTempDirectoryScoped();
 
@@ -85,7 +85,7 @@ const checkedCapture = Effect.fnUntraced(function* (baseline: string, port: numb
         outputs,
         port,
         variables: {
-          [BASELINE_FOLDER_VARIABLE]: baseline,
+          [BASELINE_FOLDER_VARIABLE]: screenshots,
         },
       });
     },
@@ -117,19 +117,20 @@ const judge = Effect.fnUntraced(function* (pages: readonly CapturedPage[], budge
 
 /**
  * Captures every state against the capture folder: compares every page and state at every capture width with its
- * baseline screenshot, runs axe on it and holds what the capture measured to the budget file, then prints the
+ * screenshot, runs axe on it and holds what the capture measured to the budget file, then prints the
  * measures and fails with everything that does not hold. Writes nothing into the capture folder.
  */
 const verify = Effect.fn('verify')(
-  function* ({ baseline, port, timings }: VerifyCommandOptions) {
+  function* ({ port, references, timings }: VerifyCommandOptions) {
     yield* requireFfmpegBuild;
 
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const folder = yield* captureFolder(baseline);
-    const budget = yield* Effect.flatMap(fileSystem.readFileString(path.join(folder, BUDGET_FILE)), decodeBudget);
-    const earlierModules = yield* capturedModules(folder);
-    const pages = yield* checkedCapture(path.join(folder, BASELINE_FOLDER), port);
+    const folder = yield* captureFolder(references);
+    const performance = path.join(folder, PERFORMANCE_FOLDER);
+    const budget = yield* Effect.flatMap(fileSystem.readFileString(path.join(performance, BUDGET_FILE)), decodeBudget);
+    const earlierModules = yield* capturedModules(performance);
+    const pages = yield* checkedCapture(path.join(folder, SCREENSHOTS_FOLDER), port);
 
     yield* Console.log(Array.join(growthReport(earlierModules, pages), '\n'));
     yield* judge(pages, budget, {
@@ -141,13 +142,13 @@ const verify = Effect.fn('verify')(
 );
 
 /**
- * `verify`: every page and state of the Site against its visual reference, WCAG 2.2 AA and its performance budget.
+ * `verify`: every page and state of the Site against its screenshots, WCAG 2.2 AA and its performance budget.
  */
 export const verifyCommand = Command.make(
   'verify',
   {
-    baseline: Flag.String('baseline').pipe(Flag.withDescription("Folder of the screenshots and the budget to check against (default: the Site's tests/visual)"), Flag.optional),
     port: portFlag,
+    references: Flag.String('references').pipe(Flag.withDescription("Folder of the browser references to check against: screenshots/ and performance/ (default: the Site's tests/browser)"), Flag.optional),
     timings: Flag.Boolean('timings').pipe(Flag.withDescription('Also hold LCP, TTFB and INP to the budget, which only a quiet machine measures comparably'), Flag.withDefault(false)),
   },
   verify,
