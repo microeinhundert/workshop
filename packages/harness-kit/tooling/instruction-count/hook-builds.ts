@@ -135,8 +135,8 @@ const packageFor = (workspace: Workspace, source: BuildSource, name: Build['name
     Revision: ({ revision }) => {
       return builtAtRevision(workspace, revision, name);
     },
-    WorkingTree: ({ packageRoot }) => {
-      return Effect.as(run('npm', ['run', '-s', 'build'], packageRoot), packageRoot);
+    WorkingTree: () => {
+      return Effect.as(run('npm', ['run', '-s', 'build'], workspace.packageRoot), workspace.packageRoot);
     },
   });
 };

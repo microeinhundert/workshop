@@ -1,5 +1,5 @@
-import { allPipelines, type ArithmeticPart, type Command, type DoubleQuotedPart, type Parameter, programName, type Script, type SimpleCommand, type Word, type WordPart } from '@studio/shell-syntax';
-import { Array, Function, Match, Option, pipe, Record, String, Struct } from 'effect';
+import { allPipelines, type ArithmeticPart, type Command, commandWords, type DoubleQuotedPart, type Parameter, programName, type Script, type Word, type WordPart } from '@studio/shell-syntax';
+import { Array, Function, Match, Option, pipe, Predicate, Record, String, Struct } from 'effect';
 
 import { type Evaluated, evaluatedArguments, evaluatedParts, identifiers, literalText, merged, NOTHING } from '#src/features/protection/model/evaluated-text.ts';
 import { assignedValues, lineAssignments, type Variables } from '#src/features/protection/model/line-variables.ts';
@@ -99,56 +99,34 @@ const wordEvaluated = ({ parts }: Word) => {
 };
 
 /**
- * What a simple command evaluates: the expansions in its words and assignment values, and the arguments its program
- * evaluates (`evaluatedArguments`), behind `builtin` or `command` too.
+ * What the program of a simple command evaluates among its arguments (`evaluatedArguments`), behind `builtin` or
+ * `command` too; nothing for a compound command.
  */
-const simpleEvaluated = ({ assignments, words }: SimpleCommand) => {
-  const run = Array.dropWhile(words, ({ parts }) => {
+const programEvaluated = (command: Command): Evaluated => {
+  if (!Predicate.isTagged(command, 'SimpleCommand')) {
+    return NOTHING;
+  }
+
+  const run = Array.dropWhile(command.words, ({ parts }) => {
     return Array.contains(BUILTIN_WRAPPERS, literalText(parts));
   });
 
-  const program = Option.match(Array.head(run), {
-    onNone: () => {
-      return NOTHING;
-    },
+  return Option.match(Array.head(run), {
+    onNone: Function.constant(NOTHING),
     onSome: ({ parts }) => {
       return evaluatedArguments(programName(literalText(parts)), Array.drop(run, 1));
     },
   });
-
-  return merged([program, ...Array.map([...Array.map(assignments, Struct.get('value')), ...words], wordEvaluated)]);
 };
 
 /**
- * What the expansions of some words evaluate.
- */
-const wordsEvaluated = (words: readonly Word[]) => {
-  return merged(Array.map(words, wordEvaluated));
-};
-
-/**
- * What a command evaluates itself, outside the scripts it nests: a simple command's, the arithmetic of an arithmetic
- * command or a C-style `for` header, and the expansions of the words a `for … in` list, a `case` subject and its
- * patterns expand, as in a simple command's words.
+ * What a command evaluates itself, outside the scripts it nests: what its program evaluates among its arguments, and
+ * the expansions of every word it holds (`commandWords`): a simple command's words and assignment values, the
+ * arithmetic of an arithmetic command or a C-style `for` header, the words a `for … in` list, a `case` subject and its
+ * patterns expand, and the targets and here-strings of its redirections, a heredoc opener's included.
  */
 const commandEvaluated = (command: Command): Evaluated => {
-  return Match.value(command).pipe(
-    Match.tag('SimpleCommand', simpleEvaluated),
-    Match.tag('ArithmeticCommand', ({ expression }) => {
-      return wordEvaluated(expression);
-    }),
-    Match.tag('ArithmeticFor', ({ header }) => {
-      return wordEvaluated(header);
-    }),
-    Match.tag('For', ({ items }) => {
-      return wordsEvaluated(Option.getOrElse(items, Array.empty<Word>));
-    }),
-    Match.tag('Case', ({ arms, subject }) => {
-      return wordsEvaluated([subject, ...Array.flatMap(arms, Struct.get('patterns'))]);
-    }),
-    Match.tag('FunctionDefinition', 'Group', 'If', 'Loop', 'Subshell', Function.constant(NOTHING)),
-    Match.exhaustive,
-  );
+  return merged([programEvaluated(command), ...Array.map(commandWords(command), wordEvaluated)]);
 };
 
 /**
