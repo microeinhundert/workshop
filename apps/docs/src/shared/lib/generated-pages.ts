@@ -4,6 +4,7 @@ import { Url } from 'effect/http';
 import { decodeHarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 import { KIT_DOCS_FOLDER, type KitDoc, kitDocsPages } from '#src/shared/model/kit-docs-pages.ts';
 import type { GeneratedPage } from '#src/shared/model/markdown.ts';
+import { HarnessKitReferenceMissing } from '#src/shared/model/reference-failures.ts';
 import { REFERENCE_FOLDER, referencePages } from '#src/shared/model/reference/reference-pages.ts';
 
 /**
@@ -19,15 +20,34 @@ export const harnessKitDist = Effect.gen(function* () {
 });
 
 /**
- * The reference harness-kit's build wrote, read and decoded.
+ * The reference harness-kit's build wrote into the given folder of its bundle, read and decoded; a folder without one
+ * fails with what builds it.
  */
-export const harnessKitReference = Effect.gen(function* () {
+export const readHarnessKitReference = Effect.fn('readHarnessKitReference')(function* (dist: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const dist = yield* harnessKitDist;
-  const text = yield* fileSystem.readFileString(path.join(dist, 'reference.json'));
+  const file = path.join(dist, 'reference.json');
+
+  const text = yield* fileSystem.readFileString(file).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.fail(
+        HarnessKitReferenceMissing.make({
+          message: `${file} is missing: harness-kit's build writes it, so build the kit first (npm run build --prefix packages/harness-kit; the root prepare script builds it on npm ci).`,
+        }),
+      );
+    }),
+  );
 
   return yield* decodeHarnessKitReference(text);
+});
+
+/**
+ * The reference harness-kit's build wrote beside its bundle, read and decoded.
+ */
+export const harnessKitReference = Effect.gen(function* () {
+  const dist = yield* harnessKitDist;
+
+  return yield* readHarnessKitReference(dist);
 });
 
 /**
