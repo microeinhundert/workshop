@@ -47,6 +47,12 @@ Warns about a linked worktree whose `HEAD` is neither the main checkout's nor a 
 
 <include>../../policy-options/worktree-health.mdx</include>
 
+## Agents in a worktree
+
+A subagent Claude Code starts in a worktree of its own gets no session start, so `workspace-links` and `worktree-health` also run at its first Bash or editing call from the worktree and add what they find to that call: the call goes ahead.
+
+A mark per check in the worktree's git dir keeps it to once per worktree. A call from the main checkout, which its session start already checked, costs a few file reads.
+
 ## Timing
 
 Claude Code stops a session-start hook after its `timeout`, and the checks run at the same time. Each check gets `deadlineMillis` (6 seconds) and its Policy 3 seconds more, time to stop a slow command and say why.

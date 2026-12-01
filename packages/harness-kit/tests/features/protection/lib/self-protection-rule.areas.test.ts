@@ -2,6 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, ConfigProvider, Effect, Path } from 'effect';
 
 import { SELF_PROTECTION } from '#src/features/protection/lib/self-protection-constructor.ts';
+import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { bashIn, editIn, EMPTY_CONFIG, projectPolicies, protectedProject, refusals, refuses } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -43,7 +44,7 @@ layer(SESSION_STATE_LAYER)('self-protection of every area', (it) => {
         (target) => {
           const file = path.resolve(project.root, target);
 
-          const tools = Array.map(['Edit', 'MultiEdit', 'NotebookEdit', 'Write'], (tool) => {
+          const tools = Array.map(EDITING_TOOLS, (tool) => {
             return editIn(project.root, tool, target);
           });
 

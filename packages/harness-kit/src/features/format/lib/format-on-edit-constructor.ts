@@ -2,11 +2,7 @@ import { Array, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
 import { FORMAT_TIMEOUT, FormatOnEditOptionsSchema, formatTimeout } from '#src/features/format/model/formatter.ts';
-
-/**
- * The editing tools whose file the Policy formats.
- */
-const EDIT_TOOLS = ['Edit', 'MultiEdit', 'Write'];
+import { TEXT_EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 
 /**
  * The constructor `format-on-edit` (P10): `{ "use": "format-on-edit", "id": "format", "options": { "formatters": [{
@@ -27,7 +23,7 @@ export const FORMAT_ON_EDIT = builtInConstructor({
   },
   matchers: Function.constant({
     events: ['PostToolUse'],
-    tools: EDIT_TOOLS,
+    tools: TEXT_EDITING_TOOLS,
   }),
   name: 'format-on-edit',
   options: FormatOnEditOptionsSchema,
