@@ -19,11 +19,16 @@ export interface SubstitutedWrite {
 }
 
 /**
- * Whether a word part is a command or process substitution, or holds one inside double quotes.
+ * Whether a word part is a command or process substitution, or a parameter expansion with an operator after its name
+ * (`${d/a/.claude}`, `${d:-.claude}`), whose value the hook cannot tell either, or holds one inside double quotes.
  */
 const isSubstitution = (part: DoubleQuotedPart | WordPart): boolean => {
   if (Predicate.isTagged(part, 'DoubleQuoted')) {
     return Array.some(part.parts, isSubstitution);
+  }
+
+  if (Predicate.isTagged(part, 'Parameter')) {
+    return Array.isReadonlyArrayNonEmpty(part.parts);
   }
 
   return Predicate.isTagged(part, 'CommandSubstitution') || Predicate.isTagged(part, 'ProcessSubstitution');

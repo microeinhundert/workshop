@@ -1,0 +1,19 @@
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect } from 'effect';
+
+import { EMPTY_CONFIG, projectPolicies, protectedProject, refusals } from '#tests/helpers/protected-project.ts';
+import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+
+layer(SESSION_STATE_LAYER)('self-protection over parameter expansions', (it) => {
+  it.effect(`refuses a redirect whose target a \${…} operator builds from text naming a guarded area`, () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = [`X=a; echo {} > "\${X/a/.claude}/settings.json"`, `X=a; echo {} > "\${X:+.claude}/settings.json"`, `echo {} > \${X:-.claude}/settings.json`];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
+    });
+  });
+});

@@ -28,15 +28,16 @@ const joinedValues = (values: readonly Option.Option<string>[]) => {
 
 /**
  * The text a part expands to, or nothing when it depends on something the walk cannot know: a substitution, an
- * arithmetic expansion or a variable `lookup` does not know.
+ * arithmetic expansion, a parameter expansion with an operator after its name (`${d/a/b}`, `${d:-x}`) or a variable
+ * `lookup` does not know.
  */
 const partValue = (part: DoubleQuotedPart | WordPart, lookup: VariableLookup): Option.Option<string> => {
   return Match.value(part).pipe(
     Match.tag('AnsiCQuoted', 'Escaped', 'Literal', 'SingleQuoted', ({ text }) => {
       return Option.some(text);
     }),
-    Match.tag('Parameter', ({ name }) => {
-      return lookup(name);
+    Match.tag('Parameter', ({ name, parts }) => {
+      return Option.flatMap(Option.liftPredicate(name, Function.constant(Array.isReadonlyArrayEmpty(parts))), lookup);
     }),
     Match.tag('DoubleQuoted', ({ parts }) => {
       return joinedValues(
