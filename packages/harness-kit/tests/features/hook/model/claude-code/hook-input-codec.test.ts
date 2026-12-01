@@ -112,6 +112,35 @@ describe('Hook input codec', () => {
     });
   });
 
+  it.effect('leaves out a field a Policy reads by name when it is none, whatever the rest of the input holds', () => {
+    return Effect.gen(function* () {
+      const written = yield* encodeHookInput(
+        HookInputSchema.cases.PreToolUse.make({
+          agentId: Option.none(),
+          agentType: Option.none(),
+          cwd: '/work/repo',
+          event: 'PreToolUse',
+          sessionId: SessionIdSchema.make('abc-123'),
+          toolInput: {
+            command: Option.none(),
+            filePath: Option.none(),
+            notebookPath: Option.none(),
+            raw: {
+              command: 'git push',
+              file_path: '/work/repo/a.ts',
+              pattern: 'TODO',
+            },
+          },
+          toolName: 'Grep',
+          toolResponse: Option.none(),
+          transcriptPath: '/tmp/t.jsonl',
+        }),
+      );
+
+      assert.include(written, '"tool_input":{"pattern":"TODO"}');
+    });
+  });
+
   it.effect.each([
     {
       event: 'SessionStart',

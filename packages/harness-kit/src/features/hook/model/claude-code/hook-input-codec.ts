@@ -1,4 +1,4 @@
-import { Option, Record, Schema, SchemaTransformation, Struct } from 'effect';
+import { Option, Record, Schema, SchemaTransformation, Struct, Tuple } from 'effect';
 
 /**
  * The Claude Code hook events the kit answers.
@@ -62,7 +62,13 @@ const ReadToolInputSchema = Schema.Struct({
 type ReadToolInput = typeof ReadToolInputSchema.Type;
 
 /**
- * A tool call's input: read from Claude Code's, and written back as the raw input with the fields read by name on top.
+ * Claude Code's names of the fields of a tool call's input the kit reads by name.
+ */
+const NAMED_FIELDS = Tuple.make('command', 'file_path', 'notebook_path');
+
+/**
+ * A tool call's input: read from Claude Code's, and written back as the raw input with the fields read by name in place
+ * of its own: a field read by name that is none is left out, whatever the raw input holds.
  */
 const ToolInputSchema = WrittenToolInputSchema.pipe(
   Schema.decodeTo(
@@ -78,7 +84,7 @@ const ToolInputSchema = WrittenToolInputSchema.pipe(
       },
       encode: (read: ReadToolInput): WrittenToolInput => {
         return Struct.assign(
-          read.raw,
+          Struct.omit(read.raw, NAMED_FIELDS),
           Record.getSomes({
             command: read.command,
             file_path: read.filePath,
