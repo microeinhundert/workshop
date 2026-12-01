@@ -32,7 +32,7 @@ const DECISION_CLASSES = LookupTable.make<DecisionKind, string>({
  */
 export const Decision = ({ children, kind }: DecisionProps): ReactElement => {
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-px align-baseline font-mono text-[0.8em] leading-normal font-medium ${DECISION_CLASSES.get(kind)}`} data-decision={kind}>
+    <span className={`inline-block rounded-full border px-2 py-[0.3em] align-baseline font-mono text-[0.8em] leading-none font-medium [text-box:trim-both_cap_alphabetic] ${DECISION_CLASSES.get(kind)}`} data-decision={kind}>
       {children ?? kind}
     </span>
   );
