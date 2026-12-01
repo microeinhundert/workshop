@@ -23,7 +23,7 @@ A configuration lists Policies. This one keeps `kubectl` read-only, guards git t
 
 When the agent then runs `kubectl delete pod web-1`, the hook refuses the call, and the agent reads:
 
-```text
+```harness
 `kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ```

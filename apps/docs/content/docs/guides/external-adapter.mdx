@@ -30,7 +30,7 @@ npx harness-kit explain < payload.json
 
 When the agent tries `git push --force origin main`, it reads:
 
-```text
+```harness
 A forced push rewrites history others build on.
 Fix: Push without --force, or ask a person to.
 ```
@@ -55,15 +55,15 @@ The configuration names it `tracker`, which makes it the tracker every Policy an
 npx harness-kit tracker show OPS-1
 ```
 
-```text
+```md
 # OPS-1 Rotate the staging certificates
 
-| Field | Value |
-| --- | --- |
-| URL | https://tracker.example.com/browse/OPS-1 |
-| Type | Task |
-| Status | In Progress (in_progress) |
-| Assignee | Sam Lee |
+| Field    | Value                                    |
+| -------- | ---------------------------------------- |
+| URL      | https://tracker.example.com/browse/OPS-1 |
+| Type     | Task                                     |
+| Status   | In Progress (in_progress)                |
+| Assignee | Sam Lee                                  |
 
 ## Description
 

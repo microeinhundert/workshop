@@ -24,7 +24,7 @@ Runs a command, typically lint or tests, scoped to what the session changed, and
 
 Changed means committed since the base, plus uncommitted, plus untracked. The full output is kept in the session state and named in the message:
 
-```text
+```harness
 `npx turbo run lint --filter=...[origin/main]` failed (exit 1). Fix these issues:
 
 src/a.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'.
@@ -46,7 +46,7 @@ Blocks a stop while a branch the session touched has uncommitted changes or comm
 
 Deploy branches of the repository's project are left alone too.
 
-```text
+```harness
 `feat/abc-1-docs` in /work/repository holds work that is only on this machine: 2 changed file(s) not committed.
 Fix: Commit the 2 changed file(s) in /work/repository: the subject says what the commit does; leave out files that are not this session's work.
 Push: git push -u origin HEAD

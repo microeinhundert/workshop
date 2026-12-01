@@ -47,7 +47,7 @@ Claude Code reads each event differently, and the kit writes each Decision where
 
 A refusal reads as the reason, then a line starting with `Fix:`:
 
-```text
+```harness
 Blocked: this commit would land on main, a shared branch.
 Fix: Move the work onto a branch of its own first: git switch -c <task type>/<issue key>-<slug>, then commit.
 ```
@@ -69,7 +69,7 @@ A configuration that is missing, cannot be loaded, is invalid or [loosens one it
 - a session start and a prompt get the error as context;
 - a stop and a finished tool call are never blocked.
 
-```text
+```harness
 The harness configuration harness.config.ts is invalid: the options of kubectl do not decode (Expected no excess property
   at ["bogus"]).
 Fix: Correct harness.config.ts, then run `harness-kit config check` until it passes. Until it loads, harness-kit lets through only reading, `harness-kit config check` and edits of harness.config.ts.

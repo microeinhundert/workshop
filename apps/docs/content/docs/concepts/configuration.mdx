@@ -81,7 +81,7 @@ Sometimes a person needs to do what a Policy refuses: run a production `kubectl`
 
 The refused call then goes through, and the agent reads what was let through:
 
-```text
+```harness
 Override: the environment variable ALLOW_KUBECTL lets through what Policy kubectl refuses (`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.).
 ```
 

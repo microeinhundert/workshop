@@ -11,7 +11,7 @@ Globs are relative to the folder the Policy works in (the repository root, or a 
 
 `{ paths, hint? }` refuses a **shell command** that would write a path the globs match, or remove a folder that holds one, and asks the person about a write it cannot resolve, following the [shell guards' rules](/docs/policies/protection#how-the-shell-guards-read-a-command). Edits by the editing tools are left to Claude Code's own permission prompt. Fails closed.
 
-```text
+```harness
 rm would write /work/repository/package-lock.json, which this configuration protects from shell writes (**/package-lock.json).
 Fix: Change package.json and run npm install, which rewrites the lockfile.
 ```
@@ -20,7 +20,7 @@ Fix: Change package.json and run npm install, which rewrites the lockfile.
 
 `{ mirrors: [{ path, stamp?, sourceField?, hint? }] }` refuses every write, by an editing tool or the shell, into a folder generated from another source. With a `stamp`, the folder counts as generated only while that file is in it, so another repository's folder of the same name is left alone. `{source}` in the `hint` is replaced by the `source:` line of the edited file's front matter. Fails closed.
 
-```text
+```harness
 the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.
 Fix: Edit content/users.md and run npm run docs:sync.
 ```
@@ -29,7 +29,7 @@ Fix: Edit content/users.md and run npm run docs:sync.
 
 `{ allowOnly, outsideRoot?, resolveSymlinks?, hint? }` refuses a change inside the Policy's folder that no glob of `allowOnly` matches. It judges a path where the file system puts it, following symbolic links and `..`, unless `resolveSymlinks` is `false`. A change outside the folder passes unless `outsideRoot` is `deny`. An empty `allowOnly` is refused, so a missing list never lets everything through. Fails closed.
 
-```text
+```harness
 touch would write lib/x.rb, outside the paths this configuration allows in /work/repository (src/**, tests/**, docs/**, db/**, *.md, *.txt, package.json, package-lock.json).
 Fix: Code goes below src/ and tests/, prose below docs/.
 ```
@@ -38,7 +38,7 @@ Fix: Code goes below src/ and tests/, prose below docs/.
 
 `{ glob, nameRegex, timestampWithinMinutes?, exemptTrackedByGit?, hint? }` refuses a **new** file the glob matches whose name carries a timestamp, in the first capture group of `nameRegex` and written `YYYYMMDDHHMMSS`, that is no real UTC time or lies more than `timestampWithinMinutes` (15) from now. It is built for migrations an agent might name by hand with a made-up time. Rewriting an existing file passes, and so does a name git already knows (a move or a restore) unless `exemptTrackedByGit` is `false`. Fails open: when git cannot answer, the file is let through and the problem logged.
 
-```text
+```harness
 The new file db/migrate/20200101000000_add_users.rb carries the timestamp 20200101000000, which is not within 15 minutes of the current UTC time, 20261201100914.
 Fix: Generate it with bin/rails generate migration <name>.
 ```

@@ -19,7 +19,7 @@ A pin runs `versionCommand` without a shell and compares the first version it pr
 
 At the session start the agent reads:
 
-```text
+```harness
 `jq` is not installed: no program of that name is on PATH. Install it: brew install jq
 
 node 26.13.1 is installed, but /work/repository/.nvmrc pins node 22. This session refuses every prompt: install node 22, then start a new session.
@@ -27,7 +27,7 @@ node 26.13.1 is installed, but /work/repository/.nvmrc pins node 22. This sessio
 
 A mismatch of a **blocking** pin (the default) is remembered for the session, and every prompt is then refused until a session starts on the pinned version:
 
-```text
+```harness
 node 26.13.1 is installed, but /work/repository/.nvmrc pins node 22. This session refuses every prompt: install node 22, then start a new session.
 Fix: Start a new session on the pinned version. If your shell sets the version up in its init file and the check misread it, start Claude Code with HARNESS_ALLOW_ENV_SKEW=1 to go on.
 ```

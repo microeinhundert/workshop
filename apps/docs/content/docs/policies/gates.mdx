@@ -18,11 +18,8 @@ A gate is a command line, or `{ name, run, exclusive?, timeout? }`. A bare comma
 
 <include meta='title="harness.config.ts"'>../../../examples/policies/gates.config.ts</include>
 
-```sh
-npx harness-kit gates resolve
-```
-
-```text
+```console
+$ npx harness-kit gates resolve
 npm test
 npm run lint
 npm run check:translations
@@ -38,7 +35,7 @@ npx harness-kit gate run test --exclusive --timeout 1800 -- npm test
 
 The first line names the run's log and record, before it waits or starts:
 
-```text
+```harness
 harness-kit gate: test · log /tmp/harness-kit-501/gates/runs/test.20261201T100929364.27212.log · record /tmp/harness-kit-501/gates/runs/test.20261201T100929364.27212.exit
 harness-kit gate: test started
 harness-kit gate: test exited 3

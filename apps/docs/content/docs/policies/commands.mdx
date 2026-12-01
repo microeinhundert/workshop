@@ -46,17 +46,17 @@ The third entry is an allow-list for one subagent: a table without `tool` screen
 
 ## What the agent sees
 
-```text
+```harness
 `kubectl --context prod-eu get pods` is refused: context `prod-eu` is a production context, where the kubectl command table allows only local commands.
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ```
 
-```text
+```harness
 `yarn add left-pad` is refused: `add` is on the deny list of the yarn command table.
 Fix: This repository uses npm: run the command with npm instead.
 ```
 
-```text
+```harness
 `npm publish` is on no list of the command table.
 Fix: The reviewer only reads: git status, git diff, git log and npm test.
 ```
