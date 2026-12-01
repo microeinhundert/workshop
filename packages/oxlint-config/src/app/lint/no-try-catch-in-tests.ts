@@ -55,7 +55,7 @@ export const noTryCatchInTests = defineRule({
     },
     messages: {
       promiseCatch:
-        'A test reads a failure as a value, so one it did not expect still fails it. Wrap the Promise with `Effect.tryPromise({ catch, try })`, its `catch` mapping only the rejection the test expects to a typed failure, and read its outcome with `Effect.flip`, `Effect.result` or `Effect.exit` instead of catching the rejection; for whether it settled, `Effect.isSuccess(Effect.tryPromise({ catch, try }))`.',
+        'A test reads a failure as a value, so one it did not expect still fails it. Wrap the Promise with `Effect.tryPromise({ catch, try })` and read its outcome with `Effect.flip`, `Effect.result` or `Effect.exit` instead of catching the rejection. For whether it settled: `Effect.tryPromise({ catch, try })`, then `Effect.catchIf` to `Effect.die` every rejection but the expected one, then `Effect.isSuccess`, so a crash still fails the test.',
       tryStatement:
         'A test reads a failure as a value, so one it did not expect still fails it: `Effect.flip` for a typed failure, `Effect.result` for an outcome that may fail, `Effect.exit` for a defect. Release what it acquires with its scope, not a `finally`.',
     },

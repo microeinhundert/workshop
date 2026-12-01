@@ -18,8 +18,9 @@ const FAILURE_ERROR = {
 };
 
 describe('studio/prefer-effect-is-success', () => {
-  it('names the form for a Promise, with the catch the Effect language service asks for', () => {
-    assert.include(preferEffectIsSuccess.meta?.messages?.isSuccess, 'Effect.isSuccess(Effect.tryPromise({ catch, try }))');
+  it('names, for a Promise, the Effect.catchIf that lets every unexpected rejection die before Effect.isSuccess', () => {
+    assert.include(preferEffectIsSuccess.meta?.messages?.isSuccess, '`Effect.tryPromise({ catch, try })`, then `Effect.catchIf` to `Effect.die` every rejection but the expected one, then `Effect.isSuccess`');
+    assert.notInclude(preferEffectIsSuccess.meta?.messages?.isSuccess, 'Effect.isSuccess(Effect.tryPromise(');
   });
 
   ruleTester.run('studio/prefer-effect-is-success', preferEffectIsSuccess, {

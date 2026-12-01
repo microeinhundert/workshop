@@ -114,7 +114,8 @@ export const preferEffectIsSuccess = defineRule({
     },
     messages: {
       isFailure: 'Write `Effect.isFailure(effect)` instead of `Effect.match` with `onFailure: Function.constTrue` and `onSuccess: Function.constFalse`.',
-      isSuccess: 'Write `Effect.isSuccess(effect)` instead of `Effect.match` with `onFailure: Function.constFalse` and `onSuccess: Function.constTrue`; for a Promise, `Effect.isSuccess(Effect.tryPromise({ catch, try }))`.',
+      isSuccess:
+        'Write `Effect.isSuccess(effect)` instead of `Effect.match` with `onFailure: Function.constFalse` and `onSuccess: Function.constTrue`. For a Promise: `Effect.tryPromise({ catch, try })`, then `Effect.catchIf` to `Effect.die` every rejection but the expected one, then `Effect.isSuccess`, so a crash still fails as a crash.',
     },
     type: 'suggestion',
   },
