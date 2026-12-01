@@ -52,6 +52,37 @@ layer(NodeServices.layer)('Openverse provider detail', (it) => {
     });
   });
 
+  it.effect('states the size of a download Openverse gives one of zero bytes or more, and drops only a negative size', () => {
+    return Effect.gen(function* () {
+      const text = yield* openverseFixture('image');
+
+      const downloads = yield* Effect.forEach(
+        ['2048', '-1'],
+        Effect.fnUntraced(function* (filesize) {
+          const { detail } = yield* detailThrough(pipe(text, String.replace('"filesize": null', `"filesize": ${filesize}`)), 200);
+          const found = yield* Effect.fromResult(detail);
+
+          return found.download;
+        }),
+        {
+          concurrency: 1,
+        },
+      );
+
+      const url = 'https://live.staticflickr.com/8324/8077601066_7a1057a810_b.jpg';
+
+      assert.deepStrictEqual(downloads, [
+        {
+          bytes: 2048,
+          url,
+        },
+        {
+          url,
+        },
+      ]);
+    });
+  });
+
   it.effect('asks for the image by its UUID on /v1/images/<uuid>/', () => {
     return Effect.gen(function* () {
       const text = yield* openverseFixture('image');
