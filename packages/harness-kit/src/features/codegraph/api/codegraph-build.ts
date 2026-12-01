@@ -1,0 +1,142 @@
+import { runProcess, unindent } from '@studio/effect-kit';
+import { DateTime, Duration, Effect, FileSystem, Number, Option, Path } from 'effect';
+import { ChildProcess } from 'effect/process';
+
+import { BUILD_ARGUMENTS, BUILD_LOG, endLine, INDEX_FILE, indexBuildOf } from '#src/features/codegraph/model/codegraph-build.ts';
+import { FOLDER_MODE, STATE_FOLDER } from '#src/features/session/api/state-entry.ts';
+import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
+
+/**
+ * The name `sh` gives the scripts below as `$0`.
+ */
+const SCRIPT_NAME = 'harness-kit-codegraph-index';
+
+/**
+ * Runs the command of its arguments after the first, appending everything it prints to the log the first names, then
+ * appends the end line with its exit code.
+ */
+const BUILD_SCRIPT = unindent`
+  log=$1
+  shift
+  "$@" </dev/null >>"$log" 2>&1
+  echo "${endLine('$?')}" >>"$log"
+`;
+
+/**
+ * Starts the script of its first argument, {@link BUILD_SCRIPT}, on the arguments after it in the background and ends at
+ * once. The build is detached from the hook's standard streams and from hang-ups (`nohup`), and, where `setsid` is
+ * installed, from the hook's session and process group too, so it outlives the hook, which Claude Code waits for no
+ * longer than the session-start deadline.
+ */
+const START_SCRIPT = unindent`
+  build=$1
+  shift
+  if command -v setsid >/dev/null 2>&1; then
+    setsid nohup sh -c "$build" "$0" "$@" </dev/null >/dev/null 2>&1 &
+  else
+    nohup sh -c "$build" "$0" "$@" </dev/null >/dev/null 2>&1 &
+  fi
+`;
+
+/**
+ * The log of the index build of the checkout with the given git dir.
+ */
+export const buildLogOf = Effect.fnUntraced(function* (gitDir: string) {
+  const path = yield* Path.Path;
+
+  return path.join(gitDir, STATE_FOLDER, BUILD_LOG);
+});
+
+/**
+ * Whether the checkout at `root` has a CodeGraph index.
+ */
+export const hasIndex = Effect.fn('hasIndex')(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  return yield* fileSystem.exists(path.join(root, INDEX_FILE));
+});
+
+/**
+ * Where the index build whose log is at `log` stands; none when no build was started.
+ */
+export const readIndexBuild = Effect.fn('readIndexBuild')(function* (log: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  const info = yield* fileSystem.stat(log).pipe(
+    Effect.asSome,
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeedNone;
+    }),
+  );
+
+  if (Option.isNone(info)) {
+    return Option.none();
+  }
+
+  const text = yield* fileSystem.readFileString(log);
+  const now = yield* DateTime.now;
+
+  // A log the file system gives no time for counts as just changed, so its build counts as running.
+  const idle = Option.match(info.value.mtime, {
+    onNone: () => {
+      return Duration.zero;
+    },
+    onSome: (changed) => {
+      return Duration.millis(Number.max(0, DateTime.toEpochMillis(now) - changed.getTime()));
+    },
+  });
+
+  return Option.some(indexBuildOf(text, idle));
+});
+
+/**
+ * Creates the log of a build, owner-only, in the kit's folder of the git dir; false when it exists, so of two session
+ * starts that try at once one starts the build.
+ */
+const createLog = Effect.fnUntraced(function* (log: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  yield* fileSystem.makeDirectory(path.dirname(log), {
+    mode: FOLDER_MODE,
+    recursive: true,
+  });
+
+  return yield* fileSystem
+    .open(log, {
+      flag: 'wx',
+      mode: 0o600,
+    })
+    .pipe(
+      Effect.as(true),
+      Effect.catchReason('PlatformError', 'AlreadyExists', () => {
+        return Effect.succeed(false);
+      }),
+    );
+}, Effect.scoped);
+
+/**
+ * Starts `<bin> init --yes <root>` in the checkout at `root` in the background, its output in the log at `log`, and
+ * returns at once: true when it started the build, false when the log exists, as another session start's build. The
+ * build appends its end line to the log when it ends, which {@link readIndexBuild} reads.
+ */
+export const startIndexBuild = Effect.fn('startIndexBuild')(function* (bin: string, root: string, log: string) {
+  const created = yield* createLog(log);
+
+  if (!created) {
+    return false;
+  }
+
+  // Not detached: the spawner stops the process group of a detached process once it ends, the build with it.
+  yield* runProcess(
+    ChildProcess.make('sh', ['-c', START_SCRIPT, SCRIPT_NAME, BUILD_SCRIPT, log, bin, ...BUILD_ARGUMENTS, root], {
+      cwd: root,
+      detached: false,
+      forceKillAfter: COMMAND_SHUTDOWN_GRACE,
+      stdin: 'ignore',
+    }),
+  );
+
+  return true;
+});

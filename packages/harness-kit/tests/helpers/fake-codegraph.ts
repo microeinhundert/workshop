@@ -1,5 +1,8 @@
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Path, String } from 'effect';
+import { unindent } from '@studio/effect-kit';
+import { type FileTree, temporaryDirectory, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { Cause, Duration, Effect, FileSystem, Path, pipe, Schedule, String } from 'effect';
+
+import { INDEX_FILE } from '#src/features/codegraph/model/codegraph-build.ts';
 
 /**
  * How the stand-in `codegraph` command ends: the line it prints and its exit code.
@@ -28,13 +31,22 @@ const script = ({ exitCode, output }: FakeCodeGraphRun) => {
 };
 
 /**
- * A temporary repository root, removed with the scope, whose `node_modules/.bin/codegraph` is the given script.
+ * The files of a repository root with a CodeGraph index.
  */
-const rootWithCodeGraph = Effect.fnUntraced(function* (codegraph: string) {
+const INDEXED: FileTree = {
+  [INDEX_FILE]: '',
+};
+
+/**
+ * A temporary repository root, removed with the scope, whose `node_modules/.bin/codegraph` is the given script, with
+ * the given further files.
+ */
+const rootWithCodeGraph = Effect.fnUntraced(function* (codegraph: string, files: FileTree) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   const root = yield* temporaryDirectory({
+    ...files,
     [CODEGRAPH_BIN]: codegraph,
   });
 
@@ -44,23 +56,23 @@ const rootWithCodeGraph = Effect.fnUntraced(function* (codegraph: string) {
 });
 
 /**
- * A temporary repository root, removed with the scope, whose `node_modules/.bin/codegraph` is a stand-in that ends
- * as given.
+ * A temporary repository root with a CodeGraph index, removed with the scope, whose `node_modules/.bin/codegraph` is a
+ * stand-in that ends as given.
  */
 export const fakeCodeGraphRoot = (run: FakeCodeGraphRun) => {
-  return rootWithCodeGraph(script(run));
+  return rootWithCodeGraph(script(run), INDEXED);
 };
 
 /**
  * A temporary repository root, removed with the scope, whose stand-in `codegraph` never ends on its own.
  */
-export const hangingCodeGraphRoot = rootWithCodeGraph('#!/bin/sh\nexec sleep 600\n');
+export const hangingCodeGraphRoot = rootWithCodeGraph('#!/bin/sh\nexec sleep 600\n', INDEXED);
 
 /**
  * A temporary repository root, removed with the scope, whose stand-in `codegraph` prints a line and is then killed
  * by `SIGKILL`. The shell's `echo` writes before `kill` runs, so the line is never lost.
  */
-export const signalledCodeGraphRoot = rootWithCodeGraph("#!/bin/sh\necho 'Indexing'\nkill -KILL $$\n");
+export const signalledCodeGraphRoot = rootWithCodeGraph("#!/bin/sh\necho 'Indexing'\nkill -KILL $$\n", INDEXED);
 
 /**
  * An empty temporary repository root, removed with the scope, with no CodeGraph installed.
@@ -76,4 +88,120 @@ export const recordedArguments = Effect.fnUntraced(function* (root: string) {
   const recorded = yield* fileSystem.readFileString(path.join(root, RECORDED_ARGUMENTS));
 
   return String.trim(recorded);
+});
+
+/**
+ * The file the stand-in building an index appends the arguments of each build to, relative to the checkout's root.
+ */
+const RECORDED_BUILDS = 'codegraph-builds';
+
+/**
+ * The file whose creation lets the stand-in's build end, relative to the checkout's root.
+ */
+const RELEASE_FILE = 'release-build';
+
+/**
+ * A stand-in `codegraph` for a checkout without an index. `init` appends its arguments to {@link RECORDED_BUILDS},
+ * prints a line and waits until {@link RELEASE_FILE} exists, for at most 20 seconds, so a build a test leaves behind
+ * ends by itself; once released, it writes the index file and exits with the given code. Every other command syncs as
+ * the stand-in of {@link fakeCodeGraphRoot} does.
+ */
+const buildingScript = (exitCode: number) => {
+  return unindent`
+    #!/bin/sh
+    root="$(dirname "$0")/../.."
+    if [ "$1" = init ]; then
+      echo "$@" >> "$root/${RECORDED_BUILDS}"
+      echo 'Indexing'
+      waited=0
+      while [ ! -f "$root/${RELEASE_FILE}" ] && [ "$waited" -lt 200 ]; do
+        sleep 0.1
+        waited=$((waited + 1))
+      done
+      [ -f "$root/${RELEASE_FILE}" ] || exit 1
+      mkdir -p "$root/.codegraph"
+      : > "$root/${INDEX_FILE}"
+      exit ${exitCode}
+    fi
+    echo "$@" > "$root/${RECORDED_ARGUMENTS}"
+    echo 'Synced'
+  `;
+};
+
+/**
+ * Lets the stand-in's build in the given checkout end.
+ */
+export const releaseBuild = (root: string) => {
+  return writeFiles(root, {
+    [RELEASE_FILE]: '',
+  });
+};
+
+/**
+ * A temporary git checkout without a CodeGraph index, removed with the scope, whose stand-in `codegraph` builds one
+ * once released ({@link releaseBuild}) and then exits with the given code; the scope releases a build still waiting.
+ */
+export const unindexedCheckout = Effect.fnUntraced(function* (exitCode: number) {
+  const root = yield* rootWithCodeGraph(buildingScript(exitCode), {
+    '.git/HEAD': 'ref: refs/heads/main\n',
+  });
+
+  yield* Effect.addFinalizer(() => {
+    return Effect.ignore(releaseBuild(root));
+  });
+
+  return root;
+});
+
+/**
+ * How long a test waits for a build started in the background to record itself: far longer than a loaded machine takes
+ * to start a process.
+ */
+const BUILD_WAIT = Duration.seconds(10);
+
+/**
+ * The arguments of every build the stand-in started in the given checkout, once at least one has: looks every 50
+ * milliseconds and fails after {@link BUILD_WAIT}.
+ */
+export const awaitRecordedBuilds = Effect.fn('awaitRecordedBuilds')(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const text = yield* fileSystem.readFileString(path.join(root, RECORDED_BUILDS)).pipe(
+    Effect.retry(
+      Schedule.spaced(Duration.millis(50)).pipe(
+        Schedule.upTo({
+          duration: BUILD_WAIT,
+        }),
+      ),
+    ),
+    Effect.mapError(() => {
+      return new Cause.NoSuchElementError(`No build of CodeGraph's index started in ${root} within ${Duration.format(BUILD_WAIT)}.`);
+    }),
+  );
+
+  return pipe(text, String.trim, String.split('\n'));
+});
+
+/**
+ * The text of the log of the background build in the git checkout at the given root, once the build has ended: looks
+ * every 50 milliseconds and fails after {@link BUILD_WAIT}.
+ */
+export const awaitEndedBuildLog = Effect.fn('awaitEndedBuildLog')(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  return yield* fileSystem.readFileString(path.join(root, '.git', 'harness-kit', 'codegraph-index.log')).pipe(
+    Effect.filterOrFail(String.includes('ended with exit code')),
+    Effect.retry(
+      Schedule.spaced(Duration.millis(50)).pipe(
+        Schedule.upTo({
+          duration: BUILD_WAIT,
+        }),
+      ),
+    ),
+    Effect.mapError(() => {
+      return new Cause.NoSuchElementError(`The build of CodeGraph's index in ${root} did not end within ${Duration.format(BUILD_WAIT)}.`);
+    }),
+  );
 });

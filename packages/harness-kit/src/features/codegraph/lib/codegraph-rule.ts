@@ -1,45 +1,134 @@
-import { Array, Effect, Match, Option, Path } from 'effect';
+import { Array, Effect, Option, Path } from 'effect';
 
-import { syncCodeGraph, type SyncOutcome } from '#src/features/codegraph/api/codegraph-sync.ts';
-import { type CodeGraphOptions, type CodeGraphSettings, codeGraphSettings, skippedContext, syncedContext, unsyncedContext } from '#src/features/codegraph/model/codegraph-context.ts';
+import { buildLogOf, hasIndex, readIndexBuild, startIndexBuild } from '#src/features/codegraph/api/codegraph-build.ts';
+import { installedCodeGraph, syncIndex } from '#src/features/codegraph/api/codegraph-sync.ts';
+import { IndexBuild, unbuiltReason } from '#src/features/codegraph/model/codegraph-build.ts';
+import { buildingContext, type CodeGraphOptions, type CodeGraphSettings, codeGraphSettings, skippedContext, syncedContext, unsyncedContext } from '#src/features/codegraph/model/codegraph-context.ts';
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
+import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
 
 /**
- * The contexts once the sync of the repository at `root` ended as it did: the "ask CodeGraph first" context for a
- * synced index unless the settings turn it off, the one-line note for a skipped one, naming the install command of the
- * settings, else the project's package manager's.
+ * The one-line note for a checkout without `codegraph`, naming the install command of the settings, else the project's
+ * package manager's.
  */
-const outcomeContexts = (root: string, settings: CodeGraphSettings, manager: ProjectPackageManager) => {
-  return Match.type<SyncOutcome>().pipe(
-    Match.withReturnType<readonly string[]>(),
-    Match.when('skipped', () => {
-      return [
-        skippedContext(root, settings.bin, {
-          exec: manager.exec,
-          install: Option.getOrElse(settings.installCommand, () => {
-            return manager.install;
-          }),
-        }),
-      ];
+const skippedContexts = (root: string, settings: CodeGraphSettings, manager: ProjectPackageManager): readonly string[] => {
+  return [
+    skippedContext(root, settings.bin, {
+      exec: manager.exec,
+      install: Option.getOrElse(settings.installCommand, () => {
+        return manager.install;
+      }),
     }),
-    Match.when('synced', () => {
-      if (!settings.context) {
-        return Array.empty<string>();
-      }
+  ];
+};
 
-      return [syncedContext(root, manager.exec)];
+/**
+ * A checkout the codegraph Policy checks: its `root`, the `codegraph` command it has (`bin`), the Policy's settings and
+ * the project's package manager, whose program runner and install command the contexts name.
+ */
+interface CodeGraphCheckout {
+  readonly bin: string;
+  readonly manager: ProjectPackageManager;
+  readonly root: string;
+  readonly settings: CodeGraphSettings;
+}
+
+/**
+ * The context that says how to sync or build the index of the checkout by hand, with the reason it is not.
+ */
+const unbuiltContext = ({ manager, root, settings }: CodeGraphCheckout, reason: string) => {
+  return unsyncedContext(root, reason, {
+    ask: settings.context,
+    exec: Option.some(manager.exec),
+  });
+};
+
+/**
+ * Syncs the index of the checkout: the "ask CodeGraph first" context unless the settings turn it off, or, for a sync
+ * that exits with an error, the context that says how to sync by hand.
+ */
+const syncedContexts = (checkout: CodeGraphCheckout) => {
+  const { bin, manager, root, settings } = checkout;
+
+  return syncIndex(bin, root).pipe(
+    Effect.as(settings.context ? [syncedContext(root, manager.exec)] : Array.empty<string>()),
+    Effect.catchTag('CodeGraphSyncFailed', (failure) => {
+      return Effect.succeed([unbuiltContext(checkout, failure.message)]);
     }),
-    Match.exhaustive,
   );
 };
 
 /**
- * Syncs the CodeGraph index of the checkout at `root` and returns the contexts for the session; a sync that exits with
- * an error adds the context that says how to sync by hand. The command is looked up in the module folders of the
- * project's package manager, whose program runner and install command the contexts name.
+ * The context while CodeGraph builds the index of the checkout in the background, its output in the log at `log`,
+ * `started` by this session start or an earlier one.
+ */
+const buildContext = ({ manager, root, settings }: CodeGraphCheckout, log: string, started: boolean) => {
+  return buildingContext(root, log, {
+    ask: settings.context,
+    exec: manager.exec,
+    started,
+  });
+};
+
+/**
+ * The contexts for a git checkout without an index, or with one a build still writes, whose build logs to `log` and
+ * stands as `build` says: the build that is running, the build that stopped without an index, or, where none was
+ * started, the build this session start begins in the background, without waiting for it.
+ */
+const unindexedContexts = Effect.fnUntraced(function* (checkout: CodeGraphCheckout, log: string, build: Option.Option<IndexBuild>) {
+  if (Option.isSome(build)) {
+    const context = IndexBuild.$match(build.value, {
+      Running: () => {
+        return buildContext(checkout, log, false);
+      },
+      Stopped: ({ exitCode }) => {
+        return unbuiltContext(checkout, unbuiltReason(exitCode, log));
+      },
+    });
+
+    const contexts: readonly string[] = [context];
+
+    return contexts;
+  }
+
+  const started = yield* startIndexBuild(checkout.bin, checkout.root, log);
+  const contexts: readonly string[] = [buildContext(checkout, log, started)];
+
+  return contexts;
+});
+
+/**
+ * The contexts for the checkout: for a git checkout without an index, or while a build of its index that a session
+ * start began in the background runs, those of the build (`unindexedContexts`); else a sync of its index. A folder
+ * outside a repository has no git dir to log a build in, so it is synced, which fails with the manual steps where it
+ * has no index.
+ */
+const indexContexts = Effect.fnUntraced(function* (checkout: CodeGraphCheckout) {
+  const found = yield* findCheckout(checkout.root);
+
+  if (Option.isNone(found)) {
+    return yield* syncedContexts(checkout);
+  }
+
+  const log = yield* buildLogOf(found.value.gitDir);
+  const indexed = yield* hasIndex(checkout.root);
+  const build = yield* readIndexBuild(log);
+
+  if (!indexed || Option.exists(build, IndexBuild.$is('Running'))) {
+    return yield* unindexedContexts(checkout, log, build);
+  }
+
+  return yield* syncedContexts(checkout);
+});
+
+/**
+ * Syncs the CodeGraph index of the checkout at `root` and returns the contexts for the session; a git checkout without
+ * an index gets it built in the background instead (`indexContexts`), and a sync that exits with an error adds the
+ * context that says how to sync by hand. The command is looked up in the module folders of the project's package
+ * manager, whose program runner and install command the contexts name.
  */
 export const codeGraphContexts = Effect.fn('codeGraphContexts')(function* (root: string, settings: CodeGraphSettings) {
   const path = yield* Path.Path;
@@ -49,19 +138,21 @@ export const codeGraphContexts = Effect.fn('codeGraphContexts')(function* (root:
     return path.resolve(root, bin);
   });
 
-  return yield* syncCodeGraph(bins, root).pipe(
-    Effect.map(outcomeContexts(root, settings, manager)),
-    Effect.catchTag('CodeGraphSyncFailed', (failure) => {
-      const contexts: readonly string[] = [
-        unsyncedContext(root, failure.message, {
-          ask: settings.context,
-          exec: Option.some(manager.exec),
-        }),
-      ];
+  const installed = yield* installedCodeGraph(bins);
 
-      return Effect.succeed(contexts);
-    }),
-  );
+  return yield* Option.match(installed, {
+    onNone: () => {
+      return Effect.succeed(skippedContexts(root, settings, manager));
+    },
+    onSome: (bin) => {
+      return indexContexts({
+        bin,
+        manager,
+        root,
+        settings,
+      });
+    },
+  });
 });
 
 /**

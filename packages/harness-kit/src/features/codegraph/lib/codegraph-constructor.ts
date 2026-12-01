@@ -10,7 +10,9 @@ import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/sessio
  * "node_modules/.bin/codegraph" } }` syncs, at a session start, the CodeGraph index of the checkout the session works
  * in (the payload's `cwd`, so the worktree for an agent in one) and adds the context that tells the agent to ask
  * CodeGraph first. A checkout without the `codegraph` command skips the sync with a one-line note that names the
- * install command, and a sync that fails or outlasts its deadline says why and how to sync by hand. Its timeout covers
+ * install command, and a sync that fails or outlasts its deadline says why and how to sync by hand. A git checkout
+ * without an index gets `codegraph init --yes` started once in the background instead, which the context says, since
+ * building one takes longer than a session start may. Its timeout covers
  * the deadline its options give. It fails open, and no change of its options loosens a guardrail, since it guards
  * nothing.
  */

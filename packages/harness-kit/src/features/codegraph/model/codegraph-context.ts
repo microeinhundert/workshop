@@ -1,5 +1,6 @@
 import { Array, type Duration, Function, Option, Schema } from 'effect';
 
+import { endLine } from '#src/features/codegraph/model/codegraph-build.ts';
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
@@ -110,6 +111,32 @@ export const unsyncedContext = (root: string, reason: string, { ask, exec }: Uns
   const steps = [`CodeGraph could not sync its index of ${root} at session start (${reason}).`, `Run \`${codegraph} sync\` in ${root}, or \`${codegraph} init --yes\` when it has no index${runner}, before relying on it.`];
 
   return Array.join(ask ? [...steps, howToAsk(root, exec)] : steps, ' ');
+};
+
+/**
+ * How the context for an index being built reads: `started` when this session start began the build, rather than an
+ * earlier one; `exec` runs the project's programs; with `ask`, it also says how to ask CodeGraph once the build ends.
+ */
+export interface BuildingWording {
+  readonly ask: boolean;
+  readonly exec: string;
+  readonly started: boolean;
+}
+
+/**
+ * The session context while CodeGraph builds the index of the checkout at `root` in the background, its output in the
+ * log at `log`, worded as `wording` says.
+ */
+export const buildingContext = (root: string, log: string, { ask, exec, started }: BuildingWording) => {
+  const codegraph = codegraphCommand(Option.some(exec));
+
+  const opening = started
+    ? `CodeGraph has no index of ${root} yet, so harness-kit started \`${codegraph} init --yes\` there in the background, without waiting for it`
+    : `CodeGraph is still building its index of ${root} in the background, started at an earlier session start`;
+
+  const steps = [`${opening}; its output goes to ${log}.`, `Until the log's last line reads "${endLine('0')}", CodeGraph cannot answer here: search the code without it.`];
+
+  return Array.join(ask ? [...steps, howToAsk(root, Option.some(exec))] : steps, ' ');
 };
 
 /**
