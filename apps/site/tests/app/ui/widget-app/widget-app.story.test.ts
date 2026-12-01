@@ -22,7 +22,7 @@ const STATUS_RESULT = {
 const LINK = 'https://studio.example/a';
 
 /**
- * The widget as a story, on a host that sends no tool result by itself.
+ * The widget as a story, before any tool result arrives: a story runs no Subscription, so each result is delivered by key.
  */
 const widgetStory = Story.make(WidgetApp, {});
 

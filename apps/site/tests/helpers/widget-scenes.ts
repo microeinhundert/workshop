@@ -1,14 +1,15 @@
+import { Subscription } from '@effect/ui';
 import { HtmlScene } from '@effect/ui/html/testing';
 import { Effect } from 'effect';
 
 import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
-import { WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
+import { TOOL_RESULTS_SUBSCRIPTION, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
 import type { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 
 /**
  * The key of the Subscription through which the widget hears the host's tool results.
  */
-export const TOOL_RESULTS = 'ToolResults';
+export const TOOL_RESULTS = Subscription.keyOf(TOOL_RESULTS_SUBSCRIPTION);
 
 /**
  * The widget as a scene, before the host has sent any tool result.

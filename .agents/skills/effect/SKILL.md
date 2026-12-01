@@ -359,7 +359,7 @@ Each rule below failed or partly held in an audit against the installed Effect d
   - Where the Studio applies it: `no-effect-run-in-components` (every module that defines a component)
 - **Each Effect UI test file is of one kind**
   - Effect documentation: `@effect/ui` AGENTS.md: test a component's logic as a `Story`, its view as a `Scene` and a wrapper with its headless part as a `Play`
-  - Where the Studio applies it: `effect-ui-test-file-kind`: `*.play.test.ts`, `*.scene.test.ts`, `*.story.test.ts`
+  - Where the Studio applies it: `effect-ui-test-file-kind`: `*.play.test.ts`, `*.scene.test.ts`, `*.story.test.ts`; a story or scene file opens no `layer(…)`, since `Story` and `Scene` run as pure functions with no runtime, Layers or host (`Story.ts`, `Scene.ts` module headers; `ai-docs/src/10_ui/50_testing.ts`)
 - **`TestHost.layer()` goes beneath the app's layers**
   - Effect documentation: `TestHost` Gotchas: provide the host beneath the app's Layers, as in `Backend.layer.pipe(Layer.provideMerge(TestHost.layer()))`; a Layer merged beside it runs its fibers on the default scheduler, and `settle` can return before they do
   - Where the Studio applies it: `test-host-beneath-app-layers`: `appLayer.pipe(Layer.provideMerge(TestHost.layer()))` in the Site's play and content tests
