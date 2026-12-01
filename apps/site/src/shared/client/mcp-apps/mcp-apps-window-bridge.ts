@@ -1,4 +1,4 @@
-import { Array, type Cause, Effect, Function, MutableRef, Option, Queue, Schema, Stream } from 'effect';
+import { Array, type Cause, Console, Effect, flow, MutableRef, type Predicate, Queue, Result, Schema, Stream, Struct } from 'effect';
 
 import type { McpAppsBridgePort } from '#src/shared/client/mcp-apps/mcp-apps-bridge-port.ts';
 import { INITIALIZE_REQUEST, INITIALIZE_REQUEST_ID, INITIALIZED_NOTIFICATION, InitializeResponseSchema, ToolResultNotificationSchema, type ToolResultSchema, type WidgetMessageSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
@@ -42,14 +42,126 @@ const learnHostOrigin = (hostOrigin: HostOrigin, event: MessageEvent) => {
 };
 
 /**
+ * Writes a message as JSON text: the structured clone of `postMessage` carries `undefined`, which JSON drops as the
+ * value of an object key and writes as `null` in an array, and which no JSON schema accepts.
+ */
+const encodeJsonText = Schema.encodeUnknownResult(Schema.fromJsonString(Schema.Unknown));
+
+/**
+ * Decodes the message of a host's event by a schema of JSON, after writing it as JSON text, so a value the host left `undefined`
+ * reads as an absent key rather than failing the whole message.
+ */
+const decodeHostMessage = <Type, Encoded>(schema: Schema.Codec<Type, Encoded>) => {
+  return flow(Struct.get<MessageEvent, 'data'>('data'), encodeJsonText, Result.flatMap(Schema.decodeUnknownResult(Schema.fromJsonString(schema))));
+};
+
+/**
  * Decodes a message as the host's answer to `ui/initialize`.
  */
-const decodeInitializeResponse = Schema.decodeUnknownOption(InitializeResponseSchema);
+const decodeInitializeResponse = decodeHostMessage(InitializeResponseSchema);
 
 /**
  * Decodes a message as the host's `ui/notifications/tool-result`.
  */
-const decodeToolResult = Schema.decodeUnknownOption(ToolResultNotificationSchema);
+const decodeToolResult = decodeHostMessage(ToolResultNotificationSchema);
+
+/**
+ * Whether a message carries the id of `ui/initialize`, as the host's answer to it does.
+ */
+const carriesInitializeId = Schema.is(
+  Schema.Struct({
+    id: Schema.Literal(INITIALIZE_REQUEST_ID),
+  }),
+);
+
+/**
+ * Whether a message names a method, as a request or notification of the host does and its answer does not.
+ */
+const namesMethod = Schema.is(
+  Schema.Struct({
+    method: Schema.Unknown,
+  }),
+);
+
+/**
+ * Whether a message names `ui/notifications/tool-result`.
+ */
+const namesToolResult = Schema.is(
+  Schema.Struct({
+    method: Schema.Literal(ToolResultNotificationSchema.fields.method.literal),
+  }),
+);
+
+/**
+ * Whether an event's message means to answer `ui/initialize`, read or not: one with its id and no method.
+ */
+const meansInitializeAnswer = ({ data }: MessageEvent) => {
+  return carriesInitializeId(data) && !namesMethod(data);
+};
+
+/**
+ * Whether an event's message means to be a tool result, read or not.
+ */
+const meansToolResult = ({ data }: MessageEvent) => {
+  return namesToolResult(data);
+};
+
+/**
+ * Logged, with the schema's issue, when the host sends a message meant for the widget that it cannot read, which
+ * otherwise leaves the widget waiting without a trace.
+ */
+const UNREADABLE_MESSAGE_WARNING = 'The Studio widget could not read a message of the host:';
+
+/**
+ * One kind of the host's messages, and what the widget does with it.
+ */
+interface MessageKind<Message> {
+  /**
+   * Decodes an event's message as this kind.
+   */
+  readonly decode: (event: MessageEvent) => Result.Result<Message, Schema.SchemaError>;
+
+  /**
+   * Whether an event's message means to be of this kind, whether it decodes or not.
+   */
+  readonly means: Predicate.Predicate<MessageEvent>;
+
+  /**
+   * The name of the kind, in a warning.
+   */
+  readonly name: string;
+
+  /**
+   * What the widget does with a message of this kind it read.
+   */
+  readonly onRead: (message: Message) => void;
+}
+
+/**
+ * Where the messages the widget reads go: the tool results to the stream, and a warning of a message meant for the
+ * widget that it cannot read to the console.
+ */
+interface Hearing {
+  readonly queue: Queue.Queue<typeof ToolResultSchema.Type, Cause.Done>;
+  readonly warn: (text: string) => void;
+}
+
+/**
+ * Reads one kind of the host's messages: a message that decodes is handed on, and one that fails but means to be of
+ * that kind is warned of under its name; any other message is not of that kind and passes in silence.
+ */
+const readMessage = <Message>(kind: MessageKind<Message>, warn: Hearing['warn']) => {
+  return (event: MessageEvent) => {
+    Result.match(kind.decode(event), {
+      onFailure: (error) => {
+        if (kind.means(event)) {
+          warn(`${kind.name}: ${error.message}`);
+        }
+      },
+      onSuccess: kind.onRead,
+    });
+  };
+};
 
 /**
  * Whether the widget sits in a host's frame: opened top-level, a window is its own parent, and its own messages are not
@@ -61,29 +173,39 @@ const hasParentFrame = (viewWindow: BridgeWindow) => {
 
 /**
  * Reads the messages the host sends: the answer to `ui/initialize` is met with `ui/notifications/initialized`, and a
- * tool result is offered to the stream. Anything else, from the host or from another frame, is not for the widget, and
- * a widget with no parent frame has no host to hear.
+ * tool result is offered to the stream; either one that cannot be read is warned of. Anything else, from the
+ * host or from another frame, is not for the widget, and a widget with no parent frame has no host to hear.
  */
-const hearHost = (viewWindow: BridgeWindow, hostOrigin: HostOrigin, queue: Queue.Queue<typeof ToolResultSchema.Type, Cause.Done>) => {
+const hearHost = (viewWindow: BridgeWindow, hostOrigin: HostOrigin, { queue, warn }: Hearing) => {
   return (event: MessageEvent) => {
     if (!hasParentFrame(viewWindow) || event.source !== viewWindow.parent) {
       return;
     }
 
-    Option.match(decodeInitializeResponse(event.data), {
-      onNone: Function.constVoid,
-      onSome: () => {
-        learnHostOrigin(hostOrigin, event);
-        viewWindow.parent.postMessage(INITIALIZED_NOTIFICATION, MutableRef.get(hostOrigin));
+    readMessage(
+      {
+        decode: decodeInitializeResponse,
+        means: meansInitializeAnswer,
+        name: 'the answer to ui/initialize',
+        onRead: () => {
+          learnHostOrigin(hostOrigin, event);
+          viewWindow.parent.postMessage(INITIALIZED_NOTIFICATION, MutableRef.get(hostOrigin));
+        },
       },
-    });
+      warn,
+    )(event);
 
-    Option.match(decodeToolResult(event.data), {
-      onNone: Function.constVoid,
-      onSome: ({ params }) => {
-        Queue.offerUnsafe(queue, params);
+    readMessage(
+      {
+        decode: decodeToolResult,
+        means: meansToolResult,
+        name: 'ui/notifications/tool-result',
+        onRead: ({ params }) => {
+          Queue.offerUnsafe(queue, params);
+        },
       },
-    });
+      warn,
+    )(event);
   };
 };
 
@@ -110,7 +232,8 @@ const requestOpenLink = (viewWindow: BridgeWindow, lastRequestId: MutableRef.Mut
 
 /**
  * The bridge over the `postMessage` channel between the widget's window and the host's frame (MCP Apps, "ui/*"
- * JSON-RPC): reading `toolResults` listens for the host first, then sends `ui/initialize`, so no answer is missed; an
+ * JSON-RPC): reading `toolResults` listens for the host first, warning on the console of a message meant for it that
+ * it cannot read, then sends `ui/initialize`, so no answer is missed; an
  * `openLink` asks the host to open a URL (`ui/open-link`) and leaves its answer unread. The request for `ui/initialize`
  * goes to any origin; every message after the host's answer goes to the origin that answer came from.
  */
@@ -120,20 +243,29 @@ export const windowBridge = (viewWindow: BridgeWindow): McpAppsBridgePort => {
 
   return {
     openLink: requestOpenLink(viewWindow, lastRequestId, hostOrigin),
-    toolResults: Stream.callback<typeof ToolResultSchema.Type>((queue) => {
-      const listener = hearHost(viewWindow, hostOrigin, queue);
+    toolResults: Stream.callback<typeof ToolResultSchema.Type>(
+      Effect.fnUntraced(function* (queue) {
+        const context = yield* Effect.context();
 
-      return Effect.acquireRelease(
-        Effect.sync(() => {
-          viewWindow.addEventListener('message', listener);
-          viewWindow.parent.postMessage(INITIALIZE_REQUEST, ANY_ORIGIN);
-        }),
-        () => {
-          return Effect.sync(() => {
-            viewWindow.removeEventListener('message', listener);
-          });
-        },
-      );
-    }),
+        const listener = hearHost(viewWindow, hostOrigin, {
+          queue,
+          warn: (text) => {
+            Effect.runSyncWith(context)(Console.warn(UNREADABLE_MESSAGE_WARNING, text));
+          },
+        });
+
+        return yield* Effect.acquireRelease(
+          Effect.sync(() => {
+            viewWindow.addEventListener('message', listener);
+            viewWindow.parent.postMessage(INITIALIZE_REQUEST, ANY_ORIGIN);
+          }),
+          () => {
+            return Effect.sync(() => {
+              viewWindow.removeEventListener('message', listener);
+            });
+          },
+        );
+      }),
+    ),
   };
 };
