@@ -1,8 +1,8 @@
 import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
-import { containsNode, type IdentifierNode } from './node-types.ts';
-import { isCall, pipeline } from './pipelines.ts';
+import { containsNode, type IdentifierNode, isNodeOfType } from './node-types.ts';
+import { pipeCall } from './pipe-calls.ts';
 import { isReferenceTo, type References } from './references.ts';
 import { resolveVariable } from './scope.ts';
 import { staticKeyName, staticString } from './static-name.ts';
@@ -199,7 +199,7 @@ const isMakeTag = (scope: MakeScope, tag: ESTree.Node): boolean => {
     return true;
   }
 
-  return isCall(tag) && isReferenceTo(scope.references, tag.callee, MAKE);
+  return isNodeOfType('CallExpression')(tag) && isReferenceTo(scope.references, tag.callee, MAKE);
 };
 
 /**
@@ -218,7 +218,7 @@ export const isCombinatorStep = (scope: MakeScope, step: ESTree.Node): boolean =
     return true;
   }
 
-  return isCall(step) && isReferenceTo(scope.references, step.callee, COMBINATORS);
+  return isNodeOfType('CallExpression')(step) && isReferenceTo(scope.references, step.callee, COMBINATORS);
 };
 
 /**
@@ -253,8 +253,8 @@ const isCombinedCommand = (scope: MakeScope, call: ESTree.CallExpression, isOper
     return areCommands(call, isReferenceTo(scope.references, call.callee, PIPE_TO) ? 2 : 1, isOperand);
   }
 
-  return Option.exists(pipeline(scope.references, call), ({ source, steps }) => {
-    return isOperand(source) && areCombinatorSteps(scope, steps);
+  return Option.exists(pipeCall(scope.references, call), ({ steps, value }) => {
+    return isOperand(value) && areCombinatorSteps(scope, steps);
   });
 };
 
@@ -357,7 +357,7 @@ export const isPipeDestination = (scope: MakeScope, node: ESTree.Node): boolean 
 
   return pipe(
     Option.fromNullishOr(command.parent),
-    Option.filter(isCall),
+    Option.filter(isNodeOfType('CallExpression')),
     Option.filter((piping) => {
       return isReferenceTo(scope.references, piping.callee, PIPE_TO);
     }),

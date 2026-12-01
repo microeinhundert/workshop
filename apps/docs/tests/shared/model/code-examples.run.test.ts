@@ -50,7 +50,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
 
       const runs = yield* Effect.forEach(
         configs,
-        Effect.fn(function* (config: string) {
+        Effect.fnUntraced(function* (config: string) {
           const run = yield* runHook(config, preToolUse('touch notes.txt'));
 
           return `${config}: ${run.exitCode} ${run.stderr}`;

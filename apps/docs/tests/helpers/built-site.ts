@@ -51,7 +51,7 @@ export const builtSite = Effect.gen(function* () {
 
   const pages = yield* Effect.forEach(
     paths,
-    Effect.fn(function* (page: string) {
+    Effect.fn('builtPage')(function* (page: string) {
       const html = yield* fileSystem.readFileString(path.join(BUILT_SITE, page, INDEX_FILE));
 
       const built: BuiltPage = {

@@ -30,6 +30,9 @@
     "turbo": "2.11.13",
     "vite-plus": "1.7.0"
   },
+  "peerDependencies": {
+    "@microeinhundert/harness-kit": "*"
+  },
   "overrides": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",

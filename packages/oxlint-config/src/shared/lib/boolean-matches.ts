@@ -2,7 +2,7 @@ import { Array, Function, HashSet, Match, Option, Predicate } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { memberName } from './member-name.ts';
-import { pipeline } from './pipelines.ts';
+import { pipeCall } from './pipe-calls.ts';
 import { isReferenceStartingWith, isReferenceTo, type References } from './references.ts';
 import { unwrapParentheses } from './typed-wrappers.ts';
 
@@ -183,11 +183,11 @@ const isFallback = (references: References, step: ESTree.Node | undefined): bool
  * cases, which an `if` with an early return says without the matcher.
  */
 export const isBooleanMatch = (references: References, call: ESTree.CallExpression): boolean => {
-  return Option.exists(pipeline(references, call), ({ source, steps }) => {
+  return Option.exists(pipeCall(references, call), ({ steps, value }) => {
     if (!isFallback(references, Array.last(steps).pipe(Option.getOrUndefined))) {
       return false;
     }
 
-    return matchesBooleanValue(references, source) || casesOnBooleans(references, steps);
+    return matchesBooleanValue(references, value) || casesOnBooleans(references, steps);
   });
 };

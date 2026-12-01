@@ -28,7 +28,7 @@ npm ci                # install every package; patches TypeScript for Effect and
 npm run check         # format check, lint and type check (the plugin's lint validates it), every test suite (the Site's after its build), then package boundaries
 npm run build         # build the Site into apps/site/dist
 npm run watch         # rerun format check, lint and tests for the files you change
-npm run test:coverage # every package's tests with coverage, failing below 90% of the lines or branches of its source
+npm run test:coverage # every package's tests with coverage, failing below 90% of the lines, branches or functions of its source
 npm run dev           # the Site's dev server
 npm run fmt           # format every package and the files the root owns
 ```

@@ -1,5 +1,7 @@
-import { Duration, Effect, FileSystem, Path, Schema, Tuple } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Duration, Effect, FileSystem, Path, Schema, String, Tuple } from 'effect';
+import { ChildProcess, type ChildProcessSpawner } from 'effect/process';
+
+import { toolRun } from '#tests/helpers/tool-run.ts';
 
 /**
  * A JavaScript plugin of a probe's configuration: its name and the file URL of its module.
@@ -36,10 +38,18 @@ export interface ProbeModule {
 }
 
 /**
- * What one probe run left: Oxlint's printed report and the source of each module afterwards, in the order given.
+ * The exit code and the printed report, standard output then standard error, of one Oxlint run.
  */
-export interface ProbeRun {
+export interface OxlintRun {
+  readonly exitCode: ChildProcessSpawner.ExitCode;
   readonly output: string;
+}
+
+/**
+ * What one probe run left: Oxlint's exit code, its printed report and the source of each module afterwards, in the order
+ * given.
+ */
+export interface ProbeRun extends OxlintRun {
   readonly sources: readonly string[];
 }
 
@@ -47,6 +57,26 @@ export interface ProbeRun {
  * How long Oxlint gets to stop before it is killed.
  */
 const OXLINT_SHUTDOWN_GRACE = Duration.seconds(5);
+
+/**
+ * Runs the Oxlint CLI once with the given arguments and returns its exit code and its printed report, standard output
+ * then standard error, read as {@link toolRun} reads them.
+ */
+export const oxlintRun = Effect.fn('oxlintRun')(function* (args: readonly string[]) {
+  const { exitCode, stderr, stdout } = yield* toolRun(
+    ChildProcess.make('oxlint', args, {
+      forceKillAfter: OXLINT_SHUTDOWN_GRACE,
+      stdin: 'ignore',
+    }),
+  );
+
+  const run: OxlintRun = {
+    exitCode,
+    output: String.concat(stdout, stderr),
+  };
+
+  return run;
+});
 
 /**
  * The configuration file and the module files of a probe, written into a temporary directory of the scope.
@@ -85,18 +115,9 @@ const writeProbe = Effect.fn('writeProbe')(function* (config: ProbeConfig, modul
  */
 export const lintProbe = Effect.fn('lintProbe')(function* (config: ProbeConfig, modules: readonly ProbeModule[], flags: readonly string[]) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const [configFile, files] = yield* writeProbe(config, modules);
 
-  const output = yield* childProcessSpawner.string(
-    ChildProcess.make('oxlint', ['--config', configFile, ...flags, ...files], {
-      forceKillAfter: OXLINT_SHUTDOWN_GRACE,
-      stdin: 'ignore',
-    }),
-    {
-      includeStderr: true,
-    },
-  );
+  const { exitCode, output } = yield* oxlintRun(['--config', configFile, ...flags, ...files]);
 
   const sources = yield* Effect.forEach(
     files,
@@ -109,6 +130,7 @@ export const lintProbe = Effect.fn('lintProbe')(function* (config: ProbeConfig, 
   );
 
   const run: ProbeRun = {
+    exitCode,
     output,
     sources,
   };

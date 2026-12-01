@@ -30,8 +30,9 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The package's entry names each module of the kit once, so that `import { LookupTable } from '@studio/effect-kit'`
-    // reads like an Effect module import.
-    files: ['src/app/effect-kit.ts'],
+    // reads like an Effect module import; the browser entry, which a browser build resolves the package to, names those
+    // that run in a browser.
+    files: ['src/app/effect-kit.ts', 'src/app/effect-kit-browser.ts'],
     rules: {
       'studio/no-re-export': 'off',
     },
@@ -50,7 +51,7 @@ const PACKAGE_LINT: OxlintConfig = {
 export default defineConfig({
   lint: PACKAGE_LINT,
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
     coverage: {
       include: ['src/**/*.ts'],
       provider: 'v8',
@@ -58,6 +59,7 @@ export default defineConfig({
       reportOnFailure: true,
       thresholds: {
         branches: 90,
+        functions: 90,
         lines: 90,
       },
     },

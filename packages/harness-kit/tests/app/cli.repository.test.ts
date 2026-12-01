@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Layer, Option, Path } from 'effect';
+import { Array, Effect, FileSystem, Layer, Option, Path, Schema } from 'effect';
 
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { checkoutAt, inMemorySessionState } from '#src/features/testing/api/in-memory-session-state.ts';
@@ -14,6 +14,23 @@ import { configProject } from '#tests/helpers/config-files.ts';
  * run this bin, so its behaviour is checked here until the kit moves out.
  */
 const REPOSITORY_CONFIG = ['..', '..', '..', '..', 'harness.config.ts'];
+
+/**
+ * The repository's root manifest, beside its configuration.
+ */
+const REPOSITORY_MANIFEST = ['..', '..', '..', '..', 'package.json'];
+
+/**
+ * The part of the root manifest that declares the packages the root's own modules import.
+ */
+const RootManifestSchema = Schema.fromJsonString(
+  Schema.Struct({
+    dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+    devDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+    name: Schema.String,
+    peerDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  }),
+);
 
 /**
  * The folder the stand-in calls work in.
@@ -71,6 +88,22 @@ const verifierExits = Effect.fnUntraced(function* (commands: readonly string[]) 
 layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITORY, 'main')])), {
   buildPerTest: true,
 })("The repository's own configuration", (it) => {
+  it.effect('imports the kit by a name the root manifest declares as a peer, the host it runs in, which keeps the kit out of every package’s dependencies', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const config = yield* fileSystem.readFileString(path.join(import.meta.dirname, ...REPOSITORY_CONFIG));
+      const manifest = yield* Effect.flatMap(fileSystem.readFileString(path.join(import.meta.dirname, ...REPOSITORY_MANIFEST)), Schema.decodeEffect(RootManifestSchema));
+
+      assert.include(config, "from '@microeinhundert/harness-kit';");
+      assert.deepStrictEqual(manifest.peerDependencies, {
+        '@microeinhundert/harness-kit': '*',
+      });
+      assert.notProperty(manifest.devDependencies ?? {}, '@microeinhundert/harness-kit');
+      assert.notProperty(manifest.dependencies ?? {}, '@microeinhundert/harness-kit');
+    });
+  });
+
   it.effect('lets the verifier run the checks, read-only git commands and node -v', () => {
     return Effect.gen(function* () {
       const commands = [

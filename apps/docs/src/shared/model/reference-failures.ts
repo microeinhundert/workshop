@@ -14,6 +14,19 @@ export class HarnessKitReferenceMissing extends Schema.TaggedError<
 }) {}
 
 /**
+ * Two of the protocol's JSON Schemas give one definition name different shapes, so the protocol page cannot show the
+ * definition once; its message names the definitions.
+ */
+export class ProtocolDefinitionsConflict extends Schema.TaggedError<
+  ProtocolDefinitionsConflict,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ProtocolDefinitionsConflict', {
+  message: Schema.String,
+}) {}
+
+/**
  * A page of Built-in Policies whose area names a constructor the kit does not have, so its "At a glance" card cannot be
  * generated; its message names the page and the constructor.
  */

@@ -41,7 +41,7 @@ const contentPages = Effect.fn('contentPages')(function* (keep: Predicate.Predic
 
   return yield* Effect.forEach(
     pages,
-    Effect.fn(function* (file: string) {
+    Effect.fnUntraced(function* (file: string) {
       const text = yield* fileSystem.readFileString(path.join(CONTENT_FOLDER, file));
 
       const page: WrittenPage = {

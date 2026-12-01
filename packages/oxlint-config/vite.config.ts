@@ -111,12 +111,13 @@ const WIDENED_LOOKUP_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] 
 };
 
 /**
- * `@studio/oxlint-config` lints `@studio/effect-kit` and so cannot depend on it: the CLI tests and `scripts/lint-run.ts` (which `scripts/lint-rule.ts` and `scripts/lint-fix.ts` run Oxlint through)
+ * `@studio/oxlint-config` lints `@studio/effect-kit` and so cannot depend on it: the CLI tests (through `toolRun` of
+ * `tests/helpers/tool-run.ts`, or the root lint's own run) and `scripts/lint-run.ts` (which `scripts/lint-rule.ts` and `scripts/lint-fix.ts` run Oxlint through)
  * each need the exit code and both outputs of an Oxlint run (the script to print each run's standard error under its
- * package), so they spawn the process themselves and read both outputs to their end at once.
+ * package), so they spawn the process themselves and read both outputs to their end at once, as `runProcess` would.
  */
 const EFFECT_KIT_CYCLE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
-  files: ['scripts/lint-run.ts', 'tests/app/check-wrapper.root-lint.test.ts', 'tests/app/lint/require-readable-spacing.cli.test.ts'],
+  files: ['scripts/lint-run.ts', 'tests/app/check-wrapper.root-lint.test.ts', 'tests/helpers/tool-run.ts'],
   rules: {
     'studio/no-raw-child-process-spawn': 'off',
   },
@@ -165,7 +166,7 @@ export default defineConfig({
     ],
   },
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
     coverage: {
       include: ['src/**/*.ts'],
       provider: 'v8',
@@ -173,6 +174,7 @@ export default defineConfig({
       reportOnFailure: true,
       thresholds: {
         branches: 90,
+        functions: 90,
         lines: 90,
       },
     },

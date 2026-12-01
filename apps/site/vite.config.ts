@@ -11,6 +11,7 @@ import { configDefaults } from 'vite-plus/test/config';
 import hosting from './.openai/hosting.json' with { type: 'json' };
 import { SITE_LINT } from './tooling/lint/oxlint.ts';
 import { ArtifactSuiteUnbuilt } from './tooling/vite/artifact-suite-failures.ts';
+import { BROWSER_ENTRIES, BROWSER_KEPT_OUT } from './tooling/vite/browser-bundle.ts';
 
 /**
  * The Worker as the hosting platform runs it: the source entry plus the bindings declared in `.openai/hosting.json`.
@@ -37,26 +38,6 @@ const WORKER = {
     },
   ],
 };
-
-/**
- * The browser entries the Worker embeds: the classes of the server-rendered document, whose entry brings the
- * document's styles into the page stylesheet, and the module that hydrates the pages Effect UI renders.
- */
-const BROWSER_ENTRIES = {
-  document: 'src/app/ui/document-styles.ts',
-  hydrate: 'src/app/ui/hydrate-entry.ts',
-};
-
-/**
- * The modules the browser bundle must not hold, each with its reason: the browser build fails when one is in it.
- */
-const BROWSER_KEPT_OUT = [
-  {
-    module: 'effect/dist/ByteSize.js',
-    reason:
-      "`effect/ByteSize` adds about 1.3 KB gzipped to the scripts the performance budget holds; code the browser loads keeps a size as a count of bytes and labels it with `byteSizeLabel` (src/shared/lib/byte-size-label.ts), which gives `ByteSize.format`'s text",
-  },
-];
 
 /**
  * Whether Vitest loads this configuration, as its `VITEST` environment variable signals.
@@ -197,7 +178,7 @@ export default defineConfig({
     SITE_PLUGINS,
   ],
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
     coverage: {
       include: ['src/**/*.ts'],
       provider: 'v8',
@@ -205,6 +186,7 @@ export default defineConfig({
       reportOnFailure: true,
       thresholds: {
         branches: 90,
+        functions: 90,
         lines: 90,
       },
     },
@@ -218,6 +200,10 @@ export default defineConfig({
     // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them explicitly.
     // The artifact suite is the only one that needs a build; see UNBUILT_SUITES.
     exclude: [...configDefaults.exclude, ...UNBUILT_SUITES],
+    // Vitest's module cache keys a module by its own text, a virtual one by the text it loads, so it stays on: no module
+    // here is compiled from other files' text, the one generated module (`studio:assets`) is virtual and keyed by the
+    // bundle it loads, and Vitest itself skips a module with a glob import (CONVENTIONS.md, "Tests").
+    fsModuleCache: true,
     globals: true,
     include: ['tests/**/*.test.ts'],
     // Test files of one worker share a module graph, so shared modules load once per worker, not once per file. A test

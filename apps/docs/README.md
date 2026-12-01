@@ -2,6 +2,20 @@
 
 The documentation site of harness-kit ([`packages/harness-kit/`](../../packages/harness-kit/README.md)): [fumadocs](https://fumadocs.dev) on React Router and Vite, prerendered to static HTML with a static search index, and served by GitHub Pages at <https://microeinhundert.github.io/flux-person-compose-studio/> ([ADR 0014](../../docs/adr/0014-harness-kit-docs-are-a-static-fumadocs-site.md)). `npm run dev` serves it with hot reload below the base path, at `http://localhost:5173/flux-person-compose-studio/`; `npm run build` writes the site, laid out as Pages serves it, into `dist/pages/`.
 
+## The gates run through the package scripts
+
+Run them from this directory through the scripts, not the bare tools: a bare `vp lint` stops with "needs the effecttsgo plugin", because the type-aware rules load only under `effect-tsgo --tsrs-lint`, which `npm run lint` adds. Lint, the type check and the tests read harness-kit's types and `dist/reference.json` from the kit's build, so in a fresh checkout build the kit first, or let turbo do it:
+
+```sh
+npx turbo run lint typecheck test # harness-kit's build, then this package's lint, type check and tests
+npm run fmt:check                 # vp fmt --check
+npm run lint                      # effect-tsgo --tsrs-lint vp lint
+npm run typecheck                 # effect-tsgo tsc -p tsconfig.json
+npm test                          # vp test; the build suite reads dist/pages, which npm run build writes
+npm run test:coverage             # vp test --coverage
+npm run build                     # the reference pages, then the prerendered site in dist/pages
+```
+
 ## Every page is prerendered, and search runs in the browser
 
 `react-router.config.ts` turns server rendering off and lists what the build prerenders (`prerenderPaths`, `src/app/vite/prerender-paths.ts`): the routes without parameters of `src/app/routes.ts` (the landing page and the search index) and one docs page per MDX file of `content/docs/`. Each page is written as HTML, with the `.data` file a navigation in the browser loads in its place, and the fallback page answers any other path in the browser. The search index route (`src/app/http/search-index.ts`) is prerendered to the file `api/search`, which the search dialog (`src/shared/ui/search-dialog.tsx`) downloads once and searches in the browser. A docs URL that names no page fails its prerender, and so the build (`docsPageData`, `src/pages/docs/docs-page/docs-page-queries.ts`).

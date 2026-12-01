@@ -200,7 +200,7 @@ const recipeRepository = Effect.fn('recipeRepository')(function* (recipe: Reposi
 
   yield* Effect.forEach(
     Record.toEntries(recipe.files),
-    Effect.fn(function* ([file, text]: readonly [string, string]) {
+    Effect.fnUntraced(function* ([file, text]: readonly [string, string]) {
       yield* fileSystem.makeDirectory(path.dirname(path.join(folder, file)), {
         recursive: true,
       });
@@ -267,7 +267,7 @@ layer(NodeServices.layer, {
 
         const problems = yield* Effect.forEach(
           RECIPES,
-          Effect.fn(function* (recipe: RepositoryRecipe) {
+          Effect.fnUntraced(function* (recipe: RepositoryRecipe) {
             const folder = yield* recipeRepository(recipe);
 
             const written = yield* Effect.forEach(
