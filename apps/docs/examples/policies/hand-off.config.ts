@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * The hand-off checks on GitHub: every pushed work branch has a pull request whose body starts with its issue's URL,

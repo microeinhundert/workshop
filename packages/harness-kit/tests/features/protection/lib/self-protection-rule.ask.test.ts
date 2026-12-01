@@ -186,7 +186,7 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
         'npm ci > /tmp/scratch/npmci.log 2>&1; echo $?',
         'npm run -s lint --prefix /home/user/wt/packages/harness-kit',
         'npm run check',
-        'npm run lint -- --filter=@studio/harness-kit',
+        'npm run lint -- --filter=@microeinhundert/harness-kit',
         'npx turbo run css:types',
         'npx vp fmt --check src/a.ts',
         'npx effect-tsgo --tsrs-lint vp lint src/a.ts',

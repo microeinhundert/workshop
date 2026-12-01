@@ -1,6 +1,6 @@
 # Projects and stacks
 
-Part of the [`@studio/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
 ## A Policy runs where its stack is, and the kit resolves the repository's project
 

@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * Jira Cloud as the tracker, signed in with an API token from the environment, and the checks that read it: issue keys

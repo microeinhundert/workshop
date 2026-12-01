@@ -18,8 +18,8 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
  * and one on every stop.
  */
 const EXPLAINED_CONFIG = unindent`
-  import { DecisionSchema, defineConfig, type HookInput } from '@studio/harness-kit';
-  import { Duration, Effect, Option } from '@studio/harness-kit/effect';
+  import { DecisionSchema, defineConfig, type HookInput } from '@microeinhundert/harness-kit';
+  import { Duration, Effect, Option } from '@microeinhundert/harness-kit/effect';
 
   const pushes = (input: HookInput): boolean => {
     return input._tag === 'PreToolUse' && Option.exists(input.toolInput.command, (command) => command.startsWith('git push'));
@@ -63,8 +63,8 @@ const EXPLAINED_CONFIG = unindent`
  * A configuration whose one Policy writes the state entry `probe` from the session state of its context.
  */
 const STATE_WRITING_CONFIG = unindent`
-  import { DecisionSchema, defineConfig, type HookInput, SessionState } from '@studio/harness-kit';
-  import { Duration, Effect } from '@studio/harness-kit/effect';
+  import { DecisionSchema, defineConfig, type HookInput, SessionState } from '@microeinhundert/harness-kit';
+  import { Duration, Effect } from '@microeinhundert/harness-kit/effect';
 
   export default defineConfig({
     policies: [

@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * The machine kept awake while the agent works on a turn, with the command the kit picks for the platform.

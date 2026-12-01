@@ -2,7 +2,7 @@ import { type FileTree, temporaryDirectory, writeFiles } from '@studio/test-kit/
 import { Array, ConfigProvider, Effect, FileSystem, Path, pipe, Record, String } from 'effect';
 
 /**
- * This package's folder, which a configuration in a temporary folder imports `@studio/harness-kit` from.
+ * This package's folder, which a configuration in a temporary folder imports `@microeinhundert/harness-kit` from.
  */
 const PACKAGE_ROOT = ['..', '..'];
 
@@ -22,9 +22,9 @@ export const inProject = (root: string) => {
 };
 
 /**
- * A temporary project holding the given files, removed with the test's scope, in which `@studio/harness-kit` resolves
- * to this package's build, so that a `harness.config.ts` there imports it, and Effect through
- * `@studio/harness-kit/effect`, as a configuration in a repository does.
+ * A temporary project holding the given files, removed with the test's scope, in which `@microeinhundert/harness-kit`
+ * resolves to this package's build, so that a `harness.config.ts` there imports it, and Effect through
+ * `@microeinhundert/harness-kit/effect`, as a configuration in a repository does.
  */
 export const configProject = Effect.fnUntraced(function* (files: FileTree) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -32,10 +32,10 @@ export const configProject = Effect.fnUntraced(function* (files: FileTree) {
   const root = yield* temporaryDirectory(files);
   const packageRoot = path.join(import.meta.dirname, ...PACKAGE_ROOT);
 
-  yield* fileSystem.makeDirectory(path.join(root, 'node_modules', '@studio'), {
+  yield* fileSystem.makeDirectory(path.join(root, 'node_modules', '@microeinhundert'), {
     recursive: true,
   });
-  yield* fileSystem.symlink(packageRoot, path.join(root, 'node_modules', '@studio', 'harness-kit'));
+  yield* fileSystem.symlink(packageRoot, path.join(root, 'node_modules', '@microeinhundert', 'harness-kit'));
 
   return root;
 });

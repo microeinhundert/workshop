@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * Every edited file formatted by the first formatter that takes it: Ruby by standardrb where the project uses it,

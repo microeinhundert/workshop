@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * Three command tables: kubectl kept read-only with every context named `prod-…` refused outright, the package

@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * Entries scoped to a part of a monorepo: the Ruby formatter runs only where a folder holds a `Gemfile` (the `ruby`

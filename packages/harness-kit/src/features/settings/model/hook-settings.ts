@@ -90,7 +90,7 @@ export const DEFAULT_INSTALL = 'npm ci';
 /**
  * Where the kit's package is installed below a folder when nothing tells otherwise: in its `node_modules`.
  */
-export const KIT_PACKAGE = 'node_modules/@studio/harness-kit';
+export const KIT_PACKAGE = 'node_modules/@microeinhundert/harness-kit';
 
 /**
  * The kit's bundled bin, relative to its package.
@@ -143,9 +143,9 @@ const OWN_MARKERS = ['harness-kit/dist/cli.mjs', NOT_BUILT];
 export const HOOK_NODE_OPTIONS = ['--min-semi-space-size=16'];
 
 /**
- * The kit's folder as the hook entries name its bin (`node_modules/@studio/harness-kit` for
- * `node_modules/@studio/harness-kit/dist/cli.mjs`), which a build of the kit may name with `--prefix`; empty for a bin
- * outside a `dist/` of the kit.
+ * The kit's folder as the hook entries name its bin (`node_modules/@microeinhundert/harness-kit` for
+ * `node_modules/@microeinhundert/harness-kit/dist/cli.mjs`), which a build of the kit may name with `--prefix`; empty
+ * for a bin outside a `dist/` of the kit.
  */
 const kitFolder = (bin: HookBin) => {
   const suffix = `/${KIT_BIN}`;

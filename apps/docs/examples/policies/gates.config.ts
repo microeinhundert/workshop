@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * Gates for every repository of the team: a project's kind brings `test` and `lint`, and a repository whose

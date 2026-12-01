@@ -80,7 +80,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
         'npm run fmt:check',
         'npm run boundaries',
         'npm run test -- --filter=@studio/site',
-        'npm run test -- --filter @studio/harness-kit -- tests/app/cli.test.ts',
+        'npm run test -- --filter @microeinhundert/harness-kit -- tests/app/cli.test.ts',
         '  npm run check\n',
         'git status',
         'git diff --stat HEAD~1',
@@ -167,7 +167,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
     });
   });
 
-  it.effect('runs the session-start checks in the bundled bin: CodeGraph, the @studio packages a checkout loads, and the worktree', () => {
+  it.effect('runs the session-start checks in the bundled bin: CodeGraph, every workspace package a checkout loads whatever its scope, and the worktree', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -176,27 +176,16 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
       yield* fileSystem.makeDirectory(path.join(root, '.git'));
       yield* fileSystem.writeFileString(path.join(root, '.git', 'HEAD'), 'ref: refs/heads/main\n');
 
-      yield* Effect.forEach(
-        ['packages/ui', 'packages/other'],
-        (folder) => {
-          return fileSystem.makeDirectory(path.join(root, folder), {
-            recursive: true,
-          });
-        },
-        {
-          concurrency: 1,
-        },
-      );
-
-      yield* fileSystem.writeFileString(path.join(root, 'packages', 'ui', 'package.json'), '{"name":"@studio/ui"}');
+      yield* fileSystem.makeDirectory(path.join(root, 'packages', 'other'), {
+        recursive: true,
+      });
       yield* fileSystem.writeFileString(path.join(root, 'packages', 'other', 'package.json'), '{"name":"@acme/other"}');
 
       const run = yield* runBundledBinIn(root, ['hook', 'SessionStart'], hookPayloadOf(sessionStartIn(root)));
 
       assert.strictEqual(run.exitCode, 0);
       assert.include(run.stdout, 'npm ci');
-      assert.include(run.stdout, '`@studio/ui` is not installed');
-      assert.notInclude(run.stdout, '@acme/other');
+      assert.include(run.stdout, '`@acme/other` is not installed');
     });
   });
 });

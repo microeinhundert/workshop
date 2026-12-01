@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 import { COMMAND_POLICIES } from './command-policies.ts';
 import { GUARD_POLICIES } from './guard-policies.ts';

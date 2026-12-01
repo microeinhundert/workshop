@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * The two Policies every configuration runs, written out to change them: the agent may edit the project's Claude Code

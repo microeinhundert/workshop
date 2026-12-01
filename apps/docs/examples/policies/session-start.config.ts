@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * The session-start checks of a monorepo: the CodeGraph index synced, the workspace's `@acme/` packages loaded from

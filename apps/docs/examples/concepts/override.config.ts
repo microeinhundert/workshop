@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * Two ways a person, never the agent, loosens one Policy on purpose: `kubectl` lets through what it refuses while the

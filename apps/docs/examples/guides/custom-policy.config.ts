@@ -1,5 +1,5 @@
-import { DecisionSchema, defineConfig, type HookInput } from '@studio/harness-kit';
-import { Duration, Effect, Option, Predicate, String } from '@studio/harness-kit/effect';
+import { DecisionSchema, defineConfig, type HookInput } from '@microeinhundert/harness-kit';
+import { Duration, Effect, Option, Predicate, String } from '@microeinhundert/harness-kit/effect';
 
 /**
  * Whether a tool call writes a `.env` file.

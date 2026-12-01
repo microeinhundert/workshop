@@ -23,8 +23,9 @@ export interface ForgePort {
 
 /**
  * The port of the forge a project's repository lives on: an adapter's layer provides it, such as GitHub
- * (`@studio/harness-kit/github`). `PolicySource` provides it to every configured Policy, so `Effect.serviceOption(Forge)`
- * there is always `Some`: a configuration without a `forge` adapter, or one whose adapter cannot be built, gets a forge
- * that fails every call with `ExternalSetupFailed`, which a Policy with a default of its own reads as "no forge".
+ * (`@microeinhundert/harness-kit/github`). `PolicySource` provides it to every configured Policy, so
+ * `Effect.serviceOption(Forge)` there is always `Some`: a configuration without a `forge` adapter, or one whose adapter
+ * cannot be built, gets a forge that fails every call with `ExternalSetupFailed`, which a Policy with a default of its
+ * own reads as "no forge".
  */
-export class Forge extends Context.Service<Forge, ForgePort>()('@studio/harness-kit/features/forge/model/forge') {}
+export class Forge extends Context.Service<Forge, ForgePort>()('@microeinhundert/harness-kit/features/forge/model/forge') {}

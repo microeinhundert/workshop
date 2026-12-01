@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * GitHub as the forge and the tracker: pull requests and issues of one repository through the GitHub CLI, with two

@@ -5,7 +5,7 @@ description: Write a Policy in TypeScript beside the built-in ones, for a rule n
 
 When no built-in Policy covers a rule of yours, write it as a Policy in code, in the same `harness.config.ts`. A Policy in code is an object with the same parts as any Policy (an id, its events, optional tool and agent matchers, a fail mode and a timeout) and a `run` function that returns a [Decision](/docs/concepts/policies-and-decisions#decisions) as an Effect.
 
-You need a little [Effect](https://effect.website): `Effect.succeed(decision)` is enough for a rule that only looks at the call. Import it from `@studio/harness-kit/effect`, the copy the hook has already loaded, never from `effect` directly.
+You need a little [Effect](https://effect.website): `Effect.succeed(decision)` is enough for a rule that only looks at the call. Import it from `@microeinhundert/harness-kit/effect`, the copy the hook has already loaded, never from `effect` directly.
 
 ## A Policy that refuses
 

@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * What the verifier reads when a command is refused: the commands it may run.
@@ -88,8 +88,9 @@ const HARNESS_KIT_DOCS_CHECK = [
 /**
  * The repository's Claude Code hooks, which `harness-kit settings sync` writes into `.claude/settings.json`:
  *
- * - At a session start, the checkout the session works in syncs its CodeGraph index, and is checked for packages it
- *   would load from another checkout (`@studio/*`) and, in a worktree, for a stale base and a full disk.
+ * - At a session start, the checkout the session works in syncs its CodeGraph index, and is checked for workspace
+ *   packages it would load from another checkout (`@studio/*` and the kit's own `@microeinhundert/harness-kit`) and,
+ *   in a worktree, for a stale base and a full disk.
  * - The `verifier` subagent runs only the repository's checks, read-only git commands and `node -v`, writes no file and
  *   sets no variable. The project's `PreToolUse` hook screens its calls, as it screens those of every agent, by the
  *   payload's `agent_type`.
@@ -106,9 +107,6 @@ export default defineConfig({
     },
     {
       id: 'workspace-links',
-      options: {
-        scope: '@studio/',
-      },
       use: 'workspace-links',
     },
     {

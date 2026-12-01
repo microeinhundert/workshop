@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect, Layer, Option, Path } from '@studio/harness-kit/effect';
-import { NodeServices } from '@studio/harness-kit/effect/platform-node';
-import { checkoutAt, inMemorySessionState, preToolUse, runHook } from '@studio/harness-kit/testing';
+import { Effect, Layer, Option, Path } from '@microeinhundert/harness-kit/effect';
+import { NodeServices } from '@microeinhundert/harness-kit/effect/platform-node';
+import { checkoutAt, inMemorySessionState, preToolUse, runHook } from '@microeinhundert/harness-kit/testing';
 
 /**
  * What the hook needs to run in a test: Node's file system and processes, and a session state in memory, with the

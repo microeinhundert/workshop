@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * Rules copied in at every session start (the team's always-on rules, then those of the repository's stack), and the

@@ -1,8 +1,8 @@
 /**
- * `@studio/harness-kit/jira`: the Jira Cloud tracker. `jiraTrackerLayer(config)` provides the `Tracker` over Jira's REST
- * API on the `HttpClient` the caller provides; the configuration names the site, the environment variables of the
- * credentials, the field ids, link types, status words and what counts as a write. Rich text stays inside: issues come
- * with their description as Markdown, and Markdown goes back as rich text.
+ * `@microeinhundert/harness-kit/jira`: the Jira Cloud tracker. `jiraTrackerLayer(config)` provides the `Tracker` over
+ * Jira's REST API on the `HttpClient` the caller provides; the configuration names the site, the environment variables
+ * of the credentials, the field ids, link types, status words and what counts as a write. Rich text stays inside:
+ * issues come with their description as Markdown, and Markdown goes back as rich text.
  */
 export { jiraTrackerLayer } from '#src/features/jira/lib/jira-tracker.ts';
 

@@ -154,7 +154,7 @@ layer(SESSION_STATE_LAYER, {
               {
                 hooks: [
                   {
-                    command: 'node "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2',
+                    command: 'node "$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2',
                     type: 'command',
                   },
                 ],

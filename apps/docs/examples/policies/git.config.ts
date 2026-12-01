@@ -1,5 +1,5 @@
-import { defineConfig, GIT_CONVENTIONS } from '@studio/harness-kit';
-import { Array } from '@studio/harness-kit/effect';
+import { defineConfig, GIT_CONVENTIONS } from '@microeinhundert/harness-kit';
+import { Array } from '@microeinhundert/harness-kit/effect';
 
 /**
  * The branches no agent commits or pushes to directly.

@@ -206,7 +206,7 @@ const make = Effect.gen(function* () {
  * (`ps`), and `stop` ends a process (`kill`, then `kill -KILL` after a second). Tests give a stand-in with
  * `KeepAwakeProcesses.of`, so no test holds a machine awake.
  */
-export class KeepAwakeProcesses extends Context.Service<KeepAwakeProcesses>()('@studio/harness-kit/features/power/api/keep-awake-processes/KeepAwakeProcesses', {
+export class KeepAwakeProcesses extends Context.Service<KeepAwakeProcesses>()('@microeinhundert/harness-kit/features/power/api/keep-awake-processes/KeepAwakeProcesses', {
   make,
 }) {
   /**

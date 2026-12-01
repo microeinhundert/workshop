@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { checkoutAt, inMemorySessionState, preToolUse, runHook } from '@studio/harness-kit/testing';
+import { checkoutAt, inMemorySessionState, preToolUse, runHook } from '@microeinhundert/harness-kit/testing';
 import { Array, Effect, FileSystem, Layer, Option, Path, pipe, String } from 'effect';
 
 import { CONTENT_FOLDER } from '#tests/helpers/docs-files.ts';

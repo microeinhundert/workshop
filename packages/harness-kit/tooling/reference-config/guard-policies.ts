@@ -1,4 +1,4 @@
-import type { HarnessConfigInput } from '@studio/harness-kit';
+import type { HarnessConfigInput } from '@microeinhundert/harness-kit';
 
 import { DEPLOY_BRANCHES, SHARED_BRANCHES } from './stand-ins.ts';
 

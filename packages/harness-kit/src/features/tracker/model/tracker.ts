@@ -49,6 +49,6 @@ export interface TrackerPort {
 
 /**
  * The port of the issue tracker a project uses: an adapter's layer provides it, such as GitHub Issues
- * (`@studio/harness-kit/github`) or Jira (`@studio/harness-kit/jira`).
+ * (`@microeinhundert/harness-kit/github`) or Jira (`@microeinhundert/harness-kit/jira`).
  */
-export class Tracker extends Context.Service<Tracker, TrackerPort>()('@studio/harness-kit/features/tracker/model/tracker') {}
+export class Tracker extends Context.Service<Tracker, TrackerPort>()('@microeinhundert/harness-kit/features/tracker/model/tracker') {}

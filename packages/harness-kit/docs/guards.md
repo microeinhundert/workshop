@@ -1,6 +1,6 @@
 # Git, agent and forge guards
 
-Part of the [`@studio/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
 ## Git, agent and forge guards read the commands a Bash call would run
 
@@ -14,7 +14,7 @@ Eight constructors (`spec.md` P5, P6, P8, `src/features/git/lib/guard-constructo
 - **`readonly-agents`** (`src/features/agents/lib/`) refuses `git add`, `commit` and `push` (`git`) and any forge command that is not a read (`forgeWrites`) from the agents of `agentTypes` (default `Explore`; an `--agent` main thread of that type too). **`branch-switch`** refuses `git switch` and a `git checkout` that moves `HEAD` (`-b`, `--detach`, `-`, a word that names a branch, tag or commit where it runs, or an expansion) from subagents (`forbid: 'subagents' | 'all' | 'none'`); file restores pass.
 - **`forge-guard`** (`src/features/forge/lib/forge-guard-rule.ts`) refuses a command the forge classifies as `merge` or `approve` (`refuse`), and one it cannot read (`unreadable`); its entry's `stack` keeps it to one stack, such as `kustomize`.
 
-`GIT_CONVENTIONS` (`src/features/git/model/git-conventions.ts`, exported by `@studio/harness-kit`) is the preset of `branch-name`, `push-target`, `stash-safety`, `commit-subject`, `readonly-agents` and `branch-switch` with their defaults, to spread into `policies` and override by id; `merge-method` and `forge-guard` depend on a team's branches and stacks and are left to the configuration.
+`GIT_CONVENTIONS` (`src/features/git/model/git-conventions.ts`, exported by `@microeinhundert/harness-kit`) is the preset of `branch-name`, `push-target`, `stash-safety`, `commit-subject`, `readonly-agents` and `branch-switch` with their defaults, to spread into `policies` and override by id; `merge-method` and `forge-guard` depend on a team's branches and stacks and are left to the configuration.
 
 The guards' tests run real git in temporary repositories. The test helpers run it through `@studio/test-kit`'s hermetic `git`, and every git the code under test spawns (`GitReads`, the push and branch checks) reads the run's own empty global configuration and no system one: Vitest's global setup (`tests/helpers/git-config-isolation.ts`) sets `GIT_CONFIG_GLOBAL` to a temporary file it removes when the run ends, never `/dev/null`, and `GIT_CONFIG_NOSYSTEM=1`, so a developer's or a CI runner's settings (signing, `push.negotiate`, aliases, the default branch) cannot change a test (`tests/helpers/git-config-isolation.test.ts`).
 

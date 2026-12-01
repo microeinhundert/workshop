@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * The four path Policies: lockfiles changed only by the package manager, a generated docs mirror edited at its source,

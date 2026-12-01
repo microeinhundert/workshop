@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * Two stop checks: lint of the packages the session changed, compared with where its branch left `main`, and the work

@@ -1,5 +1,5 @@
-import { DecisionSchema, defineConfig } from '@studio/harness-kit';
-import { Duration, Effect, Predicate, String } from '@studio/harness-kit/effect';
+import { DecisionSchema, defineConfig } from '@microeinhundert/harness-kit';
+import { Duration, Effect, Predicate, String } from '@microeinhundert/harness-kit/effect';
 
 /**
  * What the agent reads beside a prompt that asks for a release.
