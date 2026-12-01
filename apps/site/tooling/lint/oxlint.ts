@@ -21,9 +21,18 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // The memo map the runtime and the Effect HTTP handlers share exists before either is built.
+    // `cancelStream` is the one place that cancels a stream: it forks the cancel and never waits for it.
+    files: ['src/shared/lib/cancelled-stream.ts'],
+    rules: {
+      'studio/no-awaited-stream-cancel': 'off',
+    },
+  },
+  {
+    // The memo map the runtime and the Effect HTTP handlers share exists before either is built, and the Workers runtime
+    // loads the Worker as the module's default export.
     files: ['src/app/worker.ts'],
     rules: {
+      'import/no-default-export': 'off',
       'studio/no-unsafe-effect-apis': [
         'error',
         {
@@ -263,13 +272,6 @@ const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['src/shared/api/bounded-download.ts', 'tests/app/worker.artifact.test.ts'],
     rules: {
       'studio/no-schema-optional': 'off',
-    },
-  },
-  {
-    // The Workers runtime loads the Worker as the module's default export.
-    files: ['src/app/worker.ts'],
-    rules: {
-      'import/no-default-export': 'off',
     },
   },
 ];

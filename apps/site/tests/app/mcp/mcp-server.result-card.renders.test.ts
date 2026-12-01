@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Deferred, Duration, Effect, Fiber, MutableRef, Option, Predicate } from 'effect';
+import { Array, Cause, Deferred, Duration, Effect, ErrorReporter, Fiber, Layer, MutableRef, Option, Predicate } from 'effect';
 
 import { MAX_CARD_PREVIEW_TOTAL_BYTES } from '#src/features/results/model/result-card-budget.ts';
 import { abortableToolCall, clientConnection } from '#tests/helpers/client-disconnect.ts';
@@ -35,13 +35,21 @@ const base64Length = (bytes: number) => {
 };
 
 /**
- * A large ready group whose group tiles are forgotten, on a renderer the test steers.
+ * A large ready group whose group tiles are forgotten, on a renderer the test steers and with an error reporter that
+ * records the defects it is handed.
  */
 const groupWithForgottenTiles = Effect.gen(function* () {
   const { layer, probe } = yield* probedPreviews;
+  const reported = MutableRef.make<readonly Cause.Cause<unknown>[]>([]);
+
+  const reporter = ErrorReporter.layer([
+    ErrorReporter.make(({ cause }) => {
+      MutableRef.update(reported, Array.append(cause));
+    }),
+  ]);
 
   const { fixture, groupRef } = yield* largeReadyGroup({
-    replacements: layer,
+    replacements: Layer.merge(layer, reporter),
   });
 
   yield* forgetPreviews(fixture, GROUP_TILE);
@@ -50,6 +58,7 @@ const groupWithForgottenTiles = Effect.gen(function* () {
     fixture,
     groupRef,
     probe,
+    reported,
   };
 });
 
@@ -61,7 +70,7 @@ describe(
   () => {
     it.live('answers a group status with its summary and structured content when reading the card crashes', () => {
       return Effect.gen(function* () {
-        const { fixture, groupRef, probe } = yield* groupWithForgottenTiles;
+        const { fixture, groupRef, probe, reported } = yield* groupWithForgottenTiles;
         MutableRef.set(probe.mode, 'crash');
 
         const response = yield* fixture.call('compose_group_status', groupRef);
@@ -75,6 +84,7 @@ describe(
             return Predicate.isUndefined(mime) && Predicate.isUndefined(preview);
           }),
         );
+        assert.isTrue(Array.some(MutableRef.get(reported), Cause.hasDies));
       });
     });
 

@@ -2,11 +2,11 @@ import { Array, Context, Effect, Function, Layer, Number, Option, Predicate } fr
 import { Base64 } from 'effect/encoding';
 
 import { type ReadyResult, StoredResult } from '#src/features/generations/lib/stored-result.ts';
-import { withPreview } from '#src/features/results/lib/preview-release.ts';
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { GROUP_CARD_PREVIEW_WIDTH, MAX_CARD_PREVIEW_BYTES, MAX_CARD_PREVIEW_TOTAL_BYTES, SINGLE_CARD_PREVIEW_WIDTH } from '#src/features/results/model/result-card-budget.ts';
 import type { ResultCardFacts } from '#src/features/results/model/result-card.ts';
 import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
+import { withReleasedAsset } from '#src/shared/lib/released-asset-body.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
@@ -146,7 +146,7 @@ const previewWithin = ({ preview }: CardDependencies, { ref, room, width }: Prev
     return Effect.succeed(Option.none<CardPreview>());
   }
 
-  return withPreview(
+  return withReleasedAsset(
     preview.image(ref, {
       version: PREVIEW_VERSION,
       view: 'tile',

@@ -1,10 +1,10 @@
 import { Context, Effect, Layer, Schema } from 'effect';
 
 import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
-import { withPreview } from '#src/features/results/lib/preview-release.ts';
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { InspectionImageSchema, type InspectionRequestSchema, MAX_INSPECTION_BYTES } from '#src/features/results/model/inspection-image.ts';
 import { DETAIL_PREVIEW_WIDTH, PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
+import { withReleasedAsset } from '#src/shared/lib/released-asset-body.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
 import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
 
@@ -66,7 +66,7 @@ const make = Effect.gen(function* () {
     yield* storedResult.ready(request);
     const previewWidth = request.width ?? DETAIL_PREVIEW_WIDTH;
 
-    const previewImage = yield* withPreview(
+    const previewImage = yield* withReleasedAsset(
       preview.image(request, {
         version: PREVIEW_VERSION,
         view: 'detail',

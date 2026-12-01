@@ -23,6 +23,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-array-filter-map': 'error',
   'studio/no-array-length-comparison': 'error',
   'studio/no-as-const': 'error',
+  'studio/no-awaited-stream-cancel': 'error',
   'studio/no-catch-cause': 'error',
   'studio/no-chained-type-assertions': 'error',
   'studio/no-changed-after-loaded': 'error',

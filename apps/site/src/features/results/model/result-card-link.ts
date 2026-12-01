@@ -9,20 +9,23 @@ import type { ResultCardImageSchema } from '#src/features/results/model/result-c
 type CardLinks = Pick<typeof ResultCardImageSchema.Type, 'detailsUrl' | 'downloadUrl'>;
 
 /**
- * The link when it is an https URL on the origin: the Studio's own pages and files. Anything else, a plain-http,
- * foreign-origin or unparseable link, is none.
+ * The parsed `href` of the link when it is an https URL on the origin without userinfo: the Studio's own pages and
+ * files. Anything else, a plain-http, foreign-origin, userinfo-carrying or unparseable link, is none.
  */
-const siteLink = (origin: string, link: string | undefined) => {
+export const siteLink = (origin: string, link: string | undefined) => {
   return pipe(
     Option.fromUndefinedOr(link),
-    Option.filter((address) => {
-      return pipe(
-        Url.fromString(address),
-        Result.getSuccess,
-        Option.exists(({ origin: linked, protocol }) => {
-          return protocol === 'https:' && linked === origin;
-        }),
-      );
+    Option.flatMap((address) => {
+      return Result.getSuccess(Url.fromString(address));
+    }),
+    Option.filter(({ origin: linked, protocol }) => {
+      return protocol === 'https:' && linked === origin;
+    }),
+    Option.filter(({ password, username }) => {
+      return username === '' && password === '';
+    }),
+    Option.map(({ href }) => {
+      return href;
     }),
   );
 };

@@ -3,6 +3,7 @@ import { Html } from '@effect/ui/html';
 import { Function, Option, Schema, Stream } from 'effect';
 
 import { WidgetAppCard } from '#src/app/ui/widget-app/widget-app-card.ts';
+import { openSiteLink } from '#src/app/ui/widget-app/widget-app-commands.ts';
 import { WidgetAppMessage, WidgetAppModel } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { cardOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
@@ -29,8 +30,8 @@ const TOOL_RESULTS = Subscription.make(
 );
 
 /**
- * Asks the MCP Apps host to open a URL in the user's browser. The widget takes no action on the host's answer, so the
- * command is silent.
+ * Asks the MCP Apps host to open a URL in the user's browser, through `openSiteLink`, which refuses any URL off the
+ * Studio's origin. The widget takes no action on the host's answer, so the command is silent.
  */
 export class OpenLink extends Command.Service<OpenLink>()('@studio/site/app/ui/widget-app/widget-app/OpenLink', {
   args: {
@@ -43,7 +44,7 @@ export class OpenLink extends Command.Service<OpenLink>()('@studio/site/app/ui/w
   static readonly layer = this.toLayer(
     McpAppsBridge.useSync((mcpAppsBridge) => {
       return ({ url }) => {
-        return mcpAppsBridge.openLink(url);
+        return openSiteLink(mcpAppsBridge, url);
       };
     }),
   );
