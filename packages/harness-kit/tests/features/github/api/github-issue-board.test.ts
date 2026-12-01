@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Duration, Effect, Function, type Schema } from 'effect';
+import { Array, Duration, Effect, Function, Option, type Schema } from 'effect';
 
 import { gitHubIssues } from '#src/features/github/api/github-issues-tracker.ts';
 import { AccountIdSchema } from '#src/features/tracker/model/tracker-records.ts';
@@ -10,6 +10,7 @@ import { argsOf, type GhCall, ghJson, type GhReply, runOnScriptedGh } from '#tes
  * The GitHub Issues tracker of a stand-in repository.
  */
 const TRACKER = gitHubIssues({
+  host: Option.none(),
   mcpWriteTools: [],
   repository: 'acme/app',
   statuses: [],

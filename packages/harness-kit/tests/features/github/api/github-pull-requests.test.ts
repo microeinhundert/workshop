@@ -11,6 +11,7 @@ import { argsOf, type GhCall, ghJson, type GhReply, runOnScriptedGh } from '#tes
  */
 const FORGE = gitHubForge({
   finishMarker: Option.some(FINISH_MARKER),
+  host: Option.none(),
   repository: 'acme/app',
   timeout: Duration.seconds(5),
 });

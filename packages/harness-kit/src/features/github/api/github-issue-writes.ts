@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Number, Option, pipe, Predicate, Schema, String, Struct } from 'effect';
+import { Array, Effect, Function, Match, Number, Option, pipe, Predicate, Schema, String, Struct } from 'effect';
 
 import { ghApi, ghApiWithBody, ghReader, type GitHubConnection, invalidInput, runGh, withNote } from '#src/features/github/api/gh-run.ts';
 import { type GitHubIssuesConfig, requireIssueNumber } from '#src/features/github/api/github-issue-reads.ts';
@@ -7,14 +7,35 @@ import type { AddLinkSchema, CREATE_ISSUE_OPERATION, LINK_OPERATION, UPDATE_OPER
 import type { LinkId } from '#src/features/tracker/model/tracker-records.ts';
 
 /**
- * The link type GitHub Issues supports: the issue `from` is a sub-issue of the issue `to`.
+ * The link types GitHub Issues supports: `parent`, the issue `from` is a sub-issue of the issue `to`, and `blocks`, the
+ * issue `from` blocks the issue `to` (an issue dependency).
  */
-const PARENT_LINK = 'parent';
+const LinkTypeSchema = Schema.Literals(['parent', 'blocks']);
 
 /**
- * The id of a `parent` link, as `get_issue` gives it: `parent:<child>:<parent>`.
+ * A link type GitHub Issues supports.
  */
-const PARENT_LINK_ID = /^parent:(?<child>[1-9]\d*):(?<parent>[1-9]\d*)$/u;
+type LinkType = typeof LinkTypeSchema.Type;
+
+/**
+ * Whether a link type is one GitHub Issues supports.
+ */
+const isLinkType = Schema.is(LinkTypeSchema);
+
+/**
+ * The id of a link, as `get_issue` gives it: `<type>:<from>:<to>`, such as `parent:<child>:<parent>` or
+ * `blocks:<blocker>:<blocked>`.
+ */
+const LINK_ID = /^(?<type>parent|blocks):(?<from>[1-9]\d*):(?<to>[1-9]\d*)$/u;
+
+/**
+ * A link between two issues of the repository, by their numbers.
+ */
+interface NumberedLink {
+  readonly from: number;
+  readonly to: number;
+  readonly type: LinkType;
+}
 
 /**
  * An issue as GitHub's REST API answers for it: its number, its database id (which the sub-issue endpoints take), URL,
@@ -215,57 +236,118 @@ export const transitionIssue = Effect.fn('transitionIssue')(function* (config: G
 });
 
 /**
- * The child and parent of a `parent` link by its id, or the refusal of an id that names none.
+ * The type and issues of a link by its id, or the refusal of an id that names none.
  */
-const requireParentLink = (id: LinkId) => {
+const requireLink = (id: LinkId) => {
   return pipe(
     id,
-    String.match(PARENT_LINK_ID),
+    String.match(LINK_ID),
     Option.flatMapNullishOr((match) => {
       return match.groups;
     }),
-    Option.flatMap((groups) => {
+    Option.flatMap((groups): Option.Option<NumberedLink> => {
       return Option.all({
-        child: Number.parse(groups.child ?? ''),
-        parent: Number.parse(groups.parent ?? ''),
+        from: Number.parse(groups.from ?? ''),
+        to: Number.parse(groups.to ?? ''),
+        type: Option.liftPredicate(groups.type, isLinkType),
       });
     }),
     Effect.fromOption,
     Effect.mapError(() => {
-      return invalidInput('link', `${id} is not the id of a GitHub sub-issue link`);
+      return invalidInput('link', `${id} is not the id of a GitHub sub-issue or blocks link`);
     }),
   );
 };
 
 /**
- * Removes the issue of the given database id from the sub-issues of the issue of the given number.
+ * A link to change, with the database id of its issue `from`, which GitHub's link endpoints take.
  */
-const removeSubIssue = Effect.fn('removeSubIssue')(function* (connection: GitHubConnection, link: { readonly childId: number; readonly parent: number }) {
-  const request = yield* ghApiWithBody(
-    {
-      sub_issue_id: link.childId,
-    },
-    '-X',
-    'DELETE',
-    `repos/${connection.repository}/issues/${link.parent}/sub_issue`,
-  );
+interface LinkChange {
+  readonly fromId: number;
+  readonly link: NumberedLink;
+}
 
-  yield* runGh(connection, 'link', request);
+/**
+ * The REST path of a link's issue `to`.
+ */
+const targetPath = (connection: GitHubConnection, link: NumberedLink) => {
+  return `repos/${connection.repository}/issues/${link.to}`;
+};
+
+/**
+ * The REST request that adds a link: a sub-issue of `to`, or a dependency of `to` on the issue that blocks it.
+ */
+const addRequest = (connection: GitHubConnection, change: LinkChange) => {
+  return Match.value(change.link.type).pipe(
+    Match.when('parent', () => {
+      return ghApiWithBody(
+        {
+          sub_issue_id: change.fromId,
+        },
+        '-X',
+        'POST',
+        `${targetPath(connection, change.link)}/sub_issues`,
+      );
+    }),
+    Match.when('blocks', () => {
+      return ghApiWithBody(
+        {
+          issue_id: change.fromId,
+        },
+        '-X',
+        'POST',
+        `${targetPath(connection, change.link)}/dependencies/blocked_by`,
+      );
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * The REST request that removes a link: a sub-issue of `to`, or a dependency of `to` on the issue that blocks it.
+ */
+const removeRequest = (connection: GitHubConnection, change: LinkChange) => {
+  return Match.value(change.link.type).pipe(
+    Match.when('parent', () => {
+      return ghApiWithBody(
+        {
+          sub_issue_id: change.fromId,
+        },
+        '-X',
+        'DELETE',
+        `${targetPath(connection, change.link)}/sub_issue`,
+      );
+    }),
+    Match.when('blocks', () => {
+      return Effect.succeed(ghApi('-X', 'DELETE', `${targetPath(connection, change.link)}/dependencies/blocked_by/${change.fromId}`));
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * Adds or removes a link with the given request: reads the issue `from` for its database id, then sends the request.
+ */
+const changeLink = Effect.fn('changeLink')(function* (connection: GitHubConnection, link: NumberedLink, request: typeof addRequest) {
+  const from = yield* restIssue(connection, 'link', link.from);
+
+  const sent = yield* request(connection, {
+    fromId: from.id,
+    link,
+  });
+
+  yield* runGh(connection, 'link', sent);
+
+  return {};
 });
 
 /**
- * Removes the `parent` link of the given id.
+ * Removes the link of the given id.
  */
-const removeParentLink = Effect.fn('removeParentLink')(function* (config: GitHubConnection, id: LinkId) {
-  const link = yield* requireParentLink(id);
-  const child = yield* restIssue(config, 'link', link.child);
+const removeLink = Effect.fn('removeLink')(function* (connection: GitHubConnection, id: LinkId) {
+  const link = yield* requireLink(id);
 
-  yield* removeSubIssue(config, {
-    childId: child.id,
-    parent: link.parent,
-  });
-
-  return {};
+  return yield* changeLink(connection, link, removeRequest);
 });
 
 /**
@@ -274,33 +356,39 @@ const removeParentLink = Effect.fn('removeParentLink')(function* (config: GitHub
 type AddLink = typeof AddLinkSchema.Type;
 
 /**
- * Adds a link of the given type: `parent` makes `from` a sub-issue of `to`.
+ * Adds a link of the given type: `parent` makes `from` a sub-issue of `to`, `blocks` makes `from` block `to`.
  */
-const addParentLink = Effect.fn('addParentLink')(function* (config: GitHubConnection, link: AddLink) {
-  if (link.type !== PARENT_LINK) {
-    return yield* invalidInput('link', `GitHub Issues links only as ${PARENT_LINK}, not ${link.type}`);
+const addLink = Effect.fn('addLink')(function* (connection: GitHubConnection, link: AddLink) {
+  const type = link.type;
+
+  if (!isLinkType(type)) {
+    return yield* invalidInput('link', `GitHub Issues links only as ${Array.join(LinkTypeSchema.literals, ' or ')}, not ${type}`);
   }
 
-  const childNumber = yield* requireIssueNumber('link', link.from);
-  const parent = yield* requireIssueNumber('link', link.to);
-  const child = yield* restIssue(config, 'link', childNumber);
+  const from = yield* requireIssueNumber('link', link.from);
+  const to = yield* requireIssueNumber('link', link.to);
 
-  yield* addSubIssue(config, 'link', {
-    childId: child.id,
-    parent,
-  });
-
-  return {};
+  return yield* changeLink(
+    connection,
+    {
+      from,
+      to,
+      type,
+    },
+    addRequest,
+  );
 });
 
 /**
- * `link`: adds or removes a `parent` link, the one link GitHub Issues has: `{from, to, type: "parent"}` makes `from` a
- * sub-issue of `to`, `{remove: "parent:<child>:<parent>"}` undoes it. Any other type is refused as `invalid`.
+ * `link`: adds or removes a link of the two GitHub Issues has: `{from, to, type: "parent"}` makes `from` a sub-issue of
+ * `to`, `{from, to, type: "blocks"}` makes `from` block `to` (an issue dependency), and `{remove: id}` undoes either by
+ * the id `get_issue` gives it (`parent:<child>:<parent>`, `blocks:<blocker>:<blocked>`). Any other type is refused as
+ * `invalid`.
  */
 export const linkIssues = (config: GitHubConnection, input: (typeof LINK_OPERATION.request.Type)['input']) => {
   if (Predicate.hasProperty(input, 'remove')) {
-    return removeParentLink(config, input.remove);
+    return removeLink(config, input.remove);
   }
 
-  return addParentLink(config, input);
+  return addLink(config, input);
 };

@@ -20,10 +20,11 @@ export interface GitHubIssuesConfig extends GitHubConnection {
 const SEARCH_RESULTS_LIMIT = 1000;
 
 /**
- * The query of one issue: its fields, its type, first assignee and labels, its parent and its sub-issues.
+ * The query of one issue: its fields, its type, first assignee and labels, its parent and its sub-issues, and the issues
+ * it blocks and is blocked by (GitHub's issue dependencies).
  */
 const ISSUE_QUERY =
-  'query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { number title body state issueType { name } assignees(first: 1) { nodes { login name } } labels(first: 100) { nodes { name } } parent { number } subIssues(first: 100) { nodes { number } } } } }';
+  'query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { issue(number: $number) { number title body state issueType { name } assignees(first: 1) { nodes { login name } } labels(first: 100) { nodes { name } } parent { number } subIssues(first: 100) { nodes { number } } blockedBy(first: 100) { nodes { number } } blocking(first: 100) { nodes { number } } } } }';
 
 /**
  * A list of nodes of GitHub's GraphQL API.
@@ -51,6 +52,8 @@ const GqlIssueSchema = Schema.Struct({
       name: Schema.NullOr(Schema.String),
     }),
   ),
+  blockedBy: nodesOf(IssueRefSchema),
+  blocking: nodesOf(IssueRefSchema),
   body: Schema.String,
   issueType: Schema.NullOr(
     Schema.Struct({
@@ -105,6 +108,18 @@ export const parentLink = (child: number, parent: number): IssueLink => {
 };
 
 /**
+ * The link that says the issue `blocker` blocks the issue `blocked` (a GitHub issue dependency); its id names both.
+ */
+export const blocksLink = (blocker: number, blocked: number): IssueLink => {
+  return {
+    from: `${blocker}`,
+    id: LinkIdSchema.make(`blocks:${blocker}:${blocked}`),
+    to: `${blocked}`,
+    type: 'blocks',
+  };
+};
+
+/**
  * The number of the issue a key names, or the refusal of a key that names none.
  */
 export const requireIssueNumber = (operation: string, key: string) => {
@@ -121,7 +136,8 @@ export const requireIssueNumber = (operation: string, key: string) => {
 type GqlIssue = typeof GqlIssueSchema.Type;
 
 /**
- * The links of an issue: to its parent and from its sub-issues, all `parent` links.
+ * The links of an issue: `parent` links to its parent and from its sub-issues, then `blocks` links to the issues it
+ * blocks and from the issues that block it.
  */
 const issueLinks = (issue: GqlIssue) => {
   const parentLinks = pipe(
@@ -136,12 +152,20 @@ const issueLinks = (issue: GqlIssue) => {
     return parentLink(child.number, issue.number);
   });
 
-  return Array.appendAll(parentLinks, childLinks);
+  const blockingLinks = Array.map(issue.blocking.nodes, (blocked) => {
+    return blocksLink(issue.number, blocked.number);
+  });
+
+  const blockedByLinks = Array.map(issue.blockedBy.nodes, (blocker) => {
+    return blocksLink(blocker.number, issue.number);
+  });
+
+  return [...parentLinks, ...childLinks, ...blockingLinks, ...blockedByLinks];
 };
 
 /**
  * An issue as `get_issue` reads it: its status read from its state and labels, its parent and sub-issues as `parent`
- * links, and its type at level 0, since GitHub's issue types have no hierarchy.
+ * links, its dependencies as `blocks` links, and its type at level 0, since GitHub's issue types have no hierarchy.
  */
 const toIssueDetails = (statuses: readonly GitHubIssueStatus[], issue: GqlIssue): IssueDetails => {
   return {
