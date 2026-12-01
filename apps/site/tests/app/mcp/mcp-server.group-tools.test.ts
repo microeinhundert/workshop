@@ -173,7 +173,7 @@ describe('Generation group tools and pages', () => {
       const page = yield* responseText(response);
 
       assert.strictEqual(response.status, 404);
-      assert.match(page, /<p role="alert">[^<]*not found[^<]*<\/p>/iu);
+      assert.match(page, /<p role="alert"[^>]*>[^<]*not found[^<]*<\/p>/iu);
       assert.notInclude(page, 'id="group-summary"');
     });
   });
