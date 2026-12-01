@@ -10,6 +10,11 @@ interface ImportMetaEnv {
   readonly STUDIO_CLOCK_START: string;
 
   /**
+   * `'true'` in the test run of `npm run test:coverage`, which instruments every module; unset in every other run.
+   */
+  readonly STUDIO_COVERAGE?: 'true';
+
+  /**
    * Whether the Effect UI DevTools run, `'true'` under `vp dev` with the DevTools on only: a string, as Vitest serves
    * these values.
    */
