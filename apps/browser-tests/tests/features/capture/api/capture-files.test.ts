@@ -13,7 +13,7 @@ const LOAD = CapturedLoadSchema.make({
     {
       bytes: 3000,
       gzipBytes: 1000,
-      path: '/assets/studio.js',
+      path: '/assets/hydrate.js',
     },
   ],
   build: Option.none(),

@@ -24,12 +24,12 @@ const CAPTURED: readonly CapturedPage[] = [
       {
         bytes: 3000,
         gzipBytes: 1000,
-        path: '/assets/studio.js',
+        path: '/assets/hydrate.js',
       },
       {
         bytes: 900,
         gzipBytes: 300,
-        path: '/assets/studio.css',
+        path: '/assets/studio-ZyXw9876.css',
       },
     ],
     build: Option.none(),
@@ -46,17 +46,17 @@ const CAPTURED: readonly CapturedPage[] = [
       {
         bytes: 3000,
         gzipBytes: 1000,
-        path: '/assets/studio.js',
+        path: '/assets/hydrate.js',
       },
       {
         bytes: 600,
         gzipBytes: 200,
-        path: '/assets/group.js',
+        path: '/assets/group-QwEr5678.js',
       },
       {
         bytes: 900,
         gzipBytes: 300,
-        path: '/assets/studio.css',
+        path: '/assets/studio-ZyXw9876.css',
       },
     ],
     build: Option.none(),
@@ -81,9 +81,9 @@ describe('Performance budget', () => {
 
   it('measures the size of every script and stylesheet by its path, once', () => {
     assert.deepStrictEqual(assetSizes(CAPTURED), {
-      '/assets/group.js': 200,
-      '/assets/studio.css': 300,
-      '/assets/studio.js': 1000,
+      '/assets/group-QwEr5678.js': 200,
+      '/assets/hydrate.js': 1000,
+      '/assets/studio-ZyXw9876.css': 300,
     });
   });
 
