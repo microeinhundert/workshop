@@ -45,13 +45,13 @@ export const siteSpecsStub = Effect.fnUntraced(function* (answer: SpecAnswer) {
 /**
  * The load of the home page of `state` a capture measures: one script, and the Web Vitals of a fast page.
  */
-const homeLoad = (state: string) => {
+const homeLoad = (state: string, script = '/assets/studio.js') => {
   return CapturedLoadSchema.make({
     assets: [
       {
         bytes: 3000,
         gzipBytes: 1000,
-        path: '/assets/studio.js',
+        path: script,
       },
     ],
     name: `${state}/home`,
@@ -68,14 +68,14 @@ const homeLoad = (state: string) => {
 
 /**
  * A capture spec that passed: it measured the home page of its state, named after its output folder, and, with
- * `problems`, checked it with them.
+ * `problems`, checked it with them. The page loads `script`, the Site's script by default.
  */
-export const capturedHome = (problems: readonly string[]): SpecAnswer => {
+export const capturedHome = (problems: readonly string[], script?: (state: string) => string): SpecAnswer => {
   return Effect.fnUntraced(function* ({ output }) {
     const path = yield* Path.Path;
     const state = path.basename(output);
 
-    yield* Effect.orDie(writeCapturedPage(output, homeLoad(state)));
+    yield* Effect.orDie(writeCapturedPage(output, homeLoad(state, script?.(state))));
     yield* Effect.orDie(
       writeCapturedPage(
         output,

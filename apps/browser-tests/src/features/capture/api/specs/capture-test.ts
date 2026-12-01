@@ -4,6 +4,7 @@ import { Array, Duration, Effect, Function, Inspectable, MutableRef, Option, Pre
 
 import { attempt, gzippedSize, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
 import { CAPTURE_FOLDER, OUTPUT, VERIFYING } from '#src/features/capture/api/specs/capture-environment.ts';
+import { withFixedAtPageEnd } from '#src/features/capture/api/specs/fixed-elements.ts';
 import { OBSERVED_MARK_PREFIX, pageNow, readPerformance } from '#src/features/capture/api/specs/in-page.ts';
 import { nodePath, run, RUNTIME } from '#src/features/capture/api/specs/node-runtime.ts';
 import { settlePageImages } from '#src/features/capture/api/specs/page-images.ts';
@@ -86,7 +87,7 @@ const writeScreenshot = (page: Page, name: string, width: number) => {
       ...SCREENSHOT_OPTIONS,
       path: nodePath.join(folder, `${name}.${width}.png`),
     });
-  });
+  }).pipe(withFixedAtPageEnd(page));
 };
 
 /**
@@ -143,7 +144,7 @@ const accessibilityProblems = (page: Page) => {
  * axe on it, and writes what failed into the run's measurements.
  */
 const checkPage = Effect.fnUntraced(function* ({ page, state }: CaptureTarget, name: string, width: number) {
-  const difference = yield* screenshotDifference(page, `${state}/${name}`, width);
+  const difference = yield* screenshotDifference(page, `${state}/${name}`, width).pipe(withFixedAtPageEnd(page));
   const violations = yield* accessibilityProblems(page);
 
   yield* writeCapturedPage(

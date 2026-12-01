@@ -1,0 +1,38 @@
+{
+  "interactions": {
+    "snapshots/snapshot-favorited": {
+      "inp": 48
+    },
+    "snapshots/snapshot-filtered": {
+      "inp": 312
+    },
+    "snapshots/snapshot-filters": {
+      "inp": 400
+    },
+    "snapshots/snapshot-filters-select": {
+      "inp": 288
+    },
+    "snapshots/snapshot-lightbox": {
+      "inp": 64
+    },
+    "snapshots/snapshot-notices": {
+      "inp": 80
+    }
+  },
+  "loads": {
+    "snapshots/snapshot-favorites": {
+      "cls": 0,
+      "fcp": 132,
+      "lcp": 152,
+      "tbt": 28,
+      "ttfb": 46
+    },
+    "snapshots/snapshots": {
+      "cls": 0.0019,
+      "fcp": 272,
+      "lcp": 276,
+      "tbt": 34,
+      "ttfb": 76
+    }
+  }
+}

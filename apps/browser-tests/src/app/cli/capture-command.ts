@@ -1,13 +1,14 @@
-import { Array, Console, Effect, FileSystem, Function, Option, Path, Schema, Struct } from 'effect';
+import { Array, Console, Effect, FileSystem, Option, Path, Struct } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { portFlag } from '#src/app/cli/port-flag.ts';
 import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { CAPTURE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
+import { writeBudget } from '#src/features/capture/api/budget-files.ts';
 import { readCapturedPages } from '#src/features/capture/api/capture-files.ts';
 import { CAPTURE_STATES, captureSpec } from '#src/features/capture/model/capture-states.ts';
-import type { CapturedPage } from '#src/features/capture/model/captured-page.ts';
-import { BUDGET_FILE, mergedBudget, type PerformanceBudget, performanceBudget, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
+import { performanceBudget } from '#src/features/capture/model/performance-budget.ts';
+import { requireNoRebuild } from '#src/features/capture/model/site-rebuild.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
 import { sitePath } from '#src/shared/lib/package-paths.ts';
@@ -32,16 +33,6 @@ interface CaptureCommandOptions {
   readonly port: number;
   readonly state: readonly string[];
 }
-
-/**
- * Writes the budget file.
- */
-const encodeBudget = Schema.encodeEffect(PerformanceBudgetFileSchema);
-
-/**
- * Reads the budget file.
- */
-const decodeBudget = Schema.decodeEffect(PerformanceBudgetFileSchema);
 
 /**
  * Options of {@link captureState}: the folder its run's outputs go to, the dev server's port, and the variables that
@@ -110,40 +101,6 @@ const captureBaseline = Effect.fnUntraced(function* (state: (typeof CAPTURE_STAT
       [CAPTURE_FOLDER_VARIABLE]: folder,
     },
   });
-});
-
-/**
- * Reads the budget file of an earlier capture, when the folder holds one.
- */
-const earlierBudget = Effect.fnUntraced(function* (budgetFile: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-
-  const exists = yield* fileSystem.exists(budgetFile);
-
-  if (!exists) {
-    return Option.none<PerformanceBudget>();
-  }
-
-  const earlier = yield* Effect.flatMap(fileSystem.readFileString(budgetFile), decodeBudget);
-
-  return Option.some(earlier);
-});
-
-/**
- * Writes the performance budget of what the capture measured into the capture folder, ended by a line break, and
- * returns its path. A capture of every state writes the budget it measured whole; a capture of some states only
- * (`states`) writes the totals it measured and keeps the entries of the states it did not capture as they are.
- */
-const writeBudget = Effect.fnUntraced(function* (folder: string, captured: readonly CapturedPage[], states: Option.Option<readonly string[]>) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const budgetFile = path.join(folder, BUDGET_FILE);
-  const earlier = Option.isSome(states) ? yield* earlierBudget(budgetFile) : Option.none<PerformanceBudget>();
-  const budget = yield* encodeBudget(mergedBudget(performanceBudget(captured), earlier, Option.getOrElse(states, Function.constant([]))));
-
-  yield* fileSystem.writeFileString(budgetFile, `${budget}\n`);
-
-  return budgetFile;
 });
 
 /**
@@ -280,9 +237,15 @@ const capture = Effect.fn('capture')(
       port,
     });
 
-    const budgetFile = yield* writeBudget(folder, captured, isWhole ? Option.none() : Option.some(Array.map(states, Struct.get('name'))));
+    yield* requireNoRebuild(captured);
 
-    yield* Console.log(`Wrote the screenshots to ${baseline} and the performance budget to ${budgetFile}.`);
+    const budgetFolder = yield* writeBudget(folder, {
+      isWhole,
+      measured: performanceBudget(captured),
+      states: Array.map(states, Struct.get('name')),
+    });
+
+    yield* Console.log(`Wrote the screenshots to ${baseline} and the performance budget to ${budgetFolder}.`);
   },
   Effect.scoped,
   Effect.catchTag(['BadArgument', 'IllegalArgumentError', 'PlatformError', 'SchemaError'], commandFailed('capture')),
