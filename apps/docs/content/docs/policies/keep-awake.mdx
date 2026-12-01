@@ -1,0 +1,38 @@
+---
+title: Keep awake
+description: keep-awake holds the machine awake from a prompt to the stop that ends the turn, and never leaves a process behind.
+---
+
+A laptop that goes to sleep in the middle of a long agent turn stops the work until someone wakes it. `keep-awake` holds the machine awake while a turn runs, from the prompt that starts it to the stop that ends it, and only then.
+
+It is not on by default. It decides nothing and fails open, so a machine that cannot be held awake never blocks the agent.
+
+## How it works
+
+- **A prompt arms it.** Once the other Policies let a prompt through, it starts a keep-awake process for the session, replacing any the session already holds.
+- **A stop releases it.** When a stop check keeps the turn going, it arms again instead, unless `rearmOnStopBlock` is `false`.
+- **It stops only what it started.** It records each process's id, start time and command line, and stops it only while all three still match, so a process id reused by another program is never killed.
+- **Nothing runs forever.** Without a `command`, it starts the first installed of `caffeinate -i -t 3600` (macOS) and `systemd-inhibit --what=idle … sleep 3600` (Linux), each ending by itself within an hour. A machine with neither is not held awake.
+
+| Option             | Default                                     |
+| ------------------ | ------------------------------------------- |
+| `command`          | `caffeinate` or `systemd-inhibit`, as above |
+| `rearmOnStopBlock` | `true`                                      |
+
+## Example
+
+<include meta='title="harness.config.ts"'>../../../examples/policies/keep-awake.config.ts</include>
+
+A `command` of your own is a program and its arguments, such as `['caffeinate', '-d', '-t', '7200']` to keep the display on too. Give it a time limit of its own, so a process the kit loses track of still ends.
+
+## What the agent sees
+
+Nothing: the Policy prints nothing and allows every call.
+
+## Turning it off
+
+Remove the entry.
+
+## Related
+
+- [Internals: Keeping the machine awake](/docs/internals/power): the formal model of the hand-over between turns.

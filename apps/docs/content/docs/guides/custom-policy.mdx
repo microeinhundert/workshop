@@ -1,0 +1,63 @@
+---
+title: Writing a custom Policy
+description: Write a Policy in TypeScript beside the built-in ones, for a rule no built-in Policy covers.
+---
+
+When no built-in Policy covers a rule of yours, write it as a Policy in code, in the same `harness.config.ts`. A Policy in code is an object with the same parts as any Policy (an id, its events, optional tool and agent matchers, a fail mode and a timeout) and a `run` function that returns a [Decision](/docs/concepts/policies-and-decisions#decisions) as an Effect.
+
+You need a little [Effect](https://effect.website): `Effect.succeed(decision)` is enough for a rule that only looks at the call. Import it from `@microeinhundert/harness-kit/effect`, the copy the hook has already loaded, never from `effect` directly.
+
+## A Policy that refuses
+
+This Policy refuses every write of a `.env` file by the `Write` and `Edit` tools:
+
+<include meta='title="harness.config.ts"'>../../../examples/guides/custom-policy.config.ts</include>
+
+What it does, step by step:
+
+1. **`events` and `tools`** decide which calls reach `run`: here only `PreToolUse` calls of `Write` and `Edit`.
+2. **`run` gets the call** as a `HookInput`, told apart by its `_tag`, the event. A tool call carries `toolName` and `toolInput`, whose `filePath` and `command` are read for you as `Option`s; the whole input is in `toolInput.raw`. Every call carries `sessionId`, `cwd`, and, inside a subagent, `agentType`.
+3. **It answers a Decision**, built with `DecisionSchema.cases.<Case>.make`. A `Deny` must carry a `fix`, which the agent reads after the reason.
+4. **`failMode: 'closed'`** refuses the call when `run` fails, dies or outlasts its `timeout`.
+
+When it fires, the agent reads:
+
+```text
+An agent does not write .env files, which hold secrets.
+Fix: Write the variable into .env.example and ask a person to set it.
+```
+
+## A Policy that adds context
+
+Not every rule refuses. This one adds the team's release checklist beside any prompt that mentions a release; the agent reads it with the prompt:
+
+<include meta='title="harness.config.ts"'>../../../examples/guides/prompt-context.config.ts</include>
+
+It fails open: a checklist that cannot be added is no reason to refuse the prompt.
+
+## Which Decision for which event
+
+| Decision    | Where it has an effect                                                                  |
+| ----------- | --------------------------------------------------------------------------------------- |
+| `Deny`      | `PreToolUse` (refuses the call), `UserPromptSubmit` (refuses the prompt)                |
+| `Ask`       | `PreToolUse` (Claude Code's permission prompt)                                          |
+| `Context`   | every event but `Stop` and `SubagentStop`                                               |
+| `BlockStop` | `Stop`, `SubagentStop` (keeps the agent working); `PostToolUse` (shown as an objection) |
+| `Allow`     | everywhere                                                                              |
+
+See [How a hook call is decided](/docs/getting-started/how-a-hook-call-is-decided#what-the-agent-sees) for how each is shown.
+
+## Tips
+
+- **Keep `run` fast.** Every `PreToolUse` Policy runs before every matching tool call. Give it a short `timeout`; the hook's own time limit grows with the longest one when you run `harness-kit settings sync` again.
+- **Never use an infinite timeout.** A Policy whose timeout never ends fails the configuration, since Claude Code would let the call through once its hook timed out.
+- **Errors are fine.** A `run` that fails or throws is answered by its fail mode, with the Policy and the problem named. You do not need to catch everything.
+- **Test it** with `runHook`, as [Testing a configuration](/docs/guides/testing) shows.
+- **Prefer a built-in Policy with options** when one comes close: it already reads shell commands the way the shell does, which a hand-written check rarely gets right.
+
+A rule in another language, or one a team shares across repositories without TypeScript, can be an [external Policy](/docs/guides/external-adapter) instead.
+
+## Related
+
+- [Policies and Decisions](/docs/concepts/policies-and-decisions).
+- [Testing a configuration](/docs/guides/testing).

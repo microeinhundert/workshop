@@ -1,0 +1,67 @@
+---
+title: Installation
+description: Add harness-kit to a project from GitHub Packages and check that it runs.
+---
+
+harness-kit is published to GitHub Packages as `@microeinhundert/harness-kit`. GitHub Packages serves a package only to someone signed in, so a project needs two things before it can install it: a registry entry for the `@microeinhundert` scope, and a token that may read packages.
+
+## Requirements
+
+- macOS or Linux. The kit refuses to start anywhere else and says so.
+- Node.js 26 or newer, on the `PATH` Claude Code starts hooks with.
+- A project installed with npm, pnpm or bun. harness-kit does not run under yarn: where it needs the project's package manager (writing the hook settings, say), a `yarn.lock` or a `yarn@` package manager field fails with a message naming the files to change.
+- Claude Code, which calls the hooks.
+
+## 1. Point the scope at GitHub Packages
+
+Add an `.npmrc` at the root of the project. The first line sends every `@microeinhundert/*` package to GitHub Packages; the second reads the token from the environment, so the file holds no secret and can be committed:
+
+<include lang="ini" meta='title=".npmrc"'>
+  ../../../examples/getting-started/installation/.npmrc
+</include>
+
+pnpm and bun read the same file.
+
+## 2. Give the install a token
+
+The token needs the `read:packages` scope. On a developer machine, create a classic personal access token with that scope (or use the GitHub CLI's token, `gh auth token`, after `gh auth refresh --scopes read:packages`) and export it before installing:
+
+```sh
+export GITHUB_TOKEN=$(gh auth token)
+```
+
+In GitHub Actions, give the job `permissions: packages: read` and pass the workflow's token to the install step as `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`. A workflow in another repository than the package's can read it once the package grants that repository access, in the package's settings under **Manage Actions access**.
+
+## 3. Install the package and check that it runs
+
+Install it as a development dependency, so it is pinned in the lockfile and every clone gets the same version, then ask the command line for its version:
+
+<include lang="sh" meta='title="install.sh"'>
+  ../../../examples/getting-started/installation/install.sh
+</include>
+
+With pnpm, install with `pnpm add --save-dev @microeinhundert/harness-kit`; with bun, `bun add --dev @microeinhundert/harness-kit`.
+
+`harness-kit --version` prints the installed version. On an unsupported platform or an older Node it exits with 2 and names what it needs and what it found, before loading anything else.
+
+The package ships its bundled command line, the library you write configurations with, testing helpers, the GitHub and Jira adapters, and the copy of Effect they all share:
+
+| Import                                 | What it gives you                                                             |
+| -------------------------------------- | ----------------------------------------------------------------------------- |
+| `@microeinhundert/harness-kit`         | `defineConfig`, `GIT_CONVENTIONS`, `DecisionSchema` and the types of a Policy |
+| `@microeinhundert/harness-kit/effect`  | the Effect the command line runs on, for a Policy written in code             |
+| `@microeinhundert/harness-kit/testing` | payload builders and `runHook`, to test a configuration                       |
+| `@microeinhundert/harness-kit/github`  | the GitHub forge and GitHub Issues tracker, as Effect layers                  |
+| `@microeinhundert/harness-kit/jira`    | the Jira Cloud tracker, as an Effect layer                                    |
+
+Import Effect from `@microeinhundert/harness-kit/effect` rather than from `effect` itself: the hook already has that copy loaded, so your configuration runs on it instead of loading a second one.
+
+## 4. Turn the hooks on
+
+The kit runs once a configuration names its Policies and the hook entries are in `.claude/settings.json`. The [quick start](/docs/getting-started/quick-start) writes a first `harness.config.ts`; then:
+
+```sh
+npx harness-kit settings sync
+```
+
+writes the hook entries Claude Code runs.

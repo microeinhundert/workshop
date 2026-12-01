@@ -1,0 +1,23 @@
+#!/bin/sh
+# A tracker adapter over harness-kit's protocol: `tracker <operation>`, one JSON object on standard input and one on
+# standard output. It answers from a fixed list of issues; a real one would ask the team's tracker.
+case $1 in
+  capabilities)
+    echo '{"protocol": 1, "output": {"operations": ["capabilities", "get_issue"], "key_pattern": "OPS-[0-9]+", "issue_url_template": "https://tracker.example.com/browse/{key}", "cli_write_patterns": [], "create_patterns": [], "mcp_write_tools": []}}'
+    ;;
+  get_issue)
+    case $(cat) in
+      *'"OPS-1"'*)
+        echo '{"protocol": 1, "output": {"key": "OPS-1", "title": "Rotate the staging certificates", "type": {"name": "Task", "level": 0}, "status": {"name": "In Progress", "category": "in_progress"}, "assignee": {"account_id": "u-7", "name": "Sam Lee"}, "parent": null, "description_md": "The certificates expire on Friday.", "links": []}}'
+        ;;
+      *)
+        echo '{"protocol": 1, "error": {"kind": "not_found", "message": "no such issue"}}'
+        exit 1
+        ;;
+    esac
+    ;;
+  *)
+    echo '{"protocol": 1, "error": {"kind": "unsupported", "message": "tracker has no operation '"$1"'"}}'
+    exit 1
+    ;;
+esac

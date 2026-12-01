@@ -1,7 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { checkoutAt, inMemorySessionState, preToolUse, runHook } from '@microeinhundert/harness-kit/testing';
-import { Array, Effect, FileSystem, Layer, Order, Path, pipe, Result, String } from 'effect';
+import { runProcess } from '@studio/effect-kit';
+import { Array, Duration, Effect, FileSystem, Layer, Order, Path, pipe, Result, String } from 'effect';
+import { ChildProcess } from 'effect/process';
+
+import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
 
 /**
  * The folder of the guides' examples, below this package.
@@ -69,13 +73,32 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
   it.effect("refuses a forced push through the external Policy's executable, and lets other calls through", () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
-      const config = path.resolve(EXAMPLES, 'writing-a-config', 'external-policy.config.ts');
+      const config = path.resolve(EXAMPLES, 'guides', 'external-policy.config.ts');
       const forced = yield* runHook(config, preToolUse('git push --force origin main'));
       const plain = yield* runHook(config, preToolUse('git push origin feature/docs'));
 
       assert.strictEqual(forced.exitCode, 2);
       assert.include(forced.stderr, 'A forced push rewrites history others build on.');
       assert.strictEqual(plain.exitCode, 0);
+    });
+  });
+
+  it.effect("answers harness-kit tracker through the tracker adapter's executable, as the guide shows", () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const dist = yield* harnessKitDist;
+
+      const shown = yield* runProcess(
+        ChildProcess.make('node', [path.join(dist, 'cli.mjs'), 'tracker', 'show', 'OPS-1', '--config', path.resolve(EXAMPLES, 'guides', 'external-tracker.config.ts')], {
+          forceKillAfter: Duration.seconds(2),
+          stdin: 'ignore',
+        }),
+      );
+
+      assert.strictEqual(shown.exitCode, 0, shown.stderr);
+      assert.include(shown.stdout, '# OPS-1 Rotate the staging certificates');
+      assert.include(shown.stdout, '| Status | In Progress (in_progress) |');
+      assert.include(shown.stdout, 'The certificates expire on Friday.');
     });
   });
 });

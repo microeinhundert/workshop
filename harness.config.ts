@@ -79,7 +79,7 @@ const SURFACE_PATHSPECS = HARNESS_KIT_PUBLIC_SURFACE.map((glob) => {
  */
 const HARNESS_KIT_DOCS_CHECK = [
   'if git diff --quiet {diff_base} -- packages/harness-kit/docs && [ -z "$(git ls-files --others --exclude-standard -- packages/harness-kit/docs)" ]; then',
-  'echo "harness-kit\'s public surface changed, but packages/harness-kit/docs did not: update the slice\'s file in packages/harness-kit/docs (and the guides in apps/docs/content/docs/guides) in the same change, or say in the hand-off why no doc changes. Changed:";',
+  'echo "harness-kit\'s public surface changed, but packages/harness-kit/docs did not: update the slice\'s file in packages/harness-kit/docs (and the pages of apps/docs/content/docs that cover it) in the same change, or say in the hand-off why no doc changes. Changed:";',
   `{ git diff --name-only {diff_base} -- ${SURFACE_PATHSPECS}; git ls-files --others --exclude-standard -- ${SURFACE_PATHSPECS}; } | sort -u;`,
   'exit 1;',
   'fi',

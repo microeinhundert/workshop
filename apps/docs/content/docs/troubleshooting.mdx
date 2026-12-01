@@ -1,0 +1,50 @@
+---
+title: Troubleshooting
+description: What the most common messages mean and how to clear them.
+---
+
+Each entry starts with what you or the agent see, then why it happens and what to do. [Debugging a configuration](/docs/guides/debugging) shows how to look closer at any call.
+
+## "harness-kit is not built, so its guards cannot judge this call, which is blocked"
+
+The project's dependencies are not installed, or the kit's bundle was removed (a fresh clone, a fresh worktree, `rm -rf node_modules`, `git clean -fdx`). Before a tool call, the hook entry then blocks everything except the install command, so the guards are never silently off. Run the install command the message names, such as `npm ci`; the agent may run it too. Other events print a note and go on.
+
+## "The harness configuration … is invalid" (or missing, or cannot be loaded)
+
+The configuration does not load. Until it does, the agent may only read, run `harness-kit config check` and edit the configuration's own files. Run `npx harness-kit config check`, which names each problem: an unknown option or key, a wrong type, a Policy id listed twice, an option that loosens an extended configuration. A configuration module that takes longer than 5 seconds to load counts as unloadable.
+
+## "… does not match the harness configuration" from settings check
+
+`.claude/settings.json` no longer holds the hook entries the configuration needs: a Policy for a new event was added, a timeout grew, or the settings were edited by hand. Run `npx harness-kit settings sync` and commit the file.
+
+## A call is refused that should pass
+
+Run the call through `harness-kit explain` to see which Policy refused it. Then:
+
+- **`self-protection` or `hook-bypass`**: the call writes to the harness's own files or runs git around its hooks. A person, not the agent, can [turn an area off or declare an override](/docs/policies/protection).
+- **A command table**: the command is on a deny list, in a production context, or on no list of an allow-list. Add it to `allow`, or let a person run it.
+- **`allowed-paths`**: the file is outside `allowOnly`. Widen the list in the configuration that defines it.
+
+## Claude Code asks about a harmless command
+
+A shell guard could not resolve what the command writes, such as a path built from a variable set by `read` or a loop, and asks rather than guesses. The question names each construct it could not resolve. Approve it when nothing it names touches a guarded file. Writing the path literally, or assigning the variable a plain value once before the write, lets such a command through without asking.
+
+## A Policy "fails open" (`policy_failed_open`)
+
+The Policy failed or ran out of time, and its fail mode let the call through. The line on standard error names the Policy and the problem. Common causes: git or `gh` missing from the hook's `PATH`, a slow network call, a timeout too short for a large repository. Raise the entry's `timeoutMillis` and run `harness-kit settings sync` again.
+
+## A stop check blocks again and again
+
+A stop check blocks once for each state of what it objects to; it blocks again only when that state changed. If the agent keeps changing things without fixing the cause (a flaky test that fails differently each time), fix the cause or ask the agent to say in its hand-off why it stops. To end one session regardless, the person starts Claude Code with the entry's [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) variable.
+
+## "harness-kit cannot run here: it needs macOS or Linux and Node.js 26 or newer"
+
+The hook runs with the Node on Claude Code's `PATH`, which may differ from your shell's (a version manager that only your interactive shell sets up). Make Node 26 or newer the default, or start Claude Code from a shell where it is.
+
+## Every prompt is refused after a session start
+
+A [`toolchain`](/docs/policies/toolchain-and-rules) pin does not match the installed version. Install the pinned version and start a new session, or, when the check misread your setup, start Claude Code with `HARNESS_ALLOW_ENV_SKEW=1`.
+
+## "Lockfiles of several managers" or "yarn is not supported"
+
+The kit names the project's package manager from its lockfiles. Remove the lockfile of the manager you do not use, or set the configuration's `packageManager`. Yarn projects are not supported.
