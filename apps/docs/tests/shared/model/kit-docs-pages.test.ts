@@ -17,12 +17,28 @@ describe('kitDocsPages', () => {
       return Effect.gen(function* () {
         const page = yield* kitDocPage(HOOKS_DOC);
 
-        assert.strictEqual(page.file, 'how-it-works/hooks.mdx');
+        assert.strictEqual(page.file, 'internals/hooks.mdx');
         assert.include(page.text, 'title: "Hook calls"');
         assert.notInclude(page.text, '# Hook calls');
         assert.include(page.text, '[`@studio/harness-kit` documentation](https://github.com/microeinhundert/flux-person-compose-studio/blob/main/packages/harness-kit/README.md)');
-        assert.include(page.text, '[Projects](/docs/how-it-works/project#a-policy-runs) and [the bin](/docs/how-it-works/bin)');
+        assert.include(page.text, '[Projects](/docs/internals/project#a-policy-runs) and [the bin](/docs/internals/bin)');
         assert.include(page.text, '"run \\{install\\}" and `<event>`');
+      });
+    });
+
+    it.effect('opens with who the page is for, and the page of the guide a reader using the kit reads instead', () => {
+      return Effect.gen(function* () {
+        const hooks = yield* kitDocPage(HOOKS_DOC);
+
+        const bin = yield* kitDocPage({
+          name: 'bin.md',
+          text: '# The bin\n\nHow it is built.\n',
+        });
+
+        assert.include(hooks.text, '---\n\n> This page is part of Internals: it records how harness-kit implements this part, for whoever changes the kit');
+        assert.include(hooks.text, 'To use it, read [its page in the guide](/docs/getting-started/how-a-hook-call-is-decided).');
+        assert.include(bin.text, '> This page is part of Internals');
+        assert.notInclude(bin.text, 'To use it');
       });
     });
 
@@ -58,7 +74,7 @@ describe('kitDocsPages', () => {
           Array.map(pages, (page) => {
             return page.file;
           }),
-          ['how-it-works/hooks.mdx', 'how-it-works/meta.json'],
+          ['internals/hooks.mdx', 'internals/meta.json'],
         );
       });
     });

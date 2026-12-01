@@ -1,3 +1,4 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Array, Effect, Option, Order, pipe, String } from 'effect';
 
 import { DOCS_ROUTE, REPOSITORY_URL } from '#src/shared/model/docs-site.ts';
@@ -5,9 +6,52 @@ import { KitDocUntitled } from '#src/shared/model/kit-docs-failures.ts';
 import { encodeJson, frontMatter, type GeneratedPage, mdxText, pageText } from '#src/shared/model/markdown.ts';
 
 /**
- * The folder below `content/docs/` the kit's own documentation is rendered into, which only the build writes.
+ * The folder below `content/docs/` the kit's own documentation is rendered into, which only the build writes: the
+ * site's last section, Internals, for whoever works on harness-kit itself.
  */
-export const KIT_DOCS_FOLDER = 'how-it-works';
+export const KIT_DOCS_FOLDER = 'internals';
+
+/**
+ * The page of the site a reader who uses harness-kit reads instead of a doc of the kit, by the doc's file name; a doc
+ * without one documents only how the kit is built.
+ */
+export const KIT_DOC_READER_PAGES = LookupTable.make({
+  'command.md': '/docs/policies/commands',
+  'configuration.md': '/docs/concepts/configuration',
+  'forge-and-tracker.md': '/docs/integrations/github',
+  'format.md': '/docs/policies/formatting',
+  'gates.md': '/docs/policies/gates',
+  'guards.md': '/docs/policies/git-and-forge',
+  'hand-off.md': '/docs/policies/stop-checks-and-hand-off',
+  'hooks.md': '/docs/getting-started/how-a-hook-call-is-decided',
+  'package-manager.md': '/docs/concepts/projects-and-stacks',
+  'paths.md': '/docs/policies/paths',
+  'power.md': '/docs/policies/keep-awake',
+  'project.md': '/docs/concepts/projects-and-stacks',
+  'protection.md': '/docs/policies/protection',
+  'protocol.md': '/docs/integrations/protocol',
+  'session-start.md': '/docs/policies/session-start',
+  'session.md': '/docs/concepts/sessions-and-stop-checks',
+});
+
+/**
+ * What a page of Internals opens with: who it is for, and the page of the site a reader using the kit reads instead.
+ */
+const readerLead = (name: string) => {
+  const forContributors = 'This page is part of Internals: it records how harness-kit implements this part, for whoever changes the kit, and names its source files relative to `packages/harness-kit/`.';
+
+  return pipe(
+    KIT_DOC_READER_PAGES.lookup(name),
+    Option.match({
+      onNone: () => {
+        return `> ${forContributors}`;
+      },
+      onSome: (page) => {
+        return `> ${forContributors} To use it, read [its page in the guide](${page}).`;
+      },
+    }),
+  );
+};
 
 /**
  * A file of `packages/harness-kit/docs/`: its name (`hooks.md`) and its text.
@@ -65,11 +109,11 @@ export const kitDocPage = Effect.fn('kitDocPage')(function* (doc: KitDoc) {
     }),
   );
 
-  const header = yield* frontMatter(title, `The kit's own documentation of this slice, rendered from packages/harness-kit/docs/${doc.name}.`);
+  const header = yield* frontMatter(title, `How harness-kit implements this part, for contributors: rendered from packages/harness-kit/docs/${doc.name}.`);
 
   const page: GeneratedPage = {
     file: `${KIT_DOCS_FOLDER}/${pageName(doc.name)}.mdx`,
-    text: pageText(header, [pipe(Array.drop(lines, 1), Array.join('\n'), String.trim, siteLinks, mdxText)]),
+    text: pageText(header, [readerLead(doc.name), pipe(Array.drop(lines, 1), Array.join('\n'), String.trim, siteLinks, mdxText)]),
   };
 
   return page;
@@ -110,7 +154,7 @@ export const kitDocsPages = Effect.fn('kitDocsPages')(function* (readme: string,
 
   const meta = yield* encodeJson({
     pages: Array.map(order, pageName),
-    title: 'How it works',
+    title: 'Internals',
   });
 
   const metaPage: GeneratedPage = {

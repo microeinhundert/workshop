@@ -21,6 +21,7 @@
     "@effect/platform-node": "4.1.6",
     "@react-router/dev": "8.5.3",
     "@react-router/node": "8.5.3",
+    "@studio/effect-kit": "*",
     "@studio/harness-kit": "*",
     "effect": "4.1.6",
     "fumadocs-core": "16.19.8",
