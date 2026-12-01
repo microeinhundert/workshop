@@ -1,6 +1,6 @@
 import { NodeHttpServer } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Cause, Effect, Layer, Option, pipe, String } from 'effect';
+import { Array, Effect, Layer, Option, pipe, String } from 'effect';
 import { HttpClient, HttpRouter, HttpServer, HttpStaticServer } from 'effect/http';
 import { staticClient } from 'fumadocs-core/search/client/orama-static';
 
@@ -74,11 +74,8 @@ const searchedUrls = Effect.fn('searchedUrls')(function* (query: string) {
     );
   });
 
-  const results = yield* Effect.tryPromise({
-    catch: Cause.die,
-    try: () => {
-      return Promise.resolve(client.search(query));
-    },
+  const results = yield* Effect.promise(() => {
+    return Promise.resolve(client.search(query));
   });
 
   return Array.map(results, (result) => {

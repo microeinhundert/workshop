@@ -1,4 +1,4 @@
-import { Array, Cause, Effect, Option, pipe, String } from 'effect';
+import { Array, Cause, Effect, pipe, String } from 'effect';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 
@@ -15,7 +15,7 @@ const slugsOf = (splat: string): readonly string[] => {
  * content does not have reaches, and so fails the build.
  */
 export const docsPageData = Effect.fn('docsPageData')(function* (splat: string) {
-  const page = yield* Effect.fromOption(Option.fromUndefinedOr(docsSource.getPage([...slugsOf(splat)])));
+  const page = yield* Effect.fromNullishOr(docsSource.getPage([...slugsOf(splat)]));
 
   // Serializing a page tree only walks it; a rejection would be a defect of fumadocs, reported as one.
   const pageTree = yield* Effect.tryPromise({
@@ -23,7 +23,7 @@ export const docsPageData = Effect.fn('docsPageData')(function* (splat: string) 
     try: () => {
       return docsSource.serializePageTree(docsSource.getPageTree());
     },
-  });
+  }).pipe(Effect.catch(Effect.failCause));
 
   return {
     pageTree,

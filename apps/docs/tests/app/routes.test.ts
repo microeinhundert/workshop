@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Cause, Effect, FileSystem, Path } from 'effect';
+import { Array, Effect, FileSystem, Path } from 'effect';
 
 import ROUTES from '#src/app/routes.ts';
 
@@ -10,11 +10,8 @@ layer(NodeServices.layer)('The route table', (it) => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
 
-      const routes = yield* Effect.tryPromise({
-        catch: Cause.die,
-        try: () => {
-          return Promise.resolve(ROUTES);
-        },
+      const routes = yield* Effect.promise(() => {
+        return Promise.resolve(ROUTES);
       });
 
       const modulesExist = yield* Effect.forEach(
