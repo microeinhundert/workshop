@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, pipe, type Predicate, Schema } from 'effect';
+import { Array, Effect, Function, Option, pipe, type Predicate, Schema, String } from 'effect';
 
 import { variableSource } from '#src/features/config/lib/policy-override.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -105,6 +105,11 @@ interface PinCheck {
 }
 
 /**
+ * A hint without the full stop it may end in, since the sentence it goes into goes on after it.
+ */
+const withoutFullStop: (hint: string) => string = String.replace(/\.$/u, '');
+
+/**
  * What a pin's mismatch says after naming it: that the session refuses its prompts, that the override lets them
  * through, or only the hint of a pin that does not block.
  */
@@ -123,7 +128,15 @@ const consequence = (pin: ToolPin, check: PinCheck, expected: string): string =>
     return ` ${check.settings.overrideEnv} is set, so prompts go on.`;
   }
 
-  return ` This session refuses every prompt: ${pin.hint ?? `install ${pin.name} ${expected}`}, then start a new session.`;
+  const remedy = pipe(
+    Option.fromUndefinedOr(pin.hint),
+    Option.map(withoutFullStop),
+    Option.getOrElse(() => {
+      return `install ${pin.name} ${expected}`;
+    }),
+  );
+
+  return ` This session refuses every prompt: ${remedy}, then start a new session.`;
 };
 
 /**

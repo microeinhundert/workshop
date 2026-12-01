@@ -21,6 +21,23 @@ const TRACKER_PIN: Schema.Json = {
 };
 
 /**
+ * The options that pin node to major 24, blocking, with a hint.
+ */
+const pinWithHint = (hint: string): Schema.Json => {
+  return {
+    pins: [
+      {
+        expect: '24',
+        hint,
+        match: 'major',
+        name: 'node',
+        versionCommand: ['node', '-v'],
+      },
+    ],
+  };
+};
+
+/**
  * The message the options fail to decode with, empty when they decode.
  */
 const decodingProblem = (options: Schema.Json): string => {
@@ -127,6 +144,31 @@ layer(SESSION_STATE_LAYER)('TOOLCHAIN_CONSTRUCTOR', (it) => {
       });
 
       assert.strictEqual(context, 'tracker-cli 1.5.0 is installed, but the harness configuration pins tracker-cli 1.4.8. This session refuses every prompt: install tracker-cli 1.4.8, then start a new session.');
+    });
+  });
+
+  it.effect('a blocking pin names its hint once punctuated, whether or not the hint ends in a full stop', () => {
+    return Effect.gen(function* () {
+      const cwd = yield* repository(Option.none());
+
+      const tools = yield* toolFolder({
+        node: 'v20.9.0',
+      });
+
+      const bare = yield* toolchainStart(pinWithHint('run `nvm use`'), {
+        cwd,
+        tools,
+      });
+
+      const stopped = yield* toolchainStart(pinWithHint('run `nvm use`.'), {
+        cwd,
+        tools,
+      });
+
+      const expected = 'node 20.9.0 is installed, but the harness configuration pins node 24. This session refuses every prompt: run `nvm use`, then start a new session.';
+
+      assert.strictEqual(bare, expected);
+      assert.strictEqual(stopped, expected);
     });
   });
 
