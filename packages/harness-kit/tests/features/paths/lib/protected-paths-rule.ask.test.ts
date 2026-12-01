@@ -87,6 +87,23 @@ layer(SESSION_STATE_LAYER)('protected-paths over what it cannot resolve', (it) =
     });
   });
 
+  it.effect('asks one question with self-protection, listing each construct once and what both guard', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject({
+        policies: Array.take(PROTECTED_ALONE.policies, 1),
+      });
+
+      const list = yield* projectPolicies(project);
+      const question = yield* questionTo(list, bashIn(project.root, 'read d; echo k > "$d/token"; rm -f secret*/x'));
+      const guarded = "the paths this configuration protects (secrets/**, config/app.json), a file of the harness configuration, Claude Code's settings, which register the hooks, a plugin's hook registration, the harness's session state";
+
+      assert.strictEqual(
+        question,
+        `harness-kit cannot tell what this command writes or runs: \`rm ${project.root}/secret*/x\` (a pattern the shell expands, which may name a protected path); \`> $d/token\` (\`$d\` has no value the line gives). It lets a Bash call through on its own only when every write resolves to a literal path outside ${guarded} and the command runs no data as code, so it asks you: allow it only if none of this touches ${guarded}.`,
+      );
+    });
+  });
+
   it.effect('names the protected paths in its question', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(PROTECTED_ALONE);
