@@ -1,7 +1,7 @@
 import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
 import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
-import { Array } from 'effect';
+import { Array, Config, Effect } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -145,6 +145,13 @@ const PACKAGE_LINT: OxlintConfig = {
   overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
+/**
+ * Whether this is the test run of `npm run test:coverage`, which sets `STUDIO_COVERAGE`; read as `Config.Boolean`. It
+ * turns the coverage on here, so the script passes Vitest no flag and arguments after `npm run test:coverage --` (`run`,
+ * files, `--coverage.include`) read as they would after `vp test`.
+ */
+const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false), Effect.runSync);
+
 export default defineConfig({
   lint: PACKAGE_LINT,
   test: {
@@ -152,6 +159,7 @@ export default defineConfig({
     // specs (the `specs/` folders of src/) are tests themselves, run by Playwright in a browser rather than by these
     // suites, so they are left out of the measurement; every other source file counts.
     coverage: {
+      enabled: COVERAGE,
       exclude: ['src/**/specs/**'],
       include: ['src/**/*.ts'],
       provider: 'v8',

@@ -12,7 +12,7 @@
     "fmt:check": "vp fmt --check",
     "lint": "studio-lint",
     "test": "vp test",
-    "test:coverage": "vp test --coverage",
+    "test:coverage": "STUDIO_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {

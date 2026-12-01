@@ -2,7 +2,7 @@ import { reactRouter } from '@react-router/dev/vite';
 import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import tailwindcss from '@tailwindcss/vite';
-import { Array } from 'effect';
+import { Array, Config, Effect } from 'effect';
 import { fumadocsMdx } from 'fumadocs-mdx/vite';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -77,6 +77,13 @@ const PACKAGE_LINT: OxlintConfig = {
   overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
+/**
+ * Whether this is the test run of `npm run test:coverage`, which sets `STUDIO_COVERAGE`; read as `Config.Boolean`. It
+ * turns the coverage on here, so the script passes Vitest no flag and arguments after `npm run test:coverage --` (`run`,
+ * files, `--coverage.include`) read as they would after `vp test`.
+ */
+const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false), Effect.runSync);
+
 export default defineConfig({
   // The build's asset URLs start with the path the site is served under, as React Router's `basename` does for routes.
   base: SITE_BASE,
@@ -89,6 +96,7 @@ export default defineConfig({
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's TypeScript modules; the
     // pages (`*.tsx`) are checked in the prerendered build instead.
     coverage: {
+      enabled: COVERAGE,
       // `src/app/cli.ts` only runs `writeGeneratedPages` on Node's file system, as `npm run build` does before the
       // build reads the content; the suites run `writeGeneratedPages` itself.
       exclude: ['src/app/cli.ts'],

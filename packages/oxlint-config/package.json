@@ -28,7 +28,7 @@
     "lint:fix": "node scripts/lint-fix.ts",
     "lint:rule": "node scripts/lint-rule.ts",
     "test": "vp test",
-    "test:coverage": "vp test --coverage",
+    "test:coverage": "STUDIO_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {

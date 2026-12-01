@@ -1,5 +1,6 @@
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
+import { Config, Effect } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 import { playwright } from 'vite-plus/test/browser-playwright';
@@ -90,6 +91,13 @@ const CHROMIUM = playwright({
   },
 });
 
+/**
+ * Whether this is the test run of `npm run test:coverage`, which sets `STUDIO_COVERAGE`; read as `Config.Boolean`. It
+ * turns the coverage on here, so the script passes Vitest no flag and arguments after `npm run test:coverage --` (`run`,
+ * files, `--coverage.include`) read as they would after `vp test`.
+ */
+const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false), Effect.runSync);
+
 export default defineConfig({
   css: STUDIO_CSS,
   lint: UI_LINT,
@@ -97,6 +105,7 @@ export default defineConfig({
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
     coverage: {
+      enabled: COVERAGE,
       include: ['src/**/*.ts'],
       provider: 'v8',
       // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.

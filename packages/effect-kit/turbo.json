@@ -1,5 +1,14 @@
 {
   "$schema": "../../node_modules/turbo/schema.json",
   "extends": ["//"],
-  "tags": ["config"]
+  "tags": ["config"],
+  "tasks": {
+    "test": {
+      "description": "Runs every suite, including the check of every workspace package's `test:coverage` script (tooling/workspace/), which reads the package manifests of the whole workspace.",
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/package.json", "$TURBO_ROOT$/apps/*/package.json", "$TURBO_ROOT$/packages/*/package.json"]
+    },
+    "test:coverage": {
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/package.json", "$TURBO_ROOT$/apps/*/package.json", "$TURBO_ROOT$/packages/*/package.json"]
+    }
+  }
 }

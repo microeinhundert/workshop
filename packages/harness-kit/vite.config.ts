@@ -1,5 +1,6 @@
 import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { Config, Effect } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 import { configDefaults } from 'vite-plus/test/config';
@@ -122,6 +123,13 @@ const PACKAGE_LINT: OxlintConfig = {
   overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
+/**
+ * Whether this is the test run of `npm run test:coverage`, which sets `STUDIO_COVERAGE`; read as `Config.Boolean`. It
+ * turns the coverage on here, so the script passes Vitest no flag and arguments after `npm run test:coverage --` (`run`,
+ * files, `--coverage.include`) read as they would after `vp test`.
+ */
+const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false), Effect.runSync);
+
 export default defineConfig({
   lint: PACKAGE_LINT,
   pack: {
@@ -180,6 +188,7 @@ export default defineConfig({
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
     // it but the bin's entry modules below.
     coverage: {
+      enabled: COVERAGE,
       // The bin's entry modules run only in the built bundle, which the bundled-bin tests spawn (`tests/app/cli.test.ts`,
       // `cli.startup.test.ts` and the other `tests/app/cli.*.test.ts`, through `tests/helpers/bundled-bin.ts`), and V8
       // counts no line of the source for them: `bin.ts` checks the environment and loads `cli.ts`, which runs the

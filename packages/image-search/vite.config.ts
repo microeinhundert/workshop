@@ -1,4 +1,5 @@
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { Config, Effect } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -37,11 +38,19 @@ const IMAGE_SEARCH_LINT: OxlintConfig = {
   ],
 };
 
+/**
+ * Whether this is the test run of `npm run test:coverage`, which sets `STUDIO_COVERAGE`; read as `Config.Boolean`. It
+ * turns the coverage on here, so the script passes Vitest no flag and arguments after `npm run test:coverage --` (`run`,
+ * files, `--coverage.include`) read as they would after `vp test`.
+ */
+const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false), Effect.runSync);
+
 export default defineConfig({
   lint: IMAGE_SEARCH_LINT,
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
     coverage: {
+      enabled: COVERAGE,
       include: ['src/**/*.ts'],
       provider: 'v8',
       thresholds: {
@@ -61,18 +70,22 @@ export default defineConfig({
           name: 'unit',
         },
       },
-      {
-        extends: true,
-        // The live smoke suites reach the providers over the network, so only `npm run test:live` runs them, outside
-        // `npm run check`.
-        test: {
-          include: ['tests/**/*.live.test.ts'],
-          name: 'live',
-          // A live search may take as long as its deadline and more; this bounds each test, which a `layer` option
-          // does not (it bounds the layer's hooks only).
-          testTimeout: 30_000,
-        },
-      },
+      // The live smoke suites reach the providers over the network, so only `npm run test:live` runs them, outside
+      // `npm run check`; the coverage run, which takes no `--project` flag, has no such project.
+      ...(COVERAGE
+        ? []
+        : [
+            {
+              extends: true,
+              test: {
+                include: ['tests/**/*.live.test.ts'],
+                name: 'live',
+                // A live search may take as long as its deadline and more; this bounds each test, which a `layer` option
+                // does not (it bounds the layer's hooks only).
+                testTimeout: 30_000,
+              },
+            },
+          ]),
     ],
   },
 });
