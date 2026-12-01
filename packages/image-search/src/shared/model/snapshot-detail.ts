@@ -22,11 +22,16 @@ export const SnapshotExifSchema = Schema.Struct({
 export type SnapshotExif = typeof SnapshotExifSchema.Type;
 
 /**
+ * A size in bytes a provider states: a whole number, never negative, which `ByteSize.bytes` takes without throwing.
+ */
+export const ByteCountSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+
+/**
  * The file a person downloads: the address of the provider's original, on a host the finder knows, and its size in
  * bytes when the provider states it.
  */
 export const SnapshotDownloadSchema = Schema.Struct({
-  bytes: Schema.optionalKey(Schema.Int),
+  bytes: Schema.optionalKey(ByteCountSchema),
   url: Schema.String,
 });
 

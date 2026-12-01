@@ -37,9 +37,10 @@ const buttonClass = (look: ButtonLook) => {
     Match.when('text', () => {
       return styles.text;
     }),
-    Match.orElse((variant) => {
+    Match.whenOr('danger', 'primary', 'secondary', (variant) => {
       return Html.classNames(styles.button, styles[variant], look.isWide === true && styles.wide);
     }),
+    Match.exhaustive,
   );
 };
 

@@ -113,9 +113,10 @@ const unwrapFrom = (unwrapped: Unwrapped): Unwrapped => {
       onSome: (inner) => {
         return Match.value(inner.runs).pipe(
           Match.when('script', Function.constant(inner)),
-          Match.orElse(() => {
+          Match.whenOr('command', 'input', () => {
             return unwrapFrom(inner);
           }),
+          Match.exhaustive,
         );
       },
     }),

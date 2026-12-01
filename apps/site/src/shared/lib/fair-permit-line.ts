@@ -197,7 +197,8 @@ const checkTicket = ({ options, state }: PermitLine, ticket: Ticket) => {
             Match.when('holding', () => {
               return markHeld(waiting, ticket.number);
             }),
-            Match.orElse(Function.constant(waiting)),
+            Match.whenOr('gave-up', 'waiting', Function.constant(waiting)),
+            Match.exhaustive,
           ),
         },
       ];

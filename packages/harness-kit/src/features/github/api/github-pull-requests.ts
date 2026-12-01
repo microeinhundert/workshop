@@ -336,9 +336,10 @@ export const getPullRequest = (config: GitHubForgeConfig, input: (typeof PR_GET_
 const stateFields = (state: (typeof PR_LIST_OPERATION.request.Type)['input']['state']) => {
   return Match.value(state).pipe(
     Match.when('all', Function.constant([])),
-    Match.orElse((only) => {
+    Match.whenOr('closed', 'merged', 'open', (only) => {
       return ['-f', `states[]=${String.toUpperCase(only)}`];
     }),
+    Match.exhaustive,
   );
 };
 

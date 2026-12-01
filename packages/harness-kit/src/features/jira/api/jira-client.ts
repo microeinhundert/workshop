@@ -53,12 +53,13 @@ export const jiraRefusal = (operation: string, kind: RefusalKind, reason: string
     Match.when('unsupported', () => {
       return ExternalUnsupported.make(failureFields(operation, `unsupported: ${reason}`));
     }),
-    Match.orElse((refused) => {
+    Match.whenOr('auth', 'invalid', 'network', (refused) => {
       return ExternalRefused.make({
         ...failureFields(operation, `refused (${refused}): ${reason}`),
         kind: refused,
       });
     }),
+    Match.exhaustive,
   );
 };
 

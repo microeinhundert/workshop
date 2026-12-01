@@ -87,6 +87,8 @@ export type Listing = 'fails' | readonly OpenPullRequest[];
 const listingAnswer = (listing: Listing) => {
   return Match.value(listing).pipe(
     Match.when('fails', Function.constant(Effect.fail(NOT_INSTALLED))),
+    // The rest is the readonly array of pull requests, which no Match pattern narrows to (`Array.isArray` matches a
+    // mutable array only), so it stays the fallback.
     Match.orElse((pullRequests) => {
       return Effect.succeed({
         pullRequests: Array.map(pullRequests, (pullRequest) => {

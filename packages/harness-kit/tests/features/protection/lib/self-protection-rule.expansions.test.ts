@@ -29,6 +29,19 @@ layer(SESSION_STATE_LAYER)('self-protection over parameter expansions', (it) => 
     });
   });
 
+  it.effect('refuses a write a command substitution runs in an unquoted heredoc body, and lets the same body under a quoted opener through', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const body = '\nnote $(echo {} > .claude/settings.json)\nEOF';
+      const commands = [`cat <<EOF${body}`, `cat <<-EOF > notes.txt${body}`, `cat <<'EOF'${body}`, `cat <<"EOF" > notes.txt${body}`];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, [true, true, false, false]);
+    });
+  });
+
   it.effect(`refuses a write whose target a \${…} builds from a variable holding a guarded path, whatever follows its name`, () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
