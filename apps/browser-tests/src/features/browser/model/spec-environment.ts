@@ -22,6 +22,12 @@ export const CAPTURE_FOLDER_VARIABLE = 'BROWSER_TESTS_CAPTURE_FOLDER';
 export const BASELINE_FOLDER_VARIABLE = 'BROWSER_TESTS_BASELINE_FOLDER';
 
 /**
+ * Environment variable that names the folder of the baseline a capture spec keeps the screenshots of that still match
+ * (`capture`), one folder per state, in the layout of the baseline folder `verify` compares with.
+ */
+export const REFERENCE_FOLDER_VARIABLE = 'BROWSER_TESTS_REFERENCE_FOLDER';
+
+/**
  * Name of the JSON report inside the output folder.
  */
 export const REPORT_FILE = 'report.json';

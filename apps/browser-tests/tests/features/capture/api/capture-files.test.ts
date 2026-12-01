@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, describe, it, layer } from '@effect/vitest';
-import { Effect, FileSystem, Path } from 'effect';
+import { Effect, FileSystem, Option, Path } from 'effect';
 
 import { attempt, gzippedSize, readCapturedPages, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
 import { CapturedInteractionSchema, CapturedLoadSchema } from '#src/features/capture/model/captured-page.ts';
@@ -16,6 +16,7 @@ const LOAD = CapturedLoadSchema.make({
       path: '/assets/studio.js',
     },
   ],
+  build: Option.none(),
   name: 'library/home',
   path: '/',
   vitals: {

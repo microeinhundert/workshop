@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Struct } from 'effect';
+import { Option, Struct } from 'effect';
 
 import { CapturedCheckSchema, CapturedInteractionSchema, CapturedLoadSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
 import { performanceBudget } from '#src/features/capture/model/performance-budget.ts';
@@ -32,6 +32,7 @@ const HOME = CapturedLoadSchema.make({
       path: '/assets/studio.css',
     },
   ],
+  build: Option.none(),
   name: 'library/home',
   path: '/',
   vitals: VITALS,

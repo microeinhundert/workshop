@@ -69,17 +69,17 @@ layer(NodeServices.layer)('Verify command', (it) => {
     });
   });
 
-  it.effect('fails saying the Site was rebuilt, not with a budget overrun, when two builds of a chunk were loaded', () => {
+  it.effect('fails saying the Site was rebuilt, not with a budget overrun, when two builds were loaded', () => {
     return Effect.gen(function* () {
       const folder = yield* capturedFolder();
 
       const siteSpecs = yield* siteSpecsStub(
         capturedHome([], (state) => {
           if (state !== 'no-key') {
-            return '/assets/studio-BBBBBBBB.js';
+            return 'BBBBBBBB';
           }
 
-          return '/assets/studio-AAAAAAAA.js';
+          return 'AAAAAAAA';
         }),
       );
 

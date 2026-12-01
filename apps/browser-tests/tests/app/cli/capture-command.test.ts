@@ -1,13 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Option, Order, Path, pipe, Record, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Order, Path, pipe, Record, Ref, String } from 'effect';
 import { Command } from 'effect/cli';
 
 import { BASELINE_FOLDER, captureCommand, captureFolder } from '#src/app/cli/capture-command.ts';
+import { CAPTURE_FOLDER_VARIABLE, REFERENCE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { readBudget } from '#src/features/capture/api/budget-files.ts';
 import { CAPTURE_STATES } from '#src/features/capture/model/capture-states.ts';
 import { BUDGET_FOLDER, BUNDLE_FILE, STATE_BUDGETS_FOLDER } from '#src/features/capture/model/performance-budget.ts';
-import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
+import { type SiteSpec, SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { type PlaywrightBehaviour, withPlaywright } from '#tests/helpers/fake-playwright.ts';
 import { capturedHome, failedFor, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
@@ -25,14 +26,14 @@ const capture = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'install
 };
 
 /**
- * Specs whose first state loaded one build of the shared chunk and the others another, as when the Site rebuilt midway.
+ * Specs whose first state loaded one build and the others another, as when the Site rebuilt midway.
  */
 const rebuiltAfterFirstState = capturedHome([], (state) => {
   if (state !== 'no-key') {
-    return '/assets/shared-BBBBBBBB.js';
+    return 'BBBBBBBB';
   }
 
-  return '/assets/shared-AAAAAAAA.js';
+  return 'AAAAAAAA';
 });
 
 /**
@@ -166,20 +167,63 @@ layer(NodeServices.layer)('Capture command', (it) => {
     });
   });
 
-  it.effect('fails when the Site was rebuilt during the capture, and writes no budget', () => {
+  it.effect('fails when the Site was rebuilt during the capture, leaving the baseline and the budget as they were', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const folder = yield* fileSystem.makeTempDirectoryScoped();
       const siteSpecs = yield* siteSpecsStub(rebuiltAfterFirstState);
+      const keptScreenshot = path.join(folder, BASELINE_FOLDER, 'no-key', 'kept.png');
+      const keptBudget = path.join(folder, BUDGET_FOLDER, BUNDLE_FILE);
+
+      yield* fileSystem.makeDirectory(path.dirname(keptScreenshot), {
+        recursive: true,
+      });
+      yield* fileSystem.makeDirectory(path.dirname(keptBudget), {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(keptScreenshot, 'kept');
+      yield* fileSystem.writeFileString(keptBudget, 'kept');
 
       const message = yield* toolFailureMessage(capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
 
-      assert.include(message, 'The Site was rebuilt while the capture ran');
-      assert.include(message, '/assets/shared.js: /assets/shared-AAAAAAAA.js | /assets/shared-BBBBBBBB.js');
-      const written = yield* fileSystem.exists(path.join(folder, BUDGET_FOLDER));
+      const files = yield* fileSystem.readDirectory(folder);
+      const baselines = yield* fileSystem.readDirectory(path.join(folder, BASELINE_FOLDER));
+      const screenshot = yield* fileSystem.readFileString(keptScreenshot);
+      const budget = yield* fileSystem.readFileString(keptBudget);
 
-      assert.isFalse(written);
+      assert.include(message, 'The Site was rebuilt while the capture ran');
+      assert.include(message, 'hydrate.js?v=AAAAAAAA: no-key/home');
+      assert.include(message, 'hydrate.js?v=BBBBBBBB: ');
+      assert.sameMembers([...files], [BASELINE_FOLDER, BUDGET_FOLDER]);
+      assert.deepStrictEqual([...baselines], ['no-key']);
+      assert.strictEqual(screenshot, 'kept');
+      assert.strictEqual(budget, 'kept');
+    });
+  });
+
+  it.effect('tells every spec to keep the screenshots of the baseline that still match, and to write the others to the staging folder', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const told = yield* Ref.make<readonly SiteSpec[]>([]);
+
+      const siteSpecs = yield* siteSpecsStub((spec) => {
+        return Effect.andThen(Ref.update(told, Array.append(spec)), capturedHome([])(spec));
+      });
+
+      yield* capture(['--out', folder, '--state', 'library']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const specs = yield* Ref.get(told);
+
+      assert.deepStrictEqual(
+        Array.map(specs, ({ variables }) => {
+          return variables?.[REFERENCE_FOLDER_VARIABLE];
+        }),
+        [path.join(folder, BASELINE_FOLDER)],
+      );
+      assert.include(specs[0]?.variables?.[CAPTURE_FOLDER_VARIABLE], path.join(folder, '.staging-'));
     });
   });
 

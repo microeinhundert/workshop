@@ -38,10 +38,12 @@ const LoadVitalsSchema = Schema.Struct({
 export type LoadVitals = typeof LoadVitalsSchema.Type;
 
 /**
- * A page a capture loaded by its address: the scripts and stylesheets it loaded and its load's Web Vitals.
+ * A page a capture loaded by its address: the scripts and stylesheets it loaded, the build hash of the Site it loaded
+ * (the `?v=` of its `hydrate.js`, absent when it loaded none) and its load's Web Vitals.
  */
 export const CapturedLoadSchema = Schema.TaggedStruct('Load', {
   assets: Schema.Array(CapturedAssetSchema),
+  build: Schema.OptionFromNullOr(Schema.NonEmptyString),
   name: Schema.NonEmptyString,
   path: Schema.NonEmptyString,
   vitals: LoadVitalsSchema,
