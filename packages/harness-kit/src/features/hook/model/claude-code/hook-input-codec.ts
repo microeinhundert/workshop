@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Option, Record, Schema, SchemaTransformation, Struct } from 'effect';
 
 /**
  * The Claude Code hook events the kit answers.
@@ -28,19 +28,66 @@ export const SessionIdSchema = Schema.String.pipe(Schema.brand('SessionId'));
 export const AgentIdSchema = Schema.String.pipe(Schema.brand('AgentId'));
 
 /**
- * The fields of a tool call's input that Policies read; the others are ignored. `issueIdOrKey` is the issue an
- * Atlassian MCP tool names (`editJiraIssue`, `transitionJiraIssue`), which the tracker-fields check reads.
+ * A tool call's input as Claude Code writes it: the fields the kit reads by name, beside every other field of the tool,
+ * such as an MCP tool's own (Atlassian's `issueIdOrKey`), kept as JSON.
  */
-const ToolInputSchema = Schema.Struct({
-  command: Schema.OptionFromOptionalKey(Schema.String),
-  filePath: Schema.OptionFromOptionalKey(Schema.String),
-  issueIdOrKey: Schema.OptionFromOptionalKey(Schema.String),
-  notebookPath: Schema.OptionFromOptionalKey(Schema.String),
-}).pipe(
-  Schema.encodeKeys({
-    filePath: 'file_path',
-    notebookPath: 'notebook_path',
+const WrittenToolInputSchema = Schema.StructWithRest(
+  Schema.Struct({
+    command: Schema.optionalKey(Schema.String),
+    file_path: Schema.optionalKey(Schema.String),
+    notebook_path: Schema.optionalKey(Schema.String),
   }),
+  [Schema.Record(Schema.String, Schema.Json)],
+);
+
+/**
+ * A tool call's input as Claude Code writes it.
+ */
+type WrittenToolInput = typeof WrittenToolInputSchema.Type;
+
+/**
+ * A tool call's input as a Policy reads it: the fields the kit reads by name, as `Option`s, and `raw`, the whole input
+ * as Claude Code sent it, where a Policy reads the fields of an MCP tool by the names the tool gives them.
+ */
+const ReadToolInputSchema = Schema.Struct({
+  command: Schema.Option(Schema.String),
+  filePath: Schema.Option(Schema.String),
+  notebookPath: Schema.Option(Schema.String),
+  raw: Schema.Record(Schema.String, Schema.Json),
+});
+
+/**
+ * A tool call's input as a Policy reads it.
+ */
+type ReadToolInput = typeof ReadToolInputSchema.Type;
+
+/**
+ * A tool call's input: read from Claude Code's, and written back as the raw input with the fields read by name on top.
+ */
+const ToolInputSchema = WrittenToolInputSchema.pipe(
+  Schema.decodeTo(
+    ReadToolInputSchema,
+    SchemaTransformation.transform({
+      decode: (written: WrittenToolInput): ReadToolInput => {
+        return {
+          command: Option.fromUndefinedOr(written.command),
+          filePath: Option.fromUndefinedOr(written.file_path),
+          notebookPath: Option.fromUndefinedOr(written.notebook_path),
+          raw: written,
+        };
+      },
+      encode: (read: ReadToolInput): WrittenToolInput => {
+        return Struct.assign(
+          read.raw,
+          Record.getSomes({
+            command: read.command,
+            file_path: read.filePath,
+            notebook_path: read.notebookPath,
+          }),
+        );
+      },
+    }),
+  ),
 );
 
 /**
@@ -108,7 +155,8 @@ const STOP_KEYS = {
 /**
  * One hook call as a Policy reads it, told apart by its `event`: Claude Code's payload with camelCase names and
  * optional fields as `Option`s; branch on it with `HookInputSchema.match` or `HookInputSchema.guards`. Decoding ignores
- * the fields it does not name; a field a Policy needs is added here, with its Claude Code name in the keys.
+ * the fields it does not name, but for a tool call's input, kept whole in `toolInput.raw`; a field a Policy needs is
+ * added here, with its Claude Code name in the keys.
  */
 export const HookInputSchema = Schema.Union([
   Schema.Struct({

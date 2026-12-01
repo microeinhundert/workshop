@@ -1,5 +1,5 @@
 import type { Location } from '@studio/shell-syntax';
-import { Array, Function, Option, pipe, Schema, String } from 'effect';
+import { Array, Function, Option, Order, pipe, Predicate, Record, Schema, String } from 'effect';
 
 import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-records.ts';
 import { checkedRegExp, type RegExpText, wrapped } from '#src/shared/model/regexp-text.ts';
@@ -41,16 +41,67 @@ const decodeAnsweredIssue = Schema.decodeUnknownOption(
 );
 
 /**
+ * The field of an MCP tool's input that names the issue it wrote when no entry of `issueKeyFields` names the tool:
+ * Atlassian's.
+ */
+const DEFAULT_ISSUE_KEY_FIELD = 'issueIdOrKey';
+
+/**
+ * Whether a tool name is the given name, or starts with a prefix ending in `*`.
+ */
+const namesTool = (name: string, tool: string) => {
+  if (pipe(name, String.endsWith('*'))) {
+    return pipe(tool, String.startsWith(pipe(name, String.slice(0, -1))));
+  }
+
+  return name === tool;
+};
+
+/**
+ * Entries of `issueKeyFields`, the most specific first: a whole tool name before any prefix, a longer prefix before a
+ * shorter.
+ */
+const MOST_SPECIFIC_FIRST = Order.flip(
+  Order.combine(
+    Order.mapInput(Order.Boolean, ([name]: readonly [string, string]) => {
+      return !pipe(name, String.endsWith('*'));
+    }),
+    Order.mapInput(Order.Number, ([name]: readonly [string, string]) => {
+      return name.length;
+    }),
+  ),
+);
+
+/**
  * Whether a tool name is one of the tracker's MCP write tools: the name itself, or a prefix ending in `*`.
  */
 const isWriteTool = (tool: string, capabilities: TrackerCapabilities) => {
   return Array.some(capabilities.mcpWriteTools, (name) => {
-    if (pipe(name, String.endsWith('*'))) {
-      return pipe(tool, String.startsWith(pipe(name, String.slice(0, -1))));
-    }
-
-    return name === tool;
+    return namesTool(name, tool);
   });
+};
+
+/**
+ * The issue an MCP tool's input names: the text of the field the most specific entry of `issueKeyFields` gives the
+ * tool, or of `issueIdOrKey`, Atlassian's, when none names it; none when the field is missing or not text.
+ */
+export const mcpInputIssue = (tool: string, input: { readonly [Field in string]: Schema.Json }, issueKeyFields: { readonly [Tool in string]: string }) => {
+  const field = pipe(
+    Record.toEntries(issueKeyFields),
+    Array.filter(([name]) => {
+      return namesTool(name, tool);
+    }),
+    Array.sort(MOST_SPECIFIC_FIRST),
+    Array.head,
+    Option.match({
+      onNone: Function.constant(DEFAULT_ISSUE_KEY_FIELD),
+      onSome: ([, name]) => {
+        return name;
+      },
+    }),
+  );
+
+  return pipe(Record.get(input, field), Option.filter(Predicate.isString));
 };
 
 /**

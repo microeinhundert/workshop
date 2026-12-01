@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
-import { AgentIdSchema, decodeHookEnvelope, decodeHookInput, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { AgentIdSchema, decodeHookEnvelope, decodeHookInput, encodeHookInput, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
 describe('Hook input codec', () => {
   it.effect('reads a PreToolUse call of Bash with its command, ignoring the fields it does not name', () => {
@@ -19,8 +19,11 @@ describe('Hook input codec', () => {
           toolInput: {
             command: Option.some('git push'),
             filePath: Option.none(),
-            issueIdOrKey: Option.none(),
             notebookPath: Option.none(),
+            raw: {
+              command: 'git push',
+              description: 'Push',
+            },
           },
           toolName: 'Bash',
           toolResponse: Option.none(),
@@ -45,8 +48,10 @@ describe('Hook input codec', () => {
           toolInput: {
             command: Option.none(),
             filePath: Option.some('/work/repo/a.ts'),
-            issueIdOrKey: Option.none(),
             notebookPath: Option.none(),
+            raw: {
+              file_path: '/work/repo/a.ts',
+            },
           },
           toolName: 'Edit',
           toolResponse: Option.some({
@@ -58,13 +63,52 @@ describe('Hook input codec', () => {
     });
   });
 
-  it.effect('reads the issue an MCP tracker tool names in its input', () => {
+  it.effect("keeps an MCP tool's whole input as Claude Code sent it, so a Policy reads the tool's own fields", () => {
     return Effect.gen(function* () {
-      const input = yield* decodeHookInput(
-        '{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PostToolUse","tool_name":"mcp__atlassian__transitionJiraIssue","tool_input":{"issueIdOrKey":"T-12","transition":{"id":"31"}},"tool_response":"done"}',
+      const payload =
+        '{"session_id":"abc-123","transcript_path":"/tmp/t.jsonl","cwd":"/work/repo","hook_event_name":"PostToolUse","tool_name":"mcp__atlassian__transitionJiraIssue","tool_input":{"issueIdOrKey":"T-12","transition":{"id":"31"}},"tool_response":"done"}';
+
+      const input = yield* decodeHookInput(payload);
+      const written = yield* encodeHookInput(input);
+
+      assert.deepStrictEqual(HookInputSchema.guards.PostToolUse(input) ? [input.toolInput.raw, input.toolResponse] : [], [
+        {
+          issueIdOrKey: 'T-12',
+          transition: {
+            id: '31',
+          },
+        },
+        Option.some('done'),
+      ]);
+      assert.include(written, '"tool_input":{"issueIdOrKey":"T-12","transition":{"id":"31"}}');
+    });
+  });
+
+  it.effect('writes the fields a Policy reads by name over the rest of the input', () => {
+    return Effect.gen(function* () {
+      const written = yield* encodeHookInput(
+        HookInputSchema.cases.PreToolUse.make({
+          agentId: Option.none(),
+          agentType: Option.none(),
+          cwd: '/work/repo',
+          event: 'PreToolUse',
+          sessionId: SessionIdSchema.make('abc-123'),
+          toolInput: {
+            command: Option.some('git status'),
+            filePath: Option.none(),
+            notebookPath: Option.none(),
+            raw: {
+              command: 'git push',
+              description: 'Status',
+            },
+          },
+          toolName: 'Bash',
+          toolResponse: Option.none(),
+          transcriptPath: '/tmp/t.jsonl',
+        }),
       );
 
-      assert.deepStrictEqual(HookInputSchema.guards.PostToolUse(input) ? [input.toolInput.issueIdOrKey, input.toolResponse] : [], [Option.some('T-12'), Option.some('done')]);
+      assert.include(written, '"tool_input":{"command":"git status","description":"Status"}');
     });
   });
 

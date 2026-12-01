@@ -17,16 +17,16 @@ const toolInputOf = (toolName: string, file: string) => {
       return {
         command: Option.none(),
         filePath: Option.none(),
-        issueIdOrKey: Option.none(),
         notebookPath: Option.some(file),
+        raw: {},
       };
     }),
     Match.orElse(() => {
       return {
         command: Option.none(),
         filePath: Option.some(file),
-        issueIdOrKey: Option.none(),
         notebookPath: Option.none(),
+        raw: {},
       };
     }),
   );
@@ -62,8 +62,8 @@ const ran = (cwd: string, command: string) => {
     toolInput: {
       command: Option.some(command),
       filePath: Option.none(),
-      issueIdOrKey: Option.none(),
       notebookPath: Option.none(),
+      raw: {},
     },
     toolName: 'Bash',
     toolResponse: Option.none(),

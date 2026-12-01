@@ -9,7 +9,7 @@ import { gapFixes, type IssueGaps } from '#src/features/tracker-fields/model/gap
 import { CHECKED_FIELDS, decodeRequiredFields, issueGaps, mergedFields } from '#src/features/tracker-fields/model/required-fields.ts';
 import { OverrideFileUnreadable } from '#src/features/tracker-fields/model/tracker-fields-failures.ts';
 import type { RequiredFields, TrackerFieldsOptions } from '#src/features/tracker-fields/model/tracker-fields-options.ts';
-import { type FinishedCall, writtenKeys } from '#src/features/tracker-fields/model/tracker-writes.ts';
+import { type FinishedCall, mcpInputIssue, writtenKeys } from '#src/features/tracker-fields/model/tracker-writes.ts';
 import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
 import type { IssueDetails, Sprint } from '#src/features/tracker/model/tracker-records.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
@@ -97,13 +97,14 @@ const requiredFields = Effect.fnUntraced(function* (options: TrackerFieldsOption
 });
 
 /**
- * The finished call as the write detection reads it; none for any other event.
+ * The finished call as the write detection reads it, an MCP tool's issue read from the input field the options name for
+ * it; none for any other event.
  */
-const finishedCall = (input: HookInput): Option.Option<FinishedCall> => {
+const finishedCall = (input: HookInput, options: TrackerFieldsOptions): Option.Option<FinishedCall> => {
   return Option.map(Option.liftPredicate(input, HookInputSchema.guards.PostToolUse), (call) => {
     return {
       command: call.toolInput.command,
-      issue: call.toolInput.issueIdOrKey,
+      issue: mcpInputIssue(call.toolName, call.toolInput.raw, options.issueKeyFields ?? {}),
       response: call.toolResponse,
       tool: call.toolName,
     };
@@ -248,7 +249,7 @@ const callKeys = Effect.fnUntraced(function* (call: FinishedCall, input: HookInp
  */
 export const trackerFieldsRule = (options: TrackerFieldsOptions): RuleRun => {
   return Effect.fnUntraced(function* (input: HookInput) {
-    const call = finishedCall(input);
+    const call = finishedCall(input, options);
 
     if (Option.isNone(call)) {
       return ALLOW;
