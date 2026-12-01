@@ -1,6 +1,7 @@
 import { Array, Function, Match, Option, Order, pipe, String } from 'effect';
 
 import type { ReferenceKind } from '#src/features/references/model/references-options.ts';
+import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
 
 /**
  * What the reference scan looks for: the kinds of reference, the pattern of a tracker key (a regular expression without anchors)
@@ -96,7 +97,7 @@ const groupOf = (match: RegExpMatchArray, name: string) => {
  * A link path that ends where a number ends, so `/pull/3` never links `#33`.
  */
 const numberPath = (path: string, number: string) => {
-  return new RegExp(`${RegExp.escape(path)}/${number}(?![0-9])`, 'u');
+  return new RegExp(`${RegExp.escape(path)}/${RegExp.escape(number)}(?![0-9])`, 'u');
 };
 
 /**
@@ -123,7 +124,7 @@ const trackerKeys = (line: string, scan: ReferenceScan): readonly FoundReference
     return [];
   }
 
-  const pattern = new RegExp(`(?<![\\w/-])(?:${scan.keyPattern})(?![\\w]|-[0-9])`, 'gu');
+  const pattern = checkedRegExp(`(?<![\\w/-])(?:${scan.keyPattern})(?![\\w]|-[0-9])`, 'g');
 
   const listed = Array.filter(matchesOf(pattern, line), (match) => {
     return Array.contains(scan.keyPrefixes, keyProject(match[0]));

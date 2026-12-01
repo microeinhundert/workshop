@@ -2,6 +2,7 @@ import { Array, DateTime, Function, Option, pipe, String } from 'effect';
 
 import type { PullRequest, ReviewThread } from '#src/features/forge/model/forge-records.ts';
 import type { PrCurrentOptions } from '#src/features/pull-request/model/pull-request-options.ts';
+import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
 
 /**
  * A touched branch with its open pull request and what git says of it: the branch's tip, whether it is checked out in
@@ -151,7 +152,7 @@ const owedThread = (pullRequest: PullRequest, marker: RegExp) => {
  * The threads a pull request owes an answer.
  */
 const owedThreads = (pullRequest: PullRequest, options: PrCurrentOptions): readonly OwedThread[] => {
-  return Array.getSomes(Array.map(pullRequest.threads, owedThread(pullRequest, new RegExp(options.threadMarker, 'u'))));
+  return Array.getSomes(Array.map(pullRequest.threads, owedThread(pullRequest, checkedRegExp(options.threadMarker))));
 };
 
 /**

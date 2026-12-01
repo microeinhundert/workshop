@@ -2,6 +2,7 @@ import type { Location } from '@studio/shell-syntax';
 import { Array, Function, Option, pipe, Schema, String } from 'effect';
 
 import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-records.ts';
+import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
 import { screenedCommands } from '#src/shared/model/screened-commands.ts';
 import { toolAnswerText } from '#src/shared/model/tool-answer.ts';
 
@@ -60,7 +61,7 @@ const startsWithAny = (words: readonly string[], patterns: readonly string[]) =>
   const line = Array.join(words, ' ');
 
   return Array.some(patterns, (pattern) => {
-    return new RegExp(`^(?:${pattern})`, 'u').test(line);
+    return checkedRegExp(`^(?:${pattern})`).test(line);
   });
 };
 
@@ -68,7 +69,7 @@ const startsWithAny = (words: readonly string[], patterns: readonly string[]) =>
  * The tracker keys of a text, in order.
  */
 const keysIn = (text: string, capabilities: TrackerCapabilities) => {
-  const pattern = new RegExp(`(?<![\\w-])(?:${capabilities.keyPattern})(?![\\w])`, 'gu');
+  const pattern = checkedRegExp(`(?<![\\w-])(?:${capabilities.keyPattern})(?![\\w])`, 'g');
 
   return pipe(
     text,

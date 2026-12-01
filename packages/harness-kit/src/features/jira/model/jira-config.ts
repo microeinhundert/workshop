@@ -28,8 +28,8 @@ const NamesSchema = Schema.Record(Schema.String, Schema.String);
  * Jira or create an issue in it.
  */
 const JiraWritesSchema = Schema.Struct({
-  cliPatterns: Schema.Array(Schema.String),
-  createPatterns: Schema.Array(Schema.String),
+  cliPatterns: Schema.Array(RegExpTextSchema),
+  createPatterns: Schema.Array(RegExpTextSchema),
   mcpTools: Schema.Array(Schema.String),
 });
 

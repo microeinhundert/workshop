@@ -1,4 +1,4 @@
-import { Effect, Schema } from 'effect';
+import { Effect, pipe, Result, Schema, String } from 'effect';
 
 import { BranchListSchema, type Copies, CopiesSchema, DEFAULT_PROTECTED_BRANCHES } from '#src/features/git/model/branch-conventions.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
@@ -68,13 +68,27 @@ export type PrCurrentOptions = SharedOptions & typeof CurrencySectionSchema.Type
 const BodyCommandSchema = Schema.Literals(['create', 'edit']);
 
 /**
+ * A first-line pattern as a configuration writes it: a regular expression once `{issue_url}` stands for the pattern of
+ * an issue's URL, refused at decoding unless it then compiles (with the `u` flag).
+ */
+const FirstLineSchema = Schema.NonEmptyString.check(
+  Schema.makeFilter((text) => {
+    const compiled = Result.try(() => {
+      return new RegExp(pipe(text, String.replaceAll('{issue_url}', '(?:)')), 'u');
+    });
+
+    return Result.isSuccess(compiled) || `is not a regular expression: ${text}`;
+  }),
+);
+
+/**
  * The PR-body section: `firstLine`, the pattern the first non-blank line of a pull request's body must match, with
  * `{issue_url}` standing for the URL of any issue of the tracker (default `^{issue_url}$`, a bare link to the issue);
  * `enforceOn`, the commands after which the body is read back (default `create` and `edit`).
  */
 const BodySectionSchema = Schema.Struct({
   enforceOn: Schema.Array(BodyCommandSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(BodyCommandSchema.literals))),
-  firstLine: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('^{issue_url}$'))),
+  firstLine: FirstLineSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('^{issue_url}$'))),
 });
 
 /**

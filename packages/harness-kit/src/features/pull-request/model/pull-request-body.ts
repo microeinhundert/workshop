@@ -2,6 +2,7 @@ import { Array, Function, Number, Option, pipe, String } from 'effect';
 
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-records.ts';
+import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
 
 /**
  * The first `/pull/<number>` of a tool's answer: the pull request a create or an edit printed.
@@ -31,7 +32,7 @@ export const firstBodyLine = (body: string): Option.Option<string> => {
 const firstLinePattern = (firstLine: string, capabilities: TrackerCapabilities) => {
   const issueUrl = pipe(RegExp.escape(capabilities.issueUrlTemplate), String.replaceAll(RegExp.escape('{key}'), `(?:${capabilities.keyPattern})`));
 
-  return new RegExp(pipe(firstLine, String.replaceAll('{issue_url}', issueUrl)), 'u');
+  return checkedRegExp(pipe(firstLine, String.replaceAll('{issue_url}', issueUrl)));
 };
 
 /**
@@ -52,7 +53,7 @@ export const opensRight = (body: string, firstLine: string, capabilities: Tracke
 const expectedLink = (pullRequest: PullRequest, capabilities: TrackerCapabilities) => {
   const key = pipe(
     pullRequest.title,
-    String.match(new RegExp(`(?:${capabilities.keyPattern})`, 'u')),
+    String.match(checkedRegExp(`(?:${capabilities.keyPattern})`)),
     Option.map((match) => {
       return match[0];
     }),
