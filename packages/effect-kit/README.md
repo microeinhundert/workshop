@@ -75,6 +75,8 @@ const script = unindent`
 - `tests/tooling/agents/primitive-map.test.ts` checks the Effect playbook's [primitive map](../../.agents/skills/effect/references/primitive-map.md) that `effect-auditor` searches with: every module it names exists in the installed packages and is exported, and every command it shows is a single read-only `grep`, `find` or `sed -n`, so the map fails when an Effect upgrade renames or removes a module.
 - `tests/tooling/agents/mcp-servers.test.ts` checks that `.mcp.json` (Claude Code) and `.codex/config.toml` (Codex) declare the same MCP servers with the same addresses, commands and arguments.
 
+This package's `turbo.json` adds the primitive map, `.mcp.json` and `.codex/config.toml` to the inputs of `test` and `test:coverage`, so the checks rerun when one of them changes.
+
 ## Every package's coverage script passes its arguments on
 
 Every workspace package's `test:coverage` script is `STUDIO_COVERAGE=true vp test`, and its `vite.config.ts` turns the coverage on from `STUDIO_COVERAGE` (`coverage.enabled`), so the arguments after `npm run test:coverage --` (`run <files>`, `<files>`, `--run`, `--coverage.include=<file>`) read as they would after `vp test`; a script ending in a flag (`vp test --coverage`) takes a trailing `run` as that flag's value or a file filter. `tests/tooling/workspace/coverage-scripts.workspace.test.ts` reads every package manifest the root `package.json`'s `workspaces` name and fails on a script of any other form (`isOpenCoverageScript`, `tooling/workspace/coverage-scripts.ts`). This package's `turbo.json` adds those manifests to the inputs of `test` and `test:coverage`, so the test reruns when one changes.
