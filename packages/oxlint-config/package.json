@@ -14,6 +14,7 @@
   "exports": {
     "./plugin": "./src/app/studio-plugin.ts",
     "./check-wrapper": "./src/app/check-wrapper.ts",
+    "./coverage-run": "./src/app/coverage-run.ts",
     "./pre-effect-module": "./src/app/pre-effect-module.ts",
     "./preset": "./src/app/studio-lint.ts",
     "./effect-replacements": "./src/shared/model/effect-replacements.ts",

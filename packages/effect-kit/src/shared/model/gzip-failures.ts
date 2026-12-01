@@ -3,7 +3,7 @@ import { Schema } from 'effect';
 import { ServerOnlyCause } from '#src/shared/lib/server-only-cause.ts';
 
 /**
- * Some bytes could not be gzipped: the `GzipCompressor`'s compression (the platform's compression stream in `GzipCompressor.layer`) rejected. It keeps the rejection as its cause.
+ * Some bytes could not be gzipped: the `GzipCompressor`'s compression (the platform's compression stream in `platformGzip`) rejected. It keeps the rejection as its cause.
  */
 export class GzipFailed extends Schema.TaggedError<
   GzipFailed,

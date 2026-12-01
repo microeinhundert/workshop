@@ -195,14 +195,6 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
-    // Vite loads a package's configuration outside any application runtime, so the configuration runs the effects it
-    // reads its switches with itself (`STUDIO_COVERAGE`, as `Config.Boolean`).
-    files: ['vite.config.ts'],
-    rules: {
-      'studio/no-detached-effect-run': 'off',
-    },
-  },
-  {
     // Tests.
     files: ['tests/**'],
     rules: {

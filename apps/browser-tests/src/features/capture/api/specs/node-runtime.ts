@@ -1,12 +1,12 @@
 import { NodeServices } from '@effect/platform-node';
-import { GzipCompressor } from '@studio/effect-kit';
+import { type GzipCompressor, platformGzip } from '@studio/effect-kit';
 import { type Effect, Layer, ManagedRuntime, Path } from 'effect';
 
 /**
  * Node's services and the platform's gzip, which measures the scripts and stylesheets a page loads, built once for the
  * worker and disposed when it ends (by the `runtime` fixture of `capture-test.ts`).
  */
-export const RUNTIME = ManagedRuntime.make(Layer.merge(NodeServices.layer, GzipCompressor.layer));
+export const RUNTIME = ManagedRuntime.make(Layer.merge(NodeServices.layer, platformGzip));
 
 /**
  * Node's path functions, read once from the runtime.

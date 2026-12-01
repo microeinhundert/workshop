@@ -1,7 +1,7 @@
-import { Config, Effect } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
+import { COVERAGE } from './src/app/coverage-run.ts';
 import { STUDIO_LINT } from './src/app/studio-lint.ts';
 
 /**
@@ -15,6 +15,17 @@ const TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
     'eslint/no-restricted-imports': 'off',
     // Oxlint loads a plugin as its module's default export.
     'import/no-default-export': 'off',
+  },
+};
+
+/**
+ * Vite loads every package's configuration outside any application runtime, so the one module the configurations
+ * read the switch of a coverage run from (`COVERAGE` of `src/app/coverage-run.ts`) runs its `Config` read itself.
+ */
+const COVERAGE_RUN_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['src/app/coverage-run.ts'],
+  rules: {
+    'studio/no-detached-effect-run': 'off',
   },
 };
 
@@ -148,13 +159,6 @@ const RULE_TEST_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   },
 };
 
-/**
- * Whether this is the test run of `npm run test:coverage`, which sets `STUDIO_COVERAGE`; read as `Config.Boolean`. It
- * turns the coverage on here, so the script passes Vitest no flag and arguments after `npm run test:coverage --` (`run`,
- * files, `--coverage.include`) read as they would after `vp test`.
- */
-const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false), Effect.runSync);
-
 export default defineConfig({
   lint: {
     ...STUDIO_LINT,
@@ -163,6 +167,7 @@ export default defineConfig({
     overrides: [
       ...(STUDIO_LINT.overrides ?? []),
       TOOLING_EXEMPTIONS,
+      COVERAGE_RUN_EXEMPTIONS,
       MESSAGE_ID_EXEMPTIONS,
       FAILURE_CAUSE_EXEMPTIONS,
       PACKAGE_FILE_EXEMPTIONS,

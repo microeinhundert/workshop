@@ -1,6 +1,6 @@
+import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
-import { Config, Effect } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 import { playwright } from 'vite-plus/test/browser-playwright';
@@ -90,13 +90,6 @@ const CHROMIUM = playwright({
     headless: true,
   },
 });
-
-/**
- * Whether this is the test run of `npm run test:coverage`, which sets `STUDIO_COVERAGE`; read as `Config.Boolean`. It
- * turns the coverage on here, so the script passes Vitest no flag and arguments after `npm run test:coverage --` (`run`,
- * files, `--coverage.include`) read as they would after `vp test`.
- */
-const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false), Effect.runSync);
 
 export default defineConfig({
   css: STUDIO_CSS,

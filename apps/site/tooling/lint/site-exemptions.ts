@@ -157,6 +157,13 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The Vite configuration starts the build's effects itself, with no application runtime around it.
+    files: ['vite.config.ts'],
+    rules: {
+      'studio/no-detached-effect-run': 'off',
+    },
+  },
+  {
     // A build step's failure never crosses a wire, so its cause may encode.
     files: ['tooling/esbuild-failures.ts'],
     rules: {

@@ -1,4 +1,4 @@
-import { GzipCompressor, unindent } from '@studio/effect-kit';
+import { platformGzip, unindent } from '@studio/effect-kit';
 import { Array, Effect, Function, HashSet, MutableRef, Option, Path, Record, Schema } from 'effect';
 import { Digest } from 'effect/crypto';
 import type { Plugin, ViteDevServer } from 'vite-plus';
@@ -186,7 +186,7 @@ const loadStudioAssets = (state: StudioAssetsState, options: StudioAssetsOptions
     }),
   );
 
-  return Effect.runPromise(compiled.pipe(Effect.provide([Digest.layerWebCrypto, GzipCompressor.layer, Path.layer])));
+  return Effect.runPromise(compiled.pipe(Effect.provide([Digest.layerWebCrypto, Path.layer, platformGzip])));
 };
 
 /**

@@ -1,16 +1,17 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { Effect, Function } from 'effect';
 
-import { GzipCompressor } from '#src/shared/lib/gzip-compressor.ts';
-import { GzipFailed } from '#src/shared/lib/gzip-failures.ts';
+import { gzipCompressorFrom, platformGzip } from '#src/shared/api/platform-gzip.ts';
+import { GzipCompressor } from '#src/shared/model/gzip-compressor.ts';
+import { GzipFailed } from '#src/shared/model/gzip-failures.ts';
 
 /**
  * The rejection of a compression stream that cannot compress.
  */
 const REJECTION = new Error('compression stream rejected');
 
-describe('GzipCompressor', () => {
-  layer(GzipCompressor.layer)('the platform gzip', (it) => {
+describe('platformGzip', () => {
+  layer(platformGzip)('the platform gzip', (it) => {
     it.effect('compresses bytes into the gzip form, which opens with the gzip magic number', () => {
       return Effect.gen(function* () {
         const gzipCompressor = yield* GzipCompressor;
@@ -23,7 +24,7 @@ describe('GzipCompressor', () => {
   });
 
   layer(
-    GzipCompressor.layerFrom(
+    gzipCompressorFrom(
       Function.constant(() => {
         return Promise.reject(REJECTION);
       }),

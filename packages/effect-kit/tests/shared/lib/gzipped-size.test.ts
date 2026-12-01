@@ -1,9 +1,10 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { Effect, Layer } from 'effect';
 
-import { GzipCompressor } from '#src/shared/lib/gzip-compressor.ts';
-import { GzipFailed } from '#src/shared/lib/gzip-failures.ts';
+import { platformGzip } from '#src/shared/api/platform-gzip.ts';
 import { gzippedSize } from '#src/shared/lib/gzipped-size.ts';
+import { GzipCompressor } from '#src/shared/model/gzip-compressor.ts';
+import { GzipFailed } from '#src/shared/model/gzip-failures.ts';
 
 /**
  * The failure a compressor that cannot compress answers with.
@@ -26,7 +27,7 @@ const failingCompressor = Layer.succeed(
 );
 
 describe('gzippedSize', () => {
-  layer(GzipCompressor.layer)('with the platform gzip', (it) => {
+  layer(platformGzip)('with the platform gzip', (it) => {
     it.effect('measures a compressible input as smaller than it is', () => {
       return Effect.gen(function* () {
         const bytes = new Uint8Array(10_000);
