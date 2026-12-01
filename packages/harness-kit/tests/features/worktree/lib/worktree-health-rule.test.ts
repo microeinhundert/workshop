@@ -45,7 +45,7 @@ const startIn = (cwd: string, options: WrittenWorktreeHealthOptions) => {
 };
 
 layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
-  it.effect('is a built-in constructor named worktree-health that fails open on session starts', () => {
+  it.effect('is a built-in constructor named worktree-health that fails open on session starts and worktree tool calls', () => {
     return Effect.gen(function* () {
       const found = Array.findFirst(BUILT_IN_CONSTRUCTORS, (constructor) => {
         return constructor.name === 'worktree-health';
@@ -59,7 +59,7 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
         }),
         Option.some('open'),
       );
-      assert.deepStrictEqual(rule.events, ['SessionStart']);
+      assert.deepStrictEqual(rule.events, ['SessionStart', 'PreToolUse']);
     });
   });
 

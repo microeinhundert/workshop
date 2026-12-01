@@ -27,7 +27,7 @@ const startIn = (cwd: string, options: WorkspaceLinksOptions = ACME) => {
 };
 
 layer(SESSION_STATE_LAYER)('WORKSPACE_LINKS_CONSTRUCTOR', (it) => {
-  it.effect('is a built-in constructor named workspace-links that fails open on session starts', () => {
+  it.effect('is a built-in constructor named workspace-links that fails open on session starts and worktree tool calls', () => {
     return Effect.gen(function* () {
       const found = Array.findFirst(BUILT_IN_CONSTRUCTORS, (constructor) => {
         return constructor.name === 'workspace-links';
@@ -41,7 +41,7 @@ layer(SESSION_STATE_LAYER)('WORKSPACE_LINKS_CONSTRUCTOR', (it) => {
         }),
         Option.some('open'),
       );
-      assert.deepStrictEqual(rule.events, ['SessionStart']);
+      assert.deepStrictEqual(rule.events, ['SessionStart', 'PreToolUse']);
     });
   });
 
