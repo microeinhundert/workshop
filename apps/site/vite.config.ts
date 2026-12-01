@@ -12,6 +12,7 @@ import hosting from './.openai/hosting.json' with { type: 'json' };
 import { SITE_LINT } from './tooling/lint/oxlint.ts';
 import { ArtifactSuiteUnbuilt } from './tooling/vite/artifact-suite-failures.ts';
 import { BROWSER_ENTRIES, BROWSER_KEPT_OUT } from './tooling/vite/browser-bundle.ts';
+import { PERSIST_STATE } from './tooling/vite/persist-state.ts';
 
 /**
  * The Worker as the hosting platform runs it: the source entry plus the bindings declared in `.openai/hosting.json`.
@@ -136,19 +137,9 @@ const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false
 const CLOCK_START = IS_VITEST ? Option.none() : Config.schema(Schema.DateTimeUtcFromString, 'STUDIO_CLOCK_START').pipe(Config.option, Effect.runSync);
 
 /**
- * Where `vp dev` keeps its local R2 bucket and D1 database (`persistState` of the Cloudflare plugin): the folder the
- * `STUDIO_STATE_FOLDER` environment variable names (browser testing gives every run one of its own, so two dev servers
- * at once never open the same database), `.wrangler/state` of the Site when it is unset.
+ * Where `vp dev` keeps its local R2 bucket and D1 database, as `PERSIST_STATE` reads it from `STUDIO_STATE_FOLDER`.
  */
-const PERSIST_STATE = Config.String('STUDIO_STATE_FOLDER').pipe(
-  Config.map((path) => {
-    return {
-      path,
-    };
-  }),
-  Config.withDefault(true),
-  Effect.runSync,
-);
+const STATE_FOLDER = Effect.runSync(PERSIST_STATE);
 
 /**
  * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into `dist/server`
@@ -173,7 +164,7 @@ const SITE_PLUGINS = IS_VITEST
           cloudflare({
             config: WORKER,
             inspectorPort: false,
-            persistState: PERSIST_STATE,
+            persistState: STATE_FOLDER,
             viteEnvironment: {
               name: 'server',
             },
