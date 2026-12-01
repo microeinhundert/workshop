@@ -1,10 +1,11 @@
 /**
- * The draft card: a dense glass card of stacked sections that holds from a phone-wide chat (360px) to a wide one (760px).
+ * The draft card: a dense glass card that reads top to bottom, from the state of the draft to its pictures, its prompt and
+ * its credit, and holds from a phone-wide chat (360px) to a wide one (760px).
  */
 .card {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding: var(--space-5);
   border-radius: var(--radius-large);
   background: var(--glass-background-dense);
   border: var(--glass-border);
@@ -13,23 +14,51 @@
   container-type: inline-size;
 }
 
+/**
+ * The head: the eyebrow, the id and the pill on one line, and beneath them the line the card leads with.
+ */
 .header {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.topline {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .id {
-  margin: 0;
-  color: var(--color-muted);
+  min-width: 0;
+  color: var(--color-faint);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-caption);
   overflow-wrap: anywhere;
 }
 
+.id::before {
+  content: '·';
+  margin-inline-end: var(--space-2);
+  font-family: var(--font-family-sans);
+}
+
+.pill {
+  margin-inline-start: auto;
+}
+
+.summary {
+  margin: 0;
+  font-size: var(--font-size-body-large);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--line-height-heading);
+  text-wrap: balance;
+}
+
 /**
- * The scene and the person side by side, each a framed picture with its caption below; they stack on a narrow card.
+ * The scene and the person side by side, their captions laid over their corners; they stack on a narrow card.
  */
 .media {
   display: grid;
@@ -38,8 +67,8 @@
 }
 
 .figure {
+  position: relative;
   display: grid;
-  gap: var(--space-2);
   margin: 0;
 }
 
@@ -47,22 +76,26 @@
 .empty {
   box-sizing: border-box;
   width: 100%;
-  aspect-ratio: 4 / 3;
   border-radius: var(--radius-medium);
   border: var(--glass-border);
 }
 
 .picture {
   display: block;
+  aspect-ratio: 3 / 2;
   object-fit: cover;
   background: var(--color-tile);
   box-shadow: var(--shadow-image);
 }
 
+/**
+ * An image not attached yet: a short dashed slot, as tall as the picture beside it when there is one.
+ */
 .empty {
   display: grid;
   place-items: center;
-  padding: var(--space-3);
+  min-height: calc(var(--size-control) * 3);
+  padding: var(--space-6) var(--space-3) var(--space-8);
   background: var(--color-field);
   border-style: dashed;
   border-color: var(--color-line-strong);
@@ -72,13 +105,79 @@
 }
 
 .caption {
-  color: var(--color-muted);
-  font-size: var(--font-size-label);
+  position: absolute;
+  inset-inline-start: var(--space-2);
+  inset-block-end: var(--space-2);
+  padding: var(--space-hairline) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-scrim-soft);
+  color: var(--color-ink);
+  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-medium);
+  backdrop-filter: var(--glass-filter-soft);
 }
 
 /**
- * A section of the card: its small title, then what it says.
+ * The prompt in a block of its own, the text the card is about, and the chosen options beneath it.
+ */
+.details {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.promptBlock {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-medium);
+  background: var(--color-field);
+}
+
+.prompt {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.placeholder {
+  color: var(--color-muted);
+}
+
+/**
+ * The chosen options as chips of a name and its value, wrapping as the card narrows.
+ */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: var(--size-border) solid var(--color-line);
+  font-size: var(--font-size-label);
+}
+
+.term {
+  color: var(--color-muted);
+}
+
+.value {
+  margin: 0;
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+/**
+ * A section after the details, set off by a divider: its small title, then what it says.
  */
 .section {
   display: grid;
@@ -87,98 +186,29 @@
   border-top: var(--size-border) solid var(--color-divider);
 }
 
-.heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.prompt {
-  margin: 0;
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-body);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-/**
- * The chosen options as a grid of names and values, two pairs across on a wide card.
- */
-.choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-}
-
-.choice {
-  display: grid;
-  gap: var(--space-hairline);
-}
-
-.term {
-  color: var(--color-faint);
-  font-size: var(--font-size-caption);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
-
-.value {
-  margin: 0;
-  font-size: var(--font-size-small);
-  font-weight: var(--font-weight-medium);
-  overflow-wrap: anywhere;
-}
-
-.needs {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.need {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-ink);
-  font-size: var(--font-size-small);
-}
-
-.need::before {
-  content: '';
-  flex: none;
-  width: var(--size-dot);
-  height: var(--size-dot);
-  border-radius: var(--radius-round);
-  background: var(--color-warning);
-}
-
-.note {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
-}
-
 .credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
   margin: 0;
   font-size: var(--font-size-small);
   overflow-wrap: anywhere;
 }
 
 .source {
-  margin: 0;
+  min-width: 0;
   color: var(--color-muted);
   font-size: var(--font-size-caption);
-  overflow-wrap: anywhere;
 }
 
 /**
- * The share-alike warning: a warm, bordered note beside the credit.
+ * The share-alike warning: a warm, bordered note with its icon, set apart from the credit so it is not missed.
  */
 .warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
   margin: 0;
   padding: var(--space-3);
   border-radius: var(--radius-medium);
@@ -187,4 +217,12 @@
   color: var(--color-ink);
   font-size: var(--font-size-small);
   line-height: var(--line-height-control);
+}
+
+.warning > svg {
+  flex: none;
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+  margin-block-start: var(--space-hairline);
+  color: var(--color-warning);
 }

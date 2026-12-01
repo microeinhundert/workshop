@@ -1,9 +1,10 @@
 /**
- * The widget's frame: the host's iframe holds one card, so the document's own margin goes and the root takes the
- * card's width.
+ * The widget's frame: the host's iframe holds one card, so the document's own margin and canvas go, the card sitting
+ * on the chat, and the root takes the card's width.
  */
 :global(body) {
   margin: 0;
+  background: transparent;
 }
 
 .widget {

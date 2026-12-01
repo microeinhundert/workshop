@@ -96,6 +96,7 @@ describe('Draft card', () => {
       isComplete: false,
       missing: ['Person photo'],
       next: 'Scene photo',
+      summary: 'Still needed: Person photo',
     });
   });
 
@@ -130,5 +131,6 @@ describe('Draft card', () => {
     assert.strictEqual(status.headline, headline);
     assert.isTrue(status.isComplete);
     assert.deepStrictEqual(status.missing, []);
+    assert.strictEqual(status.summary, 'Next: Scene photo');
   });
 });

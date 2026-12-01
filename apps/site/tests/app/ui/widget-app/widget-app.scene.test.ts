@@ -45,9 +45,9 @@ describe('Widget app scenes', () => {
         .toExist()
         .expect(Locator.text('No prompt yet'))
         .toExist()
-        .expect(Locator.text('Scene photo still needed'))
+        .expect(Locator.text('Still needed: Scene photo and Person photo'))
         .toExist()
-        .expect(Locator.text('Person photo still needed'))
+        .expect(Locator.text('Waiting for you'))
         .toExist();
     });
   });
@@ -64,7 +64,7 @@ describe('Widget app scenes', () => {
         .toExist()
         .expect(Locator.text('Walk through'))
         .toExist()
-        .expect(Locator.text('Both photos are attached. Next: Pose.'))
+        .expect(Locator.text('Next: Pose'))
         .toExist()
         .expect(Locator.text('Share-alike'))
         .toBeAbsent();

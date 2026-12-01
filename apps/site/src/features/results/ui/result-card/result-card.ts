@@ -5,7 +5,7 @@ import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
 import { Eyebrow } from '@studio/ui/shared/ui/eyebrow/eyebrow.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
 import { Spinner } from '@studio/ui/shared/ui/spinner/spinner.ts';
-import { Array, Function, Option, Predicate } from 'effect';
+import { Array, Function, Option, Predicate, String } from 'effect';
 
 import { actionName, cardEyebrow, imageName, imageSummary, isGenerating, pictureNote, type ResultCardPlace } from '#src/features/results/model/result-card-summary.ts';
 import type { ResultCardImageSchema, ResultCardSchema } from '#src/features/results/model/result-card.ts';
@@ -180,28 +180,26 @@ const ResultCardPicture = <Msg>(h: Html.H<Msg>, options: ResultCardPictureOption
 };
 
 /**
- * The row under a finished image's picture: its summary of size and day, and its icon buttons; none for an image that
- * has neither.
+ * The line under a finished image's picture: its size and day, on one line; none for an image that has neither.
  */
-const ResultCardFooter = <Msg>(h: Html.H<Msg>, options: ResultCardImageOptions<Msg>) => {
-  const actions = ResultCardActions(h, options);
-  const summary = imageSummary(options.props.image);
-
-  if (summary === '' && actions.length === 0) {
-    return [];
-  }
-
-  return [h.div.class(styles.footer).children(h.p.class(styles.summary).children(summary), ...actions)];
+const ResultCardSummary = <Msg>(h: Html.H<Msg>, options: ResultCardPictureOptions) => {
+  return Option.match(Option.liftPredicate(imageSummary(options.props.image), String.isNonEmpty), {
+    onNone: Function.constant([]),
+    onSome: (summary) => {
+      return [h.p.class(styles.summary).children(summary)];
+    },
+  });
 };
 
 /**
- * One image of the card: its picture and, under it, its summary and its Download and Details icon buttons.
+ * One image of the card: its picture with its Download and Details icon buttons laid over its corner, so the line of its
+ * size and day beneath keeps the image's whole width.
  */
 const ResultCardImage = <Msg>(h: Html.H<Msg>, options: ResultCardImageOptions<Msg>) => {
   return h.article
     .attr('aria-label', imageName(options.props))
     .class(styles.image)
-    .children(ResultCardPicture(h, options), ...ResultCardFooter(h, options));
+    .children(h.div.class(styles.frame).children(ResultCardPicture(h, options), ...ResultCardActions(h, options)), ...ResultCardSummary(h, options));
 };
 
 /**

@@ -62,14 +62,15 @@ const DraftCardPicture = <Msg>(h: Html.H<Msg>, options: DraftCardFigureOptions) 
 };
 
 /**
- * One attachment of the draft: its picture and its caption.
+ * One attachment of the draft: its picture, with its caption laid over its corner.
  */
 const DraftCardFigure = <Msg>(h: Html.H<Msg>, options: DraftCardFigureOptions) => {
   return h.figure.class(styles.figure).children(DraftCardPicture(h, options), h.figcaption.class(styles.caption).children(STAGE_TITLES.get(options.props.role)));
 };
 
 /**
- * The scene and person pictures of a draft side by side, each with its caption.
+ * The scene and person pictures of a draft side by side, each with its caption; an image not attached yet is a short
+ * slot that takes the height of the picture beside it.
  */
 export const DraftCardMedia = <Msg>(h: Html.H<Msg>, options: DraftCardMediaOptions) => {
   const { card } = options.props;

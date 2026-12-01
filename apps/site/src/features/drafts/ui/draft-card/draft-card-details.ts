@@ -27,30 +27,35 @@ const promptText = ({ prompt }: DraftCard) => {
 };
 
 /**
- * The options chosen so far and the output resolution, each a name and its value.
+ * The options chosen so far and the output resolution, each a chip of its name and its value.
  */
 const DraftCardChoices = <Msg>(h: Html.H<Msg>, options: DraftCardDetailsOptions) => {
   const { choices, resolution } = options.props.card;
 
-  return h.dl.class(styles.choices).children(
-    ...Array.map(
-      [
-        ...choices,
-        {
-          label: resolution,
-          stage: 'Resolution',
+  return h.dl
+    .attr('aria-label', 'Options')
+    .class(styles.choices)
+    .children(
+      ...Array.map(
+        [
+          ...choices,
+          {
+            label: resolution,
+            stage: 'Resolution',
+          },
+        ],
+        ({ label, stage }) => {
+          return h.div.class(styles.choice).children(h.dt.class(styles.term).children(stage), h.dd.class(styles.value).children(label));
         },
-      ],
-      ({ label, stage }) => {
-        return h.div.class(styles.choice).children(h.dt.class(styles.term).children(stage), h.dd.class(styles.value).children(label));
-      },
-    ),
-  );
+      ),
+    );
 };
 
 /**
- * The prompt of the draft and the options chosen for it.
+ * The prompt of the draft, the text the card is about, in a block of its own, and the options chosen for it beneath.
  */
 export const DraftCardDetails = <Msg>(h: Html.H<Msg>, options: DraftCardDetailsOptions) => {
-  return h.div.class(styles.section).children(SectionTitle(h).children('Prompt'), h.p.class(styles.prompt).children(promptText(options.props.card)), SectionTitle(h).children('Options'), DraftCardChoices(h, options));
+  const { card } = options.props;
+
+  return h.div.class(styles.details).children(h.div.class(styles.promptBlock).children(SectionTitle(h).children('Prompt'), h.p.class(styles.prompt, String.isEmpty(card.prompt) && styles.placeholder).children(promptText(card))), DraftCardChoices(h, options));
 };

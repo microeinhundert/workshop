@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import { AlertIcon } from '@studio/icons/shared/ui/alert.ts';
 import { SectionTitle } from '@studio/ui/shared/ui/section-title/section-title.ts';
 import { Function, Option } from 'effect';
 
@@ -31,7 +32,12 @@ const DraftCardShareAlike = <Msg>(h: Html.H<Msg>, options: DraftCardShareAlikeOp
   return Option.match(Option.fromUndefinedOr(options.props.warning), {
     onNone: Function.constant([]),
     onSome: (text) => {
-      return [h.p.attr('role', 'note').class(styles.warning).children(h.strong.children('Share-alike. '), text)];
+      return [
+        h.p
+          .attr('role', 'note')
+          .class(styles.warning)
+          .children(AlertIcon(h), h.span.children(h.strong.children('Share-alike. '), text)),
+      ];
     },
   });
 };
@@ -47,8 +53,7 @@ export const DraftCardCredit = <Msg>(h: Html.H<Msg>, options: DraftCardCreditOpt
       return [
         h.div.class(styles.section).children(
           SectionTitle(h).children('Scene credit'),
-          h.p.class(styles.credit).children(attribution),
-          h.p.class(styles.source).children(sourceUrl),
+          h.p.class(styles.credit).children(h.span.children(attribution), h.span.class(styles.source).children(sourceUrl)),
           ...DraftCardShareAlike(h, {
             props: {
               warning,
