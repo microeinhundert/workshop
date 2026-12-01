@@ -124,7 +124,7 @@ const UNBUILT_SUITES = IS_VITEST
 const DEVTOOLS = Config.Boolean('STUDIO_DEVTOOLS').pipe(Config.withDefault(true), Effect.runSync);
 
 /**
- * Whether this is the test run of `npm run test:coverage`, which instruments every module and sets `STUDIO_COVERAGE`; read
+ * Whether this is the test run of `npm run test:coverage`, which instruments every module of src/ and sets `STUDIO_COVERAGE`; read
  * as `Config.Boolean` and handed to the tests as the provided value `coverage` (`tests/helpers/test-run.ts`).
  */
 const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false), Effect.runSync);
@@ -210,9 +210,13 @@ export default defineConfig({
   ],
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // Istanbul, unlike the workspace's usual V8 provider: V8's block coverage counts every block of every script the
+    // process runs, so Effect's runtime and purejsimage's pure-JS codecs, where the Site's suites spend most of their
+    // time, ran 3 to 8 times slower and the whole run took twice the plain one. Istanbul instruments only the included
+    // source and measures the same percentages to within a tenth (issue #954).
     coverage: {
       include: ['src/**/*.ts'],
-      provider: 'v8',
+      provider: 'istanbul',
       // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
       reportOnFailure: true,
       thresholds: {

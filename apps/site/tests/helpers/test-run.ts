@@ -6,7 +6,7 @@ declare module 'vitest' {
    */
   export interface ProvidedContext {
     /**
-     * Whether this is the run of `npm run test:coverage`, which instruments every module and so runs slower.
+     * Whether this is the run of `npm run test:coverage`, which instruments every module of src/ and so runs slower.
      */
     readonly coverage: boolean;
   }
