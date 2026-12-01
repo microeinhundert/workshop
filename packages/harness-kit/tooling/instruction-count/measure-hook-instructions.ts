@@ -1,14 +1,16 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { runProcess } from '@studio/effect-kit';
-import { Array, Console, Effect, FileSystem, Function, Number, Option, Path, pipe, Stdio, Stream } from 'effect';
+import { Array, Console, Effect, FileSystem, Path, Stdio, Stream } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import type { HookEvent, HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
 import { hookInputOf, hookPayloadOf, postToolUseEdit, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 
-import { type Build, MeasurementFailed, prepareBuilds, SHUTDOWN_GRACE } from './hook-builds.ts';
+import { type Build, prepareBuilds, SHUTDOWN_GRACE } from './hook-builds.ts';
 import { comparisonLine, instructionsOf, type PayloadCounts } from './instruction-counts.ts';
+import { MeasurementFailed } from './measurement-failed.ts';
+import { labelOf, requestOf } from './measurement-request.ts';
 
 /**
  * A hook payload the measurement runs the bin on: its name in the report, its event and the call.
@@ -39,12 +41,6 @@ const PAYLOADS: readonly MeasuredPayload[] = [
     name: 'PostToolUse Edit',
   },
 ];
-
-/**
- * How many runs of each build count per payload, unless the command line gives another number: a single run can be off
- * by 1–2 %, which the median of five leaves out.
- */
-const DEFAULT_RUNS = 5;
 
 /**
  * How many unmeasured runs warm each build per payload first, filling Node's compile cache.
@@ -142,8 +138,8 @@ const countsOfBuild = (counts: readonly RunCount[], name: Build['name']): readon
 };
 
 /**
- * What a measurement compares and how: the base build and the working tree's, the runs of each per payload, and the
- * file callgrind writes its output to.
+ * What a measurement compares and how: the build before the change and the one after it, the runs of each per payload,
+ * and the file callgrind writes its output to.
  */
 interface Measurement {
   readonly builds: readonly [Build, Build];
@@ -152,7 +148,8 @@ interface Measurement {
 }
 
 /**
- * The builds in the order a round runs them: the base first in odd rounds, the working tree first in even ones.
+ * The builds in the order a round runs them: the one before the change first in odd rounds, the one after it first in
+ * even ones.
  */
 const orderOfRound = (builds: readonly [Build, Build], round: number): readonly Build[] => {
   const [before, after] = builds;
@@ -243,42 +240,29 @@ const countsOf = Effect.fn('countsOf')(function* (measurement: Measurement, payl
 });
 
 /**
- * What the command line asks for: the revision to compare the working tree with (`HEAD` unless given) and the runs per
- * build and payload.
- */
-const request = Effect.gen(function* () {
-  const stdio = yield* Stdio.Stdio;
-  const args = yield* stdio.args;
-
-  const runs = pipe(Array.get(args, 1), Option.flatMap(Number.parse), Option.getOrElse(Function.constant(DEFAULT_RUNS)));
-
-  return {
-    revision: Option.getOrElse(Array.get(args, 0), Function.constant('HEAD')),
-    runs,
-  };
-});
-
-/**
- * Builds the package at a revision (`HEAD` unless given) and in the working tree, and prints, for a few hook payloads,
- * how many instructions a warm hook run of each bin executes (`valgrind --tool=callgrind`): unlike CPU time, the count
- * hardly varies with the machine's load, so it resolves a change of a few milliseconds that timing cannot.
+ * Prepares the two builds the command line names (`[before] [after] [runs]`: a revision, built in a detached worktree,
+ * or a built `dist` folder, run as it is; `HEAD` and the working tree unless given), and prints, for a few hook
+ * payloads, how many instructions a warm hook run of each bin executes (`valgrind --tool=callgrind`): unlike CPU time,
+ * the count hardly varies with the machine's load, so it resolves a change of a few milliseconds that timing cannot.
  */
 const measureHookInstructions = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const { revision, runs } = yield* request;
+  const stdio = yield* Stdio.Stdio;
+  const args = yield* stdio.args;
+  const request = yield* requestOf(args);
 
   const scratch = yield* fileSystem.makeTempDirectoryScoped({
     prefix: 'harness-kit-instructions-',
   });
 
   const measurement: Measurement = {
-    builds: yield* prepareBuilds(revision, scratch),
+    builds: yield* prepareBuilds(request, scratch),
     outputFile: path.join(scratch, 'callgrind.out'),
-    runs,
+    runs: request.runs,
   };
 
-  yield* Console.log(`Instructions of a warm hook run, median of ${runs}: ${revision} → working tree`);
+  yield* Console.log(`Instructions of a warm hook run, median of ${request.runs}: ${labelOf(request.before)} → ${labelOf(request.after)}`);
 
   yield* Effect.forEach(
     PAYLOADS,

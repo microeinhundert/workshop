@@ -1,0 +1,182 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { Effect, Exit, FileSystem, Path } from 'effect';
+
+import { prepareBuilds } from '#tooling/instruction-count/hook-builds.ts';
+import { BuildSource, labelOf, requestOf } from '#tooling/instruction-count/measurement-request.ts';
+
+/**
+ * Two built `dist` folders, as a copy of the package's own made to try a change by hand leaves them: each with a
+ * bundled bin of its own.
+ */
+const twoDistFolders = Effect.gen(function* () {
+  const path = yield* Path.Path;
+
+  const root = yield* temporaryDirectory({
+    'patched/dist/cli.mjs': '// patched\n',
+    'unpatched/dist/cli.mjs': '// unpatched\n',
+  });
+
+  return {
+    patched: path.join(root, 'patched', 'dist'),
+    root,
+    unpatched: path.join(root, 'unpatched', 'dist'),
+  };
+});
+
+/**
+ * The package folder of the working tree, which the measurement builds in place unless the command line names the build
+ * after the change.
+ */
+const workingTree = Effect.gen(function* () {
+  const path = yield* Path.Path;
+
+  return BuildSource.WorkingTree({
+    packageRoot: path.join(import.meta.dirname, '..', '..', '..'),
+  });
+});
+
+layer(NodeServices.layer)('Measurement request', (it) => {
+  it.effect('compares HEAD with the working tree over five runs when the command line names nothing', () => {
+    return Effect.gen(function* () {
+      const request = yield* requestOf([]);
+      const after = yield* workingTree;
+
+      assert.deepStrictEqual(request, {
+        after,
+        before: BuildSource.Revision({
+          revision: 'HEAD',
+        }),
+        runs: 5,
+      });
+    });
+  });
+
+  it.effect('takes a revision and a number of runs, as before dist folders could be named', () => {
+    return Effect.gen(function* () {
+      const request = yield* requestOf(['main', '2']);
+      const after = yield* workingTree;
+
+      assert.deepStrictEqual(request, {
+        after,
+        before: BuildSource.Revision({
+          revision: 'main',
+        }),
+        runs: 2,
+      });
+    });
+  });
+
+  it.effect('compares two built dist folders, named relative to the folder the script runs in', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const { patched, unpatched } = yield* twoDistFolders;
+
+      const request = yield* requestOf([unpatched, path.relative(path.resolve(), patched), '3']);
+
+      assert.deepStrictEqual(request, {
+        after: BuildSource.DistFolder({
+          folder: patched,
+        }),
+        before: BuildSource.DistFolder({
+          folder: unpatched,
+        }),
+        runs: 3,
+      });
+    });
+  });
+
+  it.effect('compares a revision with a built dist folder', () => {
+    return Effect.gen(function* () {
+      const { patched } = yield* twoDistFolders;
+
+      const request = yield* requestOf(['HEAD~1', patched]);
+
+      assert.deepStrictEqual(request, {
+        after: BuildSource.DistFolder({
+          folder: patched,
+        }),
+        before: BuildSource.Revision({
+          revision: 'HEAD~1',
+        }),
+        runs: 5,
+      });
+    });
+  });
+
+  it.effect('refuses a folder that holds no bundled bin, and a third build', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const { patched, root, unpatched } = yield* twoDistFolders;
+
+      const unbuilt = yield* Effect.exit(requestOf([path.join(root, 'patched'), patched]));
+      const third = yield* Effect.exit(requestOf([unpatched, patched, 'HEAD']));
+
+      assert.deepStrictEqual(Exit.isFailure(unbuilt), true);
+      assert.match(String(unbuilt), /holds no cli\.mjs, so it is not a built dist folder/u);
+      assert.deepStrictEqual(Exit.isFailure(third), true);
+      assert.match(String(third), /compares two builds, but the command line names 3: /u);
+    });
+  });
+
+  it('labels each build by what it was built from', () => {
+    assert.strictEqual(
+      labelOf(
+        BuildSource.WorkingTree({
+          packageRoot: '/repository/packages/harness-kit',
+        }),
+      ),
+      'working tree',
+    );
+    assert.strictEqual(
+      labelOf(
+        BuildSource.Revision({
+          revision: 'HEAD',
+        }),
+      ),
+      'HEAD',
+    );
+    assert.strictEqual(
+      labelOf(
+        BuildSource.DistFolder({
+          folder: '/tmp/patched/dist',
+        }),
+      ),
+      '/tmp/patched/dist',
+    );
+  });
+
+  it.effect('runs the hooks of two dist folders as they are, each from a project that loads its own build', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { patched, unpatched } = yield* twoDistFolders;
+      const scratch = yield* fileSystem.makeTempDirectoryScoped();
+
+      const [before, after] = yield* prepareBuilds(
+        {
+          after: BuildSource.DistFolder({
+            folder: patched,
+          }),
+          before: BuildSource.DistFolder({
+            folder: unpatched,
+          }),
+          runs: 1,
+        },
+        scratch,
+      );
+
+      const beforeBin = yield* fileSystem.readFileString(path.join(before.packageRoot, 'dist', 'cli.mjs'));
+      const afterBin = yield* fileSystem.readFileString(path.join(after.packageRoot, 'dist', 'cli.mjs'));
+      const linkedBin = yield* fileSystem.readFileString(path.join(after.project, 'node_modules', '@studio', 'harness-kit', 'dist', 'cli.mjs'));
+      const manifest = yield* fileSystem.readFileString(path.join(after.packageRoot, 'package.json'));
+      const configured = yield* fileSystem.exists(path.join(after.project, 'harness.config.ts'));
+
+      assert.deepStrictEqual([before.name, after.name], ['before', 'after']);
+      assert.deepStrictEqual([beforeBin, afterBin, linkedBin], ['// unpatched\n', '// patched\n', '// patched\n']);
+      assert.match(manifest, /"name": "@studio\/harness-kit"/u);
+      assert.strictEqual(configured, true);
+    });
+  });
+});
