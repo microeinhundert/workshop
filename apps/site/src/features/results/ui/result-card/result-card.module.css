@@ -69,3 +69,14 @@
   min-width: 0;
   padding-inline: var(--space-3);
 }
+
+/**
+ * A single image keeps its proportions and is no taller than the card's cover size, so a portrait image does not push
+ * its buttons out of sight.
+ */
+.single .picture {
+  width: auto;
+  max-width: 100%;
+  max-height: var(--size-group-cover);
+  margin-inline: auto;
+}

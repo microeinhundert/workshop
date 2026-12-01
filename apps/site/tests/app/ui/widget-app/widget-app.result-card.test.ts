@@ -132,7 +132,7 @@ describe('Widget result card', () => {
 
       const picture = container.querySelector('img');
       assert.strictEqual(picture?.getAttribute('src'), `data:image/png;base64,${PREVIEW_DATA}`);
-      assert.include(container.textContent, '2.3 MB · FLUX 3 Image · Nov 30, 2026');
+      assert.include(container.textContent, '2.3\u00A0MB · FLUX\u00A03\u00A0Image · Nov\u00A030,\u00A02026');
       assert.strictEqual(container.querySelectorAll('button').length, 2);
     }).pipe(Effect.provideService(McpAppsBridge, hostFrame));
   });

@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option } from 'effect';
+import { Array, Function, Match, Option, pipe, String } from 'effect';
 
 import { generationPhase } from '#src/features/generations/model/generation-status.ts';
 import { formatSize } from '#src/features/results/model/file-labels.ts';
@@ -9,6 +9,11 @@ import { creationDay } from '#src/shared/model/creation-day.ts';
  * The model that renders every image of the Studio.
  */
 export const RESULT_CARD_MODEL = 'FLUX 3 Image';
+
+/**
+ * The space that keeps a size, a model name or a day on one line when the summary wraps between them.
+ */
+const NO_BREAK_SPACE = ' ';
 
 /**
  * Where an image stands in the card: its position, counted from one, and how many images the card holds.
@@ -25,7 +30,7 @@ export interface ResultCardPlace {
 export const imageSummary = (image: typeof ResultCardImageSchema.Type) => {
   const parts = [Option.map(Option.fromUndefinedOr(image.size), formatSize), Option.some(RESULT_CARD_MODEL), Option.map(Option.fromUndefinedOr(image.created), creationDay)];
 
-  return Array.join(Array.getSomes(parts), ' · ');
+  return pipe(Array.getSomes(parts), Array.map(String.replaceAll(' ', NO_BREAK_SPACE)), Array.join(' · '));
 };
 
 /**
