@@ -88,8 +88,8 @@ const boundExpression = (sourceCode: SourceCode, identifier: ESTree.IdentifierRe
     Option.filter(({ parent }) => {
       return isLocalConst(parent);
     }),
-    Option.flatMap(({ init }) => {
-      return Option.fromNullishOr(init);
+    Option.flatMapNullishOr(({ init }) => {
+      return init;
     }),
   );
 };

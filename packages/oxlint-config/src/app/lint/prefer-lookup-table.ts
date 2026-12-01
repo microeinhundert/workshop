@@ -80,8 +80,8 @@ const checkedInitializer = (sourceCode: SourceCode, identifier: ESTree.Node): Op
     Option.filter((declarator) => {
       return declarator.parent.type === 'VariableDeclaration' && isConstDeclaration(declarator.parent);
     }),
-    Option.flatMap((declarator) => {
-      return Option.fromNullishOr(declarator.init);
+    Option.flatMapNullishOr((declarator) => {
+      return declarator.init;
     }),
     Option.filter(isTypeCheckedArgument),
   );

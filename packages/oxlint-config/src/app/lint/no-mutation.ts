@@ -120,7 +120,7 @@ const invokedTarget = (call: ESTree.CallExpression, invoker: string): Option.Opt
     Match.when('call', Function.constant(second)),
     Match.orElse(() => {
       return Option.flatMap(Option.filter(second, isNodeOfType('ArrayExpression')), (list) => {
-        return Option.flatMap(Array.get(list.elements, 0), Option.fromNullishOr);
+        return Option.flatMapNullishOr(Array.get(list.elements, 0), Function.identity);
       });
     }),
   );

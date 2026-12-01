@@ -23,8 +23,8 @@ const returnedValue = (predicate: ESTree.ArrowFunctionExpression): Option.Option
         Option.liftPredicate(body, Predicate.isTupleOf(1)),
         Option.flatMap(Array.head),
         Option.filter(isNodeOfType('ReturnStatement')),
-        Option.flatMap(({ argument }) => {
-          return Option.fromNullishOr<ESTree.Node | null>(argument);
+        Option.flatMapNullishOr(({ argument }) => {
+          return argument;
         }),
       );
     }),

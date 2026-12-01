@@ -247,8 +247,8 @@ export const returnsResult = (scope: Scope, fn: ESTree.Node): boolean => {
 export const annotatedReturnType = (value: ESTree.Node): Option.Option<ESTree.TSType> => {
   return pipe(
     Option.liftPredicate(value, isRuntimeFunction),
-    Option.flatMap(({ returnType }) => {
-      return Option.fromNullishOr(returnType?.typeAnnotation);
+    Option.flatMapNullishOr(({ returnType }) => {
+      return returnType?.typeAnnotation;
     }),
   );
 };
