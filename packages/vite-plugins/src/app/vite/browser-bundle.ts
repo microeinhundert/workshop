@@ -53,6 +53,23 @@ const ENTRY_SAFE_CHUNKS = {
 };
 
 /**
+ * The constructors that only build a value from their arguments, which the bundler takes as free of side effects: a
+ * top-level table, schema or constant of a module the browser imports that nothing reads is dropped instead of kept for
+ * an effect the bundler cannot rule out (#853). The bundler applies the list to every call of these names, in function
+ * bodies too, so it holds exact constructors only, never a whole namespace: `Array` would take `Array.forEach`, whose
+ * calls are their side effects, and dropping those broke the snapshot gallery's layout. A call that may throw on bad
+ * input (`DateTime.zoneMakeNamedUnsafe`) is dropped only where its value is never read.
+ */
+const PURE_CONSTRUCTORS = ['DateTime.zoneMakeNamedUnsafe', 'Duration.seconds', 'LookupTable.make', 'Schema.Literals', 'Schema.Struct', 'Schema.Union'];
+
+/**
+ * How the browser build tree-shakes: with the calls of {@link PURE_CONSTRUCTORS} free of side effects.
+ */
+const BROWSER_TREESHAKE = {
+  manualPureFunctions: PURE_CONSTRUCTORS,
+};
+
+/**
  * A file the browser build emits: an entry or shared chunk, or an asset such as the stylesheet.
  */
 export type BundleFile = Rolldown.OutputAsset | Rolldown.OutputChunk;
@@ -85,6 +102,7 @@ const browserBuildConfig = ({ define, entries, root }: Omit<BrowserBuild, 'keptO
           entryFileNames: '[name].js',
         },
         preserveEntrySignatures: 'exports-only',
+        treeshake: BROWSER_TREESHAKE,
       },
       target: 'es2022',
       write: false,

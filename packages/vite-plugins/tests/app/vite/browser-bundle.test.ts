@@ -18,6 +18,17 @@ const ENTRY_SHARING_PROJECT = {
 };
 
 /**
+ * A project whose `hydrate` entry reads one export of a module that also builds a table nothing reads, with a
+ * `LookupTable.make` whose body has a side effect, as the bundler sees an imported constructor it cannot look into.
+ */
+const UNUSED_TABLE_PROJECT = {
+  'document.ts': 'export const page = 1;\n',
+  'hydrate.ts': "import { used } from './tables.ts';\n\ndocument.title = used;\n",
+  'lookup-table.ts': "export const LookupTable = {\n  make: <Entries>(entries: Entries): Entries => {\n    globalThis.dispatchEvent(new Event('made'));\n\n    return entries;\n  },\n};\n",
+  'tables.ts': "import { LookupTable } from './lookup-table.ts';\n\nexport const used = 'used';\n\nexport const unused = LookupTable.make({\n  marker: 'UNUSED_TABLE',\n});\n",
+};
+
+/**
  * A project whose `hydrate` entry uses a module of its own and one of a dependency in `node_modules`.
  */
 const HEAVY_MODULE_PROJECT = {
@@ -101,6 +112,29 @@ layer(NodeServices.layer)('Browser bundle', (it) => {
       });
 
       assert.deepStrictEqual(entryImports, []);
+    });
+  });
+
+  it.effect('drops a table a pure constructor builds that nothing reads', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectOf(UNUSED_TABLE_PROJECT);
+
+      const files = yield* bundleBrowserEntries({
+        define: {},
+        entries: BROWSER_ENTRIES,
+        keptOut: [],
+        root,
+      });
+
+      const code = Array.join(
+        Array.map(chunksOf(files), ({ code: chunkCode }) => {
+          return chunkCode;
+        }),
+        '\n',
+      );
+
+      assert.include(code, 'used');
+      assert.notInclude(code, 'UNUSED_TABLE');
     });
   });
 
