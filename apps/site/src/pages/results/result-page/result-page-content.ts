@@ -10,6 +10,7 @@ import { ResultPageMessage } from '#src/pages/results/result-page/result-page-me
 import { STAND_IN_IMAGE } from '#src/pages/results/result-page/result-page-stand-in.ts';
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { PageFailure, type PageFailureOptions } from '#src/shared/ui/page-failure/page-failure.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 
@@ -60,6 +61,13 @@ export interface ResultPageContentOptions {
 }
 
 /**
+ * The content of a result's page whose query failed: the failure state in the page's inset.
+ */
+const ResultPageContentFailed = <Msg>(h: Html.H<Msg>, options: PageFailureOptions) => {
+  return PageInset(h, PAGE_INSET.full).children(PageFailure(h, options));
+};
+
+/**
  * The content of a result's page: a presentational view of {@link ResultPageContentProps}, which holds no query of
  * its own. The image fills the page in the viewer's stage, led by the way back to the library, with its favorite
  * star, details and deletion, whose saves the viewer owns; the stand-in draws the stage loading, and a failure shows
@@ -67,8 +75,10 @@ export interface ResultPageContentOptions {
  */
 export const ResultPageContent = (h: Html.H<typeof ResultPageMessage.Type>, options: ResultPageContentOptions) => {
   return RESULT_PAGE_CONTENT.$match(options.props, {
-    Failed: ({ message }) => {
-      return PageInset(h, PAGE_INSET.column).children(h.p.attr('role', 'alert').children(message));
+    Failed: (failed) => {
+      return ResultPageContentFailed(h, {
+        props: failed,
+      });
     },
     Shown: ({ isWaiting, shown }) => {
       return LibraryViewer(h, {

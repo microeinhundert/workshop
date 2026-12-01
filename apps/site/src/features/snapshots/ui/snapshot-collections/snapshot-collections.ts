@@ -10,10 +10,11 @@ import type { SnapshotCollectionChoice } from '#src/features/snapshots/client/sn
 import type { SnapshotCollection } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SnapshotCollectionCreate } from '#src/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create.ts';
 import { countedNoun } from '#src/shared/lib/counted-noun.ts';
-import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-failure.ts';
+import type { CallFailure } from '#src/shared/model/call-failure.ts';
 import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { ListingEmptyState, type ListingEmptyStateProps } from '#src/shared/ui/listing-empty-state/listing-empty-state.ts';
+import { PageFailureCause } from '#src/shared/ui/page-failure/page-failure-cause.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-collections/snapshot-collections.module.css';
 
@@ -139,7 +140,9 @@ export const SnapshotCollections = <Msg>(h: Html.H<Msg>, options: SnapshotCollec
   const { result } = options.props;
 
   if (AsyncResult.isFailure(result) && result.pipe(AsyncResult.value, Option.isNone)) {
-    return h.p.attr('role', 'alert').class(styles.failure).children(causeFailureMessage(result.cause));
+    return PageFailureCause(h, {
+      props: result,
+    });
   }
 
   return LoadingRegion(h, {

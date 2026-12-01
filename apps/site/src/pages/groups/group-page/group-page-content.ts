@@ -15,6 +15,7 @@ import { ImageGrid } from '#src/features/results/ui/image-grid/image-grid.ts';
 import type { ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
 import { STAND_IN_GROUP } from '#src/pages/groups/group-page/group-page-stand-in.ts';
 import type { StreamFailure } from '#src/shared/model/call-failure.ts';
+import { PageFailure } from '#src/shared/ui/page-failure/page-failure.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 
@@ -302,8 +303,12 @@ export const GroupPageContent = <Msg>(h: Html.H<Msg>, options: GroupPageContentO
   const { content, state } = options.props;
 
   return GROUP_PAGE_CONTENT.$match(content, {
-    Failed: ({ message }) => {
-      return PageInset(h, PAGE_INSET.column).children(h.p.attr('role', 'alert').children(message));
+    Failed: (failed) => {
+      return PageInset(h, PAGE_INSET.full).children(
+        PageFailure(h, {
+          props: failed,
+        }),
+      );
     },
     Shown: (shown) => {
       return GroupPageShown(h, {

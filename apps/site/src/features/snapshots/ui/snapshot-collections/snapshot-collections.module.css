@@ -78,11 +78,3 @@
 .item:hover .chevron {
   color: var(--color-ink);
 }
-
-/**
- * A list that could not be read says why in its place.
- */
-.failure {
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
-}
