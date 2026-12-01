@@ -22,4 +22,22 @@ describe('Widget HTML', () => {
     assert.include(html, String.raw`const text = "<\/script><b>";`);
     assert.include(html, String.raw`/* <\/STYLE> */`);
   });
+
+  it('writes the openers of the double escaped script state inside the inlined script as escapes of their <', () => {
+    const html = widgetHtml({
+      script: 'const text = "<!-- <SCRIPT>";',
+      stylesheet: '',
+    });
+
+    assert.include(html, String.raw`const text = "\x3C!-- \x3CSCRIPT>";`);
+  });
+
+  it('leaves the stylesheet as it is where it holds a comment opener', () => {
+    const html = widgetHtml({
+      script: '',
+      stylesheet: '<!-- .card { color: red; }',
+    });
+
+    assert.include(html, '<style><!-- .card { color: red; }</style>');
+  });
 });

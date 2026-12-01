@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 
-import { assert, describe, layer } from '@effect/vitest';
-import { Effect, Fiber, Option, Stream } from 'effect';
+import { assert, describe, it } from '@effect/vitest';
+import { settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { Context, Effect, Fiber, Layer, MutableRef, Option, Stream } from 'effect';
 
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
-import { sendFromHost } from '#tests/helpers/sent-from-host.ts';
+import { hostedWindow } from '#tests/helpers/hosted-window.ts';
+import { postedMethods } from '#tests/helpers/posted-methods.ts';
 
 /**
  * The tool result the host sends for the draft the widget shows.
@@ -20,18 +22,21 @@ const TOOL_RESULT = {
 };
 
 describe('MCP Apps bridge', () => {
-  layer(McpAppsBridge.layerWindow(globalThis))('over the window', (it) => {
-    it.effect('gives the tool results the host sends the window', () => {
-      return Effect.gen(function* () {
-        const mcpAppsBridge = yield* McpAppsBridge;
-        const first = yield* Stream.runHead(mcpAppsBridge.toolResults).pipe(Effect.forkScoped);
+  it.live('gives the tool results the host sends the window', () => {
+    return Effect.gen(function* () {
+      const { sendFromHost, viewWindow } = yield* hostedWindow;
+      const posted = yield* postedMethods;
+      const bridgeContext = yield* Layer.build(McpAppsBridge.layerWindow(viewWindow));
 
-        yield* Effect.yieldNow;
-        yield* sendFromHost(TOOL_RESULT);
-        const heard = yield* Fiber.join(first);
+      const first = yield* Stream.runHead(Context.get(bridgeContext, McpAppsBridge).toolResults).pipe(Effect.forkScoped);
 
-        assert.deepStrictEqual(heard, Option.some(TOOL_RESULT.params));
+      yield* settled(() => {
+        return MutableRef.get(posted).includes('ui/initialize');
       });
+      yield* sendFromHost(TOOL_RESULT);
+      const heard = yield* Fiber.join(first);
+
+      assert.deepStrictEqual(heard, Option.some(TOOL_RESULT.params));
     });
   });
 });

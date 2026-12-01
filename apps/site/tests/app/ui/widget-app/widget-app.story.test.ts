@@ -1,0 +1,67 @@
+import { Component } from '@effect/ui';
+import { Story } from '@effect/ui/testing';
+import { assert, layer } from '@effect/vitest';
+import { Effect, Option } from 'effect';
+
+import { WidgetAppMessage } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { OpenLink, WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
+import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
+import { receivedToolResult, TOOL_RESULTS } from '#tests/helpers/widget-scenes.ts';
+
+/**
+ * The tool result of a tool that sent only a status.
+ */
+const STATUS_RESULT = {
+  structuredContent: {
+    status: 'ok',
+  },
+};
+
+/**
+ * A link the widget is asked to open.
+ */
+const LINK = 'https://studio.example/a';
+
+/**
+ * The widget as a story, on a host that sends no tool result by itself.
+ */
+const widgetStory = Story.make(WidgetApp, {});
+
+layer(McpAppsBridge.layerTest)('Widget app story', (it) => {
+  it.effect('holds no tool result until the host sends one', () => {
+    return Effect.gen(function* () {
+      const story = yield* widgetStory;
+
+      assert.deepStrictEqual(story.model.result, Option.none());
+    });
+  });
+
+  it.effect('holds the latest tool result the host sends through its subscription', () => {
+    return Effect.gen(function* () {
+      const story = yield* widgetStory;
+
+      story.subscription(TOOL_RESULTS, receivedToolResult(STATUS_RESULT));
+
+      assert.deepStrictEqual(story.model.result, Option.some(STATUS_RESULT));
+    });
+  });
+
+  it.effect('asks the host to open a link once asked', () => {
+    return Effect.gen(function* () {
+      const story = yield* widgetStory;
+
+      story
+        .send(
+          WidgetAppMessage.RequestedOpenLink({
+            url: LINK,
+          }),
+        )
+        .resolve(
+          OpenLink.make({
+            url: LINK,
+          }),
+          Component.noop,
+        );
+    });
+  });
+});

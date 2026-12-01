@@ -75,17 +75,13 @@ export const SHARE_ALIKE_DRAFT_CARD = DraftCardSchema.make({
 });
 
 /**
- * The `ui/notifications/tool-result` the host sends for a tool result that carries the card in its `_meta`.
+ * The tool result the host sends for a tool whose `_meta` carries the card.
  */
 export const toolResultOf = (card: typeof DraftCardSchema.Type) => {
   return Effect.map(Schema.encodeEffect(DraftCardSchema)(card), (draftCard) => {
     return {
-      jsonrpc: '2.0',
-      method: 'ui/notifications/tool-result',
-      params: {
-        _meta: {
-          draftCard,
-        },
+      _meta: {
+        draftCard,
       },
     };
   });
