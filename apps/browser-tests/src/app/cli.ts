@@ -2,6 +2,7 @@ import { NodeHttpClient, NodeRuntime, NodeServices } from '@effect/platform-node
 import { Effect, Layer } from 'effect';
 import { Command } from 'effect/cli';
 
+import { bundleLeftoversCommand } from '#src/app/cli/bundle-leftovers-command.ts';
 import { captureCommand } from '#src/app/cli/capture-command.ts';
 import { e2eCommand } from '#src/app/cli/e2e-command.ts';
 import { planCommand } from '#src/app/cli/plan-command.ts';
@@ -23,7 +24,10 @@ const VERSION = '0.0.0';
 /**
  * The browser-testing CLI and its commands.
  */
-const browserTests = Command.make('browser-tests').pipe(Command.withDescription('Browser tests of the Studio Site against a fake BFL'), Command.withSubcommands([serveCommand, runCommand, planCommand, reportCommand, captureCommand, verifyCommand, e2eCommand]));
+const browserTests = Command.make('browser-tests').pipe(
+  Command.withDescription('Browser tests of the Studio Site against a fake BFL'),
+  Command.withSubcommands([serveCommand, runCommand, planCommand, reportCommand, captureCommand, verifyCommand, e2eCommand, bundleLeftoversCommand]),
+);
 
 /**
  * The platform the commands run on: Node's file system, processes, terminal and HTTP client.
