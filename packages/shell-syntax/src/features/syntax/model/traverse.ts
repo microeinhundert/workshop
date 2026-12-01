@@ -3,12 +3,18 @@ import { Array, Function, Match, Option, Predicate, Struct } from 'effect';
 import { type AnyRedirection, type ArithmeticPart, type Command, DoubleQuoted, type DoubleQuotedPart, type Heredoc, type Pipeline, type Script, Word, type WordPart } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
- * The scripts a part runs: a command or process substitution's, and those inside double quotes, arithmetic and a
- * parameter expansion's braces.
+ * The scripts a part runs: a command or process substitution's, and those inside double quotes, arithmetic, a
+ * parameter expansion's braces and the elements of an array value.
  */
 const partScripts = (part: ArithmeticPart | DoubleQuotedPart | WordPart): readonly Script[] => {
   if (Predicate.isTagged(part, 'CommandSubstitution') || Predicate.isTagged(part, 'ProcessSubstitution')) {
     return [part.script];
+  }
+
+  if (Predicate.isTagged(part, 'ArrayValue')) {
+    return Array.flatMap(part.elements, ({ parts }) => {
+      return Array.flatMap(parts, partScripts);
+    });
   }
 
   if (Predicate.isTagged(part, 'DoubleQuoted') || Predicate.isTagged(part, 'Arithmetic') || Predicate.isTagged(part, 'Parameter')) {

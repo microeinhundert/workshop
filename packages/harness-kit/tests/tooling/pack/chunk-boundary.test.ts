@@ -1,0 +1,86 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
+
+import { loadTimeBoundaryUses } from '#tooling/pack/chunk-boundary.ts';
+
+/**
+ * A module of the kit outside the shell parser's chunk, by its path in the repository.
+ */
+const OUTSIDE = 'packages/harness-kit/src/features/protection/model/write-resolution.ts';
+
+layer(NodeServices.layer)('loadTimeBoundaryUses', (it) => {
+  it.each([
+    {
+      expected: ['ArrayValue'],
+      source: "import { ArrayValue } from '@studio/shell-syntax';\nimport { Schema } from 'effect';\n\nconst isArray = Schema.is(ArrayValue);",
+      use: 'Schema.is over a class of the parser, at the top level',
+    },
+    {
+      expected: ['Word'],
+      source: "import { Word } from '@studio/shell-syntax';\nimport { Schema } from 'effect';\n\nexport class Wrapped extends Schema.TaggedClass<Wrapped>()('Wrapped', { word: Word }) {}",
+      use: 'a field of a class the module defines',
+    },
+    {
+      expected: ['launchedCommand'],
+      source: "import { launchedCommand } from '#src/shared/model/package-launchers.ts';\n\nconst LAUNCHED = launchedCommand(['npx', 'x']);",
+      use: 'a call of a module of the chunk, imported by its alias',
+    },
+  ])('finds $use', ({ expected, source }) => {
+    assert.deepStrictEqual(loadTimeBoundaryUses(OUTSIDE, source), expected);
+  });
+
+  it('passes a use inside a function or a method, a type, a property named alike and an import from the same side', () => {
+    const source = [
+      "import { type Script, ArrayValue, programName } from '@studio/shell-syntax';",
+      "import { Schema } from 'effect';",
+      "import { Unresolved } from './line-bindings.ts';",
+      '',
+      'const isArray = (part: unknown): part is ArrayValue => {',
+      '  return Schema.is(ArrayValue)(part);',
+      '};',
+      'class Reader { read(script: Script) { return programName(script.text); } }',
+      'const names = { ArrayValue: 1, programName: 2 };',
+      'const other = names.ArrayValue;',
+      'const known = Unresolved;',
+    ];
+
+    assert.deepStrictEqual(loadTimeBoundaryUses(OUTSIDE, Array.join(source, '\n')), []);
+  });
+
+  it('reads the boundary from the side of a module of the chunk too', () => {
+    const source = "import { resolvePath } from '#src/features/protection/model/write-resolution.ts';\n\nconst HOME = resolvePath('/', 'home');";
+
+    assert.deepStrictEqual(loadTimeBoundaryUses('packages/harness-kit/src/features/protection/model/shell-writes.ts', source), ['resolvePath']);
+  });
+
+  it.effect('uses nothing a module imports across the boundary while it loads, since the two chunks import each other', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = path.join(import.meta.dirname, '..', '..', '..');
+
+      const entries = yield* fileSystem.readDirectory(path.join(root, 'src'), {
+        recursive: true,
+      });
+
+      const modules = Array.filter(entries, String.endsWith('.ts'));
+
+      const found = yield* Effect.forEach(
+        modules,
+        Effect.fnUntraced(function* (module) {
+          const source = yield* fileSystem.readFileString(path.join(root, 'src', module));
+
+          return Array.map(loadTimeBoundaryUses(`packages/harness-kit/src/${module}`, source), (name) => {
+            return `src/${module}: ${name}`;
+          });
+        }),
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(pipe(found, Array.flatten), []);
+    });
+  });
+});

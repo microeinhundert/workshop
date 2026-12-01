@@ -56,7 +56,8 @@ export const merged = (all: readonly Evaluated[]): Evaluated => {
 };
 
 /**
- * The text of word parts as written, without what an expansion or substitution would put in its place.
+ * The text of word parts as written, without what an expansion or substitution would put in its place, and without an
+ * array value's elements.
  */
 export const literalText = (parts: readonly (ArithmeticPart | DoubleQuotedPart | WordPart)[]): string => {
   return Array.join(
@@ -68,7 +69,7 @@ export const literalText = (parts: readonly (ArithmeticPart | DoubleQuotedPart |
         Match.tag('DoubleQuoted', ({ parts: inner }) => {
           return literalText(inner);
         }),
-        Match.tag('Arithmetic', 'CommandSubstitution', 'Parameter', 'ProcessSubstitution', Function.constant(' ')),
+        Match.tag('Arithmetic', 'ArrayValue', 'CommandSubstitution', 'Parameter', 'ProcessSubstitution', Function.constant(' ')),
         Match.exhaustive,
       );
     }),
@@ -77,19 +78,22 @@ export const literalText = (parts: readonly (ArithmeticPart | DoubleQuotedPart |
 };
 
 /**
- * The names of the variables some parts expand, inside double quotes and parameter expansions too.
+ * The names of the variables some parts expand, inside double quotes and parameter expansions too; not those of an
+ * array value's elements, which bash does not evaluate (`arrayEvaluated` reads an element's index). Every kind of part
+ * is named, so that a new one fails the type check instead of reading as text.
  */
 const parameterNames = (parts: readonly (ArithmeticPart | DoubleQuotedPart | WordPart)[]): readonly string[] => {
-  return Array.flatMap(parts, (part) => {
-    if (Predicate.isTagged(part, 'DoubleQuoted')) {
-      return parameterNames(part.parts);
-    }
-
-    if (Predicate.isTagged(part, 'Parameter')) {
-      return [part.name, ...parameterNames(part.parts)];
-    }
-
-    return [];
+  return Array.flatMap(parts, (part): readonly string[] => {
+    return Match.value(part).pipe(
+      Match.tag('DoubleQuoted', ({ parts: inner }) => {
+        return parameterNames(inner);
+      }),
+      Match.tag('Parameter', ({ name, parts: inner }) => {
+        return [name, ...parameterNames(inner)];
+      }),
+      Match.tag('AnsiCQuoted', 'Arithmetic', 'ArrayValue', 'CommandSubstitution', 'Escaped', 'Literal', 'ProcessSubstitution', 'SingleQuoted', Function.constant([])),
+      Match.exhaustive,
+    );
   });
 };
 
@@ -164,6 +168,50 @@ const namedParts = (parts: readonly (ArithmeticPart | DoubleQuotedPart | WordPar
 };
 
 /**
+ * Whether an option word of an assigning builtin holds a letter: `i` for `declare -ai`, `A` for `local -A`.
+ */
+const optionHolds = (args: readonly Word[], letter: string) => {
+  return Array.some(args, ({ parts }) => {
+    const text = literalText(parts);
+
+    return pipe(text, String.startsWith('-')) && pipe(text, String.includes(letter));
+  });
+};
+
+/**
+ * The elements of the array values among some parts.
+ */
+const arrayElements = (parts: readonly (ArithmeticPart | DoubleQuotedPart | WordPart)[]) => {
+  return Array.flatMap(parts, (part) => {
+    if (!Predicate.isTagged(part, 'ArrayValue')) {
+      return [];
+    }
+
+    return part.elements;
+  });
+};
+
+/**
+ * What assigning the array values among some parts evaluates: the index of each `[index]=` element, read as a
+ * subscript; and with `integer`, every element as arithmetic. An associative array (`declare -A`) evaluates no index.
+ */
+export const arrayEvaluated = (parts: readonly (ArithmeticPart | DoubleQuotedPart | WordPart)[], { associative, integer }: { readonly associative: boolean; readonly integer: boolean }): Evaluated => {
+  return merged(
+    Array.map(arrayElements(parts), (element) => {
+      if (integer) {
+        return evaluatedParts(element.parts);
+      }
+
+      if (associative || !pipe(literalText(element.parts), String.startsWith('['))) {
+        return NOTHING;
+      }
+
+      return namedParts(element.parts);
+    }),
+  );
+};
+
+/**
  * Every argument word of a command, evaluated as arithmetic or subscripted names.
  */
 const allArguments = (args: readonly Word[]) => {
@@ -229,18 +277,24 @@ const testArguments = (comparisons: readonly string[]) => {
 };
 
 /**
- * What an assigning builtin evaluates of its arguments: the subscript of every name it sets, and every value too as
+ * What an assigning builtin evaluates of its arguments: the subscript of every name it sets and of every `[index]=`
+ * element of an array value it assigns (none for an associative array, `-A`), and every value and element too as
  * arithmetic when an option holds `i` (`declare -i`).
  */
 const declaredArguments = (args: readonly Word[]): Evaluated => {
-  const integer = Array.some(args, ({ parts }) => {
-    const text = literalText(parts);
+  const integer = optionHolds(args, 'i');
 
-    return pipe(text, String.startsWith('-')) && pipe(text, String.includes('i'));
-  });
+  const arrays = merged(
+    Array.map(args, ({ parts }) => {
+      return arrayEvaluated(parts, {
+        associative: optionHolds(args, 'A'),
+        integer,
+      });
+    }),
+  );
 
   if (!integer) {
-    return allNames(args);
+    return merged([allNames(args), arrays]);
   }
 
   const values = Array.flatMap(args, ({ parts }) => {
@@ -253,10 +307,13 @@ const declaredArguments = (args: readonly Word[]): Evaluated => {
     return arithmeticNames(pipe(text, String.split('='), Array.drop(1), Array.join('=')));
   });
 
-  return {
-    ...allArguments(args),
-    reads: [...allNames(args).reads, ...values],
-  };
+  return merged([
+    {
+      ...allArguments(args),
+      reads: [...allNames(args).reads, ...values],
+    },
+    arrays,
+  ]);
 };
 
 /**

@@ -59,6 +59,10 @@ describe('invocations', () => {
       assert.deepStrictEqual(Array.map(sources, commandsOf), [['git push'], ['true', 'git push'], ['false', 'git push'], ['true', 'git push'], ['git push']]);
     });
 
+    it('a command substituted in an array element, in the words of select and in its body matches', () => {
+      assert.deepStrictEqual(commandsOf('x=(a $(git push)); declare -a y=("$(git fetch)"); select f in $(git status); do git commit; done'), ['git push', 'git fetch', 'declare -a \'y=("$(git fetch)")\'', 'git status', 'git commit']);
+    });
+
     it('a command in the body of a C-style for loop and after an arithmetic command matches', () => {
       assert.deepStrictEqual(commandsOf('for ((i = 0; i < 2; i++)); do git push; done; (( n++ )) && git status'), ['git push', 'git status']);
     });

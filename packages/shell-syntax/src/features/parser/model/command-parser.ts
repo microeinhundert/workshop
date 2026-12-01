@@ -1,7 +1,7 @@
 import { LookupTable } from '@studio/effect-kit';
 import { Array, Function, Option, pipe, Predicate } from 'effect';
 
-import { parseCase, parseFor, parseTestCommand } from '#src/features/parser/model/clause-parser.ts';
+import { parseCase, parseFor, parseSelect, parseTestCommand } from '#src/features/parser/model/clause-parser.ts';
 import { parseArithmeticCommand, parseGroup, parseIf, parseLoop, parseSubshell } from '#src/features/parser/model/compound-parser.ts';
 import { expectOperator, isOperator, type Parser, peek, reservedWord, skipNewlines, spanSince, take, takeOperator } from '#src/features/parser/model/parser.ts';
 import { parseSimpleCommand } from '#src/features/parser/model/simple-command-parser.ts';
@@ -113,6 +113,7 @@ const COMPOUND_PARSERS = LookupTable.make({
   for: parseFor,
   function: parseFunctionKeyword,
   if: parseIf,
+  select: parseSelect,
   until: parseLoop,
   while: parseLoop,
   '{': parseGroup,

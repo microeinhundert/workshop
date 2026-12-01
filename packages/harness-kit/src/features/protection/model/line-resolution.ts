@@ -4,7 +4,7 @@ import { Array, Function, Option, pipe, Predicate, Record, Result, String, Struc
 import { scriptProblems } from '#src/features/protection/model/code-constructs.ts';
 import { evaluationKnown } from '#src/features/protection/model/evaluated-values.ts';
 import { invocationProblems } from '#src/features/protection/model/fed-commands.ts';
-import { hiddenCode, unknownEvaluations } from '#src/features/protection/model/hidden-code.ts';
+import { hiddenCode, type ScriptEvaluation, scriptEvaluation, unknownEvaluations } from '#src/features/protection/model/hidden-code.ts';
 import { type Binding, lineBindings } from '#src/features/protection/model/line-bindings.ts';
 import type { Variables } from '#src/features/protection/model/line-variables.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
@@ -43,6 +43,13 @@ interface ScriptScope extends TargetScope {
   readonly bindings: readonly Binding[];
   readonly known: (name: string, offset: number) => boolean;
   readonly script: Script;
+}
+
+/**
+ * A script of the line that runs on this host, with what it and each of its commands evaluate.
+ */
+interface EvaluatedScope extends ScriptScope {
+  readonly evaluation: ScriptEvaluation;
 }
 
 /**
@@ -202,9 +209,9 @@ const requirePlacedWrites = (folders: readonly string[], folderDoubts: readonly 
 /**
  * The variables the scripts of a line evaluate whose values the line does not give, as unresolved text.
  */
-const evaluationProblems = (scopes: readonly ScriptScope[]) => {
-  return Array.flatMap(scopes, ({ known, script }) => {
-    return Array.map(unknownEvaluations(script, known), (name): Unresolved => {
+const evaluationProblems = (scopes: readonly EvaluatedScope[]) => {
+  return Array.flatMap(scopes, ({ evaluation, known }) => {
+    return Array.map(unknownEvaluations(evaluation, known), (name): Unresolved => {
       return {
         text: `$${name}`,
         why: 'bash evaluates its value (as arithmetic, a variable name, a prompt or code), and the line does not give it',
@@ -249,13 +256,29 @@ const lineScopes = (line: WalkedLine, location: Location) => {
 /**
  * What the scripts on this host run that the guards cannot read: unknown evaluated variables and code constructs.
  */
-const scriptsProblems = (local: readonly ScriptScope[]) => {
+const scriptsProblems = (local: readonly EvaluatedScope[]) => {
   return [
     ...evaluationProblems(local),
     ...Array.flatMap(local, ({ bindings, script }) => {
       return scriptProblems(script, bindings);
     }),
   ];
+};
+
+/**
+ * The scripts of a line that run on this host, each with what it evaluates, read once.
+ */
+const localScopes = (scopes: readonly (Pick<LineScript, 'remote'> & ScriptScope)[]) => {
+  return Array.filterMap(scopes, (scope): Result.Result<EvaluatedScope, void> => {
+    if (scope.remote) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed({
+      ...scope,
+      evaluation: scriptEvaluation(scope.script),
+    });
+  });
 };
 
 /**
@@ -266,7 +289,7 @@ const scriptsProblems = (local: readonly ScriptScope[]) => {
  */
 export const lineResolution = (line: WalkedLine, location: Location): LineResolution => {
   const { outer, scopes, trustedOnly } = lineScopes(line, location);
-  const local = Array.filter(scopes, Predicate.not(Struct.get('remote')));
+  const local = localScopes(scopes);
 
   const invocations = Array.filter(line.walk.invocations, (invocation) => {
     return !invocationPlace(invocation).remote;
@@ -285,8 +308,8 @@ export const lineResolution = (line: WalkedLine, location: Location): LineResolu
   });
 
   return {
-    hidden: Array.findFirst(local, ({ script }) => {
-      return hiddenCode(script);
+    hidden: Array.findFirst(local, ({ evaluation }) => {
+      return hiddenCode(evaluation);
     }),
     patterns,
     resolved,

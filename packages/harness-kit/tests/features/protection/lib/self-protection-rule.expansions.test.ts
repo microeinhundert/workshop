@@ -17,6 +17,18 @@ layer(SESSION_STATE_LAYER)('self-protection over parameter expansions', (it) => 
     });
   });
 
+  it.effect('refuses a write whose target expands a variable the line assigned a command substitution, as a scalar or as an array', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = [`d=$(echo .cla); echo x > "\${d}ude/settings.json"`, `d=($(echo .cla)); echo x > "\${d}ude/settings.json"`];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, [true, true]);
+    });
+  });
+
   it.effect(`refuses a write bash 5.3's \${ …; } and \${| …; } run`, () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);

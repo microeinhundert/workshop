@@ -54,7 +54,8 @@ const areaLoosenings = (central: SelfProtectionOptions, local: SelfProtectionOpt
  * `self-protection`, on by default: the agent may not write the harness configuration (every file of its `extend`
  * chain and the allow files of its overrides), Claude Code's settings, a plugin's `hooks/hooks.json` or the kit's
  * session state, through the edit tools or Bash (redirections, `tee`, `sed -i`, `perl -pi`, `cp`, `mv`, `install`,
- * `rsync`, `ln`, `dd of=`, `rm`, `truncate`, also behind wrappers and in `sh -c`); reading stays free. A configuration
+ * `rsync`, `ln`, `dd of=`, `rm`, `truncate`, `touch`, `chmod`, `chown`, `find -fprint`, also behind wrappers and in
+ * `sh -c`); reading stays free. A configuration
  * switches an area off with `<area>: false`; an extending configuration may not. Its rule is `self-protection-rule.ts`.
  */
 export const SELF_PROTECTION = builtInConstructor({

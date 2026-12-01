@@ -1,7 +1,7 @@
 import { Array, Effect, Function, Option, pipe, Predicate, String } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
-import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { ProtectedPathsOptions } from '#src/features/paths/lib/protected-paths-constructor.ts';
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
@@ -231,13 +231,9 @@ const protectedPathsDecision = (options: ProtectedPathsOptions) => {
 
     const pattern = yield* patternReach(options, found.patterns);
 
-    const question = Option.map(unresolvedQuestion(found, pattern, `the paths this configuration protects (${Array.join(options.paths, ', ')})`), (reason) => {
-      return DecisionSchema.cases.Ask.make({
-        reason,
-      });
-    });
+    const question = unresolvedQuestion(found, pattern, `the paths this configuration protects (${Array.join(options.paths, ', ')})`);
 
-    return Option.getOrElse(question, () => {
+    return Option.getOrElse<Decision, Decision>(question, () => {
       return DecisionSchema.cases.Allow.make({});
     });
   });

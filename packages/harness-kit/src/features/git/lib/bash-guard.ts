@@ -1,5 +1,5 @@
-import { type Location, parse, Partial } from '@studio/shell-syntax';
-import { Effect, Function, Option, Schema } from 'effect';
+import { type Location, parse } from '@studio/shell-syntax';
+import { Effect, Function, Option, Predicate } from 'effect';
 
 import { commandStart } from '#src/features/git/lib/command-start.ts';
 import { type BashCall, bashCallOf } from '#src/features/git/model/bash-call.ts';
@@ -18,11 +18,6 @@ const ALLOW = DecisionSchema.cases.Allow.make({});
 const PARTIAL_NOTE = 'The command line could not be read completely, so it was judged on the part that could.';
 
 /**
- * Whether a parse result is a partial one.
- */
-const isPartial = Schema.is(Partial);
-
-/**
  * A refusal of a command line the parser could read only in part says so; any other Decision stays as it is.
  */
 const notedDecision = (decision: Decision, command: string): Decision => {
@@ -30,7 +25,7 @@ const notedDecision = (decision: Decision, command: string): Decision => {
     backticks: 'text',
   });
 
-  if (!DecisionSchema.guards.Deny(decision) || !isPartial(read)) {
+  if (!DecisionSchema.guards.Deny(decision) || !Predicate.isTagged(read, 'Partial')) {
     return decision;
   }
 

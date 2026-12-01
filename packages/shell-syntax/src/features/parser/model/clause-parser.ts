@@ -67,14 +67,19 @@ const parseForItems = (parser: Parser) => {
 };
 
 /**
- * The body of a `for` loop after its header, from `do` to `done`.
+ * The keyword of a loop over words.
  */
-const parseForBody = (parser: Parser) => {
-  expectReserved(parser, 'do', 'for');
+type WordLoopKeyword = typeof For.fields.keyword.Type;
+
+/**
+ * The body of a `for` or `select` loop after its header, from `do` to `done`.
+ */
+const parseForBody = (parser: Parser, keyword: WordLoopKeyword) => {
+  expectReserved(parser, 'do', keyword);
 
   const body = scriptUntil(parser, ['done']);
 
-  expectReserved(parser, 'done', 'for');
+  expectReserved(parser, 'done', keyword);
 
   return body;
 };
@@ -87,7 +92,7 @@ const parseArithmeticFor = (parser: Parser, start: number, header: Word): Comman
   skipNewlines(parser);
 
   return ArithmeticFor.make({
-    body: parseForBody(parser),
+    body: parseForBody(parser, 'for'),
     header,
     redirections: parseRedirections(parser),
     span: spanSince(parser, start),
@@ -95,15 +100,16 @@ const parseArithmeticFor = (parser: Parser, start: number, header: Word): Comman
 };
 
 /**
- * A `for` loop over words after its `for`: its variable, the words after `in` and its body.
+ * A `for` or `select` loop over words after its keyword: its variable, the words after `in` and its body.
  */
-const parseWordFor = (parser: Parser, start: number): Command => {
-  const variable = wordText(requireWord(parser, 'the name of the `for` variable'));
+const parseWordFor = (parser: Parser, start: number, keyword: WordLoopKeyword): Command => {
+  const variable = wordText(requireWord(parser, `the name of the \`${keyword}\` variable`));
   const items = parseForItems(parser);
 
   return For.make({
-    body: parseForBody(parser),
+    body: parseForBody(parser, keyword),
     items,
+    keyword,
     redirections: parseRedirections(parser),
     span: spanSince(parser, start),
     variable,
@@ -118,12 +124,19 @@ export const parseFor = (parser: Parser) => {
 
   return Option.match(takeArithmetic(parser), {
     onNone: () => {
-      return parseWordFor(parser, start);
+      return parseWordFor(parser, start, 'for');
     },
     onSome: (header) => {
       return parseArithmeticFor(parser, start, header);
     },
   });
+};
+
+/**
+ * A `select` loop: its variable, the words of its menu after `in` and its body.
+ */
+export const parseSelect = (parser: Parser) => {
+  return parseWordFor(parser, take(parser).span.start, 'select');
 };
 
 /**

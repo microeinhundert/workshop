@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect } from 'effect';
 
-import { answerTo, bashIn, editIn, projectPolicies, protectedProject, refusals } from '#tests/helpers/protected-project.ts';
+import { answerTo, bashIn, editIn, outcomes, projectPolicies, protectedProject, refusals } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -29,6 +29,25 @@ layer(SESSION_STATE_LAYER)('protected-paths', (it) => {
       const refused = yield* refusals(list, project.root, commands);
 
       assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
+    });
+  });
+
+  it.effect('refuses a change of a protected path through chmod, chown, chgrp, touch, truncate, ln and find -fprint, and asks about one it cannot resolve', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(PROTECTED_CONFIG);
+      const list = yield* projectPolicies(project);
+      const forms = ['chmod 000', 'chown nobody', 'chgrp staff', 'touch', 'truncate -s 0', 'ln -sf /dev/null', 'find . -fprint', 'find . -fprintf'];
+
+      const found = yield* outcomes(list, project.root, [
+        ...Array.map(forms, (form) => {
+          return `${form} secrets/token`;
+        }),
+        ...Array.map(forms, (form) => {
+          return `${form} "$TARGET"`;
+        }),
+      ]);
+
+      assert.deepStrictEqual(found, [...Array.replicate('refuse', forms.length), ...Array.replicate('ask', forms.length)]);
     });
   });
 
