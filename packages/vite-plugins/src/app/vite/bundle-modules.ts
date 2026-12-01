@@ -3,6 +3,7 @@ import { Array, Effect, Function, Number, Option, Path, pipe, Record, Schema, St
 import type { Rolldown } from 'vite-plus';
 
 import type { BundleFile } from '#src/app/vite/browser-bundle.ts';
+import { ChunkWithoutSourceMap } from '#src/app/vite/bundle-modules-failures.ts';
 
 /**
  * Where the dev server serves the size of every module of the last browser bundle, as JSON by module name (see
@@ -76,28 +77,75 @@ const lineStretches = (segments: readonly SourceMapSegment[], lineLength: number
 };
 
 /**
- * The stretches of a chunk's final code, tree-shaken and minified, that its source map traces to a source, each as the
- * source's path relative to the chunk with its length; none for a chunk without a source map.
+ * A stretch of a chunk's code: the path of the source it traces to, relative to the chunk, and its length.
  */
-const chunkStretches = (chunk: Rolldown.OutputChunk) => {
-  const lines = String.split(chunk.code, '\n');
+type Stretch = readonly [source: string, length: number];
 
+/**
+ * The part of a chunk's source map that traces its code to its sources.
+ */
+type ChunkMap = Pick<NonNullable<Rolldown.OutputChunk['map']>, 'mappings' | 'sources'>;
+
+/**
+ * The stretches of a chunk's final code, tree-shaken and minified, that its source map traces to a source, each as the
+ * source's path relative to the chunk with its length.
+ */
+const mappedStretches = (code: string, { mappings, sources }: ChunkMap): readonly Stretch[] => {
+  const lines = String.split(code, '\n');
+
+  return Array.flatMap(decode(mappings), (segments, line) => {
+    const length = pipe(Array.get(lines, line), Option.map(String.length), Option.getOrElse(Function.constant(0)));
+
+    return Array.flatMap(lineStretches(segments, length), ([sourceIndex, stretch]) => {
+      return pipe(
+        Array.get(sources, sourceIndex),
+        Option.map((source) => {
+          return Tuple.make(source, stretch);
+        }),
+        Option.toArray,
+      );
+    });
+  });
+};
+
+/**
+ * Whether a module of a chunk left code of a file in it: a source or a dependency's, not a virtual module of the
+ * bundler (an id marked with `\0`, such as Rolldown's runtime, to which no source map traces).
+ */
+const holdsFileCode = (chunk: Rolldown.OutputChunk) => {
+  return Record.some(chunk.modules, ({ renderedLength }, id) => {
+    return renderedLength > 0 && !pipe(id, String.startsWith('\0'));
+  });
+};
+
+/**
+ * A chunk the build gave no source map: none to measure when no file left code in it (Rolldown's runtime chunk, a
+ * module emptied to a comment), or a failure naming it, since its modules would otherwise measure nothing and pass
+ * every check of the modules kept out of the bundle.
+ */
+const unmappedChunk = (chunk: Rolldown.OutputChunk): Effect.Effect<readonly Stretch[], ChunkWithoutSourceMap> => {
+  if (!holdsFileCode(chunk)) {
+    return Effect.succeed([]);
+  }
+
+  return Effect.fail(
+    ChunkWithoutSourceMap.make({
+      message: `The chunk ${chunk.fileName} of the browser bundle has no source map, so its modules cannot be measured.`,
+    }),
+  );
+};
+
+/**
+ * The stretches of a chunk's final code that its source map traces to a source, each as the source's path relative to
+ * the chunk with its length.
+ */
+const chunkStretches = (chunk: Rolldown.OutputChunk): Effect.Effect<readonly Stretch[], ChunkWithoutSourceMap> => {
   return Option.match(Option.fromNullOr(chunk.map), {
-    onNone: Array.empty<readonly [string, number]>,
-    onSome: ({ mappings, sources }) => {
-      return Array.flatMap(decode(mappings), (segments, line) => {
-        const length = pipe(Array.get(lines, line), Option.map(String.length), Option.getOrElse(Function.constant(0)));
-
-        return Array.flatMap(lineStretches(segments, length), ([sourceIndex, stretch]) => {
-          return pipe(
-            Array.get(sources, sourceIndex),
-            Option.map((source) => {
-              return Tuple.make(source, stretch);
-            }),
-            Option.toArray,
-          );
-        });
-      });
+    onNone: () => {
+      return unmappedChunk(chunk);
+    },
+    onSome: (map) => {
+      return Effect.succeed(mappedStretches(chunk.code, map));
     },
   });
 };
@@ -108,17 +156,29 @@ const chunkStretches = (chunk: Rolldown.OutputChunk) => {
 const bundleStretches = Effect.fnUntraced(function* (files: readonly BundleFile[], root: string) {
   const path = yield* Path.Path;
 
-  return Array.flatMap(files, (file) => {
-    if (file.type !== 'chunk') {
-      return [];
-    }
-
-    const folder = path.join(root, OUT_DIR, path.dirname(file.fileName));
-
-    return Array.map(chunkStretches(file), ([source, length]) => {
-      return Tuple.make(path.resolve(folder, source), length);
-    });
+  const chunks = Array.filter(files, (file) => {
+    return file.type === 'chunk';
   });
+
+  const stretches = yield* Effect.forEach(
+    chunks,
+    (chunk) => {
+      const folder = path.join(root, OUT_DIR, path.dirname(chunk.fileName));
+
+      return chunkStretches(chunk).pipe(
+        Effect.map(
+          Array.map(([source, length]) => {
+            return Tuple.make(path.resolve(folder, source), length);
+          }),
+        ),
+      );
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return Array.flatten(stretches);
 });
 
 /**

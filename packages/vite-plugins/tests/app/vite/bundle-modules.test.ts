@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Record } from 'effect';
+import { Array, Effect, Record } from 'effect';
 
 import { bundleBrowserEntries } from '#src/app/vite/browser-bundle.ts';
 import { moduleName, moduleSizes } from '#src/app/vite/bundle-modules.ts';
@@ -97,6 +97,35 @@ layer(NodeServices.layer)('Bundle modules', (it) => {
       const kept = yield* tablesSize(KEPT_TABLE_PROJECT);
 
       assert.isAbove(kept - dropped, 'A_TABLE_OF_SOME_LENGTH_THAT_THE_BUNDLE_MEASURES'.length);
+    });
+  });
+
+  it.effect('fails naming a chunk without a source map, whose modules it could not measure', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectOf(BROWSER_PROJECT);
+
+      const { files } = yield* bundleBrowserEntries({
+        define: {},
+        entries: BROWSER_ENTRIES,
+        keptOut: [],
+        root,
+      });
+
+      const unmapped = Array.map(files, (file) => {
+        if (file.type !== 'chunk') {
+          return file;
+        }
+
+        return {
+          ...file,
+          map: null,
+        };
+      });
+
+      const failure = yield* Effect.flip(moduleSizes(unmapped, root));
+
+      assert.strictEqual(failure._tag, 'ChunkWithoutSourceMap');
+      assert.include(failure.message, 'has no source map');
     });
   });
 });
