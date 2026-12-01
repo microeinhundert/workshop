@@ -1,6 +1,6 @@
 import { Function, Option, Schema } from 'effect';
 
-import { OriginSchema, STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
+import { OriginSchema, STUDIO_ORIGIN, STUDIO_ORIGIN_META } from '#src/shared/model/studio-origin.ts';
 
 /**
  * Whether a value is an origin the widget can open links on.
@@ -14,4 +14,17 @@ const isOrigin = Schema.is(OriginSchema);
  */
 export const pinnedOrigin = (content: Option.Option<string>) => {
   return Option.filter(content, isOrigin).pipe(Option.getOrElse(Function.constant(STUDIO_ORIGIN)));
+};
+
+/**
+ * The origin a document pins for the widget's links: the `content` of its `studio-origin` meta element (`pinnedOrigin`).
+ */
+export const documentOrigin = (document: Document) => {
+  return pinnedOrigin(
+    Option.fromNullishOr(document.querySelector(`meta[name="${STUDIO_ORIGIN_META}"]`)).pipe(
+      Option.flatMap((element) => {
+        return Option.fromNullishOr(element.getAttribute('content'));
+      }),
+    ),
+  );
 };
