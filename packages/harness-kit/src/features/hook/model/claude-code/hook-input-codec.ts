@@ -1,23 +1,6 @@
 import { Option, Record, Schema, SchemaTransformation, Struct, Tuple } from 'effect';
 
 /**
- * The Claude Code hook events the kit answers.
- */
-export const HookEventSchema = Schema.Literals(['PostToolUse', 'PreToolUse', 'SessionStart', 'Stop', 'SubagentStop', 'UserPromptSubmit']);
-
-/**
- * A Claude Code hook event, such as `PreToolUse`.
- */
-export type HookEvent = typeof HookEventSchema.Type;
-
-/**
- * The part of every Claude Code hook payload read first: the event it was sent for.
- */
-export const HookEnvelopeSchema = Schema.Struct({
-  hook_event_name: HookEventSchema,
-});
-
-/**
  * The session a hook call belongs to, as Claude Code names it.
  */
 export const SessionIdSchema = Schema.String.pipe(Schema.brand('SessionId'));
@@ -164,18 +147,9 @@ const STOP_KEYS = {
  * Policy needs is added here, with its Claude Code name in the keys.
  */
 export const HookInputSchema = Schema.Union([
-  Schema.TaggedStruct('SessionStart', CALL_FIELDS).pipe(
+  Schema.TaggedStruct('PostToolUse', TOOL_FIELDS).pipe(
     Schema.encodeKeys({
-      ...CALL_KEYS,
-      _tag: 'hook_event_name',
-    }),
-  ),
-  Schema.TaggedStruct('UserPromptSubmit', {
-    ...CALL_FIELDS,
-    prompt: Schema.String,
-  }).pipe(
-    Schema.encodeKeys({
-      ...CALL_KEYS,
+      ...TOOL_KEYS,
       _tag: 'hook_event_name',
     }),
   ),
@@ -185,9 +159,9 @@ export const HookInputSchema = Schema.Union([
       _tag: 'hook_event_name',
     }),
   ),
-  Schema.TaggedStruct('PostToolUse', TOOL_FIELDS).pipe(
+  Schema.TaggedStruct('SessionStart', CALL_FIELDS).pipe(
     Schema.encodeKeys({
-      ...TOOL_KEYS,
+      ...CALL_KEYS,
       _tag: 'hook_event_name',
     }),
   ),
@@ -203,12 +177,38 @@ export const HookInputSchema = Schema.Union([
       _tag: 'hook_event_name',
     }),
   ),
+  Schema.TaggedStruct('UserPromptSubmit', {
+    ...CALL_FIELDS,
+    prompt: Schema.String,
+  }).pipe(
+    Schema.encodeKeys({
+      ...CALL_KEYS,
+      _tag: 'hook_event_name',
+    }),
+  ),
 ]).pipe(Schema.toTaggedUnion('_tag'));
 
 /**
  * One hook call as a Policy reads it.
  */
 export type HookInput = typeof HookInputSchema.Type;
+
+/**
+ * The Claude Code hook events the kit answers: the tags of {@link HookInputSchema}, in its order, which is name order.
+ */
+export const HookEventSchema = Schema.Literals(HookInputSchema.discriminants);
+
+/**
+ * A Claude Code hook event, such as `PreToolUse`.
+ */
+export type HookEvent = typeof HookEventSchema.Type;
+
+/**
+ * The part of every Claude Code hook payload read first: the event it was sent for.
+ */
+export const HookEnvelopeSchema = Schema.Struct({
+  hook_event_name: HookEventSchema,
+});
 
 /**
  * Reads the event a payload was sent for from the JSON text on the hook's standard input.
