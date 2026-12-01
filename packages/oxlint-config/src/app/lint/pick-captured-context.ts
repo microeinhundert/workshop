@@ -212,8 +212,8 @@ const pipedHandler = (references: References, capture: ESTree.CallExpression, ca
     Option.flatMap(({ steps }) => {
       return Array.head(steps);
     }),
-    Option.flatMap((step) => {
-      return Option.fromNullishOr(handlerOf(references, step, 0));
+    Option.flatMapNullishOr((step) => {
+      return handlerOf(references, step, 0);
     }),
     Option.getOrUndefined,
   );

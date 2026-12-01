@@ -150,8 +150,8 @@ const checkMember = (context: Context, node: ObjectTypeMember) => {
 const mutableMappedToken = (context: Context, node: ESTree.TSMappedType): Option.Option<ESTree.Token> => {
   return pipe(
     Option.fromNullishOr(context.sourceCode.getFirstToken(node)),
-    Option.flatMap((brace) => {
-      return Option.fromNullishOr(context.sourceCode.getTokenAfter(brace));
+    Option.flatMapNullishOr((brace) => {
+      return context.sourceCode.getTokenAfter(brace);
     }),
     Option.filter(() => {
       return node.readonly !== true && node.readonly !== '+';

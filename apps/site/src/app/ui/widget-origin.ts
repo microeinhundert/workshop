@@ -22,8 +22,8 @@ export const pinnedOrigin = (content: Option.Option<string>) => {
  */
 export const documentOrigin = (document: Pick<Document, 'querySelector'>) => {
   const content = Option.fromNullishOr(document.querySelector(`meta[name="${STUDIO_ORIGIN_META}"]`)).pipe(
-    Option.flatMap((element) => {
-      return Option.fromNullishOr(element.getAttribute('content'));
+    Option.flatMapNullishOr((element) => {
+      return element.getAttribute('content');
     }),
   );
 

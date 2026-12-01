@@ -62,8 +62,8 @@ const delegatedTo = (expression: ESTree.Node): Option.Option<ESTree.Node> => {
         Option.liftPredicate(yielded, ({ delegate }) => {
           return delegate;
         }),
-        Option.flatMap(({ argument }) => {
-          return Option.fromNullishOr(argument);
+        Option.flatMapNullishOr(({ argument }) => {
+          return argument;
         }),
       );
     }),
