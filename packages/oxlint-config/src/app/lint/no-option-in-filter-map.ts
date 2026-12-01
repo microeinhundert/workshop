@@ -8,7 +8,7 @@ import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * The `filterMap` functions of `effect` that take a `Filter`, a function that returns a `Result`, and keep the successes:
- * every `filterMap` of the installed `effect` but those of `effect/unstable/cli` (`Argument`, `Flag`, `Param`), which
+ * every `filterMap` of the installed `effect` but those of `effect/cli` (`Argument`, `Flag`, `Param`), which
  * take a function that returns an `Option`. The filter is the last argument in the data-first and the data-last form.
  */
 const RESULT_FILTER_MAPS: readonly string[] = [
@@ -154,8 +154,9 @@ const returnsOption = (scope: Scope, filter: ESTree.Node): boolean => {
 /**
  * Reports a filter that returns an `Option` passed to a `filterMap` of `effect` that takes a `Filter`, which returns a
  * `Result`: `Array.filterMap` and the `filterMap` of every other collection, `Effect`, `Stream`, `Channel`, `Option` and
- * `Arbitrary`. At runtime it keeps an element only when the filter returns a successful `Result`, so a filter that
- * returns an `Option` keeps nothing, without an error, and the type check catches it only where it runs. The filter
+ * `Arbitrary`. At runtime an `Option` is no `Result` and raises no error: most of them keep an element only on a
+ * successful `Result`, so they drop every element, and `Channel.filterMap` drops one only on a failed `Result`, so it
+ * passes `undefined` on in its place; the type check catches it only where it runs. The filter
  * returns an `Option` when it is an `Option` function passed by reference (`Option.some`, `Option.fromNullishOr`, …), a
  * lift into `Option` (`Option.liftPredicate(predicate)`, `Option.liftNullishOr(f)`, `Option.liftThrowable(f)`), the
  * data-last form of a dual `Option` function (`Option.map(f)`), or a function one of whose returns is a call of an
@@ -192,11 +193,11 @@ export const noOptionInFilterMap = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow a filter that returns an `Option` in a `filterMap` of `effect` that takes a `Filter`, which keeps nothing.',
+      description: 'Disallow a filter that returns an `Option` in a `filterMap` of `effect` that takes a `Filter`, which drops every element or passes `undefined` on.',
     },
     messages: {
       optionFilter:
-        '`{{callee}}` takes a `Filter`, a function that returns a `Result` (`Result.succeed(value)` keeps the value, `Result.failVoid` drops the element), and keeps nothing when it returns an `Option`. Return a `Result`, wrap the function with `Filter.fromPredicateOption`, or map to Options and keep the `Some`s with `Array.getSomes(Array.map(…))`.',
+        '`{{callee}}` takes a `Filter`, a function that returns a `Result` (`Result.succeed(value)` keeps the value, `Result.failVoid` drops the element), and reads an `Option` as no success: it drops every element (`Channel.filterMap` passes `undefined` on in its place). Return a `Result`, wrap the function with `Filter.fromPredicateOption`, or map to Options and keep the `Some`s with `Array.getSomes(Array.map(…))`.',
     },
     type: 'problem',
   },

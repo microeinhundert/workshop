@@ -75,7 +75,7 @@ ruleTester.run('studio/no-option-in-filter-map', noOptionInFilterMap, {
       errors: [
         {
           message:
-            '`Array.filterMap` takes a `Filter`, a function that returns a `Result` (`Result.succeed(value)` keeps the value, `Result.failVoid` drops the element), and keeps nothing when it returns an `Option`. Return a `Result`, wrap the function with `Filter.fromPredicateOption`, or map to Options and keep the `Some`s with `Array.getSomes(Array.map(…))`.',
+            '`Array.filterMap` takes a `Filter`, a function that returns a `Result` (`Result.succeed(value)` keeps the value, `Result.failVoid` drops the element), and reads an `Option` as no success: it drops every element (`Channel.filterMap` passes `undefined` on in its place). Return a `Result`, wrap the function with `Filter.fromPredicateOption`, or map to Options and keep the `Some`s with `Array.getSomes(Array.map(…))`.',
         },
       ],
       name: 'the message names the right forms',
@@ -88,7 +88,7 @@ ruleTester.run('studio/no-option-in-filter-map', noOptionInFilterMap, {
     'const kept = Array.filterMap(values, (value) => { const later = () => Option.some(value); return Result.succeed(later); });',
     'const kept = Array.filterMap(values, parse);',
     'const kept = Array.map(values, (value) => Option.some(value));',
-    "import { Flag } from 'effect/unstable/cli'; const flag = Flag.filterMap(count, (value) => Option.some(value), () => 'not a count');",
+    "import { Flag } from 'effect/cli'; const flag = Flag.filterMap(count, (value) => Option.some(value), () => 'not a count');",
     "import { Array } from 'other'; const kept = Array.filterMap(values, Option.some);",
   ],
 });
