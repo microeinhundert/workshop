@@ -7,7 +7,7 @@ Each entry starts with what you or the agent see, then why, then the fix. [Debug
 
 ## "harness-kit is not built, so its guards cannot judge this call, which is blocked"
 
-**Why:** the project's dependencies are not installed, or the kit's bundle was removed: a fresh clone or worktree, `rm -rf node_modules`, `git clean -fdx`. Before a tool call, the hook entry then blocks everything but the install command, so the guards are never silently off.
+**Why:** the project's dependencies are not installed, or the kit's bundle was removed: a fresh clone or worktree, `rm -rf node_modules`, `git clean -fdx`. Before a tool call, the hook entry then blocks everything but the install command and the tools no guard judges, so the guards are never silently off.
 
 <Callout type="success" title="Fix">
 
