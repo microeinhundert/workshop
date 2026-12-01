@@ -49,6 +49,14 @@ describe('fileRedirections', () => {
     assert.strictEqual(unknown?.target, '$UNKNOWN/z.txt');
   });
 
+  it('gives the folder each redirection is opened from, followed through cd, and none after a cd it cannot follow', () => {
+    const folders = Array.map(fileRedirections(parse('echo a > x; cd sub && echo b > y; cd "$(pwd)"; echo c > z').script, TEST_LOCATION), ({ folder }) => {
+      return Option.getOrElse(folder, Function.constant('?'));
+    });
+
+    assert.deepStrictEqual(folders, ['/work/repo', '/work/repo/sub', '?']);
+  });
+
   it('tells no folder on a remote host', () => {
     assert.deepStrictEqual(redirectionsOf("ssh host 'echo a > remote.txt'"), ['> ?']);
   });

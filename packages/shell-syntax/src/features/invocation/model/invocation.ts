@@ -44,11 +44,13 @@ export interface Location {
 
 /**
  * A redirection of a file descriptor to or from a file, as a command line would open it: the redirection itself, its
- * target as text with the variables the walk knows expanded (else as written, `$UNKNOWN/out`), and the absolute path of
- * the file when the walk knows the folder and the target's value. A `>&` or `<&` onto a descriptor (`2>&1`, `>&-`) and a
+ * target as text with the variables the walk knows expanded (else as written, `$UNKNOWN/out`), the folder its command
+ * runs in when the walk knows it (none on a remote host), and the absolute path of the file when the walk knows the
+ * folder and the target's value. A `>&` or `<&` onto a descriptor (`2>&1`, `>&-`) and a
  * redirection on a remote host name no file here.
  */
 export interface FileRedirection {
+  readonly folder: Option.Option<string>;
   readonly path: Option.Option<string>;
   readonly redirection: Redirection;
   readonly target: string;

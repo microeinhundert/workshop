@@ -143,6 +143,7 @@ export const recordRedirections = (walk: Walk, redirections: readonly AnyRedirec
     const value = wordValue(redirection.target, lookup);
 
     const recorded: FileRedirection = {
+      folder,
       path: redirectedFile(redirection, folder, value),
       redirection,
       target: Option.getOrElse(value, () => {
