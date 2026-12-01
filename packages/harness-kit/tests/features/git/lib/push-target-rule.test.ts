@@ -77,7 +77,7 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
         'git push origin +develop',
         'git push origin :develop',
         'git push -u origin develop',
-        'git push --repo=origin develop',
+        'git push --repo=fork origin develop',
         `git -C ${WORK.repository} push origin develop`,
         'git -c core.pager=cat push origin develop',
         'git -c "user.name=A B" push origin develop',

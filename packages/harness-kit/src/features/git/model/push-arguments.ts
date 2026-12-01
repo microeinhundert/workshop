@@ -3,7 +3,8 @@ import { Array, Function, Match, Option, pipe, String } from 'effect';
 /**
  * A `git push` as its arguments read:
  *
- * - `remote`: the remote named (the first positional word, or `--repo`); none for a bare push.
+ * - `remote`: the remote named: the first positional word, which git takes over `--repo`, else `--repo`; none for a bare
+ *   push.
  * - `refspecs`: the refspecs after the remote, as written.
  * - `dryRun`: `--dry-run` or `-n`; `deleting`: `--delete` or `-d`; `wholeRemote`: `--tags`, `--all`, `--branches` or
  *   `--mirror`, which push without refspecs; `everyBranch`: `--all` or `--branches`, which write every local branch;
@@ -117,7 +118,8 @@ const readPush = (args: readonly string[], reading: PushReading): PushReading =>
 };
 
 /**
- * Reads the arguments of a `git push` (the words after `push`).
+ * Reads the arguments of a `git push` (the words after `push`): the first positional word is the remote, as git reads
+ * it, even beside `--repo`, which names the remote only when no positional word does.
  */
 export const pushArguments = (args: readonly string[]): PushArguments => {
   const reading = readPush(args, {
@@ -135,9 +137,9 @@ export const pushArguments = (args: readonly string[]): PushArguments => {
     dryRun: reading.dryRun,
     everyBranch: reading.everyBranch,
     mirror: reading.mirror,
-    refspecs: Option.isSome(reading.repo) ? reading.positional : Array.drop(reading.positional, 1),
-    remote: Option.orElse(reading.repo, () => {
-      return Array.head(reading.positional);
+    refspecs: Array.drop(reading.positional, 1),
+    remote: Option.orElse(Array.head(reading.positional), () => {
+      return reading.repo;
     }),
     wholeRemote: reading.wholeRemote,
   };

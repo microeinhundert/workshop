@@ -15,6 +15,11 @@ const RULE = guardRule(PushTargetOptionsSchema, pushTargetRule, {
 });
 
 /**
+ * The rule with the default options: the default branch of the remote a push names is shared.
+ */
+const DEFAULT_RULE = guardRule(PushTargetOptionsSchema, pushTargetRule, {});
+
+/**
  * The stand-in repository on a feature branch that tracks itself.
  */
 const ON_FEATURE: ScriptedRepositories = {
@@ -38,6 +43,16 @@ layer(NodeServices.layer)('pushTargetRule refspecs', (it) => {
 
       assert.deepStrictEqual(reasonsOf(fromDevelop), Array.replicate('Blocked: this push writes to develop, a shared branch.', 2));
       assert.deepStrictEqual(reasonsOf(fromFeature), ['Blocked: this push writes to develop, a shared branch.', 'Blocked: this push writes to main, a shared branch.', 'Blocked: this push writes to staging, a shared branch.']);
+      assert.isTrue(noneRefused(passed));
+    });
+  });
+
+  it.effect('reads the positional remote over --repo, as git does', () => {
+    return Effect.gen(function* () {
+      const refused = yield* judgeAll(DEFAULT_RULE, ON_FEATURE, ['git push --repo=upstream origin develop', 'git push --repo upstream origin HEAD:develop']);
+      const passed = yield* judgeAll(RULE, ON_FEATURE, ['git push --repo=origin main HEAD:refs/heads/feature/abc-1-x', 'git push --repo=origin']);
+
+      assert.deepStrictEqual(reasonsOf(refused), Array.replicate('Blocked: this push writes to develop, a shared branch.', 2));
       assert.isTrue(noneRefused(passed));
     });
   });
