@@ -31,6 +31,26 @@
 }
 
 /**
+ * A quiet button, like the close button of a sheet or a dialog: a bare, muted icon on the glass behind it, which
+ * brightens and takes a faint tint under the pointer.
+ */
+.quiet {
+  color: var(--color-muted);
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  transition:
+    transform var(--spring-bouncy),
+    color var(--spring-snappy),
+    background var(--spring-snappy);
+}
+
+.quiet:hover:not(:disabled) {
+  color: var(--color-ink);
+  background: var(--color-hover);
+}
+
+/**
  * The larger lens of controls that sit over an image on their own, like the viewer's arrows.
  */
 .large {

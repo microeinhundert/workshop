@@ -5,10 +5,11 @@ import styles from '#src/shared/ui/icon-button/icon-button.module.css';
 
 /**
  * How an icon button or icon button link looks and is named: the label that names it, since it shows only its icon,
- * its size, and its tone: `danger` for what destroys something, `warning` for what needs attention.
+ * whether it is quiet (a bare, muted icon on the glass behind it), its size, and its tone: `danger` for what destroys something, `warning` for what needs attention.
  */
 export interface IconButtonLook {
   readonly label: string;
+  readonly quiet?: boolean;
   readonly size?: 'large';
   readonly tone?: 'danger' | 'warning';
 }
@@ -32,7 +33,7 @@ export interface IconButtonLinkProps extends IconButtonLook {
 const lookAttributes = (look: IconButtonLook) => {
   return {
     'aria-label': look.label,
-    class: Html.classNames(styles.button, look.tone === 'danger' && styles.danger, look.tone === 'warning' && styles.warning, look.size === 'large' && styles.large),
+    class: Html.classNames(styles.button, look.quiet === true && styles.quiet, look.tone === 'danger' && styles.danger, look.tone === 'warning' && styles.warning, look.size === 'large' && styles.large),
     title: look.label,
   };
 };
