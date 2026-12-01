@@ -10,14 +10,13 @@ import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightb
 
 /**
  * Options of {@link SnapshotLightboxControls}: the dialog's parts, and whether the gallery has a snapshot before and
- * after the one shown and whether the details sheet lies over the photograph's right side, which moves the next arrow clear of it, as its `props`.
+ * after the one shown, as its `props`.
  */
 export interface SnapshotLightboxControlsOptions {
   readonly parts: AlertDialogParts;
   readonly props: {
     readonly hasNext: boolean;
     readonly hasPrevious: boolean;
-    readonly isDocked: boolean;
   };
 }
 
@@ -74,8 +73,8 @@ const SnapshotLightboxControlsNext = (h: Html.H<typeof SnapshotLightboxMessage.T
 
 /**
  * The controls over the photograph: the back button that leaves the lightbox and the arrows to the previous and the next
- * snapshot.
+ * snapshot. The details sheet lies over the next arrow when it is open, as the library viewer's does.
  */
 export const SnapshotLightboxControls = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxControlsOptions) => {
-  return h.div.class(styles.controls, options.props.isDocked && styles.docked).children(SnapshotLightboxControlsClose(h, options), SnapshotLightboxControlsPrevious(h, options), SnapshotLightboxControlsNext(h, options));
+  return h.div.class(styles.controls).children(SnapshotLightboxControlsClose(h, options), SnapshotLightboxControlsPrevious(h, options), SnapshotLightboxControlsNext(h, options));
 };
