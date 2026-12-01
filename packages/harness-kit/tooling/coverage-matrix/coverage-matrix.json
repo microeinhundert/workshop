@@ -1099,7 +1099,7 @@
           "id": "core-hooks/check-push-target/51",
           "fingerprint": "44ae65f8c170",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > gives the cannot-place refusal to a bare push in a loop, and passes the loop with -u origin HEAD or a deletion"]
+            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > gives the cannot-place refusal to a bare push and a push of every branch in a loop, and passes the loop with -u origin HEAD or a deletion"]
           }
         },
         {
@@ -1155,7 +1155,7 @@
           "id": "core-hooks/check-push-target/59",
           "fingerprint": "284603fbdd54",
           "coverage": {
-            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > gives the cannot-place refusal to a bare push in a loop, and passes the loop with -u origin HEAD or a deletion"]
+            "tests": ["tests/features/git/lib/push-target-rule.locations.test.ts > gives the cannot-place refusal to a bare push and a push of every branch in a loop, and passes the loop with -u origin HEAD or a deletion"]
           }
         }
       ]

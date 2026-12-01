@@ -113,6 +113,33 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
     });
   });
 
+  it.effect('refuses --all and --branches when a local branch is shared, --mirror always, and passes --tags and --all without a local shared branch', () => {
+    return Effect.gen(function* () {
+      const withDevelop: ScriptedRepositories = {
+        [WORK.repository]: {
+          ...FEATURE_REPOSITORY,
+          'for-each-ref --format=%(refname:lstrip=2) refs/heads/': 'develop\nfeature/abc-1-x',
+        },
+      };
+
+      const featureOnly: ScriptedRepositories = {
+        [WORK.repository]: {
+          ...FEATURE_REPOSITORY,
+          'for-each-ref --format=%(refname:lstrip=2) refs/heads/': 'feature/abc-1-x',
+        },
+      };
+
+      const refused = yield* judgeAll(RULE, withDevelop, ['git push --all origin', 'git push --branches origin', 'git push origin --all', 'git push --mirror origin']);
+      const mirror = yield* judge(RULE, featureOnly, bashIn('git push --mirror origin'));
+      const passed = yield* judgeAll(RULE, featureOnly, ['git push --all origin', 'git push --tags origin']);
+      const tags = yield* judge(RULE, withDevelop, bashIn('git push --tags origin'));
+
+      assert.deepStrictEqual(reasonsOf(refused), Array.replicate('Blocked: this push writes to develop, a shared branch.', 4));
+      assert.strictEqual(reasonOf(mirror), 'Blocked: this push writes to develop, a shared branch.');
+      assert.isTrue(noneRefused([...passed, tags]));
+    });
+  });
+
   it.effect('passes git status, a commit message that mentions develop and an echoed push', () => {
     return Effect.gen(function* () {
       const answers = yield* judgeAll(RULE, ON_FEATURE, ['git status', 'git commit -m "push this to develop later"', "echo 'git push origin develop'"]);

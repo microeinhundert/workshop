@@ -5,11 +5,15 @@ import { Array, Option, pipe, String } from 'effect';
  *
  * - `remote`: the remote named (the first positional word, or `--repo`); none for a bare push.
  * - `refspecs`: the refspecs after the remote, as written.
- * - `dryRun`: `--dry-run` or `-n`; `deleting`: `--delete` or `-d`; `wholeRemote`: `--tags`, `--all` or `--mirror`.
+ * - `dryRun`: `--dry-run` or `-n`; `deleting`: `--delete` or `-d`; `wholeRemote`: `--tags`, `--all`, `--branches` or
+ *   `--mirror`, which push without refspecs; `everyBranch`: `--all` or `--branches`, which write every local branch;
+ *   `mirror`: `--mirror`, which writes (or deletes) every ref of the remote.
  */
 export interface PushArguments {
   readonly deleting: boolean;
   readonly dryRun: boolean;
+  readonly everyBranch: boolean;
+  readonly mirror: boolean;
   readonly refspecs: readonly string[];
   readonly remote: Option.Option<string>;
   readonly wholeRemote: boolean;
@@ -31,7 +35,9 @@ const END_OF_OPTIONS = '--';
 const FLAGS = {
   deleting: ['--delete', '-d'],
   dryRun: ['--dry-run', '-n'],
-  wholeRemote: ['--all', '--mirror', '--tags'],
+  everyBranch: ['--all', '--branches'],
+  mirror: ['--mirror'],
+  wholeRemote: ['--all', '--branches', '--mirror', '--tags'],
 };
 
 /**
@@ -40,6 +46,8 @@ const FLAGS = {
 interface PushReading {
   readonly deleting: boolean;
   readonly dryRun: boolean;
+  readonly everyBranch: boolean;
+  readonly mirror: boolean;
   readonly positional: readonly string[];
   readonly repo: Option.Option<string>;
   readonly wholeRemote: boolean;
@@ -60,6 +68,8 @@ const withFlag = (reading: PushReading, word: string): PushReading => {
     ...reading,
     deleting: reading.deleting || Array.contains(FLAGS.deleting, word),
     dryRun: reading.dryRun || Array.contains(FLAGS.dryRun, word),
+    everyBranch: reading.everyBranch || Array.contains(FLAGS.everyBranch, word),
+    mirror: reading.mirror || Array.contains(FLAGS.mirror, word),
     wholeRemote: reading.wholeRemote || Array.contains(FLAGS.wholeRemote, word),
   };
 };
@@ -113,6 +123,8 @@ export const pushArguments = (args: readonly string[]): PushArguments => {
   const reading = readPush(args, {
     deleting: false,
     dryRun: false,
+    everyBranch: false,
+    mirror: false,
     positional: [],
     repo: Option.none(),
     wholeRemote: false,
@@ -121,6 +133,8 @@ export const pushArguments = (args: readonly string[]): PushArguments => {
   return {
     deleting: reading.deleting,
     dryRun: reading.dryRun,
+    everyBranch: reading.everyBranch,
+    mirror: reading.mirror,
     refspecs: Option.isSome(reading.repo) ? reading.positional : Array.drop(reading.positional, 1),
     remote: Option.orElse(reading.repo, () => {
       return Array.head(reading.positional);

@@ -1,7 +1,7 @@
 import { Array, Effect, Function, Match, Option, pipe, String } from 'effect';
 
 import { refusal } from '#src/features/git/lib/bash-guard.ts';
-import { currentBranch, settingValue } from '#src/features/git/lib/git-facts.ts';
+import { currentBranch, readLines, settingValue } from '#src/features/git/lib/git-facts.ts';
 import { listed } from '#src/features/git/model/branch-conventions.ts';
 import { namesBranchOnly, type PushArguments, refspecDestination } from '#src/features/git/model/push-arguments.ts';
 import type { PushTargetOptions } from '#src/features/git/model/push-target.ts';
@@ -92,6 +92,28 @@ const sharedRefspec = (context: PushContext) => {
     return listed(context.sharedBranches, branch);
   });
 };
+
+/**
+ * The local branches of the repository a push runs in; none listed where git does not answer.
+ */
+const localBranches = (location: GitLocation) => {
+  return Effect.map(readLines(location, ['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/heads/']), Option.getOrElse(Array.empty<string>));
+};
+
+/**
+ * The first shared branch a push of every local branch (`--all`, `--branches`) writes to.
+ */
+const everyBranchShared = Effect.fnUntraced(function* (context: PushContext, location: GitLocation) {
+  if (!context.args.everyBranch) {
+    return Option.none();
+  }
+
+  const branches = yield* localBranches(location);
+
+  return Array.findFirst(branches, (branch) => {
+    return listed(context.sharedBranches, branch);
+  });
+});
 
 /**
  * The `push.default` a push runs with: a `-c push.default=…` on the push itself, else the repository's setting.
@@ -192,10 +214,45 @@ const barePushRefusal = Effect.fnUntraced(function* (context: PushContext, locat
 });
 
 /**
+ * The shared branch a `--mirror` push writes, as it writes (or deletes) every ref of the remote: the first one listed.
+ */
+const mirroredBranch = (context: PushContext) => {
+  if (!context.args.mirror) {
+    return Option.none();
+  }
+
+  return Array.head(context.sharedBranches);
+};
+
+/**
+ * The refusal of a push the guard can place: of every local branch when one is shared, else of a named branch
+ * `push.default` sends to a shared upstream, else of a bare push from or to a shared branch.
+ */
+const placedRefusal = Effect.fnUntraced(function* (context: PushContext, location: GitLocation) {
+  const everyBranch = yield* everyBranchShared(context, location);
+
+  if (Option.isSome(everyBranch)) {
+    return sharedBranchRefusal(context, everyBranch.value);
+  }
+
+  const upstream = yield* upstreamModeRefusal(context, location);
+
+  if (Option.isSome(upstream) || Array.isReadonlyArrayNonEmpty(context.args.refspecs) || context.args.wholeRemote) {
+    return upstream;
+  }
+
+  return yield* barePushRefusal(context, location);
+});
+
+/**
  * Whether a push writes the current branch, or a branch by its name only, which a folder the guard cannot place leaves
  * unknown.
  */
 const needsPlace = (args: PushArguments) => {
+  if (args.everyBranch) {
+    return true;
+  }
+
   if (args.wholeRemote || args.deleting) {
     return false;
   }
@@ -216,11 +273,13 @@ const unplacedRefusal = (options: PushTargetOptions, args: PushArguments) => {
 };
 
 /**
- * Gate 1 of `push-target`: refuses a push that writes to a shared branch, through a refspec, the branch's upstream or
- * `push.default`, and, unless `unknownLocation` allows it, a push whose branch depends on a folder it cannot place.
+ * Gate 1 of `push-target`: refuses a push that writes to a shared branch, through a refspec, `--mirror` (every ref of
+ * the remote), `--all` or `--branches` (every local branch), the branch's upstream or `push.default`, and, unless `unknownLocation` allows it, a push whose branch depends on a folder it cannot place.
  */
 export const sharedBranchGate = Effect.fn('sharedBranchGate')(function* (options: PushTargetOptions, context: PushContext) {
-  const shared = sharedRefspec(context);
+  const shared = Option.orElse(sharedRefspec(context), () => {
+    return mirroredBranch(context);
+  });
 
   if (Option.isSome(shared)) {
     return sharedBranchRefusal(context, shared.value);
@@ -230,13 +289,7 @@ export const sharedBranchGate = Effect.fn('sharedBranchGate')(function* (options
     return unplacedRefusal(options, context.args);
   }
 
-  const upstream = yield* upstreamModeRefusal(context, context.location.value);
-
-  if (Option.isSome(upstream) || Array.isReadonlyArrayNonEmpty(context.args.refspecs) || context.args.wholeRemote) {
-    return upstream;
-  }
-
-  return yield* barePushRefusal(context, context.location.value);
+  return yield* placedRefusal(context, context.location.value);
 });
 
 /**
