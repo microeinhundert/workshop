@@ -55,12 +55,43 @@ const ENTRY_SAFE_CHUNKS = {
 /**
  * The constructors that only build a value from their arguments, which the bundler takes as free of side effects: a
  * top-level table, schema or constant of a module the browser imports that nothing reads is dropped instead of kept for
- * an effect the bundler cannot rule out (#853). The bundler applies the list to every call of these names, in function
- * bodies too, so it holds exact constructors only, never a whole namespace: `Array` would take `Array.forEach`, whose
- * calls are their side effects, and dropping those broke the snapshot gallery's layout. A call that may throw on bad
- * input (`DateTime.zoneMakeNamedUnsafe`) is dropped only where its value is never read.
+ * an effect the bundler cannot rule out (#853, #887). The bundler applies the list to every call of these names, in
+ * function bodies too, so it holds exact constructors only, never a whole namespace: `Array` would take `Array.forEach`,
+ * whose calls are their side effects, and dropping those broke the snapshot gallery's layout. It matches a call by the
+ * name it resolves to: `LookupTable.make` is a method of an object, but `Schema.Struct` of `effect`'s `Schema`
+ * namespace resolves to the module's own `Struct`, so Effect's constructors are listed by their declared names too
+ * (`ArraySchema` is `Schema.Array`). Each bare name is declared in the browser bundle only by Effect's pure constructor
+ * and its internal counterpart (`Union`, the AST class `Union$1`). A name also covers the calls of its members, so a
+ * name that is also a namespace with callbacks stays out: `Option` and `Record` (`Schema.Option`, `Schema.Record`) would
+ * take `Option.match` and its callbacks, and with them listed the Snapshot Finder's notices dialog no longer gave focus back
+ * to its button. A call that may throw on bad input (`zoneMakeNamedUnsafe`) is dropped only where its value is never read.
  */
-const PURE_CONSTRUCTORS = ['DateTime.zoneMakeNamedUnsafe', 'Duration.seconds', 'LookupTable.make', 'Schema.Literals', 'Schema.Struct', 'Schema.Union'];
+const PURE_CONSTRUCTORS = [
+  'ArraySchema',
+  'brand',
+  'DateTime.zoneMakeNamedUnsafe',
+  'decodeTo',
+  'Duration.seconds',
+  'fromFormData',
+  'fromJsonString',
+  'Literal',
+  'Literals',
+  'LookupTable.make',
+  'OptionFromOptionalKey',
+  'optionalKey',
+  'RedactedFromValue',
+  'Schema.Literals',
+  'Schema.Struct',
+  'Schema.Union',
+  'seconds',
+  'Struct',
+  'TaggedError',
+  'toType',
+  'Union',
+  'withConstructorDefault',
+  'withDecodingDefaultKey',
+  'zoneMakeNamedUnsafe',
+];
 
 /**
  * How the browser build tree-shakes: with the calls of {@link PURE_CONSTRUCTORS} free of side effects.

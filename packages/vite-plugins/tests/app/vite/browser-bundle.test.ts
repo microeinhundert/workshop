@@ -29,6 +29,20 @@ const UNUSED_TABLE_PROJECT = {
 };
 
 /**
+ * A project whose `hydrate` entry reads one export of a module that also builds a schema nothing reads, with
+ * `Schema.Struct` of a dependency that exports its `Schema` module as a namespace, as `effect` does: the bundler resolves
+ * the call to the module's own `Struct`, whose body has a side effect.
+ */
+const UNUSED_SCHEMA_PROJECT = {
+  'document.ts': 'export const page = 1;\n',
+  'hydrate.ts': "import { used } from './schemas.ts';\n\ndocument.title = used;\n",
+  'node_modules/schema-kit/index.js': "export * as Schema from './schema.js';\n",
+  'node_modules/schema-kit/package.json': '{ "name": "schema-kit", "type": "module", "main": "index.js" }\n',
+  'node_modules/schema-kit/schema.js': "export function Struct(fields) {\n  globalThis.dispatchEvent(new Event('made'));\n\n  return fields;\n}\n",
+  'schemas.ts': "import { Schema } from 'schema-kit';\n\nexport const used = 'used';\n\nexport const unused = Schema.Struct({\n  marker: 'UNUSED_SCHEMA',\n});\n",
+};
+
+/**
  * A project whose `hydrate` entry uses a module of its own and one of a dependency in `node_modules`.
  */
 const HEAVY_MODULE_PROJECT = {
@@ -135,6 +149,29 @@ layer(NodeServices.layer)('Browser bundle', (it) => {
 
       assert.include(code, 'used');
       assert.notInclude(code, 'UNUSED_TABLE');
+    });
+  });
+
+  it.effect('drops a schema a pure constructor of a namespace module builds that nothing reads, under the name the bundler resolves it to', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectOf(UNUSED_SCHEMA_PROJECT);
+
+      const { files } = yield* bundleBrowserEntries({
+        define: {},
+        entries: BROWSER_ENTRIES,
+        keptOut: [],
+        root,
+      });
+
+      const code = Array.join(
+        Array.map(chunksOf(files), ({ code: chunkCode }) => {
+          return chunkCode;
+        }),
+        '\n',
+      );
+
+      assert.include(code, 'used');
+      assert.notInclude(code, 'UNUSED_SCHEMA');
     });
   });
 
