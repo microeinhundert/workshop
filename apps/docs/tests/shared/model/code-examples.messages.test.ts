@@ -90,7 +90,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/re
 
       const problems = yield* Effect.forEach(
         QUOTED_MESSAGES,
-        Effect.fn(function* (quoted: QuotedMessage) {
+        Effect.fnUntraced(function* (quoted: QuotedMessage) {
           const call = preToolUse(quoted.command);
 
           const run = yield* runHook(path.resolve('examples', quoted.config), {

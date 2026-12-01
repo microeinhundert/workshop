@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { checkoutAt, inMemorySessionState, preToolUse, runHook } from '@microeinhundert/harness-kit/testing';
+import { runProcess } from '@studio/effect-kit';
 import { Array, Duration, Effect, FileSystem, Layer, Order, Path, pipe, Result, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { ChildProcess } from 'effect/process';
 
 import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
 
@@ -84,20 +85,20 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
 
   it.effect("answers harness-kit tracker through the tracker adapter's executable, as the guide shows", () => {
     return Effect.gen(function* () {
-      const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const path = yield* Path.Path;
       const dist = yield* harnessKitDist;
 
-      const shown = yield* childProcessSpawner.string(
+      const shown = yield* runProcess(
         ChildProcess.make('node', [path.join(dist, 'cli.mjs'), 'tracker', 'show', 'OPS-1', '--config', path.resolve(EXAMPLES, 'guides', 'external-tracker.config.ts')], {
           forceKillAfter: Duration.seconds(2),
           stdin: 'ignore',
         }),
       );
 
-      assert.include(shown, '# OPS-1 Rotate the staging certificates');
-      assert.include(shown, '| Status | In Progress (in_progress) |');
-      assert.include(shown, 'The certificates expire on Friday.');
+      assert.strictEqual(shown.exitCode, 0, shown.stderr);
+      assert.include(shown.stdout, '# OPS-1 Rotate the staging certificates');
+      assert.include(shown.stdout, '| Status | In Progress (in_progress) |');
+      assert.include(shown.stdout, 'The certificates expire on Friday.');
     });
   });
 });

@@ -140,7 +140,7 @@ layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
 
       const untitled = yield* Effect.filter(
         pages,
-        Effect.fn(function* (page) {
+        Effect.fnUntraced(function* (page) {
           const html = yield* servedText(`${pipe(page.url, String.slice(1))}/`);
 
           return !pipe(htmlText(html), String.includes(`<title>${page.data.title} | harness-kit</title>`));

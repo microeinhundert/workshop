@@ -27,7 +27,9 @@ const answerWrite = Effect.fn('answerWrite')(function* (filePath: string) {
   });
 });
 
-layer(SERVICES)('no-env-files', (it) => {
+layer(SERVICES, {
+  buildPerTest: true,
+})('no-env-files', (it) => {
   it.effect('refuses a write of a .env file, with the reason and the fix', () => {
     return Effect.gen(function* () {
       const run = yield* answerWrite('/work/repository/.env');

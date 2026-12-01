@@ -142,24 +142,30 @@ const packument = (manifest: KitManifest, origin: string) => {
  * A stand-in for GitHub Packages that serves the kit alone and records the `Authorization` header of every request.
  */
 const standInRegistry = (manifest: KitManifest, tarball: Uint8Array, authorizations: Ref.Ref<readonly string[]>) => {
-  /**
-   * Answers a request for the kit's tarball with its bytes, and any other with the kit's listing.
-   */
-  const answer = Effect.fn('answer')(function* (request: HttpServerRequest.HttpServerRequest) {
-    const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
+  const routes = Layer.unwrap(
+    Effect.gen(function* () {
+      const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
 
-    yield* Ref.update(authorizations, Array.append(request.headers.authorization ?? 'none'));
+      /**
+       * Answers a request for the kit's tarball with its bytes, and any other with the kit's listing.
+       */
+      const answer = Effect.fn('answer')(function* (request: HttpServerRequest.HttpServerRequest) {
+        yield* Ref.update(authorizations, Array.append(request.headers.authorization ?? 'none'));
 
-    if (pipe(request.url, String.endsWith('.tgz'))) {
-      return HttpServerResponse.uint8Array(tarball, {
-        contentType: 'application/octet-stream',
+        if (pipe(request.url, String.endsWith('.tgz'))) {
+          return HttpServerResponse.uint8Array(tarball, {
+            contentType: 'application/octet-stream',
+          });
+        }
+
+        return yield* HttpServerResponse.json(packument(manifest, origin));
       });
-    }
 
-    return yield* HttpServerResponse.json(packument(manifest, origin));
-  });
+      return HttpRouter.add('GET', '/*', answer);
+    }),
+  );
 
-  return HttpRouter.serve(HttpRouter.add('GET', '/*', answer), {
+  return HttpRouter.serve(routes, {
     disableListenLog: true,
     disableLogger: true,
   }).pipe(Layer.provideMerge(NodeHttpServer.layerTest));
