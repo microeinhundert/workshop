@@ -112,6 +112,12 @@ export default defineConfig({
     dts: false,
     entry: PACKAGE_ENTRIES,
     format: 'esm',
+    inputOptions: {
+      // An entry chunk may export more than its entry module, which the `shell-syntax` group below needs (Rolldown
+      // allows only this or `false` with `includeDependenciesRecursively: false`); set here, Rolldown stops warning
+      // that it set it implicitly on every build.
+      preserveEntrySignatures: 'allow-extension',
+    },
     // Node parses less: a warm hook runs in about 130 ms minified against about 170 ms without.
     minify: true,
     outputOptions: {
