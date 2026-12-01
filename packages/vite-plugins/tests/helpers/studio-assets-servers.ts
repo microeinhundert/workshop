@@ -1,7 +1,9 @@
 import { Effect, FileSystem, Option, Path } from 'effect';
+import { HttpClient, HttpClientRequest } from 'effect/http';
 import { createServer, type Plugin, type ViteDevServer } from 'vite-plus';
 
 import type { KeptOutModule } from '#src/app/vite/browser-bundle.ts';
+import { BUNDLE_MODULES_PATH } from '#src/app/vite/bundle-modules.ts';
 import { studioAssets } from '#src/app/vite/studio-assets.ts';
 import { BROWSER_ENTRIES, projectOf } from '#tests/helpers/browser-projects.ts';
 import { StudioAssetsLoadError } from '#tests/helpers/studio-assets-failures.ts';
@@ -156,3 +158,15 @@ export const resolvedId = (served: StudioAssetsServer, id: string) => {
     }),
   );
 };
+
+/**
+ * Requests the size of every module of the last bundle from the dev server; succeeds with the response, whatever its
+ * status.
+ */
+export const requestBundleModules = Effect.fn('requestBundleModules')(function* (served: StudioAssetsServer) {
+  const base = yield* Effect.fromNullishOr(served.server.resolvedUrls?.local[0]);
+
+  const httpClient = yield* HttpClient.HttpClient;
+
+  return yield* httpClient.pipe(HttpClient.mapRequest(HttpClientRequest.prependUrl(base))).get(BUNDLE_MODULES_PATH);
+});

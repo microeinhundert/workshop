@@ -1,0 +1,19 @@
+# Visual reference and performance budget
+
+`npm run browser-tests -- capture` (in `apps/browser-tests/`, see its README) writes this folder and `verify` holds the Site to it:
+
+- `baseline/`: the screenshot of every page and state at every capture width.
+- `performance-budget.json`: the gzipped totals of all scripts (`jsGzipBytes`) and all stylesheets (`cssGzipBytes`) a page loads, and the Web Vitals of every page load and interaction.
+- `bundle-modules.json`: the size of every module of the browser bundle, by its path below `node_modules/` or relative to the Site, before minifying. It is no budget: `verify` compares with it to list the modules that grew.
+
+## Budget policy
+
+The bundle totals are exact, with no allowance: they are what the last capture measured, so a change that adds one byte to the scripts fails `verify`. An allowance would let small growths add up unnoticed, and `verify` names the modules that grew, which makes an exact budget cheap to act on.
+
+When the scripts or stylesheets are over their budget:
+
+1. Read the lines `verify` prints under "Modules that grew since the capture": the modules that grew, the largest growth first.
+2. Take the growth back where it is not needed: a module the browser does not need stays out of the bundle (the Site's `BROWSER_KEPT_OUT` in `vite.config.ts` fails the build when one is in it, as `effect/ByteSize` is), and a table nothing reads is dropped once its constructor is free of side effects (`PURE_CONSTRUCTORS` of `@studio/vite-plugins`).
+3. Where the growth is intended, recapture (`capture --state <state>` writes the measured totals and `bundle-modules.json` whichever state it captures) in a commit of its own whose message names the modules that grew, by how much and why.
+
+A change that shrinks the bundle recaptures too, so the budget follows the bundle down and the next growth is measured from there.

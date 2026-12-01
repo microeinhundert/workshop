@@ -3,6 +3,13 @@ import { Array, Effect, Function, Match, Number, Path, pipe, Record, String, Tup
 import type { BundleFile } from '#src/app/vite/browser-bundle.ts';
 
 /**
+ * Where the dev server serves the size of every module of the last browser bundle, as JSON by module name (see
+ * {@link moduleSizes}), for the browser tests, which report the modules that grew. Vite keeps paths that start with
+ * `/@` to itself, so no route of the Site's matches it.
+ */
+export const BUNDLE_MODULES_PATH = '/@studio-assets/bundle-modules.json';
+
+/**
  * The folder whose modules are a dependency's, named by their path below it.
  */
 const NODE_MODULES = '/node_modules/';

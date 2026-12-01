@@ -1,13 +1,15 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem } from 'effect';
+import { Array, Effect, FileSystem, Path } from 'effect';
 import { Command } from 'effect/cli';
+import { TestConsole } from 'effect/testing';
 
 import { captureCommand } from '#src/app/cli/capture-command.ts';
 import { verifyCommand } from '#src/app/cli/verify-command.ts';
+import { MODULES_FILE } from '#src/features/capture/model/bundle-modules.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { type PlaywrightBehaviour, withPlaywright } from '#tests/helpers/fake-playwright.ts';
-import { capturedHome, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
+import { capturedHome, MODULE_SIZES, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 
 /**
@@ -47,7 +49,64 @@ const capturedFolder = Effect.fnUntraced(function* () {
   return folder;
 });
 
+/**
+ * The lines `verify` logged, as text.
+ */
+const loggedLines = Effect.map(TestConsole.logLines, (lines) => {
+  return Array.map(lines, globalThis.String);
+});
+
 layer(NodeServices.layer)('Verify command', (it) => {
+  it.effect('reports every module that grew since the capture, the largest growth first, and still passes on it alone', () => {
+    return Effect.gen(function* () {
+      const folder = yield* capturedFolder();
+
+      const siteSpecs = yield* siteSpecsStub(
+        capturedHome([], {
+          ...MODULE_SIZES,
+          'effect/dist/ByteSize.js': 3400,
+          'src/app/ui/hydrate-entry.ts': 940,
+        }),
+      );
+
+      yield* verify(['--baseline', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const lines = yield* loggedLines;
+      const logged = Array.join(lines, '\n');
+
+      assert.include(logged, 'Modules that grew since the capture (bytes of their code before minifying):\neffect/dist/ByteSize.js: new, 3400 B\nsrc/app/ui/hydrate-entry.ts: +40 B (900 B to 940 B)');
+    });
+  });
+
+  it.effect('says when no module grew since the capture', () => {
+    return Effect.gen(function* () {
+      const folder = yield* capturedFolder();
+      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
+
+      yield* verify(['--baseline', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const lines = yield* loggedLines;
+
+      assert.include(lines, 'No module of the bundle grew since the capture.');
+    });
+  });
+
+  it.effect('says so when the capture folder holds no module sizes to compare with', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* capturedFolder();
+      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
+
+      yield* fileSystem.remove(path.join(folder, MODULES_FILE));
+      yield* verify(['--baseline', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const lines = yield* loggedLines;
+
+      assert.include(lines, `The capture folder holds no ${MODULES_FILE} to compare the bundle's modules with; capture writes it.`);
+    });
+  });
+
   it.effect('passes when every page matches, passes axe and keeps within the budget', () => {
     return Effect.gen(function* () {
       const folder = yield* capturedFolder();
