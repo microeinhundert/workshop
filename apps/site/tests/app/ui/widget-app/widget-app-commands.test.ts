@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, MutableRef, Stream } from 'effect';
+import { Array, Effect, MutableRef, pipe, Stream, String } from 'effect';
 
 import { openSiteLink } from '#src/app/ui/widget-app/widget-app-commands.ts';
 import type { McpAppsBridgePort } from '#src/shared/client/mcp-apps/mcp-apps-bridge-port.ts';
@@ -45,7 +45,7 @@ describe('Opening a widget link', () => {
 
   it.effect('opens no link on another origin, over plain http, with userinfo or that is no URL', () => {
     return Effect.gen(function* () {
-      const opened = yield* openedFor(['https://evil.example/results', STUDIO_ORIGIN.replace('https://', 'http://'), STUDIO_ORIGIN.replace('https://', 'https://user:secret@'), 'file:///etc/passwd', 'not a url']);
+      const opened = yield* openedFor(['https://evil.example/results', pipe(STUDIO_ORIGIN, String.replace('https://', 'http://')), pipe(STUDIO_ORIGIN, String.replace('https://', 'https://user:secret@')), 'file:///etc/passwd', 'not a url']);
 
       assert.deepStrictEqual(opened, []);
     });
