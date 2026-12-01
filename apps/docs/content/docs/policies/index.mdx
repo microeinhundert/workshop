@@ -3,9 +3,11 @@ title: Overview
 description: Every built-in Policy by area, what it guards against, and whether it is on without an entry.
 ---
 
-harness-kit ships its guardrails as built-in Policies. An entry's `use` names one, its `options` configure it, and most areas have [presets](/docs/concepts/configuration#presets) that fill in the options for common tools. Only the two protection Policies run without an entry; every other one runs once a configuration names it.
+harness-kit ships its guardrails as built-in Policies. An entry's `use` names one and its `options` configure it; [presets](/docs/concepts/configuration#presets) fill the options in for common tools.
 
-Each page of this section says what its Policies guard against, shows a configuration that works, quotes what the agent reads when one fires, and says how to switch it off. The [Policies reference](/docs/reference/policies) lists every option's schema, generated from the code.
+<Callout title="Two Policies are always on">`self-protection` and `hook-bypass` run without an entry. Every other Policy runs once your configuration names it.</Callout>
+
+Each page shows a working configuration first, then what the agent reads when the Policy fires, then its options. The [Policies reference](/docs/reference/policies) lists every option's schema, generated from the code.
 
 | Area                                                                | Policies                                                                                                                          | Guards against                                                                                             |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -21,6 +23,17 @@ Each page of this section says what its Policies guard against, shows a configur
 | [Toolchain and rules](/docs/policies/toolchain-and-rules)           | `toolchain`, `rules`                                                                                                              | a session on the wrong tool versions, rules missing from the agent's context                               |
 
 Outside these areas, `external` runs an [external Policy](/docs/integrations/protocol) over the protocol.
+
+## What a Policy answers
+
+| Answer                      | What happens                                                      |
+| --------------------------- | ----------------------------------------------------------------- |
+| <Decision kind="deny" />    | the call is blocked; the agent reads the reason and a `Fix:` line |
+| <Decision kind="ask" />     | Claude Code's permission prompt: the person decides               |
+| <Decision kind="allow" />   | the call runs                                                     |
+| <Decision kind="context" /> | text is added to what the agent reads                             |
+
+[How a hook call is decided](/docs/getting-started/how-a-hook-call-is-decided) shows how the answers of several Policies merge.
 
 ## Defaults that hold everywhere
 

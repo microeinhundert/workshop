@@ -7,9 +7,17 @@ Some checks belong at the end of a turn: has lint passed, is the work committed,
 
 ## Session state
 
-Each Claude Code session gets its own folder of small records, inside the git directory of the working copy it runs in: `.git/harness-kit/<session id>/`. Because it lives in the git directory, it is never committed, each git worktree has its own, and deleting the clone removes it. Outside a git repository the kit uses a folder per user in the system's temporary folder.
+Each Claude Code session gets its own folder of small records, `.git/harness-kit/<session id>/`, inside the git directory of the working copy it runs in. So it is never committed, each git worktree has its own, and deleting the clone removes it.
+
+<Accordions>
+<Accordion title="Outside git, and who may read it">
+
+Outside a git repository the kit uses a folder per user in the system's temporary folder.
 
 The folders are readable by their owner only. The kit refuses to read or write through a symbolic link or a file another user owns, and names the `rm` that clears it. [`self-protection`](/docs/policies/protection) keeps the agent from writing there.
+
+</Accordion>
+</Accordions>
 
 ## Touches
 
@@ -29,7 +37,7 @@ A file outside any repository, or a detached `HEAD`, records nothing.
 
 A blocked stop keeps the turn going, and the agent reads each objection with its fix:
 
-```harness
+```harness title="What the agent reads"
 `npx turbo run lint --filter=...[origin/main]` failed (exit 1). Fix these issues:
 
 src/a.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'.
@@ -37,6 +45,10 @@ src/a.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'.
 The full output is in .git/harness-kit/<session>/stop-output/lint.log.
 Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...[origin/main]` in /work/repository checks them.
 ```
+
+<Cards>
+  <Card title="Recipe: run lint before the agent stops" href="/docs/recipes/lint-before-stop" />
+</Cards>
 
 ## Which checks are stop checks
 

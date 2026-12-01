@@ -3,9 +3,17 @@ title: Formatting
 description: format-on-edit formats each file the agent edits with the project's own formatter, and never blocks.
 ---
 
-Agents write code that is almost formatted. Left alone, the difference shows up as noise in every diff, or as a lint failure at the end of the turn. `format-on-edit` runs the project's formatter on the one file an `Edit`, `MultiEdit` or `Write` changed, right after the change.
+Agents write code that is almost formatted: noise in every diff, or a lint failure at the end of the turn. `format-on-edit` runs the project's formatter on the one file an `Edit`, `MultiEdit` or `Write` changed, right after the change.
 
-It is not on by default. It fails open and never blocks: it allows every call and formats once the call is answered.
+<Callout title="Off by default, never blocking">It allows every call and formats once the call is answered; it fails open.</Callout>
+
+<Cards>
+  <Card title="Recipe: format every edited file" href="/docs/recipes/format-edited-files" />
+</Cards>
+
+## Example
+
+<include meta='title="harness.config.ts"'>../../../examples/policies/formatting.config.ts</include>
 
 ## Formatters
 
@@ -21,23 +29,33 @@ It is not on by default. It fails open and never blocks: it allows every call an
 | `gofmt`      | `gofmt -w`                                                          | Go files                                                   |
 | `ruff`       | `ruff format`                                                       | Python files                                               |
 
-A preset's `glob` and `whenFile` can be replaced in the entry. A formatter you write out names its program and arguments in `run`, one of which must hold `{file}`, the edited file's absolute path, so no formatter runs on the whole repository. `wrapIf: { file, prefix }` puts a prefix before the command where the folder holds a file, and `missingHint` says what to do when the program is missing.
+A preset's `glob` and `whenFile` can be replaced in the entry. To write a formatter out:
 
-A project formatted through Vite+ (`vp fmt`) should write out a formatter that runs `vp fmt`, as the example does: the `oxfmt` preset does not read the `fmt` block of `vite.config.ts`.
+| Option        | What it does                                                                           |
+| ------------- | -------------------------------------------------------------------------------------- |
+| `run`         | the program and its arguments; one must hold `{file}`, the edited file's absolute path |
+| `glob`        | one glob or a list, relative to the Policy's folder, of the files it takes             |
+| `whenFile`    | a file the folder must hold for it to take a file                                      |
+| `wrapIf`      | `{ file, prefix }`: a prefix before the command where the folder holds a file          |
+| `missingHint` | what to do when the program is missing                                                 |
 
-## Example
+`{file}` keeps every formatter on the one edited file, never the whole repository.
 
-<include meta='title="harness.config.ts"'>../../../examples/policies/formatting.config.ts</include>
+<Callout type="warn" title="Vite+ projects">
+  A project formatted through Vite+ (`vp fmt`) should write out a formatter that runs `vp fmt`, as the example does: the `oxfmt` preset does not read the `fmt` block of `vite.config.ts`.
+</Callout>
 
 ## What happens when it fires
 
-Nothing the agent has to act on. The file is formatted in place in the Policy's folder, with the hook's `PATH`, and the formatter's output and exit code are ignored. A file that is missing, not a regular file or outside the folder (a symbolic link out of it included) is left alone. When the program is missing, cannot start or outlasts `deadlineMillis` (10 seconds), a note goes to standard error, which Claude Code shows in its transcript view:
+Nothing the agent has to act on: <Decision kind="allow" />. The file is formatted in place, with the hook's `PATH`, and the formatter's output and exit code are ignored.
 
-```harness
+When the program is missing, cannot start or outlasts `deadlineMillis` (10 seconds), a note goes to standard error, which Claude Code shows in its transcript view:
+
+```harness title="What the session shows"
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
 ```
 
-A program below `node_modules/` is looked up in every folder the project's package manager installs into, so pnpm's layout works too.
+A file that is missing, not a regular file or outside the Policy's folder (a symbolic link out of it included) is left alone. A program below `node_modules/` is looked up in every folder the project's package manager installs into, so pnpm's layout works too.
 
 ## Turning it off
 

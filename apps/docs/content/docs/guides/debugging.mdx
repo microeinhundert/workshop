@@ -11,7 +11,9 @@ When the agent reports a refusal you did not expect, or a call goes through that
 npx harness-kit config check
 ```
 
-It loads the configuration exactly as a hook does, asks every adapter what it can do and which account it is signed in as, and checks that `.claude/settings.json` holds the hook entries the configuration needs. Each problem comes with its fix. A configuration that does not load refuses almost every tool call, so this is the first thing to rule out.
+It loads the configuration exactly as a hook does, asks every adapter what it can do and who it is signed in as, and checks the hook entries in `.claude/settings.json`. Each problem comes with its fix.
+
+<Callout title="Rule this out first">A configuration that does not load refuses almost every tool call.</Callout>
 
 `settings check` checks only the hook entries; CI runs it so the configuration and the settings never drift apart.
 

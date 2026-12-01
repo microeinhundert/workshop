@@ -3,7 +3,16 @@ title: Toolchain and rules
 description: toolchain checks the tools and versions a session runs on; rules copies your team's rules into the session where Claude Code reads them.
 ---
 
-Two checks run when a session starts and make sure the agent works in the right environment: with the tools the project needs, on the versions it pins, and with the rules your team wrote for it in context. Neither can refuse a session, so the toolchain check moves its refusal to the prompts. Both fail open; neither is on by default.
+Two checks run when a session starts, so the agent works in the right environment:
+
+- **`toolchain`**: the tools the project needs, on the versions it pins. A session cannot be refused, so it refuses the prompts instead: <Decision kind="deny" />
+- **`rules`**: the rules your team wrote for the agent, copied into its context: <Decision kind="context" />
+
+Both fail open; neither is on by default.
+
+## Example
+
+<include meta='title="harness.config.ts"'>../../../examples/policies/toolchain-and-rules.config.ts</include>
 
 ## `toolchain`
 
@@ -15,7 +24,10 @@ Names each `required` tool missing from the session's `PATH`, with its install h
 | `pins`        | `{ name, versionCommand, expect or expectFromFile, match?, blocking?, hint? }` for each tool whose version is pinned |
 | `overrideEnv` | the variable that lets a session go on despite a mismatch: `HARNESS_ALLOW_ENV_SKEW`                                  |
 
-A pin runs `versionCommand` without a shell and compares the first version it prints with `expect`, or with the nearest `expectFromFile` (`.nvmrc`, `.ruby-version`) from the session's folder up to the repository root. `match` is `exact` (the default), `prefix` (`3.3` takes `3.3.6`, not `3.30.1`) or `major`. A tool that is not installed, a missing pin file or one that names no version (`lts/jod`) adds nothing.
+A pin runs `versionCommand` without a shell and compares the first version it prints with `expect`, or with the nearest `expectFromFile` (`.nvmrc`, `.ruby-version`) up to the repository root.
+
+- `match` is `exact` (the default), `prefix` (`3.3` takes `3.3.6`, not `3.30.1`) or `major`.
+- A tool that is not installed, a missing pin file or one that names no version (`lts/jod`) adds nothing.
 
 At the session start the agent reads:
 
@@ -44,11 +56,10 @@ Copies your team's rules, Markdown files Claude Code reads from `.claude/rules/`
 | `target`  | where they go, below `.claude/rules/` (default `.claude/rules/harness`)                                                                            |
 | `ignore`  | how the target is kept out of git: `info-exclude` (the default) adds it to the repository's `info/exclude`; `warn` only warns; `none` does neither |
 
-A `from` is relative to the configuration file that names it, so a central configuration can ship its rules beside it. `{stack}` and `{group}` are the repository's [stack and project group](/docs/concepts/projects-and-stacks). Sources are copied in order (always, then stack, then group), so a group's rule replaces the stack rule of the same name. Each start empties the target first, so a rule dropped from its source disappears, and nothing outside the target is touched.
-
-## Example
-
-<include meta='title="harness.config.ts"'>../../../examples/policies/toolchain-and-rules.config.ts</include>
+- A `from` is relative to the configuration file that names it, so a central configuration can ship its rules beside it.
+- `{stack}` and `{group}` are the repository's [stack and project group](/docs/concepts/projects-and-stacks).
+- Sources are copied in order (always, then stack, then group), so a group's rule replaces the stack rule of the same name.
+- Each start empties the target first, so a rule dropped from its source disappears; nothing outside the target is touched.
 
 ## Turning them off
 

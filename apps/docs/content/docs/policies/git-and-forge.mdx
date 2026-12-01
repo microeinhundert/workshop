@@ -3,9 +3,21 @@ title: Git and forge
 description: Eight guards that read the git and forge commands a Bash call would run, and refuse commits and pushes to shared branches, lost stashes, merges only people should make.
 ---
 
-An agent works fast and in many places at once: subagents, worktrees, background tasks. These guards keep its git habits safe: work happens on a branch of its own with a name that links its issue, nothing is pushed to a shared branch, a stash is never lost, and merging and approving stay with people. Each guard reads the commands a Bash call would actually run, including after `cd`, with `git -C`, behind wrappers and in `sh -c`, and asks the repository with git itself.
+An agent works fast and in many places at once: subagents, worktrees, background tasks. These guards keep its git habits safe:
 
-None is on by default. The guards that refuse fail closed; `commit-subject`, which only objects afterwards, fails open.
+- work happens on a branch of its own, named after its issue;
+- nothing is pushed to a shared branch;
+- a stash is never lost;
+- merging and approving stay with people.
+
+Each guard reads the commands a Bash call would actually run (after `cd`, with `git -C`, behind wrappers, in `sh -c`) and asks the repository with git itself.
+
+<Callout title="Off by default">The guards that refuse fail closed; `commit-subject`, which only objects afterwards, fails open.</Callout>
+
+<Cards>
+  <Card title="Recipe: stop force-pushes to shared branches" href="/docs/recipes/stop-force-pushes" />
+  <Card title="Recipe: issue keys in branch names" href="/docs/recipes/issue-keys" />
+</Cards>
 
 ## The guards
 
