@@ -2,7 +2,7 @@
 
 The Studio's own Vite plugins: CSS module scoping with generated class-name typings, the browser bundle embedded into the Worker as the virtual `studio:assets` module, and the Effect UI DevTools under `vp dev`.
 
-The `studio:assets` module also exports `widgetScript` and `widgetStylesheet`, the text of a second browser build of the `widget` entry the plugin is given. That build is one script with its dynamic imports inlined and a stylesheet of its own, apart from the pages' files and their version, since the Worker inlines both into the HTML of its MCP Apps resource instead of serving them.
+The `studio:assets` module also exports `widgetScript` and `widgetStylesheet`, the text of a second browser build of the `widget` entry the plugin is given. That build is one script with its dynamic imports inlined and a stylesheet of its own, apart from the pages' files and their version, since the Worker inlines both into the HTML of its MCP Apps resource instead of serving them. The plugin is also given the widget's budget (`widgetBudget`: raw and gzipped bytes of the script): each compile logs `widget_script_size` with the script's sizes and the budget, and fails with `WidgetBudgetError` when the script is larger than either (`widget-budget.ts`).
 
 The browser build uses `base: './'`, so the chunks a dynamic `import()` preloads resolve against the importing chunk under `/assets/`, and ignores the project config, so the Worker's plugins never apply to browser code. The UI kit (`packages/ui/`) runs its tests with `STUDIO_CSS`, so its primitives render the class names of the deployed build.
 

@@ -28,7 +28,7 @@ The class-name typings of the CSS modules (`*.module.css.d.ts`) are git-ignored 
 npx turbo run css:types           # the typings of this package and of its workspace dependencies
 ```
 
-The package scripts (`npm run lint`, `npm test`, …) run only their own command: `npm test` does not build first, so `tests/app/worker.artifact.test.ts` reads whatever `dist/` holds.
+The package scripts (`npm run lint`, `npm test`, …) run only their own command: `npm test` does not build first, so `tests/app/worker.artifact.test.ts` and `tests/app/worker.artifact-size.test.ts` read whatever `dist/` holds.
 
 ### Signing in locally
 
@@ -66,6 +66,10 @@ Most suites import the Worker from source; a Vite plugin supplies the compiled b
 ## Runtime configuration
 
 Set `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` through the hosted secret settings. BFL API keys are entered privately through `/connect`, verified with BFL, and stored encrypted per user in D1. Records live in the D1 database `DB`; R2 (`BUCKET`) holds only uploaded images, results and previews. `MIGRATION_TOKEN` admits the `studio-db` CLI to `/admin/migrate` and `/admin/migrations`; without it those endpoints answer 404. Do not place credentials in source, hosting manifests, logs or prompts.
+
+### Worker size
+
+The Worker deploys as the single module `dist/server/index.js` (about 9.2 MB, about 2.3 MB gzipped), which embeds the pages' browser bundle and the MCP Apps widget's script. Cloudflare limits a Worker's size after compression: 3 MB on the Workers Free plan and 10 MB on the Workers Paid plan (check the [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) before relying on the number). The Site is held to the strictest, the Free plan's 3 MB (`WORKERS_COMPRESSED_LIMIT_BYTES` of `tests/app/worker.artifact-size.test.ts`, which `npm run test:artifact` runs against the built module and `npx turbo run test` runs after the build). The widget's script is held to its own budget, `WIDGET_BUDGET` of `vite.config.ts` (300,000 bytes raw, 100,000 gzipped; it measures about 265,000 and 91,000): the build prints `widget_script_size` with both sizes and the budget, and fails above it (`@studio/vite-plugins`).
 
 ### Snapshot Finder providers
 
