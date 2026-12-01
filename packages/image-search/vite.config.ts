@@ -22,13 +22,14 @@ const IMAGE_SEARCH_LINT: OxlintConfig = {
       },
     },
     {
-      // Tests build fixtures at fixed instants, which reads no clock.
+      // Tests build fixtures at fixed instants, which reads no clock, and of sizes written as byte-size constants (see the
+      // house rules).
       files: ['tests/**'],
       rules: {
         'studio/no-unsafe-effect-apis': [
           'error',
           {
-            allow: ['DateTime.makeUnsafe'],
+            allow: ['ByteSize.toNumberUnsafe', 'DateTime.makeUnsafe'],
           },
         ],
       },

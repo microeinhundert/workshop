@@ -1,4 +1,4 @@
-import { DateTime, Option } from 'effect';
+import { ByteSize, DateTime, Option } from 'effect';
 
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
@@ -74,7 +74,7 @@ export const finishedResult = (address: GenerationRef): typeof ResultInfoSchema.
       text: 'A saved composition',
     },
     references: [],
-    size: 2_097_152,
+    size: ByteSize.toNumberUnsafe(ByteSize.mebibytes(2)),
     width: 768,
   };
 };

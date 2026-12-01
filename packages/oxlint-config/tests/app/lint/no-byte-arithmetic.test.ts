@@ -83,6 +83,38 @@ ruleTester.run('studio/no-byte-arithmetic', noByteArithmetic, {
         },
       ],
     },
+    {
+      code: 'const limit = 33_554_432;',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
+    {
+      code: 'const factor = base ** unit;',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
+    {
+      code: 'const factor = 1000 ** unit;',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
+    {
+      code: 'const factor = sizes.base ** (index + 1);',
+      errors: [
+        {
+          messageId: 'byteArithmetic',
+        },
+      ],
+    },
   ],
   valid: [
     'const limit = ByteSize.mebibytes(9);',
@@ -96,5 +128,19 @@ ruleTester.run('studio/no-byte-arithmetic', noByteArithmetic, {
     'const label = `${size} KiB`;',
     "const unit = 'MB';",
     'const label = `${count} MBs of text`;',
+    'const area = side ** 2;',
+    'const states = 2 ** bits;',
+    'const delay = GROWTH ** retries;',
+    'const version = 0x02_10_00_00;',
+    'const pixels = 16_000_000;',
+    'const width = 2048;',
+    {
+      code: 'const factor = base ** unit; const limit = 33_554_432;',
+      filename: '/repo/apps/site/src/shared/lib/byte-size-label.ts',
+    },
+    {
+      code: 'export const MAX_ORIGINAL_BYTES = 33_554_432;',
+      filename: '/repo/packages/image-search/src/shared/model/snapshot-download-target.ts',
+    },
   ],
 });
