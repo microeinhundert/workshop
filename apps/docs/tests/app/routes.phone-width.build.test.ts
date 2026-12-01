@@ -1,13 +1,14 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Duration, Effect, Function, Number, Option, Order, pipe, Result, String } from 'effect';
 import { HttpServer } from 'effect/http';
-import type { Browser, BrowserContext } from 'playwright';
+import type { Browser, BrowserContext, Page } from 'playwright';
 
 import { SITE_BASE } from '#src/shared/model/docs-site.ts';
-import { scopedBrowser } from '#tests/helpers/accessibility.ts';
+import { scopedBrowser, scopedContext, scopedPage } from '#tests/helpers/accessibility.ts';
 import { builtPagePaths } from '#tests/helpers/built-site.ts';
-import { type MarkerInsets, measureMarkerInsets, measurePageWidth, measureStepLeading, measureWideElements, type PageWidth, type StepLeading, type WideElement } from '#tests/helpers/in-page.ts';
+import { measureMarkerInsets, measurePageWidth, measureStepLeading, measureWideElements, type WideElement } from '#tests/helpers/in-page.ts';
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
+import { withinTime } from '#tests/helpers/settled-in-time.ts';
 
 /**
  * The width of a phone the site is read on, in CSS pixels: an iPhone's, between the 360 px of a small Android phone and
@@ -68,46 +69,46 @@ const BY_REACH = Order.mapInput(Number.Order, (element: WideElement) => {
 });
 
 /**
+ * How long one measurement in a page may take, a `page.evaluate` that takes no timeout of its own: walking every element
+ * of the longest page takes well under a second.
+ */
+const MEASURE_TIMEOUT = Duration.seconds(5);
+
+/**
  * A browser context of the given viewport width, for the scope.
  */
 const scopedWidthContext = (browser: Browser, width: number) => {
-  return Effect.acquireRelease(
-    Effect.promise(() => {
-      return browser.newContext({
-        viewport: {
-          height: 800,
-          width,
-        },
-      });
-    }),
-    (context) => {
-      return Effect.promise(() => {
-        return context.close();
-      });
+  return scopedContext(browser, {
+    viewport: {
+      height: 800,
+      width,
     },
-  );
+  });
 };
 
 /**
- * A page of the context showing the URL once its network is idle, for the scope.
+ * A measurement in a page: the page and its URL, what it measures, and the function of `tests/helpers/in-page.ts` that
+ * measures it inside the page.
  */
-const scopedPage = (context: BrowserContext, url: string) => {
-  return Effect.acquireRelease(
-    Effect.promise(() => {
-      return context.newPage();
-    }),
-    (page) => {
-      return Effect.promise(() => {
-        return page.close();
-      });
-    },
-  ).pipe(
-    Effect.tap((page) => {
-      return Effect.promise(() => {
-        return page.goto(url, {
-          waitUntil: 'networkidle',
-        });
-      });
+interface Measurement<Value> {
+  readonly awaited: string;
+  readonly measure: () => Value;
+  readonly page: Page;
+  readonly url: string;
+}
+
+/**
+ * What a measurement in a page finds, failing with the page and what it measured when it does not answer within its
+ * time.
+ */
+const measured = <Value>(measurement: Measurement<Value>) => {
+  return Effect.promise(() => {
+    return measurement.page.evaluate(measurement.measure);
+  }).pipe(
+    withinTime({
+      awaited: measurement.awaited,
+      page: measurement.url,
+      timeout: MEASURE_TIMEOUT,
     }),
   );
 };
@@ -134,16 +135,22 @@ const widestText = (wide: readonly WideElement[]) => {
 const widthProblems = Effect.fn('widthProblems')(function* (context: BrowserContext, url: string, path: string) {
   const page = yield* scopedPage(context, url);
 
-  const width = yield* Effect.promise((): Promise<PageWidth> => {
-    return page.evaluate(measurePageWidth);
+  const width = yield* measured({
+    awaited: 'the width of the page',
+    measure: measurePageWidth,
+    page,
+    url,
   });
 
   if (width.scrollWidth <= width.viewportWidth) {
     return [];
   }
 
-  const wide = yield* Effect.promise((): Promise<readonly WideElement[]> => {
-    return page.evaluate(measureWideElements);
+  const wide = yield* measured({
+    awaited: 'the elements wider than the viewport',
+    measure: measureWideElements,
+    page,
+    url,
   });
 
   return [`/${path}: ${width.scrollWidth} px wide at a ${width.viewportWidth} px viewport; ${widestText(wide)}`];
@@ -155,8 +162,11 @@ const widthProblems = Effect.fn('widthProblems')(function* (context: BrowserCont
 const markerInsets = Effect.fn('markerInsets')(function* (context: BrowserContext, url: string) {
   const page = yield* scopedPage(context, url);
 
-  return yield* Effect.promise((): Promise<MarkerInsets> => {
-    return page.evaluate(measureMarkerInsets);
+  return yield* measured({
+    awaited: "the diagram's step markers",
+    measure: measureMarkerInsets,
+    page,
+    url,
   });
 }, Effect.scoped);
 
@@ -167,8 +177,11 @@ const markerInsets = Effect.fn('markerInsets')(function* (context: BrowserContex
 const stepLeading = Effect.fn('stepLeading')(function* (context: BrowserContext, url: string) {
   const page = yield* scopedPage(context, url);
 
-  return yield* Effect.promise((): Promise<readonly StepLeading[]> => {
-    return page.evaluate(measureStepLeading);
+  return yield* measured({
+    awaited: "the leading of the diagram's steps",
+    measure: measureStepLeading,
+    page,
+    url,
   });
 }, Effect.scoped);
 
@@ -204,7 +217,10 @@ const markerProblems = Effect.fn('markerProblems')(function* (browser: Browser, 
   return [...paddingProblems(width, insets.padding), ...markers];
 }, Effect.scoped);
 
-layer(builtSiteLayer)('The built site on a phone', (it) => {
+// The live clock, so that the caps of the measurements in the page (`withinTime`) run out.
+layer(builtSiteLayer, {
+  excludeTestServices: true,
+})('The built site on a phone', (it) => {
   it.effect.each(PHONE_WIDTHS)(
     'fits every page into a $width px viewport, with nothing wider than the screen',
     ({ width }) => {
