@@ -57,10 +57,11 @@ export const preferLiftThrowable = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require `Option.liftThrowable` or `Result.try` to turn a throwing call into a value, not a `try` that returns a fallback.',
+      description: 'Require `Option.liftThrowable` or `Result.try({ try, catch })` to turn a throwing call into a value, not a `try` that returns a fallback.',
     },
     messages: {
-      liftThrowable: 'Turn a throwing call into a value with `Option.liftThrowable(f)(…)` and give the fallback with `Option.getOrElse`, or with `Result.try(() => …)` when the error matters, not a `try` whose `catch` returns a fallback.',
+      liftThrowable:
+        'Turn a throwing call into a value with `Option.liftThrowable(f)(…)` and give the fallback with `Option.getOrElse` (or `Option.getOrNull`, `Option.getOrUndefined`), or with `Result.try({ try: () => …, catch: (error) => … })` when the error matters, not a `try` whose `catch` returns a fallback.',
     },
     type: 'suggestion',
   },
