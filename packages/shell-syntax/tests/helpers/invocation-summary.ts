@@ -38,8 +38,8 @@ export const summarize = (source: string, options?: ParseOptions): readonly Invo
         command,
         standardCommands,
         Array.head,
-        Option.flatMap((first) => {
-          return Option.fromNullishOr(first.options.cwd);
+        Option.flatMapNullishOr((first) => {
+          return first.options.cwd;
         }),
         Option.getOrElse(Function.constant('?')),
       ),

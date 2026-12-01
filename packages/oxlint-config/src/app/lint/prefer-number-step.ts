@@ -65,8 +65,8 @@ const soleReturnArgument = (block: ESTree.BlockStatement): Option.Option<ESTree.
     Option.flatMap(([statement]) => {
       return Option.liftPredicate(statement, isNodeOfType('ReturnStatement'));
     }),
-    Option.flatMap(({ argument }) => {
-      return Option.fromNullishOr(argument);
+    Option.flatMapNullishOr(({ argument }) => {
+      return argument;
     }),
   );
 };

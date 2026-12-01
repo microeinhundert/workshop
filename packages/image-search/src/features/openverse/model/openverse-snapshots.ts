@@ -117,8 +117,8 @@ const commonsOriginOf = (image: OpenverseImage) => {
     Option.filter((url) => {
       return url.hostname === COMMONS_HOST;
     }),
-    Option.flatMap((url) => {
-      return Option.fromNullishOr(url.searchParams.get('curid'));
+    Option.flatMapNullishOr((url) => {
+      return url.searchParams.get('curid');
     }),
     Option.flatMap(decodePageId),
     Option.flatMap((pageId) => {

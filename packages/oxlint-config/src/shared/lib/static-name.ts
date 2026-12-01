@@ -17,8 +17,8 @@ export const staticString = (node: ESTree.Node): Option.Option<string> => {
           return Array.isReadonlyArrayEmpty(literal.expressions);
         }),
         (literal) => {
-          return Option.flatMap(Array.head(literal.quasis), (quasi) => {
-            return Option.fromNullishOr(quasi.value.cooked);
+          return Option.flatMapNullishOr(Array.head(literal.quasis), (quasi) => {
+            return quasi.value.cooked;
           });
         },
       );

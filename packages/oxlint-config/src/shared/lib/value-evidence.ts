@@ -97,8 +97,8 @@ const requireBindingEvidenceStep = (evidence: EvidenceContext, identifier: ESTre
  * Whether a call's local callee declares an informative return type.
  */
 const hasInformativeReturnType = (evidence: EvidenceContext, call: ESTree.CallExpression): boolean => {
-  const returnType = Option.flatMap(localFunctionForCall(evidence.sourceCode, call.callee), (owner) => {
-    return Option.fromNullishOr(owner.returnType);
+  const returnType = Option.flatMapNullishOr(localFunctionForCall(evidence.sourceCode, call.callee), (owner) => {
+    return owner.returnType;
   });
 
   return Option.exists(returnType, (annotation) => {
