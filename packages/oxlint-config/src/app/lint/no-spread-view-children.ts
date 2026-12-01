@@ -53,9 +53,49 @@ const isOptionMember = (argument: ESTree.Node): boolean => {
 };
 
 /**
- * Forbids spreading a wrapper's children option into `.children(...)` (`.children(...options.leading, words)`):
- * `View.Children` is a readonly array that `.children` takes whole, and a spread flattens it into a tuple that loses
- * each child's requirements. Pass the option as it is: `.children(options.leading, words)`.
+ * The property names whose array value holds a view function's children.
+ */
+const CHILDREN_PROPERTIES = ['view', 'children'];
+
+/**
+ * Whether a node is the `view` or `children` property of an object literal, not a computed one.
+ */
+const isChildrenProperty = (node: ESTree.Node | null | undefined): node is ESTree.ObjectProperty => {
+  if (node?.type !== 'Property' || node.computed) {
+    return false;
+  }
+
+  return node.key.type === 'Identifier' && Array.contains(CHILDREN_PROPERTIES, node.key.name);
+};
+
+/**
+ * Whether a node is an object literal that a call takes as an argument.
+ */
+const isCallOptions = (node: ESTree.Node | null | undefined): boolean => {
+  return node?.type === 'ObjectExpression' && node.parent?.type === 'CallExpression';
+};
+
+/**
+ * Whether a spread element sits in an array literal that is the `view` or `children` property of the options object a
+ * call takes (`SheetActions(h, { view: [...options.view, button] })`).
+ */
+const isChildrenArraySpread = (spread: ESTree.SpreadElement): boolean => {
+  const array = spread.parent;
+
+  if (array?.type !== 'ArrayExpression') {
+    return false;
+  }
+
+  const property = array.parent;
+
+  return isChildrenProperty(property) && isCallOptions(property.parent);
+};
+
+/**
+ * Forbids spreading a wrapper's children option into `.children(...)` (`.children(...options.leading, words)`) or into
+ * the `view` or `children` array of a call's options (`{ view: [...options.view, button] }`): `View.Children` is a
+ * readonly array that `.children` takes whole, and a spread flattens it into a tuple that loses each child's
+ * requirements. Pass the option as it is: `.children(options.leading, words)`, `{ view: [options.view, button] }`.
  */
 export const noSpreadViewChildren = defineRule({
   create: (context) => {
@@ -75,6 +115,14 @@ export const noSpreadViewChildren = defineRule({
             });
           }
         });
+      },
+      SpreadElement: (spread) => {
+        if (isChildrenArraySpread(spread) && isOptionMember(spread.argument)) {
+          context.report({
+            messageId: 'spreadChildren',
+            node: spread,
+          });
+        }
       },
     };
   },

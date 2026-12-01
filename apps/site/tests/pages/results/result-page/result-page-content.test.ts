@@ -139,7 +139,7 @@ layer(contentLayer, {
       const page = yield* renderedContent('loaded');
 
       assert.deepStrictEqual<ShownContent>(shownContent(page.container), {
-        actions: ['Add to favorites', 'Details', 'Delete'],
+        actions: ['Favorite', 'Details', 'Delete'],
         alert: undefined,
         back: '/library',
         busy: false,
@@ -153,7 +153,7 @@ layer(contentLayer, {
       const page = yield* renderedContent('empty');
 
       assert.deepStrictEqual<ShownContent>(shownContent(page.container), {
-        actions: ['Add to favorites', 'Details', 'Delete'],
+        actions: ['Favorite', 'Details', 'Delete'],
         alert: undefined,
         back: '/library',
         busy: false,

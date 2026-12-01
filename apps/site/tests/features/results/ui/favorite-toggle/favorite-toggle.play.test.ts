@@ -20,7 +20,7 @@ describe('Favorite toggle play', () => {
         const play = yield* HtmlPlay.make(StarredPage, ref);
         yield* play.expect(COUNT).toHaveText('0 favorites');
         yield* play.expect(TOGGLE).toHaveAttributes({
-          'aria-label': 'Add to favorites',
+          'aria-label': 'Favorite',
           'aria-pressed': 'false',
         });
 
@@ -29,9 +29,9 @@ describe('Favorite toggle play', () => {
         yield* play.expect(STAR).toHaveText('starred');
         yield* play.expect(COUNT).toHaveText('1 favorites');
         yield* play.expect(TOGGLE).toHaveAttributes({
-          'aria-label': 'Remove from favorites',
+          'aria-label': 'Favorite',
           'aria-pressed': 'true',
-          title: 'Remove from favorites',
+          title: 'Favorite',
         });
       });
     });
@@ -94,7 +94,7 @@ describe('Favorite toggle play', () => {
         yield* play.click(TOGGLE);
 
         yield* play.expect(TOGGLE).toHaveAttributes({
-          'aria-label': 'Add to favorites',
+          'aria-label': 'Favorite',
           'aria-pressed': 'false',
           title: GONE.message,
         });

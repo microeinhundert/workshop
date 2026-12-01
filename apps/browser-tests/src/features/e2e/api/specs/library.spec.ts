@@ -54,7 +54,7 @@ test('favorites an image in the viewer, which the favorites then list', async ({
 
   const saved = page.waitForResponse(answersRpc('Favorite'));
 
-  await viewer.locator('button[aria-label="Add to favorites"]').click();
+  await viewer.locator('button[aria-label="Favorite"]').click();
   await expect(viewer.locator('button[aria-pressed="true"]')).toBeVisible();
   await saved;
 

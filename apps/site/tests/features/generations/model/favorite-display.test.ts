@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { DateTime, Option } from 'effect';
 
-import { favoriteLabel, isFavorite, shownFavorite } from '#src/features/generations/model/favorite-display.ts';
+import { isFavorite, shownFavorite } from '#src/features/generations/model/favorite-display.ts';
 
 describe('Favorite display', () => {
   it.each([
@@ -40,18 +40,5 @@ describe('Favorite display', () => {
     },
   ])('shows $label', ({ choice, hasFailed, shown }) => {
     assert.strictEqual(shownFavorite(true, choice, hasFailed), shown);
-  });
-
-  it.each([
-    {
-      favorite: true,
-      label: 'Remove from favorites',
-    },
-    {
-      favorite: false,
-      label: 'Add to favorites',
-    },
-  ])('labels the toggle of a shown favorite ($favorite) "$label"', ({ favorite, label }) => {
-    assert.strictEqual(favoriteLabel(favorite), label);
   });
 });

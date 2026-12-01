@@ -22,12 +22,6 @@ export const shownFavorite = (saved: boolean, choice: Option.Option<boolean>, ha
 };
 
 /**
- * The accessible label of a star toggle: what pressing it does.
+ * The accessible name of a star toggle, the same in both states: `aria-pressed` tells whether it is on.
  */
-export const favoriteLabel = (isShownFavorite: boolean) => {
-  if (isShownFavorite) {
-    return 'Remove from favorites';
-  }
-
-  return 'Add to favorites';
-};
+export const FAVORITE_LABEL = 'Favorite';
