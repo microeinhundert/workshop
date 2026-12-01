@@ -12,7 +12,8 @@ export interface ScriptSize {
 }
 
 /**
- * The size of a script's UTF-8 text, raw and gzipped; it fails with `GzipFailed` when the text cannot be gzipped.
+ * The size of a script's UTF-8 text, raw and gzipped by the `GzipCompressor` in context; it fails with `GzipFailed`
+ * when the text cannot be gzipped.
  */
 export const scriptSize = Effect.fn('scriptSize')(function* (script: string) {
   const bytes = new TextEncoder().encode(script);

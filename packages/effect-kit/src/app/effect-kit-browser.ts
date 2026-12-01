@@ -1,3 +1,5 @@
+export { GzipCompressor } from '#src/shared/lib/gzip-compressor.ts';
+
 export { GzipFailed } from '#src/shared/lib/gzip-failures.ts';
 
 export { gzippedSize } from '#src/shared/lib/gzipped-size.ts';

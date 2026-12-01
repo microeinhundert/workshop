@@ -1,43 +1,59 @@
-import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { assert, describe, layer } from '@effect/vitest';
+import { Effect, Layer } from 'effect';
 
+import { GzipCompressor } from '#src/shared/lib/gzip-compressor.ts';
 import { GzipFailed } from '#src/shared/lib/gzip-failures.ts';
 import { gzippedSize } from '#src/shared/lib/gzipped-size.ts';
 
+/**
+ * The failure a compressor that cannot compress answers with.
+ */
+const REFUSAL = GzipFailed.make({
+  cause: new Error('no compression here'),
+  message: 'The bytes could not be gzipped: no compression here',
+});
+
+/**
+ * A compressor that fails every compression with {@link REFUSAL}.
+ */
+const failingCompressor = Layer.succeed(
+  GzipCompressor,
+  GzipCompressor.of({
+    compress: () => {
+      return Effect.fail(REFUSAL);
+    },
+  }),
+);
+
 describe('gzippedSize', () => {
-  it.effect('measures a compressible input as smaller than it is', () => {
-    return Effect.gen(function* () {
-      const bytes = new Uint8Array(10_000);
+  layer(GzipCompressor.layer)('with the platform gzip', (it) => {
+    it.effect('measures a compressible input as smaller than it is', () => {
+      return Effect.gen(function* () {
+        const bytes = new Uint8Array(10_000);
 
-      const size = yield* gzippedSize(bytes);
+        const size = yield* gzippedSize(bytes);
 
-      assert.isAbove(size, 0);
-      assert.isBelow(size, bytes.byteLength);
+        assert.isAbove(size, 0);
+        assert.isBelow(size, bytes.byteLength);
+      });
+    });
+
+    it.effect('measures the gzip header of no bytes at all', () => {
+      return Effect.gen(function* () {
+        const size = yield* gzippedSize(new Uint8Array(0));
+
+        assert.strictEqual(size, 20);
+      });
     });
   });
 
-  it.effect('measures the gzip header of no bytes at all', () => {
-    return Effect.gen(function* () {
-      const size = yield* gzippedSize(new Uint8Array(0));
+  layer(failingCompressor)('with a compressor that fails', (it) => {
+    it.effect('fails with the compressor’s failure', () => {
+      return Effect.gen(function* () {
+        const failure = yield* Effect.flip(gzippedSize(new Uint8Array(1)));
 
-      assert.strictEqual(size, 20);
-    });
-  });
-
-  it.effect('fails with GzipFailed, keeping the rejection as its cause, when the compressor rejects', () => {
-    return Effect.gen(function* () {
-      const rejection = new Error('compression stream rejected');
-
-      const failure = yield* gzippedSize(new Uint8Array(1), {
-        compress: () => {
-          return Promise.reject(rejection);
-        },
-      }).pipe(Effect.flip);
-
-      assert.instanceOf(failure, GzipFailed);
-      assert.strictEqual(failure._tag, 'GzipFailed');
-      assert.strictEqual(failure.cause, rejection);
-      assert.include(failure.message, 'compression stream rejected');
+        assert.strictEqual(failure, REFUSAL);
+      });
     });
   });
 });

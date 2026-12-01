@@ -6,7 +6,7 @@ Primitives the Studio builds from Effect's own parts where Effect has no single 
 import { LookupTable } from '@studio/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` and `gzippedSize` run in the Worker and in Node.js (`gzippedSize` uses `CompressionStream`, which both provide); `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `runProcess` and `ProcessSignalled` out, and the Site's `BROWSER_KEPT_OUT` (`apps/site/tooling/vite/browser-bundle.ts`) fails its page and widget builds when they come back. It is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
+The package has no runtime dependency but `effect`. `LookupTable`, `gzippedSize` and `GzipCompressor` run in the Worker and in Node.js (`GzipCompressor.layer` uses `CompressionStream`, which both provide); `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `runProcess` and `ProcessSignalled` out, and the Site's `BROWSER_KEPT_OUT` (`apps/site/tooling/vite/browser-bundle.ts`) fails its page and widget builds when they come back. It is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -47,7 +47,7 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 ## gzippedSize
 
-`gzippedSize(bytes)` is the size of some bytes once gzipped, as a server compresses them for the wire: the Site's widget budget (`@studio/vite-plugins`) and the browser tests' performance budget measure their scripts with it. It fails with `GzipFailed` when the compression stream rejects, keeping the rejection as its never-encoded cause; its second argument, the platform's gzip `CompressionStream` by default, takes another compression, which is how a test makes it fail.
+`gzippedSize(bytes)` is the size of some bytes once gzipped, as a server compresses them for the wire: the Site's widget budget (`@studio/vite-plugins`, provided in `studio-assets.ts`) and the browser tests' performance budget (`RUNTIME` of `apps/browser-tests/src/features/capture/api/specs/node-runtime.ts`) measure their scripts with it. It compresses with the `GzipCompressor` service in context and fails with its `GzipFailed`. `GzipCompressor.layer` is the platform's gzip `CompressionStream`, which fails with `GzipFailed` when the stream rejects, keeping the rejection as its never-encoded cause; `GzipCompressor.layerFrom(read)` runs the compression `read` returns, and a test provides a compressor of its own, one that fails included (`Layer.succeed(GzipCompressor, GzipCompressor.of({ compress }))`).
 
 ## unindent
 
