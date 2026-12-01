@@ -18,14 +18,9 @@ const SkipStateSchema = Schema.Literals(['cherry-pick', 'merge', 'rebase', 'reve
 export type SkipState = typeof SkipStateSchema.Type;
 
 /**
- * The options of the work-saved Policy, as a configuration writes them:
- *
- * - `protectedBranches`: globs of the branches that are never judged (default the repository's default branch, the one
- *   `<remote>/HEAD` names, else `main`); the deploy branches of the repository's project (`deploy_branches`) are never
- *   judged either.
- * - `require`: what a touched branch must be (default both `committed` and `pushed`).
- * - `skipStates`: the operations in progress that spare a branch (default all four).
- * - `remote`: the remote a branch that was never pushed is pushed to (default `origin`).
+ * The options of the work-saved Policy, as a configuration writes them. Each option's meaning and default are on the
+ * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
+ * docs site's option tables render.
  */
 export const WorkSavedOptionsSchema = Schema.Struct({
   protectedBranches: Schema.String.pipe(Schema.Array)

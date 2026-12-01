@@ -5,15 +5,9 @@ import { GlobSchema } from '#src/shared/model/glob-match.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
- * The options of `new-file`:
- *
- * - `glob`: the new files it checks, relative to the folder the Policy works in (`db/migrate/*.rb`).
- * - `nameRegex`: the pattern a checked file's name carries its timestamp by, in its first capture group (`^(\d{14})_`);
- *   a name it does not match is not checked.
- * - `timestampWithinMinutes`: how far from the current UTC time the timestamp may lie, either side (15).
- * - `exemptTrackedByGit`: whether a file whose name git already knows, tracked, untracked or in the history of any
- *   branch, is exempt as moved or restored rather than new (`true`).
- * - `hint`: the step that clears a refusal, in place of the kit's own.
+ * The options of `new-file`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 const NewFileOptionsSchema = Schema.Struct({
   exemptTrackedByGit: Schema.Boolean.annotate({

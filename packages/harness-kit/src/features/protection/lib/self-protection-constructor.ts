@@ -15,7 +15,9 @@ const guarded = (area: string) => {
 };
 
 /**
- * The options of `self-protection`: one switch per protected area, each on unless set to `false`.
+ * The options of `self-protection`, one switch per protected area, as a configuration writes them. Each option's
+ * meaning and default are on the option itself, its `description` annotation and decoding default, which the reference
+ * (`optionsReference`) and the docs site's option tables render.
  */
 const SelfProtectionOptionsSchema = Schema.Struct({
   config: guarded('every file of the harness configuration, the ones it extends and the allow files of its overrides included,'),

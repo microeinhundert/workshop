@@ -28,17 +28,9 @@ export type DiffBase = typeof DiffBaseSchema.Type;
 const PositiveIntSchema = Schema.Int.check(Schema.isGreaterThan(0));
 
 /**
- * The options of a stop command (P11), as a configuration writes them:
- *
- * - `run`: the command, run by `bash` in the folder the Policy works in; `{diff_base}` stands for the diff base commit.
- * - `whenChanged`: globs, relative to that folder, of the changed files that make it run (any change when absent).
- *   Changed means committed since the diff base, plus uncommitted, plus untracked.
- * - `diffBase`: the ways to find the diff base, first found wins (default `['session-start']`); with none found it runs
- *   `fallbackRun` on the whole tree when given, else judges the changes since `HEAD`.
- * - `require`: a `file` the command needs, relative to the folder; while it is missing the stop blocks with `hint`.
- * - `envSetup`: shell text run before the command in the same shell, such as `source "$NVM_DIR/nvm.sh" && nvm use`.
- * - `retryOnExit`: exit codes after which the command runs once more, such as 130 and 143 for an interruption.
- * - `output`: how its output is shortened for the agent (`maxLines` 120, `maxLineChars` 300, `dedupe` `none`).
+ * The options of a stop command (P11), as a configuration writes them. Each option's meaning and default are on the
+ * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
+ * docs site's option tables render.
  */
 export const StopCommandOptionsSchema = Schema.Struct({
   diffBase: DiffBaseSchema.pipe(Schema.Array)

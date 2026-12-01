@@ -5,13 +5,9 @@ import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import { GlobSchema } from '#src/shared/model/glob-match.ts';
 
 /**
- * The options of `allowed-paths`:
- *
- * - `allowOnly`: globs relative to the folder the Policy works in; a change inside it that none matches is refused.
- * - `outsideRoot`: what a change outside that folder gets, `allow` (the default) or `deny`.
- * - `resolveSymlinks`: whether a path is judged where the file system puts it, every symbolic link followed (the
- *   default), or as written.
- * - `hint`: the step that clears a refusal, in place of the kit's own.
+ * The options of `allowed-paths`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 const AllowedPathsOptionsSchema = Schema.Struct({
   allowOnly: Schema.NonEmptyArray(GlobSchema).annotate({

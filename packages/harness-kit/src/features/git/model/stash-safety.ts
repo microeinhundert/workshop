@@ -3,8 +3,9 @@ import { Array, Effect, Function, Match, Option, pipe, Record, Schema, String } 
 import type { GitCommand } from '#src/shared/model/git-commands.ts';
 
 /**
- * The options of `stash-safety`: `refuse`, the stash subcommands that drop entries (`pop`, `drop`, `clear` and
- * `branch` unless a configuration names others).
+ * The options of `stash-safety`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 export const StashSafetyOptionsSchema = Schema.Struct({
   refuse: Schema.Array(Schema.NonEmptyString)

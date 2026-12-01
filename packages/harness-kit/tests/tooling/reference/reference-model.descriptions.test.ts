@@ -1,5 +1,6 @@
-import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Function, Match, Option, pipe, Predicate, Schema, type SchemaAST, String, Tuple } from 'effect';
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, Predicate, Schema, type SchemaAST, String, Tuple } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { HarnessConfigSchema } from '#src/features/config/model/harness-config.ts';
@@ -101,7 +102,44 @@ const DESCRIBED_SCHEMAS = [
   Tuple.make('configuration', HarnessConfigSchema),
 ];
 
-describe('The descriptions of the reference', () => {
+/**
+ * An options Schema's JSDoc and the Schema's name, right before its declaration.
+ */
+const OPTIONS_SCHEMA_DOC = /\/\*\*((?:(?!\*\/)[\s\S])*)\*\/\n(?:export )?const (\w+OptionsSchema)\b/gu;
+
+/**
+ * A line of a JSDoc list that names an option, such as ` * - \`forgeRemote\`: …`.
+ */
+const OPTION_LIST_LINE = /^ \* - `/mu;
+
+/**
+ * What the JSDoc of an options Schema whose options carry descriptions names instead of listing them: the annotation.
+ */
+const ANNOTATION_POINTER = '`description`';
+
+/**
+ * The problems of the options Schemas a module declares: a JSDoc that lists the options, or one that does not point at
+ * the annotations when the module annotates them.
+ */
+const jsdocProblems = (file: string, text: string): readonly string[] => {
+  const annotated = pipe(text, String.includes('description:'));
+
+  return Array.flatMap(globalThis.Array.from(pipe(text, String.matchAll(OPTIONS_SCHEMA_DOC))), (match) => {
+    const doc = match[1] ?? '';
+    const name = match[2] ?? '';
+
+    return [
+      ...Array.filter([`${file}: the JSDoc of ${name} lists its options`], () => {
+        return OPTION_LIST_LINE.test(doc);
+      }),
+      ...Array.filter([`${file}: the JSDoc of ${name} does not point at its annotations`], () => {
+        return annotated && !pipe(doc, String.includes(ANNOTATION_POINTER));
+      }),
+    ];
+  });
+};
+
+layer(NodeServices.layer)('The descriptions of the reference', (it) => {
   it.effect('keeps every description an options Schema or the configuration carries in its JSON Schema', () => {
     return Effect.gen(function* () {
       const lost = yield* Effect.forEach(
@@ -159,6 +197,32 @@ describe('The descriptions of the reference', () => {
       );
 
       assert.deepStrictEqual(lost, ['after a check', 'after a default', 'after a transformation', 'on a defaulted key']);
+    });
+  });
+
+  it.effect('points at the description annotations instead of repeating them in a list', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const source = path.join(import.meta.dirname, '..', '..', '..', 'src');
+
+      const files = yield* fileSystem.readDirectory(source, {
+        recursive: true,
+      });
+
+      const problems = yield* Effect.forEach(
+        Array.filter(files, String.endsWith('.ts')),
+        (file) => {
+          return Effect.map(fileSystem.readFileString(path.join(source, file)), (text) => {
+            return jsdocProblems(file, text);
+          });
+        },
+        {
+          concurrency: 'unbounded',
+        },
+      );
+
+      assert.deepStrictEqual(Array.flatten(problems), []);
     });
   });
 });

@@ -1,8 +1,9 @@
 import { Array, Effect, Option, pipe, Schema, String } from 'effect';
 
 /**
- * The options of `branch-switch`: `forbid`, who may not switch the shared checkout's branch: `subagents` (the default,
- * a call that carries `agent_id`; an `--agent` main thread carries only `agent_type`), `all` or `none`.
+ * The options of `branch-switch`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 export const BranchSwitchOptionsSchema = Schema.Struct({
   forbid: Schema.Literals(['all', 'none', 'subagents'])

@@ -87,13 +87,9 @@ export const ToolPinSchema = Schema.Union([ValuePinSchema, FilePinSchema]);
 export type ToolPin = typeof ToolPinSchema.Type;
 
 /**
- * The options of the toolchain Policy, as a configuration writes them; each is optional:
- *
- * - `required`: the tools the session needs on `PATH`, each named with its hint when missing.
- * - `pins`: the tools whose version is compared with a pin at each session start.
- * - `overrideEnv`: the variable that, set at the session's start to anything but nothing or `0`, lets prompts through
- *   a mismatch (default `HARNESS_ALLOW_ENV_SKEW`).
- * - `deadlineMillis`: how long the session-start check may take before it says why it could not finish (default 6000).
+ * The options of the toolchain Policy, as a configuration writes them. Each option's meaning and default are on the
+ * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
+ * docs site's option tables render.
  */
 export const ToolchainOptionsSchema = Schema.Struct({
   deadlineMillis: Schema.optionalKey(

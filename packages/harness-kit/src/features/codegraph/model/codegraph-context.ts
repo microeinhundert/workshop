@@ -4,16 +4,9 @@ import { endLine } from '#src/features/codegraph/model/codegraph-build.ts';
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
- * The options of the codegraph Policy, as a configuration writes them; each is optional:
- *
- * - `bin`: the `codegraph` command, relative to the checkout the session works in or absolute (default
- *   `node_modules/.bin/codegraph`, the checkout's own pinned one); a path below `node_modules/` is looked up in each of
- *   the project's package manager's module folders.
- * - `deadlineMillis`: how long the sync may take before the session starts without it (default 6000).
- * - `context`: whether a synced index adds the context that tells the agent to ask CodeGraph first (default `true`);
- *   a skipped or failed sync is reported either way.
- * - `installCommand`: the command the skip note tells the agent to run (default: the project's package manager's,
- *   such as `npm ci` or `pnpm install --frozen-lockfile`).
+ * The options of the codegraph Policy, as a configuration writes them. Each option's meaning and default are on the
+ * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
+ * docs site's option tables render.
  */
 export const CodeGraphOptionsSchema = Schema.Struct({
   bin: Schema.optionalKey(

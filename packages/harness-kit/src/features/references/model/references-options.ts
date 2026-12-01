@@ -12,12 +12,9 @@ export const ReferenceKindSchema = Schema.Literals(['hash_number', 'owner_repo_n
 export type ReferenceKind = typeof ReferenceKindSchema.Type;
 
 /**
- * The options of the references check (P14), as a configuration writes them:
- *
- * - `kinds`: the kinds of reference it looks for (default all four).
- * - `keyPrefixes`: the project prefixes of tracker keys; without it, the tracker projects of the repository's project
- *   (`tracker.projects`), and without either no tracker key is looked for.
- * - `ruleDoc`: a document the refusal names for how references are written.
+ * The options of the references check (P14), as a configuration writes them. Each option's meaning and default are on
+ * the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and
+ * the docs site's option tables render.
  */
 export const ReferencesOptionsSchema = Schema.Struct({
   keyPrefixes: Schema.NonEmptyString.pipe(Schema.Array)

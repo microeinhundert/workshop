@@ -1,10 +1,9 @@
 import { Effect, Schema } from 'effect';
 
 /**
- * The options of `readonly-agents`: `agentTypes`, the agents that only read (`Explore` unless a configuration names
- * others, matched exactly against the payload's `agent_type`, which an `--agent` main thread carries too); `git`, the
- * git subcommands they may not run (`add`, `commit`, `push`); `forgeWrites`, whether a command that writes to the
- * forge, merges or approves is refused too (on unless `false`).
+ * The options of `readonly-agents`, as a configuration writes them. Each option's meaning and default are on the option
+ * itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the docs
+ * site's option tables render.
  */
 export const ReadonlyAgentOptionsSchema = Schema.Struct({
   agentTypes: Schema.Array(Schema.NonEmptyString)
