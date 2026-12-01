@@ -1,5 +1,7 @@
 import { Schema } from 'effect';
 
+import { ByteCountSchema } from '#src/shared/model/snapshot-detail.ts';
+
 /**
  * One field of a file's extended metadata, as the Commons API writes it: its value, which may hold markup, and the
  * source it was read from.
@@ -28,7 +30,7 @@ export const CommonsImageInfoSchema = Schema.Struct({
   extmetadata: Schema.optionalKey(Schema.Record(Schema.String, CommonsMetadataFieldSchema)),
   height: Schema.Int,
   mime: Schema.String,
-  size: Schema.optionalKey(Schema.Int),
+  size: Schema.optionalKey(ByteCountSchema),
   thumbheight: Schema.optionalKey(Schema.Int),
   thumburl: Schema.optionalKey(Schema.String),
   thumbwidth: Schema.optionalKey(Schema.Int),

@@ -92,7 +92,8 @@ export const toolchainStart = Effect.fnUntraced(function* (options: Schema.Json,
     Match.tag('Context', (context) => {
       return context.text;
     }),
-    Match.orElse(Function.constant('')),
+    Match.tag('Allow', 'Ask', 'BlockStop', 'Deny', Function.constant('')),
+    Match.exhaustive,
   );
 });
 

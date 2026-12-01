@@ -22,12 +22,13 @@ const refusal = (external: ExternalExecutable, operation: string, error: Refusal
     Match.when('unsupported', () => {
       return ExternalUnsupported.make(callFailureFields(external.executable, operation, `unsupported: ${error.message}`));
     }),
-    Match.orElse((kind) => {
+    Match.whenOr('auth', 'invalid', 'network', (kind) => {
       return ExternalRefused.make({
         ...callFailureFields(external.executable, operation, `refused (${kind}): ${error.message}`),
         kind,
       });
     }),
+    Match.exhaustive,
   );
 };
 

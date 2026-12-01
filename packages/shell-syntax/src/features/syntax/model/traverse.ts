@@ -1,6 +1,6 @@
 import { Array, Function, Match, Option, Predicate, Struct } from 'effect';
 
-import type { AnyRedirection, ArithmeticPart, Command, DoubleQuotedPart, Pipeline, Script, Word, WordPart } from '#src/features/syntax/model/syntax-tree.ts';
+import { type AnyRedirection, type ArithmeticPart, type Command, DoubleQuoted, type DoubleQuotedPart, type Heredoc, type Pipeline, type Script, Word, type WordPart } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
  * The scripts a part runs: a command or process substitution's, and those inside double quotes, arithmetic and a
@@ -26,11 +26,33 @@ export const wordScripts = (word: Word) => {
 };
 
 /**
- * The word a redirection reads: its target, its here-string, or none for a heredoc.
+ * The body of an unquoted heredoc as the word the shell expands, its parts in double quotes, which split into no
+ * fields; none for a quoted heredoc, whose body stays literal, or one without a body.
+ */
+const expandedBody = ({ bodySpan, parts, quoted }: Heredoc): readonly Word[] => {
+  if (quoted) {
+    return [];
+  }
+
+  return Array.map(Option.toArray(bodySpan), (span) => {
+    return Word.make({
+      parts: [
+        DoubleQuoted.make({
+          parts,
+          span,
+        }),
+      ],
+      span,
+    });
+  });
+};
+
+/**
+ * The word a redirection reads: its target, its here-string, or the body of an unquoted heredoc.
  */
 const redirectionWords = (redirection: AnyRedirection): readonly Word[] => {
   return Match.valueTags(redirection, {
-    Heredoc: Function.constant([]),
+    Heredoc: expandedBody,
     HereString: ({ word }) => {
       return [word];
     },

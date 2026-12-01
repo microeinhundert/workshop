@@ -54,7 +54,8 @@ const partValue = (part: DoubleQuotedPart | WordPart, lookup: VariableLookup): O
         }),
       );
     }),
-    Match.orElse(Function.constant(Option.none())),
+    Match.tag('Arithmetic', 'CommandSubstitution', 'ProcessSubstitution', Function.constant(Option.none())),
+    Match.exhaustive,
   );
 };
 

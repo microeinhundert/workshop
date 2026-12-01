@@ -166,9 +166,10 @@ const brokenConfigDecision = (failure: ConfigFailure, resolvePath: ResolvePath, 
         );
       },
     }),
-    Match.orElse(() => {
+    Match.tag('PostToolUse', 'Stop', 'SubagentStop', () => {
       return Effect.succeed(DecisionSchema.cases.Allow.make({}));
     }),
+    Match.exhaustive,
   );
 };
 

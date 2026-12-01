@@ -123,7 +123,8 @@ const programEvaluated = (command: Command): Evaluated => {
  * What a command evaluates itself, outside the scripts it nests: what its program evaluates among its arguments, and
  * the expansions of every word it holds (`commandWords`): a simple command's words and assignment values, the
  * arithmetic of an arithmetic command or a C-style `for` header, the words a `for … in` list, a `case` subject and its
- * patterns expand, and the targets and here-strings of its redirections, a heredoc opener's included.
+ * patterns expand, and the targets and here-strings of its redirections, a heredoc opener's and an unquoted heredoc's body
+ * included.
  */
 const commandEvaluated = (command: Command): Evaluated => {
   return merged([programEvaluated(command), ...Array.map(commandWords(command), wordEvaluated)]);

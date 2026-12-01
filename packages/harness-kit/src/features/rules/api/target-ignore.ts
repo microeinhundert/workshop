@@ -149,8 +149,9 @@ export const targetIgnoreWarning = (folder: string, target: string, mode: Ignore
     Match.when('none', () => {
       return Effect.succeedNone;
     }),
-    Match.orElse((active) => {
+    Match.whenOr('info-exclude', 'warn', (active) => {
       return activeWarning(folder, target, active);
     }),
+    Match.exhaustive,
   );
 };

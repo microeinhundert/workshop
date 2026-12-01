@@ -29,11 +29,12 @@ const refuses = (options: ForgeGuardOptions, kind: CommandKind) => {
     Match.when('unreadable', () => {
       return options.unreadable === 'refuse';
     }),
-    Match.orElse(() => {
+    Match.whenOr('approve', 'merge', 'none', 'read', 'write', () => {
       return Array.some(options.refuse, (refused) => {
         return refused === kind;
       });
     }),
+    Match.exhaustive,
   );
 };
 

@@ -1,23 +1,28 @@
 import { Function, MutableRef, Number, Option, pipe, RegExp, String } from 'effect';
 
-import { type Lexer, position } from '#src/features/lexer/model/lexer.ts';
+import { type Lexer, makeLexer, position } from '#src/features/lexer/model/lexer.ts';
+import { lexHeredocParts } from '#src/features/lexer/model/quoted-parts.ts';
 import { Span } from '#src/features/syntax/model/span.ts';
+import type { DoubleQuotedPart } from '#src/features/syntax/model/syntax-tree.ts';
+import { Literal } from '#src/features/syntax/model/word-parts.ts';
 
 /**
- * How a heredoc opens: the delimiter that closes it, and whether `<<-` lets the closing line start with tabs and strips
- * them from the body.
+ * How a heredoc opens: the delimiter that closes it, whether the delimiter is quoted, which keeps the body literal, and
+ * whether `<<-` lets the closing line start with tabs and strips them from the body.
  */
 export interface HeredocOpener {
   readonly delimiter: string;
+  readonly quoted: boolean;
   readonly stripTabs: boolean;
 }
 
 /**
- * A heredoc's body, and the span of the body with its closing line.
+ * A heredoc's body, its parts, and the span of the body with its closing line.
  */
 export interface HeredocBody {
   readonly body: string;
   readonly bodySpan: Span;
+  readonly parts: readonly DoubleQuotedPart[];
 }
 
 /**
@@ -83,6 +88,48 @@ const closingLineIn = (text: string, opener: HeredocOpener) => {
 };
 
 /**
+ * A lexer over the text of a heredoc body, which starts at `bodyStart` of `lexer`'s text.
+ */
+const bodyLexer = (lexer: Lexer, bodyStart: number, text: string) => {
+  return makeLexer(
+    {
+      ...lexer,
+      callerOffset: (offset) => {
+        return lexer.callerOffset(bodyStart + offset);
+      },
+      source: text,
+    },
+    lexer.failures,
+  );
+};
+
+/**
+ * The parts of a heredoc body, the whole text of `body`: the shell expands an unquoted opener's body like text in
+ * double quotes, and keeps a quoted opener's body as one literal (none for an empty body).
+ */
+const bodyParts = (body: Lexer, opener: HeredocOpener): readonly DoubleQuotedPart[] => {
+  if (!opener.quoted) {
+    return lexHeredocParts(body, opener.stripTabs);
+  }
+
+  const text = opener.stripTabs ? pipe(body.source, String.replaceAll(LEADING_TABS, '')) : body.source;
+
+  if (String.isEmpty(text)) {
+    return [];
+  }
+
+  return [
+    Literal.make({
+      span: Span.make({
+        end: body.callerOffset(body.source.length),
+        start: body.callerOffset(0),
+      }),
+      text,
+    }),
+  ];
+};
+
+/**
  * Reads the body of a heredoc opened on the current line, given where the next line starts, which the lexer then
  * skips, or nothing when its delimiter never arrives: the held lines are then read as commands, as if the opener were
  * none.
@@ -103,6 +150,7 @@ export const readHeredocBody = (lexer: Lexer, opener: HeredocOpener, lineStart: 
           end: lexer.callerOffset(resume),
           start: lexer.callerOffset(bodyStart),
         }),
+        parts: bodyParts(bodyLexer(lexer, bodyStart, body), opener),
       };
     });
   });

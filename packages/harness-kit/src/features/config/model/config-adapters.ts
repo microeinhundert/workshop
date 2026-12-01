@@ -127,9 +127,10 @@ const forgeProblem = (adapter: BuiltInAdapter) => {
     Match.when('github', () => {
       return optionsProblem(adapter, decodeGitHubForgeOptions(adapter.options));
     }),
-    Match.orElse((use) => {
+    Match.when('jira', (use) => {
       return Option.some(`the adapter ${adapter.name} uses ${use}, which is no forge; the forge may use github`);
     }),
+    Match.exhaustive,
   );
 };
 
