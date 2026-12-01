@@ -61,7 +61,7 @@ describe('docsSource', () => {
   });
 
   it('lays the sidebar out in sections a newcomer follows, from the introduction to the internals', () => {
-    assert.deepStrictEqual(sectionNames(), ['Getting started', 'Recipes', 'Concepts', 'Built-in Policies', 'Integrations', 'How-to guides', 'Reference', 'Help', 'Internals']);
+    assert.deepStrictEqual(sectionNames(), ['Getting started', 'Recipes', 'Concepts', 'Built-in Policies', 'Adapters', 'How-to guides', 'Reference', 'Help', 'Internals']);
     assert.isAbove(lastSectionIds().length, 10);
     assert.isTrue(Array.every(lastSectionIds(), String.startsWith('internals/')));
   });

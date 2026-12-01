@@ -69,7 +69,7 @@ layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
           '/flux-person-compose-studio/docs/concepts/policies-and-decisions',
           '/flux-person-compose-studio/docs/policies',
           '/flux-person-compose-studio/docs/guides/migrating',
-          '/flux-person-compose-studio/docs/integrations/github',
+          '/flux-person-compose-studio/docs/adapters/github',
           '/flux-person-compose-studio/docs/reference/cli',
         ],
       );

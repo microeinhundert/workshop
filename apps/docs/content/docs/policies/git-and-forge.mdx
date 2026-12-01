@@ -34,7 +34,7 @@ Each one reads the commands a Bash call would actually run (after `cd`, with `gi
 
 `protectedBranches` defaults to the repository's default branch, the one `origin/HEAD` names (else `main`). Deploy branches of the repository's [project](/docs/concepts/projects-and-stacks#projects) are left alone. A commit on a shared branch is allowed while a merge is in progress, or when the same line first opens a branch of its own (`git switch -c fix/abc-12-typo && git commit …`).
 
-`push-target` and `forge-guard` ask the configured [forge](/docs/integrations/github) about pull requests; without one, `forge-guard` reads `gh` commands itself, and `push-target`'s pull request check passes.
+`push-target` and `forge-guard` ask the configured [forge](/docs/adapters/github) about pull requests; without one, `forge-guard` reads `gh` commands itself, and `push-target`'s pull request check passes.
 
 ## The git conventions preset
 
@@ -88,5 +88,5 @@ Leave its entry out, or filter it out of `GIT_CONVENTIONS`. A Policy that cannot
 ## Related
 
 - [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): pull requests and issue status at the end of a turn.
-- [GitHub](/docs/integrations/github): the forge these Policies ask.
+- [GitHub](/docs/adapters/github): the forge these Policies ask.
 - [Internals: Git, agent and forge guards](/docs/internals/guards).
