@@ -1,4 +1,4 @@
-import { String, Struct } from 'effect';
+import { pipe, String, Struct } from 'effect';
 
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { FileRoute } from '#src/shared/model/routes/file-route.ts';
@@ -15,7 +15,8 @@ type ReferenceParams = Extract<
 >['params'];
 
 /**
- * The absolute URLs of the Studio pages and files on one public origin, which every view's links are built from.
+ * The absolute URLs of the Studio pages and files on one public origin, which every view's links are built from, and
+ * that origin.
  */
 export interface StudioLinks {
   readonly connection: string;
@@ -23,6 +24,7 @@ export interface StudioLinks {
   readonly group: (group: GenerationRef) => string;
   readonly image: (generation: GenerationRef) => string;
   readonly library: string;
+  readonly origin: string;
   readonly referenceDownload: (reference: ReferenceParams) => string;
   readonly referenceImage: (reference: ReferenceParams) => string;
   readonly result: (generation: GenerationRef) => string;
@@ -125,5 +127,12 @@ export const studioLinks = (origin: string): StudioLinks => {
     return String.concat(origin, path);
   };
 
-  return Struct.assign(Struct.assign(pageLinks(absolute), fileLinks(absolute)), referenceLinks(absolute));
+  return pipe(
+    pageLinks(absolute),
+    Struct.assign(fileLinks(absolute)),
+    Struct.assign(referenceLinks(absolute)),
+    Struct.assign({
+      origin,
+    }),
+  );
 };

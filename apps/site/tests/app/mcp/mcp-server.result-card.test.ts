@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { Array, Effect, MutableRef, Number, Option, Predicate } from 'effect';
+import { Array, Effect, Number, Option, Predicate } from 'effect';
 
 import { MAX_CARD_PREVIEW_BYTES, MAX_CARD_PREVIEW_TOTAL_BYTES } from '#src/features/results/model/result-card-budget.ts';
 import type { ResultCardSchema } from '#src/features/results/model/result-card.ts';
@@ -8,28 +7,9 @@ import { generationPath, ORIGIN, type WireRef } from '#tests/helpers/addresses.t
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 import { readyGroup, setup } from '#tests/helpers/group-scenarios.ts';
 import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
+import { LARGE_GROUP, largeReadyGroup } from '#tests/helpers/large-ready-group.ts';
 import { resultCardOf } from '#tests/helpers/result-card-meta.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
-
-/**
- * A square of RGB noise: its previews are large for their size, and it is cheap enough to render for every member of a
- * large group.
- */
-const NOISY_SQUARE = png({
-  height: 700,
-  noise: true,
-  width: 700,
-});
-
-/**
- * How many members the large group holds.
- */
-const LARGE_GROUP = 15;
-
-/**
- * How many members one group call submits or polls.
- */
-const GROUP_STEP = 3;
 
 /**
  * The result card of a tool call's result.
@@ -59,59 +39,6 @@ const previewBytesOf = (card: typeof ResultCardSchema.Type) => {
     return Option.toArray(sizes);
   });
 };
-
-/**
- * A group of noisy photos, of which every member is ready: each preview of it is large, so the group's previews
- * together outgrow the budget of one tool result.
- */
-const largeReadyGroup = Effect.gen(function* () {
-  const fixture = yield* studio({
-    result: NOISY_SQUARE,
-  });
-
-  const { ref } = yield* fixture.prepared;
-
-  const args = {
-    count: LARGE_GROUP,
-    draftId: ref.draftId,
-    requestId: 'large-group',
-  };
-
-  yield* Effect.forEach(
-    Array.range(1, LARGE_GROUP / GROUP_STEP),
-    () => {
-      return fixture.tool('compose_generate_group', args);
-    },
-    {
-      concurrency: 1,
-    },
-  );
-
-  MutableRef.set(fixture.state.ready, true);
-
-  const groupRef = {
-    draftId: ref.draftId,
-    requestId: args.requestId,
-  };
-
-  yield* Effect.forEach(
-    Array.range(0, LARGE_GROUP / GROUP_STEP - 1),
-    (step) => {
-      return fixture.tool('compose_poll_group', {
-        ...groupRef,
-        pollCursor: step * GROUP_STEP,
-      });
-    },
-    {
-      concurrency: 1,
-    },
-  );
-
-  return {
-    fixture,
-    groupRef,
-  };
-});
 
 describe(
   'Result card of the result and poll tools',
@@ -168,7 +95,7 @@ describe(
 
     it.effect('caps each preview and the total of one result for a large group, keeping every image and link', () => {
       return Effect.gen(function* () {
-        const { fixture, groupRef } = yield* largeReadyGroup;
+        const { fixture, groupRef } = yield* largeReadyGroup();
 
         const card = yield* cardOfCall(fixture, 'compose_group_status', groupRef);
         const sizes = previewBytesOf(card);

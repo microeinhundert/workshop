@@ -1,5 +1,7 @@
 import { Schema } from 'effect';
 
+import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
+
 /**
  * The URI of the widget resource, which the tools that show a card link to with `_meta.ui.resourceUri`. The host
  * caches a widget by this URI, so a breaking change of the widget's HTML, script or stylesheet publishes a new version
@@ -12,12 +14,6 @@ export const WIDGET_RESOURCE_URI = 'ui://studio/widget-v1.html';
  * `postMessage` bridge.
  */
 export const WIDGET_MIME_TYPE = 'text/html;profile=mcp-app';
-
-/**
- * The origin the host gives the widget's frame (`_meta.ui.domain`): the Studio's own, as its Site URL
- * (`docs/sites-deployment.md`) and its plugin manifests name it.
- */
-export const WIDGET_DOMAIN = 'https://flux-compose-studio.freecoast8.chatgpt.site';
 
 /**
  * What a tool declares to link to the widget: the resource that shows its result.
@@ -62,7 +58,7 @@ export const WIDGET_RESOURCE_META = WidgetResourceMetaSchema.make({
       connectDomains: [],
       resourceDomains: [],
     },
-    domain: WIDGET_DOMAIN,
+    domain: STUDIO_ORIGIN,
     prefersBorder: false,
   },
 });

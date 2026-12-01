@@ -1,11 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertTrue } from '@effect/vitest/utils';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { Bytes, Effect, Schema, String, Struct } from 'effect';
+import { Bytes, Effect, type Schema, String, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import { viewUrl, type WireRef } from '#tests/helpers/addresses.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
+import { encodeResult } from '#tests/helpers/encoded-result.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { blocksOf, summaryText } from '#tests/helpers/tool-content.ts';
 
@@ -18,11 +19,6 @@ const BOUNDED_RESPONSE = 3000;
  * Most JSON characters a result chunk response may take on the wire.
  */
 const BOUNDED_CHUNK = 68_000;
-
-/**
- * Encodes a tool result as the JSON the MCP endpoint sends.
- */
-const encodeResult = Schema.encodeEffect(Schema.fromJsonString(Schema.toCodecJson(McpSchema.CallToolResult)));
 
 /**
  * Size of what a tool result tells the model on the wire, in JSON characters: its content and structured content,

@@ -2,7 +2,7 @@ import { Array, Context, Effect, Function, Layer, Number, Option, Predicate } fr
 import { Base64 } from 'effect/encoding';
 
 import { type ReadyResult, StoredResult } from '#src/features/generations/lib/stored-result.ts';
-import { releasePreview } from '#src/features/results/lib/preview-release.ts';
+import { withPreview } from '#src/features/results/lib/preview-release.ts';
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { GROUP_CARD_PREVIEW_WIDTH, MAX_CARD_PREVIEW_BYTES, MAX_CARD_PREVIEW_TOTAL_BYTES, SINGLE_CARD_PREVIEW_WIDTH } from '#src/features/results/model/result-card-budget.ts';
 import type { ResultCardFacts } from '#src/features/results/model/result-card.ts';
@@ -138,10 +138,15 @@ interface PreviewRequest {
 
 /**
  * The tile preview of a ready generation when it fits in the room left of the result's budget; a preview that cannot
- * be read is none.
+ * be read is none, and none is rendered once the room left is below
+ * `MAX_CARD_PREVIEW_BYTES`, the most one image carries, since a preview rendered past the budget reaches no one.
  */
 const previewWithin = ({ preview }: CardDependencies, { ref, room, width }: PreviewRequest) => {
-  return Effect.acquireUseRelease(
+  if (room < MAX_CARD_PREVIEW_BYTES) {
+    return Effect.succeed(Option.none<CardPreview>());
+  }
+
+  return withPreview(
     preview.image(ref, {
       version: PREVIEW_VERSION,
       view: 'tile',
@@ -150,7 +155,6 @@ const previewWithin = ({ preview }: CardDependencies, { ref, room, width }: Prev
     (asset) => {
       return cardPreview(asset, room);
     },
-    releasePreview,
   ).pipe(Effect.catch(logUnavailablePreview));
 };
 

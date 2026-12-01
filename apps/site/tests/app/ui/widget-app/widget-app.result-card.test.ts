@@ -10,6 +10,7 @@ import { WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
 import type { OpenLinkRequestSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 import { windowBridge } from '#src/shared/client/mcp-apps/mcp-apps-window-bridge.ts';
+import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
 import { documentContainer } from '#tests/helpers/document-container.ts';
 import { postedMethods } from '#tests/helpers/posted-methods.ts';
 import { postedOpenLinks } from '#tests/helpers/posted-open-links.ts';
@@ -46,8 +47,8 @@ const toolResultOf = (images: readonly Schema.Json[]) => {
 const finishedImage = (requestId: string) => {
   return {
     created: '2026-11-30T10:15:00.000Z',
-    detailsUrl: `https://studio.example/results/draft-1/${requestId}`,
-    downloadUrl: `https://studio.example/download/draft-1/${requestId}`,
+    detailsUrl: `${STUDIO_ORIGIN}/results/draft-1/${requestId}`,
+    downloadUrl: `${STUDIO_ORIGIN}/download/draft-1/${requestId}`,
     mime: 'image/png',
     preview: {
       data: PREVIEW_DATA,
@@ -169,7 +170,7 @@ describe('Widget result card', () => {
         return MutableRef.get(opened).length > 0;
       });
 
-      assert.deepStrictEqual(urlsOf(opened), ['https://studio.example/download/draft-1/request-1']);
+      assert.deepStrictEqual(urlsOf(opened), [`${STUDIO_ORIGIN}/download/draft-1/request-1`]);
     }).pipe(Effect.provideService(McpAppsBridge, hostFrame));
   });
 
@@ -184,7 +185,7 @@ describe('Widget result card', () => {
         return MutableRef.get(opened).length > 0;
       });
 
-      assert.deepStrictEqual(urlsOf(opened), ['https://studio.example/results/draft-1/request-2']);
+      assert.deepStrictEqual(urlsOf(opened), [`${STUDIO_ORIGIN}/results/draft-1/request-2`]);
     }).pipe(Effect.provideService(McpAppsBridge, hostFrame));
   });
 

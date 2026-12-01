@@ -1,9 +1,10 @@
-import { Array, Effect, Function, Option, Struct } from 'effect';
+import { Array, Cause, Effect, ErrorReporter, Function, Option, Struct } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import type { LinkedView } from '#src/app/views/linked-view.ts';
 import type { StudioLinks } from '#src/app/views/studio-links.ts';
 import { type GenerationStatusSchema, isGenerationReady } from '#src/features/generations/model/generation-status.ts';
+import { withSiteLinks } from '#src/features/results/model/result-card-link.ts';
 import type { ResultCardFacts, ResultCardSchema } from '#src/features/results/model/result-card.ts';
 import { GENERATION_REF_KEYS, type GenerationRef } from '#src/shared/model/identifiers.ts';
 
@@ -46,34 +47,41 @@ const linksOf = (subject: CardSubject, links: StudioLinks) => {
 };
 
 /**
- * The image of a subject: its status and links, and the facts read of it when it is finished.
+ * The image of a subject: its status and the links that are https URLs on the viewer's origin, and the facts read of it when it is finished.
  */
 const imageOf = (subject: CardSubject, facts: readonly ResultCardFacts[], links: StudioLinks) => {
   const found = Array.findFirst(facts, ({ requestId }) => {
     return requestId === subject.requestId;
   });
 
-  return {
+  return withSiteLinks(links.origin, {
     ...Option.getOrElse(found, Function.constant({})),
     ...linksOf(subject, links),
     requestId: subject.requestId,
     status: subject.status,
-  };
+  });
 };
 
 /**
- * Reads the facts and size-capped previews of the finished generations among the subjects.
+ * Reads the facts and size-capped previews of the finished generations among the subjects; a defect while reading them
+ * is reported and leaves the card without facts.
  */
 const readFacts = (studio: Studio, subjects: readonly CardSubject[]) => {
   const finished = Array.filter(subjects, ({ status }) => {
     return isGenerationReady(status);
   });
 
-  return studio.resultCardFacts(
-    Array.map(finished, (subject) => {
-      return Struct.pick(subject, GENERATION_REF_KEYS);
-    }),
-  );
+  return studio
+    .resultCardFacts(
+      Array.map(finished, (subject) => {
+        return Struct.pick(subject, GENERATION_REF_KEYS);
+      }),
+    )
+    .pipe(
+      Effect.catchDefect((defect) => {
+        return Effect.as(ErrorReporter.report(Cause.die(defect)), []);
+      }),
+    );
 };
 
 /**
