@@ -42,6 +42,7 @@ import { preferMutableRefStep } from '../prefer-mutable-ref-step.ts';
 import { preferNumberStep } from '../prefer-number-step.ts';
 import { preferPipe } from '../prefer-pipe.ts';
 import { preferStringMatch } from '../prefer-string-match.ts';
+import { preferTaggedEnum } from '../prefer-tagged-enum.ts';
 import { redactedSecretConfig } from '../redacted-secret-config.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
 import { requireChildProcessStdin } from '../require-child-process-stdin.ts';
@@ -99,6 +100,7 @@ export const effectRules = {
   'prefer-number-step': preferNumberStep,
   'prefer-pipe': preferPipe,
   'prefer-string-match': preferStringMatch,
+  'prefer-tagged-enum': preferTaggedEnum,
   'redacted-secret-config': redactedSecretConfig,
   'require-child-process-force-kill': requireChildProcessForceKill,
   'require-child-process-stdin': requireChildProcessStdin,
