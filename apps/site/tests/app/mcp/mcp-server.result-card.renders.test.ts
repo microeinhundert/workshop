@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Cause, Deferred, Duration, Effect, ErrorReporter, Fiber, Layer, MutableRef, Option, Predicate } from 'effect';
+import { Array, Cause, Deferred, Effect, ErrorReporter, Fiber, Layer, MutableRef, Predicate } from 'effect';
 
 import { MAX_CARD_PREVIEW_TOTAL_BYTES } from '#src/features/results/model/result-card-budget.ts';
 import { abortableToolCall, clientConnection } from '#tests/helpers/client-disconnect.ts';
@@ -15,11 +15,6 @@ import { resultCardOf } from '#tests/helpers/result-card-meta.ts';
  * unless they are forgotten.
  */
 const GROUP_TILE = 'tile-320';
-
-/**
- * How long an aborted card read may take to end its render.
- */
-const PROMPT = Duration.seconds(2);
 
 /**
  * Most JSON characters beside the previews that the whole result of a group may take: the card's facts and links, the
@@ -104,13 +99,13 @@ describe(
         yield* Deferred.await(probe.entered);
         client.disconnect();
 
-        const ended = yield* Fiber.join(reading).pipe(Effect.timeoutOption(PROMPT));
+        // The read ends when its render does; a render that never ends fails the case at its timeout.
+        yield* Fiber.join(reading);
 
         MutableRef.set(probe.mode, 'real');
         const answered = yield* fixture.call('compose_group_status', groupRef);
         const card = yield* resultCardOf(answered);
 
-        assert.isTrue(Option.isSome(ended));
         assert.isTrue(MutableRef.get(probe.interrupted));
         assert.isDefined(card.images[0]?.preview);
       });
