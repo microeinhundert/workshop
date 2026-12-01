@@ -1,7 +1,7 @@
 import { NodeHttpServer, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess } from '@studio/effect-kit';
-import { Array, Duration, Effect, FileSystem, Layer, Path, pipe, Ref, Schema, String } from 'effect';
+import { Array, Context, Duration, Effect, FileSystem, Layer, Path, pipe, Ref, Schema, String } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { ChildProcess } from 'effect/process';
@@ -9,8 +9,8 @@ import { ChildProcess } from 'effect/process';
 import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
 
 /**
- * How long the case may run: packing the kit, an install that may fetch Effect into a cold npm cache, and four runs of
- * the command line.
+ * How long a case may run: installs, the file's first of which fetches Effect from npm's registry into the file's empty
+ * npm cache, and four runs of the command line.
  */
 const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(3));
 
@@ -84,12 +84,14 @@ const runIn = (folder: string, { args, command }: CommandLine, env: Environment)
 };
 
 /**
- * Packs the kit's build into a tarball in the given folder, as its release publishes it, and returns its bytes with the
- * kit's manifest.
+ * Packs the kit's build into a tarball in a folder of the scope, as its release publishes it, and returns its bytes with
+ * the kit's manifest and an empty npm cache folder of the scope for the installs.
  */
-const packedKit = Effect.fn('packedKit')(function* (folder: string) {
+const makeInstallFixture = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const folder = yield* fileSystem.makeTempDirectoryScoped();
+  const cache = yield* fileSystem.makeTempDirectoryScoped();
   const dist = yield* harnessKitDist;
   const kitFolder = path.dirname(dist);
 
@@ -99,7 +101,10 @@ const packedKit = Effect.fn('packedKit')(function* (folder: string) {
       args: ['pack', '--ignore-scripts', '--pack-destination', folder],
       command: 'npm',
     },
-    {},
+    {
+      // `npm pack` caches the tarball it packs too.
+      npm_config_cache: cache,
+    },
   );
 
   const files = yield* fileSystem.readDirectory(folder);
@@ -114,10 +119,26 @@ const packedKit = Effect.fn('packedKit')(function* (folder: string) {
   const tarball = yield* fileSystem.readFile(path.join(folder, ...tarballs));
 
   return {
+    cache,
     manifest,
     tarball,
   };
 });
+
+/**
+ * What the file's cases share: the kit packed once, which each case serves from a stand-in registry of its own, and the
+ * npm cache every install of the file uses, a folder of the file's own, so that no run reads or grows the user's
+ * (`~/.npm`); the installs after the first take Effect from it. Each install's own registry URL (`registryFor`) keeps
+ * the kit itself from being answered from it.
+ */
+class InstallFixture extends Context.Service<InstallFixture>()('@studio/docs/tests/shared/model/code-examples.install.test/InstallFixture', {
+  make: makeInstallFixture,
+}) {
+  /**
+   * The fixture made when the file's cases start, its folders removed when they end.
+   */
+  static readonly layer = Layer.effect(this, this.make);
+}
 
 /**
  * What the stand-in registry lists for the kit: its one version, whose tarball it serves below the given registry URL.
@@ -183,9 +204,9 @@ const npmrcFor = (npmrc: string, registry: string) => {
 
 /**
  * A registry URL of the stand-in at the given origin that no install named before: a fresh path below it. npm keeps
- * what a registry answered in the cache the test run shares, keyed by URL, and with `prefer_offline` answers from it
- * without asking; an install that named the origin alone could get a port an earlier install had used and never
- * reach the stand-in.
+ * what a registry answered in its cache, keyed by URL, and with `prefer_offline` answers from it without asking; an
+ * install that named the origin alone, with a cache an earlier install on the same port had filled, would never reach
+ * the stand-in.
  */
 const registryFor = Effect.fn('registryFor')(function* (origin: string) {
   const secureRandom = yield* SecureRandom.SecureRandom;
@@ -195,13 +216,14 @@ const registryFor = Effect.fn('registryFor')(function* (origin: string) {
 });
 
 /**
- * The environment the case installs and runs the kit with in the given project: the token, and npm's cache shared with
- * the test run's, preferred over the network for the kit's public dependencies.
+ * The environment the case installs and runs the kit with in the given project: the token, and the given npm cache,
+ * preferred over the network.
  */
-const installEnvironment = (project: string) => {
+const installEnvironment = (project: string, cache: string) => {
   return {
     GITHUB_TOKEN: TOKEN,
     npm_config_audit: 'false',
+    npm_config_cache: cache,
     npm_config_fund: 'false',
     npm_config_prefer_offline: 'true',
     npm_config_prefix: project,
@@ -210,9 +232,9 @@ const installEnvironment = (project: string) => {
 
 /**
  * Sets up the given folder as a project with the page's `.npmrc` pointed at a fresh registry URL of the stand-in at the
- * given origin, and runs the page's install script in it.
+ * given origin, and runs the page's install script in it with the given npm cache.
  */
-const installKit = Effect.fn('installKit')(function* (project: string, origin: string) {
+const installKit = Effect.fn('installKit')(function* (project: string, origin: string, cache: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const npmrc = yield* fileSystem.readFileString(path.join(INSTALLATION, '.npmrc'));
@@ -227,7 +249,7 @@ const installKit = Effect.fn('installKit')(function* (project: string, origin: s
       args: [path.resolve(INSTALLATION, 'install.sh')],
       command: 'sh',
     },
-    installEnvironment(project),
+    installEnvironment(project, cache),
   );
 });
 
@@ -245,7 +267,7 @@ const scriptCommands = (script: string) => {
  */
 const INSTALL_TABS = /^```npm\n(?<commands>npm install[\s\S]*?)\n```$/mu;
 
-layer(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto), {
+layer(InstallFixture.layer.pipe(Layer.provideMerge(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto))), {
   excludeTestServices: true,
 })('The installation page', (it) => {
   it.effect('shows in its install tabs the commands of the script the test installs with', () => {
@@ -264,9 +286,8 @@ layer(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto), {
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const packFolder = yield* fileSystem.makeTempDirectoryScoped();
         const project = yield* fileSystem.makeTempDirectoryScoped();
-        const { manifest, tarball } = yield* packedKit(packFolder);
+        const { cache, manifest, tarball } = yield* InstallFixture;
         const authorizations = yield* Ref.make<readonly string[]>([]);
         const registry = yield* Layer.build(standInRegistry(manifest, tarball, authorizations));
         const origin = yield* HttpServer.addressFormattedWith(Effect.succeed).pipe(Effect.provideContext(registry));
@@ -274,8 +295,8 @@ layer(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto), {
 
         yield* fileSystem.writeFileString(path.join(project, 'harness.config.ts'), config);
 
-        const install = yield* installKit(project, origin);
-        const environment = installEnvironment(project);
+        const install = yield* installKit(project, origin, cache);
+        const environment = installEnvironment(project, cache);
 
         const sync = yield* runIn(
           project,
@@ -315,8 +336,8 @@ layer(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto), {
     () => {
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
-        const packFolder = yield* fileSystem.makeTempDirectoryScoped();
-        const { manifest, tarball } = yield* packedKit(packFolder);
+        // Both installs share the file's npm cache, so that the second could be answered from what the first cached.
+        const { cache, manifest, tarball } = yield* InstallFixture;
         const authorizations = yield* Ref.make<readonly string[]>([]);
         const registry = yield* Layer.build(standInRegistry(manifest, tarball, authorizations));
         const origin = yield* HttpServer.addressFormattedWith(Effect.succeed).pipe(Effect.provideContext(registry));
@@ -326,7 +347,7 @@ layer(Layer.merge(NodeServices.layer, SecureRandom.layerWebCrypto), {
           () => {
             return Effect.gen(function* () {
               const project = yield* fileSystem.makeTempDirectoryScoped();
-              const install = yield* installKit(project, origin);
+              const install = yield* installKit(project, origin, cache);
 
               assert.strictEqual(install.exitCode, 0, install.stderr);
 
