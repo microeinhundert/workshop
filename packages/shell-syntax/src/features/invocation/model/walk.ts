@@ -1,7 +1,7 @@
 import { Array, Function, MutableRef, Option, Result, Schema } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
-import type { FileRedirection, Invocation, Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
+import type { DerivedScript, FileRedirection, Invocation, Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { resolveFrom, type Shell } from '#src/features/invocation/model/shell-state.ts';
 import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import { parse } from '#src/features/parser/model/parse.ts';
@@ -10,11 +10,12 @@ import { type AnyRedirection, Redirection, type Script } from '#src/features/syn
 import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
- * The state of a walk through a command line that stays the same as it goes: where the line started, the invocations
- * and file redirections found so far, how to walk a nested script, and, inside a script a wrapper runs, the wrappers around it, the segment
+ * The state of a walk through a command line that stays the same as it goes: where the line started, the invocations,
+ * file redirections and derived scripts found so far, how to walk a nested script, and, inside a script a wrapper runs, the wrappers around it, the segment
  * of the original line it comes from and whether it runs on a remote host, where no folder of this one applies.
  */
 export interface Walk {
+  readonly derived: MutableRef.MutableRef<readonly DerivedScript[]>;
   readonly found: MutableRef.MutableRef<readonly Invocation[]>;
   readonly location: Location;
   readonly redirected: MutableRef.MutableRef<readonly FileRedirection[]>;
@@ -80,13 +81,26 @@ export const walkApart = (walk: Walk, scripts: readonly Script[], shell: Shell) 
  * the segment of the command that holds it.
  */
 export const walkDerived = (walk: Walk, shell: Shell, { remote, span, text, wrappers }: Derivation) => {
-  walk.walkScript(parse(text).script, shell, {
+  const { script } = parse(text);
+  const derivedWrappers = [...walk.wrappers, ...wrappers];
+  const derivedRemote = walk.remote || remote;
+
+  MutableRef.update(
+    walk.derived,
+    Array.append({
+      remote: derivedRemote,
+      script,
+      wrappers: derivedWrappers,
+    }),
+  );
+
+  walk.walkScript(script, shell, {
     ...walk,
-    remote: walk.remote || remote,
+    remote: derivedRemote,
     segment: Option.orElse(walk.segment, () => {
       return Option.some(span);
     }),
-    wrappers: [...walk.wrappers, ...wrappers],
+    wrappers: derivedWrappers,
   });
 };
 

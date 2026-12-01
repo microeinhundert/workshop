@@ -3,13 +3,15 @@
  */
 export { displayCommand, requireCommandLine } from '#src/features/invocation/model/command-rendering.ts';
 
-export { type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
+export { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
 
-export { fileRedirections, invocations } from '#src/features/invocation/model/invocations.ts';
+export { commandLineWalk, fileRedirections, invocations } from '#src/features/invocation/model/invocations.ts';
 
 export { liveText } from '#src/features/invocation/model/live-text.ts';
 
-export { programName } from '#src/features/invocation/model/word-value.ts';
+export { programName, type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
+
+export { SHELLS } from '#src/features/invocation/model/wrappers.ts';
 
 export { parse, type ParseOptions } from '#src/features/parser/model/parse.ts';
 
