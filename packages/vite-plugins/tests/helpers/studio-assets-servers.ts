@@ -2,7 +2,8 @@ import { Effect, FileSystem, Option, Path } from 'effect';
 import { createServer, type Plugin, type ViteDevServer } from 'vite-plus';
 
 import { studioAssets } from '#src/app/vite/studio-assets.ts';
-import { BROWSER_ENTRIES, projectOf } from '#tests/helpers/browser-projects.ts';
+import type { ScriptSize } from '#src/app/vite/widget-budget.ts';
+import { BROWSER_ENTRIES, projectOf, WIDGET_ENTRY } from '#tests/helpers/browser-projects.ts';
 import { StudioAssetsLoadError } from '#tests/helpers/studio-assets-failures.ts';
 
 /**
@@ -14,6 +15,24 @@ export interface StudioAssetsServer {
   readonly root: string;
   readonly server: ViteDevServer;
 }
+
+/**
+ * What a test sets of its server: the project's defines and the budget of the widget's script.
+ */
+interface ServerSettings {
+  readonly define: {
+    readonly [key: string]: string;
+  };
+  readonly widgetBudget: ScriptSize;
+}
+
+/**
+ * A budget the test project's widget stays far below.
+ */
+export const ROOMY_WIDGET_BUDGET: ScriptSize = {
+  gzipBytes: 100_000,
+  rawBytes: 100_000,
+};
 
 /**
  * A plugin that counts every load of the virtual module, which a reload of the module makes happen again.
@@ -45,7 +64,7 @@ const loadCounter = () => {
  * Starts a dev server over a project without a watcher of its own events (the test emits them), with the `studioAssets`
  * plugin, the given counter and the given project defines; closed when the test's scope closes.
  */
-const startedServer = (root: string, counter: Plugin, define: { readonly [key: string]: string }) => {
+const startedServer = (root: string, counter: Plugin, { define, widgetBudget }: ServerSettings) => {
   return Effect.acquireRelease(
     Effect.promise(() => {
       return createServer({
@@ -56,6 +75,8 @@ const startedServer = (root: string, counter: Plugin, define: { readonly [key: s
           counter,
           studioAssets({
             entries: BROWSER_ENTRIES,
+            widget: WIDGET_ENTRY.widget,
+            widgetBudget,
           }),
         ],
         root,
@@ -82,10 +103,15 @@ export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (
   define: {
     readonly [key: string]: string;
   } = {},
+  widgetBudget: ScriptSize = ROOMY_WIDGET_BUDGET,
 ) {
   const root = yield* projectOf(files);
   const counter = loadCounter();
-  const server = yield* startedServer(root, counter.plugin, define);
+
+  const server = yield* startedServer(root, counter.plugin, {
+    define,
+    widgetBudget,
+  });
 
   const served: StudioAssetsServer = {
     loads: counter.loads,

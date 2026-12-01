@@ -5,8 +5,8 @@ import { contentTypeOf, isCompressible, PLAIN_TEXT } from '#src/app/http/content
 import { answerFileRequest, FILE_ANSWER } from '#src/app/http/file-conditions.ts';
 import { optionalHeader } from '#src/app/http/optional-header.ts';
 import { presentText } from '#src/shared/lib/present-text.ts';
+import { releasedAssetBody } from '#src/shared/lib/released-asset-body.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
-import { OperationError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * How a stored image is delivered: as an inline preview or an attachment download, under a base name and cache
@@ -45,29 +45,6 @@ const fileHeaders = (name: string, delivery: FileDelivery) => {
     'content-disposition': `${delivery.disposition}; filename=${name}`,
     'x-content-type-options': 'nosniff',
   };
-};
-
-/**
- * Cancels a storage stream the response does not send, such as for a 304 or a range, so its read is released.
- */
-const releaseUnsentBody = (asset: StoredAsset) => {
-  if (Predicate.isUint8Array(asset.body)) {
-    return Effect.void;
-  }
-
-  const stream = asset.body;
-
-  return Effect.tryPromise({
-    catch: (cause) => {
-      return OperationError.make({
-        cause,
-        message: 'Studio could not release a stored image stream',
-      });
-    },
-    try: () => {
-      return stream.cancel();
-    },
-  }).pipe(Effect.ignore);
 };
 
 /**
@@ -115,7 +92,7 @@ const fullResponse = ({ asset, isHead, representationHeaders }: FileFacts) => {
 
   if (isHead) {
     return Effect.as(
-      releaseUnsentBody(asset),
+      releasedAssetBody(asset),
       HttpServerResponse.empty({
         headers,
         status: 200,
@@ -149,7 +126,7 @@ const partialResponse = ({ asset, representationHeaders }: FileFacts, start: num
  */
 const refusal = ({ asset }: FileFacts, response: HttpServerResponse.Options.WithContentType, reason: string) => {
   return Effect.as(
-    releaseUnsentBody(asset),
+    releasedAssetBody(asset),
     HttpServerResponse.text(reason, {
       ...response,
       contentType: PLAIN_TEXT,
@@ -162,7 +139,7 @@ const refusal = ({ asset }: FileFacts, response: HttpServerResponse.Options.With
  */
 const notModified = ({ asset, validatorHeaders }: FileFacts) => {
   return Effect.as(
-    releaseUnsentBody(asset),
+    releasedAssetBody(asset),
     HttpServerResponse.empty({
       headers: validatorHeaders,
       status: 304,

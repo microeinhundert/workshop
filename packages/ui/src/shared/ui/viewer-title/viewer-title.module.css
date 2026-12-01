@@ -1,0 +1,45 @@
+@value tablet from '#breakpoints';
+
+/**
+ * The title of a full-screen viewer, centred at the top between its close control and its position.
+ */
+.title {
+  position: absolute;
+  top: var(--space-gutter-top);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 2 * (var(--space-gutter-left) + var(--size-touch) + var(--space-4)));
+  z-index: var(--layer-label);
+  min-height: var(--size-touch);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  text-shadow: var(--shadow-text);
+}
+
+.title strong {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+/**
+ * On a phone the title starts beside the close control and ends before the position in the corner.
+ */
+@media tablet {
+  .title {
+    max-width: none;
+    left: calc(var(--space-gutter-left) + var(--size-touch) + var(--space-4));
+    right: calc(var(--space-gutter-right) + 2 * var(--size-touch));
+    transform: none;
+    justify-items: start;
+    text-align: left;
+  }
+}

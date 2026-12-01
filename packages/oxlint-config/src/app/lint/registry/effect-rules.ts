@@ -3,6 +3,7 @@ import { consistentServiceDefinition } from '../consistent-service-definition.ts
 import { effectFnSpanName } from '../effect-fn-span-name.ts';
 import { failureModuleName } from '../failure-module-name.ts';
 import { logEventName } from '../log-event-name.ts';
+import { noAwaitedStreamCancel } from '../no-awaited-stream-cancel.ts';
 import { noCatchCause } from '../no-catch-cause.ts';
 import { noDetachedEffectRun } from '../no-detached-effect-run.ts';
 import { noDiscardedFailureCause } from '../no-discarded-failure-cause.ts';
@@ -68,6 +69,7 @@ export const effectRules = {
   'effect-fn-span-name': effectFnSpanName,
   'failure-module-name': failureModuleName,
   'log-event-name': logEventName,
+  'no-awaited-stream-cancel': noAwaitedStreamCancel,
   'no-catch-cause': noCatchCause,
   'no-detached-effect-run': noDetachedEffectRun,
   'no-discarded-failure-cause': noDiscardedFailureCause,

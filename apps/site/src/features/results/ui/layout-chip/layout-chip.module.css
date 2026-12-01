@@ -1,29 +1,8 @@
 /**
- * An inline pill in running text, as tall as the characters around it: the row's number on a pin in its box's hue, then the
- * row's id.
+ * The row's id is set in the monospace face, on the chip of `@studio/ui` the link is drawn on.
  */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: 100%;
-  height: var(--size-text-chip);
-  padding: 0 var(--space-2) 0 calc((var(--size-text-chip) - var(--size-text-chip-media)) / 2);
-  border-radius: var(--radius-pill);
-  background: var(--color-control);
-  color: var(--color-ink);
+.id {
   font-family: var(--font-family-mono);
-  font-size: inherit;
-  font-weight: var(--font-weight-medium);
-  line-height: 1;
-  text-decoration: none;
-  vertical-align: text-bottom;
-  white-space: nowrap;
-  transition: background var(--spring-snappy);
-}
-
-.chip:hover {
-  background: var(--color-pressed);
 }
 
 /**
@@ -46,10 +25,4 @@
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums lining-nums;
   line-height: 1;
-}
-
-.label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: var(--font-size-text-chip-label);
 }

@@ -8,8 +8,8 @@ import { html } from '#tests/helpers/response-bodies.ts';
 import { redirectOf } from '#tests/helpers/response-redirects.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
-import toggle from '#src/features/results/ui/favorite-toggle/favorite-toggle.module.css';
 import tile from '#src/features/results/ui/image-tile/image-tile.module.css';
+import pill from '@studio/ui/shared/ui/action-pill/action-pill.module.css';
 
 /**
  * The favorites page of the library.
@@ -40,7 +40,7 @@ const starredTiles = (page: string) => {
  * The pressed state of every star a page renders, in order.
  */
 const starStates = (page: string) => {
-  return capturesOf(page, new RegExp(`<button\\b(?=[^>]*\\bclass="${toggle.toggle}")(?=[^>]*\\baria-pressed="([^"]+)")[^>]*>`, 'gu'));
+  return capturesOf(page, new RegExp(`<button\\b(?=[^>]*\\bclass="${pill.button}")(?=[^>]*\\baria-pressed="([^"]+)")[^>]*>`, 'gu'));
 };
 
 describe('Favorites across reloads', () => {

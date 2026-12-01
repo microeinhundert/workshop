@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect, Option, Result } from 'effect';
 
 import { BROWSER_PROJECT } from '#tests/helpers/browser-projects.ts';
-import { editFile, importStudioAssets, resolvedId, studioAssetsServer } from '#tests/helpers/studio-assets-servers.ts';
+import { editFile, importStudioAssets, resolvedId, ROOMY_WIDGET_BUDGET, studioAssetsServer } from '#tests/helpers/studio-assets-servers.ts';
 
 layer(NodeServices.layer)('Studio assets plugin', (it) => {
   it.effect('serves a stylesheet and a hydrate entry from the browser build', () => {
@@ -14,6 +14,31 @@ layer(NodeServices.layer)('Studio assets plugin', (it) => {
 
       assert.match(String(assets.stylesheet), /^studio-[\w-]+\.css$/u);
       assert.include(String(assets.browserHydrate), 'shared-');
+    });
+  });
+
+  it.effect('serves the widget as a script and a stylesheet of text, apart from the page files', () => {
+    return Effect.gen(function* () {
+      const served = yield* studioAssetsServer(BROWSER_PROJECT);
+
+      const assets = yield* importStudioAssets(served);
+
+      assert.include(String(assets.widgetScript), 'hello');
+      assert.match(String(assets.widgetStylesheet), /\.card_[\da-f]{6}/u);
+      assert.notInclude(String(assets.widgetStylesheet), 'page_');
+      assert.notInclude(String(assets.stylesheet), 'card');
+    });
+  });
+
+  it.effect('reloads the module when an edit reaches a module only the widget was built from', () => {
+    return Effect.gen(function* () {
+      const served = yield* studioAssetsServer(BROWSER_PROJECT);
+
+      yield* importStudioAssets(served);
+      yield* editFile(served, 'widget.module.css', '.card {\n  color: green;\n}\n');
+      yield* importStudioAssets(served);
+
+      assert.strictEqual(served.loads(), 2);
     });
   });
 
@@ -70,6 +95,40 @@ layer(NodeServices.layer)('Studio assets plugin', (it) => {
       const result = yield* Effect.result(importStudioAssets(served));
 
       assert.isTrue(Result.isFailure(result));
+    });
+  });
+
+  it.effect('names the sizes and the budget when the widget script is larger than its raw budget', () => {
+    return Effect.gen(function* () {
+      const served = yield* studioAssetsServer(
+        BROWSER_PROJECT,
+        {},
+        {
+          ...ROOMY_WIDGET_BUDGET,
+          rawBytes: 1,
+        },
+      );
+
+      const failure = yield* Effect.flip(importStudioAssets(served));
+
+      assert.match(failure.message, /The widget script is \d+ bytes \(\d+ gzipped\), over its budget of 1 \(100000 gzipped\)/u);
+    });
+  });
+
+  it.effect('names the sizes and the budget when the widget script is larger than its gzipped budget', () => {
+    return Effect.gen(function* () {
+      const served = yield* studioAssetsServer(
+        BROWSER_PROJECT,
+        {},
+        {
+          ...ROOMY_WIDGET_BUDGET,
+          gzipBytes: 1,
+        },
+      );
+
+      const failure = yield* Effect.flip(importStudioAssets(served));
+
+      assert.match(failure.message, /The widget script is \d+ bytes \(\d+ gzipped\), over its budget of 100000 \(1 gzipped\)/u);
     });
   });
 

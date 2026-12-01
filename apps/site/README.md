@@ -28,7 +28,7 @@ The class-name typings of the CSS modules (`*.module.css.d.ts`) are git-ignored 
 npx turbo run css:types           # the typings of this package and of its workspace dependencies
 ```
 
-The package scripts (`npm run lint`, `npm test`, …) run only their own command: `npm test` does not build first, so `tests/app/worker.artifact.test.ts` reads whatever `dist/` holds.
+The package scripts (`npm run lint`, `npm test`, …) run only their own command: `npm test` does not build first, so `tests/app/worker.artifact.test.ts` and `tests/app/worker.artifact-size.test.ts` read whatever `dist/` holds.
 
 ### Signing in locally
 
@@ -67,6 +67,10 @@ Most suites import the Worker from source; a Vite plugin supplies the compiled b
 
 Set `CREDENTIAL_ENCRYPTION_KEY` and `MIGRATION_TOKEN` through the hosted secret settings. BFL API keys are entered privately through `/connect`, verified with BFL, and stored encrypted per user in D1. Records live in the D1 database `DB`; R2 (`BUCKET`) holds only uploaded images, results and previews. `MIGRATION_TOKEN` admits the `studio-db` CLI to `/admin/migrate` and `/admin/migrations`; without it those endpoints answer 404. Do not place credentials in source, hosting manifests, logs or prompts.
 
+### Worker size
+
+The Worker deploys as the single module `dist/server/index.js` (about 9.2 MB, about 2.3 MB gzipped), which embeds the pages' browser bundle and the MCP Apps widget's script. Cloudflare limits a Worker's uncompressed bundle to 64 MiB on every plan and no longer limits its compressed size (the [Workers limits](https://developers.cloudflare.com/workers/platform/limits/#worker-size), since 2026-09-04); a Worker must also run its global scope within 1 second at startup, which a larger bundle slows. The Site is held to the 64 MiB (`WORKER_SIZE_LIMIT_BYTES` of `tests/app/worker.artifact-size.test.ts`, which `npm run test:artifact` runs against the built module and `npx turbo run test` runs after the build). The widget's script is held to its own budget, `WIDGET_BUDGET` of `vite.config.ts` (300,000 bytes raw, 100,000 gzipped; it measures about 265,000 and 91,000): the build prints `widget_script_size` with both sizes and the budget, and fails above it (`@studio/vite-plugins`).
+
 ### Snapshot Finder providers
 
 The Snapshot Finder (`/snapshots` and the `snapshot_*` MCP tools) reads its provider settings in the Worker, through `Config`, when a search or a detail asks for them. None of them is needed to start the Worker or to run the tests: `npm test` of `packages/image-search` and the Site's snapshot suites pass with none set, and a Worker started without them answers `SearchSnapshots` with Commons and Flickr listed as failed with a `ProviderNotConfigured` reason that names the missing setting, and Openverse answering. An empty value, as `.env.example` leaves them, counts as unset. Set them locally in `.env` and in hosting as secrets ([docs/sites-deployment.md](../../docs/sites-deployment.md#configure-hosting)).
@@ -95,6 +99,14 @@ Completed results include a private `result.viewUrl` to `/results/:draftId/:requ
 ## Attachments
 
 Chat attachment downloads accept HTTPS subdomains of the OpenAI file hosts and of `blob.core.windows.net`; each suffix includes a leading dot to reject deceptive lookalikes, and credentials, custom ports, fragments and redirects are blocked. `compose_attach_image_url` attaches a linked web image: only plain public HTTPS URLs are fetched, and every redirect target is checked by the same policy before it is requested. Both share the 9 MiB download limit, the image validation and the upright JPEG storage. Attachments open with every stable purejsimage codec and its experimental HEIC/HEIF codec (`#src/shared/api/opened-image.ts`); HEIC commonly carries HEVC/H.265 content that may be subject to third-party patent rights.
+
+## Chat cards
+
+The eight draft tools (`compose_create`, `compose_draft_state`, `compose_read`, `compose_attach_image`, `compose_attach_image_url`, `compose_attach_snapshot`, `compose_update`, `compose_remove_reference`) and the four result tools (`compose_result`, `compose_poll`, `compose_group_status`, `compose_poll_group`) link an MCP Apps widget, the resource `ui://studio/widget-v2.html` of type `text/html;profile=mcp-app`. Hosts that show widgets draw a draft card (thumbnails, prompt and options, attachment status, and for a snapshot scene the credit and share-alike note) or a result card (the images, size, model, date, and **Download** and **Details** buttons); other hosts read the tool's text and structured result as before.
+
+The pictures travel in the tool result's `_meta`, which only the widget receives: `_meta.draftCard` carries the `card-640` thumbnails, and `_meta['studio/resultCard']` carries one preview per image, at most 96 KiB each and 384 KiB per result (an image past the budget shows no picture and keeps its buttons). The resource declares a content security policy with no connections and no outside resources, and `_meta.ui.domain` names the Site's origin. **Download** and **Details** ask the host to open the original's download URL and the result page (`ui/open-link`) in the user's browser.
+
+The widget only shows: it starts no tool calls, so every change goes through the chat. There are no snapshot widgets yet and no zip download. See [ARCHITECTURE.md](ARCHITECTURE.md#mcp-apps-widget).
 
 ## Library and favorites
 

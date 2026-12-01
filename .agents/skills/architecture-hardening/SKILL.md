@@ -67,7 +67,7 @@ Use the vocabulary of [`codebase-design`](../codebase-design/SKILL.md) (deep mod
      - A late response cannot overwrite newer state.
      - No combination of state leaves a user stuck.
 7. **Architecture you can enforce: ratchets.** Never rely on prose to keep entropy out. A ratchet here is a house rule in `packages/oxlint-config/src/app/lint/` with a RuleTester suite, enforced at zero warnings.
-   - Existing violations are fixed in the same sweep. When a sweep cannot finish in one wave, the rule ships with a per-file allowlist that can only shrink, with a reason per entry, in the package's lint configuration (`SITE_EXEMPTIONS` in `apps/site/tooling/lint/oxlint.ts`).
+   - Existing violations are fixed in the same sweep. When a sweep cannot finish in one wave, the rule ships with a per-file allowlist that can only shrink, with a reason per entry, in the package's lint configuration (`SITE_EXEMPTIONS` in `apps/site/tooling/lint/site-exemptions.ts`).
    - Cross-layer imports are already checked by `turbo boundaries` and `site/hexagonal-architecture` (`packages/architecture-lint/`). Extend those; do not add a second mechanism. Candidates:
      - a rule against writes to a status column outside its owner;
      - a rule against read-spread-write of JSON columns;

@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option, Schema } from 'effect';
+import { Effect, Option, Record, Schema } from 'effect';
 
 import { CapturedInteractionSchema, CapturedLoadSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
-import { assetSizes, mergedBudget, performanceBudget, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
+import { assetSizes, BundleBudgetFileSchema, joinedBudget, performanceBudget, stateBudget, StateBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
 
 /**
  * The Web Vitals of a quick page load.
@@ -24,14 +24,15 @@ const CAPTURED: readonly CapturedPage[] = [
       {
         bytes: 3000,
         gzipBytes: 1000,
-        path: '/assets/studio.js',
+        path: '/assets/hydrate.js',
       },
       {
         bytes: 900,
         gzipBytes: 300,
-        path: '/assets/studio.css',
+        path: '/assets/studio-ZyXw9876.css',
       },
     ],
+    build: Option.none(),
     name: 'library/home',
     path: '/',
     vitals: VITALS,
@@ -45,19 +46,20 @@ const CAPTURED: readonly CapturedPage[] = [
       {
         bytes: 3000,
         gzipBytes: 1000,
-        path: '/assets/studio.js',
+        path: '/assets/hydrate.js',
       },
       {
         bytes: 600,
         gzipBytes: 200,
-        path: '/assets/group.js',
+        path: '/assets/group-QwEr5678.js',
       },
       {
         bytes: 900,
         gzipBytes: 300,
-        path: '/assets/studio.css',
+        path: '/assets/studio-ZyXw9876.css',
       },
     ],
+    build: Option.none(),
     name: 'groups/groups',
     path: '/groups',
     vitals: {
@@ -79,9 +81,9 @@ describe('Performance budget', () => {
 
   it('measures the size of every script and stylesheet by its path, once', () => {
     assert.deepStrictEqual(assetSizes(CAPTURED), {
-      '/assets/group.js': 200,
-      '/assets/studio.css': 300,
-      '/assets/studio.js': 1000,
+      '/assets/group-QwEr5678.js': 200,
+      '/assets/hydrate.js': 1000,
+      '/assets/studio-ZyXw9876.css': 300,
     });
   });
 
@@ -102,14 +104,17 @@ describe('Performance budget', () => {
     });
   });
 
-  it.effect('reads a budget file back as it was written', () => {
+  it.effect('reads the bundle and state budget files back as they were written', () => {
     return Effect.gen(function* () {
       const budget = performanceBudget(CAPTURED);
-      const text = yield* Schema.encodeEffect(PerformanceBudgetFileSchema)(budget);
+      const bundle = yield* Schema.encodeEffect(BundleBudgetFileSchema)(budget.bundle);
+      const state = yield* Schema.encodeEffect(StateBudgetFileSchema)(stateBudget(budget, 'library'));
 
-      const read = yield* Schema.decodeEffect(PerformanceBudgetFileSchema)(text);
+      const readBundle = yield* Schema.decodeEffect(BundleBudgetFileSchema)(bundle);
+      const readState = yield* Schema.decodeEffect(StateBudgetFileSchema)(state);
 
-      assert.deepStrictEqual(read, budget);
+      assert.deepStrictEqual(readBundle, budget.bundle);
+      assert.deepStrictEqual(readState, stateBudget(budget, 'library'));
     });
   });
 
@@ -124,40 +129,31 @@ describe('Performance budget', () => {
     });
   });
 
-  it('replaces the entries of the captured states and the totals and keeps the other states of the earlier budget', () => {
-    const earlier = performanceBudget(CAPTURED);
+  it('keeps in the budget of a state only the loads and interactions of that state', () => {
+    const budget = performanceBudget(CAPTURED);
 
-    const measured = performanceBudget([
-      CapturedLoadSchema.make({
-        assets: [],
-        name: 'library/home',
-        path: '/',
-        vitals: {
-          ...VITALS,
-          lcp: 999,
+    assert.deepStrictEqual(stateBudget(budget, 'library'), {
+      interactions: {
+        'library/viewer': {
+          inp: 48,
         },
-      }),
-    ]);
-
-    const merged = mergedBudget(measured, Option.some(earlier), ['library']);
-
-    assert.deepStrictEqual(merged.bundle, measured.bundle);
-    assert.deepStrictEqual(merged.interactions, {});
-    assert.deepStrictEqual(merged.loads, {
-      'groups/groups': {
-        ...VITALS,
-        lcp: 240,
       },
-      'library/home': {
-        ...VITALS,
-        lcp: 999,
+      loads: {
+        'library/home': VITALS,
       },
+    });
+    assert.deepStrictEqual(stateBudget(budget, 'no-key'), {
+      interactions: {},
+      loads: {},
     });
   });
 
-  it('is the measured budget when no earlier budget exists', () => {
-    const measured = performanceBudget(CAPTURED);
+  it('joins the bundle and the state budgets into the budget they were split from, entries in alphabetical order', () => {
+    const budget = performanceBudget(CAPTURED);
 
-    assert.deepStrictEqual(mergedBudget(measured, Option.none(), ['library']), measured);
+    const joined = joinedBudget(budget.bundle, [stateBudget(budget, 'library'), stateBudget(budget, 'groups')]);
+
+    assert.deepStrictEqual(joined, budget);
+    assert.deepStrictEqual(Record.keys(joined.loads), ['groups/groups', 'library/home']);
   });
 });

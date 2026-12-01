@@ -18,7 +18,7 @@ const FAVORITING_TIME = 120_000;
  * Favorites the image the viewer shows and moves on to the next one.
  */
 const favoriteAndMoveOn = async (page: Page) => {
-  await pressStar(page, 'Add to favorites', true);
+  await pressStar(page, true);
   await moveViewer(page, 'Next image');
   await expect(page.locator('button[aria-pressed="true"]')).toHaveCount(0);
 };

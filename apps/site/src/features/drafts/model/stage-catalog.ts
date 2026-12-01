@@ -7,7 +7,7 @@ import { StageOptionSchema } from '#src/features/drafts/model/stage-option.ts';
 /**
  * The stages answered by attaching an image, in the order they are asked; each is named for the image role it fills.
  */
-const UploadStageIdSchema = Schema.Literals(['scene', 'person']);
+export const UploadStageIdSchema = Schema.Literals(['scene', 'person']);
 
 /**
  * The last stage, reached once every stage that applies is answered: the draft is prepared and submitted.

@@ -5,6 +5,7 @@ import { InspectionOutputSchema } from '#src/app/mcp/inspection-output.ts';
 import { ReferenceOutputSchema } from '#src/app/mcp/reference-output.ts';
 import { ToolFailureSchema } from '#src/app/mcp/tool-failure-schema.ts';
 import { DELETING_TOOL, OPEN_WORLD_TOOL, READING_TOOL, STUDIO_TOOL } from '#src/app/mcp/tool-hints.ts';
+import { TOOL_WIDGET_META } from '#src/app/mcp/widget-meta.ts';
 import { attachmentRequest, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { DraftAddressSchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
@@ -53,7 +54,9 @@ export const ComposeCreate = Tool.make('compose_create', {
   description: 'Create an empty composition draft',
   failure: ToolFailureSchema,
   success: DraftViewSchema,
-}).annotateMerge(STUDIO_TOOL);
+})
+  .annotateMerge(STUDIO_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Lists the saved generations of every draft.
@@ -85,7 +88,9 @@ export const ComposeDraftState = Tool.make('compose_draft_state', {
   failure: ToolFailureSchema,
   parameters: DraftAddressSchema,
   success: DraftViewSchema,
-}).annotateMerge(READING_TOOL);
+})
+  .annotateMerge(READING_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Reads a draft with its reference images, which reach the model as image content.
@@ -96,7 +101,9 @@ export const ComposeRead = Tool.make('compose_read', {
   failure: ToolFailureSchema,
   parameters: DraftAddressSchema,
   success: ReferenceOutputSchema,
-}).annotateMerge(READING_TOOL);
+})
+  .annotateMerge(READING_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Attaches a chat photo through the host's native file input.
@@ -110,6 +117,7 @@ export const ComposeAttachImage = Tool.make('compose_attach_image', {
 })
   .annotateMerge(STUDIO_TOOL)
   .annotate(Tool.Meta, {
+    ...TOOL_WIDGET_META,
     'openai/fileParams': ['file'],
   });
 
@@ -122,7 +130,9 @@ export const ComposeAttachImageUrl = Tool.make('compose_attach_image_url', {
   failure: ToolFailureSchema,
   parameters: WebAttachmentRequestSchema,
   success: DraftViewSchema,
-}).annotateMerge(OPEN_WORLD_TOOL);
+})
+  .annotateMerge(OPEN_WORLD_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Detaches one optional named reference from a draft.
@@ -132,7 +142,9 @@ export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
   failure: ToolFailureSchema,
   parameters: ReferenceRemovalSchema,
   success: DraftViewSchema,
-}).annotateMerge(STUDIO_TOOL);
+})
+  .annotateMerge(STUDIO_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Reads the stage catalog that orders the questionnaire.
@@ -153,7 +165,9 @@ export const ComposeUpdate = Tool.make('compose_update', {
   failure: ToolFailureSchema,
   parameters: DraftRevisionSchema,
   success: DraftViewSchema,
-}).annotateMerge(STUDIO_TOOL);
+})
+  .annotateMerge(STUDIO_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Lists the saved generations of one draft.
@@ -195,7 +209,9 @@ export const ComposeResult = Tool.make('compose_result', {
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: StoredResultSchema,
-}).annotateMerge(READING_TOOL);
+})
+  .annotateMerge(READING_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Gives the model actual pixels of a ready image for visual inspection.
@@ -227,7 +243,9 @@ export const ComposePoll = Tool.make('compose_poll', {
   failure: ToolFailureSchema,
   parameters: PollRequestSchema,
   success: PollOutcomeSchema,
-}).annotateMerge(STUDIO_TOOL);
+})
+  .annotateMerge(STUDIO_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Repeats one generation into its group as a new paid generation.
@@ -259,7 +277,9 @@ export const ComposeGroupStatus = Tool.make('compose_group_status', {
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: GroupProgressSchema,
-}).annotateMerge(READING_TOOL);
+})
+  .annotateMerge(READING_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Deletes a generation group with all its members.
@@ -281,4 +301,6 @@ export const ComposePollGroup = Tool.make('compose_poll_group', {
   failure: ToolFailureSchema,
   parameters: GroupPollRequestSchema,
   success: GroupProgressSchema,
-}).annotateMerge(STUDIO_TOOL);
+})
+  .annotateMerge(STUDIO_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);

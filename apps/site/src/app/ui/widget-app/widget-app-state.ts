@@ -1,0 +1,59 @@
+import { Array, Option, Schema } from 'effect';
+
+import { type WidgetAppModel, WidgetCard } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { DraftCardMetaSchema } from '#src/features/drafts/model/draft-card.ts';
+import { withSiteLinks } from '#src/features/results/model/result-card-link.ts';
+import { ResultCardMetaSchema } from '#src/features/results/model/result-card.ts';
+import type { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
+
+/**
+ * Decodes a tool result's `_meta` as a draft card; the host's data is untrusted, so a result without one shows no card.
+ */
+const decodeDraftCardMeta = Schema.decodeUnknownOption(DraftCardMetaSchema);
+
+/**
+ * Decodes a tool result's `_meta` as the result card's.
+ */
+const decodeResultCardMeta = Schema.decodeUnknownOption(ResultCardMetaSchema);
+
+/**
+ * The draft card of a tool result, none unless its `_meta` carries one.
+ */
+const draftCardOf = ({ _meta }: typeof ToolResultSchema.Type) => {
+  return Option.map(decodeDraftCardMeta(_meta), ({ draftCard }) => {
+    return WidgetCard.DraftCard({
+      card: draftCard,
+    });
+  });
+};
+
+/**
+ * The result card of a tool result, none unless its `_meta` carries one; the host's data is untrusted, so an image
+ * keeps only the links that are https URLs on the origin the widget was served with (`origin`).
+ */
+const resultCardOf = (origin: string, { _meta }: typeof ToolResultSchema.Type) => {
+  return Option.map(decodeResultCardMeta(_meta), (meta) => {
+    const { images } = meta['studio/resultCard'];
+
+    return WidgetCard.ResultCard({
+      card: {
+        images: Array.map(images, (image) => {
+          return withSiteLinks(origin, image);
+        }),
+      },
+    });
+  });
+};
+
+/**
+ * The card the tool result the widget holds is shown as, none while the widget holds no result or one that no card
+ * shows. The origin is the one the widget opens links on. A result is tried against each kind of card in turn; the
+ * first that decodes it is the card.
+ */
+export const cardOf = (model: typeof WidgetAppModel.Type, origin: string) => {
+  return Option.flatMap(model.result, (result) => {
+    return Option.orElse(draftCardOf(result), () => {
+      return resultCardOf(origin, result);
+    });
+  });
+};

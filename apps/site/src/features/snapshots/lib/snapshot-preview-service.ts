@@ -4,7 +4,7 @@ import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.t
 import { Array, Context, Duration, Effect, Layer, Schema, Struct } from 'effect';
 
 import { MAX_ATTACHMENT_BYTES } from '#src/features/drafts/model/image-size-limits.ts';
-import { ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
+import { MAX_PREVIEW_SIDE, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
 import { MAX_INSPECTION_BYTES } from '#src/features/results/model/inspection-image.ts';
 import { downloadTarget } from '#src/features/snapshots/lib/snapshot-download-plan.ts';
 import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
@@ -101,15 +101,23 @@ const readAndRender = Effect.fnUntraced(function* (services: PreviewServices, id
     }),
   );
 
-  return yield* Effect.mapError(
-    services.previews.render({
-      data: file.data,
-      mime: file.mediaType,
-    }),
+  const rendered = yield* Effect.mapError(
+    services.previews.render(
+      Effect.succeed({
+        data: file.data,
+        mime: file.mediaType,
+      }),
+      MAX_PREVIEW_SIDE,
+      Effect.succeed(true),
+    ),
     (cause) => {
       return unavailable(id, cause);
     },
   );
+
+  return yield* Effect.mapError(Effect.fromOption(rendered), () => {
+    return unavailable(id);
+  });
 });
 
 /**

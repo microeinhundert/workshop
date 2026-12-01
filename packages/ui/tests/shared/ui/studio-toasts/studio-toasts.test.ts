@@ -7,11 +7,11 @@ import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, describe, it as inDocument, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { documentContainer } from '@studio/test-kit/features/views/lib/document-container.ts';
 import { Duration, Effect, Function, pipe, Predicate, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { StudioToasts, ToastIdSchema, Toasts } from '#src/shared/ui/studio-toasts/studio-toasts.ts';
-import { documentContainer } from '#tests/helpers/document-container.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 
 import styles from '#src/shared/ui/studio-toasts/studio-toasts.module.css';
@@ -222,11 +222,11 @@ describe('Studio toasts', () => {
         const container = yield* documentContainer;
 
         yield* BrowserHost.mountEffect(Page, {}, container);
-        yield* settled(() => {
+        yield* settled('the fail button is drawn', () => {
           return Predicate.isNotNull(container.querySelector('#fail'));
         });
         container.querySelector<HTMLElement>('#fail')?.click();
-        yield* settled(() => {
+        yield* settled('the failure toast shows Failure 1', () => {
           return pipe(container.textContent, String.includes('Failure 1'));
         });
 

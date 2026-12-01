@@ -10,7 +10,7 @@ describe('Component views', () => {
       const polls = MutableRef.make(0);
 
       const waiting = yield* Effect.forkChild(
-        settled(() => {
+        settled('the third look', () => {
           return MutableRef.incrementAndGet(polls) === 3;
         }),
       );
@@ -19,6 +19,23 @@ describe('Component views', () => {
       yield* Fiber.join(waiting);
 
       assert.strictEqual(MutableRef.get(polls), 3);
+    });
+  });
+
+  it.effect('fails naming what it waited for when the page never shows it', () => {
+    return Effect.gen(function* () {
+      const never = MutableRef.make(false);
+
+      const waiting = yield* settled('the flag is raised', () => {
+        return MutableRef.get(never);
+      }).pipe(Effect.flip, Effect.forkChild);
+
+      yield* TestClock.adjust(Duration.seconds(2));
+      const failure = yield* Fiber.join(waiting);
+
+      assert.strictEqual(failure._tag, 'SettledTimedOut');
+      assert.strictEqual(failure.waitedFor, 'the flag is raised');
+      assert.include(failure.message, 'the flag is raised');
     });
   });
 

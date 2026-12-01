@@ -4,6 +4,7 @@ import { Tool } from 'effect/ai';
 import { SnapshotInspectionOutputSchema } from '#src/app/mcp/snapshot-inspection-output.ts';
 import { ToolFailureSchema } from '#src/app/mcp/tool-failure-schema.ts';
 import { OPEN_WORLD_TOOL, READING_OPEN_WORLD_TOOL, READING_TOOL } from '#src/app/mcp/tool-hints.ts';
+import { TOOL_WIDGET_META } from '#src/app/mcp/widget-meta.ts';
 import { DraftViewSchema } from '#src/features/drafts/model/draft-views.ts';
 import { SnapshotFindRequestSchema } from '#src/features/snapshots/model/snapshot-find-request.ts';
 import { SnapshotFoundSchema } from '#src/features/snapshots/model/snapshot-found-page.ts';
@@ -55,4 +56,6 @@ export const ComposeAttachSnapshot = Tool.make('compose_attach_snapshot', {
   failure: ToolFailureSchema,
   parameters: SnapshotSceneRequestSchema.mapFields(Struct.omit(['licenceMode'])),
   success: DraftViewSchema,
-}).annotateMerge(OPEN_WORLD_TOOL);
+})
+  .annotateMerge(OPEN_WORLD_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);

@@ -4,6 +4,7 @@ import { McpProtocol, McpServer } from 'effect/ai';
 import { contentTools } from '#src/app/mcp/content-tools.ts';
 import { callerMiddleware, respond } from '#src/app/mcp/mcp-caller.ts';
 import { JsonTools } from '#src/app/mcp/tool-registry.ts';
+import { widgetResource } from '#src/app/mcp/widget-resource.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
 import { SNAPSHOT_TOOL_VIEWS } from '#src/app/views/snapshot-tool-views.ts';
 import { PlatformRoute } from '#src/shared/model/routes/platform-route.ts';
@@ -12,20 +13,11 @@ import { PlatformRoute } from '#src/shared/model/routes/platform-route.ts';
  * Each JSON tool answers with the linked view of its query or command, for the caller of the request.
  */
 const jsonToolHandlers = JsonTools.toLayer({
-  compose_attach_snapshot: (input) => {
-    return respond(SNAPSHOT_TOOL_VIEWS.attachSnapshot, input);
-  },
-  compose_create: (input) => {
-    return respond(LINKED_VIEWS.create, input);
-  },
   compose_delete_generation: (input) => {
     return respond(LINKED_VIEWS.deleteGeneration, input);
   },
   compose_delete_group: (input) => {
     return respond(LINKED_VIEWS.deleteGroup, input);
-  },
-  compose_draft_state: (input) => {
-    return respond(LINKED_VIEWS.draftState, input);
   },
   compose_edit: (input) => {
     return respond(LINKED_VIEWS.edit, input);
@@ -42,12 +34,6 @@ const jsonToolHandlers = JsonTools.toLayer({
   compose_open: (input) => {
     return respond(LINKED_VIEWS.status, input);
   },
-  compose_poll: (input) => {
-    return respond(LINKED_VIEWS.waitForGeneration, input);
-  },
-  compose_remove_reference: (input) => {
-    return respond(LINKED_VIEWS.removeReference, input);
-  },
   compose_repeat: (input) => {
     return respond(LINKED_VIEWS.repeat, input);
   },
@@ -56,9 +42,6 @@ const jsonToolHandlers = JsonTools.toLayer({
   },
   compose_status: (input) => {
     return respond(LINKED_VIEWS.status, input);
-  },
-  compose_update: (input) => {
-    return respond(LINKED_VIEWS.update, input);
   },
   snapshot_saved: (input) => {
     return respond(SNAPSHOT_TOOL_VIEWS.savedSnapshots, input);
@@ -81,6 +64,6 @@ export const mcpRoutes = McpServer.layerHttpRequestScoped({
   name: 'flux-person-compose-studio',
   path: PlatformRoute.routes.Mcp.path,
   protocols: [McpProtocol.v2026_07_28],
-  registrations: Layer.mergeAll(studioTools, callerMiddleware),
+  registrations: Layer.mergeAll(studioTools, widgetResource, callerMiddleware),
   version: '1.0.3',
 });

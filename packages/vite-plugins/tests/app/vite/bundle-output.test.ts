@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, HashSet, Layer, pipe, Predicate, Record, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { bundledModules, entryCode, hashFiles, servedFiles, stylesheetName } from '#src/app/vite/bundle-output.ts';
+import { bundledModules, entryCode, hashFiles, servedFiles, stylesheetName, stylesheetText } from '#src/app/vite/bundle-output.ts';
 import { builtBrowserProject } from '#tests/helpers/browser-projects.ts';
 import { assetsOf, chunksOf } from '#tests/helpers/bundle-files.ts';
 
@@ -83,6 +83,22 @@ layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto))('Bundle output'
       const files = yield* builtBrowserProject;
 
       assert.match(stylesheetName(files), /^studio-[\w-]+\.css$/u);
+    });
+  });
+
+  it.effect('reads the stylesheet text', () => {
+    return Effect.gen(function* () {
+      const files = yield* builtBrowserProject;
+
+      assert.match(stylesheetText(files), /\.page_[\da-f]{6}/u);
+    });
+  });
+
+  it.effect('reads no stylesheet text when no entry imports CSS', () => {
+    return Effect.gen(function* () {
+      const files = yield* builtBrowserProject;
+
+      assert.strictEqual(stylesheetText(chunksOf(files)), '');
     });
   });
 

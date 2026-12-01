@@ -5,6 +5,7 @@ import { componentPropsDoc } from '../component-props-doc.ts';
 import { controlledValueNeedsInput } from '../controlled-value-needs-input.ts';
 import { eachObjectRows } from '../each-object-rows.ts';
 import { noChangedAfterLoaded } from '../no-changed-after-loaded.ts';
+import { noClassnamesInClass } from '../no-classnames-in-class.ts';
 import { noDomOutsidePrimitives } from '../no-dom-outside-primitives.ts';
 import { noEffectRunInComponents } from '../no-effect-run-in-components.ts';
 import { noPropCopyInInit } from '../no-prop-copy-in-init.ts';
@@ -34,6 +35,7 @@ export const uiRules = {
   'controlled-value-needs-input': controlledValueNeedsInput,
   'each-object-rows': eachObjectRows,
   'no-changed-after-loaded': noChangedAfterLoaded,
+  'no-classnames-in-class': noClassnamesInClass,
   'no-dom-outside-primitives': noDomOutsidePrimitives,
   'no-effect-run-in-components': noEffectRunInComponents,
   'no-prop-copy-in-init': noPropCopyInInit,

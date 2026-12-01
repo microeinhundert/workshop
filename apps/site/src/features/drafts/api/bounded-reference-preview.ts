@@ -1,10 +1,11 @@
-import { Effect, Layer, Number } from 'effect';
+import { Effect, Layer, Number, Option } from 'effect';
 
 import { MAX_IMAGE_PIXELS } from '#src/features/drafts/model/image-size-limits.ts';
-import { MAX_PREVIEW_SIDE, type ReferencePreviewRenderer, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
-import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
+import { type ReferencePreviewRenderer, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
+import { CodecPermit, MAX_PERMIT_IO } from '#src/shared/api/image-codec-permit.ts';
 import { type OpenedImage, openImage } from '#src/shared/api/opened-image.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
+import type { Operation } from '#src/shared/model/operation.ts';
 import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -47,19 +48,19 @@ const previewBusy = () => {
 /**
  * The width that brings the longer side of an image down to the preview bound.
  */
-const boundedWidth = ({ height, width }: Dimensions) => {
+const boundedWidth = ({ height, width }: Dimensions, maxSide: number) => {
   if (width >= height) {
-    return MAX_PREVIEW_SIDE;
+    return maxSide;
   }
 
-  return Number.round((MAX_PREVIEW_SIDE * width) / height, 0);
+  return Number.round((maxSide * width) / height, 0);
 };
 
 /**
  * Whether a stored reference is already as small as its preview would be.
  */
-const fitsUnchanged = ({ height, width }: Dimensions, { data }: ImageBytes) => {
-  return Number.max(width, height) <= MAX_PREVIEW_SIDE && data.length <= MAX_PASSTHROUGH_BYTES;
+const fitsUnchanged = ({ height, width }: Dimensions, { data }: ImageBytes, maxSide: number) => {
+  return Number.max(width, height) <= maxSide && data.length <= MAX_PASSTHROUGH_BYTES;
 };
 
 /**
@@ -79,11 +80,11 @@ const uprightPipeline = ({ image, keepsMetadata }: OpenedImage) => {
 /**
  * Encodes an opened reference scaled down to the preview bound as a JPEG on white.
  */
-const encodeBounded = (opened: OpenedImage) => {
+const encodeBounded = (opened: OpenedImage, maxSide: number) => {
   const encoded = uprightPipeline(opened)
     .resize({
       kernel: 'lanczos3',
-      width: boundedWidth(opened.size),
+      width: boundedWidth(opened.size, maxSide),
       withoutEnlargement: true,
     })
     .jpeg({
@@ -104,7 +105,7 @@ const encodeBounded = (opened: OpenedImage) => {
 /**
  * Renders the preview of a stored reference, or returns the reference unchanged when it already fits.
  */
-const renderPreview = Effect.fnUntraced(function* (stored: ImageBytes) {
+const renderPreview = Effect.fnUntraced(function* (stored: ImageBytes, maxSide: number) {
   const opened = yield* openImage(
     stored.data,
     {
@@ -113,14 +114,62 @@ const renderPreview = Effect.fnUntraced(function* (stored: ImageBytes) {
     previewUnavailable,
   );
 
-  if (fitsUnchanged(opened.size, stored)) {
+  if (fitsUnchanged(opened.size, stored, maxSide)) {
     return stored;
   }
 
   return {
-    data: yield* encodeBounded(opened),
+    data: yield* encodeBounded(opened, maxSide),
     mime: 'image/jpeg',
   };
+});
+
+/**
+ * A preview to render: how to read the whole original, the size bound and the check whether the preview is still
+ * missing.
+ */
+interface PreviewRequest {
+  readonly isNeeded: Operation<boolean>;
+  readonly maxSide: number;
+  readonly original: Operation<ImageBytes>;
+}
+
+/**
+ * Under the codec permit, asks whether the preview is still needed and reads the original if so, within
+ * {@link MAX_PERMIT_IO}: the read holds the permit other requests wait for.
+ */
+const readIfNeeded = Effect.fnUntraced(
+  function* ({ isNeeded, original }: PreviewRequest) {
+    if (!(yield* isNeeded)) {
+      return Option.none<ImageBytes>();
+    }
+
+    const bytes = yield* original;
+
+    return Option.some(bytes);
+  },
+  Effect.timeoutOrElse({
+    duration: MAX_PERMIT_IO,
+    orElse: () => {
+      return Effect.fail(previewBusy());
+    },
+  }),
+);
+
+/**
+ * The work under the codec permit: the timed check and read, then the uninterruptible render when the preview is
+ * needed, so codec memory is always released.
+ */
+const renderUnderPermit = Effect.fnUntraced(function* (request: PreviewRequest) {
+  const original = yield* readIfNeeded(request);
+
+  if (Option.isNone(original)) {
+    return Option.none<ImageBytes>();
+  }
+
+  const preview = yield* Effect.uninterruptible(renderPreview(original.value, request.maxSide));
+
+  return Option.some(preview);
 });
 
 /**
@@ -147,10 +196,15 @@ export class BoundedReferencePreview implements ReferencePreviewRenderer {
   }
 
   /**
-   * Renders the preview under the shared codec permit; rendering is uninterruptible so codec memory is always
-   * released.
+   * Renders the preview under the shared codec permit unless `isNeeded` reports, once the permit is held, that it is
+   * no longer missing. The check and the read of the original run under the permit, so only the request holding it
+   * buffers an original.
    */
-  render(image: ImageBytes) {
-    return Effect.uninterruptible(renderPreview(image)).pipe(this.permit.withPermit(previewBusy));
+  render(original: Operation<ImageBytes>, maxSide: number, isNeeded: Operation<boolean>) {
+    return renderUnderPermit({
+      isNeeded,
+      maxSide,
+      original,
+    }).pipe(this.permit.withPermit(previewBusy));
   }
 }

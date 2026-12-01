@@ -4,12 +4,12 @@ import { assert, describe, it } from '@effect/vitest';
 import { TrashIcon } from '@studio/icons/shared/ui/trash.ts';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { quiet, settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { documentContainer } from '@studio/test-kit/features/views/lib/document-container.ts';
 import { Effect, Function, Option, Predicate, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { AlertModal } from '#src/shared/ui/alert-modal/alert-modal.ts';
 import { ModalIdSchema } from '#src/shared/ui/modal/modal.ts';
-import { documentContainer } from '#tests/helpers/document-container.ts';
 
 import modalStyles from '#src/shared/ui/modal/modal.module.css';
 
@@ -109,14 +109,14 @@ const openAlert = Effect.gen(function* () {
   const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Library, {}, container);
-  yield* settled(() => {
+  yield* settled('the delete button is drawn', () => {
     return Predicate.isNotNull(document.querySelector('#delete'));
   });
   const button = Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>('#delete')));
 
   button.focus();
   button.click();
-  yield* settled(() => {
+  yield* settled('the alert modal is open with Keep image focused', () => {
     return focused() === 'Keep image' && Predicate.isNotNull(document.querySelector(`.${modalStyles.popup}:not([data-starting-style])`));
   });
 
@@ -172,7 +172,7 @@ describe('AlertModal in the browser', () => {
       yield* Effect.promise(() => {
         return userEvent.keyboard('{Escape}');
       });
-      yield* settled(() => {
+      yield* settled('the alert modal is closed with Delete focused', () => {
         return !isShown() && focused() === 'Delete';
       });
 
@@ -219,7 +219,7 @@ describe('AlertModal in the browser', () => {
       yield* Effect.promise(() => {
         return userEvent.keyboard('{Tab}{Enter}');
       });
-      yield* settled(() => {
+      yield* settled('the alert shows its message', () => {
         return alert.querySelector('[role="alert"]')?.textContent !== '';
       });
 

@@ -202,6 +202,7 @@ const stateDeclarations = Effect.map(stylesheetRules, (rules) => {
             return {
               declaration,
               element: elementRules(sheet, element),
+              name: element,
               place: `${rule.path}: ${selector} { ${declaration.property} }`,
             };
           });
@@ -230,8 +231,8 @@ layer(NodeServices.layer)('State motion of the stylesheets of @studio/ui and the
           Filter.fromPredicate(({ declaration, element }) => {
             return pipe(isUndrawn, Predicate.or(isCustomProperty), Predicate.or(isEasedIn(element.withRoot)), Predicate.not)(declaration.property);
           }),
-          Result.map(({ place }) => {
-            return place;
+          Result.map(({ declaration, name, place }) => {
+            return `${place} jumps: add "${declaration.property}" to the transition of the rule that styles ${name} (or of the stylesheet's root rule), since a modifier class such as .danger repeats the transition list of its base class`;
           }),
         );
       });

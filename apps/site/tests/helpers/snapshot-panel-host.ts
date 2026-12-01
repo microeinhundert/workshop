@@ -97,14 +97,12 @@ export const SnapshotPanelHost = Html.component({
 
     const panel = SnapshotLightboxPanel(h, {
       onCopy: SnapshotPanelHostMessage.Pressed(),
-      onReject: SnapshotPanelHostMessage.Pressed(),
       onSaveAssessment: Function.constant(SnapshotPanelHostMessage.Pressed()),
       onToggleCollection: (collectionId) => {
         return SnapshotPanelHostMessage.ToggledCollection({
           collectionId,
         });
       },
-      onToggleFavorite: SnapshotPanelHostMessage.Pressed(),
       props: {
         assessment: {
           failure: Option.none(),

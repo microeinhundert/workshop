@@ -2,7 +2,6 @@ import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { ChevronLeftIcon } from '@studio/icons/shared/ui/chevron-left.ts';
 import { ChevronRightIcon } from '@studio/icons/shared/ui/chevron-right.ts';
-import { CloseIcon } from '@studio/icons/shared/ui/close.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
 
 import { SnapshotLightboxMessage } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
@@ -11,7 +10,7 @@ import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightb
 
 /**
  * Options of {@link SnapshotLightboxControls}: the dialog's parts, and whether the gallery has a snapshot before and
- * after the one shown and whether the details sheet is docked beside the photograph, as its `props`.
+ * after the one shown and whether the details sheet lies over the photograph's right side, which moves the next arrow clear of it, as its `props`.
  */
 export interface SnapshotLightboxControlsOptions {
   readonly parts: AlertDialogParts;
@@ -36,7 +35,7 @@ const SnapshotLightboxControlsClose = (h: Html.H<typeof SnapshotLightboxMessage.
       }),
     )
     .attr('id', 'snapshot-lightbox-close')
-    .children(CloseIcon(h));
+    .children(ChevronLeftIcon(h));
 };
 
 /**
@@ -48,6 +47,7 @@ const SnapshotLightboxControlsPrevious = (h: Html.H<typeof SnapshotLightboxMessa
     props: {
       disabled: !options.props.hasPrevious,
       label: 'Previous snapshot',
+      size: 'large',
       type: 'button',
     },
   })
@@ -64,6 +64,7 @@ const SnapshotLightboxControlsNext = (h: Html.H<typeof SnapshotLightboxMessage.T
     props: {
       disabled: !options.props.hasNext,
       label: 'Next snapshot',
+      size: 'large',
       type: 'button',
     },
   })
@@ -72,7 +73,7 @@ const SnapshotLightboxControlsNext = (h: Html.H<typeof SnapshotLightboxMessage.T
 };
 
 /**
- * The controls over the photograph: the button that leaves the lightbox and the arrows to the previous and the next
+ * The controls over the photograph: the back button that leaves the lightbox and the arrows to the previous and the next
  * snapshot.
  */
 export const SnapshotLightboxControls = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxControlsOptions) => {

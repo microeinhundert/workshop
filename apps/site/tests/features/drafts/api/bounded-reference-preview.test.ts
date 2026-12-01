@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
 import { BoundedReferencePreview } from '#src/features/drafts/api/bounded-reference-preview.ts';
-import { MAX_PREVIEW_SIDE } from '#src/features/drafts/model/reference-preview.ts';
+import { MAX_PREVIEW_SIDE, MAX_THUMBNAIL_SIDE } from '#src/features/drafts/model/reference-preview.ts';
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { dimensionsOf } from '#tests/helpers/image-inspection.ts';
 import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
@@ -35,12 +35,18 @@ const SMALL = png({
 /**
  * Renders the preview of a stored PNG reference.
  */
-const previewOf = (data: Uint8Array) => {
+const previewOf = (data: Uint8Array, maxSide = MAX_PREVIEW_SIDE) => {
   return Effect.flatMap(CodecPermit.make, (permit) => {
-    return new BoundedReferencePreview(permit).render({
-      data,
-      mime: 'image/png',
-    });
+    return new BoundedReferencePreview(permit)
+      .render(
+        Effect.succeed({
+          data,
+          mime: 'image/png',
+        }),
+        maxSide,
+        Effect.succeed(true),
+      )
+      .pipe(Effect.map(Option.getOrThrow));
   });
 };
 
@@ -64,6 +70,16 @@ describe(
         const preview = yield* previewOf(PORTRAIT);
 
         assert.deepStrictEqual(dimensionsOf(preview.data), [MAX_PREVIEW_SIDE / 2, MAX_PREVIEW_SIDE]);
+      });
+    });
+
+    it.effect('scales a large reference down to the thumbnail bound on its longer side', () => {
+      return Effect.gen(function* () {
+        const landscape = yield* previewOf(LANDSCAPE, MAX_THUMBNAIL_SIDE);
+        const portrait = yield* previewOf(PORTRAIT, MAX_THUMBNAIL_SIDE);
+
+        assert.deepStrictEqual(dimensionsOf(landscape.data), [MAX_THUMBNAIL_SIDE, MAX_THUMBNAIL_SIDE / 2]);
+        assert.deepStrictEqual(dimensionsOf(portrait.data), [MAX_THUMBNAIL_SIDE / 2, MAX_THUMBNAIL_SIDE]);
       });
     });
 

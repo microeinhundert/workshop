@@ -7,6 +7,7 @@ import { GenerationService } from '#src/features/generations/lib/generation-serv
 import { InspectionService } from '#src/features/results/lib/inspection-service.ts';
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
+import { ResultCardService } from '#src/features/results/lib/result-card-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
 import { snapshotChoiceOperations } from '#src/features/snapshots/lib/snapshot-choice-operations.ts';
 import { snapshotCollectionOperations } from '#src/features/snapshots/lib/snapshot-collection-operations.ts';
@@ -45,6 +46,7 @@ const makeDraftOperations = Effect.gen(function* () {
     read: draft.read,
     removeReference: committed(draft.removeReference),
     status: draft.status,
+    thumbnails: draft.thumbnails,
     update: committed(draft.update),
   };
 });
@@ -85,6 +87,7 @@ const makeResultOperations = Effect.gen(function* () {
   const inspection = yield* InspectionService;
   const preview = yield* PreviewService;
   const reference = yield* ReferenceService;
+  const resultCard = yield* ResultCardService;
   const result = yield* ResultService;
 
   return {
@@ -94,6 +97,7 @@ const makeResultOperations = Effect.gen(function* () {
     referenceDownload: reference.download,
     referenceImage: reference.image,
     result: result.result,
+    resultCardFacts: resultCard.facts,
     resultChunk: result.resultChunk,
     resultInfo: preview.resultInfo,
   };

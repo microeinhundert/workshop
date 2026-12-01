@@ -1,5 +1,4 @@
-import { HtmlServer } from '@effect/ui/html';
-import { classNames } from '@studio/ui/shared/model/class-names.ts';
+import { Html, HtmlServer } from '@effect/ui/html';
 import { Springs } from '@studio/ui/shared/ui/motion/springs.ts';
 import { Array, pipe, Record, String } from 'effect';
 
@@ -39,7 +38,7 @@ const attribute = (value: string) => {
  * `#app` and the hydrating module script. The stylesheet link and the module script carry the request's CSP nonce.
  */
 const template = (assets: StudioSsrDocumentAssets) => {
-  return `<!DOCTYPE html><html class="${attribute(classNames(...DOCUMENT_CLASSES))}" style="${attribute(SPRING_STYLE)}"><head><meta charset="utf-8" /><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport" /><meta content="#09080a" name="theme-color" /><meta content="dark" name="color-scheme" /><link href="${attribute(assets.stylesheetHref)}" nonce="${attribute(assets.nonce)}" rel="stylesheet" /></head><body><div id="app"><!--app-html--></div><script nonce="${attribute(assets.nonce)}" src="${attribute(assets.scriptHref)}" type="module"></script></body></html>`;
+  return `<!DOCTYPE html><html class="${attribute(Html.classNames(...DOCUMENT_CLASSES))}" style="${attribute(SPRING_STYLE)}"><head><meta charset="utf-8" /><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport" /><meta content="#09080a" name="theme-color" /><meta content="dark" name="color-scheme" /><link href="${attribute(assets.stylesheetHref)}" nonce="${attribute(assets.nonce)}" rel="stylesheet" /></head><body><div id="app"><!--app-html--></div><script nonce="${attribute(assets.nonce)}" src="${attribute(assets.scriptHref)}" type="module"></script></body></html>`;
 };
 
 /**

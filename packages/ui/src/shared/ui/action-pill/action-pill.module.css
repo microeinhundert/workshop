@@ -1,0 +1,95 @@
+/**
+ * Every control in the pill is a round, as tall as it is wide, so a pill of one control is a circle and a pill of more is
+ * an even pill. The pill carries its glass on a pseudo-element: a backdrop filter on the pill itself would become the
+ * containing block of a sheet drawn inside it, which is fixed to the screen. The pill stacks above the stage's title,
+ * position and arrows and its close control, so an open details sheet covers the header.
+ */
+.pill {
+  position: absolute;
+  z-index: var(--layer-sheet);
+  left: 0;
+  right: 0;
+  bottom: var(--space-gutter-bottom);
+  width: max-content;
+  margin-inline: auto;
+  isolation: isolate;
+  display: flex;
+  gap: var(--space-hairline);
+  padding: var(--space-1);
+}
+
+.pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-pill);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+/**
+ * One round control of the pill, which gives a little when pressed and looks pressed while the sheet it opens is open.
+ */
+.button {
+  display: grid;
+  place-items: center;
+  min-width: var(--size-round);
+  min-height: var(--size-round);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    color var(--spring-snappy),
+    background var(--spring-snappy),
+    transform var(--spring-bouncy);
+}
+
+.button svg {
+  width: var(--size-icon-large);
+  height: var(--size-icon-large);
+}
+
+.button:hover {
+  background: var(--color-hover);
+}
+
+.button:active {
+  transform: scale(var(--scale-pressed));
+}
+
+.button[data-popup-open] {
+  background: var(--color-pressed);
+}
+
+/**
+ * A control that destroys something turns red under the pointer, easing like the rest of its states.
+ */
+.danger {
+  transition:
+    color var(--spring-snappy),
+    background var(--spring-snappy),
+    transform var(--spring-bouncy);
+}
+
+.danger:hover {
+  color: var(--color-danger);
+}
+
+/**
+ * A toggle starts with a clear fill rather than none, so that pressing it eases its fill in, in the favorite's colour.
+ */
+.button[aria-pressed] svg {
+  fill: transparent;
+  transition: fill var(--spring-snappy);
+}
+
+.button[aria-pressed='true'] {
+  color: var(--color-favorite);
+}
+
+.button[aria-pressed='true'] svg {
+  fill: currentColor;
+}

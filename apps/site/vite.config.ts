@@ -48,14 +48,30 @@ const BROWSER_ENTRIES = {
 };
 
 /**
+ * The module that mounts the MCP Apps widget, which the Worker inlines into the HTML of the widget resource its MCP
+ * server serves; it builds to a script and a stylesheet of its own, apart from the pages' bundle.
+ */
+const WIDGET_ENTRY = 'src/app/ui/widget-entry.ts';
+
+/**
+ * The most the widget's script may weigh, raw and gzipped, which the build fails above. The script inlines its own copy
+ * of Effect and Effect UI and travels inside the Worker module, so it counts against the Worker's size limit
+ * (`tests/app/worker.artifact-size.test.ts`).
+ */
+const WIDGET_BUDGET = {
+  gzipBytes: 100_000,
+  rawBytes: 300_000,
+};
+
+/**
  * Whether Vitest loads this configuration, as its `VITEST` environment variable signals.
  */
 const IS_VITEST = Config.String('VITEST').pipe(Config.option, Effect.runSync, Option.isSome);
 
 /**
- * The suite that loads the built Worker from `dist/server/index.js`.
+ * The suites that load the built Worker from `dist/server/index.js`: its behavior, and its size against the Workers limit.
  */
-const ARTIFACT_SUITE = 'tests/app/worker.artifact.test.ts';
+const ARTIFACT_SUITES = ['tests/app/worker.artifact.test.ts', 'tests/app/worker.artifact-size.test.ts'];
 
 /**
  * The part of the artifact suite's path that every command-line filter naming it holds: Vitest runs the files whose path
@@ -91,7 +107,7 @@ const UNBUILT_SUITES = IS_VITEST
 
       if (named) {
         return yield* ArtifactSuiteUnbuilt.make({
-          message: `${ARTIFACT_SUITE} needs dist/server/index.js: run npm run test:artifact (builds first), or npx turbo run build`,
+          message: `${Array.join(ARTIFACT_SUITES, ', ')} need dist/server/index.js: run npm run test:artifact (builds first), or npx turbo run build`,
         });
       }
 
@@ -99,11 +115,11 @@ const UNBUILT_SUITES = IS_VITEST
         Effect.annotateLogs({
           reason: 'dist/server/index.js is not built',
           run: 'npx turbo run build, or npx turbo run test:artifact to build and run the suite',
-          suite: ARTIFACT_SUITE,
+          suites: Array.join(ARTIFACT_SUITES, ', '),
         }),
       );
 
-      return [ARTIFACT_SUITE];
+      return ARTIFACT_SUITES;
     }).pipe(Effect.provide(Layer.merge(NodeFileSystem.layer, NodeStdio.layer)), Effect.runPromise)
   : [];
 
@@ -113,6 +129,12 @@ const UNBUILT_SUITES = IS_VITEST
  * testing), `0`, `no`, `n` or `off`, and a value it does not read as a boolean fails the config.
  */
 const DEVTOOLS = Config.Boolean('STUDIO_DEVTOOLS').pipe(Config.withDefault(true), Effect.runSync);
+
+/**
+ * Whether this is the test run of `npm run test:coverage`, which instruments every module and sets `STUDIO_COVERAGE`; read
+ * as `Config.Boolean` and handed to the tests as the provided value `coverage` (`tests/helpers/test-run.ts`).
+ */
+const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false), Effect.runSync);
 
 /**
  * The instant the Worker's clock starts at under `vp dev`, as the `STUDIO_CLOCK_START` environment variable gives it in
@@ -175,6 +197,8 @@ export default defineConfig({
     studioCssModules(),
     studioAssets({
       entries: BROWSER_ENTRIES,
+      widget: WIDGET_ENTRY,
+      widgetBudget: WIDGET_BUDGET,
     }),
     studioClock({
       start: CLOCK_START,
@@ -209,6 +233,10 @@ export default defineConfig({
     // Test files of one worker share a module graph, so shared modules load once per worker, not once per file. A test
     // keeps its state in its own scope or resets it; nothing may rely on a fresh module per file (CONVENTIONS.md, "Tests").
     isolate: false,
+    // The switches of the test run, which tests read through `tests/helpers/test-run.ts`.
+    provide: {
+      coverage: COVERAGE,
+    },
     restoreMocks: true,
     unstubGlobals: true,
   },

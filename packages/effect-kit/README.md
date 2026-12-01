@@ -6,7 +6,7 @@ Primitives the Studio builds from Effect's own parts where Effect has no single 
 import { LookupTable } from '@studio/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` runs in the Worker and in Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). It is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as `satisfies` tables.
+The package has no runtime dependency but `effect`. `LookupTable` and `gzippedSize` run in the Worker and in Node.js (`gzippedSize` uses `CompressionStream`, which both provide); `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). It is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as `satisfies` tables.
 
 ## LookupTable
 
@@ -44,6 +44,10 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 - `ProcessRun` is `{ exitCode, stderr, stdout }`; a stream the command does not pipe (`'ignore'`, `'inherit'`) reads as an empty text. What a non-zero exit code means is the caller's to decide.
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (`signal`, such as `'SIGKILL'`, with the platform's error as `cause`) and carries what the process wrote, when a signal ended it. Any other failure of the exit (a lost child, a failed input stream) stays the platform's error.
 - It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `Effect.timeout`.
+
+## gzippedSize
+
+`gzippedSize(bytes)` is the size of some bytes once gzipped, as a server compresses them for the wire: the Site's widget budget (`@studio/vite-plugins`) and the browser tests' performance budget measure their scripts with it. It fails with `GzipFailed` when the compression stream rejects, keeping the rejection as its never-encoded cause.
 
 ## ServerOnlyCause
 
