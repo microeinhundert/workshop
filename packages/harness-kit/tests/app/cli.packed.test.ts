@@ -121,7 +121,9 @@ const typeScriptCompiler = Effect.gen(function* () {
   const path = yield* Path.Path;
   const manifest = yield* Effect.fromResult(Url.fromString(import.meta.resolve('typescript/package.json')));
 
-  return path.join(path.dirname(manifest.pathname), 'bin', 'tsc');
+  const manifestPath = yield* path.fromFileUrl(manifest);
+
+  return path.join(path.dirname(manifestPath), 'bin', 'tsc');
 });
 
 /**
