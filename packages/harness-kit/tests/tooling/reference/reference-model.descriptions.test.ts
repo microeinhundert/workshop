@@ -4,6 +4,7 @@ import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, Predica
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { HarnessConfigSchema } from '#src/features/config/model/harness-config.ts';
+import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 import { standaloneSchema } from '#src/shared/model/protocol-schema.ts';
 
 /**
@@ -197,6 +198,86 @@ layer(NodeServices.layer)('The descriptions of the reference', (it) => {
       );
 
       assert.deepStrictEqual(lost, ['after a check', 'after a default', 'after a transformation', 'on a defaulted key']);
+    });
+  });
+
+  it.effect('keeps a description on either side of optionalKey, after a built-in check, before a custom check, on a custom check with toJsonSchema, and on a plain or optional key', () => {
+    return Effect.gen(function* () {
+      const plainCheck = Schema.makeFilter((text: string) => {
+        return text.length > 0;
+      });
+
+      const expressedCheck = Schema.makeFilter(
+        (text: string) => {
+          return text.length > 0;
+        },
+        {
+          description: 'on a check with toJsonSchema',
+          toJsonSchema: unexpressedCheck,
+        },
+      );
+
+      const schema = Schema.Struct({
+        afterBuiltInCheck: Schema.String.check(Schema.isMinLength(1)).annotate({
+          description: 'after a built-in check',
+        }),
+        afterOptionalKey: Schema.optionalKey(Schema.String).annotate({
+          description: 'after optionalKey',
+        }),
+        beforeCustomCheck: Schema.String.annotate({
+          description: 'before a custom check',
+        }).check(plainCheck),
+        beforeOptionalKey: Schema.optionalKey(
+          Schema.String.annotate({
+            description: 'before optionalKey',
+          }),
+        ),
+        expressedCheck: Schema.String.check(expressedCheck),
+        keyOfOptional: Schema.optionalKey(Schema.String).annotateKey({
+          description: 'on an optional key',
+        }),
+        keyOfPlain: Schema.String.annotateKey({
+          description: 'on a plain key',
+        }),
+      });
+
+      const lost = yield* lostDescriptions(schema);
+      const document = yield* schema.pipe(standaloneSchema, encodeJson);
+
+      assert.deepStrictEqual(lost, []);
+      assert.include(document, '"allOf":[{"description":"on an optional key"}]');
+      assert.include(document, '"allOf":[{"description":"on a plain key"}]');
+    });
+  });
+
+  it.effect('loses a description where the canonical JSON codec adds a transformation, as on Number, Unknown, BigInt and Date, but not on Finite or Int', () => {
+    return Effect.gen(function* () {
+      const lost = yield* lostDescriptions(
+        Schema.Struct({
+          bigInt: Schema.BigInt.annotate({
+            description: 'on BigInt',
+          }),
+          date: Schema.Date.annotate({
+            description: 'on Date',
+          }),
+          finite: Schema.Finite.annotate({
+            description: 'on Finite',
+          }),
+          int: Schema.Int.annotate({
+            description: 'on Int',
+          }),
+          // The case is `Schema.Number` itself, whose canonical JSON codec adds the transformation that drops it.
+          // @effect-diagnostics-next-line schemaNumber:off
+          number: Schema.Number.annotate({
+            description: 'on Number',
+          }),
+          unknown: Schema.Unknown.annotate({
+            description: 'on Unknown',
+          }),
+        }),
+      );
+
+      assert.deepStrictEqual(lost, ['on BigInt', 'on Date', 'on Number', 'on Unknown']);
     });
   });
 
