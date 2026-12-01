@@ -1,19 +1,20 @@
-import { Effect, Option, pipe, Predicate, String } from 'effect';
+import { Effect, Option, Predicate } from 'effect';
 import { useFumadocsLoader } from 'fumadocs-core/source/client';
 import { DocsLayout } from 'fumadocs-ui/layouts/docs';
-import { DocsBody, DocsDescription, DocsTitle, DocsPage as FumadocsDocsPage, MarkdownCopyButton, ViewOptionsPopover } from 'fumadocs-ui/layouts/docs/page';
+import { DocsBody, DocsDescription, DocsTitle, DocsPage as FumadocsDocsPage, MarkdownCopyButton } from 'fumadocs-ui/layouts/docs/page';
 import { type ReactElement, use } from 'react';
 import { type LoaderFunctionArgs, type MetaDescriptor, useLoaderData } from 'react-router';
 
 import { docsPageData } from '#src/pages/docs/docs-page/docs-page-queries.ts';
 import { docs } from '#src/shared/lib/docs-source.ts';
-import { markdownUrl, SITE_BASE } from '#src/shared/model/docs-site.ts';
+import { markdownUrl } from '#src/shared/model/docs-site.ts';
 import { pageMeta, type PageSummary } from '#src/shared/model/page-meta.ts';
 import { LAYOUT_OPTIONS } from '#src/shared/ui/layout-options.ts';
 import { MDX_COMPONENTS } from '#src/shared/ui/mdx-components.ts';
 
 /**
- * Props of {@link DocsPageContent}: the path of the page's MDX file below `content/docs/`, and the URL of its Markdown.
+ * Props of {@link DocsPageContent}: the path of the page's MDX file below `content/docs/`, and the URL of its Markdown
+ * below the base path.
  */
 interface DocsPageContentProps {
   readonly markdownHref: string;
@@ -48,8 +49,8 @@ export const meta = ({ loaderData }: DocsPageMetaArgs): readonly MetaDescriptor[
 };
 
 /**
- * The title, description, Markdown actions (copy the page as Markdown, open it or hand it to an assistant), table of
- * contents and body of one MDX page, rendered once its compiled content has loaded.
+ * The title, description, "Copy Markdown" button, table of contents and body of one MDX page, rendered once its
+ * compiled content has loaded. It links no outside AI tool: agents read the page as Markdown, or `llms.txt`.
  */
 const DocsPageContent = ({ markdownHref, path }: DocsPageContentProps): ReactElement => {
   // The loader took the path from the same collection, so a page is always there; React's error boundary reports a
@@ -64,7 +65,6 @@ const DocsPageContent = ({ markdownHref, path }: DocsPageContentProps): ReactEle
       <DocsDescription>{page.description}</DocsDescription>
       <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6">
         <MarkdownCopyButton markdownUrl={markdownHref} />
-        <ViewOptionsPopover markdownUrl={markdownHref} />
       </div>
       <DocsBody>
         <Body components={MDX_COMPONENTS} />
@@ -78,7 +78,8 @@ const DocsPageContent = ({ markdownHref, path }: DocsPageContentProps): ReactEle
  */
 const DocsPage = (): ReactElement => {
   const { pageTree, path, summary } = useFumadocsLoader(useLoaderData<typeof loader>());
-  const markdownHref = pipe(SITE_BASE, String.slice(0, -1), String.concat(markdownUrl(`/${summary.path}`)));
+  // Below the base path: fumadocs' button puts Vite's base in front of it, so the base here would be doubled.
+  const markdownHref = markdownUrl(`/${summary.path}`);
 
   return (
     <DocsLayout {...LAYOUT_OPTIONS} tree={pageTree}>

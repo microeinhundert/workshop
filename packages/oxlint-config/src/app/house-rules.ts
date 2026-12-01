@@ -134,6 +134,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/prefer-array-sort-with': 'error',
   'studio/prefer-chai-assert': 'error',
   'studio/prefer-controlled-form-value': 'error',
+  'studio/prefer-effect-is-success': 'error',
   'studio/prefer-effect-match': 'error',
   'studio/prefer-flat-map-nullish': 'error',
   'studio/prefer-function-constant': 'error',

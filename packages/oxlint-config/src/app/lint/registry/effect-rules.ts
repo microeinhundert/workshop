@@ -45,6 +45,7 @@ import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
+import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
 import { preferFlatMapNullish } from '../prefer-flat-map-nullish.ts';
 import { preferLiftThrowable } from '../prefer-lift-throwable.ts';
@@ -118,6 +119,7 @@ export const effectRules = {
   'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
   'no-url-constructor': noUrlConstructor,
   'prefer-array-sort-with': preferArraySortWith,
+  'prefer-effect-is-success': preferEffectIsSuccess,
   'prefer-effect-match': preferEffectMatch,
   'prefer-flat-map-nullish': preferFlatMapNullish,
   'prefer-lift-throwable': preferLiftThrowable,
