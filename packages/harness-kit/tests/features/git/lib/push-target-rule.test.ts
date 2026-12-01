@@ -228,7 +228,13 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
 
   it.effect('refuses a push env -S or --split-string runs, in its separate and attached forms', () => {
     return Effect.gen(function* () {
-      const answers = yield* judgeAll(RULE, ON_FEATURE, ["env -S 'git push origin develop'", "env -S'git push origin develop'", 'env --split-string "git push origin develop"', "env --split-string='git push' origin develop", "env -S 'git push' origin develop"]);
+      const answers = yield* judgeAll(RULE, ON_FEATURE, [
+        "env -S 'git push origin develop'",
+        "env -S'git push origin develop'",
+        'env --split-string "git push origin develop"',
+        "env --split-string='git push' origin develop",
+        "env -S 'git push' origin develop",
+      ]);
 
       assert.deepStrictEqual(reasonsOf(answers), Array.replicate('Blocked: this push writes to develop, a shared branch.', 5));
     });

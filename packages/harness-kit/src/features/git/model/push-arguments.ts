@@ -1,4 +1,4 @@
-import { Array, Option, pipe, String } from 'effect';
+import { Array, Function, Match, Option, pipe, String } from 'effect';
 
 /**
  * A `git push` as its arguments read:
@@ -144,22 +144,16 @@ export const pushArguments = (args: readonly string[]): PushArguments => {
 };
 
 /**
- * The prefix a refspec's destination may name a branch with.
+ * The prefixes a refspec's destination may name a branch with, as git reads them: `refs/heads/main`, `heads/main`.
  */
-const HEADS = 'refs/heads/';
+const HEADS = /^(?:refs\/)?heads\//u;
 
 /**
  * The branch a refspec writes to: the text after its last `:` (all of it without one), without a leading `+` and
- * `refs/heads/`; `HEAD` stays `HEAD`.
+ * `refs/heads/` or `heads/`; `HEAD` and its shorthand `@` read as `HEAD`.
  */
 export const refspecDestination = (refspec: string) => {
-  const destination = pipe(refspec, String.replace(/^\+/u, ''), String.split(':'), Array.lastNonEmpty);
-
-  if (pipe(destination, String.startsWith(HEADS))) {
-    return pipe(destination, String.slice(HEADS.length));
-  }
-
-  return destination;
+  return Match.value(pipe(refspec, String.replace(/^\+/u, ''), String.split(':'), Array.lastNonEmpty)).pipe(Match.when('@', Function.constant('HEAD')), Match.orElse(String.replace(HEADS, '')));
 };
 
 /**
