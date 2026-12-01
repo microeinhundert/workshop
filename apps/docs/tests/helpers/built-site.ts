@@ -1,6 +1,7 @@
 import { Array, Effect, FileSystem, Path, pipe, Result, String } from 'effect';
 
 import type { BuiltPage } from '#src/shared/model/site-links.ts';
+import { SiteNotBuilt } from '#tests/helpers/built-site-failures.ts';
 
 /**
  * The folder the build lays the site out in, as GitHub Pages serves it below the base path.
@@ -13,11 +14,30 @@ export const BUILT_SITE = 'dist/pages';
 const INDEX_FILE = 'index.html';
 
 /**
+ * Fails with the command that builds the site when the folder of the built site is missing, as it is in a checkout that
+ * has not been built, instead of the bare `ENOENT` of reading it or the 404 of serving it.
+ */
+export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const built = yield* fileSystem.exists(folder);
+
+  if (!built) {
+    return yield* SiteNotBuilt.make({
+      message: `${folder} is missing: the suites of the built site read the build, so build it first with \`npm run build --prefix apps/docs\` (or \`npx turbo run build --filter=@studio/docs\`).`,
+    });
+  }
+
+  return folder;
+});
+
+/**
  * The pages of the built site by their path below the base path (`docs/policies`, the landing page as the empty path),
  * which Pages serves from each folder's `index.html`.
  */
 export const builtPagePaths = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
+
+  yield* checkBuiltSite(BUILT_SITE);
 
   const files = yield* fileSystem.readDirectory(BUILT_SITE, {
     recursive: true,
