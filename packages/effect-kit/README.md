@@ -83,4 +83,4 @@ class ClipboardRefused extends Schema.TaggedError<ClipboardRefused>()('Clipboard
 
 1. Write it in `src/shared/lib/<module>.ts`, exporting what the module is named for: a namespace-like value (`LookupTable`) or the function and the types it takes and returns (`runProcess`, `ProcessRun`); its failure classes go in a `<concern>-failures.ts` module beside it (`ProcessSignalled` in `process-failures.ts`).
 2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at.
-3. Test it in `tests/shared/lib/<module>.test.ts`; the package keeps 90% of its lines and branches (`npm run test:coverage`).
+3. Test it in `tests/shared/lib/<module>.test.ts`; the package keeps 90% of its lines, branches and functions (`npm run test:coverage`).

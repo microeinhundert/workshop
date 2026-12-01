@@ -148,7 +148,7 @@ const PACKAGE_LINT: OxlintConfig = {
 export default defineConfig({
   lint: PACKAGE_LINT,
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/. The Playwright
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/. The Playwright
     // specs (the `specs/` folders of src/) are tests themselves, run by Playwright in a browser rather than by these
     // suites, so they are left out of the measurement; every other source file counts.
     coverage: {
@@ -159,6 +159,7 @@ export default defineConfig({
       reportOnFailure: true,
       thresholds: {
         branches: 90,
+        functions: 90,
         lines: 90,
       },
     },
