@@ -101,9 +101,30 @@ describe('compile hints', () => {
         hinted,
         unindent`
           var f=(function f(){return 5});const a=()=>1,b=e=>e+1,c=function(){return 3},d=async(e)=>e;
-
+          ;
           const o={m(){return 6},get g(){return 7},n:()=>8},k=class{h(){return 9}};
           export{a,b,c,d,f,o,k};
+        `,
+      );
+    });
+
+    it('leaves a semicolon where a hoisted declaration was, so the statements around it stay apart', () => {
+      const chunk = unindent`
+        let x=g
+        function f(){return 1}
+        (f)()
+        export{x};
+      `;
+
+      const hinted = withCompileHints(chunk, [rangeIn(chunk, 'function f(){return 1}')], 'hoist');
+
+      assert.strictEqual(
+        hinted,
+        unindent`
+          var f=(function f(){return 1});let x=g
+          ;
+          (f)()
+          export{x};
         `,
       );
     });
@@ -134,7 +155,7 @@ describe('compile hints', () => {
         hinted,
         unindent`
           #!/usr/bin/env node
-          var f=(async function f(e){return e.map((t=>t+a))});const a=1;
+          var f=(async function f(e){return e.map((t=>t+a))});const a=1;;
           export{f};
         `,
       );
@@ -149,7 +170,7 @@ describe('compile hints', () => {
         'hoist',
       );
 
-      assert.strictEqual(hinted, 'var g=(function g(){function h(){return 2}return h()});function f(){return 1}f=g;const o={m(){return 6},get n(){return 7}};export{f,g,o};');
+      assert.strictEqual(hinted, 'var g=(function g(){function h(){return 2}return h()});function f(){return 1};f=g;const o={m(){return 6},get n(){return 7}};export{f,g,o};');
     });
 
     it("leaves every declaration where it is in a chunk of an import cycle, whose other chunks may call it before the chunk's first statement runs", () => {

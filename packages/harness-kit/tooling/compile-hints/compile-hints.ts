@@ -306,7 +306,7 @@ const keptSpans = (first: number, hoisted: readonly HoistedDeclaration[]) => {
 /**
  * The chunk's text with the edits made: the text before its first statement (a hashbang, comments), each hoisted
  * declaration as the same function, with the insertions made in it, in parentheses (which V8 compiles eagerly)
- * assigned to a `var` of its name, then the rest of the text without them.
+ * assigned to a `var` of its name, then the rest of the text, with a semicolon in place of each of them.
  */
 const rewritten = (source: string, program: Program, { hoisted, insertions }: ChunkEdits) => {
   const first = Option.match(Array.head(program.body), {
@@ -322,7 +322,9 @@ const rewritten = (source: string, program: Program, { hoisted, insertions }: Ch
     return insertedBetween(source, insertions, span);
   });
 
-  return Array.join([insertedBetween(source, insertions, [0, first]), ...moved, ...rest], '');
+  // A semicolon where each hoisted declaration was keeps the statements around it apart: without one, a statement that
+  // ends at a line break could run on into the next (`x` then `(y)()` reads as `x(y)()`).
+  return Array.join([insertedBetween(source, insertions, [0, first]), ...moved, Array.join(rest, ';')], '');
 };
 
 /**

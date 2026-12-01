@@ -105,8 +105,9 @@ const unassignedDeclarations = (program: Program, executed: HashSet.HashSet<stri
 export const hoistedDeclarations = (program: Program, executed: HashSet.HashSet<string>, placement: DeclarationPlacement): readonly HoistedDeclaration[] => {
   return Match.value(placement).pipe(
     Match.when('keep', Function.constant([])),
-    Match.orElse(() => {
+    Match.when('hoist', () => {
       return unassignedDeclarations(program, executed);
     }),
+    Match.exhaustive,
   );
 };

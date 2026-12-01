@@ -1,16 +1,14 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { runProcess, unindent } from '@studio/effect-kit';
-import { Array, Console, Duration, Effect, FileSystem, HashSet, Number, Option, Path, Record, Schema, Stream, String } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Number, Option, Path, Schema, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { type HookEvent, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
 import { hookInputOf, hookPayloadOf, postToolUseEdit, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 
-import type { FunctionRange } from './chunk-syntax.ts';
-import { executedFunctions, withCompileHints } from './compile-hints.ts';
-import type { DeclarationPlacement } from './hoisted-declarations.ts';
-import { chunksInImportCycles, staticImports } from './import-cycles.ts';
+import { hintBundle } from './bundle-hints.ts';
+import { executedFunctions } from './compile-hints.ts';
 
 /**
  * A step of applying the compile hints failed: a run of the bin, or reading or writing a file of the bundle.
@@ -190,59 +188,6 @@ const coverageTexts = Effect.fn('coverageTexts')(function* (coverage: string) {
 });
 
 /**
- * A chunk of the bundle to hint: its path in the bundle, the functions that ran in it and where its declarations go.
- */
-interface HintedChunk {
-  readonly executed: readonly FunctionRange[];
-  readonly file: string;
-  readonly placement: DeclarationPlacement;
-}
-
-/**
- * Rewrites a chunk of the bundle with the compile hints for the functions that ran in it, and gives how many characters
- * the hints added.
- */
-const hintChunk = Effect.fn('hintChunk')(function* (dist: string, { executed, file, placement }: HintedChunk) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const chunk = path.join(dist, file);
-  const source = yield* fileSystem.readFileString(chunk);
-  const hinted = withCompileHints(source, executed, placement);
-
-  if (hinted !== source) {
-    yield* fileSystem.writeFileString(chunk, hinted);
-  }
-
-  return hinted.length - source.length;
-});
-
-/**
- * The chunks of the bundle in the given folder that are part of a static import cycle, by their paths in the bundle.
- */
-const cyclicChunks = Effect.fn('cyclicChunks')(function* (dist: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-
-  const files = yield* fileSystem.readDirectory(dist, {
-    recursive: true,
-  });
-
-  const imports = yield* Effect.forEach(
-    Array.filter(files, String.endsWith('.mjs')),
-    (file) => {
-      return Effect.map(fileSystem.readFileString(path.join(dist, file)), (source): readonly [string, readonly string[]] => {
-        return [file, staticImports(file, source)];
-      });
-    },
-    {
-      concurrency: 'unbounded',
-    },
-  );
-
-  return chunksInImportCycles(Record.fromEntries(imports));
-});
-
-/**
  * Runs the bin on every profiled hook call, writing their coverage into the profile's folder, and gives the functions
  * that ran in the bundle at the given URL.
  */
@@ -261,28 +206,6 @@ const profiledFunctions = Effect.fn('profiledFunctions')(function* (profile: Pro
   const coverages = yield* coverageTexts(profile.coverage);
 
   return yield* executedFunctions(bundle, coverages);
-});
-
-/**
- * Rewrites every chunk of the bundle in which functions ran with its compile hints, keeping the declarations of a chunk
- * of an import cycle where they are, and gives how many characters each chunk grew by.
- */
-const hintBundle = Effect.fn('hintBundle')(function* (dist: string, executed: { readonly [File in string]: readonly FunctionRange[] }) {
-  const cyclic = yield* cyclicChunks(dist);
-
-  return yield* Effect.forEach(
-    Record.toEntries(executed),
-    ([file, functions]) => {
-      return hintChunk(dist, {
-        executed: functions,
-        file,
-        placement: HashSet.has(cyclic, file) ? 'keep' : 'hoist',
-      });
-    },
-    {
-      concurrency: 'unbounded',
-    },
-  );
 });
 
 /**
