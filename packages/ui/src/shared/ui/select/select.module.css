@@ -148,6 +148,7 @@
   color: var(--color-muted);
   font-size: var(--font-size-small);
   line-height: var(--line-height-body);
+  transition: color var(--spring-snappy);
 }
 
 .item[aria-selected='true'] .detail {
