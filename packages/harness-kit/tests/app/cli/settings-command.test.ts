@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@studio/effect-kit';
 import { readJson, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Path, pipe, Record, Schema, String } from 'effect';
+import { Effect, FileSystem, Path, pipe, Record, Schema, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { hookCommand, pluginTarget, PROJECT_TARGET, SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
@@ -228,6 +228,50 @@ layer(SESSION_STATE_LAYER, {
       const message = yield* failureMessage(harnessKitIn(root, ['settings', 'check']));
 
       assert.include(message, 'PreToolUse has an entry of harness-kit that differs from the one the configuration needs');
+    });
+  });
+
+  it.effect("writes the git toplevel's .claude/settings.json when run from a subfolder", () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* configProject({
+        '.git/HEAD': 'ref: refs/heads/main\n',
+        'apps/site/package.json': '{}',
+        'harness.config.ts': GUARD_CONFIG,
+      });
+
+      yield* harnessKitIn(path.join(root, 'apps', 'site'), ['settings', 'sync']);
+
+      const hooks = yield* hooksIn(root, '.claude/settings.json');
+      const nested = yield* fileSystem.exists(path.join(root, 'apps', 'site', '.claude'));
+      assert.sameMembers(Record.keys(hooks), ['PreToolUse', 'PostToolUse', 'Stop']);
+      assert.isFalse(nested);
+    });
+  });
+
+  it.effect("writes a nested worktree's own .claude/settings.json when run from a subfolder of it", () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* configProject({
+        '.git/HEAD': 'ref: refs/heads/main\n',
+        '.git/worktrees/feature/HEAD': 'ref: refs/heads/feature\n',
+        '.worktrees/feature/.git': 'gitdir: ../../.git/worktrees/feature\n',
+        '.worktrees/feature/harness.config.ts': GUARD_CONFIG,
+        '.worktrees/feature/src/index.ts': '',
+      });
+
+      const worktree = path.join(root, '.worktrees', 'feature');
+
+      yield* harnessKitIn(path.join(worktree, 'src'), ['settings', 'sync']);
+
+      const hooks = yield* hooksIn(worktree, '.claude/settings.json');
+      const outer = yield* fileSystem.exists(path.join(root, '.claude'));
+      assert.sameMembers(Record.keys(hooks), ['PreToolUse', 'PostToolUse', 'Stop']);
+      assert.isFalse(outer);
     });
   });
 
