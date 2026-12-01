@@ -3,11 +3,11 @@ import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { heldAtAnyMoment, settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { documentContainer } from '@studio/test-kit/features/views/lib/document-container.ts';
 import { Effect, Function, Option, pipe, Predicate, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Modal, ModalIdSchema, ModalPanel } from '#src/shared/ui/modal/modal.ts';
-import { documentContainer } from '#tests/helpers/document-container.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 
 import styles from '#src/shared/ui/modal/modal.module.css';
@@ -84,7 +84,7 @@ const mountSettings = Effect.gen(function* () {
   const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Settings, {}, container);
-  yield* settled(() => {
+  yield* settled('the open button is drawn', () => {
     return Predicate.isNotNull(document.querySelector('#open'));
   });
 
@@ -115,7 +115,7 @@ const press = (keys: string, focus: string) => {
     return userEvent.keyboard(keys);
   }).pipe(
     Effect.andThen(
-      settled(() => {
+      settled(`the element ${focus} has focus`, () => {
         return focused() === focus;
       }),
     ),
@@ -129,7 +129,7 @@ describe('Modal in the browser', () => {
 
       byId('open').focus();
       yield* press('{Enter}', 'name');
-      yield* settled(isOpen);
+      yield* settled('the modal is open', isOpen);
       const first = focused();
       yield* press('{Tab}', 'done');
       const second = focused();
@@ -161,9 +161,9 @@ describe('Modal in the browser', () => {
 
       byId('open').focus();
       yield* press('{Enter}', 'name');
-      yield* settled(isOpen);
+      yield* settled('the modal is open', isOpen);
       yield* press('{Escape}', 'open');
-      yield* settled(() => {
+      yield* settled('the modal is closed', () => {
         return !isShown();
       });
 
@@ -187,9 +187,9 @@ describe('Modal in the browser', () => {
       const byId = yield* mountSettings;
 
       byId('open').click();
-      yield* settled(isOpen);
+      yield* settled('the modal is open', isOpen);
       byId('done').click();
-      yield* settled(() => {
+      yield* settled('the modal is closed with the open button focused', () => {
         return !isShown() && focused() === 'open';
       });
 
@@ -211,7 +211,7 @@ describe('Modal in the browser', () => {
       const byId = yield* mountSettings;
 
       byId('open').click();
-      yield* settled(isOpen);
+      yield* settled('the modal is open', isOpen);
 
       assert.strictEqual(document.querySelector('dialog')?.id, 'settings');
     });
@@ -222,7 +222,7 @@ describe('Modal in the browser', () => {
       const byId = yield* mountSettings;
 
       byId('open').click();
-      yield* settled(isOpen);
+      yield* settled('the modal is open', isOpen);
       const backdrop = Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>(`.${styles.backdrop}`)));
 
       yield* Effect.promise(() => {
@@ -235,7 +235,7 @@ describe('Modal in the browser', () => {
           },
         });
       });
-      yield* settled(() => {
+      yield* settled('the modal is closed', () => {
         return !isShown();
       });
 
@@ -256,14 +256,14 @@ describe('Modal in the browser', () => {
         });
       });
       byId('open').click();
-      yield* settled(isOpen);
+      yield* settled('the modal is open', isOpen);
 
       const endedStyled = yield* heldAtAnyMoment(() => {
         return popupHas('data-ending-style');
       });
 
       byId('done').click();
-      yield* settled(() => {
+      yield* settled('the modal is closed', () => {
         return !isShown();
       });
       const closing = endedStyled();
@@ -286,7 +286,7 @@ describe('Modal in the browser', () => {
       const byId = yield* mountSettings;
 
       byId('open').click();
-      yield* settled(isOpen);
+      yield* settled('the modal is open', isOpen);
       const violations = yield* accessibilityViolations(document.body);
 
       assert.deepStrictEqual(

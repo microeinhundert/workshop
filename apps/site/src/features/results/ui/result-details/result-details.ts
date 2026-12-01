@@ -6,6 +6,8 @@ import { isBusy } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Button, ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
 import { LoadingRegion, LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
 import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
+import { SheetActions } from '@studio/ui/shared/ui/sheet-actions/sheet-actions.ts';
+import { SheetHead } from '@studio/ui/shared/ui/sheet-head/sheet-head.ts';
 import { Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
@@ -94,8 +96,8 @@ const ResultDetailsActions = <Msg>(h: Html.H<Msg>, options: ResultDetailsActions
     });
   }
 
-  return h.div.class(styles.actions).children(
-    ButtonLink(h, {
+  return SheetActions(h, {
+    primary: ButtonLink(h, {
       props: {
         href: info.downloadUrl,
         variant: 'primary',
@@ -106,11 +108,11 @@ const ResultDetailsActions = <Msg>(h: Html.H<Msg>, options: ResultDetailsActions
         id: 'download',
       })
       .children(DownloadIcon(h), `Download ${format}`),
-    ResultRepeat(h, {
+    secondary: ResultRepeat(h, {
       onRepeat: options.onRepeat,
       props: repeat,
     }),
-  );
+  });
 };
 
 /**
@@ -119,16 +121,16 @@ const ResultDetailsActions = <Msg>(h: Html.H<Msg>, options: ResultDetailsActions
 const ResultDetailsHead = <Msg>(h: Html.H<Msg>, options: ResultDetailsContentOptions) => {
   const { info, isPlaceholder } = options.props;
 
-  return h.header.class(styles.head).children(
-    h.h2.class(styles.title).children('Details'),
-    h.p.class(styles.subtitle).children(
+  return SheetHead(h, {
+    props: 'Details',
+    view: [
       LoadingText(h, {
         props: {
           isPlaceholder,
         },
       }).children(`${formatName(info.mime)} · ${formatDimensions(info)}`),
-    ),
-  );
+    ],
+  });
 };
 
 /**

@@ -4,13 +4,14 @@ import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { quiet, settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { documentContainer } from '@studio/test-kit/features/views/lib/document-container.ts';
 import { Effect, Function, Number, Option, pipe, Predicate, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Sheet, SheetPanel } from '#src/shared/ui/sheet/sheet.ts';
 import { StudioToasts, ToastIdSchema, Toasts } from '#src/shared/ui/studio-toasts/studio-toasts.ts';
-import { documentContainer, studioTokens } from '#tests/helpers/document-container.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
+import { studioTokens } from '#tests/helpers/studio-tokens.ts';
 import { swipeDown } from '#tests/helpers/swipe.ts';
 
 import styles from '#src/shared/ui/sheet/sheet.module.css';
@@ -130,13 +131,13 @@ const openSheet = Effect.gen(function* () {
   const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Page, {}, container);
-  yield* settled(() => {
+  yield* settled('the details trigger is drawn', () => {
     return Predicate.isNotNull(document.querySelector('#details'));
   });
 
   byId('details').focus();
   byId('details').click();
-  yield* settled(() => {
+  yield* settled('the sheet has started', () => {
     return Predicate.isNotNull(document.querySelector(`.${styles.sheet}:not([data-starting-style])`));
   });
 });
@@ -154,7 +155,7 @@ const sheetElement = () => {
 const press = (keys: string, shows: () => boolean) => {
   return Effect.promise(() => {
     return userEvent.keyboard(keys);
-  }).pipe(Effect.andThen(settled(shows)));
+  }).pipe(Effect.andThen(settled(`the page shows the outcome of ${keys}`, shows)));
 };
 
 /**
@@ -224,7 +225,7 @@ describe('Sheet in the browser', () => {
       });
       const afterShort = isSteadilyShown();
       yield* swipeDown(sheet, sheet.getBoundingClientRect().height * 0.8);
-      yield* settled(() => {
+      yield* settled('the sheet is closed', () => {
         return !isShown();
       });
 
@@ -246,7 +247,7 @@ describe('Sheet in the browser', () => {
       yield* openSheet;
 
       byId('notify').click();
-      yield* settled(() => {
+      yield* settled('the toast is drawn', () => {
         return Predicate.isNotNull(document.querySelector(`.${toastStyles.toast}`));
       });
       const toast = Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>(`.${toastStyles.toast}`)));

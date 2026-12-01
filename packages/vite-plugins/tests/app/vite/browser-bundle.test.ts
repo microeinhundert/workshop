@@ -2,8 +2,8 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Option, Result } from 'effect';
 
-import { bundleBrowserEntries, type KeptOutModule } from '#src/app/vite/browser-bundle.ts';
-import { BROWSER_ENTRIES, builtBrowserProject, projectOf } from '#tests/helpers/browser-projects.ts';
+import { bundleBrowserEntries, bundleWidgetEntry, type KeptOutModule } from '#src/app/vite/browser-bundle.ts';
+import { BROWSER_ENTRIES, builtBrowserProject, builtWidgetProject, projectOf, WIDGET_ENTRY } from '#tests/helpers/browser-projects.ts';
 import { assetsOf, chunksOf, codeOf, entryNames, sharedNames } from '#tests/helpers/bundle-files.ts';
 
 /**
@@ -212,6 +212,45 @@ layer(NodeServices.layer)('Browser bundle', (it) => {
       ]);
 
       assert.isTrue(Option.isNone(failure));
+    });
+  });
+
+  it.effect('builds the widget entry to one script with its dynamic imports inlined', () => {
+    return Effect.gen(function* () {
+      const files = yield* builtWidgetProject;
+
+      assert.deepStrictEqual(entryNames(files), ['widget.js']);
+      assert.deepStrictEqual(sharedNames(files), []);
+      assert.include(Array.join(codeOf(files, 'widget.js'), ''), 'hello');
+    });
+  });
+
+  it.effect('gives the widget a stylesheet of its own with the scoped class names of its CSS modules', () => {
+    return Effect.gen(function* () {
+      const files = yield* builtWidgetProject;
+
+      const stylesheets = Array.map(assetsOf(files), (asset) => {
+        return String(asset.source);
+      });
+
+      assert.match(Array.join(stylesheets, ''), /\.card_[\da-f]{6}/u);
+      assert.notInclude(Array.join(stylesheets, ''), 'page_');
+    });
+  });
+
+  it.effect('fails when the widget entry does not exist', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectOf({});
+
+      const result = yield* Effect.result(
+        bundleWidgetEntry({
+          define: {},
+          entries: WIDGET_ENTRY,
+          root,
+        }),
+      );
+
+      assert.isTrue(Result.isFailure(result));
     });
   });
 

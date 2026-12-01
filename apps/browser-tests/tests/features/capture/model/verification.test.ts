@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Struct } from 'effect';
+import { Option, Struct } from 'effect';
 
 import { CapturedCheckSchema, CapturedInteractionSchema, CapturedLoadSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
 import { performanceBudget } from '#src/features/capture/model/performance-budget.ts';
@@ -24,14 +24,15 @@ const HOME = CapturedLoadSchema.make({
     {
       bytes: 3000,
       gzipBytes: 1000,
-      path: '/assets/studio.js',
+      path: '/assets/hydrate.js',
     },
     {
       bytes: 900,
       gzipBytes: 300,
-      path: '/assets/studio.css',
+      path: '/assets/studio-ZyXw9876.css',
     },
   ],
+  build: Option.none(),
   name: 'library/home',
   path: '/',
   vitals: VITALS,
@@ -102,12 +103,12 @@ describe('Verification', () => {
         {
           bytes: 4000,
           gzipBytes: 1500,
-          path: '/assets/studio.js',
+          path: '/assets/hydrate.js',
         },
         {
           bytes: 1000,
           gzipBytes: 400,
-          path: '/assets/studio.css',
+          path: '/assets/studio-ZyXw9876.css',
         },
       ],
       vitals: {
@@ -161,8 +162,8 @@ describe('Verification', () => {
     assert.deepStrictEqual(measuredSummary(capturedWith(VITALS, 56), BUDGET), [
       'scripts 1000 B gzipped (budget 1000)',
       'stylesheets 300 B gzipped (budget 300)',
-      '/assets/studio.js: 1000 B gzipped',
-      '/assets/studio.css: 300 B gzipped',
+      '/assets/hydrate.js: 1000 B gzipped',
+      '/assets/studio-ZyXw9876.css: 300 B gzipped',
       'library/home: lcp 180 ms, cls 0.01, ttfb 40 ms',
       'library/viewer: inp 56 ms',
     ]);

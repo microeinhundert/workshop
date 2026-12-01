@@ -105,18 +105,25 @@ export const formatLabel = (mediaType: string) => {
 };
 
 /**
- * What the capture date is, as a row: the date at its precision, that its sources disagree, or that it is unknown.
+ * What the capture date is: the date at its precision, that its sources disagree, or that it is unknown.
  */
-const captureDateRow = (evidence: CaptureDateEvidence) => {
+export const captureDateLabel = (evidence: CaptureDateEvidence) => {
   return CaptureDateEvidence.match(evidence, {
     Conflicting: ({ dates }) => {
-      return row('Capture date', `Unclear: ${Array.join(dates, ' or ')}`);
+      return `Unclear: ${Array.join(dates, ' or ')}`;
     },
     Known: ({ date }) => {
-      return row('Capture date', dayLabel(date));
+      return dayLabel(date);
     },
-    Unknown: Function.constant(row('Capture date', UNKNOWN)),
+    Unknown: Function.constant(UNKNOWN),
   });
+};
+
+/**
+ * The capture date as a row.
+ */
+const captureDateRow = (evidence: CaptureDateEvidence) => {
+  return row('Capture date', captureDateLabel(evidence));
 };
 
 /**
@@ -177,6 +184,13 @@ export const exposureLabel = (exif: SnapshotExif) => {
  */
 const sizeLabel = (bytes: number) => {
   return byteSizeLabel(bytes, 'decimal');
+};
+
+/**
+ * The size of the original on disk, or unknown while the provider states none.
+ */
+export const fileSizeLabel = (detail: SnapshotDetail) => {
+  return pipe(Option.fromUndefinedOr(detail.download?.bytes), Option.map(sizeLabel), valueOrUnknown);
 };
 
 /**

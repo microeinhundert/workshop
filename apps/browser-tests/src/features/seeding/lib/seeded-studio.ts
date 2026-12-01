@@ -3,7 +3,7 @@ import { TEST_KEY } from '@studio/site/tests/helpers/studio-network.ts';
 import { type ToolCalls, toolCalls } from '@studio/site/tests/helpers/tool-calls.ts';
 import { type Scenarios, scenarios } from '@studio/site/tests/helpers/tool-scenarios.ts';
 import { createSend } from '@studio/site/tests/helpers/worker-requests.ts';
-import { Effect, MutableRef, Redacted } from 'effect';
+import { Effect, MutableRef, Redacted, type Schema } from 'effect';
 
 import { siteHandler } from '#src/features/seeding/api/site-handler.ts';
 import { type SelectBflBehaviour, selectBflBehaviour } from '#src/features/seeding/lib/bfl-behaviour-selection.ts';
@@ -44,6 +44,7 @@ export const seededStudio = ({ siteOrigin, standInOrigin }: SeedTarget): SeededS
   const connect = createConnect(rpcClients(handler));
 
   const state = {
+    pendingProgress: MutableRef.make<Schema.Json>(null),
     ready: MutableRef.make(true),
     result: new Uint8Array(),
   };

@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Clock, Effect, Layer, MutableRef, Predicate, Struct } from 'effect';
+import { Array, Clock, Effect, Layer, MutableRef, Option, pipe, Predicate, Schema, String, Struct } from 'effect';
+import type { McpSchema } from 'effect/ai';
 
 import type { WireRef } from '#tests/helpers/addresses.ts';
 import { workerPollingClock } from '#tests/helpers/controlled-clock.ts';
@@ -11,6 +12,31 @@ import { decodeToolSuccess } from '#tests/helpers/tool-success.ts';
  * Message prefix of a poll whose arguments the tool's input schema refused.
  */
 const INVALID_POLL = /^Invalid parameters for tool 'compose_poll'/u;
+
+/**
+ * The most bytes a pending poll may spend on the model's context: its text content and its structured content, the two
+ * parts the model reads (`_meta` reaches the widget alone).
+ */
+const MAX_PENDING_POLL_BYTES = 1024;
+
+/**
+ * The size of a preview image the provider may attach to a running job, in characters of its encoding.
+ */
+const PROVIDER_PREVIEW_LENGTH = 12_000;
+
+/**
+ * Encodes a value as JSON text.
+ */
+const encodeJson = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
+
+/**
+ * The bytes of a result that the model reads: its content blocks and its structured content.
+ */
+const modelVisibleBytes = (result: McpSchema.CallToolResult) => {
+  return Effect.map(encodeJson([result.content, result.structuredContent]), (text) => {
+    return new TextEncoder().encode(text).length;
+  });
+};
 
 /**
  * A test-owned polling clock whose sleeps advance its time instantly and are recorded, in milliseconds, in order.
@@ -159,6 +185,31 @@ describe('Generation polling tool contract', () => {
       });
 
       assert.match(failure.message, INVALID_POLL);
+    });
+  });
+
+  it.effect('answers a pending poll within a kilobyte of model-visible text, whatever the provider attaches to the running job', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* submittedOnClock;
+      MutableRef.set(fixture.state.pendingProgress, {
+        preview: pipe('x', String.repeat(PROVIDER_PREVIEW_LENGTH)),
+      });
+
+      const result = yield* fixture.call('compose_poll', ref);
+
+      const bytes = yield* modelVisibleBytes(result);
+      assert.isBelow(bytes, MAX_PENDING_POLL_BYTES);
+    });
+  });
+
+  it.effect('reports the progress fraction of a pending poll when the provider gives one', () => {
+    return Effect.gen(function* () {
+      const { fixture, ref } = yield* submittedOnClock;
+      MutableRef.set(fixture.state.pendingProgress, 0.5);
+
+      const outcome = yield* fixture.tool('compose_poll', ref);
+
+      assert.deepStrictEqual(Predicate.hasProperty(outcome, 'progress') ? outcome.progress : undefined, Option.some(0.5));
     });
   });
 

@@ -1,0 +1,43 @@
+/**
+ * The layers of a full-screen viewer on the kit dialog: the backdrop covers the page in the viewer's ground, and the
+ * popup fills the screen. The popup grows and fades in on a smooth spring as it opens and back out as it closes,
+ * accelerating out on `--motion-leave`, the backdrop fading with it, without motion under reduced motion; the dialog
+ * stays shown until the close has played out.
+ */
+.backdrop,
+.popup {
+  position: fixed;
+  inset: 0;
+  background: var(--color-viewer);
+  transition:
+    opacity var(--spring-smooth),
+    transform var(--spring-smooth);
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style],
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  transform: scale(var(--scale-enter));
+}
+
+.backdrop[data-ending-style],
+.popup[data-ending-style] {
+  transition:
+    opacity var(--motion-leave),
+    transform var(--motion-leave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .popup,
+  .backdrop[data-ending-style],
+  .popup[data-ending-style] {
+    transition: none;
+  }
+}

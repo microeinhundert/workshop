@@ -24,10 +24,12 @@ export interface SnapshotActiveFiltersOptions<Msg> {
 export const SnapshotActiveFilters = <Msg>(h: Html.H<Msg>, options: SnapshotActiveFiltersOptions<Msg>) => {
   return Array.map(options.props.filters, (filter) => {
     return Chip(h, {
-      leading: [],
+      element: h.button.attr('type', 'button'),
       props: {
         label: filter.label,
         removable: true,
+        size: 'control',
+        tone: 'field',
       },
     })
       .key(filter.name)

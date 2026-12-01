@@ -66,9 +66,11 @@ layer(NodeServices.layer, {
 
       const siteSpecs = yield* siteSpecsStub(
         capturedHome([], {
-          ...MODULE_SIZES,
-          'effect/dist/ByteSize.js': 3400,
-          'src/app/ui/hydrate-entry.ts': 940,
+          sizes: {
+            ...MODULE_SIZES,
+            'effect/dist/ByteSize.js': 3400,
+            'src/app/ui/hydrate-entry.ts': 940,
+          },
         }),
       );
 
@@ -149,6 +151,30 @@ layer(NodeServices.layer, {
 
       assert.include(message, 'The Site does not hold to its screenshots, axe or its performance budget:');
       assert.include(message, 'library/home.1280: color-contrast: .eyebrow');
+    });
+  });
+
+  it.effect('fails saying the Site was rebuilt, not with a budget overrun, when two builds were loaded', () => {
+    return Effect.gen(function* () {
+      const folder = yield* capturedFolder();
+
+      const siteSpecs = yield* siteSpecsStub(
+        capturedHome([], {
+          build: (state) => {
+            if (state !== 'no-key') {
+              return 'BBBBBBBB';
+            }
+
+            return 'AAAAAAAA';
+          },
+        }),
+      );
+
+      const message = yield* toolFailureMessage(verify(['--references', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
+
+      assert.include(message, 'The Site was rebuilt while the capture ran');
+      assert.include(message, 'Do not edit the Site while `capture` or `verify` run');
+      assert.notInclude(message, 'over the budget');
     });
   });
 

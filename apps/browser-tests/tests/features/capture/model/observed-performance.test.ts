@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
-import { assetPaths, decodeObservedPerformance, interactionToNextPaint, loadVitals, medianVitals, type ObservedPerformance } from '#src/features/capture/model/observed-performance.ts';
+import { assetPaths, buildHash, decodeObservedPerformance, interactionToNextPaint, loadVitals, medianVitals, type ObservedPerformance } from '#src/features/capture/model/observed-performance.ts';
 
 /**
  * Origin of the Site in the observed entries.
@@ -148,13 +148,13 @@ const OBSERVED_JSON = {
   ],
   resources: [
     {
-      name: `${ORIGIN}/assets/studio.js?v=1`,
+      name: `${ORIGIN}/assets/shared-D8CKAVSu.js?v=1`,
     },
     {
-      name: `${ORIGIN}/assets/studio.css`,
+      name: `${ORIGIN}/assets/studio-ZyXw9876.css`,
     },
     {
-      name: `${ORIGIN}/assets/boot.js`,
+      name: `${ORIGIN}/assets/shared-D8CKAVSu.js`,
     },
     {
       name: `${ORIGIN}/image/draft/request`,
@@ -163,7 +163,7 @@ const OBSERVED_JSON = {
       name: 'https://fonts.example/font.css',
     },
     {
-      name: `${ORIGIN}/assets/studio.js?v=2`,
+      name: `${ORIGIN}/assets/shared-D8CKAVSu.js?v=2`,
     },
   ],
 };
@@ -223,7 +223,30 @@ describe('Observed performance', () => {
     return Effect.gen(function* () {
       const observed = yield* decodedObserved;
 
-      assert.deepStrictEqual(assetPaths(observed, ORIGIN), ['/assets/boot.js', '/assets/studio.css', '/assets/studio.js']);
+      assert.deepStrictEqual(assetPaths(observed, ORIGIN), ['/assets/shared-D8CKAVSu.js', '/assets/studio-ZyXw9876.css']);
+    });
+  });
+
+  it.effect("reads the build hash from the v parameter of the Site's entry script, wherever it stands in the query", () => {
+    return Effect.gen(function* () {
+      const observed = yield* decodedObserved;
+
+      assert.deepStrictEqual(buildHash(observed, ORIGIN), Option.none());
+      assert.deepStrictEqual(
+        buildHash(
+          {
+            ...observed,
+            resources: [
+              ...observed.resources,
+              {
+                name: `${ORIGIN}/assets/hydrate.js?lang=de&v=AbCd1234#top`,
+              },
+            ],
+          },
+          ORIGIN,
+        ),
+        Option.some('AbCd1234'),
+      );
     });
   });
 

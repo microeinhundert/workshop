@@ -70,7 +70,7 @@ describe('Library viewer images scene', () => {
         .toExist()
         .expect(Locator.attr('id', 'slide-draft-first'))
         .toHaveAttribute('aria-label', 'Image from Nov 18, 2026, 12:00 AM UTC, 2 of 2')
-        .expect(button('Add to favorites'))
+        .expect(button('Favorite'))
         .toExist()
         .expect(button('Details'))
         .toExist()

@@ -32,6 +32,13 @@ const STORY_ERROR = {
 };
 
 /**
+ * A layer opened in a file of a kind that takes none.
+ */
+const LAYER_ERROR = {
+  messageId: 'layerInLayerlessFile',
+};
+
+/**
  * The imports of the drivers.
  */
 const DRIVERS = "import { HtmlPlay, HtmlScene, ssr } from '@effect/ui/html/testing';\nimport { Story } from '@effect/ui/testing';\n";
@@ -47,6 +54,16 @@ const HELPER_OPTIONS = [
 
 ruleTester.run('studio/effect-ui-test-file-kind', effectUiTestFileKind, {
   invalid: [
+    {
+      code: "import { layer } from '@effect/vitest';\nlayer(TestLayer)('story', (it) => {});",
+      errors: [LAYER_ERROR],
+      filename: 'tests/ui/card/card.story.test.ts',
+    },
+    {
+      code: "import { it } from '@effect/vitest';\nit.layer(TestLayer)('scene', (it) => {});",
+      errors: [LAYER_ERROR],
+      filename: 'tests/ui/card/card.scene.test.ts',
+    },
     {
       code: `${DRIVERS}HtmlPlay.make(Card, props);`,
       errors: [PLAY_ERROR],
@@ -85,6 +102,14 @@ ruleTester.run('studio/effect-ui-test-file-kind', effectUiTestFileKind, {
     },
   ],
   valid: [
+    {
+      code: "import { layer } from '@effect/vitest';\nlayer(TestLayer)('play', (it) => {});",
+      filename: 'tests/ui/card/card.play.test.ts',
+    },
+    {
+      code: "import { describe, it } from '@effect/vitest';\ndescribe('scene', () => {});",
+      filename: 'tests/ui/card/card.scene.test.ts',
+    },
     {
       code: `${DRIVERS}HtmlPlay.make(Card, props);`,
       filename: 'tests/ui/card/card.play.test.ts',

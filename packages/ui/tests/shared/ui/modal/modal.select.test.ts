@@ -1,13 +1,13 @@
 import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
-import { settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { quiet, settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { documentContainer } from '@studio/test-kit/features/views/lib/document-container.ts';
 import { Effect, Function, Option, Predicate, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Modal, ModalIdSchema, ModalPanel } from '#src/shared/ui/modal/modal.ts';
 import { Select } from '#src/shared/ui/select/select.ts';
-import { documentContainer } from '#tests/helpers/document-container.ts';
 
 /**
  * What the page under test hears: its modal or its select asked to open or to close.
@@ -132,6 +132,31 @@ const isShown = () => {
 };
 
 /**
+ * Whether the dialog has left the page.
+ */
+const isClosed = () => {
+  return !isShown();
+};
+
+/**
+ * Whether the select's trigger holds the focus.
+ */
+const isTriggerFocused = () => {
+  return Predicate.isNotNull(trigger()) && document.activeElement === trigger();
+};
+
+/**
+ * Whether the dialog has finished opening, past its starting style, with the select's trigger inside it.
+ */
+const isModalReady = () => {
+  if (Predicate.isNotNull(document.querySelector('[data-starting-style]'))) {
+    return false;
+  }
+
+  return isShown() && Predicate.isNotNull(trigger());
+};
+
+/**
  * Presses a key on the focused element.
  */
 const press = (keys: string) => {
@@ -140,31 +165,39 @@ const press = (keys: string) => {
   });
 };
 
+/**
+ * Moves the focus to the select's trigger and waits until it holds it, so the next key reaches the select and not
+ * whatever held the focus while the page was still settling.
+ */
+const focusTrigger = Effect.gen(function* () {
+  trigger()?.focus();
+  yield* settled('the select trigger has focus', isTriggerFocused);
+});
+
 describe('Modal with a select in the browser', () => {
   it.live('closes only the popup of the select on Escape, and itself on the next Escape', () => {
     return Effect.gen(function* () {
       const container = yield* documentContainer;
 
       yield* BrowserHost.mountEffect(Page, {}, container);
-      yield* settled(() => {
+      yield* settled('the open button is drawn', () => {
         return Predicate.isNotNull(document.querySelector('#open'));
       });
       Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>('#open'))).click();
-      yield* settled(() => {
-        return Predicate.isNotNull(trigger());
-      });
-      trigger()?.focus();
+      yield* settled('the modal is ready', isModalReady);
+      yield* focusTrigger;
       yield* press('{ArrowDown}');
-      yield* settled(isSelectOpen);
+      yield* settled('the select popup is open', isSelectOpen);
       yield* press('{Escape}');
-      yield* settled(() => {
+      yield* settled('the select popup is closed', () => {
         return !isSelectOpen();
       });
+      yield* quiet(isClosed);
       const afterFirst = isShown();
 
-      trigger()?.focus();
+      yield* focusTrigger;
       yield* press('{Escape}');
-      yield* settled(() => {
+      yield* settled('the modal is closed', () => {
         return !isShown();
       });
 

@@ -1,14 +1,16 @@
-import { Array, Console, Effect, FileSystem, Function, Option, Path, Schema, Struct } from 'effect';
+import { Array, Console, Effect, FileSystem, Option, Path, Schema, Struct } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { portFlag } from '#src/app/cli/port-flag.ts';
 import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
-import { CAPTURE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
+import { CAPTURE_FOLDER_VARIABLE, REFERENCE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
+import { writeBudget } from '#src/features/capture/api/budget-files.ts';
 import { readCapturedPages } from '#src/features/capture/api/capture-files.ts';
 import { measuredModules, MODULES_FILE, ModuleSizesFileSchema } from '#src/features/capture/model/bundle-modules.ts';
 import { CAPTURE_STATES, captureSpec } from '#src/features/capture/model/capture-states.ts';
 import type { CapturedPage } from '#src/features/capture/model/captured-page.ts';
-import { BUDGET_FILE, mergedBudget, type PerformanceBudget, performanceBudget, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
+import { performanceBudget } from '#src/features/capture/model/performance-budget.ts';
+import { requireNoRebuild } from '#src/features/capture/model/site-rebuild.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
 import { sitePath } from '#src/shared/lib/package-paths.ts';
@@ -38,16 +40,6 @@ interface CaptureCommandOptions {
   readonly port: number;
   readonly state: readonly string[];
 }
-
-/**
- * Writes the budget file.
- */
-const encodeBudget = Schema.encodeEffect(PerformanceBudgetFileSchema);
-
-/**
- * Reads the budget file.
- */
-const decodeBudget = Schema.decodeEffect(PerformanceBudgetFileSchema);
 
 /**
  * Writes the module sizes file.
@@ -94,21 +86,25 @@ export const captureState = Effect.fnUntraced(function* (state: (typeof CAPTURE_
 });
 
 /**
- * Options of {@link captureScreenshots}: the screenshots folder, the folder of the state's outputs and the port of its Site.
+ * Options of {@link captureStaged}: the capture folder, the staging folder, the folder of the state's outputs and the
+ * port of its Site.
  */
-interface CaptureScreenshotsOptions {
+interface CaptureStagedOptions {
   readonly outputs: string;
   readonly port: number;
-  readonly screenshots: string;
+  readonly root: string;
+  readonly staging: string;
 }
 
 /**
- * Captures one state into its folder of the screenshots folder: its spec writes the screenshots there.
+ * Captures one state into its folder of the staging folder: its spec writes the screenshots there, except the ones that
+ * match the screenshot of the reference within the tolerance `verify` holds them to, which it copies from the reference
+ * unchanged, so a screenshot the browser draws in two variants does not rewrite its file on every capture.
  */
-const captureScreenshots = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES)[number], { outputs, port, screenshots }: CaptureScreenshotsOptions) {
+const captureStaged = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES)[number], { outputs, port, root, staging }: CaptureStagedOptions) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const folder = path.join(screenshots, state.name);
+  const folder = path.join(staging, state.name);
 
   yield* fileSystem.makeDirectory(folder, {
     recursive: true,
@@ -119,46 +115,9 @@ const captureScreenshots = Effect.fnUntraced(function* (state: (typeof CAPTURE_S
     port,
     variables: {
       [CAPTURE_FOLDER_VARIABLE]: folder,
+      [REFERENCE_FOLDER_VARIABLE]: path.join(root, SCREENSHOTS_FOLDER),
     },
   });
-});
-
-/**
- * Reads the budget file of an earlier capture, when the folder holds one.
- */
-const earlierBudget = Effect.fnUntraced(function* (budgetFile: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-
-  const exists = yield* fileSystem.exists(budgetFile);
-
-  if (!exists) {
-    return Option.none<PerformanceBudget>();
-  }
-
-  const earlier = yield* Effect.flatMap(fileSystem.readFileString(budgetFile), decodeBudget);
-
-  return Option.some(earlier);
-});
-
-/**
- * Writes the performance budget of what the capture measured into the performance folder of the capture folder, which
- * it creates if missing, ended by a line break, and returns its path. A capture of every state writes the budget it
- * measured whole; a capture of some states only (`states`) writes the totals it measured and keeps the entries of the
- * states it did not capture as they are.
- */
-const writeBudget = Effect.fnUntraced(function* (folder: string, captured: readonly CapturedPage[], states: Option.Option<readonly string[]>) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const budgetFile = path.join(folder, PERFORMANCE_FOLDER, BUDGET_FILE);
-  const earlier = Option.isSome(states) ? yield* earlierBudget(budgetFile) : Option.none<PerformanceBudget>();
-  const budget = yield* encodeBudget(mergedBudget(performanceBudget(captured), earlier, Option.getOrElse(states, Function.constant([]))));
-
-  yield* fileSystem.makeDirectory(path.dirname(budgetFile), {
-    recursive: true,
-  });
-  yield* fileSystem.writeFileString(budgetFile, `${budget}\n`);
-
-  return budgetFile;
 });
 
 /**
@@ -226,62 +185,103 @@ const selectedStates = (names: readonly string[]) => {
 };
 
 /**
- * Options of {@link captureStates}: the screenshots folder and the port of the Sites.
+ * Options of {@link captureStates}: the staging folder the screenshots go to and the port of the Sites.
  */
 interface CaptureStatesOptions {
-  readonly isWhole: boolean;
   readonly port: number;
-  readonly screenshots: string;
+  readonly root: string;
+  readonly staging: string;
 }
 
 /**
- * Removes the screenshots folder of each state, which its capture then writes anew; a capture of every state removes
- * the whole screenshots folder, so a state no longer captured leaves no screenshots behind.
+ * Options of {@link promoteStaged}: the capture folder, the staging folder and whether every state was captured.
  */
-const clearScreenshots = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES, screenshots: string, isWhole: boolean) {
+interface PromoteStagedOptions {
+  readonly folder: string;
+  readonly isWhole: boolean;
+  readonly staging: string;
+}
+
+/**
+ * Moves the folder `from` to `to`, replacing what is there.
+ */
+const replaceFolder = Effect.fnUntraced(function* (from: string, to: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  yield* fileSystem.remove(to, {
+    force: true,
+    recursive: true,
+  });
+  yield* fileSystem.rename(from, to);
+});
+
+/**
+ * Replaces the screenshots of the capture folder with the staged ones: the folder of each state captured, or, on a
+ * capture of every state, the whole screenshots folder, so a state no longer captured leaves no screenshots behind.
+ * Returns the screenshots folder.
+ */
+const promoteStaged = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES, { folder, isWhole, staging }: PromoteStagedOptions) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const screenshots = path.join(folder, SCREENSHOTS_FOLDER);
 
   if (isWhole) {
     yield* fileSystem.remove(screenshots, {
       force: true,
       recursive: true,
     });
-
-    return;
   }
+
+  yield* fileSystem.makeDirectory(screenshots, {
+    recursive: true,
+  });
 
   yield* Effect.forEach(
     states,
     (selected) => {
-      return fileSystem.remove(path.join(screenshots, selected.name), {
-        force: true,
-        recursive: true,
-      });
+      return replaceFolder(path.join(staging, selected.name), path.join(screenshots, selected.name));
     },
     {
       concurrency: 1,
+      discard: true,
     },
   );
+
+  return screenshots;
 });
 
 /**
- * Replaces the screenshots folder of each state with a capture of it, one state after the other, and returns what the
- * specs measured.
+ * A new folder inside the capture folder (so that moving from it into the screenshots folder stays on one file system) that the
+ * screenshots wait in until the capture has passed, removed when the scope ends.
  */
-const captureStates = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES, { isWhole, port, screenshots }: CaptureStatesOptions) {
+const stagingFolder = Effect.fnUntraced(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  yield* fileSystem.makeDirectory(folder, {
+    recursive: true,
+  });
+
+  return yield* fileSystem.makeTempDirectoryScoped({
+    directory: folder,
+    prefix: '.staging-',
+  });
+});
+
+/**
+ * Captures each state into the staging folder, one state after the other, and returns what the specs measured.
+ */
+const captureStates = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES, { port, root, staging }: CaptureStatesOptions) {
   const fileSystem = yield* FileSystem.FileSystem;
   const outputs = yield* fileSystem.makeTempDirectoryScoped();
-
-  yield* clearScreenshots(states, screenshots, isWhole);
 
   const captured = yield* Effect.forEach(
     states,
     (selected) => {
-      return captureScreenshots(selected, {
+      return captureStaged(selected, {
         outputs,
         port,
-        screenshots,
+        root,
+        staging,
       });
     },
     {
@@ -294,7 +294,9 @@ const captureStates = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES
 
 /**
  * Captures every state, or the ones `--state` names, into the capture folder: replaces their screenshots and writes the
- * performance budget the capture measured.
+ * performance budget and the module sizes of the bundle the capture measured. The screenshots go to a staging folder
+ * inside the capture folder and into the screenshots folder only once the Site is known not to have been rebuilt
+ * meanwhile, so a failed capture leaves the screenshots and the budget as they were.
  */
 const capture = Effect.fn('capture')(
   function* ({ out, port, state }: CaptureCommandOptions) {
@@ -303,20 +305,31 @@ const capture = Effect.fn('capture')(
     const path = yield* Path.Path;
     const states = yield* selectedStates(state);
     const folder = yield* captureFolder(out);
-    const screenshots = path.join(folder, SCREENSHOTS_FOLDER);
-
+    const staging = yield* stagingFolder(folder);
     const isWhole = Array.isReadonlyArrayEmpty(state);
 
     const captured = yield* captureStates(states, {
-      isWhole,
       port,
-      screenshots,
+      root: folder,
+      staging,
     });
 
-    const budgetFile = yield* writeBudget(folder, captured, isWhole ? Option.none() : Option.some(Array.map(states, Struct.get('name'))));
+    yield* requireNoRebuild(captured);
+
+    const screenshots = yield* promoteStaged(states, {
+      folder,
+      isWhole,
+      staging,
+    });
+
+    const budgetFolder = yield* writeBudget(path.join(folder, PERFORMANCE_FOLDER), {
+      isWhole,
+      measured: performanceBudget(captured),
+      states: Array.map(states, Struct.get('name')),
+    });
 
     yield* writeModuleSizes(folder, captured);
-    yield* Console.log(`Wrote the screenshots to ${screenshots}, and the performance budget to ${budgetFile} with the module sizes of the bundle beside it.`);
+    yield* Console.log(`Wrote the screenshots to ${screenshots}, and the performance budget to ${budgetFolder} with the module sizes of the bundle beside it.`);
   },
   Effect.scoped,
   Effect.catchTag(['BadArgument', 'IllegalArgumentError', 'PlatformError', 'SchemaError'], commandFailed('capture')),
@@ -331,7 +344,7 @@ export const captureCommand = Command.make(
   {
     out: Flag.String('out').pipe(Flag.withDescription("Folder of the browser references: screenshots/ and performance/ (default: the Site's tests/browser)"), Flag.optional),
     port: portFlag,
-    state: Flag.String('state').pipe(Flag.withDescription('Capture only this state, leaving the screenshots and budget entries of the other states alone; repeat the flag for several (default: every state)'), Flag.atLeast(0)),
+    state: Flag.String('state').pipe(Flag.withDescription('Capture only this state, leaving the screenshots and budget files of the other states alone; repeat the flag for several (default: every state)'), Flag.atLeast(0)),
   },
   capture,
 ).pipe(Command.withDescription('Capture screenshots of every page and state of the Site and its performance budget'), Command.provide(standInServerLayer));

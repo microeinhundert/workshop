@@ -1,63 +1,14 @@
 // @vitest-environment happy-dom
 
 import { Dialog, DialogEvents, Drawer, DrawerEvents } from '@effect/ui-kit';
-import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
+import { HtmlLocator } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { InertPage } from '@studio/ui/shared/ui/modal/inert-page.ts';
-import { TrackZoomGestures } from '@studio/ui/shared/ui/pan-zoom/zoom-gestures.ts';
 import { Effect, Option } from 'effect';
 
-import { LIGHTBOX_ID, LIGHTBOX_SHEET_KEY, SnapshotLightboxEvents, type SnapshotLightboxProps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
-import { SnapshotLightboxNoDeps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
-import { commonsSnapshotDetail, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
-
-/**
- * How the last save of a rating and notes stands while none runs and none failed.
- */
-const IDLE_ASSESSMENT = {
-  failure: Option.none(),
-  isSaving: false,
-};
-
-/**
- * The lightbox's props while it shows the first of two snapshots: a neighbour after it, none before.
- */
-const OPEN_AT_FIRST: typeof SnapshotLightboxProps.Type = {
-  assessment: IDLE_ASSESSMENT,
-  card: Option.some(commonsSnapshotTakenOn(1, '2025-03-14')),
-  collections: [],
-  favorite: Option.none(),
-  hasNext: true,
-  hasPrevious: false,
-  id: Option.some(SnapshotIdSchema.make('commons:1')),
-  isOpen: true,
-  licenceMode: 'commercial',
-};
-
-/**
- * A scene of the lightbox with the given props; an open one has its inert page and the zoom of its photograph
- * acknowledged.
- */
-const lightboxScene = (props: typeof OPEN_AT_FIRST) => {
-  return Effect.map(HtmlScene.make(SnapshotLightboxNoDeps, props), (scene) => {
-    if (!props.isOpen) {
-      return scene;
-    }
-
-    return scene
-      .expectMount(
-        InertPage({
-          open: true,
-        }),
-      )
-      .expectMount(
-        TrackZoomGestures({
-          isShown: true,
-        }),
-      );
-  });
-};
+import { LIGHTBOX_ID, LIGHTBOX_SHEET_KEY, SnapshotLightboxEvents } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
+import { ADA_SAVED } from '#tests/helpers/snapshot-choice-fixtures.ts';
+import { commonsSnapshotDetail } from '#tests/helpers/snapshot-fixtures.ts';
+import { lightboxScene, OPEN_AT_FIRST } from '#tests/helpers/snapshot-lightbox-scene.ts';
 
 /**
  * The lightbox's dialog.
@@ -70,6 +21,27 @@ const DIALOG = HtmlLocator.role('dialog', {
  * The lightbox's details sheet, which is open until it is closed.
  */
 const DETAILS_SHEET = HtmlLocator.role('dialog', {
+  name: 'Details',
+});
+
+/**
+ * The Favorite button of the lightbox's action pill.
+ */
+const FAVORITE = HtmlLocator.role('button', {
+  name: 'Favorite',
+});
+
+/**
+ * The Reject button of the lightbox's action pill.
+ */
+const REJECT = HtmlLocator.role('button', {
+  name: 'Reject',
+});
+
+/**
+ * The Details button of the lightbox's action pill, which opens its details sheet.
+ */
+const DETAILS = HtmlLocator.role('button', {
   name: 'Details',
 });
 
@@ -213,6 +185,48 @@ describe('Snapshot lightbox scene', () => {
           key: 'c',
         })
         .expectIgnored();
+    });
+  });
+
+  it.effect('asks to favorite the snapshot with the Favorite button of its action pill, which shows pressed while the snapshot is a favorite', () => {
+    return Effect.gen(function* () {
+      const plain = yield* lightboxScene(OPEN_AT_FIRST);
+
+      const favorited = yield* lightboxScene({
+        ...OPEN_AT_FIRST,
+        favorite: Option.some(ADA_SAVED),
+      });
+
+      plain.keepPending('detail').expect(FAVORITE).toHaveAttribute('aria-pressed', 'false').click(FAVORITE).emitted(SnapshotLightboxEvents.RequestedToggleFavorite());
+      favorited.keepPending('detail').expect(FAVORITE).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+
+  it.effect('asks to reject the snapshot with the Reject button of its action pill', () => {
+    return Effect.gen(function* () {
+      const scene = yield* lightboxScene(OPEN_AT_FIRST);
+
+      scene.keepPending('detail').click(REJECT).emitted(SnapshotLightboxEvents.RequestedReject());
+    });
+  });
+
+  it.effect('keeps the Details button of its action pill, the trigger of its details sheet, after the sheet is closed', () => {
+    return Effect.gen(function* () {
+      const scene = yield* lightboxScene(OPEN_AT_FIRST);
+
+      scene
+        .keepPending('detail')
+        .expect(DETAILS)
+        .toExist()
+        .childEmit(
+          Drawer,
+          LIGHTBOX_SHEET_KEY,
+          DrawerEvents.RequestedClose({
+            reason: 'close-press',
+          }),
+        )
+        .expect(DETAILS)
+        .toExist();
     });
   });
 

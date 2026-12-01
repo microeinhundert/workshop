@@ -22,6 +22,14 @@ Resolve component name, segmented appearance, count, completion/current-step ind
 
 A failed replacement/hold/stop retains justified verified fill; paused/error copy goes outside the strip. Held/save-only complete plans can fill 4, not generation/result without those events. Child revisions inherit only verified photo/mode phases; reverify changed details and measure generation/result against the child. **New version** / correction ordinal remains ordinary copy; no budget reset or parent-generation claim. Show on initial screen/meaningful phase changes, not every short poll/search update. Omit for connection-only, library/deletion and unrelated information.
 
+## Chat cards
+
+Some hosts draw the Studio's own cards beside a tool result. The eight draft tools (compose_create, compose_draft_state, compose_read, compose_attach_image, compose_attach_image_url, compose_attach_snapshot, compose_update, compose_remove_reference) link the draft card: scene and person thumbnails, prompt and options, attachment status and, for a snapshot scene, the credit and the share-alike note. The four result tools (compose_result, compose_poll, compose_group_status, compose_poll_group) link the result card: the images, their size, model and date, and the Download and Details buttons. A card only shows; every change still goes through the chat.
+
+- When the host shows the card, do not repeat in text what it shows: no thumbnail captions, prompt or option lists, status lines, credit or share-alike note, image list, size, model, date or Download/Details links. Say only what the card does not: the next question, an error, the paid-action disclosure, what changed and why.
+- When the host shows no card (no widget support, or the tool result carries none), describe the draft or the result in text as the [presentation contract](presentation-contract.md#rendering) says, with its links.
+- The [native stepper](#native-stepper), the [photo cards](#photo-cards), the [choice body](choice-ui.md#choice-body) and [result inspection](image-inspection.md#result-inspection) are unchanged: a chat card replaces none of them.
+
 ## Photo cards
 
 Follow [attachment ordering and verification](draft-rules.md#attachments): scene then person, one current-role card only. No second empty slot, combined checklist or request for both. Use this fixed role substitution:

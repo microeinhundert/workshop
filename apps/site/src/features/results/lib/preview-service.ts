@@ -16,6 +16,7 @@ import { resultReferences } from '#src/features/results/model/result-references.
 import { STANDARD_PREVIEW_REQUESTS } from '#src/features/results/model/standard-previews.ts';
 import { rendersFromWorkingCopy, WORKING_COPY_REQUEST } from '#src/features/results/model/working-copy.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
+import { ignoreCauseLogged } from '#src/shared/lib/logged-failures.ts';
 import { perCall } from '#src/shared/lib/per-call.ts';
 import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
@@ -25,7 +26,6 @@ import type { Operation } from '#src/shared/model/operation.ts';
 import { Results, type ResultStore } from '#src/shared/model/result-store.ts';
 import { sceneCreditField } from '#src/shared/model/scene-credit.ts';
 import { ASSET_TYPE_AND_SIZE_KEYS, type RangeImageSource, type StoredAsset } from '#src/shared/model/stored-asset.ts';
-import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The services the preview use cases work with.
@@ -208,29 +208,22 @@ const prepareAll = Effect.fnUntraced(function* (dependencies: PreviewDependencie
 });
 
 /**
- * Logs that a standard preview could not be prepared, by the kind of its failure; the preview is rendered when it is
- * first requested instead.
- */
-const logUnprepared = (failure: StudioFailure) => {
-  return Effect.logWarning('preview_preparation_failed').pipe(
-    Effect.annotateLogs({
-      failure: failure._tag,
-    }),
-  );
-};
-
-/**
  * Builds the operation that renders and caches the standard previews of a stored result unless they are already
- * cached. It fails with no typed failure: what cannot be prepared is logged and left to the first request for it.
+ * cached. It fails with no typed failure: what cannot be prepared, a defect included, is logged as
+ * `preview_preparation_failed` (a defect is also reported) and left to the first request for it, so the call that
+ * stored the result answers without the preview.
  */
 const prepareOperation = (dependencies: PreviewDependencies) => {
-  return Effect.fn('Previews.prepare')(function* (ref: GenerationRef) {
-    if (yield* isPrepared(dependencies, ref)) {
-      return;
-    }
+  return Effect.fn('Previews.prepare')(
+    function* (ref: GenerationRef) {
+      if (yield* isPrepared(dependencies, ref)) {
+        return;
+      }
 
-    yield* prepareAll(dependencies, ref);
-  }, Effect.catch(logUnprepared));
+      yield* prepareAll(dependencies, ref);
+    },
+    ignoreCauseLogged(Effect.logWarning('preview_preparation_failed')),
+  );
 };
 
 /**
@@ -257,6 +250,31 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
 };
 
 /**
+ * A preview to serve: the generation, its spec and how its stored result is read when the preview has to be rendered.
+ */
+interface WantedPreview<Failure, Requirements> {
+  readonly readReady: Effect.Effect<ReadyResult, Failure, Requirements>;
+  readonly ref: GenerationRef;
+  readonly spec: PreviewSpec;
+}
+
+/**
+ * The cached preview of a result, or the preview rendered from the stored result the wanted preview reads and cached.
+ */
+const previewOf = Effect.fnUntraced(function* <Failure, Requirements>(dependencies: PreviewDependencies, { readReady, ref, spec }: WantedPreview<Failure, Requirements>) {
+  const saved = yield* dependencies.results.getPreview(ref, spec.key);
+
+  if (Option.isSome(saved)) {
+    return saved.value;
+  }
+
+  const ready = yield* readReady;
+  const rendering = yield* previewRendering(dependencies, ready, spec);
+
+  return yield* renderedPreview(resultSlot(dependencies, ready, rendering));
+});
+
+/**
  * Builds the operation that returns the cached preview for a view and width once the user's access to the generation
  * is confirmed, rendering it from the original and caching it on first request.
  */
@@ -267,17 +285,30 @@ const imageOperation = (dependencies: PreviewDependencies) => {
     });
 
     yield* dependencies.generationAccess.generation(ref);
-    const saved = yield* dependencies.results.getPreview(ref, spec.key);
 
-    if (Option.isSome(saved)) {
-      return saved.value;
-    }
+    return yield* previewOf(dependencies, {
+      readReady: dependencies.storedResult.ready(ref),
+      ref,
+      spec,
+    });
+  });
+};
 
-    const ready = yield* dependencies.storedResult.ready(ref);
+/**
+ * Builds the operation that returns the cached preview for a view and width of a stored result its caller already
+ * holds, which confirmed the user's access to it, so the result's records are read once however cold the cache is.
+ */
+const imageOfReadyOperation = (dependencies: PreviewDependencies) => {
+  return Effect.fn('Previews.imageOfReady')(function* (ready: ReadyResult, request: PreviewRequest) {
+    const spec = yield* domain(() => {
+      return requirePreviewSpec(request);
+    });
 
-    const rendering = yield* previewRendering(dependencies, ready, spec);
-
-    return yield* renderedPreview(resultSlot(dependencies, ready, rendering));
+    return yield* previewOf(dependencies, {
+      readReady: Effect.succeed(ready),
+      ref: ready.generation.ref,
+      spec,
+    });
   });
 };
 
@@ -300,6 +331,7 @@ const make = Effect.gen(function* () {
 
   return {
     image: perCall(dependencies, imageOperation),
+    imageOfReady: perCall(dependencies, imageOfReadyOperation),
     prepare: perCall(dependencies, prepareOperation),
     resultInfo: perCall(dependencies, resultInfoOperation),
   };

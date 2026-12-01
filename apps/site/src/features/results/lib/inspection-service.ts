@@ -1,9 +1,10 @@
-import { Context, Effect, Layer, Predicate, Schema } from 'effect';
+import { Context, Effect, Layer, Schema } from 'effect';
 
 import { StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { InspectionImageSchema, type InspectionRequestSchema, MAX_INSPECTION_BYTES } from '#src/features/results/model/inspection-image.ts';
 import { DETAIL_PREVIEW_WIDTH, PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
+import { withReleasedAsset } from '#src/shared/lib/released-asset-body.ts';
 import type { StoredAsset } from '#src/shared/model/stored-asset.ts';
 import { PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
 
@@ -20,24 +21,6 @@ const unavailable = (cause?: unknown) => {
     cause,
     message: 'Inspection preview unavailable. Use the private result page; do not upload the image again or generate a replacement.',
   });
-};
-
-/**
- * Releases the opened preview stream after delivery, rejection or interruption.
- */
-const releasePreview = (asset: StoredAsset) => {
-  if (Predicate.isUint8Array(asset.body)) {
-    return Effect.void;
-  }
-
-  const body = asset.body;
-
-  return Effect.tryPromise({
-    catch: unavailable,
-    try: () => {
-      return body.cancel();
-    },
-  }).pipe(Effect.ignore);
 };
 
 /**
@@ -83,14 +66,13 @@ const make = Effect.gen(function* () {
     yield* storedResult.ready(request);
     const previewWidth = request.width ?? DETAIL_PREVIEW_WIDTH;
 
-    const previewImage = yield* Effect.acquireUseRelease(
+    const previewImage = yield* withReleasedAsset(
       preview.image(request, {
         version: PREVIEW_VERSION,
         view: 'detail',
         width: previewWidth,
       }),
       readPreview,
-      releasePreview,
     );
 
     yield* storedResult.ready(request);

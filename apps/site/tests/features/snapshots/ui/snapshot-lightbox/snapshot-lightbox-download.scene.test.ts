@@ -32,7 +32,7 @@ const DOWNLOADABLE: SnapshotDetail = {
  * The link that downloads the original.
  */
 const DOWNLOAD_ORIGINAL = HtmlLocator.role('link', {
-  name: 'Download original (JPEG)',
+  name: 'Download JPEG',
 });
 
 /**

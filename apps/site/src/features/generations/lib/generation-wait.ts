@@ -1,4 +1,4 @@
-import { DateTime, Duration, Effect, pipe, Predicate, Ref, Schedule, Struct } from 'effect';
+import { DateTime, Duration, Effect, Option, pipe, Predicate, Ref, Schedule, Schema, Struct } from 'effect';
 
 import { isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { isGenerationPending } from '#src/features/generations/model/generation-status.ts';
@@ -75,14 +75,18 @@ const requestTimeout = (remaining: Duration.Duration) => {
 
 /**
  * A poll state as plain data, which the poll outcome schema narrows to what clients see; ready results pass through
- * unchanged.
+ * unchanged. A generation reports its progress only as the number BFL gives: whatever else the provider attaches to a
+ * running job, such as a preview image, is a payload no client of a poll needs, and it would travel with every poll.
  */
 const pollSummary = (state: PollState) => {
   if (!isSingleGeneration(state)) {
     return state;
   }
 
-  return Struct.pick(state, Struct.keys(Generation.fields));
+  return {
+    ...Struct.pick(state, Struct.keys(Generation.fields)),
+    progress: Option.filter(state.progress, Schema.is(Schema.Finite)),
+  };
 };
 
 /**

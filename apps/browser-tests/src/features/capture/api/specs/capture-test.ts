@@ -1,27 +1,20 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { test as base, type Browser, expect, type Page, type PageScreenshotOptions } from '@playwright/test';
-import { Array, Duration, Effect, Function, Inspectable, MutableRef, Option, Predicate } from 'effect';
+import { test as base, type Browser, expect, type Page } from '@playwright/test';
+import { gzippedSize } from '@studio/effect-kit';
+import { Array, Duration, Effect, Function, MutableRef } from 'effect';
 
-import { attempt, gzippedSize, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
+import { attempt, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
 import { recordBundleModules } from '#src/features/capture/api/specs/bundle-module-sizes.ts';
-import { CAPTURE_FOLDER, OUTPUT, VERIFYING } from '#src/features/capture/api/specs/capture-environment.ts';
+import { OUTPUT, VERIFYING } from '#src/features/capture/api/specs/capture-environment.ts';
 import { OBSERVED_MARK_PREFIX, pageNow, readPerformance } from '#src/features/capture/api/specs/in-page.ts';
 import { nodePath, run, RUNTIME } from '#src/features/capture/api/specs/node-runtime.ts';
 import { settlePageImages } from '#src/features/capture/api/specs/page-images.ts';
+import { screenshotDifference, takeScreenshot } from '#src/features/capture/api/specs/page-screenshots.ts';
 import { preparePage } from '#src/features/capture/api/specs/prepare-page.ts';
 import { CAPTURE_TIMEOUT, CAPTURE_VIEWPORTS, MEASURE_VIEWPORT, MEASURED_LOADS, RESIZE_TIME, SETTLE_TIME } from '#src/features/capture/model/capture-viewports.ts';
 import { CapturedCheckSchema, CapturedInteractionSchema, CapturedLoadSchema } from '#src/features/capture/model/captured-page.ts';
-import { assetPaths, decodeObservedPerformance, interactionToNextPaint, loadVitals, medianVitals } from '#src/features/capture/model/observed-performance.ts';
-import { axeProblems, SCREENSHOT_TOLERANCE, screenshotProblem, WCAG_22_AA } from '#src/features/capture/model/page-checks.ts';
-
-/**
- * How every screenshot is taken: of the full page, with animations at their end and without the caret.
- */
-const SCREENSHOT_OPTIONS: Pick<PageScreenshotOptions, 'animations' | 'caret' | 'fullPage'> = {
-  animations: 'disabled',
-  caret: 'hide',
-  fullPage: true,
-};
+import { assetPaths, buildHash, decodeObservedPerformance, interactionToNextPaint, loadVitals, medianVitals } from '#src/features/capture/model/observed-performance.ts';
+import { axeProblems, WCAG_22_AA } from '#src/features/capture/model/page-checks.ts';
 
 /**
  * What a capture spec does with the page.
@@ -77,51 +70,6 @@ interface CaptureTarget {
 }
 
 /**
- * Writes the page's screenshot at the current width into the capture folder as `<page>.<width>.png`.
- */
-const writeScreenshot = (page: Page, name: string, width: number) => {
-  const folder = Option.getOrThrow(CAPTURE_FOLDER);
-
-  return attempt(`screenshot ${name} at ${width} px`, () => {
-    return page.screenshot({
-      ...SCREENSHOT_OPTIONS,
-      path: nodePath.join(folder, `${name}.${width}.png`),
-    });
-  });
-};
-
-/**
- * How the page's screenshot at the current width differs from the baseline `<state>/<page>.<width>.png`, none when it
- * matches: Playwright retakes it until two shots agree before comparing, and keeps the expected, actual and diff
- * images among the run's artifacts.
- */
-const screenshotDifference = (page: Page, name: string, width: number) => {
-  return Effect.tryPromise({
-    catch: (cause) => {
-      return Option.match(Option.liftPredicate(cause, Predicate.isError), {
-        onNone: () => {
-          return Inspectable.toStringUnknown(cause);
-        },
-        onSome: Function.identity,
-      });
-    },
-    try: () => {
-      return expect(page).toHaveScreenshot([`${name}.${width}.png`], {
-        ...SCREENSHOT_OPTIONS,
-        maxDiffPixelRatio: SCREENSHOT_TOLERANCE,
-      });
-    },
-  }).pipe(
-    Effect.match({
-      onFailure: (thrown) => {
-        return [screenshotProblem(thrown)];
-      },
-      onSuccess: Function.constant([]),
-    }),
-  );
-};
-
-/**
  * The WCAG 2.2 AA violations axe finds on the page as it is.
  */
 const accessibilityProblems = (page: Page) => {
@@ -173,7 +121,7 @@ const takeScreenshots = async (target: CaptureTarget, name: string) => {
             await page.waitForTimeout(Duration.toMillis(RESIZE_TIME));
           });
           yield* settlePageImages(page);
-          yield* VERIFYING ? checkPage(target, name, viewport.width) : writeScreenshot(page, name, viewport.width);
+          yield* VERIFYING ? checkPage(target, name, viewport.width) : takeScreenshot(target, name, viewport.width);
         });
       },
       {
@@ -262,6 +210,7 @@ const captureLoad = (target: CaptureTarget): Capture['load'] => {
         OUTPUT,
         CapturedLoadSchema.make({
           assets,
+          build: buildHash(await observed(page), origin),
           name: `${state}/${name}`,
           path,
           vitals: medianVitals(loads),

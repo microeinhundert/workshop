@@ -44,10 +44,12 @@ const SnapshotLightboxCollectionsToggle = <Msg>(h: Html.H<Msg>, options: Snapsho
   const { canAdd, mark } = options.props;
 
   return Chip(h, {
+    element: h.button.attr('type', 'button'),
     leading: [mark.isMember ? CheckIcon(h) : PlusIcon(h)],
     props: {
       label: mark.name,
-      removable: false,
+      size: 'control',
+      tone: 'field',
     },
   })
     .key(mark.id)

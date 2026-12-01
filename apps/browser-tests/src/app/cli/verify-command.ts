@@ -5,10 +5,12 @@ import { captureFolder, captureState, PERFORMANCE_FOLDER, SCREENSHOTS_FOLDER } f
 import { portFlag } from '#src/app/cli/port-flag.ts';
 import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { BASELINE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
+import { readBudget } from '#src/features/capture/api/budget-files.ts';
 import { measuredModules, moduleGrowth, MODULES_FILE, type ModuleSizes, ModuleSizesFileSchema } from '#src/features/capture/model/bundle-modules.ts';
 import { CAPTURE_STATES } from '#src/features/capture/model/capture-states.ts';
 import type { CapturedPage } from '#src/features/capture/model/captured-page.ts';
-import { BUDGET_FILE, type PerformanceBudget, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
+import type { PerformanceBudget } from '#src/features/capture/model/performance-budget.ts';
+import { requireNoRebuild } from '#src/features/capture/model/site-rebuild.ts';
 import { measuredSummary, type VerificationOptions, verificationProblems } from '#src/features/capture/model/verification.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
 import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
@@ -21,11 +23,6 @@ interface VerifyCommandOptions extends VerificationOptions {
   readonly port: number;
   readonly references: Option.Option<string>;
 }
-
-/**
- * Reads the budget file.
- */
-const decodeBudget = Schema.decodeEffect(PerformanceBudgetFileSchema);
 
 /**
  * Reads the module sizes file.
@@ -117,21 +114,21 @@ const judge = Effect.fnUntraced(function* (pages: readonly CapturedPage[], budge
 
 /**
  * Captures every state against the capture folder: compares every page and state at every capture width with its
- * screenshot, runs axe on it and holds what the capture measured to the budget file, then prints the
+ * screenshot, runs axe on it and holds what the capture measured to the budget, then prints the
  * measures and fails with everything that does not hold. Writes nothing into the capture folder.
  */
 const verify = Effect.fn('verify')(
   function* ({ port, references, timings }: VerifyCommandOptions) {
     yield* requireFfmpegBuild;
 
-    const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const folder = yield* captureFolder(references);
     const performance = path.join(folder, PERFORMANCE_FOLDER);
-    const budget = yield* Effect.flatMap(fileSystem.readFileString(path.join(performance, BUDGET_FILE)), decodeBudget);
+    const budget = yield* readBudget(performance);
     const earlierModules = yield* capturedModules(performance);
     const pages = yield* checkedCapture(path.join(folder, SCREENSHOTS_FOLDER), port);
 
+    yield* requireNoRebuild(pages);
     yield* Console.log(Array.join(growthReport(earlierModules, pages), '\n'));
     yield* judge(pages, budget, {
       timings,

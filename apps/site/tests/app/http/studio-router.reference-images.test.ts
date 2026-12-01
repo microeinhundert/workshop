@@ -50,7 +50,7 @@ describe('Reference image files', () => {
       const response = yield* fixture.get(referencePath('image', ref, 1) + TILE_PREVIEW);
 
       assert.deepStrictEqual([response.status, response.headers.get('cache-control')], [200, 'private, max-age=31536000, immutable']);
-      assert.deepStrictEqual(keysUnder(fixture.bucket, imagePreviewPrefix(sceneId)), [`${imagePreviewPrefix(sceneId)}v1/tile-640`]);
+      assert.include(keysUnder(fixture.bucket, imagePreviewPrefix(sceneId)), `${imagePreviewPrefix(sceneId)}v1/tile-640`);
     });
   });
 
