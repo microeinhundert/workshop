@@ -48,4 +48,6 @@ export {
   WordPart,
 } from '#src/features/syntax/model/syntax-tree.ts';
 
+export { allPipelines } from '#src/features/syntax/model/traverse.ts';
+
 export { AnsiCQuoted, Arithmetic, Escaped, Literal, Parameter, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';

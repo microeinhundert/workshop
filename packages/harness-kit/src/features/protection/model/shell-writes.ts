@@ -333,7 +333,7 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
   const redirections = writingRedirections(result.script, location);
 
   return {
-    substituted: substitutedWrites(redirections),
+    substituted: substitutedWrites(result.script, redirections),
     unparsed: Option.as(Option.liftPredicate(result, Predicate.isTagged('Partial')), command),
     writes: [
       ...redirectionWrites(redirections, location),
