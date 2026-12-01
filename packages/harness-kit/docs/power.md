@@ -1,6 +1,6 @@
 # Keeping the machine awake
 
-Part of the [`@studio/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
 ## A turn keeps the machine awake
 

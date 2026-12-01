@@ -19,7 +19,7 @@ const notBuiltNote = (install: string) => {
 /**
  * The kit's package name, which a build of the kit names with `-w`, `--workspace` or `--filter`.
  */
-export const KIT_NAME = '@studio/harness-kit';
+export const KIT_NAME = '@microeinhundert/harness-kit';
 
 /**
  * The Node program a `PreToolUse` hook runs when the bundled bin is not there, one line without a single quote, given

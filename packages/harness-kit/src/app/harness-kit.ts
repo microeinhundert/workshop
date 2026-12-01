@@ -1,5 +1,5 @@
 /**
- * `@studio/harness-kit`: the kit's library, each module named once.
+ * `@microeinhundert/harness-kit`: the kit's library, each module named once.
  */
 export { adapterLayer, forgeLayer, trackerLayer } from '#src/features/config/lib/adapter-layers.ts';
 

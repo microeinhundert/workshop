@@ -43,7 +43,7 @@ const UNSORTED_SETTINGS = unindent`
           "hooks": [
             {
               "type": "command",
-              "command": "node \\"$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs\\" hook Stop"
+              "command": "node \\"$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs\\" hook Stop"
             }
           ]
         }

@@ -158,7 +158,7 @@ describe('Read-only commands', () => {
       command: 'pnpm exec harness-kit config check',
     },
     {
-      command: 'pnpm dlx --package @studio/harness-kit harness-kit config check',
+      command: 'pnpm dlx --package @microeinhundert/harness-kit harness-kit config check',
     },
     {
       command: 'bunx harness-kit config check',
@@ -176,7 +176,7 @@ describe('Read-only commands', () => {
       command: 'node "packages/harness-kit/dist/cli.mjs" config check',
     },
     {
-      command: 'node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" config check',
+      command: 'node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" config check',
     },
   ])('runs the config check: $command', ({ command }) => {
     assert.isTrue(isConfigCheckCommand(command, CWD));

@@ -12,8 +12,8 @@ import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
  * after a tool call, a hook runs for three events.
  */
 export const GUARD_CONFIG = unindent`
-  import { DecisionSchema, defineConfig } from '@studio/harness-kit';
-  import { Duration, Effect } from '@studio/harness-kit/effect';
+  import { DecisionSchema, defineConfig } from '@microeinhundert/harness-kit';
+  import { Duration, Effect } from '@microeinhundert/harness-kit/effect';
 
   const allow = () => Effect.succeed(DecisionSchema.cases.Allow.make({}));
 

@@ -152,7 +152,8 @@ const fileExists = Effect.fnUntraced(function* (file: string) {
 /**
  * Where the hook entries find the kit's bin, relative to `root` (or absolute), and whether it is there yet: the bin the
  * configuration names with `hookBin`, else the bundled bin of the first module folder of the package manager's layout
- * whose `@studio/harness-kit` holds it (pnpm's `node_modules/.pnpm/node_modules` too), else that of `node_modules`.
+ * whose `@microeinhundert/harness-kit` holds it (pnpm's `node_modules/.pnpm/node_modules` too), else that of
+ * `node_modules`.
  */
 const kitInstall = Effect.fnUntraced(function* (root: string, manager: ProjectPackageManager, hookBin: Option.Option<string>) {
   const path = yield* Path.Path;

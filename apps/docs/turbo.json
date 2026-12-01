@@ -5,7 +5,7 @@
   "tasks": {
     "build": {
       "description": "Generates the reference pages from harness-kit's build (dist/reference.json), then prerenders the docs site and lays it out in dist/pages as GitHub Pages serves it: every page as HTML, the data a navigation in the browser loads, the search index and the fallback page.",
-      "dependsOn": ["$TURBO_EXTENDS$", "@studio/harness-kit#build"]
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/harness-kit#build"]
     },
     "test": {
       "description": "Runs every suite, including the one that serves the built site from dist/pages below the Pages base path.",
@@ -13,6 +13,14 @@
     },
     "test:coverage": {
       "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    },
+    "lint": {
+      "description": "Lints the site with its type-aware rules, which read harness-kit's types from the declarations the kit's build writes.",
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/harness-kit#build"]
+    },
+    "typecheck": {
+      "description": "Type-checks the site and its examples, which import harness-kit and read its types from the declarations the kit's build writes.",
+      "dependsOn": ["$TURBO_EXTENDS$", "@microeinhundert/harness-kit#build"]
     }
   }
 }

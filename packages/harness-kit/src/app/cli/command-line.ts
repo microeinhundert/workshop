@@ -2,13 +2,9 @@ import { NodeTerminal } from '@effect/platform-node';
 import { Effect, Terminal } from 'effect';
 import { Command } from 'effect/cli';
 
+import manifest from '#package.json' with { type: 'json' };
 import { harnessKitCommand } from '#src/app/cli/harness-kit-command.ts';
 import { TrackerSource } from '#src/features/tracker/lib/tracker-source.ts';
-
-/**
- * Version the command line reports; the package is private and unversioned.
- */
-const VERSION = '0.0.0';
 
 /**
  * The command line on the arguments of Node's standard I/O, with the tracker `harness-kit tracker` uses and Node's
@@ -17,5 +13,6 @@ const VERSION = '0.0.0';
  * of a hook call's import graph.
  */
 export const runCommandLine = Command.run(harnessKitCommand, {
-  version: VERSION,
+  // The version of the package, the one source of it (ADR 0013), which `vp pack` writes into the bundle.
+  version: manifest.version,
 }).pipe(Effect.provideServiceEffect(TrackerSource, TrackerSource.make), Effect.provideServiceEffect(Terminal.Terminal, NodeTerminal.make()), Effect.scoped);

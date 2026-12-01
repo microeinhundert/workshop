@@ -92,6 +92,6 @@ const make = Effect.gen(function* () {
  * `TrackerSource.make` once it is loaded (`runCommandLine`, `src/app/cli/command-line.ts`), since a hook call never
  * needs it; a test gives a fake tracker with `TrackerSource.of`.
  */
-export class TrackerSource extends Context.Service<TrackerSource>()('@studio/harness-kit/features/tracker/lib/tracker-source/TrackerSource', {
+export class TrackerSource extends Context.Service<TrackerSource>()('@microeinhundert/harness-kit/features/tracker/lib/tracker-source/TrackerSource', {
   make,
 }) {}

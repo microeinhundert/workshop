@@ -39,4 +39,4 @@ It writes one entry per event a Policy runs for, matching only the tools the Pol
 
 ## 4. Check it
 
-`harness-kit config check` names every problem of the configuration with its fix. To see what a call would get, save a payload and run `harness-kit explain < payload.json`: it prints each Policy that runs with its Decision and timing, and the merged answer with its exit code. A configuration's own tests answer calls in-process with `runHook` of `@studio/harness-kit/testing`.
+`harness-kit config check` names every problem of the configuration with its fix. To see what a call would get, save a payload and run `harness-kit explain < payload.json`: it prints each Policy that runs with its Decision and timing, and the merged answer with its exit code. A configuration's own tests answer calls in-process with `runHook` of `@microeinhundert/harness-kit/testing`.

@@ -9,6 +9,12 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 
 /**
+ * The root of the fixture package under `tests/fixtures/`, which publishes only its `dist/` and lists
+ * `@studio/shell-syntax` in `devDependencies`.
+ */
+const BUNDLED_ROOT = join(import.meta.dirname, '..', '..', 'fixtures', 'bundled-package');
+
+/**
  * A module of the package at a path relative to its root, with the code it holds.
  */
 const module = (path: string, code: string) => {
@@ -68,6 +74,11 @@ ruleTester.run('studio/declared-dependencies', declaredDependencies, {
     module('tests/app/lint/rule.test.ts', "import { assert } from '@effect/vitest';"),
     module('scripts/generate.ts', "import { assert } from '@effect/vitest';"),
     module('vite.config.ts', "import { assert } from '@effect/vitest';"),
+    // A package that publishes only its build bundles what its source imports, so a devDependency serves its source.
+    {
+      code: "import { parseShell } from '@studio/shell-syntax';",
+      filename: join(BUNDLED_ROOT, 'src', 'app', 'entry.ts'),
+    },
     // No package.json above the file: nothing to check against.
     {
       code: "import { assert } from '@effect/vitest';",

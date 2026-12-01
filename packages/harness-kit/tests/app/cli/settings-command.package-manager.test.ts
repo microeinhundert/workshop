@@ -77,7 +77,7 @@ layer(SESSION_STATE_LAYER, {
         'harness.config.json': JSON_GUARD_CONFIG,
       });
 
-      const hidden = path.join(root, 'node_modules', '.pnpm', 'node_modules', '@studio');
+      const hidden = path.join(root, 'node_modules', '.pnpm', 'node_modules', '@microeinhundert');
       yield* fileSystem.makeDirectory(hidden, {
         recursive: true,
       });
@@ -88,7 +88,7 @@ layer(SESSION_STATE_LAYER, {
 
       const commands = yield* preToolUseCommands(root);
       const printed = yield* TestConsole.logLines;
-      assert.deepStrictEqual(commands, [hookCommand(projectTarget('node_modules/.pnpm/node_modules/@studio/harness-kit/dist/cli.mjs', 'pnpm install --frozen-lockfile'), 'PreToolUse')]);
+      assert.deepStrictEqual(commands, [hookCommand(projectTarget('node_modules/.pnpm/node_modules/@microeinhundert/harness-kit/dist/cli.mjs', 'pnpm install --frozen-lockfile'), 'PreToolUse')]);
       assert.notInclude(String(printed), 'yet, which the hook entries run');
     });
   });
@@ -103,8 +103,8 @@ layer(SESSION_STATE_LAYER, {
 
       const printed = yield* TestConsole.logLines;
       const commands = yield* preToolUseCommands(root);
-      assert.include(String(printed), `${root} has no node_modules/@studio/harness-kit/dist/cli.mjs yet, which the hook entries run: run \`bun install --frozen-lockfile\` there before the hooks run.`);
-      assert.deepStrictEqual(commands, [hookCommand(projectTarget('node_modules/@studio/harness-kit/dist/cli.mjs', 'bun install --frozen-lockfile'), 'PreToolUse')]);
+      assert.include(String(printed), `${root} has no node_modules/@microeinhundert/harness-kit/dist/cli.mjs yet, which the hook entries run: run \`bun install --frozen-lockfile\` there before the hooks run.`);
+      assert.deepStrictEqual(commands, [hookCommand(projectTarget('node_modules/@microeinhundert/harness-kit/dist/cli.mjs', 'bun install --frozen-lockfile'), 'PreToolUse')]);
     });
   });
 

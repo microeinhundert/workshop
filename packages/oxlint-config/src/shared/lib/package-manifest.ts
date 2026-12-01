@@ -1,13 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { Option, pipe, Record, Schema } from 'effect';
+import { Array, Function, Option, pipe, Record, Schema, String } from 'effect';
 
 /**
- * What the rules read of a package's `package.json`: its name and the packages of its `dependencies`.
+ * What the rules read of a package's `package.json`: its name, the packages of its `dependencies` and the files it
+ * publishes.
  */
 const Manifest = Schema.Struct({
   dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  files: Schema.String.pipe(Schema.Array, Schema.optionalKey),
   imports: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   name: Schema.optionalKey(Schema.String),
 });
@@ -18,7 +20,8 @@ const Manifest = Schema.Struct({
 const decodeManifest = Schema.decodeUnknownOption(Schema.fromJsonString(Manifest));
 
 /**
- * The name of a package, the names of its `dependencies` and its subpath imports (`"#src/*": "./src/*"`), by pattern.
+ * The name of a package, the names of its `dependencies`, its subpath imports (`"#src/*": "./src/*"`), by pattern, and
+ * whether it ships its `src/`.
  */
 export interface Manifest {
   readonly dependencies: readonly string[];
@@ -26,7 +29,22 @@ export interface Manifest {
     readonly [pattern: string]: string;
   };
   readonly name: string;
+  readonly shipsSource: boolean;
 }
+
+/**
+ * Whether a `files` list publishes the package's `src/`: every file does when the manifest lists none.
+ */
+const shipsSource = (files: readonly string[] | undefined): boolean => {
+  return Option.match(Option.fromUndefinedOr(files), {
+    onNone: Function.constTrue,
+    onSome: Array.some((file) => {
+      const path = pipe(file, String.replace(/^\.\//u, ''));
+
+      return path === 'src' || pipe(path, String.startsWith('src/'));
+    }),
+  });
+};
 
 /**
  * The text of a file; none when it cannot be read.
@@ -48,6 +66,7 @@ export const packageManifest = (root: string): Option.Option<Manifest> => {
         dependencies: Record.keys(manifest.dependencies ?? {}),
         imports: manifest.imports ?? {},
         name: manifest.name ?? '',
+        shipsSource: shipsSource(manifest.files),
       };
     }),
   );

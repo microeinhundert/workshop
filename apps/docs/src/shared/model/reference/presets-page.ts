@@ -53,7 +53,7 @@ export const presetsPage = Effect.fn('presetsPage')(function* (reference: Harnes
     text: pageText(header, [
       commands,
       `## Formatter presets\n\n${inlineCode("{ use: 'format-on-edit', id: '…', options: { formatters: [{ preset: '…' }] } }")} runs the first formatter whose files take the edited file; ${inlineCode('{file}')} stands for it.\n\n${formatters}`,
-      `## Git conventions\n\n${inlineCode('GIT_CONVENTIONS')}, exported by ${inlineCode('@studio/harness-kit')}, is a list of entries a configuration spreads into its ${inlineCode('policies')} and overrides by id.\n\n${conventions}`,
+      `## Git conventions\n\n${inlineCode('GIT_CONVENTIONS')}, exported by ${inlineCode('@microeinhundert/harness-kit')}, is a list of entries a configuration spreads into its ${inlineCode('policies')} and overrides by id.\n\n${conventions}`,
     ]),
   };
 

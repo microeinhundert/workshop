@@ -254,7 +254,7 @@ const make = Effect.gen(function* () {
  * followed by the kit's own (`touchPolicy`).
  * The command line provides it at its composition root; a test gives fixed Policies with `PolicySource.of`.
  */
-export class PolicySource extends Context.Service<PolicySource>()('@studio/harness-kit/features/config/lib/policy-source/PolicySource', {
+export class PolicySource extends Context.Service<PolicySource>()('@microeinhundert/harness-kit/features/config/lib/policy-source/PolicySource', {
   make,
 }) {
   /**

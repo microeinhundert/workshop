@@ -134,7 +134,7 @@ const make = Effect.gen(function* () {
  * The states of the issues the coverage matrix is planned on. The unit suite gives a fixed source (`IssueStates.of`),
  * so it needs no network; `npm run coverage:matrix` reads GitHub through `IssueStates.layerNoDeps`.
  */
-export class IssueStates extends Context.Service<IssueStates>()('@studio/harness-kit/tooling/coverage-matrix/issue-states/IssueStates', {
+export class IssueStates extends Context.Service<IssueStates>()('@microeinhundert/harness-kit/tooling/coverage-matrix/issue-states/IssueStates', {
   make,
 }) {
   /**

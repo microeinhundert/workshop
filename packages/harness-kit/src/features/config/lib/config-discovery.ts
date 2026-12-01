@@ -71,7 +71,7 @@ const rootConfig = Effect.fn('rootConfig')(function* (root: string) {
       return Effect.fail(
         ConfigNotFound.make({
           files: candidates,
-          fix: `Create ${path.join(root, 'harness.config.ts')} (\`export default defineConfig({ policies: [] })\` with \`defineConfig\` from \`@studio/harness-kit\`) or ${path.join(root, 'harness.config.json')}, or point harness-kit elsewhere: \`--config <path>\` names a configuration file, and \`--root <folder>\` the project folder that \`settings\` and \`config check\` search instead of the repository root of \`CLAUDE_PROJECT_DIR\` or the working directory.`,
+          fix: `Create ${path.join(root, 'harness.config.ts')} (\`export default defineConfig({ policies: [] })\` with \`defineConfig\` from \`@microeinhundert/harness-kit\`) or ${path.join(root, 'harness.config.json')}, or point harness-kit elsewhere: \`--config <path>\` names a configuration file, and \`--root <folder>\` the project folder that \`settings\` and \`config check\` search instead of the repository root of \`CLAUDE_PROJECT_DIR\` or the working directory.`,
           message: `No harness configuration was found in ${root}, the folder harness-kit searched: it holds neither ${Array.join(CONFIG_FILE_NAMES, ' nor ')}.`,
         }),
       );

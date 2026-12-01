@@ -15,7 +15,7 @@ import { configProject, inProject } from '#tests/helpers/config-files.ts';
  * rule for Node folders.
  */
 const CONVENTIONS_CONFIG = unindent`
-  import { defineConfig, GIT_CONVENTIONS } from '@studio/harness-kit';
+  import { defineConfig, GIT_CONVENTIONS } from '@microeinhundert/harness-kit';
 
   export default defineConfig({
     policies: [

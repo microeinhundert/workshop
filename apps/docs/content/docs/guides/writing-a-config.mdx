@@ -3,7 +3,7 @@ title: Writing a harness.config.ts
 description: Presets, built-in Policies, extending a central configuration, Policies in code, and external adapters and Policies over the protocol.
 ---
 
-A configuration is the default export of `harness.config.ts` at the repository root (or the content of `harness.config.json`), typed where it is written by `defineConfig` from `@studio/harness-kit`. The kit decodes it when a hook loads it and refuses a key it does not know, so a misspelt option fails the configuration instead of leaving a Policy looser than written. The [configuration reference](/docs/reference/configuration) lists every key.
+A configuration is the default export of `harness.config.ts` at the repository root (or the content of `harness.config.json`), typed where it is written by `defineConfig` from `@microeinhundert/harness-kit`. The kit decodes it when a hook loads it and refuses a key it does not know, so a misspelt option fails the configuration instead of leaving a Policy looser than written. The [configuration reference](/docs/reference/configuration) lists every key.
 
 Every example on this page is a file the docs site's type check covers, and its tests load each one as a hook does.
 
@@ -38,7 +38,7 @@ An entry's `override` lets a person, never the agent, loosen one Policy on purpo
 
 ## Policies in code
 
-A Policy written in code sits beside the entries in a TypeScript configuration. It imports Effect from `@studio/harness-kit/effect`, the copy the kit's bin has already loaded, and builds its Decisions with `DecisionSchema`:
+A Policy written in code sits beside the entries in a TypeScript configuration. It imports Effect from `@microeinhundert/harness-kit/effect`, the copy the kit's bin has already loaded, and builds its Decisions with `DecisionSchema`:
 
 <include meta='title="harness.config.ts"'>../../../examples/writing-a-config/custom-policy.config.ts</include>
 

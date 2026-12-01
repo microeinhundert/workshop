@@ -6,7 +6,7 @@ import { bundleResolution, type NodeResolution } from '#src/app/bundle-resolutio
 /**
  * The bundle's folder, as the bin names it: the real path of `dist/`, ending in a slash.
  */
-const BUNDLE = 'file:///work/repository/node_modules/@studio/harness-kit/dist/';
+const BUNDLE = 'file:///work/repository/node_modules/@microeinhundert/harness-kit/dist/';
 
 /**
  * A resolved module, as Node's resolution answers it.
@@ -76,7 +76,7 @@ describe('bundleResolution', () => {
     {
       name: 'a package',
       parent: `${BUNDLE}cli.mjs`,
-      specifier: '@studio/harness-kit',
+      specifier: '@microeinhundert/harness-kit',
     },
     {
       name: 'a module outside the bundle',

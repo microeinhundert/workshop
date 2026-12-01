@@ -1,7 +1,8 @@
 {
-  "name": "@studio/harness-kit",
-  "private": true,
+  "name": "@microeinhundert/harness-kit",
+  "version": "0.1.0",
   "description": "A configurable kit for agent-harness guardrails on Effect: Claude Code hooks answered by one `harness-kit` command line that runs from its bundled build, with the kit's library, its testing helpers and the one copy of Effect they share as subpath exports.",
+  "license": "UNLICENSED",
   "repository": {
     "type": "git",
     "url": "https://github.com/microeinhundert/flux-person-compose-studio.git",
@@ -10,53 +11,61 @@
   "bin": {
     "harness-kit": "./bin/harness-kit.mjs"
   },
+  "files": [
+    "bin",
+    "dist"
+  ],
   "os": [
     "darwin",
     "linux"
   ],
   "type": "module",
   "imports": {
+    "#package.json": "./package.json",
     "#src/*": "./src/*",
     "#tests/*": "./tests/*",
     "#tooling/*": "./tooling/*"
   },
   "exports": {
     ".": {
-      "types": "./src/app/harness-kit.ts",
+      "types": "./dist/harness-kit.d.mts",
       "default": "./dist/harness-kit.mjs"
     },
     "./effect": {
-      "types": "./src/app/effect.ts",
+      "types": "./dist/effect.d.mts",
       "default": "./dist/effect.mjs"
     },
     "./effect/cli": {
-      "types": "./src/app/effect-cli.ts",
+      "types": "./dist/effect/cli.d.mts",
       "default": "./dist/effect/cli.mjs"
     },
     "./effect/platform-node": {
-      "types": "./src/app/effect-platform-node.ts",
+      "types": "./dist/effect/platform-node.d.mts",
       "default": "./dist/effect/platform-node.mjs"
     },
     "./effect/process": {
-      "types": "./src/app/effect-process.ts",
+      "types": "./dist/effect/process.d.mts",
       "default": "./dist/effect/process.mjs"
     },
     "./effect/testing": {
-      "types": "./src/app/effect-testing.ts",
+      "types": "./dist/effect/testing.d.mts",
       "default": "./dist/effect/testing.mjs"
     },
     "./github": {
-      "types": "./src/app/github-adapter.ts",
+      "types": "./dist/github.d.mts",
       "default": "./dist/github.mjs"
     },
     "./jira": {
-      "types": "./src/app/jira-adapter.ts",
+      "types": "./dist/jira.d.mts",
       "default": "./dist/jira.mjs"
     },
     "./testing": {
-      "types": "./src/app/testing.ts",
+      "types": "./dist/testing.d.mts",
       "default": "./dist/testing.mjs"
     }
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
     "build": "vp pack && node tooling/compile-hints/apply-compile-hints.ts && node tooling/pack/write-source-hashes.ts && node tooling/reference/write-reference.ts",
@@ -65,20 +74,21 @@
     "fmt:check": "vp fmt --check",
     "lint": "effect-tsgo --tsrs-lint vp lint",
     "measure:instructions": "node tooling/instruction-count/measure-hook-instructions.ts",
+    "release:check-tag": "node tooling/release/check-release-tag.ts",
     "test": "vp test",
     "test:coverage": "vp test --coverage",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
     "@effect/platform-node": "4.1.6",
-    "@studio/effect-kit": "*",
-    "@studio/shell-syntax": "*",
     "effect": "4.1.6"
   },
   "devDependencies": {
     "@effect/tsgo": "0.73.4",
     "@effect/vitest": "4.1.6",
+    "@studio/effect-kit": "*",
     "@studio/oxlint-config": "*",
+    "@studio/shell-syntax": "*",
     "@studio/test-kit": "*",
     "@studio/typescript-config": "*",
     "@types/node": "26.6.6",

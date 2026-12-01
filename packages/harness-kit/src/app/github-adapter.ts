@@ -1,7 +1,8 @@
 export type { GitHubConnection } from '#src/features/github/api/gh-run.ts';
 
 /**
- * `@studio/harness-kit/github`: the GitHub adapters, a `Forge` and a GitHub Issues `Tracker`, through GitHub's CLI.
+ * `@microeinhundert/harness-kit/github`: the GitHub adapters, a `Forge` and a GitHub Issues `Tracker`, through GitHub's
+ * CLI.
  */
 export { gitHubForge } from '#src/features/github/api/github-forge.ts';
 

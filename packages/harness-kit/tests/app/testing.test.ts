@@ -1,8 +1,8 @@
 import { assert, layer } from '@effect/vitest';
-import { DecisionSchema, type Policy, PolicyIdSchema } from '@studio/harness-kit';
-import { Duration, Effect, Function, Layer } from '@studio/harness-kit/effect';
-import { NodeServices } from '@studio/harness-kit/effect/platform-node';
-import { inMemorySessionState, preToolUse, runHook } from '@studio/harness-kit/testing';
+import { DecisionSchema, type Policy, PolicyIdSchema } from '@microeinhundert/harness-kit';
+import { Duration, Effect, Function, Layer } from '@microeinhundert/harness-kit/effect';
+import { NodeServices } from '@microeinhundert/harness-kit/effect/platform-node';
+import { inMemorySessionState, preToolUse, runHook } from '@microeinhundert/harness-kit/testing';
 
 /**
  * A Policy, written as a configuration writes one, that denies `rm -rf`.
