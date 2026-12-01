@@ -1,8 +1,11 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, FileSystem, Order, pipe, PlatformError, String } from 'effect';
+import { structuredLogs } from '@studio/test-kit/features/logs/lib/structured-logs.ts';
+import { Array, Duration, Effect, FileSystem, Layer, Order, pipe, PlatformError, Schema, String } from 'effect';
+import { TestConsole } from 'effect/testing';
 
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
+import { worktreeCheckPending } from '#src/features/session/api/worktree-marks.ts';
 import { worktreeFirstCallRule } from '#src/features/session/lib/worktree-first-call.ts';
 import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
@@ -109,13 +112,31 @@ const FAILING_WRITE = markWriteFault(
 );
 
 /**
+ * A `worktree_check_mark_failed` line as the structured test logger prints it.
+ */
+const MarkFailedLog = Schema.Struct({
+  annotations: Schema.Struct({
+    policy: Schema.String,
+    problem: Schema.String,
+  }),
+  message: Schema.String,
+});
+
+/**
+ * Decodes the lines the structured test logger printed as `worktree_check_mark_failed` lines.
+ */
+const decodeMarkFailedLogs = Schema.decodeUnknownEffect(Schema.Array(MarkFailedLog));
+
+/**
  * The tag of a Decision.
  */
 const tagOf = (decision: Decision) => {
   return decision._tag;
 };
 
-layer(SESSION_STATE_LAYER)('worktreeFirstCallRule when the mark misbehaves', (it) => {
+layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
+  buildPerTest: true,
+})('worktreeFirstCallRule when the mark misbehaves', (it) => {
   it.effect('allows a tool call whose commondir probe fails or dies, never failing whatever the fail mode', () => {
     return Effect.gen(function* () {
       const { worktree } = yield* repositoryWithWorktree(true);
@@ -124,6 +145,18 @@ layer(SESSION_STATE_LAYER)('worktreeFirstCallRule when the mark misbehaves', (it
       const died = yield* rule(bashIn(worktree, 'ls')).pipe(withFault(DYING_PROBE));
 
       assert.deepStrictEqual([tagOf(failed), tagOf(died)], ['Allow', 'Allow']);
+    });
+  });
+
+  it.effect('admits a tool call at the gate when its commondir probe fails or dies, leaving the rule to recover', () => {
+    return Effect.gen(function* () {
+      const { worktree } = yield* repositoryWithWorktree(true);
+      const pending = worktreeCheckPending(PolicyIdSchema.make('stand-in'));
+
+      const failed = yield* pending(bashIn(worktree, 'ls')).pipe(withFault(DENIED_PROBE));
+      const died = yield* pending(bashIn(worktree, 'ls')).pipe(withFault(DYING_PROBE));
+
+      assert.deepStrictEqual([failed, died], [true, true]);
     });
   });
 
@@ -161,6 +194,30 @@ layer(SESSION_STATE_LAYER)('worktreeFirstCallRule when the mark misbehaves', (it
       });
 
       assert.deepStrictEqual(Array.sort(Array.map(decisions, tagOf), Order.String), ['Allow', 'Context']);
+    });
+  });
+  it.effect('logs worktree_check_mark_failed with the Policy and the problem when the mark fails or dies', () => {
+    return Effect.gen(function* () {
+      const { worktree } = yield* repositoryWithWorktree(true);
+
+      yield* rule(bashIn(worktree, 'ls')).pipe(withFault(DENIED_PROBE));
+      yield* rule(bashIn(worktree, 'ls')).pipe(withFault(DYING_PROBE));
+
+      const lines = yield* Effect.flatMap(TestConsole.logLines, decodeMarkFailedLogs);
+
+      const logged = Array.map(lines, ({ annotations, message }) => {
+        return [message, annotations.policy];
+      });
+
+      const problems = Array.map(lines, ({ annotations }) => {
+        return annotations.problem;
+      });
+
+      assert.deepStrictEqual(logged, [
+        ['worktree_check_mark_failed', 'stand-in'],
+        ['worktree_check_mark_failed', 'stand-in'],
+      ]);
+      assert.match(Array.join(problems, '\n'), /PermissionDenied[\s\S]*\n[\s\S]*the disk crashed/u);
     });
   });
 });
