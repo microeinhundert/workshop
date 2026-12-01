@@ -149,6 +149,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/prefer-struct-assign': 'error',
   'studio/prefer-studio-select': 'error',
   'studio/prefer-tagged-enum': 'error',
+  'studio/prefer-top-level-await': 'error',
   'studio/readonly-types': 'error',
   'studio/redacted-secret-config': 'error',
   'studio/require-block-comments': 'error',

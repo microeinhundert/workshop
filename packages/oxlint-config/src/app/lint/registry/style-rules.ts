@@ -20,6 +20,7 @@ import { preferPredicateGuard } from '../prefer-predicate-guard.ts';
 import { preferPredicateType } from '../prefer-predicate-type.ts';
 import { preferStringConcat } from '../prefer-string-concat.ts';
 import { preferStructAssign } from '../prefer-struct-assign.ts';
+import { preferTopLevelAwait } from '../prefer-top-level-await.ts';
 import { requireBlockComments } from '../require-block-comments.ts';
 import { requireMultilineObjects } from '../require-multiline-objects.ts';
 import { requireReadableSpacing } from '../require-readable-spacing.ts';
@@ -51,6 +52,7 @@ export const styleRules = {
   'prefer-predicate-type': preferPredicateType,
   'prefer-string-concat': preferStringConcat,
   'prefer-struct-assign': preferStructAssign,
+  'prefer-top-level-await': preferTopLevelAwait,
   'require-block-comments': requireBlockComments,
   'require-multiline-objects': requireMultilineObjects,
   'require-readable-spacing': requireReadableSpacing,
