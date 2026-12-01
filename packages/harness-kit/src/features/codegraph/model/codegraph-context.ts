@@ -1,0 +1,240 @@
+import { Array, type Duration, Function, Option, Schema } from 'effect';
+
+import { endLine } from '#src/features/codegraph/model/codegraph-build.ts';
+import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
+
+/**
+ * The options of the codegraph Policy, as a configuration writes them. Each option's meaning and default are on the
+ * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
+ * docs site's option tables render.
+ */
+export const CodeGraphOptionsSchema = Schema.Struct({
+  bin: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "The `codegraph` command, relative to the checkout the session works in or absolute; `node_modules/.bin/codegraph`, the checkout's own, when absent.",
+    }),
+  ),
+  context: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description: 'Whether a synced index adds the context that tells the agent to ask CodeGraph first (`true` when absent); a skipped or failed sync is reported either way.',
+    }),
+  ),
+  deadlineMillis: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+      description: 'How long the sync may take, in milliseconds, before the session starts without it (6000 when absent).',
+    }),
+  ),
+  installCommand: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "The command the skip note tells the agent to run; the project's package manager's (`npm ci`, `pnpm install --frozen-lockfile`) when absent.",
+    }),
+  ),
+});
+
+/**
+ * The options of the codegraph Policy.
+ */
+export type CodeGraphOptions = typeof CodeGraphOptionsSchema.Type;
+
+/**
+ * The codegraph options with their defaults filled in; the install command only where the options name one, since the
+ * default is the project's package manager's.
+ */
+export interface CodeGraphSettings {
+  readonly bin: string;
+  readonly context: boolean;
+  readonly deadline: Duration.Duration;
+  readonly installCommand: Option.Option<string>;
+}
+
+/**
+ * The `codegraph` command when the options name none: the checkout's own pinned one.
+ */
+const DEFAULT_BIN = 'node_modules/.bin/codegraph';
+
+/**
+ * The settings for the given options, defaults filled in.
+ */
+export const codeGraphSettings = (options: CodeGraphOptions): CodeGraphSettings => {
+  return {
+    bin: options.bin ?? DEFAULT_BIN,
+    context: options.context ?? true,
+    deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
+    installCommand: Option.fromUndefinedOr(options.installCommand),
+  };
+};
+
+/**
+ * How the agent runs CodeGraph's command line: through the project's package manager (`npx`, `pnpm exec`, `bunx`), or,
+ * where it is not known, as `codegraph` run by it.
+ */
+const codegraphCommand = (exec: Option.Option<string>) => {
+  return Option.match(exec, {
+    onNone: Function.constant('codegraph'),
+    onSome: (runner) => {
+      return `${runner} codegraph`;
+    },
+  });
+};
+
+/**
+ * How the agent asks CodeGraph a structural question in the repository at `root`, running its command line with the
+ * given program runner, and pointing the MCP tool at `root`, since its server may serve another checkout.
+ */
+const howToAsk = (root: string, exec: Option.Option<string>) => {
+  const codegraph = codegraphCommand(exec);
+
+  return Array.join(
+    [
+      'For structural questions (how something works, what calls a function, what a change would break), ask CodeGraph before grepping or reading files:',
+      `the codegraph_explore MCP tool, or, where that tool is not loaded, \`${codegraph} explore "<question>"\` run in ${root}.`,
+      `Its MCP server answers for the checkout it was started in, which for an agent in a git worktree is another one: pass \`projectPath: "${root}"\` to codegraph_explore so it reads this checkout's index.`,
+      `Without the MCP server no file watcher keeps the index current: after editing files, run \`${codegraph} sync\` there before the next CLI query.`,
+    ],
+    ' ',
+  );
+};
+
+/**
+ * The session context once the index of the repository at `root` is synced; `exec` runs the project's programs.
+ */
+export const syncedContext = (root: string, exec: string) => {
+  return `CodeGraph indexes ${root} and its index was synced at session start. ${howToAsk(root, Option.some(exec))}`;
+};
+
+/**
+ * How a context for an unsynced index reads: with `ask`, it also says how to ask CodeGraph; `exec` runs the project's
+ * programs, where the check got as far as naming it.
+ */
+export interface UnsyncedWording {
+  readonly ask: boolean;
+  readonly exec: Option.Option<string>;
+}
+
+/**
+ * The session context when the index of the repository at `root` could not be synced, for the given reason, worded as
+ * `wording` says.
+ */
+export const unsyncedContext = (root: string, reason: string, { ask, exec }: UnsyncedWording) => {
+  const codegraph = codegraphCommand(exec);
+  const runner = Option.isNone(exec) ? " with the project's program runner (`npx`, `pnpm exec` or `bunx`)" : '';
+  const steps = [`CodeGraph could not sync its index of ${root} at session start (${reason}).`, `Run \`${codegraph} sync\` in ${root}, or \`${codegraph} init --yes\` when it has no index${runner}, before relying on it.`];
+
+  return Array.join(ask ? [...steps, howToAsk(root, exec)] : steps, ' ');
+};
+
+/**
+ * How the context for an index being built reads: `started` when this hook call began the build, rather than an
+ * earlier one; `exec` runs the project's programs; with `ask`, it also says how to ask CodeGraph once the build ends.
+ */
+export interface BuildingWording {
+  readonly ask: boolean;
+  readonly exec: string;
+  readonly started: boolean;
+}
+
+/**
+ * The session context while CodeGraph builds the index of the checkout at `root` in the background, its output in the
+ * log at `log`, worded as `wording` says.
+ */
+export const buildingContext = (root: string, log: string, { ask, exec, started }: BuildingWording) => {
+  const codegraph = codegraphCommand(Option.some(exec));
+
+  const opening = started
+    ? `CodeGraph has no index of ${root} yet, so harness-kit started \`${codegraph} init --yes\` there in the background, without waiting for it`
+    : `CodeGraph is still building its index of ${root} in the background, started by an earlier hook call`;
+
+  const steps = [`${opening}; its output goes to ${log}.`, `Until the log's last line reads "${endLine('0')}", CodeGraph cannot answer here: search the code without it.`];
+
+  return Array.join(ask ? [...steps, howToAsk(root, Option.some(exec))] : steps, ' ');
+};
+
+/**
+ * The name Claude Code gives the CodeGraph MCP server's `codegraph_explore` tool, registered as the `codegraph` server.
+ */
+export const CODEGRAPH_EXPLORE_TOOL = 'mcp__codegraph__codegraph_explore';
+
+/**
+ * What a refusal of a call of `codegraph_explore` says: what is wrong and the step that clears it.
+ */
+export interface ExploreRefusal {
+  readonly fix: string;
+  readonly reason: string;
+}
+
+/**
+ * The step that ends with a call of `codegraph_explore` that reads the index of the checkout at `root`.
+ */
+const askAgain = (root: string) => {
+  return `call codegraph_explore again with \`projectPath: "${root}"\``;
+};
+
+/**
+ * The refusal of a call of `codegraph_explore` from an agent in the checkout at `root` that would read the index of
+ * `served`, the checkout its MCP server was started in.
+ */
+export const otherCheckoutRefusal = (served: string, root: string): ExploreRefusal => {
+  return {
+    fix: `Call codegraph_explore again with \`projectPath: "${root}"\`.`,
+    reason: `codegraph_explore answers from the index of ${served}, the checkout its MCP server was started in, not of ${root}, the checkout this agent works in.`,
+  };
+};
+
+/**
+ * The build of the index of a checkout without one, as the codegraph Policy found it: `context` says that it is being
+ * built, or that the last build `failed` and how to build it by hand.
+ */
+export interface PendingBuild {
+  readonly context: string;
+  readonly failed: boolean;
+}
+
+/**
+ * The refusal of a call of `codegraph_explore` for the checkout at `root` while it has no index, with the `pending`
+ * build's context: wait for a build that runs; build it by hand, with `exec` running the project's programs, where the
+ * last build failed.
+ */
+export const unindexedRefusal = (root: string, pending: PendingBuild, exec: string): ExploreRefusal => {
+  return {
+    fix: pending.failed ? `Build the index by hand with \`${exec} codegraph init --yes\` in ${root}, then ${askAgain(root)}.` : `Search the code without CodeGraph until the build ends, then ${askAgain(root)}.`,
+    reason: pending.context,
+  };
+};
+
+/**
+ * The refusal of a call of `codegraph_explore` for the checkout at `root`, which has no index, when its check could not
+ * finish, for the given reason: letting it through would read another checkout's index.
+ */
+export const uncheckedRefusal = (root: string, reason: string): ExploreRefusal => {
+  return {
+    fix: `Run \`codegraph init --yes\` in ${root} with the project's program runner (\`npx\`, \`pnpm exec\` or \`bunx\`), then ${askAgain(root)}.`,
+    reason: `CodeGraph could not check its index of ${root} (${reason}) and cannot tell that it has one, so codegraph_explore would answer from another checkout's index.`,
+  };
+};
+
+/**
+ * The refusal of a call of `codegraph_explore` for the checkout at `root`, which has no `codegraph` at `bin` to build
+ * its own index with; `install` and `exec` are the project's install command and program runner.
+ */
+export const uninstalledRefusal = (root: string, bin: string, manager: { readonly exec: string; readonly install: string }): ExploreRefusal => {
+  return {
+    fix: `Run \`${manager.install}\` in ${root}, then \`${manager.exec} codegraph init --yes\` there.`,
+    reason: `${root} has no ${bin} to build its own CodeGraph index with, so codegraph_explore would answer from another checkout's index.`,
+  };
+};
+
+/**
+ * The context of a call of `codegraph_explore` let through although the index of the checkout at `root` could not be
+ * synced, for the given reason; `exec` runs the project's programs, where the check got as far as naming it.
+ */
+export const staleIndexContext = (root: string, reason: string, exec: Option.Option<string>) => {
+  return `CodeGraph could not sync its index of ${root} (${reason}). codegraph_explore answers from the index as its last sync left it: run \`${codegraphCommand(exec)} sync\` in ${root} to bring it up to date.`;
+};
+
+/**
+ * The one-line session context when the checkout at `root` has no `codegraph` at `bin`, as a git worktree without its
+ * own `node_modules`: the sync is skipped. `install` and `exec` are the project's install command and program runner.
+ */
+export const skippedContext = (root: string, bin: string, manager: { readonly exec: string; readonly install: string }) => {
+  return `CodeGraph sync skipped: ${root} has no ${bin}. Run \`${manager.install}\` in ${root}, then \`${manager.exec} codegraph sync\`.`;
+};

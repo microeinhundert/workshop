@@ -1,0 +1,12 @@
+{
+  "name": "@studio/service-fixture",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#issues": "./src/shared/lib/issue-service.ts",
+    "#src/*": "./src/*"
+  },
+  "dependencies": {
+    "effect": "4.1.6"
+  }
+}

@@ -11,15 +11,15 @@ import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
  * The guard of `Predicate` that does what a test of an `Option` made of a value does, by the test and the constructor
  * (`Option.isSome` of `Option.fromNullishOr` is `Predicate.isNotNullish`).
  */
-const GUARDS = {
+const GUARDS: {
+  readonly [key: string]: string;
+} = {
   'Option.isNone Option.fromNullishOr': 'Predicate.isNullish',
   'Option.isNone Option.fromNullOr': 'Predicate.isNull',
   'Option.isNone Option.fromUndefinedOr': 'Predicate.isUndefined',
   'Option.isSome Option.fromNullishOr': 'Predicate.isNotNullish',
   'Option.isSome Option.fromNullOr': 'Predicate.isNotNull',
   'Option.isSome Option.fromUndefinedOr': 'Predicate.isNotUndefined',
-} satisfies {
-  readonly [key: string]: string;
 };
 
 /**
@@ -292,13 +292,13 @@ const wholeArrowKind = (call: ESTree.CallExpression, { kind, subject }: Replacem
 /**
  * The messages of the replacement kinds.
  */
-const MESSAGE_IDS = {
+const MESSAGE_IDS: {
+  readonly [kind in ReplacementKind]: string;
+} = {
   bare: 'preferBareGuard',
   call: 'preferGuard',
   receiver: 'preferGuardOnReceiver',
   steps: 'preferGuardSteps',
-} satisfies {
-  readonly [kind in ReplacementKind]: string;
 };
 
 /**

@@ -1,0 +1,242 @@
+import { Array, Effect, Option, Path, pipe } from 'effect';
+
+import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
+import { ConfigChain } from '#src/features/config/model/config-chain.ts';
+import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { describeArea, type SelfProtectionOptions } from '#src/features/protection/lib/self-protection-constructor.ts';
+import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, projectFolder, type ToolCall, unresolvedQuestion, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
+import { mentionsArea, mentionsAreaInPieces, patternWrite, type ProtectedArea, ProtectedAreaSchema, type ProtectedPlaces, type ProtectedWrite, protectedWrite } from '#src/features/protection/model/protected-areas.ts';
+import type { SubstitutedWrite } from '#src/features/protection/model/redirection-targets.ts';
+import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
+import type { Unresolved } from '#src/features/protection/model/write-resolution.ts';
+import { findCheckout } from '#src/features/session/api/git-checkout.ts';
+import { STATE_FOLDER, temporaryStateRoot } from '#src/features/session/api/state-entry.ts';
+import { sessionVariable } from '#src/shared/lib/session-variable.ts';
+
+/**
+ * The settings files of the project and of the user (`CLAUDE_CONFIG_DIR`, else `~/.claude`).
+ */
+const settingsFiles = Effect.fnUntraced(function* (project: string) {
+  const path = yield* Path.Path;
+  const home = yield* sessionVariable('HOME');
+  const configured = yield* sessionVariable('CLAUDE_CONFIG_DIR');
+
+  const userFolder = Option.orElse(configured, () => {
+    return Option.map(home, (folder) => {
+      return path.join(folder, '.claude');
+    });
+  });
+
+  return Array.flatMap([path.join(project, '.claude'), ...Option.toArray(userFolder)], (folder) => {
+    return [path.join(folder, 'settings.json'), path.join(folder, 'settings.local.json')];
+  });
+});
+
+/**
+ * The state folders of the project's working copy and of the temporary folder.
+ */
+const stateFolders = Effect.fnUntraced(function* (project: string) {
+  const path = yield* Path.Path;
+  const checkout = yield* findCheckout(project);
+  const temporaryRoot = yield* temporaryStateRoot;
+
+  const checkoutFolder = Option.map(checkout, ({ gitDir }) => {
+    return path.join(gitDir, STATE_FOLDER);
+  });
+
+  return [...Option.toArray(checkoutFolder), temporaryRoot];
+});
+
+/**
+ * Where the protected areas lie for a call: the loaded configuration's files, the settings of the project and of the
+ * user, the hooks of the plugin that runs the hook (`CLAUDE_PLUGIN_ROOT`), and the state folders.
+ */
+const protectedPlaces = Effect.fnUntraced(function* (input: HookInput) {
+  const path = yield* Path.Path;
+  const configChain = yield* ConfigChain;
+  const project = yield* projectFolder(input);
+  const pluginRoot = yield* sessionVariable('CLAUDE_PLUGIN_ROOT');
+  const settings = yield* settingsFiles(project);
+  const state = yield* stateFolders(project);
+
+  const pluginHooks = Option.map(pluginRoot, (root) => {
+    return path.join(root, 'hooks', 'hooks.json');
+  });
+
+  const places: ProtectedPlaces = {
+    config: [...configChain.files, ...configChain.allowFiles],
+    pluginHooks: Option.toArray(pluginHooks),
+    settings,
+    state,
+  };
+
+  return places;
+});
+
+/**
+ * The step that clears a refused write into an area.
+ */
+const refusalFix = (area: ProtectedArea, file: string) => {
+  return `Leave ${file} as it is and hand the change to the person running the session; reading it is unaffected. Only they may let the agent write ${describeArea(area)}: with \`${area}: false\` in the options of the \`self-protection\` entry of the harness configuration, or through an override that entry declares.`;
+};
+
+/**
+ * The areas a configuration guards.
+ */
+const guardedAreas = (options: SelfProtectionOptions) => {
+  return Array.filter(ProtectedAreaSchema.literals, (area) => {
+    return options[area];
+  });
+};
+
+/**
+ * The refusal of a write into a protected area.
+ */
+const writeRefusal = ({ area, write }: ProtectedWrite) => {
+  return DecisionSchema.cases.Deny.make({
+    fix: refusalFix(area, write.path),
+    reason: `${write.form} would write ${write.path}, ${describeArea(area)}, which harness-kit protects from the agent.`,
+  });
+};
+
+/**
+ * The refusal of a command the parser could not read completely whose raw text mentions a protected area.
+ */
+const rawRefusal = (area: ProtectedArea) => {
+  return DecisionSchema.cases.Deny.make({
+    fix: `Write the command so the shell parser reads it completely (close every quote and substitution). ${refusalFix(area, 'the file')}`,
+    reason: `harness-kit could not parse the command completely and matched its raw text: it mentions ${describeArea(area)} next to a word that may write it.`,
+  });
+};
+
+/**
+ * The refusal of a command that hides a command substitution in text bash evaluates (`hiddenCode`).
+ */
+const hiddenRefusal = (text: string) => {
+  return DecisionSchema.cases.Deny.make({
+    fix: HIDDEN_CODE_FIX,
+    reason: hiddenCodeReason(text),
+  });
+};
+
+/**
+ * The refusal of a redirection whose target a substitution builds from text that names a protected area.
+ */
+const substitutedRefusal = ({ area, write }: { readonly area: ProtectedArea; readonly write: SubstitutedWrite }) => {
+  return DecisionSchema.cases.Deny.make({
+    fix: `Write the target path out without a command substitution, so harness-kit can tell where it lies. ${refusalFix(area, 'the file')}`,
+    reason: `${write.form} writes to a path a command substitution builds (${write.text}), which harness-kit cannot resolve; it names ${describeArea(area)}, which harness-kit protects from the agent.`,
+  });
+};
+
+/**
+ * The first redirection whose target a substitution builds from text that names a guarded area, with the area.
+ */
+const substitutedArea = (places: ProtectedPlaces, guarded: readonly ProtectedArea[], substituted: readonly SubstitutedWrite[]) => {
+  return Array.findFirst(substituted, (write) => {
+    return Option.map(Array.findFirst(guarded, mentionsAreaInPieces(places, write.text)), (area) => {
+      return {
+        area,
+        write,
+      };
+    });
+  });
+};
+
+/**
+ * The guarded area raw text mentions next to a word that may write, for a command the parser could not read
+ * completely.
+ */
+const mentionedArea = (places: ProtectedPlaces, guarded: readonly ProtectedArea[], unparsed: Option.Option<string>) => {
+  return pipe(
+    unparsed,
+    Option.filter((raw) => {
+      return WRITE_MARKER.test(raw);
+    }),
+    Option.flatMap((raw) => {
+      return Array.findFirst(guarded, mentionsArea(places, raw));
+    }),
+  );
+};
+
+/**
+ * The guarded areas as a question names them.
+ */
+const guardedText = (guarded: readonly ProtectedArea[]) => {
+  return Array.join(Array.map(guarded, describeArea), ', ');
+};
+
+/**
+ * The question about a Bash command whose writes or evaluated code self-protection cannot resolve, or whose writes
+ * name a pattern that may expand into a guarded area; none when it resolves everything.
+ */
+const protectionQuestion = (places: ProtectedPlaces, guarded: readonly ProtectedArea[], found: ShellWrites) => {
+  const pattern = Option.toArray(
+    Option.map(patternWrite(places, guarded, found.patterns), ({ area, write }): Unresolved => {
+      return {
+        text: `${write.form} ${write.path}`,
+        why: `a pattern the shell expands, which may name ${describeArea(area)}`,
+      };
+    }),
+  );
+
+  return unresolvedQuestion(found, pattern, guardedText(guarded));
+};
+
+/**
+ * The Decision of self-protection for a tool call: a deny for a command hidden in text bash evaluates, for the first
+ * write that resolves into a guarded area (from any folder it may run in), for a write whose target an expansion builds
+ * from text that names a guarded area, or, for a Bash command the parser cannot read completely, for raw text that
+ * mentions a guarded area next to a word that may write; else a question for a write or evaluated code it cannot
+ * resolve, or a pattern that may name a guarded area; else an allow. Nothing is asked while every area is off.
+ */
+const protectionDecision = (options: SelfProtectionOptions) => {
+  const guarded = guardedAreas(options);
+
+  return Effect.fnUntraced(function* (call: ToolCall) {
+    if (!Array.isReadonlyArrayNonEmpty(guarded)) {
+      return DecisionSchema.cases.Allow.make({});
+    }
+
+    const places = yield* protectedPlaces(call);
+    const found = yield* callWrites(call);
+
+    if (Option.isSome(found.hidden)) {
+      return hiddenRefusal(found.hidden.value);
+    }
+
+    const refusal = pipe(
+      Option.map(protectedWrite(places, guarded, [...found.writes, ...found.resolved]), writeRefusal),
+      Option.orElse(() => {
+        return Option.map(substitutedArea(places, guarded, found.substituted), substitutedRefusal);
+      }),
+      Option.orElse(() => {
+        return Option.map(mentionedArea(places, guarded, found.unparsed), rawRefusal);
+      }),
+      Option.orElse(() => {
+        return protectionQuestion(places, guarded, found);
+      }),
+    );
+
+    return Option.getOrElse(refusal, () => {
+      return DecisionSchema.cases.Allow.make({});
+    });
+  });
+};
+
+/**
+ * Self-protection's rule: it decides tool calls of Bash and the editing tools (`self-protection-constructor.ts`).
+ */
+export const selfProtectionRule = (options: SelfProtectionOptions): RuleRun => {
+  const decide = protectionDecision(options);
+
+  return (input: HookInput) => {
+    return Option.match(Option.liftPredicate(input, HookInputSchema.isAnyOf(['PreToolUse'])), {
+      onNone: () => {
+        return Effect.succeed(DecisionSchema.cases.Allow.make({}));
+      },
+      onSome: decide,
+    });
+  };
+};

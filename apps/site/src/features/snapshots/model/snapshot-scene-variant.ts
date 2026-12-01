@@ -1,14 +1,22 @@
 import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
 import type { SnapshotDownloadVariant } from '@studio/image-search/shared/model/snapshot-download-target.ts';
-import { Option, Predicate, Result } from 'effect';
+import { ByteSize, Option, Predicate, Result } from 'effect';
 
 import { MAX_ATTACHMENT_BYTES, MAX_IMAGE_PIXELS } from '#src/features/drafts/model/image-size-limits.ts';
 import { DownloadTooLarge, SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';
 
 /**
- * Bytes in a mebibyte.
+ * A size in bytes in whole mebibytes, rounded up, so that a size over the limit never reads as the limit itself
+ * (9 MiB and one byte is `10 MiB`).
  */
-const BYTES_PER_MEBIBYTE = 1024 * 1024;
+const binarySize = (bytes: number) => {
+  const mebibytes = Math.ceil(ByteSize.toUnit(ByteSize.bytes(bytes), 'MiB'));
+
+  return ByteSize.format(ByteSize.mebibytes(BigInt(mebibytes)), {
+    precision: 0,
+    unit: 'MiB',
+  });
+};
 
 /**
  * Pixels in a megapixel.
@@ -31,7 +39,7 @@ interface SceneFileFacts {
  */
 const excess = (name: string, { bytes, height, width }: SceneFileFacts): Option.Option<string> => {
   if (Predicate.isNotUndefined(bytes) && bytes > MAX_ATTACHMENT_BYTES) {
-    return Option.some(`its ${name} is ${Math.ceil(bytes / BYTES_PER_MEBIBYTE)} MiB, over the ${MAX_ATTACHMENT_BYTES / BYTES_PER_MEBIBYTE} MiB limit`);
+    return Option.some(`its ${name} is ${binarySize(bytes)}, over the ${binarySize(MAX_ATTACHMENT_BYTES)} limit`);
   }
 
   if (width * height > MAX_IMAGE_PIXELS) {

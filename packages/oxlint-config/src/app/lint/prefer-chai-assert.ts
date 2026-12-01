@@ -18,7 +18,9 @@ const UTILS = '@effect/vitest/utils';
  * (which compares with `Equal.equals`), `assertTrue` (which narrows the condition it is given) and `throwsAsync` have
  * none either.
  */
-const CHAI_EQUIVALENTS = {
+const CHAI_EQUIVALENTS: {
+  readonly [key: string]: string;
+} = {
   assertDefined: 'assert.isDefined',
   assertFalse: 'assert.isFalse',
   assertInclude: 'assert.include',
@@ -26,8 +28,6 @@ const CHAI_EQUIVALENTS = {
   assertMatch: 'assert.match',
   assertUndefined: 'assert.isUndefined',
   fail: 'assert.fail',
-} satisfies {
-  readonly [key: string]: string;
 };
 
 /**

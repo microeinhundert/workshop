@@ -6,6 +6,7 @@ import { FILE_EXEMPTIONS } from '../shared/model/file-exemptions.ts';
 import { RELATIVE_IMPORT_GLOBS } from '../shared/model/relative-imports.ts';
 import { checkWrapper } from './check-wrapper.ts';
 import { HOUSE_RULE_EXEMPTIONS, HOUSE_RULES } from './house-rules.ts';
+import { PERFECTIONIST_RULES } from './perfectionist-rules.ts';
 
 /**
  * Import pattern that bans relative paths in favor of the package's subpath imports (`#src/`, `#tests/`, and `#scripts/` or `#tooling/` for a package that has such a folder), which Node
@@ -166,23 +167,7 @@ export const STUDIO_LINT: OxlintConfig = {
     'oxc/no-async-await': 'off',
     'oxc/no-optional-chaining': 'off',
     'oxc/no-rest-spread-properties': 'off',
-    'perfectionist/sort-array-includes': 'error',
-    'perfectionist/sort-classes': 'error',
-    'perfectionist/sort-decorators': 'error',
-    'perfectionist/sort-enums': 'error',
-    'perfectionist/sort-export-attributes': 'error',
-    'perfectionist/sort-exports': 'error',
-    'perfectionist/sort-heritage-clauses': 'error',
-    'perfectionist/sort-import-attributes': 'error',
-    'perfectionist/sort-interfaces': 'error',
-    'perfectionist/sort-intersection-types': 'error',
-    'perfectionist/sort-named-exports': 'error',
-    'perfectionist/sort-named-imports': 'error',
-    'perfectionist/sort-object-types': 'error',
-    'perfectionist/sort-objects': 'error',
-    'perfectionist/sort-switch-case': 'error',
-    'perfectionist/sort-union-types': 'error',
-    'perfectionist/sort-variable-declarations': 'error',
+    ...PERFECTIONIST_RULES,
     'promise/avoid-new': 'off',
     // Matches the parameter name `callback` or `cb` and calls of it, whatever the function is: an AST visitor, a stream
     // `pull` or an Effect handler is flagged as much as a Node-style callback, and no option scopes it. The codebase has
@@ -227,12 +212,21 @@ export const STUDIO_LINT: OxlintConfig = {
     // Requires `async` on Promise-returning functions, which `effecttsgo/async-function` bans; Promises appear only at foreign boundaries.
     'typescript/promise-function-async': 'off',
     'typescript/return-await': ['error', 'always'],
+    // The three string fixers break what `vp lint --fix` rewrites: a module that imports Effect's `String` writes the
+    // global one as `globalThis.String`, so the `String.raw` that `prefer-string-raw` inserts resolves to Effect's module,
+    // and the two escape fixers rewrite `\x1b` inside a `globalThis.String.raw` template, whose text is its raw spelling,
+    // to `\x1B` and `\u001B`, changing the value.
+    'unicorn/escape-case': 'off',
     'unicorn/import-style': 'off',
     'unicorn/max-nested-calls': 'off',
     'unicorn/no-array-callback-reference': 'off',
     // Recommends the `for…of` loop that `studio/no-loops` bans, also for `Array.forEach` of `effect`.
     'unicorn/no-array-for-each': 'off',
     'unicorn/no-array-method-this-argument': 'off',
+    // Flags the data-last `Array.reduce(initial, f)` of Effect as a native `.reduce`, which `studio/prefer-pipe` asks for
+    // once the folded data is a `pipe`, and advises the `for` loop that `studio/no-loops` bans;
+    // `effecttsgo/prefer-effect-array` reports the native `.reduce`.
+    'unicorn/no-array-reduce': 'off',
     'unicorn/no-array-reverse': [
       'error',
       {
@@ -243,6 +237,8 @@ export const STUDIO_LINT: OxlintConfig = {
     // sorted data is a `pipe`; `studio/no-mutation` rejects the native `.sort()` and `.reverse()` calls.
     'unicorn/no-array-sort': 'off',
     'unicorn/no-await-expression-member': 'off',
+    // See `unicorn/escape-case`.
+    'unicorn/no-hex-escape': 'off',
     'unicorn/no-null': 'off',
     'unicorn/no-useless-undefined': [
       'error',
@@ -251,6 +247,12 @@ export const STUDIO_LINT: OxlintConfig = {
       },
     ],
     'unicorn/number-literal-case': 'off',
+    // See `unicorn/escape-case`.
+    'unicorn/prefer-string-raw': 'off',
+    // Reads every member named `catch` as a promise's, so it reports `Effect.catch(…)` in a pipe at module top level;
+    // `studio/prefer-top-level-await` reports the same promise chains, async IIFEs and async calls, but no call on a
+    // module of Effect.
+    'unicorn/prefer-top-level-await': 'off',
     // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already rejects calling a class without `new`.
     'unicorn/throw-new-error': 'off',
     // Chai's `assert.*` and the `@effect/vitest/utils` helpers (`assertSome`, `assertSuccess`, ...) are the suite's assertions;

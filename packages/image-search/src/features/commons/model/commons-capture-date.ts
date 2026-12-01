@@ -47,7 +47,8 @@ const EXIF_DATE_SEPARATORS = /^(\d{4}):(\d{2}):(\d{2})/u;
  */
 const descriptionText = (stated: string) => {
   return pipe(
-    Option.fromNullOr(TIME_ELEMENT_DATE.exec(stated)),
+    stated,
+    String.match(TIME_ELEMENT_DATE),
     Option.flatMap(Array.get(1)),
     Option.getOrElse(() => {
       return pipe(stated, String.replaceAll(MARKUP, ''), String.trim);
@@ -58,7 +59,7 @@ const descriptionText = (stated: string) => {
 /**
  * The precision of a matched date: as fine as the parts it names.
  */
-const precisionOf = (match: RegExpExecArray): CaptureDatePrecision => {
+const precisionOf = (match: RegExpMatchArray): CaptureDatePrecision => {
   if (Predicate.isNotUndefined(match[3])) {
     return 'day';
   }
@@ -75,15 +76,19 @@ const precisionOf = (match: RegExpExecArray): CaptureDatePrecision => {
  * approximate or a range.
  */
 const statedDate = (text: string, source: StatedDate['source']): Option.Option<StatedDate> => {
-  return Option.map(Option.fromNullOr(STATED_DATE.exec(text)), (match) => {
-    const precision = precisionOf(match);
+  return pipe(
+    text,
+    String.match(STATED_DATE),
+    Option.map((match) => {
+      const precision = precisionOf(match);
 
-    return {
-      date: pipe(Array.getSomes([Array.get(match, 1), Option.fromUndefinedOr(match[2]), Option.fromUndefinedOr(match[3])]), Array.join('-')),
-      precision,
-      source,
-    };
-  });
+      return {
+        date: pipe(Array.getSomes([Array.get(match, 1), Option.fromUndefinedOr(match[2]), Option.fromUndefinedOr(match[3])]), Array.join('-')),
+        precision,
+        source,
+      };
+    }),
+  );
 };
 
 /**

@@ -4,6 +4,7 @@ import { effectFnSpanName } from '../effect-fn-span-name.ts';
 import { failureModuleName } from '../failure-module-name.ts';
 import { logEventName } from '../log-event-name.ts';
 import { noAwaitedStreamCancel } from '../no-awaited-stream-cancel.ts';
+import { noByteArithmetic } from '../no-byte-arithmetic.ts';
 import { noCatchCause } from '../no-catch-cause.ts';
 import { noDetachedEffectRun } from '../no-detached-effect-run.ts';
 import { noDiscardedFailureCause } from '../no-discarded-failure-cause.ts';
@@ -30,6 +31,7 @@ import { noNumberConstructor } from '../no-number-constructor.ts';
 import { noPipeFlatMap } from '../no-pipe-flat-map.ts';
 import { noRawChildProcessSpawn } from '../no-raw-child-process-spawn.ts';
 import { noReduceAccumulatorCopy } from '../no-reduce-accumulator-copy.ts';
+import { noRedundantSuspend } from '../no-redundant-suspend.ts';
 import { noSchemaOptional } from '../no-schema-optional.ts';
 import { noSensitiveLogAnnotations } from '../no-sensitive-log-annotations.ts';
 import { noServiceConstructorImports } from '../no-service-constructor-imports.ts';
@@ -38,18 +40,23 @@ import { noSqlTransaction } from '../no-sql-transaction.ts';
 import { noSwallowedConfigError } from '../no-swallowed-config-error.ts';
 import { noUnboundFailureMake } from '../no-unbound-failure-make.ts';
 import { noUnboundedByteBuffer } from '../no-unbounded-byte-buffer.ts';
+import { noUncheckedDynamicRegexp } from '../no-unchecked-dynamic-regexp.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
+import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
 import { preferFlatMapNullish } from '../prefer-flat-map-nullish.ts';
+import { preferLiftThrowable } from '../prefer-lift-throwable.ts';
 import { preferLookupTable } from '../prefer-lookup-table.ts';
 import { preferMatchStatus } from '../prefer-match-status.ts';
 import { preferMutableRefStep } from '../prefer-mutable-ref-step.ts';
 import { preferNumberStep } from '../prefer-number-step.ts';
 import { preferPipe } from '../prefer-pipe.ts';
 import { preferRecordIsEmpty } from '../prefer-record-is-empty.ts';
+import { preferStringMatch } from '../prefer-string-match.ts';
+import { preferTaggedEnum } from '../prefer-tagged-enum.ts';
 import { redactedSecretConfig } from '../redacted-secret-config.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
 import { requireChildProcessStdin } from '../require-child-process-stdin.ts';
@@ -71,6 +78,7 @@ export const effectRules = {
   'failure-module-name': failureModuleName,
   'log-event-name': logEventName,
   'no-awaited-stream-cancel': noAwaitedStreamCancel,
+  'no-byte-arithmetic': noByteArithmetic,
   'no-catch-cause': noCatchCause,
   'no-detached-effect-run': noDetachedEffectRun,
   'no-discarded-failure-cause': noDiscardedFailureCause,
@@ -97,6 +105,7 @@ export const effectRules = {
   'no-pipe-flat-map': noPipeFlatMap,
   'no-raw-child-process-spawn': noRawChildProcessSpawn,
   'no-reduce-accumulator-copy': noReduceAccumulatorCopy,
+  'no-redundant-suspend': noRedundantSuspend,
   'no-schema-optional': noSchemaOptional,
   'no-sensitive-log-annotations': noSensitiveLogAnnotations,
   'no-service-constructor-imports': noServiceConstructorImports,
@@ -105,18 +114,23 @@ export const effectRules = {
   'no-swallowed-config-error': noSwallowedConfigError,
   'no-unbound-failure-make': noUnboundFailureMake,
   'no-unbounded-byte-buffer': noUnboundedByteBuffer,
+  'no-unchecked-dynamic-regexp': noUncheckedDynamicRegexp,
   'no-unsafe-effect-apis': noUnsafeEffectApis,
   'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
   'no-url-constructor': noUrlConstructor,
   'prefer-array-sort-with': preferArraySortWith,
+  'prefer-effect-is-success': preferEffectIsSuccess,
   'prefer-effect-match': preferEffectMatch,
   'prefer-flat-map-nullish': preferFlatMapNullish,
+  'prefer-lift-throwable': preferLiftThrowable,
   'prefer-lookup-table': preferLookupTable,
   'prefer-match-status': preferMatchStatus,
   'prefer-mutable-ref-step': preferMutableRefStep,
   'prefer-number-step': preferNumberStep,
   'prefer-pipe': preferPipe,
   'prefer-record-is-empty': preferRecordIsEmpty,
+  'prefer-string-match': preferStringMatch,
+  'prefer-tagged-enum': preferTaggedEnum,
   'redacted-secret-config': redactedSecretConfig,
   'require-child-process-force-kill': requireChildProcessForceKill,
   'require-child-process-stdin': requireChildProcessStdin,

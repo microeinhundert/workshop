@@ -75,9 +75,10 @@ const requirePlacedImage = (composition: Composition, request: PlacementRequest,
     Match.when('reference', () => {
       return composition.requireAttachedReference(request.referenceKey, request.purpose, image);
     }),
-    Match.orElse((role) => {
+    Match.whenOr('person', 'scene', (role) => {
       return Result.succeed(composition.attach(role, image));
     }),
+    Match.exhaustive,
   );
 };
 

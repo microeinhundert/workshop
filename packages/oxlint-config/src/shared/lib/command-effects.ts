@@ -2,7 +2,8 @@ import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect'
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { isCombinatorStep, isCommand, type MakeScope } from './child-process-options.ts';
-import { isCall, pipeline } from './pipelines.ts';
+import { isNodeOfType } from './node-types.ts';
+import { pipeCall } from './pipe-calls.ts';
 import { referencePath } from './references.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
@@ -90,9 +91,9 @@ const isValueFunction = (path: string): boolean => {
  * `Effect.flatMap` and for `Effect.flatMap(…)`.
  */
 const effectFunctionName = (scope: MakeScope, node: ESTree.Node): Option.Option<string> => {
-  const function_ = isCall(node) ? node.callee : node;
+  const function_ = isNodeOfType('CallExpression')(node) ? node.callee : node;
 
-  if (isCall(function_) && Option.contains(referencePath(scope.references, function_.callee), 'Effect.provideService')) {
+  if (isNodeOfType('CallExpression')(function_) && Option.contains(referencePath(scope.references, function_.callee), 'Effect.provideService')) {
     return Option.some(CURRIED_PROVIDE_SERVICE);
   }
 
@@ -324,8 +325,8 @@ const firstTakingStepIsEffect = (scope: MakeScope, steps: readonly ESTree.Node[]
  * Whether a call is a pipeline that starts from a command and reaches an `Effect` function before any other step.
  */
 const isPipedIntoEffect = (scope: MakeScope, call: ESTree.CallExpression): boolean => {
-  return Option.exists(pipeline(scope.references, call), ({ source, steps }) => {
-    return isCommand(scope, source) && firstTakingStepIsEffect(scope, steps);
+  return Option.exists(pipeCall(scope.references, call), ({ steps, value }) => {
+    return isCommand(scope, value) && firstTakingStepIsEffect(scope, steps);
   });
 };
 
@@ -358,7 +359,7 @@ export const isCommandRunAsEffect = (scope: MakeScope, node: ESTree.Node): boole
     return true;
   }
 
-  if (!isCall(node)) {
+  if (!isNodeOfType('CallExpression')(node)) {
     return false;
   }
 

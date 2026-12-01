@@ -13,6 +13,11 @@ import { isVitestIt } from './vitest-testers.ts';
 const SCOPED_TESTERS = ['effect', 'live'];
 
 /**
+ * The tester of `@effect/vitest` that runs its body with the test services, the test clock among them.
+ */
+const TEST_CLOCK_TESTERS = ['effect'];
+
+/**
  * The modifiers of a tester that register a test directly: `it.effect.skip('name', …)`.
  */
 export const TESTER_MODIFIERS = ['fails', 'only', 'skip'];
@@ -41,31 +46,44 @@ const isMemberOf = (node: ESTree.Node, names: readonly string[], isOwner: Predic
 };
 
 /**
- * Whether a node reads a scoped tester: the top-level `effect` or `live` of `@effect/vitest` (imported under any name,
- * as `import { effect } from '@effect/vitest'`, or read from a namespace import as `Vitest.effect`), `<it>.effect` or
- * `<it>.live` of the `it` of `@effect/vitest` (imported under any name, or read from a namespace import as `Vitest.it`),
- * or `<it>.effect` of the `it` a `layer(…)` block passes its body, as `nodeIt.effect` (that `it` is `MethodsNonLive` and
- * has no `live`).
+ * The test of whether a node reads one of the given testers: the top-level `effect` or `live` of `@effect/vitest`
+ * (imported under any name, as `import { effect } from '@effect/vitest'`, or read from a namespace import as
+ * `Vitest.effect`), `<it>.effect` or `<it>.live` of the `it` of `@effect/vitest` (imported under any name, or read from
+ * a namespace import as `Vitest.it`), or `<it>.effect` of the `it` a `layer(…)` block passes its body, as
+ * `nodeIt.effect` (that `it` is `MethodsNonLive` and has no `live`).
  */
-const isScopedTester = (references: References, node: ESTree.Node): boolean => {
-  return (
-    isReferenceTo(references, node, SCOPED_TESTERS) ||
-    isMemberOf(node, SCOPED_TESTERS, (owner) => {
-      return isVitestIt(references, owner);
-    })
-  );
+const testerOf = (testers: readonly string[]) => {
+  /**
+   * Whether the node reads one of the testers.
+   */
+  const isTester = (references: References, node: ESTree.Node): boolean => {
+    return (
+      isReferenceTo(references, node, testers) ||
+      isMemberOf(node, testers, (owner) => {
+        return isVitestIt(references, owner);
+      })
+    );
+  };
+
+  return isTester;
 };
 
 /**
- * Whether a callee registers a scoped Effect test: a scoped tester itself, one of its modifiers (`.skip`, `.only`,
- * `.fails`), or the function one of its factories returns (`.skipIf(c)`, `.runIf(c)`, `.each(cases)`).
+ * Whether a node reads a scoped tester, `effect` or `live`.
  */
-const isScopedTestRegistration = (references: References, callee: ESTree.Node): boolean => {
+const isScopedTester = testerOf(SCOPED_TESTERS);
+
+/**
+ * Whether a callee registers a test with a tester `isTesterOf` accepts: the tester itself, one of its modifiers
+ * (`.skip`, `.only`, `.fails`), or the function one of its factories returns (`.skipIf(c)`, `.runIf(c)`,
+ * `.each(cases)`).
+ */
+const isTestRegistration = (references: References, callee: ESTree.Node, isTesterOf: (references: References, node: ESTree.Node) => boolean): boolean => {
   /**
-   * Whether a node reads a scoped tester of this file.
+   * Whether a node reads an accepted tester of this file.
    */
   const isTester = (node: ESTree.Node) => {
-    return isScopedTester(references, node);
+    return isTesterOf(references, node);
   };
 
   /**
@@ -110,9 +128,29 @@ export const scopedTestBody = (references: References, node: ESTree.CallExpressi
 
   const isProp = isScopedPropRegistration(references, node.callee);
 
-  if ((!isProp && !isScopedTestRegistration(references, node.callee)) || !isNamed) {
+  if ((!isProp && !isTestRegistration(references, node.callee, isScopedTester)) || !isNamed) {
     return Option.none();
   }
 
   return Array.get(node.arguments, isProp ? 2 : 1);
+};
+
+/**
+ * Whether a node reads the tester that runs its body on the test clock, `effect`.
+ */
+const isTestClockTester = testerOf(TEST_CLOCK_TESTERS);
+
+/**
+ * The body of a call that registers a test run on the test clock: `it.effect('name', () => …)`, one of its modifiers or
+ * factories (`it.effect.skip`, `it.effect.each(cases)`), or `nodeIt.effect` of a `layer(…)`; none for any other call,
+ * `it.live` among them.
+ */
+export const testClockTestBody = (references: References, node: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  const isNamed = Option.exists(Array.head(node.arguments), isTestName);
+
+  if (!isNamed || !isTestRegistration(references, node.callee, isTestClockTester)) {
+    return Option.none();
+  }
+
+  return Array.get(node.arguments, 1);
 };

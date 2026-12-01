@@ -124,7 +124,7 @@ const PreviewImageSpent = <Msg>(h: Html.H<Msg>, options: PreviewImageSpentOption
 
   return Match.value(props.fallback).pipe(
     Match.when('blank', Function.constant(NOTHING)),
-    Match.orElse(() => {
+    Match.whenOr('icon', 'labelled', () => {
       return PreviewImageFallback(h, {
         props: {
           class: props.fallbackClass,
@@ -132,6 +132,7 @@ const PreviewImageSpent = <Msg>(h: Html.H<Msg>, options: PreviewImageSpentOption
         },
       });
     }),
+    Match.exhaustive,
   );
 };
 
@@ -200,11 +201,12 @@ export const PreviewImage = Html.component({
           .on('load', PreviewImageMessage.LoadedImage());
       }),
       Match.when('retrying', Function.constant(NOTHING)),
-      Match.orElse(() => {
+      Match.when('failed', () => {
         return PreviewImageSpent(h, {
           props,
         });
       }),
+      Match.exhaustive,
     );
   },
 });

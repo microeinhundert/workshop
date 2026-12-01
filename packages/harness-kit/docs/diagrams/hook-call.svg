@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 488" width="760" height="488" role="img" aria-labelledby="title">
+  <title id="title">How one hook call is answered</title>
+
+  <style>
+    .card { fill: #f7fafa; stroke: #c9dbd9; }
+    .box { fill: #ffffff; stroke: #0f766e; stroke-width: 1.5; }
+    .ask { fill: #fffaeb; stroke: #b54708; stroke-width: 1.5; }
+    .deny { fill: #fef3f2; stroke: #b42318; stroke-width: 1.5; }
+    .allow { fill: #ecfdf3; stroke: #067647; stroke-width: 1.5; }
+    .title { font: 600 14px system-ui, -apple-system, Segoe UI, sans-serif; fill: #10201f; }
+    .text { font: 13px system-ui, -apple-system, Segoe UI, sans-serif; fill: #374151; }
+    .label { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #0f766e; }
+    .edge { stroke: #0f766e; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .edge-label { font: 12px system-ui, -apple-system, Segoe UI, sans-serif; fill: #4b5563; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0f766e" />
+    </marker>
+  </defs>
+
+  <rect class="card" x="0.5" y="0.5" width="759" height="487" rx="12" />
+  <rect class="box" x="40" y="24" width="340" height="62" rx="8" />
+  <text class="title" x="54" y="46">Claude Code calls the hook</text>
+  <text class="text" x="54" y="66">harness-kit hook &lt;event&gt;, payload on stdin</text>
+  <path class="edge" d="M210.0,86 L210.0,110" />
+  <rect class="box" x="40" y="110" width="340" height="62" rx="8" />
+  <text class="title" x="54" y="132">The codec decodes the payload</text>
+  <text class="text" x="54" y="152">into a HookInput; unknown fields ignored</text>
+  <path class="edge" d="M210.0,172 L210.0,196" />
+  <rect class="box" x="40" y="196" width="340" height="79" rx="8" />
+  <text class="title" x="54" y="218">The dispatcher picks the Policies</text>
+  <text class="text" x="54" y="238">events, tools and agent types match</text>
+  <text class="text" x="54" y="255">and runs them all at once,</text>
+  <text class="text" x="54" y="272">each under its own timeout</text>
+  <path class="edge" d="M210.0,275 L210.0,299" />
+  <rect class="box" x="40" y="299" width="340" height="79" rx="8" />
+  <text class="title" x="54" y="321">mergeDecisions builds the Verdict</text>
+  <text class="text" x="54" y="341">in the configured order: the first deny</text>
+  <text class="text" x="54" y="358">wins, questions and block-stops are joined,</text>
+  <text class="text" x="54" y="375">context is added up</text>
+  <path class="edge" d="M210.0,378 L210.0,402" />
+  <rect class="box" x="40" y="402" width="340" height="62" rx="8" />
+  <text class="title" x="54" y="424">The codec writes it per event</text>
+  <text class="text" x="54" y="444">the way Claude Code reads that event</text>
+  <rect class="ask" x="420" y="196" width="300" height="79" rx="8" />
+  <text class="title" x="434" y="218">A Policy fails or times out</text>
+  <text class="text" x="434" y="238">fail mode closed: a deny naming it</text>
+  <text class="text" x="434" y="255">fail mode open: allow, and log</text>
+  <text class="text" x="434" y="272">policy_failed_open on stderr</text>
+  <path class="edge" d="M420,236 L384,236" />
+  <rect class="deny" x="420" y="360" width="140" height="104" rx="8" />
+  <text class="title" x="434" y="382">exit 2</text>
+  <text class="text" x="434" y="402">a refusal:</text>
+  <text class="text" x="434" y="419">reason and Fix:</text>
+  <text class="text" x="434" y="436">on stderr</text>
+  <rect class="allow" x="580" y="360" width="140" height="104" rx="8" />
+  <text class="title" x="594" y="382">exit 0</text>
+  <text class="text" x="594" y="402">the call runs;</text>
+  <text class="text" x="594" y="419">a question or</text>
+  <text class="text" x="594" y="436">context on stdout</text>
+  <path class="edge" d="M380,433 L416,433" />
+  <rect class="box" x="420" y="24" width="300" height="132" rx="8" />
+  <text class="title" x="434" y="46">Never another exit code</text>
+  <text class="text" x="434" y="66">every failure, defect and interruption</text>
+  <text class="text" x="434" y="83">becomes exit 2; the entry ends in</text>
+  <text class="text" x="434" y="100">|| exit 2; a stdin still open after 5 s</text>
+  <text class="text" x="434" y="117">fails; a session start never blocks</text>
+  <text class="text" x="434" y="134">(it exits 0 with a notice)</text>
+</svg>

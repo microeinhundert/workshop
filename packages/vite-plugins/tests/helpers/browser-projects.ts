@@ -32,8 +32,8 @@ export const BROWSER_PROJECT = {
 };
 
 /**
- * Writes the files of a project, by path relative to its root, into a temporary directory removed when the test's scope
- * closes; succeeds with its root.
+ * Writes the files of a project, by path relative to its root (folders included), into a temporary directory removed
+ * when the test's scope closes; succeeds with its root.
  */
 export const projectOf = Effect.fn('projectOf')(function* (files: { readonly [key: string]: string }) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -43,7 +43,14 @@ export const projectOf = Effect.fn('projectOf')(function* (files: { readonly [ke
   yield* Effect.forEach(
     Record.toEntries(files),
     ([file, text]) => {
-      return fileSystem.writeFileString(path.join(root, file), text);
+      const target = path.join(root, file);
+
+      return Effect.andThen(
+        fileSystem.makeDirectory(path.dirname(target), {
+          recursive: true,
+        }),
+        fileSystem.writeFileString(target, text),
+      );
     },
     {
       concurrency: 1,
@@ -60,11 +67,14 @@ export const projectOf = Effect.fn('projectOf')(function* (files: { readonly [ke
 export const builtBrowserProject = Effect.gen(function* () {
   const root = yield* projectOf(BROWSER_PROJECT);
 
-  return yield* bundleBrowserEntries({
+  const { files } = yield* bundleBrowserEntries({
     define: {},
     entries: BROWSER_ENTRIES,
+    keptOut: [],
     root,
   });
+
+  return files;
 });
 
 /**
@@ -76,6 +86,7 @@ export const builtWidgetProject = Effect.gen(function* () {
   return yield* bundleWidgetEntry({
     define: {},
     entries: WIDGET_ENTRY,
+    keptOut: [],
     root,
   });
 });

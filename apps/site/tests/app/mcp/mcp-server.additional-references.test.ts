@@ -3,14 +3,12 @@ import { assertSome } from '@effect/vitest/utils';
 import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { forgetCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import type { WireArguments } from '@studio/test-kit/shared/lib/wire.ts';
-import { Array, Effect, Tuple } from 'effect';
+import { Array, ByteSize, Effect } from 'effect';
 import { McpSchema } from 'effect/ai';
 
-import { storedBytes } from '#tests/helpers/bucket.ts';
+import { storedBytes, storeObject } from '#tests/helpers/bucket.ts';
 import { CAPTION } from '#tests/helpers/draft-inputs.ts';
 import { storedFormOf } from '#tests/helpers/image-inspection.ts';
-import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
-import { NOISY_PHOTO } from '#tests/helpers/noisy-photo.ts';
 import { prepared, referenceKeys, referencePurposes, upload } from '#tests/helpers/reference-scenarios.ts';
 import { imageKey } from '#tests/helpers/storage-keys.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
@@ -27,9 +25,10 @@ const OUTFIT_PURPOSE = ['outfit', 'Use the clothing cut and fabric'];
 const REVISE_PROMPT = 'Save the complete revised composition prompt before generating this fresh version';
 
 /**
- * Attachment roles the fixture serves the noisy photo for: the scene, the person and every optional reference.
+ * Stored bytes of half the 20 MiB budget of a draft's reference images: a scene and a person stored at this size fill
+ * it, so the next attachment brings the set over it without encoding that many bytes of image first.
  */
-const NOISY_ROLES = Tuple.make('outfit', 'person', 'scene');
+const HALF_THE_BUDGET = new Uint8Array(ByteSize.toNumberUnsafe(ByteSize.mebibytes(10)));
 
 /**
  * Draft with both required images and every optional reference slot filled.
@@ -276,44 +275,27 @@ describe('Optional reference image attachments', () => {
     });
   });
 
-  it.effect(
-    'rejects the attachment that brings the stored image set over 20 MiB',
-    () => {
-      return Effect.gen(function* () {
-        const fixture = yield* studio();
+  it.effect('rejects the attachment that brings the stored image set over 20 MiB', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+      const draft = yield* fixture.draftWithImages;
 
-        Array.forEach(NOISY_ROLES, (role) => {
-          fixture.replaceImage(role, NOISY_PHOTO);
-        });
+      yield* Effect.forEach(
+        [draft.scene, draft.person],
+        (image) => {
+          return Effect.flatMap(Effect.fromNullishOr(image), ({ id }) => {
+            return storeObject(fixture.bucket, imageKey(id), HALF_THE_BUDGET);
+          });
+        },
+        {
+          concurrency: 1,
+          discard: true,
+        },
+      );
 
-        const draft = yield* fixture.draftWithImages;
+      const failure = yield* fixture.toolError('compose_attach_image', upload(draft.id));
 
-        yield* Effect.forEach(
-          Array.range(1, 4),
-          (index) => {
-            return fixture.tool(
-              'compose_attach_image',
-              upload(draft.id, {
-                referenceKey: `outfit_${index}`,
-              }),
-            );
-          },
-          {
-            concurrency: 1,
-            discard: true,
-          },
-        );
-
-        const failure = yield* fixture.toolError(
-          'compose_attach_image',
-          upload(draft.id, {
-            referenceKey: 'outfit_5',
-          }),
-        );
-
-        assert.match(failure.message, /20 MiB/u);
-      });
-    },
-    IMAGE_WORK_TIMEOUT,
-  );
+      assert.match(failure.message, /20 MiB/u);
+    });
+  });
 });

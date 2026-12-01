@@ -1,0 +1,46 @@
+---
+title: Migrating hand-written hooks
+description: Replacing a project's hook scripts with harness-kit Policies, with this repository's own configuration as the worked example.
+---
+
+Hand-written hooks are scripts registered one by one in `.claude/settings.json`. Each reads the payload itself and has to get Claude Code's exit codes right: a crash, or an exit code other than 0 and 2, lets the tool call through.
+
+harness-kit replaces them with one command line and a list of Policies, and its hook fails closed.
+
+## 1. List what each hook decides
+
+For each hook script, write down the event and tools it is registered for, what it refuses or adds to the context, and what happens when it fails. Most hook scripts map to a [built-in Policy](/docs/policies):
+
+| A hook script that…                                   | becomes                                                                                                                 |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| refuses commands a subagent may not run               | `command-policy`, with `agentTypes` and an allow-list                                                                   |
+| keeps edits out of generated or protected files       | `protected-paths`, `generated-paths` or `allowed-paths`                                                                 |
+| runs lint or tests before the agent stops             | `stop-command`, scoped to the files that changed                                                                        |
+| checks the checkout or the toolchain at session start | `workspace-links`, `worktree-health`, `toolchain`                                                                       |
+| formats an edited file                                | `format-on-edit`, with a formatter preset                                                                               |
+| guards git: branch names, pushes, stashes, commits    | the entries of `GIT_CONVENTIONS`                                                                                        |
+| anything else                                         | a [Policy in code](/docs/guides/custom-policy), or an [external Policy](/docs/guides/external-adapter) in your language |
+
+## 2. Write the configuration
+
+This repository's own hooks went through these steps. Its session-start scripts became `codegraph`, `workspace-links` and `worktree-health`; the shell guard of its `verifier` subagent became three `command-policy` entries for that agent type; and a stop check reminds an agent that changed harness-kit to update these docs. Its configuration, which the kit's type check covers and its tests run:
+
+<include meta='title="harness.config.ts"'>../../../../../harness.config.ts</include>
+
+The verifier's agent file declares no hook of its own: the project's `PreToolUse` entry fires inside subagents too, and a Policy with `agentTypes` runs only for those agents.
+
+## 3. Replace the hook entries
+
+Remove the old scripts' entries from `.claude/settings.json` and let the kit write its own:
+
+```sh
+npx harness-kit settings sync
+```
+
+It writes one entry per event a Policy runs for, matching only the tools the Policies name, and keeps every other setting. Commit the configuration and the settings together, and have CI run `harness-kit settings check`, which fails when the two drift apart.
+
+## 4. Check it
+
+- `harness-kit config check` names every problem of the configuration with its fix.
+- `harness-kit explain < payload.json` prints each Policy that runs for a saved call, with its Decision and timing, and the merged answer ([Debugging a configuration](/docs/guides/debugging)).
+- Port the cases your old hook scripts were written for into tests of the new configuration ([Testing a configuration](/docs/guides/testing)), so the migration keeps every guard it replaced.

@@ -1,0 +1,102 @@
+---
+title: Protection
+description: self-protection and hook-bypass keep the agent from switching its own guardrails off. Both run in every configuration.
+---
+
+A guardrail the agent can edit away is no guardrail. A refused agent may try to remove the obstacle: edit the hook settings, rewrite the configuration, or commit with `--no-verify`.
+
+- **`self-protection`** refuses writes to the harness's own files. <Decision kind="deny" />
+- **`hook-bypass`** refuses git commands that skip the repository's git hooks. <Decision kind="deny" />
+
+<include>../../policy-glance/protection.mdx</include>
+
+## Example
+
+<include meta='title="harness.config.ts"'>../../../examples/policies/protection.config.ts</include>
+
+An entry of your own replaces the default one. In a configuration that [extends another](/docs/concepts/configuration#extending-a-central-configuration), turning off a switch the central one has on fails the configuration; a person uses an [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) instead.
+
+## `self-protection`
+
+Refuses writes, by an editing tool or a shell command, to four areas. Reading stays free.
+
+<include>../../policy-options/self-protection.mdx</include>
+
+```text title="What the agent reads"
+a > redirection would write /work/repository/.claude/settings.json, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.
+Fix: Leave /work/repository/.claude/settings.json as it is and hand the change to the person running the session; reading it is unaffected. Only they may let the agent write Claude Code's settings, which register the hooks: with `settings: false` in the options of the `self-protection` entry of the harness configuration, or through an override that entry declares.
+```
+
+**To turn an area off**, write the entry with that switch `false`, as the example does for `settings`.
+
+The Policy reads a shell command the way the shell would: redirections, `tee`, `cp`, `mv`, `rm`, `sed -i`, `chmod`, and what `sh -c`, `eval` or a heredoc run. Wrapping a write does not get around it.
+
+## `hook-bypass`
+
+Refuses a git command that runs hooks (`commit`, `push`, `merge`, `rebase`, `am`) around those hooks.
+
+<include>../../policy-options/hook-bypass.mdx</include>
+
+`disableEnvs` items are `{ name, value, onlyIfExists? }`: the variable is refused only where `onlyIfExists`, a path in the working copy, exists.
+
+```text title="What the agent reads"
+Blocked: git commit --no-verify skips the hooks, which the repository's git hooks exist to run.
+Fix: Commit with the hooks on: git commit -m "<message>", and fix what the hooks report.
+```
+
+**To turn a check off**, write the entry with `noVerify: false` or `hooksPath: false`, or with the `disableEnvs` you want refused.
+
+## How the shell guards read a command
+
+`self-protection` and [`protected-paths`](/docs/policies/paths#protected-paths) are built for an agent that might try to get around them. They let a Bash call through only when they can prove it harmless:
+
+| Answer                    | When                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| <Decision kind="allow" /> | every write resolves to a literal path outside the guarded files, and no data runs as code                    |
+| <Decision kind="deny" />  | a write resolves into a guarded file, from any folder it may land in, or removes a folder that holds one      |
+| <Decision kind="ask" />   | the Policies cannot resolve a write or tell what runs: Claude Code's permission prompt, so the person decides |
+
+```text title="What the person is asked"
+harness-kit cannot tell what this command writes or runs: `> $d/a` (`$d` has no value the line gives). It lets a Bash call through on its own only when every write resolves to a literal path outside a file of the harness configuration, Claude Code's settings, which register the hooks, a plugin's hook registration, the harness's session state and the command runs no data as code, so it asks you: allow it only if none of this touches a file of the harness configuration, Claude Code's settings, which register the hooks, a plugin's hook registration, the harness's session state.
+```
+
+<Accordions>
+<Accordion title="What passes">
+
+Everyday work: `git`, the package manager's scripts, `npm test`, `ls $HOME`, `echo "$(date)" > notes.txt`.
+
+A variable counts as known when the line assigns it a plain value once, before the write, or when it is `HOME` or `CLAUDE_PROJECT_DIR` from the environment. A relative path is resolved from every folder the line might be in, since a `cd` can fail.
+
+</Accordion>
+<Accordion title="What is refused">
+
+- a write that resolves into a guarded file, from any folder it may land in, or a removal of a folder that holds one;
+- a command hidden in text a script evaluates;
+- a write whose target an expansion builds from text that names a guarded file (`> "$(echo .claude)/settings.json"`);
+- a line the parser cannot read completely whose raw text names a guarded file next to a word that may write.
+
+</Accordion>
+<Accordion title="What is asked">
+
+- a write target built from a command substitution, arithmetic, a parameter operator such as `${d:0}`, or a variable with no known value (set by `read`, a loop, an earlier call, or assigned twice);
+- a pattern such as `*` or `{a,b}` that may name a guarded file;
+- `eval`, `source`, a `trap` or `alias` that keeps code, a shell whose script is built from an expansion, a binding of `PROMPT_COMMAND`, `BASH_ENV` and similar;
+- `xargs` or `find -exec` running a writing command on the files they feed it, and `find -delete`;
+- a program named by an expansion, and a line the parser reads only in part.
+
+`self-protection` with every area off asks nothing.
+
+</Accordion>
+<Accordion title="What the Policies do not see">
+
+What a program writes by itself: `git checkout -- <file>`, a script run by an interpreter, a build tool. The Policies see the shell line and the file utilities it runs.
+
+Keeping programs in check is the job of Claude Code's permission rules and of [`command-policy`](/docs/policies/commands).
+
+</Accordion>
+</Accordions>
+
+## Related
+
+- [Paths and new files](/docs/policies/paths): protect your own files the same way.
+- [Internals: Self-protection](/docs/internals/protection) and [Git, agent and forge guards](/docs/internals/guards), which lists every construct the shell guards read.

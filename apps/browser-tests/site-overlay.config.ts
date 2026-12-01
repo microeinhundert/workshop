@@ -2,7 +2,7 @@ import siteConfig from '@studio/site/vite.config.ts';
 import { Config, Effect } from 'effect';
 
 import { outboundRedirectPlugin } from './src/app/vite/outbound-redirect-plugin.ts';
-import { STAND_IN_ORIGIN_VARIABLE } from './src/features/site/model/site-environment.ts';
+import { CACHE_FOLDER_VARIABLE, STAND_IN_ORIGIN_VARIABLE } from './src/features/site/model/site-environment.ts';
 
 /**
  * Origin of the stand-in the dev server's Worker reaches instead of the internet, set by the CLI that starts it.
@@ -10,11 +10,12 @@ import { STAND_IN_ORIGIN_VARIABLE } from './src/features/site/model/site-environ
 const STAND_IN_ORIGIN = Effect.runSync(Config.String(STAND_IN_ORIGIN_VARIABLE));
 
 /**
- * Where the dev server keeps its optimized dependencies, relative to the Site: a folder of its own, so a Vite run of the
- * Site at the same time (`vp test`, `npm run dev`) that re-optimizes its default `node_modules/.vite` does not delete
- * the files this server loads.
+ * Where the dev server keeps its optimized dependencies, set by the CLI that starts it: a folder of the run's own
+ * (`freshSiteCache`), or for `serve` one apart from the Site's default `node_modules/.vite` (`sharedSiteCache`), so
+ * neither a run beside it nor a Vite run of the Site (`vp test`, `npm run dev`) that re-optimizes its dependencies
+ * deletes the files this server loads.
  */
-const CACHE_DIR = 'node_modules/.vite-browser-tests';
+const CACHE_FOLDER = Effect.runSync(Config.String(CACHE_FOLDER_VARIABLE));
 
 /**
  * The Site's own Vite configuration, with a dependency cache of its own, plus the outbound redirect. The Site's `vp dev` loads this file with Node's
@@ -22,7 +23,7 @@ const CACHE_DIR = 'node_modules/.vite-browser-tests';
  */
 const SITE_OVERLAY = {
   ...siteConfig,
-  cacheDir: CACHE_DIR,
+  cacheDir: CACHE_FOLDER,
   plugins: [...(siteConfig.plugins ?? []), Effect.runSync(outboundRedirectPlugin(STAND_IN_ORIGIN))],
 };
 

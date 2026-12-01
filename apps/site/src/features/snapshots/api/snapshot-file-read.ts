@@ -37,10 +37,12 @@ export const readSnapshotFile = (files: Pick<SnapshotFilesPort, 'download'>, tar
 
       const data = yield* readBounded(file.body, requireSize, Function.identity);
 
-      return {
+      const bytes: SnapshotBytes = {
         data,
         mediaType: file.mediaType,
-      } satisfies SnapshotBytes;
+      };
+
+      return bytes;
     }),
   );
 };

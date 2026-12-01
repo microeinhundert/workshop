@@ -2,6 +2,15 @@ import { readFileSync } from 'node:fs';
 
 import { defineConfig } from 'vite-plus';
 
+// The root holds no lint configuration: a lint run from here would lint a package's files without the package's rules
+// and pass them, so it stops and names the command that lints them from the package. Only a process that may run
+// Oxlint loads the check, which brings Effect, so `vp fmt` reads this file as fast as before.
+if (process.argv[1]?.includes('oxlint')) {
+  const { refuseRootLint } = await import('@studio/oxlint-config/check-wrapper');
+
+  refuseRootLint();
+}
+
 /**
  * The skills installed from skills.sh, as `skills-lock.json` pins them.
  */

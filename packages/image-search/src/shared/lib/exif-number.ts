@@ -1,4 +1,4 @@
-import { Number, Option, pipe } from 'effect';
+import { Number, Option, pipe, String } from 'effect';
 
 /**
  * A rational as EXIF writes it, a numerator over a denominator (`28/10`).
@@ -10,7 +10,8 @@ const RATIONAL = /^(\d+)\/(\d+)$/u;
  */
 export const exifNumberOf = (text: string) => {
   return pipe(
-    Option.fromNullOr(RATIONAL.exec(text)),
+    text,
+    String.match(RATIONAL),
     Option.flatMap(([, numerator, denominator]) => {
       return Option.all([Number.parse(numerator ?? ''), Number.parse(denominator ?? '')]);
     }),

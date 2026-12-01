@@ -1,4 +1,4 @@
-import { Result } from 'effect';
+import { ByteSize, Result } from 'effect';
 
 import { type ImageSize, requireHeaderDimensions } from '#src/features/drafts/model/image-header.ts';
 import { ValidationError } from '#src/shared/model/studio-failures.ts';
@@ -16,7 +16,7 @@ export const MAX_IMAGE_PIXELS = 16_000_000;
 /**
  * Largest image Studio takes into memory for an attachment, in bytes (9 MiB).
  */
-export const MAX_ATTACHMENT_BYTES = 9 * 1024 * 1024;
+export const MAX_ATTACHMENT_BYTES = ByteSize.toNumberUnsafe(ByteSize.mebibytes(9));
 
 /**
  * The failure of an image too small for useful results or too large for the provider.

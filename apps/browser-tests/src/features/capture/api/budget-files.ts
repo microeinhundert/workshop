@@ -1,6 +1,7 @@
-import { Array, Effect, FileSystem, Path, pipe, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Path, pipe, Schema, String } from 'effect';
 
 import { BUDGET_FOLDER, BUNDLE_FILE, BundleBudgetFileSchema, joinedBudget, type PerformanceBudget, STATE_BUDGETS_FOLDER, stateBudget, StateBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Writes the bundle totals file.
@@ -66,7 +67,7 @@ interface WriteBudgetOptions {
 }
 
 /**
- * Writes the performance budget of what a capture measured into the budget folder of the capture folder, each file
+ * Writes the performance budget of what a capture measured into the budget folder of the performance folder `folder`, each file
  * ended by a line break: the bundle totals and the budget of each of the `states` captured, which replaces that state's
  * file and leaves the file of every other state as it is. A capture of every state removes the budget folder first, so
  * a state no longer captured leaves no file behind. Returns the budget folder.
@@ -95,7 +96,26 @@ export const writeBudget = Effect.fn('writeBudget')(function* (folder: string, {
 });
 
 /**
- * Reads the performance budget from the budget folder of the capture folder: the bundle totals and every state's file, in
+ * Fails unless the budget folder of the performance folder `folder` holds the bundle totals of an earlier capture, which
+ * a capture of the bundle totals alone (`capture --bundle-only`) replaces while it keeps the budget of every state.
+ */
+export const checkBundleBudget = Effect.fn('checkBundleBudget')(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const bundleFile = path.join(folder, BUDGET_FOLDER, BUNDLE_FILE);
+
+  yield* fileSystem.exists(bundleFile).pipe(
+    Effect.filterOrFail(Function.identity, () => {
+      return ToolFailed.make({
+        message: `--bundle-only replaces the bundle totals of an earlier capture, and ${bundleFile} does not exist.`,
+        output: 'Capture without --bundle-only first.',
+      });
+    }),
+  );
+});
+
+/**
+ * Reads the performance budget from the budget folder of the performance folder `folder`: the bundle totals and every state's file, in
  * the order of their names.
  */
 export const readBudget = Effect.fn('readBudget')(function* (folder: string) {

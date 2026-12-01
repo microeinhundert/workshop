@@ -59,14 +59,14 @@ const changingAfter = <Requirements>(compositions: CompositionRepository, other:
 /**
  * Attaches an optional reference under a key to a draft.
  */
-const attachment = (draftId: DraftId, key: string) => {
+const attachment = (draftId: DraftId, key: string): Parameters<Studio['attachImage']>[0] => {
   return {
     draftId,
     file: {},
     purpose: key,
     referenceKey: ReferenceKeySchema.make(key),
     role: 'reference',
-  } satisfies Parameters<Studio['attachImage']>[0];
+  };
 };
 
 layer(applicationLayer, {

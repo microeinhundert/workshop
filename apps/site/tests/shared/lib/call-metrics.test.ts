@@ -1,9 +1,9 @@
-import { layer } from '@effect/vitest';
+import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { withFreshMetrics } from '@studio/test-kit/features/logs/lib/metric-registry.ts';
 import { counted } from '@studio/test-kit/features/logs/lib/metrics.ts';
 import { structuredLogs } from '@studio/test-kit/features/logs/lib/structured-logs.ts';
-import { Array, Duration, Effect, Fiber } from 'effect';
+import { Duration, Effect, Fiber } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 
 import { measureProviderCall, measureToolCall } from '#src/shared/lib/call-metrics.ts';
@@ -16,8 +16,10 @@ const COUNTED_ONCE = {
   incremental: true,
 };
 
-// The block shares one test console, so each logging case reads the line its own call wrote last.
-layer(structuredLogs)('Call metrics', (it) => {
+// A test console per case, so each reads only what its own call logged.
+layer(structuredLogs, {
+  buildPerTest: true,
+})('Call metrics', (it) => {
   it.effect('counts tool calls by tool and outcome', () => {
     return Effect.gen(function* () {
       yield* measureToolCall('compose_create', Effect.void);
@@ -45,14 +47,16 @@ layer(structuredLogs)('Call metrics', (it) => {
       yield* Fiber.join(call);
 
       const lines = yield* TestConsole.logLines;
-      assertSome(Array.last(lines), {
-        annotations: {
-          durationMs: 250,
-          outcome: 'success',
-          tool: 'compose_create',
+      assert.deepStrictEqual(lines, [
+        {
+          annotations: {
+            durationMs: 250,
+            outcome: 'success',
+            tool: 'compose_create',
+          },
+          message: 'studio_tool_call',
         },
-        message: 'studio_tool_call',
-      });
+      ]);
     });
   });
 
@@ -61,14 +65,16 @@ layer(structuredLogs)('Call metrics', (it) => {
       yield* Effect.flip(measureProviderCall('submit', Effect.fail('rejected')));
 
       const lines = yield* TestConsole.logLines;
-      assertSome(Array.last(lines), {
-        annotations: {
-          durationMs: 0,
-          operation: 'submit',
-          outcome: 'failure',
+      assert.deepStrictEqual(lines, [
+        {
+          annotations: {
+            durationMs: 0,
+            operation: 'submit',
+            outcome: 'failure',
+          },
+          message: 'studio_provider_call',
         },
-        message: 'studio_provider_call',
-      });
+      ]);
     });
   });
 
@@ -79,14 +85,16 @@ layer(structuredLogs)('Call metrics', (it) => {
       yield* Fiber.interrupt(call);
 
       const lines = yield* TestConsole.logLines;
-      assertSome(Array.last(lines), {
-        annotations: {
-          durationMs: 40,
-          operation: 'poll',
-          outcome: 'interrupted',
+      assert.deepStrictEqual(lines, [
+        {
+          annotations: {
+            durationMs: 40,
+            operation: 'poll',
+            outcome: 'interrupted',
+          },
+          message: 'studio_provider_call',
         },
-        message: 'studio_provider_call',
-      });
+      ]);
     });
   });
 });

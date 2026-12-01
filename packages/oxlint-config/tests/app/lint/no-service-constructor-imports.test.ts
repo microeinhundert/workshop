@@ -1,137 +1,112 @@
+import { join } from 'node:path';
+
 import { noServiceConstructorImports } from '#src/app/lint/no-service-constructor-imports.ts';
 import { scriptRuleTester } from '#src/shared/lib/rule-tester.ts';
 
+/**
+ * The root of the fixture package under `tests/fixtures/`, whose modules export a service constructor
+ * (`issue-service.ts`), a pure factory (`lexer.ts`) and a builder from a run-time value (`project-resolver.ts`),
+ * all in `src/shared/lib/`, and whose `package.json` maps `#src/*` to `./src/*` and `#issues` to the service
+ * constructor's module.
+ */
+const FIXTURE_ROOT = join(import.meta.dirname, '..', '..', 'fixtures', 'service-package');
+
+/**
+ * The path of a module of the fixture package.
+ */
+const inFixture = (path: string): string => {
+  return join(FIXTURE_ROOT, path);
+};
+
+/**
+ * A module of the fixture package that reads `makeIssueService`, reported once.
+ */
+const importsIssueService = (code: string, path: string) => {
+  return {
+    code,
+    errors: [
+      {
+        data: {
+          name: 'makeIssueService',
+        },
+        messageId: 'serviceConstructorImport',
+      },
+    ],
+    filename: inFixture(path),
+    output: null,
+  };
+};
+
 scriptRuleTester.run('no-service-constructor-imports', noServiceConstructorImports, {
   invalid: [
+    importsIssueService('import { makeIssueService } from "./issue-service.ts";', 'src/shared/lib/runtime.ts'),
+    importsIssueService('import { makeIssueService as createIssueService } from "../issue-service.ts";', 'src/shared/lib/app/runtime.ts'),
+    importsIssueService('import { makeIssueService } from "#src/shared/lib/issue-service.ts";', 'src/shared/lib/app/runtime.ts'),
+    importsIssueService('import { makeIssueService } from "#issues";', 'src/shared/lib/runtime.ts'),
+    importsIssueService('import * as Issues from "#src/shared/lib/issue-service.ts";\nIssues.makeIssueService;', 'src/shared/lib/runtime.ts'),
+    importsIssueService('import * as Issues from "./issue-service.ts";\nIssues["makeIssueService"];', 'src/shared/lib/runtime.ts'),
+    importsIssueService('import * as Issues from "./issue-service.ts";\nconst { makeIssueService } = Issues;', 'src/shared/lib/runtime.ts'),
+    importsIssueService('import * as Issues from "./issue-service.ts";\nconst { makeIssueService: build } = Issues;', 'src/shared/lib/runtime.ts'),
     {
-      code: 'import { makeIssueService } from "./issue-service.ts";',
+      code: 'import { makeIssueService } from "#src/shared/lib/issue-service.ts";',
       errors: [
         {
-          data: {
-            name: 'makeIssueService',
-          },
-          messageId: 'serviceConstructorImport',
+          message:
+            'Do not import Effect service constructor "makeIssueService" into runtime code. Import the owning Layer, yield the contextual service, and allow its requirements to propagate to the composition root. A service built from a value known only at run time (configuration the program loads), which no Layer at the composition root can build, takes that value as a parameter: make its constructor a function of it and provide what it returns with `Effect.provideService` where the value is loaded.',
         },
       ],
-      filename: 'src/runtime.ts',
-      output: null,
-    },
-    {
-      code: 'import { makeIssueService as createIssueService } from "../issue-service.ts";',
-      errors: [
-        {
-          data: {
-            name: 'makeIssueService',
-          },
-          messageId: 'serviceConstructorImport',
-        },
-      ],
-      filename: 'src/runtime.ts',
-      output: null,
-    },
-    {
-      code: 'import { makeIssueService } from "#src/features/issues/lib/issue-service.ts";',
-      errors: [
-        {
-          data: {
-            name: 'makeIssueService',
-          },
-          messageId: 'serviceConstructorImport',
-        },
-      ],
-      filename: 'src/runtime.ts',
-      output: null,
-    },
-    {
-      code: 'import * as Issues from "#src/features/issues/lib/issue-service.ts";\nIssues.makeIssueService();',
-      errors: [
-        {
-          data: {
-            name: 'makeIssueService',
-          },
-          messageId: 'serviceConstructorImport',
-        },
-      ],
-      filename: 'src/runtime.ts',
-      output: null,
-    },
-    {
-      code: 'import * as Issues from "./issue-service.ts";\nIssues["makeIssueService"]();',
-      errors: [
-        {
-          data: {
-            name: 'makeIssueService',
-          },
-          messageId: 'serviceConstructorImport',
-        },
-      ],
-      filename: 'src/runtime.ts',
-      output: null,
-    },
-    {
-      code: 'import * as Issues from "./issue-service.ts";\nconst { makeIssueService } = Issues;',
-      errors: [
-        {
-          data: {
-            name: 'makeIssueService',
-          },
-          messageId: 'serviceConstructorImport',
-        },
-      ],
-      filename: 'src/runtime.ts',
-      output: null,
-    },
-    {
-      code: 'import * as Issues from "./issue-service.ts";\nconst { makeIssueService: build } = Issues;',
-      errors: [
-        {
-          data: {
-            name: 'makeIssueService',
-          },
-          messageId: 'serviceConstructorImport',
-        },
-      ],
-      filename: 'src/runtime.ts',
+      filename: inFixture('src/shared/lib/runtime.ts'),
       output: null,
     },
   ],
   valid: [
     {
+      code: 'import { makeLexer } from "./lexer.ts";\nmakeLexer("echo");',
+      filename: inFixture('src/shared/lib/runtime.ts'),
+    },
+    {
+      code: 'import * as Lexers from "#src/shared/lib/lexer.ts";\nLexers.makeLexer("echo");\nconst { makeLexer } = Lexers;',
+      filename: inFixture('src/shared/lib/runtime.ts'),
+    },
+    {
+      code: 'import { makeProjectResolver } from "./project-resolver.ts";',
+      filename: inFixture('src/shared/lib/runtime.ts'),
+    },
+    {
+      code: 'import { makeIssueTracker } from "./issue-tracker.ts";',
+      filename: inFixture('src/shared/lib/runtime.ts'),
+    },
+    {
       code: 'import * as Issues from "./issue-service.ts";\nconst { issueServiceLayer } = Issues;',
-      filename: 'src/runtime.ts',
-    },
-
-    {
-      code: 'import * as Issues from "#src/features/issues/lib/issue-service.ts";\nIssues.makeIssueService();',
-      filename: 'src/issue-service.test.ts',
+      filename: inFixture('src/shared/lib/runtime.ts'),
     },
     {
-      code: 'import * as Issues from "#src/features/issues/lib/issue-service.ts";\nIssues.issueServiceLayer;\nIssues.service.makeIssueService();',
-      filename: 'src/runtime.ts',
+      code: 'import * as Issues from "#src/shared/lib/issue-service.ts";\nIssues.makeIssueService;',
+      filename: inFixture('src/shared/lib/issue-service.test.ts'),
+    },
+    {
+      code: 'import * as Issues from "#src/shared/lib/issue-service.ts";\nIssues.issueServiceLayer;\nIssues.service.makeIssueService;',
+      filename: inFixture('src/shared/lib/runtime.ts'),
     },
     {
       code: 'import * as Runtime from "alchemy/Runtime";\nRuntime.makeExecutionMemo();',
-      filename: 'src/runtime.ts',
+      filename: inFixture('src/shared/lib/runtime.ts'),
     },
     {
       code: 'import { makeIssueService } from "./issue-service.ts";',
-      filename: 'src/issue-service.test.ts',
+      filename: inFixture('src/shared/lib/issue-service.test.ts'),
     },
     {
       code: 'import { makeIssueService } from "../issue-service.ts";',
-      filename: 'src/issue-service.spec.tsx',
+      filename: inFixture('src/shared/lib/app/issue-service.spec.tsx'),
     },
     {
       code: 'import { makeExecutionMemo } from "alchemy/Runtime/ExecutionMemo";',
-      filename: 'src/runtime.ts',
+      filename: inFixture('src/shared/lib/runtime.ts'),
     },
     {
       code: 'import { issueServiceLayer } from "./issue-service.ts";\nWorkspaceName.make("name");',
-      filename: 'src/runtime.ts',
-    },
-    {
-      code: 'import { makeissueService } from "./issue-service.ts";',
-      filename: 'src/runtime.ts',
+      filename: inFixture('src/shared/lib/runtime.ts'),
     },
   ],
 });

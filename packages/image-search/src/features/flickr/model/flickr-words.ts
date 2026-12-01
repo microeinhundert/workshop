@@ -45,7 +45,7 @@ const EDGE_DECIMALS = 4;
 /**
  * The number a capture group of a match holds.
  */
-const numberAt = (match: RegExpExecArray, index: number) => {
+const numberAt = (match: RegExpMatchArray, index: number) => {
   return Option.flatMap(Array.get(match, index), Number.parse);
 };
 
@@ -53,13 +53,17 @@ const numberAt = (match: RegExpExecArray, index: number) => {
  * The circle a `nearcoord:` term names, when the words hold one.
  */
 const circleOf = (query: string): Option.Option<GeoCircle> => {
-  return Option.flatMap(Option.fromNullOr(NEARCOORD.exec(query)), (match) => {
-    return Option.all({
-      lat: numberAt(match, 2),
-      lon: numberAt(match, 3),
-      radiusKm: numberAt(match, 1),
-    });
-  });
+  return pipe(
+    query,
+    String.match(NEARCOORD),
+    Option.flatMap((match) => {
+      return Option.all({
+        lat: numberAt(match, 2),
+        lon: numberAt(match, 3),
+        radiusKm: numberAt(match, 1),
+      });
+    }),
+  );
 };
 
 /**
@@ -83,7 +87,8 @@ const bboxOf = (circle: GeoCircle) => {
  */
 const tagsOf = (query: string) => {
   return pipe(
-    Option.fromNullOr(SYNONYM_GROUP.exec(query)),
+    query,
+    String.match(SYNONYM_GROUP),
     Option.flatMap(Array.get(1)),
     Option.map(String.split(' OR ')),
     Option.map(

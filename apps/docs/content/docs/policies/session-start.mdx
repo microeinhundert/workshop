@@ -1,0 +1,71 @@
+---
+title: Session start
+description: codegraph, workspace-links and worktree-health check the session's own checkout when it starts and tell the agent what to fix.
+---
+
+Agents often work in git worktrees, one per task. A fresh worktree has no installed packages, may be based on an old commit, and many of them fill a disk.
+
+These checks look at the checkout the session actually works in, when it starts, and add what they find to the agent's context with the command that fixes it: <Decision kind="context" />. A healthy checkout adds nothing.
+
+<include>../../policy-glance/session-start.mdx</include>
+
+<Callout title="Never blocking">A check that cannot finish says why, and the session starts anyway.</Callout>
+
+## Example
+
+<include meta='title="harness.config.ts"'>../../../examples/policies/session-start.config.ts</include>
+
+## `codegraph`
+
+Keeps a [CodeGraph](https://github.com/colbymchenry/codegraph) index of the checkout current, and tells the agent to ask it before reading files. It runs `codegraph sync`; a checkout without an index (a fresh worktree) gets `codegraph init` in the background, and the context names its log.
+
+It also screens calls of the `codegraph_explore` MCP tool, whose server answers from the index of the checkout the session started in. An agent in a git worktree would read another branch's code, so its call is refused until it passes the worktree as `projectPath`. The worktree then gets an index of its own:
+
+- built in the background where it has none, the call refused until it exists;
+- synced before each call, since no server watches it; a sync another call's sync turns away lets the call through with how to sync by hand.
+
+<include>../../policy-options/codegraph.mdx</include>
+
+```text title="What the agent reads"
+CodeGraph sync skipped: /work/repository has no node_modules/.bin/codegraph. Run `npm ci` in /work/repository, then `npx codegraph sync`.
+```
+
+## `workspace-links`
+
+Warns when the checkout would load **another checkout's** packages, so the agent would test code it did not change:
+
+- its `node_modules` is a link into another folder, or
+- a workspace package resolves, as Node would find it, to a folder other than its own (a worktree without `node_modules` finds the main clone's).
+
+The context names the first such package, counts the rest, and tells the agent to run the install command there.
+
+<include>../../policy-options/workspace-links.mdx</include>
+
+## `worktree-health`
+
+Warns about a linked worktree whose `HEAD` is neither the main checkout's nor a descendant of it, and names the `git -C <worktree> merge --ff-only <sha>` that brings it up. Warns when the disk holding the checkout has less than `lowDisk` free, listing the `node_modules` of every other worktree with its size and the commands that remove them.
+
+<include>../../policy-options/worktree-health.mdx</include>
+
+## Agents in a worktree
+
+A subagent Claude Code starts in a worktree of its own gets no session start, so `workspace-links` and `worktree-health` also run at its first Bash or editing call from the worktree and add what they find to that call: the call goes ahead.
+
+A mark per check in the worktree's git dir keeps it to once per worktree. A call from the main checkout, which its session start already checked, costs a few file reads.
+
+## Timing
+
+Claude Code stops a session-start hook after its `timeout`, and the checks run at the same time. Each check gets `deadlineMillis` (6 seconds) and its Policy 3 seconds more, time to stop a slow command and say why.
+
+<Callout type="warn" title="Sync after raising a deadline">
+  A longer deadline, say for a CodeGraph sync after a large branch switch, needs `harness-kit settings sync` again, so the hook's own timeout grows with it.
+</Callout>
+
+## Turning them off
+
+Remove the entry. Since they guard nothing, no change of their options counts as loosening a central configuration.
+
+## Related
+
+- [Toolchain and rules](/docs/policies/toolchain-and-rules): the other session-start checks.
+- [Internals: Session start](/docs/internals/session-start).

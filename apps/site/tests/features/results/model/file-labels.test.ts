@@ -1,91 +1,65 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Equal, Number, Option, pipe, Predicate, Schema, String } from 'effect';
+import { ByteSize, Schema } from 'effect';
 
 import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
 
 /**
- * Bytes in a kilobyte.
+ * Download sizes up to 8 MiB, in bytes.
  */
-const KILOBYTE = 1024;
-
-/**
- * Bytes in a megabyte.
- */
-const MEGABYTE = 1_048_576;
-
-/**
- * Download sizes below one megabyte.
- */
-const SmallSize = Schema.Int.check(
+const DownloadSize = Schema.Int.check(
   Schema.isBetween({
-    maximum: MEGABYTE - 1,
+    maximum: ByteSize.toNumberUnsafe(ByteSize.mebibytes(8)),
     minimum: 0,
   }),
 );
 
 /**
- * The number of whole kilobytes a size label states.
+ * A size label in KiB or MiB with at most one decimal.
  */
-const labelledKilobytes = (label: string) => {
-  return pipe(label, String.match(/^(\d+) KB$/u), Option.flatMap(Array.get(1)), Option.flatMap(Number.parse));
-};
-
-/**
- * Whether a label states at least one kilobyte.
- */
-const isAtLeastOne: Predicate.Predicate<number> = (kilobytes) => {
-  return kilobytes >= 1;
-};
-
-/**
- * The check that the labelled kilobytes hold the whole size, so the label never understates it.
- */
-const coversSize = (size: number): Predicate.Predicate<number> => {
-  return (kilobytes) => {
-    return kilobytes * KILOBYTE >= size;
-  };
-};
-
-/**
- * The check that one kilobyte fewer would no longer hold the size, so the label is the smallest that covers it.
- */
-const isTightFor = (size: number): Predicate.Predicate<number> => {
-  return (kilobytes) => {
-    return (kilobytes - 1) * KILOBYTE < size;
-  };
-};
-
-/**
- * The check that the labelled kilobytes are the smallest number that covers the size.
- */
-const isSmallestCover = (size: number): Predicate.Predicate<number> => {
-  return pipe(isAtLeastOne, Predicate.and(coversSize(size)), Predicate.and(Predicate.or(Equal.equals(1), isTightFor(size))));
-};
+const BINARY_LABEL = /^\d+(?:\.\d)? (?:KiB|MiB)$/u;
 
 describe('File labels', () => {
   it.prop(
-    'labels a download below one megabyte with the kilobytes it occupies, at least one',
+    'labels a download in KiB or MiB with at most one decimal',
     {
-      size: SmallSize,
+      size: DownloadSize,
     },
     ({ size }) => {
-      return Option.exists(labelledKilobytes(formatSize(size)), (kilobytes) => {
-        return isSmallestCover(size)(kilobytes);
-      });
+      return BINARY_LABEL.test(formatSize(size));
     },
   );
 
   it.each([
     {
-      bytes: MEGABYTE,
-      label: '1.0 MB',
+      bytes: 0,
+      label: '1 KiB',
+    },
+    {
+      bytes: 1,
+      label: '1 KiB',
+    },
+    {
+      bytes: 79_462,
+      label: '77.6 KiB',
+    },
+    {
+      bytes: 1_048_524,
+      label: '1023.9 KiB',
+    },
+    {
+      bytes: 1_048_525,
+      label: '1 MiB',
     },
     {
       bytes: 2_621_440,
-      label: '2.5 MB',
+      label: '2.5 MiB',
     },
-  ])('labels a download of $bytes bytes in megabytes as $label', ({ bytes, label }) => {
+  ])('labels a download of $bytes bytes as $label', ({ bytes, label }) => {
     assert.strictEqual(formatSize(bytes), label);
+  });
+
+  it('labels a count that is no size of bytes as the smallest size', () => {
+    assert.deepStrictEqual([formatSize(-1), formatSize(1.5)], ['1 KiB', '1 KiB']);
   });
 
   it.each([

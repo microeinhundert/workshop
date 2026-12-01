@@ -43,14 +43,14 @@ export interface ProviderExchange<Answer, ReadFailure, Needs> {
 }
 
 /**
- * What a request that could not be sent keeps as its cause: the kind of the HTTP client's failure (its reason's tag,
- * such as `TransportError`) and its message, never
+ * What a request that could not be sent keeps as its cause: the kind of the HTTP client's failure (`kind`, its reason's
+ * tag, such as `TransportError`) and its message, never
  * the failure itself, which holds the request with its body (the token request's client secret) and headers (a bearer
  * token).
  */
 const unsentCause = (cause: HttpClientError.HttpClientError) => {
   return {
-    _tag: cause.reason._tag,
+    kind: cause.reason._tag,
     message: cause.message,
   };
 };

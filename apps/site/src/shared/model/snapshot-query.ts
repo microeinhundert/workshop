@@ -76,7 +76,7 @@ export const SnapshotFilterNameSchema = Schema.Literals([
   'setting',
   'settingMode',
   'text',
-] satisfies readonly (keyof typeof SnapshotQuerySchema.fields)[]);
+] as const satisfies readonly (keyof typeof SnapshotQuerySchema.fields)[]);
 
 /**
  * A filter of the Snapshot Finder, by the name its address carries it under.

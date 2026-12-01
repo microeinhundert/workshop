@@ -8,7 +8,7 @@ import { isDestructuredReferenceTo, isReferenceTo, packageAndGlobalReferences } 
  * diagnostic and its id, the rule's description and, when some modules may read the members, which (`allowsFile`, by
  * file name). The members are those of `effect` and its entry points unless `packages` names others (`@effect/ui`).
  */
-interface BannedMembers {
+export interface BannedMembers {
   readonly allowsFile?: Predicate.Predicate<string>;
   readonly description: string;
   readonly members: readonly string[];
@@ -62,7 +62,7 @@ const PACKAGES = [
 /**
  * The rule's visitors: each import of a banned member by name, each destructuring of one, and each read of one.
  */
-const bannedReads = (context: Context, { members, messageId, packages = PACKAGES }: BannedMembers) => {
+export const bannedReads = (context: Context, { members, messageId, packages = PACKAGES }: BannedMembers) => {
   const references = packageAndGlobalReferences(context.sourceCode, ...packages);
 
   /**

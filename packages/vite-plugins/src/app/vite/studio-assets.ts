@@ -1,8 +1,10 @@
-import { Array, Effect, Function, HashSet, MutableRef, Option, Record, Schema } from 'effect';
+import { platformGzip, unindent } from '@studio/effect-kit';
+import { Array, Effect, Function, HashSet, MutableRef, Option, Path, Record, Schema } from 'effect';
 import { Digest } from 'effect/crypto';
 import type { Plugin, ViteDevServer } from 'vite-plus';
 
-import { type BrowserEntries, bundleBrowserEntries, type BundleFile, bundleWidgetEntry } from '#src/app/vite/browser-bundle.ts';
+import { type BrowserEntries, bundleBrowserEntries, type BundleFile, bundleWidgetEntry, type KeptOutModule } from '#src/app/vite/browser-bundle.ts';
+import { BUNDLE_MODULES_PATH, type ModuleSizes, ModuleSizesSchema } from '#src/app/vite/bundle-modules.ts';
 import { bundledModules, entryCode, hashFiles, servedFiles, stylesheetName, stylesheetText } from '#src/app/vite/bundle-output.ts';
 import { devToolsDefinesOf } from '#src/app/vite/studio-devtools.ts';
 import { checkWidgetBudget, type ScriptSize } from '#src/app/vite/widget-budget.ts';
@@ -28,60 +30,70 @@ const encodeText = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 const encodeFiles = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)));
 
 /**
- * Options of {@link studioAssets}: the page entries the Worker serves, and the source of the widget entry it inlines
- * into the MCP Apps resource, with the budget its script must stay within.
+ * Encodes the size of every module of a bundle, by its name, as JSON.
+ */
+const encodeModuleSizes = Schema.encodeEffect(Schema.fromJsonString(ModuleSizesSchema));
+
+/**
+ * Options of {@link studioAssets}: the page entries the Worker serves, the modules the pages' bundle and the widget's
+ * must not hold, each with its reason, and the source of the widget entry it inlines into the MCP Apps resource, with
+ * the budget its script must stay within.
  */
 interface StudioAssetsOptions {
   readonly entries: BrowserEntries;
+  readonly keptOut: readonly KeptOutModule[];
   readonly widget: string;
   readonly widgetBudget: ScriptSize;
 }
 
 /**
- * The compiled `studio:assets` module: its JavaScript source and the ids of the modules it was bundled from.
+ * The compiled `studio:assets` module: its JavaScript source, the ids of the modules it was bundled from and the size of
+ * each module of the bundle, by its name, as JSON.
  */
 interface CompiledStudioAssets {
   readonly modules: HashSet.HashSet<string>;
+  readonly sizes: string;
   readonly source: string;
 }
 
 /**
- * The files of the two browser builds: the pages' bundle and the widget's.
+ * The files of the two browser builds, the pages' bundle and the widget's, and the size of every module of the pages'
+ * bundle.
  */
 interface StudioBundles {
   readonly page: readonly BundleFile[];
+  readonly pageSizes: ModuleSizes;
   readonly widget: readonly BundleFile[];
 }
 
 /**
- * Builds the page entries and the widget entry side by side, on the project's root and defines.
+ * Builds the page entries, then the widget entry, on the project's root and defines, each checked against the same
+ * modules kept out of the browser. One after the other: Vite's `build` runs to its end even when its fiber is
+ * interrupted, so a page bundle refused for a kept-out module would otherwise leave the widget build running. The
+ * sequence costs no measurable time: a Site build took 7.3 to 7.9 s with it, 7.7 to 8.5 s with the two side by side.
  */
-const bundleStudioAssets = Effect.fn('bundleStudioAssets')(function* (state: StudioAssetsState, { entries, widget }: StudioAssetsOptions) {
-  const define = MutableRef.get(state.define);
-  const root = MutableRef.get(state.root);
+const bundleStudioAssets = Effect.fn('bundleStudioAssets')(function* (state: StudioAssetsState, { entries, keptOut, widget }: StudioAssetsOptions) {
+  const build = {
+    define: MutableRef.get(state.define),
+    keptOut,
+    root: MutableRef.get(state.root),
+  };
 
-  const [page, widgetFiles] = yield* Effect.all(
-    [
-      bundleBrowserEntries({
-        define,
-        entries,
-        root,
-      }),
-      bundleWidgetEntry({
-        define,
-        entries: {
-          widget,
-        },
-        root,
-      }),
-    ],
-    {
-      concurrency: 'unbounded',
+  const page = yield* bundleBrowserEntries({
+    ...build,
+    entries,
+  });
+
+  const widgetFiles = yield* bundleWidgetEntry({
+    ...build,
+    entries: {
+      widget,
     },
-  );
+  });
 
   const bundles: StudioBundles = {
-    page,
+    page: page.files,
+    pageSizes: page.sizes,
     widget: widgetFiles,
   };
 
@@ -103,17 +115,14 @@ const renderStudioAssets = Effect.fn('renderStudioAssets')(function* ({ page, wi
     },
   );
 
-  return Array.join(
-    [
-      `export const assetVersion = ${assetVersion};`,
-      `export const browserFiles = ${browserFiles};`,
-      `export const browserHydrate = ${browserHydrate};`,
-      `export const stylesheet = ${stylesheet};`,
-      `export const widgetScript = ${widgetScript};`,
-      `export const widgetStylesheet = ${widgetStylesheet};`,
-    ],
-    '\n',
-  );
+  return unindent`
+    export const assetVersion = ${assetVersion};
+    export const browserFiles = ${browserFiles};
+    export const browserHydrate = ${browserHydrate};
+    export const stylesheet = ${stylesheet};
+    export const widgetScript = ${widgetScript};
+    export const widgetStylesheet = ${widgetStylesheet};
+  `;
 });
 
 /**
@@ -126,9 +135,11 @@ const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (state: S
   yield* checkWidgetBudget(entryCode(bundles.widget, 'widget'), options.widgetBudget);
 
   const source = yield* renderStudioAssets(bundles);
+  const sizes = yield* encodeModuleSizes(bundles.pageSizes);
 
   const compiled: CompiledStudioAssets = {
     modules: HashSet.union(bundledModules(bundles.page), bundledModules(bundles.widget)),
+    sizes,
     source,
   };
 
@@ -143,8 +154,8 @@ const BUNDLE_SOURCE = /\.(?:css|[cm]?[jt]sx?)$/u;
 
 /**
  * What the plugin learns while Vite runs: the project root and the defines the browser build takes over, once the
- * config is resolved, and the modules the last compiled bundle was built from, none while no compile has succeeded
- * since the last attempt.
+ * config is resolved, the modules the last compiled bundle was built from, none while no compile has succeeded since
+ * the last attempt, and the size of each module of the last bundle compiled, as JSON, none before the first.
  */
 interface StudioAssetsState {
   readonly bundled: MutableRef.MutableRef<Option.Option<HashSet.HashSet<string>>>;
@@ -152,27 +163,30 @@ interface StudioAssetsState {
     readonly [key: string]: string;
   }>;
   readonly root: MutableRef.MutableRef<string>;
+  readonly sizes: MutableRef.MutableRef<Option.Option<string>>;
 }
 
 /**
- * Compiles the `studio:assets` module and remembers the modules it was bundled from, or forgets them when the compile
- * fails, so that the next edit of any source recompiles.
+ * Compiles the `studio:assets` module and remembers the modules it was bundled from and their sizes, or forgets both
+ * when the compile fails, so that the next edit of any source recompiles and no stale sizes are served.
  */
 const loadStudioAssets = (state: StudioAssetsState, options: StudioAssetsOptions) => {
   const compiled = compileStudioAssets(state, options).pipe(
-    Effect.map(({ modules, source }) => {
+    Effect.map(({ modules, sizes, source }) => {
       MutableRef.set(state.bundled, Option.some(modules));
+      MutableRef.set(state.sizes, Option.some(sizes));
 
       return source;
     }),
     Effect.tapError(() => {
       return Effect.sync(() => {
         MutableRef.set(state.bundled, Option.none());
+        MutableRef.set(state.sizes, Option.none());
       });
     }),
   );
 
-  return Effect.runPromise(compiled.pipe(Effect.provide(Digest.layerWebCrypto)));
+  return Effect.runPromise(compiled.pipe(Effect.provide([Digest.layerWebCrypto, Path.layer, platformGzip])));
 };
 
 /**
@@ -205,8 +219,9 @@ const reloadStudioAssets = (server: ViteDevServer) => {
 };
 
 /**
- * Creates the dev server hook that watches the sources: an edit that can change the next bundle reloads the virtual
- * module.
+ * Creates the dev server hook that watches the sources, where an edit that can change the next bundle reloads the
+ * virtual module, and serves the size of every module of the last bundle on {@link BUNDLE_MODULES_PATH} (404 before
+ * the first compile).
  */
 const watchBundleSources = (state: StudioAssetsState) => {
   return (server: ViteDevServer) => {
@@ -214,6 +229,21 @@ const watchBundleSources = (state: StudioAssetsState) => {
       if (isBundleSource(state, file)) {
         reloadStudioAssets(server);
       }
+    });
+
+    server.middlewares.use(BUNDLE_MODULES_PATH, (_request, response) => {
+      Option.match(MutableRef.get(state.sizes), {
+        onNone: () => {
+          response.writeHead(404).end('No browser bundle is compiled yet.');
+        },
+        onSome: (sizes) => {
+          response
+            .writeHead(200, {
+              'content-type': 'application/json',
+            })
+            .end(sizes);
+        },
+      });
     });
   };
 };
@@ -223,13 +253,15 @@ const watchBundleSources = (state: StudioAssetsState) => {
  * virtual `studio:assets` module. The Worker embeds them, so the deployment is the single `dist/server/index.js` module. In development, an edit
  * of any module the last bundle was built from, in the project or in a workspace package, reloads the module, which
  * recompiles the bundle on its next import; after a failed compile, an edit of any script or stylesheet does. The
- * browser build takes over the project config's Effect UI DevTools defines.
+ * browser build takes over the project config's Effect UI DevTools defines, and fails when the bundle holds a module
+ * kept out of it. The dev server serves the size of every module of the last bundle on {@link BUNDLE_MODULES_PATH}.
  */
 export const studioAssets = (options: StudioAssetsOptions): Plugin => {
   const state: StudioAssetsState = {
     bundled: MutableRef.make(Option.none()),
     define: MutableRef.make(Record.empty()),
     root: MutableRef.make(''),
+    sizes: MutableRef.make(Option.none()),
   };
 
   return {

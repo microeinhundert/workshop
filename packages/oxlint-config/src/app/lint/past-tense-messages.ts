@@ -141,12 +141,16 @@ const tagName = (property: ESTree.ObjectExpression['properties'][number]): Optio
  * Whether a tag starts with a word that does not read as past tense.
  */
 const isInstruction = (tag: string): boolean => {
-  return Option.match(Option.fromNullishOr(FIRST_WORD.exec(tag)), {
-    onNone: Function.constTrue,
-    onSome: ([word]) => {
-      return !isPastTense(word);
-    },
-  });
+  return pipe(
+    tag,
+    String.match(FIRST_WORD),
+    Option.match({
+      onNone: Function.constTrue,
+      onSome: ([word]) => {
+        return !isPastTense(word);
+      },
+    }),
+  );
 };
 
 /**

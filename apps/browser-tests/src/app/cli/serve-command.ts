@@ -7,7 +7,7 @@ import { type BflBehaviour, BflBehaviourSchema } from '#src/features/bfl/model/b
 import { type Scenario, ScenarioJsonSchema } from '#src/features/scenarios/model/scenario.ts';
 import { seedSite } from '#src/features/seeding/api/seed-site.ts';
 import { siteDevServer } from '#src/features/site/api/site-dev-server.ts';
-import { emptySiteState } from '#src/features/site/api/site-state.ts';
+import { emptySiteState, sharedSiteCache, sharedSiteState } from '#src/features/site/api/site-state.ts';
 import { standInOrigin, standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
 import { commandFailed } from '#src/shared/model/tool-failures.ts';
 
@@ -47,10 +47,12 @@ const serve = Effect.fn('serve')(
     yield* preparingState(scenario);
 
     const site = yield* siteDevServer({
+      cacheFolder: yield* sharedSiteCache,
       devTools,
       fixedClock: false,
       port,
       standInOrigin: standIn,
+      stateFolder: yield* sharedSiteState,
     });
 
     yield* seedSite(

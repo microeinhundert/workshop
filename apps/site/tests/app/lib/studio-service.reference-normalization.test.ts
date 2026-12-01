@@ -3,7 +3,7 @@ import { iccProfile } from '@studio/test-kit/features/images/lib/icc-profiles.ts
 import { exifOrientation, withJpegSegments } from '@studio/test-kit/features/images/lib/jpeg-segments.ts';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Effect, Record, Schema, Tuple } from 'effect';
+import { Array, ByteSize, Effect, Record, Schema, Tuple } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
@@ -38,6 +38,16 @@ const grayTaggedPng = () => {
   return png({
     icc: new Uint8Array([...profile.subarray(0, 16), ...new TextEncoder().encode('GRAY'), ...profile.subarray(20)]),
   });
+};
+
+/**
+ * A stored upright JPEG (no EXIF segment) one byte over half the 20 MiB budget of the bytes a submission sends: Studio
+ * sends such an image as it is stored, without decoding it, so a scene and a person of this size exceed the budget
+ * without encoding that many bytes of image first.
+ */
+const OVER_HALF_THE_BUDGET: ImageBytes = {
+  data: new Uint8Array(ByteSize.toNumberUnsafe(ByteSize.mebibytes(10)) + 1),
+  mime: 'image/jpeg',
 };
 
 /**
@@ -188,24 +198,21 @@ layer(applicationLayer, {
     IMAGE_WORK_TIMEOUT,
   );
 
-  it.effect(
-    'rejects a draft whose normalized references exceed the budget before submitting',
-    () => {
-      return Effect.gen(function* () {
-        const { app, draft, ref } = yield* prepared;
-        const references = ['outfit_1', 'outfit_2', 'outfit_3', 'outfit_4', 'outfit_5'];
-        yield* attachReferences(app, draft.id, references);
-        yield* storeImages(app, draft.id, noisyPhotos(['scene', 'person', 'ref_image_2', 'ref_image_3', 'ref_image_4', 'ref_image_5', 'ref_image_6']));
-
-        const failure = yield* Effect.flip(app.generate(ref));
-
-        assert.isTrue(isValidationError(failure));
-        assert.match(failure.message, /20 MiB/u);
-        yield* expectSubmissions(0);
+  it.effect('rejects a draft whose normalized references exceed the budget before submitting', () => {
+    return Effect.gen(function* () {
+      const { app, draft, ref } = yield* prepared;
+      yield* storeImages(app, draft.id, {
+        person: OVER_HALF_THE_BUDGET,
+        scene: OVER_HALF_THE_BUDGET,
       });
-    },
-    IMAGE_WORK_TIMEOUT,
-  );
+
+      const failure = yield* Effect.flip(app.generate(ref));
+
+      assert.isTrue(isValidationError(failure));
+      assert.match(failure.message, /20 MiB/u);
+      yield* expectSubmissions(0);
+    });
+  });
 
   it.effect('fails with an attachment error and submits nothing when a reference cannot be encoded', () => {
     return Effect.gen(function* () {

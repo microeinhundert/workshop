@@ -82,7 +82,7 @@ describe('Widget result card scenes', () => {
       scene
         .expect(Locator.attr('src', `data:image/png;base64,${PREVIEW_DATA}`))
         .toExist()
-        .expect(Locator.text('2.3 MB · Nov 30, 2026'))
+        .expect(Locator.text('2.3\u00A0MiB · Nov\u00A030,\u00A02026'))
         .toExist()
         .expect(Locator.tag('header'))
         .toHaveText('Result · FLUX 3 Imagerequest-1')

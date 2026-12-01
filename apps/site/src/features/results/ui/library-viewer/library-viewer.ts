@@ -131,7 +131,7 @@ const repeatCommand = (generation: GenerationRef, { requestId }: LibraryViewerRe
  * The viewer's message for each request of its images: the saves they hand up and the moves the viewer reports to
  * its page.
  */
-const IMAGES_EVENTS = {
+const IMAGES_EVENTS: View.Child.EmitHandlers<typeof LibraryViewerImagesEvents.Type, typeof LibraryViewerMessage.Type> = {
   Closed: () => {
     return LibraryViewerMessage.ClosedImages();
   },
@@ -159,7 +159,7 @@ const IMAGES_EVENTS = {
       index,
     });
   },
-} satisfies View.Child.EmitHandlers<typeof LibraryViewerImagesEvents.Type, typeof LibraryViewerMessage.Type>;
+};
 
 /**
  * The viewer of the library's images without its command layers, mounted for as long as the library page: its images

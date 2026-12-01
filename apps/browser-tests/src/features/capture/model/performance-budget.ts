@@ -51,11 +51,11 @@ export const StateBudgetFileSchema = Schema.fromJsonString(StateBudgetSchema, {
 });
 
 /**
- * Name of the folder of the budget in the capture folder. It holds one file for the bundle totals, which every capture
- * measures anew, and one file per state, so two branches that capture different states change different files and
- * merge without a conflict.
+ * Name of the folder of the budget in the performance folder of the capture folder. It holds one file for the bundle
+ * totals, which every capture measures anew, and one file per state, so two branches that capture different states
+ * change different files and merge without a conflict.
  */
-export const BUDGET_FOLDER = 'performance-budget';
+export const BUDGET_FOLDER = 'budget';
 
 /**
  * Name of the bundle totals file in the budget folder.

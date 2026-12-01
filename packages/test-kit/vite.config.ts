@@ -1,3 +1,4 @@
+import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { Array, Option, pipe } from 'effect';
@@ -59,6 +60,24 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // A git hook that runs the tests sets `GIT_DIR` in the test process's own environment; the test of `git` sets it the
+    // same way, for its scope, to show the helper does not inherit it.
+    files: ['tests/shared/lib/hermetic-git.test.ts'],
+    rules: {
+      'effecttsgo/process-env-in-effect': 'off',
+      'eslint/no-restricted-properties': 'off',
+      'studio/no-mutation': 'off',
+    },
+  },
+  {
+    // The test clock that `forkUntilSleeping` watches implements Effect's `Clock`, whose interface has the unsafe
+    // readers of the time, and forwards them to the test clock it wraps.
+    files: ['src/shared/lib/sleeping-fiber.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': 'off',
+    },
+  },
+  {
     // Test PNGs need synchronous deflate and CRC-32, which neither Effect nor purejsimage exposes.
     files: ['src/features/images/lib/png-images.ts'],
     rules: {
@@ -78,12 +97,16 @@ export default defineConfig({
     overrides: [...(STUDIO_LINT.overrides ?? []), ...TEST_SUPPORT_EXEMPTIONS, ...PACKAGE_EXEMPTIONS],
   },
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
     coverage: {
+      enabled: COVERAGE,
       include: ['src/**/*.ts'],
       provider: 'v8',
+      // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
+      reportOnFailure: true,
       thresholds: {
         branches: 90,
+        functions: 90,
         lines: 90,
       },
     },

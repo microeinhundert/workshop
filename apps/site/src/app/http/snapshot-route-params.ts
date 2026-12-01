@@ -38,8 +38,10 @@ export const snapshotRequestFrom = Effect.fnUntraced(function* (page: PageReques
 
   const search = yield* downloadQuery(page.url);
 
-  return {
+  const request: SnapshotDownloadRequest = {
     ...search,
     id,
-  } satisfies SnapshotDownloadRequest;
+  };
+
+  return request;
 });

@@ -1,0 +1,56 @@
+import { Schema } from 'effect';
+
+import { Span } from '#src/features/syntax/model/span.ts';
+import { Script } from '#src/features/syntax/model/syntax-tree.ts';
+
+/**
+ * Where and why the parser could not read the text as a shell would: an unterminated quote, a `)` with no `(`, an `if`
+ * without its `fi`.
+ */
+export class SyntaxFailure extends Schema.TaggedClass<
+  SyntaxFailure,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SyntaxFailure', {
+  message: Schema.String,
+  span: Span,
+}) {}
+
+/**
+ * Text the parser read completely: its script and the text itself.
+ */
+export class Parsed extends Schema.TaggedClass<
+  Parsed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('Parsed', {
+  script: Script,
+  source: Schema.String,
+}) {}
+
+/**
+ * Text the parser could not read completely: what it recovered, the raw text, so that a caller can fall back to it and
+ * say so, and why.
+ */
+export class Partial extends Schema.TaggedClass<
+  Partial,
+  {
+    readonly brand: unique symbol;
+  }
+>()('Partial', {
+  failures: Schema.NonEmptyArray(SyntaxFailure),
+  script: Script,
+  source: Schema.String,
+}) {}
+
+/**
+ * What parsing a text gives: `Parsed`, or `Partial` when it could not be read completely.
+ */
+export const ParseResult = Schema.Union([Parsed, Partial]);
+
+/**
+ * What parsing a text gives.
+ */
+export type ParseResult = typeof ParseResult.Type;

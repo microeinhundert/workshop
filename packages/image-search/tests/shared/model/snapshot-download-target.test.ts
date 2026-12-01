@@ -1,11 +1,16 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertFailure, assertSuccess } from '@effect/vitest/utils';
+import { ByteSize } from 'effect';
 
 import { MAX_ORIGINAL_BYTES, requireDownloadTarget, SnapshotDownloadOffer, snapshotDownloadOffer } from '#src/shared/model/snapshot-download-target.ts';
 import { LicenceNotPermitted, LicenceUnknown, OriginalUnavailable } from '#src/shared/model/snapshot-failures.ts';
 import { detailWith, detailWithoutOriginal, ORIGINAL_URL, PREVIEW_URL } from '#tests/helpers/snapshot-details.ts';
 
 describe('Snapshot download target', () => {
+  it('caps a downloaded file at 32 MiB', () => {
+    assert.strictEqual(ByteSize.bytes(MAX_ORIGINAL_BYTES), ByteSize.mebibytes(32));
+  });
+
   it('names the provider original when its rights, host, format and size allow it', () => {
     assertSuccess(requireDownloadTarget(detailWith(), 'commercial', 'original'), {
       url: ORIGINAL_URL,

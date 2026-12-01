@@ -1,0 +1,106 @@
+{
+  "name": "@microeinhundert/harness-kit",
+  "version": "0.1.0",
+  "description": "A configurable kit for agent-harness guardrails on Effect: Claude Code hooks answered by one `harness-kit` command line that runs from its bundled build, with the kit's library, its testing helpers and the one copy of Effect they share as subpath exports.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/microeinhundert/flux-person-compose-studio.git",
+    "directory": "packages/harness-kit"
+  },
+  "bin": {
+    "harness-kit": "./bin/harness-kit.mjs"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "os": [
+    "darwin",
+    "linux"
+  ],
+  "type": "module",
+  "imports": {
+    "#package.json": "./package.json",
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*",
+    "#tooling/*": "./tooling/*"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/harness-kit.d.mts",
+      "default": "./dist/harness-kit.mjs"
+    },
+    "./effect": {
+      "types": "./dist/effect.d.mts",
+      "default": "./dist/effect.mjs"
+    },
+    "./effect/cli": {
+      "types": "./dist/effect/cli.d.mts",
+      "default": "./dist/effect/cli.mjs"
+    },
+    "./effect/platform-node": {
+      "types": "./dist/effect/platform-node.d.mts",
+      "default": "./dist/effect/platform-node.mjs"
+    },
+    "./effect/process": {
+      "types": "./dist/effect/process.d.mts",
+      "default": "./dist/effect/process.mjs"
+    },
+    "./effect/testing": {
+      "types": "./dist/effect/testing.d.mts",
+      "default": "./dist/effect/testing.mjs"
+    },
+    "./github": {
+      "types": "./dist/github.d.mts",
+      "default": "./dist/github.mjs"
+    },
+    "./jira": {
+      "types": "./dist/jira.d.mts",
+      "default": "./dist/jira.mjs"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.mts",
+      "default": "./dist/testing.mjs"
+    }
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "scripts": {
+    "build": "vp pack && node tooling/compile-hints/apply-compile-hints.ts && node tooling/pack/write-source-hashes.ts && node tooling/reference/write-reference.ts",
+    "coverage:matrix": "node tooling/coverage-matrix/check-coverage-matrix.ts",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "studio-lint",
+    "measure:instructions": "node tooling/instruction-count/measure-hook-instructions.ts",
+    "release:check-tag": "node tooling/release/check-release-tag.ts",
+    "test": "vp test",
+    "test:coverage": "STUDIO_COVERAGE=true vp test",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.1.6",
+    "effect": "4.1.6"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.73.4",
+    "@effect/vitest": "4.1.6",
+    "@studio/effect-kit": "*",
+    "@studio/oxlint-config": "*",
+    "@studio/shell-syntax": "*",
+    "@studio/test-kit": "*",
+    "@studio/typescript-config": "*",
+    "@types/node": "26.6.6",
+    "@vitest/coverage-v8": "5.1.0",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "oxc-parser": "0.160.0",
+    "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vite-plus": "1.7.0",
+    "vitest": "5.1.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

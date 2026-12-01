@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
+import { COVERAGE } from './src/app/coverage-run.ts';
 import { STUDIO_LINT } from './src/app/studio-lint.ts';
 
 /**
@@ -18,12 +19,33 @@ const TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
 };
 
 /**
+ * Vite loads every package's configuration outside any application runtime, so the one module the configurations
+ * read the switch of a coverage run from (`COVERAGE` of `src/app/coverage-run.ts`) runs its `Config` read itself.
+ */
+const COVERAGE_RUN_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['src/app/coverage-run.ts'],
+  rules: {
+    'studio/no-detached-effect-run': 'off',
+  },
+};
+
+/**
  * A rule's `messageId` names one of its messages in the lint plugin API, not an id of the domain.
  */
 const MESSAGE_ID_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: ['src/app/lint/no-redundant-test-services.ts', 'src/shared/lib/banned-members.ts'],
   rules: {
     'studio/require-branded-ids': 'off',
+  },
+};
+
+/**
+ * `studio/no-editing-tools-copy` names the editing tools it looks for.
+ */
+const EDITING_TOOLS_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
+  files: ['src/app/lint/no-editing-tools-copy.ts'],
+  rules: {
+    'studio/no-editing-tools-copy': 'off',
   },
 };
 
@@ -38,7 +60,8 @@ const FAILURE_CAUSE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] =
 };
 
 /**
- * `studio/package-layout` and `studio/declared-dependencies` find a file's package by looking for a `package.json`
+ * `studio/package-layout`, `studio/declared-dependencies` and `studio/no-service-constructor-imports` (which reads the
+ * module an import names) find a file's package by looking for a `package.json`
  * above it, read that manifest and check the files a test or an import names, which a rule does synchronously on every
  * linted file: Effect's `FileSystem` only runs inside an Effect, and its Node `access` is asynchronous, so
  * `Effect.runSync` cannot run it. `node:path` splits and joins with the platform's separators, which the paths Oxlint
@@ -52,10 +75,12 @@ const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
     'src/app/lint/command-in-issuer-file.ts',
     'src/app/lint/declared-dependencies.ts',
     'src/app/lint/package-layout.ts',
+    'src/shared/lib/local-module.ts',
     'src/shared/lib/package-manifest.ts',
     'src/shared/lib/package-root.ts',
     'tests/app/lint/command-in-issuer-file.test.ts',
     'tests/app/lint/declared-dependencies.test.ts',
+    'tests/app/lint/no-service-constructor-imports.test.ts',
     'tests/app/lint/package-layout.test.ts',
   ],
   rules: {
@@ -70,13 +95,13 @@ const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
 };
 
 /**
- * `@studio/oxlint-config` lints `@studio/effect-kit`, so it cannot depend on it: its tables stay `satisfies` tables,
+ * `@studio/oxlint-config` lints `@studio/effect-kit`, so it cannot depend on it: its tables stay annotated tables,
  * read through `Record.get<string, V>`, instead of a `LookupTable`. A table of functions keyed by name takes one of two
  * forms, since `Record<string, fn>` fails `studio/readonly-types` and a widened read fails
  * `studio/no-known-value-widening` unless the file is listed in `WIDENED_LOOKUP_EXEMPTIONS`:
  *
  * - a few names: `Match.value(name).pipe(Match.when('a', …), Match.when('b', …), Match.orElse(…))`, with no table;
- * - a table: a `satisfies { readonly [Key in Name]: Handler }` object read with `Record.get<string, Handler>(TABLE, name)`
+ * - a table: an object annotated `{ readonly [Key in Name]: Handler }` read with `Record.get<string, Handler>(TABLE, name)`
  *   in a file added to `WIDENED_LOOKUP_EXEMPTIONS`, with `Handler` a named function type.
  */
 const LOOKUP_TABLE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
@@ -108,12 +133,13 @@ const WIDENED_LOOKUP_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] 
 };
 
 /**
- * `@studio/oxlint-config` lints `@studio/effect-kit` and so cannot depend on it: the CLI test and `scripts/lint-run.ts` (which `scripts/lint-rule.ts` and `scripts/lint-fix.ts` run Oxlint through)
+ * `@studio/oxlint-config` lints `@studio/effect-kit` and so cannot depend on it: the CLI tests (through `toolRun` of
+ * `tests/helpers/tool-run.ts`, or the root lint's own run) and `scripts/lint-run.ts` (which `scripts/lint-rule.ts` and `scripts/lint-fix.ts` run Oxlint through)
  * each need the exit code and both outputs of an Oxlint run (the script to print each run's standard error under its
- * package), so they spawn the process themselves and read both outputs to their end at once.
+ * package), so they spawn the process themselves and read both outputs to their end at once, as `runProcess` would.
  */
 const EFFECT_KIT_CYCLE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
-  files: ['scripts/lint-run.ts', 'tests/app/lint/require-readable-spacing.cli.test.ts'],
+  files: ['scripts/lint-run.ts', 'tests/app/check-wrapper.root-lint.test.ts', 'tests/helpers/tool-run.ts'],
   rules: {
     'studio/no-raw-child-process-spawn': 'off',
   },
@@ -151,7 +177,9 @@ export default defineConfig({
     overrides: [
       ...(STUDIO_LINT.overrides ?? []),
       TOOLING_EXEMPTIONS,
+      COVERAGE_RUN_EXEMPTIONS,
       MESSAGE_ID_EXEMPTIONS,
+      EDITING_TOOLS_EXEMPTIONS,
       FAILURE_CAUSE_EXEMPTIONS,
       PACKAGE_FILE_EXEMPTIONS,
       LOOKUP_TABLE_EXEMPTIONS,
@@ -162,12 +190,16 @@ export default defineConfig({
     ],
   },
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
     coverage: {
+      enabled: COVERAGE,
       include: ['src/**/*.ts'],
       provider: 'v8',
+      // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
+      reportOnFailure: true,
       thresholds: {
         branches: 90,
+        functions: 90,
         lines: 90,
       },
     },

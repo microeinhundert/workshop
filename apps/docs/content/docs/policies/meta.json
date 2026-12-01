@@ -1,0 +1,4 @@
+{
+  "title": "Built-in Policies",
+  "pages": ["index", "protection", "commands", "git-and-forge", "paths", "formatting", "stop-checks-and-hand-off", "gates", "session-start", "keep-awake", "toolchain-and-rules"]
+}

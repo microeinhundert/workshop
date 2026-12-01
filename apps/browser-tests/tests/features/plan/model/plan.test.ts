@@ -10,6 +10,11 @@ import { CandidatePlanSchema } from '#src/features/plan/model/plan.ts';
 const decodeCandidate = Schema.decodeUnknownEffect(CandidatePlanSchema);
 
 /**
+ * Writes a plan as the planner's answer.
+ */
+const encodeCandidate = Schema.encodeEffect(CandidatePlanSchema);
+
+/**
  * The part of a JSON Schema these tests read: the object branches of its root `anyOf`.
  */
 const AnswerBranchesSchema = Schema.Struct({
@@ -83,6 +88,37 @@ describe('Plan', () => {
         kind: 'nothing-to-test',
         reason: 'A pure refactor.',
       });
+    });
+  });
+
+  it.effect('writes each plan back as the answer it was read from', () => {
+    return Effect.gen(function* () {
+      const cases = yield* decodeCandidate({
+        cases: [CASE],
+      });
+
+      const nothing = yield* decodeCandidate({
+        nothingToTest: 'A pure refactor.',
+      });
+
+      const answers: readonly unknown[] = yield* Effect.forEach(
+        [cases, nothing],
+        (candidate) => {
+          return encodeCandidate(candidate);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(answers, [
+        {
+          cases: [CASE],
+        },
+        {
+          nothingToTest: 'A pure refactor.',
+        },
+      ]);
     });
   });
 

@@ -24,10 +24,10 @@
     "css:types": "vite-css-modules --silent 'src/**/*.module.css'",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "lint": "effect-tsgo --tsrs-lint vp lint",
+    "lint": "studio-lint",
     "prepare": "npm run css:types",
     "test": "vp test",
-    "test:coverage": "vp test --coverage",
+    "test:coverage": "STUDIO_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {

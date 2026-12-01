@@ -6,11 +6,11 @@ import type { ImageKey } from '#src/shared/model/image-key.ts';
 /**
  * The action state of an image no action was taken on yet.
  */
-export const FRESH_ACTIONS = {
+export const FRESH_ACTIONS: Pick<LibraryViewerImagesModel, 'choice' | 'favoriteFailure' | 'isDetailsOpen'> = {
   choice: Option.none<boolean>(),
   favoriteFailure: Option.none<string>(),
   isDetailsOpen: false,
-} satisfies Partial<LibraryViewerImagesModel>;
+};
 
 /**
  * The Model with `image` the subject of its action state: unchanged when it already is, else with a fresh one.

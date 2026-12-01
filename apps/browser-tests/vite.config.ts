@@ -1,4 +1,6 @@
+import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
+import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { Array } from 'effect';
 import { defineConfig } from 'vite-plus';
@@ -100,22 +102,15 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // which the spec decodes with a Schema.
     files: ['src/features/capture/api/specs/in-page.ts'],
     rules: {
-      'effecttsgo/prefer-effect-array': 'off',
-      'effecttsgo/prefer-effect-record': 'off',
-      'no-restricted-properties': 'off',
+      ...PRE_EFFECT_MODULE_RULES,
       'studio/no-import-in-page-function': [
         'error',
         {
           everyFunction: true,
         },
       ],
-      'studio/no-runtime-typeof': 'off',
       'studio/no-unknown-returns': 'off',
       'studio/prefer-nullish-predicate': 'off',
-      'studio/prefer-number-step': 'off',
-      'studio/prefer-predicate-callback': 'off',
-      'studio/prefer-predicate-combinators': 'off',
-      'studio/prefer-predicate-guard': 'off',
       'unicorn/consistent-function-scoping': 'off',
     },
   },
@@ -136,10 +131,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The redirecting `fetch` runs inside workerd, loaded by the Site's dev server from outside the Site's dependency
     // graph, so it imports nothing and uses the platform's own string, array and URL methods.
     files: ['src/app/vite/outbound-redirects.ts'],
-    rules: {
-      'effecttsgo/prefer-effect-array': 'off',
-      'studio/no-url-constructor': 'off',
-    },
+    rules: PRE_EFFECT_MODULE_RULES,
   },
 ];
 
@@ -157,15 +149,19 @@ const PACKAGE_LINT: OxlintConfig = {
 export default defineConfig({
   lint: PACKAGE_LINT,
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/. The Playwright
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/. The Playwright
     // specs (the `specs/` folders of src/) are tests themselves, run by Playwright in a browser rather than by these
     // suites, so they are left out of the measurement; every other source file counts.
     coverage: {
+      enabled: COVERAGE,
       exclude: ['src/**/specs/**'],
       include: ['src/**/*.ts'],
       provider: 'v8',
+      // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
+      reportOnFailure: true,
       thresholds: {
         branches: 90,
+        functions: 90,
         lines: 90,
       },
     },

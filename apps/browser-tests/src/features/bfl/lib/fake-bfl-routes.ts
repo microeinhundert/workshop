@@ -133,7 +133,8 @@ const acceptSubmission = withAcceptedKey(
       Match.when('insufficient-credits', () => {
         return refuse(402, 'Insufficient credits');
       }),
-      Match.orElse(Function.constant(openJob)),
+      Match.whenOr('failed', 'invalid-key', 'moderated', 'pending', 'success', Function.constant(openJob)),
+      Match.exhaustive,
     );
   }),
 );

@@ -9,10 +9,9 @@ import { containsNode } from '../../shared/lib/node-types.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
-import { staticKeyName } from '../../shared/lib/static-name.ts';
 import { constInitializer } from '../../shared/lib/variable-bindings.ts';
 import { scopedTestBody, TESTER_FACTORIES, TESTER_MODIFIERS } from '../../shared/lib/vitest-scoped-tests.ts';
-import { isLayerOpener, vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { isLayerOpener, passesTrueOption, vitestReferences } from '../../shared/lib/vitest-testers.ts';
 
 /**
  * The packages the test services, `Effect` and `TestHost` are imported from: `effect`, its `effect/testing` and the
@@ -224,25 +223,6 @@ const providedHosts = (context: Context, references: References, node: ESTree.Ca
 };
 
 /**
- * Whether a node is the literal `true`.
- */
-const isTrueLiteral = (node: ESTree.Node): boolean => {
-  return node.type === 'Literal' && node.value === true;
-};
-
-/**
- * Whether an object member is `excludeTestServices: true`.
- */
-const isExcludeTestServicesProperty = (member: ESTree.ObjectPropertyKind): boolean => {
-  return Match.value(member).pipe(
-    Match.discriminator('type')('Property', (property) => {
-      return Option.contains(staticKeyName(property), 'excludeTestServices') && isTrueLiteral(property.value);
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
  * Whether a `layer(layer, options)` call passes `{ excludeTestServices: true }`, which leaves out the test clock and
  * the test console.
  */
@@ -251,9 +231,7 @@ const excludesTestServices = (references: References, node: ESTree.Node): boolea
     return false;
   }
 
-  const options = node.arguments[1];
-
-  return options?.type === 'ObjectExpression' && Array.some(options.properties, isExcludeTestServicesProperty);
+  return passesTrueOption(node, 'excludeTestServices');
 };
 
 /**

@@ -1,4 +1,4 @@
-import { Array, pipe, String } from 'effect';
+import { Array, ByteSize, pipe, String } from 'effect';
 
 /**
  * How many photographs the fake Commons finds for any search: more than the gallery's first screen shows, so the lightbox
@@ -132,7 +132,7 @@ const detailImageInfo = (pageId: number) => {
         value: 'Ada Example / Wikimedia Commons',
       },
     },
-    size: 5_242_880,
+    size: ByteSize.toNumberUnsafe(ByteSize.mebibytes(5)),
     thumbheight: 1200,
     thumburl: `https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/${fileOf(pageId)}/1600px-${fileOf(pageId)}`,
     thumbwidth: 1600,

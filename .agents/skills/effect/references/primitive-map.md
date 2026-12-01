@@ -6,17 +6,21 @@ Installed: `effect@4.1.6`, `@effect/ui`, `@effect/ui-kit`, `@effect/vitest@4.1.6
 
 ## Reading the map
 
-Each task lists, after "Modules to check", its module specifiers, one backticked specifier per module. A specifier `<package>/<Path>` is the source file `node_modules/<package>/src/<Path>.ts` (or `node_modules/<package>/src/<Path>/index.ts` for a subpath such as `effect/http`), and the package's `exports` map in its `package.json` admits it (`./*`, or the subpath itself). A bare package name is its `src/index.ts`. "Where" holds the directories that carry the documentation and the neighbouring modules. `packages/claude-hooks/tests/features/agents/model/primitive-map.test.ts` checks every specifier and every `node_modules/` path of this file against the installed packages, and that every command in its fenced blocks is a single read-only `grep`, `find` or `sed -n`.
+Each task lists, after "Modules to check", its module specifiers, one backticked specifier per module. A specifier `<package>/<Path>` is the source file `node_modules/<package>/src/<Path>.ts` (or `node_modules/<package>/src/<Path>/index.ts` for a subpath such as `effect/http`), and the package's `exports` map in its `package.json` admits it (`./*`, or the subpath itself). A bare package name is its `src/index.ts`. "Where" holds the directories that carry the documentation and the neighbouring modules. `packages/effect-kit/tests/tooling/agents/primitive-map.test.ts` checks every specifier and every `node_modules/` path of this file against the installed packages, and that every command in its fenced blocks is a single read-only `grep`, `find` or `sed -n`.
 
 - **Arrays, records, maps, sets, iterables, sorting, grouping, deduplication**
   - Modules to check: `effect/Array`, `effect/Record`, `effect/Iterable`, `effect/Chunk`, `effect/HashMap`, `effect/HashSet`, `effect/MutableHashMap`, `effect/MutableHashSet`, `effect/MutableList`, `effect/Trie`, `effect/Graph`
   - Where: `node_modules/effect/src/`
 - **Strings, numbers, comparing and ordering values**
-  - Modules to check: `effect/String`, `effect/Number`, `effect/BigInt`, `effect/BigDecimal`, `effect/Boolean`, `effect/Order`, `effect/Ordering`, `effect/Equivalence`, `effect/Equal`, `effect/Hash`, `effect/Combiner`, `effect/Reducer`, `effect/RegExp`, `effect/ByteSize`, `effect/SemVer`
+  - Modules to check: `effect/String`, `effect/Number`, `effect/BigInt`, `effect/BigDecimal`, `effect/Boolean`, `effect/Order`, `effect/Ordering`, `effect/Equivalence`, `effect/Equal`, `effect/Hash`, `effect/Combiner`, `effect/Reducer`, `effect/RegExp`, `effect/SemVer`
   - Where: `node_modules/effect/src/`
+- **Byte sizes: limits, file sizes, read lengths, size labels, configured sizes**
+  - Modules to check: `effect/ByteSize`, `effect/Schema`, `effect/FileSystem`
+  - Where: `node_modules/effect/src/ByteSize.ts`
 - **Optional values, absence, type guards and refinements, fallible pure results**
   - Modules to check: `effect/Option`, `effect/UndefinedOr`, `effect/Predicate`, `effect/Result`, `effect/Filter`, `effect/Function`
   - Where: `node_modules/effect/ai-docs/src/10_predicate`
+  - Gotcha: `filterMap` and every helper that takes a `Filter` (`Array.filterMap`, `Array.partition`, `Record.filterMap`, `Stream.filterMap`, `Effect.filterMap`, ...) want a function returning a `Result` (`Result.succeed(value)` keeps, `Result.failVoid` drops), not an `Option` as in Effect 3. An `Option` there is TS2345, and where a cast or an `any` lets one through, every element is dropped without an error (`Effect.filterMap` succeeds with `[]`). The playbook's "v3 to v4 pitfalls" (`SKILL.md`) has the conversion from an `Option`.
 - **Branching on a value or a tag**
   - Modules to check: `effect/Match`, `effect/Predicate`
   - Where: `node_modules/effect/src/Match.ts`

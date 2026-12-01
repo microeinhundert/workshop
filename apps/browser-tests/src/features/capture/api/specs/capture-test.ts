@@ -4,6 +4,7 @@ import { gzippedSize } from '@studio/effect-kit';
 import { Array, Duration, Effect, Function, MutableRef } from 'effect';
 
 import { attempt, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
+import { recordBundleModules } from '#src/features/capture/api/specs/bundle-module-sizes.ts';
 import { OUTPUT, VERIFYING } from '#src/features/capture/api/specs/capture-environment.ts';
 import { OBSERVED_MARK_PREFIX, pageNow, readPerformance } from '#src/features/capture/api/specs/in-page.ts';
 import { nodePath, run, RUNTIME } from '#src/features/capture/api/specs/node-runtime.ts';
@@ -216,6 +217,7 @@ const captureLoad = (target: CaptureTarget): Capture['load'] => {
         }),
       ),
     );
+    await run(recordBundleModules(page, state));
     await takeScreenshots(target, name);
   };
 };

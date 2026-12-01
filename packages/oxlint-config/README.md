@@ -10,11 +10,19 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 2. Register it in the module of its area in `src/app/lint/registry/` (`effect-rules.ts`, `project-rules.ts`, `style-rules.ts`, `tests-rules.ts`, `types-rules.ts` or `ui-rules.ts`), which `src/app/studio-plugin.ts` merges; a new area is a new module there and one spread in the plugin.
 3. Enable it as an error in `HOUSE_RULES` of `src/app/house-rules.ts`, or, for a rule that checks only source or only tests, in the override of `HOUSE_RULE_EXEMPTIONS` that covers those files (`src/**` or `tests/**`), where it does not run on the others; exempt files where it legitimately does not apply, with the reason, in `HOUSE_RULE_EXEMPTIONS` or in the configuration of the package the files belong to.
 4. Test it in `tests/app/lint/<rule-name>.test.ts` with `ruleTester` (or `scriptRuleTester` for cases parsed as JavaScript) from `#src/shared/lib/rule-tester.ts`.
-5. Fix what it reports across the workspace in the same change; `npm run lint:rule -- <rule> [package...]` lists what it reports, naming packages by directory such as `site ui` (below).
+5. Fix what it reports across the workspace in the same change; `npm run lint:rule -- <rule...> [package...]` lists what it reports, naming packages by directory such as `site ui` (below).
 
 ### The template to copy
 
 Copy `prefer-record-is-empty`, the smallest rule that passes this package's strict lint as it stands (`Option` and `Array` combinators over `if` chains, the `unwrapSyntax` and `isReferenceTo` helpers, `defineRule` with `meta.messages`): its rule file `src/app/lint/prefer-record-is-empty.ts`, its entry `'prefer-record-is-empty': preferRecordIsEmpty` (and the import) in `src/app/lint/registry/effect-rules.ts`, its line `'studio/prefer-record-is-empty': 'error'` in `HOUSE_RULES` of `src/app/house-rules.ts`, and its suite `tests/app/lint/prefer-record-is-empty.test.ts`.
+
+## Modules that run before Effect loads
+
+A module that may not import Effect, such as a bin's check of the platform and Node version that runs on whatever Node starts it, is linted with `PRE_EFFECT_MODULE_RULES` (`@studio/oxlint-config/pre-effect-module`), one override in the package's configuration: `{ files: [...], rules: PRE_EFFECT_MODULE_RULES }`, with a comment that says why those files may not import Effect. It turns off every rule that asks for a module, a service or an idiom of Effect in place of the language's own arrays, strings, numbers and errors and the platform's globals and builtins (`src/app/pre-effect-module.ts`); a new rule of that kind joins it.
+
+## The switch of a coverage run
+
+`COVERAGE` (`@studio/oxlint-config/coverage-run`, `src/app/coverage-run.ts`) is whether the test run is a package's `npm run test:coverage`, which sets `STUDIO_COVERAGE` (`STUDIO_COVERAGE=true vp test`). Every package's `vite.config.ts` imports it and sets `coverage.enabled` from it, so no configuration reads the variable itself. The module runs its `Config` read with `Effect.runSync`, since Vite loads a configuration outside any application runtime; it is the one module this package's configuration exempts from `studio/no-detached-effect-run` for that, so a detached run in a package's `vite.config.ts` is reported (the Site's, which starts its build's effects itself, is exempt in `SITE_EXEMPTIONS`).
 
 ## Asserting a message in a rule test
 
@@ -28,7 +36,15 @@ The `RuleTester` refuses an error that gives both `message` and `messageId`, so 
 
 ## Running one rule over the workspace
 
-`npm run lint:rule -- <rule> [package...]` (in `packages/oxlint-config`; from the repository root, `npm run -s lint:rule --prefix packages/oxlint-config -- <rule> [package...]`) lints every package of `apps/` and `packages/` with its own configuration and prints only the reports of the named rule (`no-throw` or `studio/no-throw`), each as `<package>/<file>:<line>:<column> <message>`, with a count first. The exemptions of `HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and the package's own configuration apply, so every report is a file the rule really checks. Name the packages by directory (`npm run lint:rule -- no-throw site ui`) to run fewer. The rule has to be enabled in the configuration first (step 3 above). A run of the whole workspace takes about half a minute (three packages are linted at once) and prints one progress line per package to standard error while it runs, since each package is linted in full: Oxlint's command line cannot switch on a plugin rule alone.
+`npm run lint:rule -- <rule...> [package...]` (in `packages/oxlint-config`; from the repository root, `npm run -s lint:rule --prefix packages/oxlint-config -- <rule...> [package...]`) lints every package of `apps/` and `packages/` with its own configuration, once whatever the number of rules, and prints only the reports of the named rules (`no-throw` or `studio/no-throw`), rule by rule, each report as `<package>/<file>:<line>:<column> <message>`, with the rule's count first. An argument that is a package's directory name names a package and every other names a rule, so `npm run lint:rule -- no-throw no-loops site` checks two rules in the site; one that is neither fails the run, listing the package names. The exemptions of `HOUSE_RULE_EXEMPTIONS`, `FILE_EXEMPTIONS` and the package's own configuration apply, so every report is a file the rule really checks. Name the packages by directory (`npm run lint:rule -- no-throw site ui`) to run fewer. The rule has to be enabled in the configuration first (step 3 above). A run of the whole workspace takes about half a minute (three packages are linted at once) and prints one progress line per package to standard error while it runs, since each package is linted in full: Oxlint's command line cannot switch on a plugin rule alone.
+
+## Every package's lint script
+
+Every package's `lint` script is `studio-lint`, this package's bin (`src/app/cli.ts`, linked into `node_modules/.bin` by `npm ci`): it runs `npx effect-tsgo --tsrs-lint vp lint` with the script's arguments, passes Oxlint's output through, and then prints one line, the same in every package: `Lint passed: 0 problems.` on standard output when Oxlint ends with 0, or `Lint failed with exit code <n>: the problems are listed above.` on standard error, ending with Oxlint's code (`src/shared/lib/package-lint.ts`). Oxlint prints nothing at all on success when it detects a coding agent (its `agent` output format), so without that line a clean `npm run -s lint | tail` looked the same as a run that never started. A checkout from before the bin existed needs `npm ci` (or `npm rebuild @studio/oxlint-config`) to link it.
+
+## Stylesheet comments
+
+Oxlint reads no CSS, so the form of a stylesheet's comments (`apps/site/CONVENTIONS.md`) is checked by a test: `tests/shared/lib/stylesheet-comments.workspace.test.ts` reads every stylesheet `git ls-files` lists and names each comment that `strayCommentLines` (`src/shared/lib/stylesheet-comments.ts`) rejects as `<path>:<line>`. This package's `turbo.json` adds the stylesheets below every package's `src/` to the inputs of `test` and `test:coverage`, so the test reruns when one changes; the test also fails on a tracked stylesheet outside them, which those inputs would miss.
 
 ## Applying every lint fix
 

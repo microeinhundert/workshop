@@ -4,7 +4,8 @@ import { fileMetadataText, metadataText } from '#src/features/commons/model/comm
 import type { CommonsCoordinate, CommonsImageInfo, CommonsPage } from '#src/features/commons/model/commons-responses.ts';
 import { countryOfCode } from '#src/shared/model/geography/country-codes.ts';
 import { type GeoPoint, GeoPointSchema } from '#src/shared/model/geography/geo-point.ts';
-import { resolveLocation, type SnapshotLocation } from '#src/shared/model/snapshot-location.ts';
+import { resolveLocation } from '#src/shared/model/snapshot-location-resolution.ts';
+import type { SnapshotLocation } from '#src/shared/model/snapshot-location.ts';
 
 /**
  * A coordinate as the extended metadata writes it: a number, or text holding one.

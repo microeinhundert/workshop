@@ -1,11 +1,12 @@
-import { Array, Console, Effect, FileSystem, type Option, Path } from 'effect';
+import { Array, Console, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
-import { BASELINE_FOLDER, captureFolder, captureState } from '#src/app/cli/capture-command.ts';
+import { captureFolder, captureState, PERFORMANCE_FOLDER, SCREENSHOTS_FOLDER } from '#src/app/cli/capture-command.ts';
 import { portFlag } from '#src/app/cli/port-flag.ts';
 import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { BASELINE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { readBudget } from '#src/features/capture/api/budget-files.ts';
+import { measuredModules, moduleGrowth, MODULES_FILE, type ModuleSizes, ModuleSizesFileSchema } from '#src/features/capture/model/bundle-modules.ts';
 import { CAPTURE_STATES } from '#src/features/capture/model/capture-states.ts';
 import type { CapturedPage } from '#src/features/capture/model/captured-page.ts';
 import type { PerformanceBudget } from '#src/features/capture/model/performance-budget.ts';
@@ -19,15 +20,58 @@ import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
  * and whether the timings count.
  */
 interface VerifyCommandOptions extends VerificationOptions {
-  readonly baseline: Option.Option<string>;
   readonly port: number;
+  readonly references: Option.Option<string>;
 }
 
 /**
- * Captures every state with its spec checking the pages against the screenshots in the baseline folder, and returns
+ * Reads the module sizes file.
+ */
+const decodeModuleSizes = Schema.decodeEffect(ModuleSizesFileSchema);
+
+/**
+ * Reads the module sizes of the capture in the performance folder, when it holds them.
+ */
+const capturedModules = Effect.fnUntraced(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const modulesFile = path.join(folder, MODULES_FILE);
+
+  const exists = yield* fileSystem.exists(modulesFile);
+
+  if (!exists) {
+    return Option.none<ModuleSizes>();
+  }
+
+  const sizes = yield* Effect.flatMap(fileSystem.readFileString(modulesFile), decodeModuleSizes);
+
+  return Option.some(sizes);
+});
+
+/**
+ * What `verify` says of the bundle's modules: every module that grew since the capture, the largest growth first, or
+ * that none did, or that the capture folder holds no module sizes to compare with. It names where the scripts grew,
+ * whose budget names only their total.
+ */
+const growthReport = (earlier: Option.Option<ModuleSizes>, pages: readonly CapturedPage[]): readonly string[] => {
+  if (Option.isNone(earlier)) {
+    return [`The capture folder holds no ${MODULES_FILE} to compare the bundle's modules with; capture writes it.`];
+  }
+
+  const grown = moduleGrowth(earlier.value, Option.getOrElse(measuredModules(pages), Record.empty));
+
+  if (Array.isReadonlyArrayEmpty(grown)) {
+    return ['No module of the bundle grew since the capture.'];
+  }
+
+  return ['Modules that grew since the capture (bytes of their minified code):', ...grown];
+};
+
+/**
+ * Captures every state with its spec checking the pages against the screenshots in the screenshots folder, and returns
  * what the specs measured and checked.
  */
-const checkedCapture = Effect.fnUntraced(function* (baseline: string, port: number) {
+const checkedCapture = Effect.fnUntraced(function* (screenshots: string, port: number) {
   const fileSystem = yield* FileSystem.FileSystem;
   const outputs = yield* fileSystem.makeTempDirectoryScoped();
 
@@ -38,7 +82,7 @@ const checkedCapture = Effect.fnUntraced(function* (baseline: string, port: numb
         outputs,
         port,
         variables: {
-          [BASELINE_FOLDER_VARIABLE]: baseline,
+          [BASELINE_FOLDER_VARIABLE]: screenshots,
         },
       });
     },
@@ -70,20 +114,22 @@ const judge = Effect.fnUntraced(function* (pages: readonly CapturedPage[], budge
 
 /**
  * Captures every state against the capture folder: compares every page and state at every capture width with its
- * baseline screenshot, runs axe on it and holds what the capture measured to the budget file, then prints the
+ * screenshot, runs axe on it and holds what the capture measured to the budget, then prints the
  * measures and fails with everything that does not hold. Writes nothing into the capture folder.
  */
 const verify = Effect.fn('verify')(
-  function* ({ baseline, port, timings }: VerifyCommandOptions) {
+  function* ({ port, references, timings }: VerifyCommandOptions) {
     yield* requireFfmpegBuild;
 
     const path = yield* Path.Path;
-    const folder = yield* captureFolder(baseline);
-    const budget = yield* readBudget(folder);
-    const pages = yield* checkedCapture(path.join(folder, BASELINE_FOLDER), port);
+    const folder = yield* captureFolder(references);
+    const performance = path.join(folder, PERFORMANCE_FOLDER);
+    const budget = yield* readBudget(performance);
+    const earlierModules = yield* capturedModules(performance);
+    const pages = yield* checkedCapture(path.join(folder, SCREENSHOTS_FOLDER), port);
 
     yield* requireNoRebuild(pages);
-
+    yield* Console.log(Array.join(growthReport(earlierModules, pages), '\n'));
     yield* judge(pages, budget, {
       timings,
     });
@@ -93,13 +139,13 @@ const verify = Effect.fn('verify')(
 );
 
 /**
- * `verify`: every page and state of the Site against its visual reference, WCAG 2.2 AA and its performance budget.
+ * `verify`: every page and state of the Site against its screenshots, WCAG 2.2 AA and its performance budget.
  */
 export const verifyCommand = Command.make(
   'verify',
   {
-    baseline: Flag.String('baseline').pipe(Flag.withDescription("Folder of the screenshots and the budget to check against (default: the Site's tests/visual)"), Flag.optional),
     port: portFlag,
+    references: Flag.String('references').pipe(Flag.withDescription("Folder of the browser references to check against: screenshots/ and performance/ (default: the Site's tests/browser)"), Flag.optional),
     timings: Flag.Boolean('timings').pipe(Flag.withDescription('Also hold LCP, TTFB and INP to the budget, which only a quiet machine measures comparably'), Flag.withDefault(false)),
   },
   verify,
