@@ -1,5 +1,5 @@
-import { assert } from '@effect/vitest';
 import { runProcess } from '@studio/effect-kit';
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { Array, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -139,37 +139,21 @@ const decodeBlock = Schema.decodeUnknownOption(
 const encodePayload = Schema.encodeEffect(Schema.fromJsonString(Schema.Json));
 
 /**
- * The date of every commit of a repository the case makes, so the commits, and the stop command that names one by its
- * hash, read the same in every run.
+ * The author and committer date of every commit of a repository the case makes, beside the fixed identity of
+ * `hermetic-git`, so the commits, and the stop command that names one by its hash, read the same in every run.
  */
-const COMMIT_DATE = '2026-12-01T10:00:00Z';
+const COMMIT_DATES = {
+  GIT_AUTHOR_DATE: '2026-12-01T10:00:00Z',
+  GIT_COMMITTER_DATE: '2026-12-01T10:00:00Z',
+};
 
 /**
- * Runs a command in the given folder, with the commit date fixed, and fails the case unless it succeeds.
+ * Runs git in the given folder, without the machine's configuration and with the commit dates fixed; a git that fails
+ * fails the case.
  */
-const runIn = Effect.fn('runIn')(function* (folder: string, command: string, args: readonly string[]) {
-  const run = yield* runProcess(
-    ChildProcess.make(command, args, {
-      cwd: folder,
-      env: {
-        GIT_AUTHOR_DATE: COMMIT_DATE,
-        GIT_COMMITTER_DATE: COMMIT_DATE,
-      },
-      extendEnv: true,
-      forceKillAfter: Duration.seconds(1),
-      stdin: 'ignore',
-    }),
-  );
-
-  assert.strictEqual(run.exitCode, 0, `${command} ${Array.join(args, ' ')}: ${run.stderr}`);
-
-  return run;
-});
-
-/**
- * The name and email of every commit of a repository the case makes.
- */
-const IDENTITY = ['-c', 'user.email=docs@example.com', '-c', 'user.name=Docs'];
+const gitIn = (folder: string, args: readonly string[]) => {
+  return git(folder, args, COMMIT_DATES);
+};
 
 /**
  * A repository like the reader's in the given folder: a first commit on `main`, an `origin` whose `HEAD` names it as the
@@ -177,17 +161,17 @@ const IDENTITY = ['-c', 'user.email=docs@example.com', '-c', 'user.name=Docs'];
  * subjects.
  */
 const initRepository = Effect.fn('initRepository')(function* (folder: string, branch: string, commits: readonly string[]) {
-  yield* runIn(folder, 'git', ['init', '--quiet', '--initial-branch', 'main']);
-  yield* runIn(folder, 'git', [...IDENTITY, 'commit', '--quiet', '--allow-empty', '--message', 'Start']);
-  yield* runIn(folder, 'git', ['remote', 'add', 'origin', 'https://example.invalid/shop.git']);
-  yield* runIn(folder, 'git', ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
-  yield* runIn(folder, 'git', ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main']);
-  yield* runIn(folder, 'git', ['switch', '--quiet', '--force-create', branch]);
+  yield* gitIn(folder, ['init', '--quiet', '--initial-branch', 'main']);
+  yield* gitIn(folder, ['commit', '--quiet', '--allow-empty', '--message', 'Start']);
+  yield* gitIn(folder, ['remote', 'add', 'origin', 'https://example.invalid/shop.git']);
+  yield* gitIn(folder, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  yield* gitIn(folder, ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main']);
+  yield* gitIn(folder, ['switch', '--quiet', '--force-create', branch]);
 
   yield* Effect.forEach(
     commits,
     (subject) => {
-      return runIn(folder, 'git', [...IDENTITY, 'commit', '--quiet', '--allow-empty', '--message', subject]);
+      return gitIn(folder, ['commit', '--quiet', '--allow-empty', '--message', subject]);
     },
     {
       concurrency: 1,

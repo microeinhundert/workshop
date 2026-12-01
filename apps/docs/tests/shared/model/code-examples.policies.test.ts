@@ -100,12 +100,12 @@ const POLICY_MESSAGES: readonly RepositoryMessage[] = [
     project: POLICY_PROJECT,
     steps: [edited('apps/web/src/a.ts'), STOP],
     text: unindent`
-      \`npx turbo run lint --filter=...[f8d402eab443d9c1fabe57ce4c77b3a6042bda1b]\` failed (exit 1). Fix these issues:
+      \`npx turbo run lint --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]\` failed (exit 1). Fix these issues:
 
       src/a.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'.
 
       The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
-      Fix: Fix these issues, then end the turn again; \`npx turbo run lint --filter=...[f8d402eab443d9c1fabe57ce4c77b3a6042bda1b]\` in /work/repository checks them.
+      Fix: Fix these issues, then end the turn again; \`npx turbo run lint --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]\` in /work/repository checks them.
     `,
   },
   {
