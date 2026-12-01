@@ -128,6 +128,14 @@ layer(NodeServices.layer)('branchNameRule', (it) => {
     });
   });
 
+  it.effect('refuses a commit after an element assignment whose subscript holds blanks, a[i + 1]=w git commit', () => {
+    return Effect.gen(function* () {
+      const answer = yield* judge(RULE, repositoryOn('develop'), bashIn('a[i + 1]=w git commit -m wip'));
+
+      assert.strictEqual(reasonOf(answer), 'Blocked: this commit would land on develop, a shared branch.');
+    });
+  });
+
   it.effect('passes git status on a shared branch and a commit in a folder that does not exist', () => {
     return Effect.gen(function* () {
       const answers = yield* judgeAll(RULE, repositoryOn('develop'), ['git status', 'git -C /somewhere/else commit -m wip']);

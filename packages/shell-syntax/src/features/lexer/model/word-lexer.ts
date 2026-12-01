@@ -1,8 +1,10 @@
 import { Array, Option, pipe, Predicate, Schema, String } from 'effect';
 
+import { closingIndex } from '#src/features/lexer/model/bracket-closing.ts';
 import { lexExpansion, lexProcessSubstitution } from '#src/features/lexer/model/expansions.ts';
 import { advance, collectUntilNone, consume, escapedText, isAt, isAtEnd, type Lexer, position, reportFailure, spanFrom } from '#src/features/lexer/model/lexer.ts';
 import { lexAnsiCQuoted, lexDoubleQuoted, lexSingleQuoted } from '#src/features/lexer/model/quoted-parts.ts';
+import { Span } from '#src/features/syntax/model/span.ts';
 import { ArrayValue, Word, type WordPart } from '#src/features/syntax/model/syntax-tree.ts';
 import { Escaped, Literal } from '#src/features/syntax/model/word-parts.ts';
 
@@ -174,6 +176,71 @@ const opensArray = (lexer: Lexer, parts: readonly WordPart[]) => {
       return Schema.is(Literal)(first) && ARRAY_ASSIGNMENT.test(first.text);
     })
   );
+};
+
+/**
+ * The operator that makes a word whose subscript closes an element assignment: `=` or `+=` right after its `]`.
+ */
+const ELEMENT_OPERATOR = /^\+?=/u;
+
+/**
+ * The offset of the cursor just past the `]` that closes a subscript the text at the cursor is `depth` brackets inside,
+ * when `=` or `+=` follows it on the same line; none otherwise.
+ */
+const subscriptEnd = (lexer: Lexer, depth: number) => {
+  const text = pipe(lexer.source, String.slice(position(lexer)));
+
+  return pipe(
+    closingIndex(text, '[]', depth),
+    Option.filter((index) => {
+      return !pipe(text, String.slice(0, index), String.includes('\n')) && ELEMENT_OPERATOR.test(pipe(text, String.slice(index + 1)));
+    }),
+    Option.map((index) => {
+      return position(lexer) + index + 1;
+    }),
+  );
+};
+
+/**
+ * The parts from the cursor up to and past `end`: words' parts, and each blank or operator character before `end`,
+ * which a subscript holds as text.
+ */
+const lexPartsThrough = (lexer: Lexer, end: number) => {
+  const runs = collectUntilNone((): Option.Option<readonly WordPart[]> => {
+    if (position(lexer) >= end) {
+      return Option.none();
+    }
+
+    const parts = lexParts(lexer);
+
+    if (Array.isReadonlyArrayNonEmpty(parts)) {
+      return Option.some(parts);
+    }
+
+    return Option.some([lexUnquotedText(lexer, position(lexer))]);
+  });
+
+  return Array.flatten(runs);
+};
+
+/**
+ * The word an element assignment's word lexed so far continues into, when its subscript is still `depth` brackets
+ * open at the cursor and closes, with `=` or `+=` right after its `]`, on the same line: bash reads a word before the
+ * command that starts with a name and `[` up to the matching `]`, blanks and operator characters included, so
+ * `a[i + 1]=w` is one assignment. The parser asks for it only where an assignment may stand; none otherwise.
+ */
+export const lexSubscriptRest = (lexer: Lexer, word: Word, depth: number) => {
+  return Option.map(subscriptEnd(lexer, depth), (end) => {
+    const parts = lexPartsThrough(lexer, end);
+
+    return Word.make({
+      parts: [...word.parts, ...parts],
+      span: Span.make({
+        end: lexer.callerOffset(position(lexer)),
+        start: word.span.start,
+      }),
+    });
+  });
 };
 
 /**

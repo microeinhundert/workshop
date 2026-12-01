@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Option, pipe, Schema } from 'effect';
+import { Array, Option, pipe, Schema, String } from 'effect';
 
 import { parse } from '#src/features/parser/model/parse.ts';
 import { ArrayValue, For, SimpleCommand, type Word } from '#src/features/syntax/model/syntax-tree.ts';
@@ -74,6 +74,41 @@ describe('parse: array values and select', () => {
       ],
     );
     assert.deepStrictEqual(simpleCommandTexts(result.script), [['cmd', 'a[1]=w'], ['a[0]x']]);
+  });
+
+  it('reads a subscript with blanks and operator characters before the command as one assignment, as bash does: a[i + 1]=w, a[i<2]+=x, a[(i+1)*2]=y', () => {
+    const result = parse('a[i + 1]=w a[i<2]+=x a[(i+1)*2]=y git status; b[ 2 ]=z');
+    const commands = Array.filter(commandsOf(result.script), Schema.is(SimpleCommand));
+
+    assert.strictEqual(result._tag, 'Parsed');
+    assert.deepStrictEqual(
+      Array.flatMap(commands, ({ assignments }) => {
+        return Array.map(assignments, ({ append, name, subscript, value }) => {
+          return [name, append, Option.map(subscript, wordText), wordText(value)];
+        });
+      }),
+      [
+        ['a', false, Option.some('i + 1'), 'w'],
+        ['a', true, Option.some('i<2'), 'x'],
+        ['a', false, Option.some('(i+1)*2'), 'y'],
+        ['b', false, Option.some(' 2 '), 'z'],
+      ],
+    );
+    assert.deepStrictEqual(simpleCommandTexts(result.script), [['git', 'status'], []]);
+    assert.deepStrictEqual(
+      Array.flatMap(commands, ({ assignments }) => {
+        return Array.map(assignments, ({ span }) => {
+          return pipe(result.source, String.slice(span.start, span.end));
+        });
+      }),
+      ['a[i + 1]=w', 'a[i<2]+=x', 'a[(i+1)*2]=y', 'b[ 2 ]=z'],
+    );
+  });
+
+  it('splits a subscript with blanks after the command word, as bash does, and one whose ] no = follows, that never closes or that spans lines', () => {
+    const result = parse('echo a[i + 1]=w; a[i + 1] =w; a[1 + 1]; a[i\n+1]=w');
+
+    assert.deepStrictEqual(simpleCommandTexts(result.script), [['echo', 'a[i', '+', '1]=w'], ['a[i', '+', '1]', '=w'], ['a[1', '+', '1]'], ['a[i'], ['+1]=w']]);
   });
 
   it('reads select … in …; do …; done as a loop over its words, and one without in', () => {
