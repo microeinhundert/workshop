@@ -106,7 +106,7 @@ const kitInstall = Effect.fnUntraced(function* (root: string, manager: ProjectPa
 });
 
 /**
- * The settings file of the scope, as it is and as it is once synced with its configuration, beside the configuration
+ * The settings file of the scope, as it is (with its JSON) and as it is once synced with its configuration, beside the configuration
  * itself and the project's package manager, which lays out where the hooks find the kit; fails with
  * `SettingsConfigBroken` when the configuration cannot be used or the package manager cannot be named.
  */
@@ -123,7 +123,7 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
   const config = yield* activeConfig(place.configFile).pipe(Effect.mapError(configBroken));
   const manager = yield* projectPackageManager(place.root).pipe(Effect.provideService(PackageManagerChoice, config.packageManager), Effect.mapError(configBroken));
   const install = yield* kitInstall(place.root, manager);
-  const current = yield* readSettings(place.file);
+  const read = yield* readSettings(place.file);
 
   const target: HookTarget = {
     ...place.target,
@@ -133,13 +133,14 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
 
   return {
     config,
-    current,
+    current: read.settings,
+    json: read.json,
     kit: {
       ...install,
       manager,
     },
     place,
-    synced: syncHooks(current, target, config.policies),
+    synced: syncHooks(read.settings, target, config.policies),
   };
 });
 
@@ -149,7 +150,7 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
  * as it is.
  */
 export const syncSettings = Effect.fn('syncSettings')(function* (scope: SettingsScope, flag: Option.Option<string>) {
-  const { current, kit, place, synced } = yield* settingsOf(scope, flag);
+  const { current, json, kit, place, synced } = yield* settingsOf(scope, flag);
 
   if (!kit.installed) {
     yield* Console.log(`${place.root} has no ${kit.kit}/${KIT_BIN} yet, which the hook entries run: run \`${kit.manager.install}\` there before the hooks run.`);
@@ -159,7 +160,7 @@ export const syncSettings = Effect.fn('syncSettings')(function* (scope: Settings
     return yield* Console.log(`${place.file} already has the hook entries ${place.configFile} needs.`);
   }
 
-  yield* writeSettings(place.file, synced);
+  yield* writeSettings(place.file, synced, json);
 
   return yield* Console.log(`Wrote the hook entries ${place.configFile} needs into ${place.file}.`);
 });

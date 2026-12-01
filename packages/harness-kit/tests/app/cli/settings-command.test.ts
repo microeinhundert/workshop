@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@studio/effect-kit';
 import { readJson, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Path, pipe, Record, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Path, pipe, Predicate, Record, Schema, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { hookCommand, pluginTarget, PROJECT_TARGET, SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
@@ -94,6 +94,19 @@ const dropEvent = Effect.fn('dropEvent')(function* (plugin: string, event: strin
   });
 });
 
+/**
+ * The keys, in file order, of the object a settings file holds at the given steps (object keys and array indexes).
+ */
+const keysAt = Effect.fn('keysAt')(function* (root: string, file: string, steps: readonly (number | string)[]) {
+  const json = yield* readJson(root, file);
+
+  const found = Array.reduce(steps, json, (current: unknown, step) => {
+    return Predicate.hasProperty(current, step) ? current[step] : undefined;
+  });
+
+  return Predicate.isObject(found) ? globalThis.Object.keys(found) : [];
+});
+
 // A test console per case, so each reads only what its own run printed.
 layer(SESSION_STATE_LAYER, {
   buildPerTest: true,
@@ -132,6 +145,62 @@ layer(SESSION_STATE_LAYER, {
       assert.deepStrictEqual(settings.permissions, {
         allow: ['Bash(git status)'],
       });
+    });
+  });
+
+  it.effect('keeps the key order of .claude/settings.json and changes only the entries harness-kit owns', () => {
+    return Effect.gen(function* () {
+      const root = yield* configProject({
+        '.claude/settings.json': {
+          permissions: {
+            allow: ['Bash(git status)'],
+          },
+          hooks: {
+            Stop: [
+              {
+                hooks: [
+                  {
+                    type: 'command',
+                    command: 'node "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook Stop',
+                  },
+                ],
+              },
+            ],
+            PreToolUse: [
+              {
+                matcher: 'Write',
+                hooks: [
+                  {
+                    type: 'command',
+                    command: 'echo other',
+                    timeout: 5,
+                  },
+                ],
+              },
+            ],
+          },
+          env: {
+            DEBUG: '1',
+          },
+        },
+        'harness.config.ts': GUARD_CONFIG,
+      });
+
+      yield* harnessKitIn(root, ['settings', 'sync']);
+
+      const file = '.claude/settings.json';
+      const topKeys = yield* keysAt(root, file, []);
+      const eventKeys = yield* keysAt(root, file, ['hooks']);
+      const foreignKeys = yield* keysAt(root, file, ['hooks', 'PreToolUse', 0]);
+      const foreignHandlerKeys = yield* keysAt(root, file, ['hooks', 'PreToolUse', 0, 'hooks', 0]);
+      const ownHandlerKeys = yield* keysAt(root, file, ['hooks', 'Stop', 0, 'hooks', 0]);
+      const settings = yield* settingsIn(root, file);
+      assert.deepStrictEqual(topKeys, ['permissions', 'hooks', 'env']);
+      assert.deepStrictEqual(Array.take(eventKeys, 2), ['Stop', 'PreToolUse']);
+      assert.deepStrictEqual(foreignKeys, ['matcher', 'hooks']);
+      assert.deepStrictEqual(foreignHandlerKeys, ['type', 'command', 'timeout']);
+      assert.deepStrictEqual(ownHandlerKeys, ['type', 'command']);
+      assert.deepNestedPropertyVal(settings, 'hooks.Stop[0].hooks[0].command', hookCommand(PROJECT_TARGET, 'Stop'));
     });
   });
 
