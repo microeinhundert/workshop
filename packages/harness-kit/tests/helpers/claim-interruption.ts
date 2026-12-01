@@ -8,17 +8,14 @@ import { TestClock } from 'effect/testing';
 const PAUSE = Duration.seconds(1);
 
 /**
- * The file system in context, with `open` and `link` pausing for {@link PAUSE} on the test clock after they did their
- * work, as a call interrupted at its deadline between claiming a file and using it.
+ * The file system in context, with `open` pausing for {@link PAUSE} on the test clock after it did its work, as a call
+ * interrupted at its deadline between claiming a file and using it.
  */
 const pausingFileSystem = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
 
   return FileSystem.make({
     ...fileSystem,
-    link: (from, to) => {
-      return fileSystem.link(from, to).pipe(Effect.andThen(Effect.sleep(PAUSE)));
-    },
     open: (path, options) => {
       return fileSystem.open(path, options).pipe(Effect.tap(Effect.sleep(PAUSE)));
     },
@@ -26,7 +23,7 @@ const pausingFileSystem = Effect.gen(function* () {
 });
 
 /**
- * Runs the effect on a file system that pauses once a file is claimed (with `open` or `link`), interrupts it during
+ * Runs the effect on a file system that pauses once a file is opened (claimed), interrupts it during
  * that pause, lets the pause end, and waits for the interruption to finish.
  */
 export const interruptedAfterClaim = Effect.fnUntraced(function* <Value, Failure, Requirements>(effect: Effect.Effect<Value, Failure, FileSystem.FileSystem | Requirements>) {

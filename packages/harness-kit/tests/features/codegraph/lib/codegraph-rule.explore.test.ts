@@ -71,7 +71,7 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR on a call of codegraph_explore
     });
   });
 
-  it.effect('lets the call through, with how to sync by hand, when the sync fails', () => {
+  it.effect('lets the call through, with how to sync by hand, when the sync fails, as one another call’s sync of the same index turns away', () => {
     return Effect.gen(function* () {
       const main = yield* mainCheckout;
 

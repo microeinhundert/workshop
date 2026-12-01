@@ -1,14 +1,12 @@
 import { Duration, Effect, Exit, Function, Option, Path, Result, Schema } from 'effect';
 
-import { hasIndex, syncLockOf } from '#src/features/codegraph/api/codegraph-build.ts';
-import { syncIndex, syncIndexAlone } from '#src/features/codegraph/api/codegraph-sync.ts';
+import { hasIndex } from '#src/features/codegraph/api/codegraph-build.ts';
+import { syncIndex } from '#src/features/codegraph/api/codegraph-sync.ts';
 import { type CodeGraphCheckout, installedIn, pendingBuild } from '#src/features/codegraph/lib/codegraph-index.ts';
-import { SYNC_LOCK_STALE_AFTER } from '#src/features/codegraph/model/codegraph-build.ts';
-import { busyIndexContext, type CodeGraphSettings, type ExploreRefusal, otherCheckoutRefusal, staleIndexContext, uncheckedRefusal, unindexedRefusal, uninstalledRefusal } from '#src/features/codegraph/model/codegraph-context.ts';
+import { type CodeGraphSettings, type ExploreRefusal, otherCheckoutRefusal, staleIndexContext, uncheckedRefusal, unindexedRefusal, uninstalledRefusal } from '#src/features/codegraph/model/codegraph-context.ts';
 import type { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
-import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { checkWithin, sessionCheckoutRoot } from '#src/features/session/lib/session-start-check.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
@@ -57,41 +55,10 @@ const pointsInto = (path: Path.Path, input: ExploreCall, root: string) => {
 };
 
 /**
- * Syncs the index of the checkout at `root` with `bin` under the sync lock in the kit's folder of its `gitDir`: false
- * when another call's sync holds it and this one skipped its own.
- */
-const syncUnderLock = Effect.fnUntraced(function* (bin: string, root: string, gitDir: string) {
-  const file = yield* syncLockOf(gitDir);
-
-  return yield* syncIndexAlone(bin, root, {
-    file,
-    staleAfter: SYNC_LOCK_STALE_AFTER,
-  });
-});
-
-/**
- * Syncs the index of the checkout, which no MCP server watches, unless another call's sync of it runs: in a git
- * checkout, the sync holds the lock beside the build log ({@link syncIndexAlone}): false when another call's sync
- * holds it and this one skipped its own.
- */
-const lockedSync = Effect.fnUntraced(function* ({ bin, root }: CodeGraphCheckout) {
-  const found = yield* findCheckout(root);
-
-  return yield* Option.match(found, {
-    onNone: () => {
-      return Effect.as(syncIndex(bin, root), true);
-    },
-    onSome: ({ gitDir }) => {
-      return syncUnderLock(bin, root, gitDir);
-    },
-  });
-});
-
-/**
  * Answers a call of `codegraph_explore` for the checkout at `root`, which has the `codegraph` command `bin`: refused
  * while its index is missing or being built, which this call starts in the background where none runs; else let
- * through once its index is synced ({@link lockedSync}), or, where the sync fails, with a context that says how to sync
- * by hand.
+ * through once its index is synced, since no MCP server watches it, or, where the sync fails (as one that another
+ * call's sync of the same index turns away: "database is locked"), with a context that says how to sync by hand.
  */
 const syncedExplore = Effect.fnUntraced(function* (checkout: CodeGraphCheckout) {
   const { manager, root } = checkout;
@@ -101,16 +68,8 @@ const syncedExplore = Effect.fnUntraced(function* (checkout: CodeGraphCheckout) 
     return refuse(unindexedRefusal(root, pending.value, manager.exec));
   }
 
-  return yield* lockedSync(checkout).pipe(
-    Effect.map((synced) => {
-      if (!synced) {
-        return DecisionSchema.cases.Context.make({
-          text: busyIndexContext(root),
-        });
-      }
-
-      return ALLOW;
-    }),
+  return yield* syncIndex(checkout.bin, root).pipe(
+    Effect.as(ALLOW),
     Effect.catchTag('CodeGraphSyncFailed', (failure) => {
       return Effect.succeed(
         DecisionSchema.cases.Context.make({

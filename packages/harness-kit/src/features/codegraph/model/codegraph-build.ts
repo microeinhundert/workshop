@@ -1,4 +1,4 @@
-import { Array, Data, Duration, Number, Option, pipe, String } from 'effect';
+import { Array, Data, Duration, Number, Option, Order, pipe, String } from 'effect';
 
 /**
  * The file a CodeGraph index lives in, relative to the checkout's root; a checkout without it has no index, which
@@ -7,37 +7,70 @@ import { Array, Data, Duration, Number, Option, pipe, String } from 'effect';
 export const INDEX_FILE = '.codegraph/codegraph.db';
 
 /**
- * The log of the index build the codegraph Policy starts in the background, in the kit's folder of the checkout's own
- * git dir (`<git dir>/harness-kit/`), so a linked worktree has its own: everything the build prints, then the line
- * {@link endLine} writes. Creating it is what starts a build, so a checkout gets one build however many sessions start
- * in it.
+ * The name of the logs of the index builds the codegraph Policy starts in the background, in the kit's folder of the
+ * checkout's own git dir (`<git dir>/harness-kit/`), so a linked worktree has its own. Each build writes a generation of
+ * its own, `<name>.<n>` ({@link generationName}): everything the build prints, then the line {@link endLine} writes.
+ * Readers take the highest generation; a log named without a generation, as the kit wrote before generations, is
+ * generation 0.
  */
 export const BUILD_LOG = 'codegraph-index.log';
 
 /**
- * The lock a sync of the index before a call of `codegraph_explore` holds while it runs, in the same folder as
- * {@link BUILD_LOG}: taking it is what lets a call sync, so no two live calls from one worktree sync its index at once
- * while no live call holds it longer than {@link SYNC_LOCK_STALE_AFTER} (`tooling/models/SyncLock.tla`). A lock a
- * killed call left behind stands until it is that old, and the calls until then skip their sync.
+ * A generation of the build log: its number and its file's name.
  */
-export const SYNC_LOCK = 'codegraph-sync.lock';
+export interface LogGeneration {
+  readonly name: string;
+  readonly number: number;
+}
 
 /**
- * How long a sync lock may go unchanged before it counts as left behind by a call that died holding it: far longer than
- * a live call holds it, which the Policy's timeout bounds, so a lock this old has no live holder.
+ * The file name of the given generation of the build log.
  */
-export const SYNC_LOCK_STALE_AFTER = Duration.minutes(1);
+export const generationName = (number: number) => {
+  return `${BUILD_LOG}.${number}`;
+};
 
 /**
- * How old the mutex that clears a stale sync lock or build log must be before a call breaks it: clearing takes
- * milliseconds, so a mutex this old was left by a call killed while it cleared.
+ * The generation a file name of the build log's folder stands for: `<BUILD_LOG>.<n>` is generation n, `<BUILD_LOG>`
+ * generation 0; none for any other name.
  */
-export const CLEARING_STALE_AFTER = Duration.seconds(10);
+export const generationOf = (name: string): Option.Option<LogGeneration> => {
+  if (name === BUILD_LOG) {
+    return Option.some({
+      name,
+      number: 0,
+    });
+  }
+
+  return pipe(
+    Option.liftPredicate(name, String.startsWith(`${BUILD_LOG}.`)),
+    Option.map(String.slice(BUILD_LOG.length + 1)),
+    Option.filter((suffix) => {
+      return /^[1-9]\d*$/u.test(suffix);
+    }),
+    Option.flatMap(Number.parse),
+    Option.map((number) => {
+      return {
+        name,
+        number,
+      };
+    }),
+  );
+};
 
 /**
- * The range of each of the two random numbers a sync lock's nonce is made of.
+ * Generations ordered by their number.
  */
-export const LOCK_NONCE_RANGE = 2 ** 31;
+const BY_NUMBER = Order.mapInput(Order.Number, (generation: LogGeneration) => {
+  return generation.number;
+});
+
+/**
+ * The highest generation among the file names of the build log's folder; none when there is none.
+ */
+export const latestOf = (names: readonly string[]): Option.Option<LogGeneration> => {
+  return pipe(Array.getSomes(Array.map(names, generationOf)), Array.sort(BY_NUMBER), Array.last);
+};
 
 /**
  * The arguments the background build runs `codegraph` with, before the checkout's root: it builds the index without

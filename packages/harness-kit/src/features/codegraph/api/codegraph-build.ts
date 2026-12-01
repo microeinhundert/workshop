@@ -1,8 +1,8 @@
 import { runProcess, unindent } from '@studio/effect-kit';
-import { DateTime, Duration, Effect, Exit, FileSystem, Function, Option, Path, pipe } from 'effect';
+import { Array, DateTime, Duration, Effect, Exit, FileSystem, Function, Option, Path, pipe, Ref } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { BUILD_ARGUMENTS, BUILD_LOG, CLEARING_STALE_AFTER, endLine, INDEX_FILE, IndexBuild, indexBuildOf, SYNC_LOCK } from '#src/features/codegraph/model/codegraph-build.ts';
+import { BUILD_ARGUMENTS, BUILD_LOG, endLine, generationName, generationOf, INDEX_FILE, type IndexBuild, indexBuildOf, latestOf } from '#src/features/codegraph/model/codegraph-build.ts';
 import { FOLDER_MODE, STATE_FOLDER } from '#src/features/session/api/state-entry.ts';
 import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 
@@ -39,21 +39,13 @@ const START_SCRIPT = unindent`
 `;
 
 /**
- * The log of the index build of the checkout with the given git dir.
+ * The base path of the logs of the index builds of the checkout with the given git dir, whose generations are
+ * `<base>.<n>` ({@link latestGeneration}).
  */
 export const buildLogOf = Effect.fnUntraced(function* (gitDir: string) {
   const path = yield* Path.Path;
 
   return path.join(gitDir, STATE_FOLDER, BUILD_LOG);
-});
-
-/**
- * The lock of the syncs of the index of the checkout with the given git dir, beside its build log.
- */
-export const syncLockOf = Effect.fnUntraced(function* (gitDir: string) {
-  const path = yield* Path.Path;
-
-  return path.join(gitDir, STATE_FOLDER, SYNC_LOCK);
 });
 
 /**
@@ -99,27 +91,80 @@ export const idleSince = Effect.fn('idleSince')(function* (file: string) {
 });
 
 /**
- * Where the index build whose log is at `log` stands; none when no build was started. A log the file system gives no
- * time for counts as just changed, so its build counts as running.
+ * Where the index build whose log is at `log` stands; none when no build was started or the log is gone (a newer
+ * generation's build removed it). A log the file system gives no time for counts as just changed, so its build counts
+ * as running.
  */
 export const readIndexBuild = Effect.fn('readIndexBuild')(function* (log: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const idle = yield* idleSince(log);
 
   if (Option.isNone(idle)) {
-    return Option.none();
+    return Option.none<IndexBuild>();
   }
 
-  const text = yield* fileSystem.readFileString(log);
+  const text = yield* fileSystem.readFileString(log).pipe(
+    Effect.asSome,
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeedNone;
+    }),
+  );
 
-  return Option.some(indexBuildOf(text, idle.value));
+  return Option.map(text, (found) => {
+    return indexBuildOf(found, idle.value);
+  });
 });
 
 /**
- * Creates a file the kit claims, owner-only, in the kit's folder of the git dir, as the log of a build or the lock of a
- * sync; false when it exists, so of two hook calls that try at once one gets it.
+ * Removes a build log the kit claimed; one that is gone already is no failure, and one that cannot be removed is logged
+ * (`codegraph_build_log_removal_failed`, with the failure's reason) and dropped.
  */
-export const claimFile = Effect.fnUntraced(function* (log: string) {
+const removeLog = Effect.fnUntraced(function* (log: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  yield* fileSystem
+    .remove(log, {
+      force: true,
+    })
+    .pipe(
+      Effect.tapError((error) => {
+        return Effect.logWarning('codegraph_build_log_removal_failed').pipe(
+          Effect.annotateLogs({
+            failure: error.reason._tag,
+          }),
+        );
+      }),
+      Effect.ignore,
+    );
+});
+
+/**
+ * Removes the log at `log` once the effect it guards ends other than in success (a failure, a defect, an
+ * interruption), if this call created it (`created`).
+ */
+const removedUnlessDone = (log: string, created: Ref.Ref<boolean>) => {
+  return <Value, Failure>(exit: Exit.Exit<Value, Failure>) => {
+    if (Exit.isSuccess(exit)) {
+      return Effect.void;
+    }
+
+    return Effect.flatMap(Ref.get(created), (claimed) => {
+      if (!claimed) {
+        return Effect.void;
+      }
+
+      return removeLog(log);
+    });
+  };
+};
+
+/**
+ * Creates a build log, owner-only, in the kit's folder of the git dir: false when it exists, so of two hook calls that
+ * try at once one gets it. `created` turns true with the create, the one step that runs uninterruptibly, so nothing
+ * can stop the call between creating the log and knowing it did; a claim that then fails, as a close that dies, removes
+ * the log again.
+ */
+export const claimFile = Effect.fnUntraced(function* (log: string, created: Ref.Ref<boolean>) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -134,49 +179,75 @@ export const claimFile = Effect.fnUntraced(function* (log: string) {
       mode: 0o600,
     })
     .pipe(
+      Effect.tap(Ref.set(created, true)),
+      Effect.uninterruptible,
       Effect.as(true),
       Effect.catchReason('PlatformError', 'AlreadyExists', () => {
         return Effect.succeed(false);
       }),
-    );
-}, Effect.scoped);
-
-/**
- * The files the codegraph Policy claims and removes, as its log of a failed removal names them.
- */
-export type ClaimedFile = 'build_log' | 'clearing_mutex' | 'staged_nonce' | 'sync_lock';
-
-/**
- * Removes a file the kit claimed, of the given kind; one that is gone already is no failure, and one that cannot be
- * removed is logged (`codegraph_file_removal_failed`, with its kind and the failure's reason) and dropped.
- */
-export const removeLogged = Effect.fnUntraced(function* (file: string, kind: ClaimedFile) {
-  const fileSystem = yield* FileSystem.FileSystem;
-
-  yield* fileSystem
-    .remove(file, {
-      force: true,
-      recursive: true,
-    })
-    .pipe(
-      Effect.tapError((error) => {
-        return Effect.logWarning('codegraph_file_removal_failed').pipe(
-          Effect.annotateLogs({
-            failure: error.reason._tag,
-            kind,
-          }),
-        );
-      }),
-      Effect.ignore,
+      Effect.scoped,
+      Effect.onExit(removedUnlessDone(log, created)),
     );
 });
 
 /**
- * Removes the log of a build that did not start, so the next hook call that finds no index starts one.
+ * The generations of the build log whose base path is `log`, by the names in its folder; none when the folder is gone.
  */
-const removeLog = (log: string) => {
-  return removeLogged(log, 'build_log');
-};
+const generationNames = Effect.fnUntraced(function* (log: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  return yield* fileSystem.readDirectory(path.dirname(log)).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed(Array.empty<string>());
+    }),
+  );
+});
+
+/**
+ * The highest generation of the build log whose base path is `log` ({@link latestOf}), with its file's path; none
+ * when no build ever started.
+ */
+export const latestGeneration = Effect.fn('latestGeneration')(function* (log: string) {
+  const path = yield* Path.Path;
+  const names = yield* generationNames(log);
+
+  return Option.map(latestOf(names), (generation) => {
+    return {
+      file: path.join(path.dirname(log), generation.name),
+      number: generation.number,
+    };
+  });
+});
+
+/**
+ * Removes the generations of the build log whose base path is `log` older than `generation`, by name, each removal
+ * that fails logged and dropped.
+ */
+const removeOlder = Effect.fnUntraced(function* (log: string, generation: number) {
+  const path = yield* Path.Path;
+  const names = yield* generationNames(log);
+
+  const older = pipe(
+    names,
+    Array.map(generationOf),
+    Array.getSomes,
+    Array.filter((found) => {
+      return found.number < generation;
+    }),
+  );
+
+  yield* Effect.forEach(
+    older,
+    (found) => {
+      return removeLog(path.join(path.dirname(log), found.name));
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
 
 /**
  * Starts the build script in the background ({@link START_SCRIPT}) and waits for the start to end.
@@ -194,94 +265,68 @@ const spawnBuild = (bin: string, root: string, log: string) => {
 };
 
 /**
- * Starts `<bin> init --yes <root>` in the checkout at `root` in the background, its output in the log at `log`, and
- * returns at once: true when it started the build, false when the log exists, as another hook call's build. The
- * build appends its end line to the log when it ends, which {@link readIndexBuild} reads. Claiming the log runs
- * uninterruptibly, and a start that fails or is interrupted, as at the Policy's deadline, removes the log again, so it
- * never stands for a build that is not running.
+ * Claims the given generation of the build log whose base path is `log` ({@link claimFile}) and lists the generations
+ * again: true when this call holds it and no newer one exists. A claim that finds a newer generation is given up, its
+ * log removed, since a call that stalled between reading the logs and claiming would otherwise start a second build
+ * (`tooling/models/BuildGenerations.tla`). A failure or an interruption here removes the claimed log.
  */
-export const startIndexBuild = Effect.fn('startIndexBuild')(function* (bin: string, root: string, log: string) {
-  return yield* Effect.acquireUseRelease(
-    claimFile(log),
-    (created) => {
-      if (!created) {
-        return Effect.succeed(false);
-      }
+const claimGeneration = Effect.fnUntraced(function* (log: string, generation: number) {
+  const path = yield* Path.Path;
+  const file = path.join(path.dirname(log), generationName(generation));
+  const created = yield* Ref.make(false);
 
-      return Effect.as(spawnBuild(bin, root, log), true);
-    },
-    (created, exit) => {
-      if (!created || Exit.isSuccess(exit)) {
-        return Effect.void;
-      }
+  return yield* Effect.gen(function* () {
+    if (!(yield* claimFile(file, created))) {
+      return false;
+    }
 
-      return removeLog(log);
-    },
-  );
+    const latest = yield* latestGeneration(log);
+
+    if (
+      Option.exists(latest, (found) => {
+        return found.number > generation;
+      })
+    ) {
+      yield* removeLog(file);
+
+      return false;
+    }
+
+    return true;
+  }).pipe(Effect.onExit(removedUnlessDone(file, created)));
 });
 
 /**
- * Breaks a clearing mutex older than {@link CLEARING_STALE_AFTER}, which a call killed while it cleared left behind.
+ * The build a hook call starts: the base path of the checkout's build logs (`log`) and the generation it claims.
  */
-const breakDeadMutex = Effect.fnUntraced(function* (mutex: string) {
-  const idle = yield* idleSince(mutex);
-
-  if (Option.exists(idle, Duration.isGreaterThanOrEqualTo(CLEARING_STALE_AFTER))) {
-    yield* removeLogged(mutex, 'clearing_mutex');
-  }
-});
+export interface NextBuild {
+  readonly generation: number;
+  readonly log: string;
+}
 
 /**
- * Clears a file the kit claimed and its holder left behind, a stale sync lock or build log: takes the mutex
- * `<file>.clearing` (a folder), so two calls never both clear it, asks `stillStale` again under it and removes the file
- * only then, then releases the mutex. False when another call holds the mutex, after breaking one a dead clearer left;
- * true when this call held it, whether or not it removed the file. A call that then claims the file anew gets it only
- * if no other call claimed it first. It runs uninterruptibly, so a call stopped at its deadline never leaves the mutex
- * behind. `tooling/models/SyncLock.tla` checks that no two live callers ever hold the file at once.
+ * Starts `<bin> init --yes <root>` in the checkout at `root` in the background as the given generation of the build log
+ * whose base path is `log` (`<log>.<generation>`), and returns at once: true when it started the build, false when
+ * another hook call claimed that generation first or a newer one exists ({@link claimGeneration}). The build appends
+ * its end line to its log when it ends, which {@link readIndexBuild} reads. A start that fails or is interrupted, as at
+ * the Policy's deadline, removes its log again, so it never stands for a build that is not running; once the build
+ * runs, the older generations are removed by name, each removal best-effort. No file is removed before the claim, so
+ * of the calls that found the same generation stale, the one whose exclusive create of the next wins starts the build.
  */
-export const clearUnderMutex = Effect.fnUntraced(function* <Failure, Requirements>(file: string, stillStale: Effect.Effect<boolean, Failure, Requirements>) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const mutex = `${file}.clearing`;
+export const startIndexBuild = Effect.fn('startIndexBuild')(function* (bin: string, root: string, { generation, log }: NextBuild) {
+  const path = yield* Path.Path;
+  const file = path.join(path.dirname(log), generationName(generation));
 
-  const taken = yield* fileSystem
-    .makeDirectory(mutex, {
-      mode: FOLDER_MODE,
-    })
-    .pipe(
-      Effect.as(true),
-      Effect.catchReason('PlatformError', 'AlreadyExists', () => {
-        return Effect.succeed(false);
-      }),
-    );
-
-  if (!taken) {
-    yield* breakDeadMutex(mutex);
-
+  if (!(yield* claimGeneration(log, generation))) {
     return false;
   }
 
-  yield* Effect.gen(function* () {
-    if (yield* stillStale) {
-      yield* fileSystem.remove(file);
-    }
-  }).pipe(Effect.ensuring(removeLogged(mutex, 'clearing_mutex')));
+  yield* spawnBuild(bin, root, file).pipe(
+    Effect.onError(() => {
+      return removeLog(file);
+    }),
+  );
+  yield* removeOlder(log, generation);
 
   return true;
-}, Effect.uninterruptible);
-
-/**
- * Starts a new build in place of the stale one whose log is at `log`, as {@link startIndexBuild} does: the stale log is
- * cleared under its mutex ({@link clearUnderMutex}), only while it still reads as stale, and then claimed anew, which
- * of two hook calls only one does. False when another hook call clears it or claimed the log first, and so starts the
- * build.
- */
-export const restartIndexBuild = Effect.fn('restartIndexBuild')(function* (bin: string, root: string, log: string) {
-  const stillStale = Effect.map(readIndexBuild(log), Option.exists(IndexBuild.$is('Stale')));
-  const cleared = yield* clearUnderMutex(log, stillStale);
-
-  if (!cleared) {
-    return false;
-  }
-
-  return yield* startIndexBuild(bin, root, log);
 });

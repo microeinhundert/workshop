@@ -224,14 +224,6 @@ export const uninstalledRefusal = (root: string, bin: string, manager: { readonl
 };
 
 /**
- * The context of a call of `codegraph_explore` let through without a sync of the index of the checkout at `root`, since
- * another call's sync of it runs.
- */
-export const busyIndexContext = (root: string) => {
-  return `Another call is syncing CodeGraph's index of ${root}, so codegraph_explore may answer from an index a few seconds behind the working tree.`;
-};
-
-/**
  * The context of a call of `codegraph_explore` let through although the index of the checkout at `root` could not be
  * synced, for the given reason; `exec` runs the project's programs, where the check got as far as naming it.
  */

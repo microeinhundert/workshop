@@ -22,7 +22,7 @@ Keeps a [CodeGraph](https://github.com/colbymchenry/codegraph) index of the chec
 It also screens calls of the `codegraph_explore` MCP tool, whose server answers from the index of the checkout the session started in. An agent in a git worktree would read another branch's code, so its call is refused until it passes the worktree as `projectPath`. The worktree then gets an index of its own:
 
 - built in the background where it has none, the call refused until it exists;
-- synced before each call, one call at a time, since no server watches it.
+- synced before each call, since no server watches it; a sync another call's sync turns away lets the call through with how to sync by hand.
 
 <include>../../policy-options/codegraph.mdx</include>
 

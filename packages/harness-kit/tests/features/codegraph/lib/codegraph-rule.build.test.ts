@@ -26,12 +26,12 @@ const startIn = (cwd: string) => {
 const STALE = Duration.sum(BUILD_IDLE_LIMIT, Duration.minutes(1));
 
 /**
- * The log of the background build in the git checkout at the given root.
+ * The log of the first background build (generation 1) in the git checkout at the given root.
  */
 const buildLogIn = Effect.fnUntraced(function* (root: string) {
   const path = yield* Path.Path;
 
-  return path.join(root, '.git', 'harness-kit', 'codegraph-index.log');
+  return path.join(root, '.git', 'harness-kit', 'codegraph-index.log.1');
 });
 
 /**
@@ -128,23 +128,27 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR in a checkout without an index
     });
   });
 
-  it.effect('starts a new build where the earlier one stopped without finishing long ago', () => {
+  it.effect('starts a new build, generation 1, where the log the kit wrote before generations stopped without finishing long ago', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
       const root = yield* unindexedCheckout(0);
       const log = yield* buildLogIn(root);
+      const legacy = path.join(root, '.git', 'harness-kit', 'codegraph-index.log');
       yield* writeFiles(root, {
         '.git/harness-kit/codegraph-index.log': 'Indexing\n',
       });
-      yield* fileSystem.utimes(log, 0, 0);
+      yield* fileSystem.utimes(legacy, 0, 0);
       yield* TestClock.adjust(STALE);
 
       const context = yield* startIn(root);
       // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
       const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
+      const kept = yield* fileSystem.exists(legacy);
 
-      assert.include(context, `CodeGraph has no index of ${root} yet, so harness-kit started`);
+      assert.include(context, `CodeGraph has no index of ${root} yet, so harness-kit started \`npx codegraph init --yes\` there in the background, without waiting for it; its output goes to ${log}.`);
       assert.deepStrictEqual(builds, [`init --yes ${root}`]);
+      assert.isFalse(kept);
     });
   });
 
@@ -168,7 +172,7 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR in a checkout without an index
       // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
       const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 2));
 
-      assert.include(context, `CodeGraph has no index of ${root} yet, so harness-kit started`);
+      assert.include(context, `CodeGraph has no index of ${root} yet, so harness-kit started \`npx codegraph init --yes\` there in the background, without waiting for it; its output goes to ${path.join(root, '.git', 'harness-kit', 'codegraph-index.log.2')}.`);
       assert.deepStrictEqual(builds, [`init --yes ${root}`, `init --yes ${root}`]);
     });
   });

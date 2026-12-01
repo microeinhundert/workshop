@@ -1,8 +1,8 @@
 import { Array, Effect, Option, Path } from 'effect';
 
-import { buildLogOf, hasIndex, readIndexBuild, restartIndexBuild, startIndexBuild } from '#src/features/codegraph/api/codegraph-build.ts';
+import { buildLogOf, hasIndex, latestGeneration, type NextBuild, readIndexBuild, startIndexBuild } from '#src/features/codegraph/api/codegraph-build.ts';
 import { installedCodeGraph, syncIndex } from '#src/features/codegraph/api/codegraph-sync.ts';
-import { IndexBuild, unbuiltReason } from '#src/features/codegraph/model/codegraph-build.ts';
+import { generationName, IndexBuild, unbuiltReason } from '#src/features/codegraph/model/codegraph-build.ts';
 import { buildingContext, type CodeGraphSettings, type PendingBuild, skippedContext, syncedContext, unsyncedContext } from '#src/features/codegraph/model/codegraph-context.ts';
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
@@ -82,45 +82,104 @@ const runningBuild = (checkout: CodeGraphCheckout, log: string, started: boolean
 };
 
 /**
- * The build for a git checkout without an index, or with one a build still writes, whose build logs to `log` and
- * stands as `build` says: the build that is running; the build that failed without an index, recently; or the build
- * this hook call begins in the background, without waiting for it, where none was started or the last one is stale.
+ * A generation of a build log: its file and its number.
  */
-const unindexedBuild = Effect.fnUntraced(function* (checkout: CodeGraphCheckout, log: string, build: Option.Option<IndexBuild>) {
-  const { bin, root } = checkout;
+interface BuildGeneration {
+  readonly file: string;
+  readonly number: number;
+}
 
-  const pending = yield* Option.match(build, {
+/**
+ * The build this hook call begins in the background as the given generation of the build log whose base path is `log`,
+ * without waiting for it ({@link startIndexBuild}); another call may claim that generation first, whose build it then
+ * is.
+ */
+const newBuild = Effect.fnUntraced(function* (checkout: CodeGraphCheckout, next: NextBuild) {
+  const path = yield* Path.Path;
+  const started = yield* startIndexBuild(checkout.bin, checkout.root, next);
+
+  return runningBuild(checkout, path.join(path.dirname(next.log), generationName(next.generation)), started);
+});
+
+/**
+ * The logs of a checkout's index builds as a hook call found them: their base path (`log`), the latest generation, if
+ * any, and how its build stands, if its log is still there.
+ */
+interface FoundLogs {
+  readonly build: Option.Option<IndexBuild>;
+  readonly latest: Option.Option<BuildGeneration>;
+  readonly log: string;
+}
+
+/**
+ * Reads the logs of the index builds whose base path is `log`: the latest generation and how its build stands.
+ */
+const readLogs = Effect.fnUntraced(function* (log: string) {
+  const latest = yield* latestGeneration(log);
+  const build = Option.isSome(latest) ? yield* readIndexBuild(latest.value.file) : Option.none<IndexBuild>();
+
+  const found: FoundLogs = {
+    build,
+    latest,
+    log,
+  };
+
+  return found;
+});
+
+/**
+ * The build of the latest generation of the log, which stands as `build` says: the build that is running; the build
+ * that failed without an index, recently; or, where it is stale, the next generation's build this call begins. A
+ * generation whose log is gone since the listing was replaced by a newer one, whose build counts as running.
+ */
+const latestBuild = (checkout: CodeGraphCheckout, { build, log }: FoundLogs, latest: BuildGeneration) => {
+  return Option.match(build, {
     onNone: () => {
-      return Effect.map(startIndexBuild(bin, root, log), (started) => {
-        return runningBuild(checkout, log, started);
-      });
+      return Effect.succeed(runningBuild(checkout, latest.file, false));
     },
     onSome: IndexBuild.$match({
       Failed: ({ exitCode }) => {
         return Effect.succeed<PendingBuild>({
-          context: unbuiltContext(checkout, unbuiltReason(exitCode, log)),
+          context: unbuiltContext(checkout, unbuiltReason(exitCode, latest.file)),
           failed: true,
         });
       },
       Running: () => {
-        return Effect.succeed(runningBuild(checkout, log, false));
+        return Effect.succeed(runningBuild(checkout, latest.file, false));
       },
       Stale: () => {
-        return Effect.map(restartIndexBuild(bin, root, log), (started) => {
-          return runningBuild(checkout, log, started);
+        return newBuild(checkout, {
+          generation: latest.number + 1,
+          log,
         });
       },
     }),
   });
-
-  return pending;
-});
+};
 
 /**
- * The build of the checkout's index (`unindexedBuild`) for a git checkout without an index, or while a build of its
- * index that a hook call began in the background runs; none when its index can be synced. A folder
- * outside a repository has no git dir to log a build in, so it is synced, which fails with the manual steps where it
- * has no index.
+ * The build for a git checkout without an index, or with one a build still writes, whose build logs' base path is
+ * `log`: the first generation's build this call begins where no build ever started, else that of the latest
+ * generation ({@link latestBuild}).
+ */
+const unindexedBuild = (checkout: CodeGraphCheckout, logs: FoundLogs) => {
+  return Option.match(logs.latest, {
+    onNone: () => {
+      return newBuild(checkout, {
+        generation: 1,
+        log: logs.log,
+      });
+    },
+    onSome: (latest) => {
+      return latestBuild(checkout, logs, latest);
+    },
+  });
+};
+
+/**
+ * The build of the checkout's index (`unindexedBuild`) for a git checkout without an index, or while the build of its
+ * latest log generation runs; none when its index can be synced. A folder outside a repository has no git dir to log a
+ * build in, so it is synced, which fails with the manual steps where it has no index.
  */
 export const pendingBuild = Effect.fnUntraced(function* (checkout: CodeGraphCheckout) {
   const found = yield* findCheckout(checkout.root);
@@ -131,10 +190,10 @@ export const pendingBuild = Effect.fnUntraced(function* (checkout: CodeGraphChec
 
   const log = yield* buildLogOf(found.value.gitDir);
   const indexed = yield* hasIndex(checkout.root);
-  const build = yield* readIndexBuild(log);
+  const logs = yield* readLogs(log);
 
-  if (!indexed || Option.exists(build, IndexBuild.$is('Running'))) {
-    const pending = yield* unindexedBuild(checkout, log, build);
+  if (!indexed || Option.exists(logs.build, IndexBuild.$is('Running'))) {
+    const pending = yield* unindexedBuild(checkout, logs);
 
     return Option.some(pending);
   }
