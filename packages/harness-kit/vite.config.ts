@@ -5,6 +5,7 @@ import type { OxlintConfig } from 'vite-plus/lint';
 import { configDefaults } from 'vite-plus/test/config';
 
 import { PACKAGE_ENTRIES } from './tooling/pack/package-entries.ts';
+import { SHELL_SYNTAX_CHUNK } from './tooling/pack/shell-syntax-chunk.ts';
 
 /**
  * Where a house rule does not apply in this package, with its reason.
@@ -153,7 +154,7 @@ export default defineConfig({
             // the hook path already loads.
             includeDependenciesRecursively: false,
             name: 'shell-syntax',
-            test: /packages[\\/]shell-syntax[\\/]|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|package-launchers|redirection-writes)\.ts$|[\\/](?:argv-writes|evaluated-text|hidden-code|line-variables|shell-writes)\.ts$/u,
+            test: SHELL_SYNTAX_CHUNK,
           },
         ],
       },
