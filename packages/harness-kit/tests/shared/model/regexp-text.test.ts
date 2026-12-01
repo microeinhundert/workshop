@@ -5,7 +5,7 @@ import { BRANCH_NAME_CONSTRUCTOR, PUSH_TARGET_CONSTRUCTOR } from '#src/features/
 import { JiraConfigSchema } from '#src/features/jira/model/jira-config.ts';
 import { PullRequestOptionsSchema } from '#src/features/pull-request/model/pull-request-options.ts';
 import { TrackerCapabilitiesSchema } from '#src/features/tracker/model/tracker-records.ts';
-import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
+import { checkedRegExp, RegExpTextSchema, wrapped } from '#src/shared/model/regexp-text.ts';
 
 /**
  * Decodes a regular expression as a configuration writes it.
@@ -119,5 +119,20 @@ describe('RegExpTextSchema', () => {
     ];
 
     assert.deepStrictEqual(decoded, [true, false, false, true, false, false, true, false]);
+  });
+
+  it('compiles a checked text wrapped in a group, which matches only what the group allows', () => {
+    const whole = checkedRegExp(
+      wrapped(RegExpTextSchema.make('[A-Z]+-[0-9]+'), (pattern) => {
+        return `^(?:${pattern})$`;
+      }),
+    );
+
+    assert.deepStrictEqual(
+      Array.map(['ABC-12', 'ABC-12x', 'x ABC-12'], (text) => {
+        return whole.test(text);
+      }),
+      [true, false, false],
+    );
   });
 });

@@ -33,7 +33,7 @@ export type Copies = typeof CopiesSchema.Type;
  */
 export const DEFAULT_COPIES: Copies = {
   multiTargetSuffix: '-onto-',
-  worktreeSuffix: '-[0-9]+$',
+  worktreeSuffix: RegExpTextSchema.make('-[0-9]+$'),
 };
 
 /**

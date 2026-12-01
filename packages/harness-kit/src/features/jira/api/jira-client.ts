@@ -5,7 +5,7 @@ import type { JiraConfig } from '#src/features/jira/model/jira-config.ts';
 import { type JiraErrorBody, JiraErrorBodySchema } from '#src/features/jira/model/jira-records.ts';
 import { callFailureFields, type ExternalFailure, ExternalNotFound, ExternalProtocolViolated, ExternalRefused, ExternalSetupFailed, ExternalTimedOut, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 import type { RefusalKind } from '#src/shared/model/protocol-message.ts';
-import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
+import { checkedRegExp, wrapped } from '#src/shared/model/regexp-text.ts';
 
 /**
  * The name the Jira adapter's failures give in place of an executable's path.
@@ -248,7 +248,11 @@ export const answerJira = <Value, Failure>(jira: JiraConnection, call: JiraCall,
  * Fails an operation whose issue key does not have the configured key pattern, before any request.
  */
 export const requireKey = (jira: JiraConnection, operation: string, key: string) => {
-  const pattern = checkedRegExp(`^(?:${jira.config.keyPattern})$`);
+  const pattern = checkedRegExp(
+    wrapped(jira.config.keyPattern, (text) => {
+      return `^(?:${text})$`;
+    }),
+  );
 
   if (pattern.test(key)) {
     return Effect.succeed(key);

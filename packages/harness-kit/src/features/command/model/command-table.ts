@@ -1,22 +1,6 @@
-import { Result, Schema } from 'effect';
+import { Schema } from 'effect';
 
-/**
- * A regular expression as a configuration writes it, checked to compile (with the `u` flag).
- */
-export const CommandPatternSchema = Schema.NonEmptyString.check(
-  Schema.makeFilter(
-    (pattern: string) => {
-      return Result.isSuccess(
-        Result.try(() => {
-          return new RegExp(pattern, 'u');
-        }),
-      );
-    },
-    {
-      expected: 'a regular expression',
-    },
-  ),
-);
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * A list of a command table: its items written in the configuration, or `{ file }`, a list file (one item per line, `#`
@@ -49,7 +33,7 @@ export type CommandListFile = Extract<
  * compile when the configuration loads, or `{ file }`, a list file whose lines are checked when it is read.
  */
 export const ProductionListSchema = Schema.Union([
-  Schema.Array(CommandPatternSchema),
+  Schema.Array(RegExpTextSchema),
   Schema.Struct({
     file: Schema.NonEmptyString,
   }),
@@ -161,7 +145,7 @@ const COMMAND_TABLE_FIELDS = {
   context: Schema.optionalKey(CommandContextSchema),
   default: Schema.optionalKey(CommandDefaultSchema),
   deny: Schema.optionalKey(CommandListSchema),
-  denyArgs: CommandPatternSchema.pipe(Schema.Array, Schema.optionalKey),
+  denyArgs: RegExpTextSchema.pipe(Schema.Array, Schema.optionalKey),
   denyAssignments: Schema.optionalKey(Schema.Boolean),
   denyBare: Schema.optionalKey(Schema.Boolean),
   denyWrites: Schema.optionalKey(Schema.Boolean),

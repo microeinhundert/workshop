@@ -2,11 +2,12 @@ import { LookupTable } from '@studio/effect-kit';
 import { Array, Match, Option, pipe, Record, Result, Struct } from 'effect';
 
 import type { CommandPolicyOptions, CommandPresetName, CommandTable, PackageManagerName } from '#src/features/command/model/command-table.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * The patterns that make a context a production context in the cluster presets, unless an entry gives its own.
  */
-const PRODUCTION_CONTEXTS = ['prod'];
+const PRODUCTION_CONTEXTS = [RegExpTextSchema.make('prod')];
 
 /**
  * The command that prints kubectl's current context, which the cluster presets look up without a context flag.
@@ -159,7 +160,7 @@ const ARGOCD: CommandTable = {
  */
 const RAILS_DB: CommandTable = {
   aliases: ['rake'],
-  denyArgs: ['db:(?:drop|reset|purge|migrate:reset|schema:load|structure:load|setup)(?::all)?'],
+  denyArgs: [RegExpTextSchema.make('db:(?:drop|reset|purge|migrate:reset|schema:load|structure:load|setup)(?::all)?')],
   launchers: ['bundle exec'],
   message: 'It drops or reloads a database, and an agent never destroys local data: use a migration or a targeted fixture reload, or ask the developer to run it by hand.',
   tool: 'rails',
@@ -170,7 +171,7 @@ const RAILS_DB: CommandTable = {
  */
 const PRISMA_DB: CommandTable = {
   deny: ['migrate reset'],
-  denyArgs: ['--force-reset', '--accept-data-loss'],
+  denyArgs: [RegExpTextSchema.make('--force-reset'), RegExpTextSchema.make('--accept-data-loss')],
   launchers: ['bun x', 'bunx', 'npm exec', 'npx', 'pnpm dlx', 'pnpm exec', 'pnpm', 'yarn'],
   message: 'It drops a database or loses its data, and an agent never destroys local data: write a migration, or ask the developer to run it by hand.',
   tool: 'prisma',

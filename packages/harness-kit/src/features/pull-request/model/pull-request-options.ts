@@ -1,7 +1,7 @@
-import { Effect, pipe, Result, Schema, String } from 'effect';
+import { Effect, pipe, Schema, String } from 'effect';
 
 import { BranchListSchema, type Copies, CopiesSchema, DEFAULT_PROTECTED_BRANCHES } from '#src/features/git/model/branch-conventions.ts';
-import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
+import { compilesAsRegExp, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * What the pull request checks share: `protectedBranches`, globs of the shared branches work is cut from and merged
@@ -72,12 +72,8 @@ const BodyCommandSchema = Schema.Literals(['create', 'edit']);
  * an issue's URL, refused at decoding unless it then compiles (with the `u` flag).
  */
 const FirstLineSchema = Schema.NonEmptyString.check(
-  Schema.makeFilter((text) => {
-    const compiled = Result.try(() => {
-      return new RegExp(pipe(text, String.replaceAll('{issue_url}', '(?:)')), 'u');
-    });
-
-    return Result.isSuccess(compiled) || `is not a regular expression: ${text}`;
+  compilesAsRegExp((text) => {
+    return pipe(text, String.replaceAll('{issue_url}', '(?:)'));
   }),
 );
 

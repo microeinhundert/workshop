@@ -1,7 +1,7 @@
 import { Array, Effect, Option, pipe, Schema, String } from 'effect';
 
 import { BranchListSchema, type Copies, CopiesSchema, DEFAULT_COPIES, DEFAULT_PROTECTED_BRANCHES, listed, originalBranch } from '#src/features/git/model/branch-conventions.ts';
-import { checkedRegExp, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
+import { checkedRegExp, type RegExpText, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * When a commit on a shared branch is allowed: while a merge is in progress (`merge_in_progress`), or when the same
@@ -50,15 +50,15 @@ const ISSUE_KEY_OPENING = /^[a-z][a-z0-9]*-[0-9]+/u;
  */
 export interface NamingRules {
   readonly copies: Copies;
-  readonly exempt: readonly string[];
-  readonly slugPattern: string;
+  readonly exempt: readonly RegExpText[];
+  readonly slugPattern: RegExpText;
   readonly taskTypes: readonly string[];
 }
 
 /**
  * Whether a branch needs no conventional name: an exempt pattern or a deploy branch glob matches it.
  */
-export const exemptBranch = (name: string, exempt: readonly string[], deployBranches: readonly string[]) => {
+export const exemptBranch = (name: string, exempt: readonly RegExpText[], deployBranches: readonly string[]) => {
   const patterned = Array.some(exempt, (pattern) => {
     return checkedRegExp(pattern).test(name);
   });

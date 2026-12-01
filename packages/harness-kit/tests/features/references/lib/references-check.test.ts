@@ -5,6 +5,7 @@ import { projectResolverFor } from '#src/features/project/lib/configured-resolve
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 import { recordingTracker } from '#tests/helpers/fake-tracker.ts';
 import { clonedRepository } from '#tests/helpers/git-repositories.ts';
 import { handOffRule, stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
@@ -153,7 +154,7 @@ layer(SESSION_STATE_LAYER)('references check', (it) => {
             cliWritePatterns: [],
             createPatterns: [],
             issueUrlTemplate: 'https://tracker.example/browse/{key}',
-            keyPattern: '[A-Z]+-[0-9]+',
+            keyPattern: RegExpTextSchema.make('[A-Z]+-[0-9]+'),
             mcpWriteTools: [],
             operations: [],
           }),

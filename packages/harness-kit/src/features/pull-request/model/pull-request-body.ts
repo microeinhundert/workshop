@@ -1,8 +1,8 @@
-import { Array, Function, Number, Option, pipe, String } from 'effect';
+import { Array, Function, Number, Option, pipe, RegExp, String } from 'effect';
 
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-records.ts';
-import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
+import { checkedRegExp, wrapped } from '#src/shared/model/regexp-text.ts';
 
 /**
  * The first `/pull/<number>` of a tool's answer: the pull request a create or an edit printed.
@@ -30,9 +30,13 @@ export const firstBodyLine = (body: string): Option.Option<string> => {
  * URL, the tracker's template with its `{key}` standing for the key pattern.
  */
 const firstLinePattern = (firstLine: string, capabilities: TrackerCapabilities) => {
-  const issueUrl = pipe(RegExp.escape(capabilities.issueUrlTemplate), String.replaceAll(RegExp.escape('{key}'), `(?:${capabilities.keyPattern})`));
+  const line = wrapped(capabilities.keyPattern, (key) => {
+    const issueUrl = pipe(RegExp.escape(capabilities.issueUrlTemplate), String.replaceAll(RegExp.escape('{key}'), `(?:${key})`));
 
-  return checkedRegExp(pipe(firstLine, String.replaceAll('{issue_url}', issueUrl)));
+    return pipe(firstLine, String.replaceAll('{issue_url}', issueUrl));
+  });
+
+  return checkedRegExp(line);
 };
 
 /**
@@ -53,7 +57,13 @@ export const opensRight = (body: string, firstLine: string, capabilities: Tracke
 const expectedLink = (pullRequest: PullRequest, capabilities: TrackerCapabilities) => {
   const key = pipe(
     pullRequest.title,
-    String.match(checkedRegExp(`(?:${capabilities.keyPattern})`)),
+    String.match(
+      checkedRegExp(
+        wrapped(capabilities.keyPattern, (pattern) => {
+          return `(?:${pattern})`;
+        }),
+      ),
+    ),
     Option.map((match) => {
       return match[0];
     }),

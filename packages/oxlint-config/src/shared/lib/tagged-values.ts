@@ -197,7 +197,6 @@ export const isReasonTagMember = (node: ESTree.MemberExpression): boolean => {
 };
 
 /**
-/**
  * Whether a node is a Match pattern argument or a property value or element nested in one, also through parentheses and
  * TypeScript wrappers.
  */

@@ -7,7 +7,7 @@ import { matchingItem } from '#src/features/command/model/command-lists.ts';
 import type { CommandTable, DenyToken } from '#src/features/command/model/command-table.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
-import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
+import { checkedRegExp, type RegExpText, wrapped } from '#src/shared/model/regexp-text.ts';
 
 /**
  * A command table with its lists read: the items of `local`, `deny`, `allow` and `production` (written or from their
@@ -19,7 +19,7 @@ export interface ScreeningTable {
   readonly deny: readonly string[];
   readonly local: readonly string[];
   readonly overrides: readonly string[];
-  readonly production: readonly string[];
+  readonly production: readonly RegExpText[];
   readonly table: CommandTable;
 }
 
@@ -121,7 +121,11 @@ const argumentRefusal = (screening: ScreeningTable, call: CommandCall) => {
 
   return pipe(
     Array.findFirst(table.denyArgs ?? [], (pattern) => {
-      const whole = checkedRegExp(`^(?:${pattern})$`);
+      const whole = checkedRegExp(
+        wrapped(pattern, (text) => {
+          return `^(?:${text})$`;
+        }),
+      );
 
       return Array.some(call.args, (arg) => {
         return whole.test(arg);

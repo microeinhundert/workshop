@@ -7,6 +7,7 @@ import { createIssue, linkIssues, transitionIssue, updateIssue } from '#src/feat
 import { signedInAccount } from '#src/features/github/api/github-rest-reads.ts';
 import { Tracker, type TrackerPort } from '#src/features/tracker/model/tracker.ts';
 import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * The operations the GitHub Issues tracker supports, as its `capabilities` lists them.
@@ -18,12 +19,12 @@ const TRACKER_OPERATIONS = Array.map(['capabilities', 'children', 'count', 'crea
 /**
  * The command lines that write to GitHub Issues through `gh`.
  */
-const CLI_WRITE_PATTERNS = [String.raw`^gh issue (close|comment|create|delete|develop|edit|lock|pin|reopen|transfer|unlock|unpin)\b`];
+const CLI_WRITE_PATTERNS = [RegExpTextSchema.make(String.raw`^gh issue (close|comment|create|delete|develop|edit|lock|pin|reopen|transfer|unlock|unpin)\b`)];
 
 /**
  * The command lines that create an issue through `gh`.
  */
-const CREATE_PATTERNS = [String.raw`^gh issue create\b`];
+const CREATE_PATTERNS = [RegExpTextSchema.make(String.raw`^gh issue create\b`)];
 
 /**
  * What the GitHub Issues tracker of the configured repository says of itself: its keys are issue numbers.
@@ -33,7 +34,7 @@ const capabilitiesOf = (config: GitHubIssuesConfig) => {
     cliWritePatterns: CLI_WRITE_PATTERNS,
     createPatterns: CREATE_PATTERNS,
     issueUrlTemplate: `https://github.com/${config.repository}/issues/{key}`,
-    keyPattern: '[1-9][0-9]*',
+    keyPattern: RegExpTextSchema.make('[1-9][0-9]*'),
     mcpWriteTools: config.mcpWriteTools,
     operations: TRACKER_OPERATIONS,
   };

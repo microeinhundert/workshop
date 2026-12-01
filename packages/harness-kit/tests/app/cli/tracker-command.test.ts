@@ -5,6 +5,7 @@ import { Array, Effect, Function, Option, Ref, String } from 'effect';
 import { AccountIdSchema, type IssueDetails, LinkIdSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { callFailureFields, ExternalNotFound, ExternalRefused, ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
 import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 import { inProject } from '#tests/helpers/config-files.ts';
 import { FAKE_TRACKER, recordingTracker } from '#tests/helpers/fake-tracker.ts';
 import { runHarnessKit, runHarnessKitOnTrackerFrom } from '#tests/helpers/harness-kit-run.ts';
@@ -65,7 +66,7 @@ const CAPABILITIES = {
   cliWritePatterns: [],
   createPatterns: [],
   issueUrlTemplate: 'https://tracker.example/browse/{key}',
-  keyPattern: '[A-Z]+-[0-9]+',
+  keyPattern: RegExpTextSchema.make('[A-Z]+-[0-9]+'),
   mcpWriteTools: [],
   operations: [OperationNameSchema.make('get_issue')],
 };

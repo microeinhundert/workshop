@@ -7,6 +7,7 @@ import { Forge } from '#src/features/forge/model/forge.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 import { recordingTracker } from '#tests/helpers/fake-tracker.ts';
 import { bashAfter, handOffRule, mcpCall, pullRequestForge, pullRequestOf } from '#tests/helpers/hand-off-checks.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
@@ -47,7 +48,7 @@ const bodyAnswer = Effect.fnUntraced(function* (call: (cwd: string) => HookInput
         cliWritePatterns: [],
         createPatterns: [],
         issueUrlTemplate: 'https://tracker.example/browse/{key}',
-        keyPattern: '[A-Z][A-Z0-9]*-[0-9]+',
+        keyPattern: RegExpTextSchema.make('[A-Z][A-Z0-9]*-[0-9]+'),
         mcpWriteTools: [],
         operations: [],
       }),
