@@ -1,9 +1,15 @@
 import { ByteSize } from 'effect';
 
 /**
- * Largest encoded preview one image of the result card carries, before base64 expansion.
+ * Largest encoded preview one image of a group's card carries, before base64 expansion.
  */
 export const MAX_CARD_PREVIEW_BYTES = ByteSize.toNumberUnsafe(ByteSize.kibibytes(96));
+
+/**
+ * Largest encoded preview the one image of a single result carries, before base64 expansion: the image fills the card,
+ * so a detailed picture keeps its sharpness on a dense phone screen.
+ */
+export const MAX_SINGLE_CARD_PREVIEW_BYTES = ByteSize.toNumberUnsafe(ByteSize.kibibytes(256));
 
 /**
  * Most encoded preview bytes one tool result carries across all its images, before base64 expansion; images after the
@@ -12,11 +18,38 @@ export const MAX_CARD_PREVIEW_BYTES = ByteSize.toNumberUnsafe(ByteSize.kibibytes
 export const MAX_CARD_PREVIEW_TOTAL_BYTES = ByteSize.toNumberUnsafe(ByteSize.kibibytes(384));
 
 /**
- * The tile preview width, in pixels, of the one image of a single result: the width dense screens draw tiles from.
+ * How a card reads the preview of each of its images: the tile widths to try, largest first, each one taken only when
+ * its preview is no larger than `maxBytes`.
  */
-export const SINGLE_CARD_PREVIEW_WIDTH = 640;
+export interface CardPreviewPlan {
+  readonly maxBytes: number;
+  readonly widths: readonly number[];
+}
 
 /**
- * The tile preview width, in pixels, of each image of a group's grid.
+ * The plan of a single result: its one image fills the card, so the dense-screen tile is tried first and the plain one
+ * when a detailed picture is over the cap.
  */
-export const GROUP_CARD_PREVIEW_WIDTH = 320;
+const SINGLE_CARD_PLAN: CardPreviewPlan = {
+  maxBytes: MAX_SINGLE_CARD_PREVIEW_BYTES,
+  widths: [640, 320],
+};
+
+/**
+ * The plan of a group's grid, whose small tiles take the plain tile.
+ */
+const GROUP_CARD_PLAN: CardPreviewPlan = {
+  maxBytes: MAX_CARD_PREVIEW_BYTES,
+  widths: [320],
+};
+
+/**
+ * The preview plan of a card of `count` images.
+ */
+export const cardPreviewPlan = (count: number) => {
+  if (count === 1) {
+    return SINGLE_CARD_PLAN;
+  }
+
+  return GROUP_CARD_PLAN;
+};

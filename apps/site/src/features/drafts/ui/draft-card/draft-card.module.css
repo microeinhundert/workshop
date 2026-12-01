@@ -1,6 +1,8 @@
+@value phone from '#breakpoints';
+
 /**
  * The draft card: a dense glass card that reads top to bottom, from the state of the draft to its pictures, its prompt and
- * its credit, and holds from a phone-wide chat (360px) to a wide one (760px).
+ * its credit, and holds from a phone-wide chat (360px) to a wide one (760px); the widget tightens its padding on a phone.
  */
 .card {
   display: grid;
@@ -15,7 +17,8 @@
 }
 
 /**
- * The head: the eyebrow, the id and the pill on one line, and beneath them the line the card leads with.
+ * The head: the eyebrow and the pill on one line, beneath them the line the card leads with, and the id last, on one
+ * line cut short when the card is narrow.
  */
 .header {
   display: grid;
@@ -24,7 +27,6 @@
 
 .topline {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
@@ -32,16 +34,13 @@
 
 .id {
   min-width: 0;
+  margin: 0;
   color: var(--color-faint);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-caption);
-  overflow-wrap: anywhere;
-}
-
-.id::before {
-  content: '·';
-  margin-inline-end: var(--space-2);
-  font-family: var(--font-family-sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pill {
@@ -197,4 +196,13 @@
   height: var(--size-icon-small);
   margin-block-start: var(--space-hairline);
   color: var(--color-warning);
+}
+
+/**
+ * On a phone the card sits inside the chat's own bubble, so its padding tightens to leave the content room.
+ */
+@media phone {
+  .card {
+    padding: var(--space-4);
+  }
 }

@@ -1,3 +1,5 @@
+@value phone from '#breakpoints';
+
 /**
  * The result card: a dense glass card like the draft card, with a header and the images beneath it. A group's images sit
  * in a tight grid that holds two columns at the narrowest chat width and widens with the frame.
@@ -14,11 +16,12 @@
   container-type: inline-size;
 }
 
+/**
+ * The header stacks the eyebrow over the request id, so a long id never crowds the eyebrow on a phone.
+ */
 .header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
+  display: grid;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -71,7 +74,8 @@
 }
 
 /**
- * Where a picture is not shown: the stand-in keeps the picture's square, which is where a pending image will appear.
+ * Where a picture is not shown: the stand-in keeps the picture's square, which is where a pending image will appear. In
+ * a group its text sits clear of the pill of buttons over the tile's lower corner.
  */
 .note {
   box-sizing: border-box;
@@ -89,8 +93,22 @@
   text-align: center;
 }
 
+.card:not(.single) .note {
+  padding-block-end: calc(var(--size-control) + var(--space-3));
+}
+
 /**
- * The Download and Details buttons, a glass pill over the picture's lower corner, legible on any picture.
+ * A stand-in of an image still generating: a solid edge and the loading sweep over it, so the card reads as at work.
+ */
+.generating {
+  position: relative;
+  overflow: hidden;
+  border-style: solid;
+  border-color: var(--color-line);
+}
+
+/**
+ * The Download and Details buttons of a group's tile, a glass pill over the picture's lower corner, legible on any picture.
  */
 .actions {
   position: absolute;
@@ -122,7 +140,33 @@
   height: calc(var(--size-control) - var(--space-2));
 }
 
+/**
+ * Beneath a picture: the line of its size and day, and for a single image its buttons beside it, which wrap beneath the
+ * line on a narrow card.
+ */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.buttons {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.buttons > * {
+  flex: 1 1 0;
+  max-width: calc(var(--size-touch) * 4);
+}
+
 .summary {
+  flex: 0 1 auto;
   min-width: 0;
   margin: 0;
   color: var(--color-muted);
@@ -135,7 +179,7 @@
 
 /**
  * A single image keeps its proportions, centred and no taller than the card's cover size, so a portrait image keeps its
- * buttons in sight, with its line beneath it; its stand-in is wide rather than square.
+ * footer in sight; its stand-in fills the card's width and is wide rather than square.
  */
 .single .image {
   justify-items: center;
@@ -144,6 +188,12 @@
 .single .frame {
   width: fit-content;
   max-width: 100%;
+}
+
+.single .frame:has(> .note),
+.single .footer {
+  justify-self: stretch;
+  width: auto;
 }
 
 .single .picture {
@@ -160,4 +210,13 @@
 
 .single .summary {
   font-size: var(--font-size-small);
+}
+
+/**
+ * On a phone the card sits inside the chat's own bubble, so its padding tightens to leave the content room.
+ */
+@media phone {
+  .card {
+    padding: var(--space-4);
+  }
 }
