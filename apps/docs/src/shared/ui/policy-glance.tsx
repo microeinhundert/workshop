@@ -38,7 +38,7 @@ const NameList = ({ items, none }: { readonly items: null | readonly string[]; r
     <span className="flex flex-wrap gap-1">
       {Array.map(items, (item) => {
         return (
-          <code className="rounded bg-fd-muted px-1 py-[0.3em] text-[0.8125rem] leading-none wrap-anywhere [text-box:trim-both_cap_alphabetic]" key={item}>
+          <code className="rounded bg-fd-muted px-[0.4em] py-[0.5em] text-[0.8125rem] leading-none wrap-anywhere [text-box:trim-both_cap_alphabetic]" key={item}>
             {item}
           </code>
         );
