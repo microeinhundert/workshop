@@ -27,15 +27,15 @@ Runs a command, typically lint or tests, scoped to what the session changed, and
 
 <include>../../policy-options/stop-command.mdx</include>
 
-Changed means committed since the base, plus uncommitted, plus untracked. The full output is kept in the session state and named in the message:
+Changed means committed since the base, plus uncommitted, plus untracked. Here the base is the commit the session started on, which fills in `{diff_base}`. The full output is kept in the session state and named in the message:
 
 ```text title="What the agent reads"
-`npx turbo run lint --filter=...[origin/main]` failed (exit 1). Fix these issues:
+`npx turbo run lint --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]` failed (exit 1). Fix these issues:
 
 src/a.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'.
 
-The full output is in .git/harness-kit/<session>/stop-output/lint.log.
-Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...[origin/main]` in /work/repository checks them.
+The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
+Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]` in /work/repository checks them.
 ```
 
 ## `work-saved`
