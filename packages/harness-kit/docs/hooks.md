@@ -38,7 +38,7 @@ Claude Code lets a tool call run after any exit code other than 0 and 2, so the 
 
 The kit's build output and its `node_modules` link are not a protected area of `self-protection`: what removes them most often is a command no write detection sees (the install itself, which replaces `node_modules`, `git clean`, a build tool), and refusing the routine `rm -rf node_modules` before a reinstall would cost more than it guards, while the fail-closed step above covers every way the bin goes missing. A missing or unknown subcommand or event fails with the command's help, so it blocks too; only the built-in `--help`, `--version` and `--wizard` succeed without answering a hook.
 
-A failure the agent should read exposes `[CliError.userMessage]`, which is printed once to standard error (`HookInputInvalid` and `HookRefused`): by the command line, or, for a hook call the bin answers without it, by `withFailureReport` in the command line's format. Every other failure and every defect is written to standard error by `withFailureReport`, since `runMain`'s own report goes to standard output, which Claude Code does not show for a hook that blocks.
+A failure the agent should read exposes `[CliError.userMessage]`, which is printed once to standard error (`HookInputInvalid` and `HookRefused`): by the command line, or, for a hook call the bin answers without it, by `withFailureReport` in the command line's format. Both print with the kit's `cliFormatter`, which writes a refusal as its message alone, `<reason>\nFix: <fix>`, byte for byte what the agent reads (`tests/app/cli.config.test.ts`), and any other user message under the command line's `ERROR` heading. Every other failure and every defect is written to standard error by `withFailureReport`, since `runMain`'s own report goes to standard output, which Claude Code does not show for a hook that blocks.
 
 A standard input still open after 5 seconds fails too, so a stuck hook blocks instead of waiting for Claude Code to kill it, which would let the call through.
 
@@ -67,3 +67,4 @@ Paths are relative to `packages/harness-kit/`.
 | `missingBinStep`    | `src/features/settings/model/missing-bin.ts`                |
 | its tests           | `tests/features/settings/model/hook-settings.shell.test.ts` |
 | `withFailureReport` | `src/shared/lib/failure-report.ts`                          |
+| `cliFormatter`      | `src/shared/lib/cli-formatter.ts`                           |

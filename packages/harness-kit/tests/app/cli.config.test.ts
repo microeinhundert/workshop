@@ -41,6 +41,28 @@ layer(NodeServices.layer)('Bundled bin with a configuration', (it) => {
     });
   });
 
+  it.effect.each([
+    {
+      args: ['hook', 'PreToolUse'],
+      case: 'answering the call itself',
+    },
+    {
+      // `--log-level` is a flag only the command line reads, so the command line answers this call.
+      args: ['hook', 'PreToolUse', '--log-level', 'info'],
+      case: 'through its command line',
+    },
+  ])("writes a refusal to standard error as the Decision's reason and nothing else, $case", ({ args }) => {
+    return Effect.gen(function* () {
+      const root = yield* configProject({
+        'harness.config.ts': NO_PUSH_CONFIG,
+      });
+
+      const push = yield* runBundledBinIn(root, args, hookPayloadOf(preToolUse('git push origin main')));
+
+      assert.deepStrictEqual([push.exitCode, push.stdout, push.stderr], [2, '', 'Pushing is not allowed here.\nFix: Open a pull request instead.\n']);
+    });
+  });
+
   it.effect('runs the Policies of the configuration --config names, as a plugin passes it', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
