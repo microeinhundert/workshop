@@ -99,10 +99,14 @@ layer(NodeServices.layer)('Measurement request', (it) => {
       const missing = yield* Effect.exit(requestOf(['HEAD', '--runs']));
       const zero = yield* Effect.exit(requestOf(['--runs', '0']));
       const fraction = yield* Effect.exit(requestOf(['--runs=1.5']));
+      const hexadecimal = yield* Effect.exit(requestOf(['--runs', '0x3']));
+      const exponent = yield* Effect.exit(requestOf(['--runs=1e1']));
 
       assert.match(String(missing), /--runs takes a whole number above 0, but the command line gives none/u);
       assert.match(String(zero), /--runs takes a whole number above 0, but the command line gives 0/u);
       assert.match(String(fraction), /--runs takes a whole number above 0, but the command line gives 1\.5/u);
+      assert.match(String(hexadecimal), /--runs takes a whole number above 0, but the command line gives 0x3/u);
+      assert.match(String(exponent), /--runs takes a whole number above 0, but the command line gives 1e1/u);
     });
   });
 

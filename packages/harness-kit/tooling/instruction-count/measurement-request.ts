@@ -47,12 +47,19 @@ const DEFAULT_RUNS = 5;
 const RUNS_OPTION = '--runs';
 
 /**
- * The runs a value of {@link RUNS_OPTION} gives: a whole number above 0.
+ * A whole number above 0 in decimal digits, which `Number.parse` alone does not tell from `0x3` or `1e1`.
+ */
+const WHOLE_NUMBER = /^[1-9]\d*$/u;
+
+/**
+ * The runs a value of {@link RUNS_OPTION} gives: a whole number above 0, in decimal digits.
  */
 const runsOf = (value: string): Option.Option<number> => {
-  return Option.filter(Number.parse(value), (runs) => {
-    return globalThis.Number.isInteger(runs) && runs > 0;
-  });
+  if (!WHOLE_NUMBER.test(value)) {
+    return Option.none();
+  }
+
+  return Number.parse(value);
 };
 
 /**
