@@ -53,9 +53,9 @@ layer(NodeServices.layer)('Measurement request', (it) => {
     });
   });
 
-  it.effect('takes a revision and a number of runs, as before dist folders could be named', () => {
+  it.effect('takes a revision and the runs the --runs option gives', () => {
     return Effect.gen(function* () {
-      const request = yield* requestOf(['main', '2']);
+      const request = yield* requestOf(['main', '--runs', '2']);
       const after = yield* workingTree;
 
       assert.deepStrictEqual(request, {
@@ -73,7 +73,7 @@ layer(NodeServices.layer)('Measurement request', (it) => {
       const path = yield* Path.Path;
       const { patched, unpatched } = yield* twoDistFolders;
 
-      const request = yield* requestOf([unpatched, path.relative(path.resolve(), patched), '3']);
+      const request = yield* requestOf(['--runs=3', unpatched, path.relative(path.resolve(), patched)]);
 
       assert.deepStrictEqual(request, {
         after: BuildSource.DistFolder({
@@ -84,6 +84,34 @@ layer(NodeServices.layer)('Measurement request', (it) => {
         }),
         runs: 3,
       });
+    });
+  });
+
+  it.effect('takes an all-digit word for a revision, such as a short sha, not for the runs', () => {
+    return Effect.gen(function* () {
+      const request = yield* requestOf(['1234567', '89abcde']);
+
+      assert.deepStrictEqual(request, {
+        after: BuildSource.Revision({
+          revision: '89abcde',
+        }),
+        before: BuildSource.Revision({
+          revision: '1234567',
+        }),
+        runs: 5,
+      });
+    });
+  });
+
+  it.effect('refuses a --runs option without a whole number above 0', () => {
+    return Effect.gen(function* () {
+      const missing = yield* Effect.exit(requestOf(['HEAD', '--runs']));
+      const zero = yield* Effect.exit(requestOf(['--runs', '0']));
+      const fraction = yield* Effect.exit(requestOf(['--runs=1.5']));
+
+      assert.match(String(missing), /--runs takes a whole number above 0, but the command line gives none/u);
+      assert.match(String(zero), /--runs takes a whole number above 0, but the command line gives 0/u);
+      assert.match(String(fraction), /--runs takes a whole number above 0, but the command line gives 1\.5/u);
     });
   });
 

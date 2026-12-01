@@ -1,4 +1,4 @@
-import { Array, Data, Effect, FileSystem, Function, Number, Option, Path, pipe } from 'effect';
+import { Array, Data, Effect, Equal, FileSystem, Function, Number, Option, Path, pipe, String } from 'effect';
 
 import { MeasurementFailed } from './measurement-failed.ts';
 
@@ -35,19 +35,68 @@ export interface MeasurementRequest {
 }
 
 /**
- * How many runs of each build count per payload, unless the command line gives another number: a single run can be off
- * by 1–2 %, which the median of five leaves out.
+ * How many runs of each build count per payload, unless {@link RUNS_OPTION} gives another number: a single run can be
+ * off by 1–2 %, which the median of five leaves out.
  */
 const DEFAULT_RUNS = 5;
 
 /**
- * The runs a command-line argument gives: a whole number above 0.
+ * The option that gives the runs per build and payload, as `--runs 3` or `--runs=3`; a word without it, digits only
+ * too (a short sha such as `1234567`), names a build.
  */
-const runsOf = (arg: string): Option.Option<number> => {
-  return Option.filter(Number.parse(arg), (runs) => {
+const RUNS_OPTION = '--runs';
+
+/**
+ * The runs a value of {@link RUNS_OPTION} gives: a whole number above 0.
+ */
+const runsOf = (value: string): Option.Option<number> => {
+  return Option.filter(Number.parse(value), (runs) => {
     return globalThis.Number.isInteger(runs) && runs > 0;
   });
 };
+
+/**
+ * The words of a command line with `--runs=N` written as `--runs N`.
+ */
+const separated = (args: readonly string[]) => {
+  return Array.flatMap(args, (arg) => {
+    if (!pipe(arg, String.startsWith(`${RUNS_OPTION}=`))) {
+      return [arg];
+    }
+
+    return [RUNS_OPTION, pipe(arg, String.slice(RUNS_OPTION.length + 1))];
+  });
+};
+
+/**
+ * What a command line says apart from {@link RUNS_OPTION}: the words that name builds, and the runs it gives
+ * ({@link DEFAULT_RUNS} without the option); fails when the option gives no whole number above 0.
+ */
+const runsAndBuilds = Effect.fn('runsAndBuilds')(function* (args: readonly string[]) {
+  const words = separated(args);
+  const at = Array.findFirstIndex(words, Equal.equals(RUNS_OPTION));
+
+  if (Option.isNone(at)) {
+    return {
+      builds: words,
+      runs: DEFAULT_RUNS,
+    };
+  }
+
+  const value = Array.get(words, at.value + 1);
+  const runs = Option.flatMap(value, runsOf);
+
+  if (Option.isNone(runs)) {
+    return yield* MeasurementFailed.make({
+      message: `${RUNS_OPTION} takes a whole number above 0, but the command line gives ${Option.getOrElse(value, Function.constant('none'))}.`,
+    });
+  }
+
+  return {
+    builds: [...Array.take(words, at.value), ...Array.drop(words, at.value + 2)],
+    runs: runs.value,
+  };
+});
 
 /**
  * What a build is called in the measurement's report: its revision, its `dist` folder or `working tree`.
@@ -105,26 +154,19 @@ const distFolderOf = Effect.fn('distFolderOf')(function* (folder: string) {
 });
 
 /**
- * The build one argument of the command line names: a folder that exists is a built `dist` folder; otherwise a whole
- * number names none, since it is the runs, and anything else is a revision.
+ * The build one word of the command line names: a folder that exists is a built `dist` folder, and anything else a
+ * revision.
  */
 const sourceOf = Effect.fn('sourceOf')(function* (arg: string) {
   const path = yield* Path.Path;
   const folder = path.resolve(arg);
 
   if (yield* isFolder(folder)) {
-    return yield* Effect.asSome(distFolderOf(folder));
+    return yield* distFolderOf(folder);
   }
 
-  return Option.match(runsOf(arg), {
-    onNone: () => {
-      return Option.some(
-        BuildSource.Revision({
-          revision: arg,
-        }),
-      );
-    },
-    onSome: Function.constant(Option.none<BuildSource>()),
+  return BuildSource.Revision({
+    revision: arg,
   });
 });
 
@@ -136,18 +178,17 @@ const HEAD: BuildSource = BuildSource.Revision({
 });
 
 /**
- * What the command line (`[before] [after] [runs]`) asks for: the build before the change (`HEAD` unless given) and the
- * one after it (the working tree unless given), each a revision or a built `dist` folder, and the runs per build and
- * payload ({@link DEFAULT_RUNS} unless given); a relative folder is resolved against the folder the script runs in.
+ * What the command line (`[before] [after] [--runs N]`) asks for: the build before the change (`HEAD` unless given) and
+ * the one after it (the working tree unless given), each a revision or a built `dist` folder, and the runs per build
+ * and payload ({@link DEFAULT_RUNS} unless given); a relative folder is resolved against the folder the script runs in.
  */
 export const requestOf = Effect.fn('requestOf')(function* (args: readonly string[]) {
   const path = yield* Path.Path;
+  const { builds, runs } = yield* runsAndBuilds(args);
 
-  const named = yield* Effect.forEach(args, sourceOf, {
+  const sources = yield* Effect.forEach(builds, sourceOf, {
     concurrency: 1,
   });
-
-  const sources = Array.getSomes(named);
 
   if (sources.length > 2) {
     return yield* MeasurementFailed.make({
@@ -162,7 +203,7 @@ export const requestOf = Effect.fn('requestOf')(function* (args: readonly string
       });
     }),
     before: Option.getOrElse(Array.get(sources, 0), Function.constant(HEAD)),
-    runs: pipe(Array.map(args, runsOf), Array.getSomes, Array.last, Option.getOrElse(Function.constant(DEFAULT_RUNS))),
+    runs,
   };
 
   return request;
