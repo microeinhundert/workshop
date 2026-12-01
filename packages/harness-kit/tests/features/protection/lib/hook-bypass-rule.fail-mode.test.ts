@@ -4,7 +4,7 @@ import { Context, Duration, Effect, FileSystem, Function, Option, PlatformError 
 import type { ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { PolicyIdSchema, providePolicy } from '#src/features/hook/model/policy.ts';
-import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
 import { placePolicy } from '#src/features/project/lib/placed-policy.ts';
 import { DEFAULT_PROJECT_SETTINGS } from '#src/features/project/model/project-settings.ts';
 import { HOOK_BYPASS } from '#src/features/protection/lib/hook-bypass-constructor.ts';
@@ -32,7 +32,7 @@ layer(SESSION_STATE_LAYER)('hook-bypass on a file system it cannot read', (it) =
       const rule = yield* Effect.fromResult(HOOK_BYPASS.requireRule({}));
 
       const services = yield* Effect.context<ConstructorServices>();
-      const resolver = yield* projectResolverFor(DEFAULT_PROJECT_SETTINGS);
+      const resolver = yield* makeProjectResolver(DEFAULT_PROJECT_SETTINGS);
 
       const placed = placePolicy(resolver)({
         ...rule,

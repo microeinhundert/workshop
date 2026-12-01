@@ -15,9 +15,12 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The syntax tree is recursive: a script holds commands, which hold scripts, so some class names one declared after
-    // it, inside the `Schema.suspend` thunk that defers reading it until the class exists.
+    // it, inside the `Schema.suspend` thunk that defers reading it until the class exists. For the same reason it is one
+    // module past the line limit: every node from a word to a script is on that cycle, and splitting it would make two
+    // modules that import each other as they load.
     files: ['src/features/syntax/model/syntax-tree.ts'],
     rules: {
+      'eslint/max-lines': 'off',
       'eslint/no-use-before-define': 'off',
     },
   },

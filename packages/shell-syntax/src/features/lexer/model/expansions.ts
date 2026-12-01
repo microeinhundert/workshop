@@ -1,8 +1,9 @@
 import { Array, Function, Number, Option, pipe, String } from 'effect';
 
-import { advance, consume, isAt, type Lexer, moveTo, position, reportFailure, rest, spanFrom, startLexer } from '#src/features/lexer/model/lexer.ts';
-import { CommandSubstitution, ProcessSubstitution } from '#src/features/syntax/model/syntax-tree.ts';
-import { Arithmetic, Parameter } from '#src/features/syntax/model/word-parts.ts';
+import { type ExpansionReader, lexArithmeticParts } from '#src/features/lexer/model/arithmetic-lexer.ts';
+import { advance, consume, isAt, type Lexer, makeLexer, moveTo, position, reportFailure, rest, spanFrom } from '#src/features/lexer/model/lexer.ts';
+import { Arithmetic, CommandSubstitution, ProcessSubstitution, Word } from '#src/features/syntax/model/syntax-tree.ts';
+import { Parameter } from '#src/features/syntax/model/word-parts.ts';
 
 /**
  * A parameter without braces: a name, a positional parameter or a special one (`$?`, `$@`, `$$`).
@@ -24,6 +25,33 @@ const BACKTICK_PAIR = /^`((?:[^`\\]|\\[\s\S])*)`/u;
  * backslash.
  */
 const BACKTICK_ESCAPE = /\\([`$\\])/gu;
+
+/**
+ * Where each offset of a backtick pair's text, with its escapes removed, sits in the caller's text: the caller's offset
+ * of the text's first character, moved past every backslash removed before it, so that an escaped character's span
+ * starts at its backslash.
+ */
+const backtickOffsets = (lexer: Lexer, start: number, inner: string) => {
+  const removed = pipe(
+    inner,
+    String.matchAll(BACKTICK_ESCAPE),
+    Array.fromIterable,
+    Array.map((escape, index) => {
+      return (escape.index ?? 0) - index;
+    }),
+  );
+
+  return (offset: number) => {
+    return lexer.callerOffset(
+      start +
+        1 +
+        offset +
+        Array.countBy(removed, (escaped) => {
+          return escaped < offset;
+        }),
+    );
+  };
+};
 
 /**
  * The offset of the character that closes a bracket the text is already `depth` brackets inside, or nothing when it
@@ -81,9 +109,9 @@ const consumeBracketed = (lexer: Lexer, start: number, { brackets, depth }: Brac
 };
 
 /**
- * An arithmetic expansion, `$((…))`.
+ * An arithmetic expansion, `$((…))`, with the expansions and substitutions inside it, which `readExpansion` reads.
  */
-const lexArithmetic = (lexer: Lexer, start: number) => {
+const lexArithmetic = (lexer: Lexer, start: number, readExpansion: ExpansionReader) => {
   advance(lexer, 3);
 
   const text = consumeBracketed(lexer, start, {
@@ -91,7 +119,22 @@ const lexArithmetic = (lexer: Lexer, start: number) => {
     depth: 2,
   });
 
+  const resume = position(lexer);
+  const end = pipe(text, String.endsWith('))')) ? resume - 2 : resume;
+
+  moveTo(lexer, start + 3);
+
+  const parts = lexArithmeticParts(
+    lexer,
+    {
+      end,
+      resume,
+    },
+    readExpansion,
+  );
+
   return Arithmetic.make({
+    parts,
     span: spanFrom(lexer, start),
     text,
   });
@@ -171,11 +214,11 @@ const lexBacktickSubstitution = (lexer: Lexer, start: number) => {
     }),
   );
 
-  const nested = startLexer(
+  const nested = makeLexer(
     {
       ...lexer,
       backticks: 'substitution',
-      offset: lexer.offset + start + 1,
+      callerOffset: backtickOffsets(lexer, start, inner),
       source: pipe(inner, String.replaceAll(BACKTICK_ESCAPE, '$1')),
     },
     lexer.failures,
@@ -197,7 +240,7 @@ export const lexExpansion = (lexer: Lexer): Option.Option<Arithmetic | CommandSu
   const start = position(lexer);
 
   if (isAt(lexer, '$((')) {
-    return Option.some(lexArithmetic(lexer, start));
+    return Option.some(lexArithmetic(lexer, start, lexExpansion));
   }
 
   if (isAt(lexer, '$(')) {
@@ -213,6 +256,64 @@ export const lexExpansion = (lexer: Lexer): Option.Option<Arithmetic | CommandSu
   }
 
   return lexBareParameter(lexer, start);
+};
+
+/**
+ * The `((…))` whose first `(` ends at `opened` and whose inside closes `index` characters after its second, read from
+ * the cursor as a word of one `Arithmetic` part.
+ */
+const arithmeticWord = (lexer: Lexer, opened: number, index: number) => {
+  const start = opened - 1;
+  const resume = opened + index + 2;
+
+  moveTo(lexer, opened + 1);
+
+  const parts = lexArithmeticParts(
+    lexer,
+    {
+      end: opened + index,
+      resume,
+    },
+    lexExpansion,
+  );
+
+  const span = spanFrom(lexer, start);
+
+  return Word.make({
+    parts: [
+      Arithmetic.make({
+        parts,
+        span,
+        text: pipe(lexer.source, String.slice(start, position(lexer))),
+      }),
+    ],
+    span,
+  });
+};
+
+/**
+ * The arithmetic of an arithmetic command or `for` header, `((…))`, whose first `(` the cursor is right after, consumed
+ * as a word of one `Arithmetic` part; or nothing, the cursor left where it is, when no second `(` follows or the
+ * parentheses close as nested subshells (`((cd a && ls) | cat)`), which the shell then reads them as.
+ */
+export const lexArithmeticCommand = (lexer: Lexer): Option.Option<Word> => {
+  const opened = position(lexer);
+  const inside = pipe(rest(lexer), String.slice(1));
+
+  return pipe(
+    Option.liftPredicate(lexer, (at) => {
+      return isAt(at, '(');
+    }),
+    Option.flatMap(() => {
+      return closingIndex(inside, '()', 2);
+    }),
+    Option.filter((index) => {
+      return pipe(inside, String.charAt(index - 1), Option.contains(')'));
+    }),
+    Option.map((index) => {
+      return arithmeticWord(lexer, opened, index);
+    }),
+  );
 };
 
 /**

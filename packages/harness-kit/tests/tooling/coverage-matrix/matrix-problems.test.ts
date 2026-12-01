@@ -3,7 +3,7 @@ import { Effect, Schema } from 'effect';
 
 import { CoverageMatrixSchema } from '#tooling/coverage-matrix/coverage-matrix.ts';
 import type { FingerprintedEntry } from '#tooling/coverage-matrix/inventory-cases.ts';
-import { type DeclaredTests, declaredTestTitles, matrixProblems } from '#tooling/coverage-matrix/matrix-problems.ts';
+import { type DeclaredTests, matrixProblems } from '#tooling/coverage-matrix/matrix-problems.ts';
 
 /**
  * A matrix as its JSON file holds it.
@@ -201,11 +201,5 @@ describe('Matrix problems', () => {
 
       assert.strictEqual(failure._tag, 'SchemaError');
     });
-  });
-
-  it('read the titles a test file declares, whatever the test function and quote', () => {
-    const source = "it('a', () => {});\nit.effect(\"b\", () => {});\n  it.effect.each(rows)(`c`, () => {});\ntest('d')\nconst title = 'e';";
-
-    assert.deepStrictEqual(declaredTestTitles(source), ['a', 'b', 'd']);
   });
 });

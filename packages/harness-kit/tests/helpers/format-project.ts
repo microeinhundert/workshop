@@ -104,7 +104,6 @@ export const editedIn = (cwd: string, file: string, toolName = 'Edit'): HookInpu
     agentId: Option.none(),
     agentType: Option.none(),
     cwd,
-    event: 'PostToolUse',
     sessionId: SessionIdSchema.make('session-1'),
     toolInput: {
       command: Option.none(),

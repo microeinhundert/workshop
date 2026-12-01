@@ -2,11 +2,11 @@ import { Array, Option, pipe, Predicate } from 'effect';
 
 import { collectUntilNone } from '#src/features/lexer/model/lexer.ts';
 import type { Token } from '#src/features/lexer/model/token.ts';
-import { scriptUntil } from '#src/features/parser/model/compound-parser.ts';
+import { scriptUntil, takeArithmetic } from '#src/features/parser/model/compound-parser.ts';
 import { expectOperator, expectReserved, isReserved, type Parser, peek, readIf, reportFailure, skipNewlines, spanSince, take, takeOperator, takeReserved } from '#src/features/parser/model/parser.ts';
 import { parseRedirections } from '#src/features/parser/model/redirection-parser.ts';
 import { emptySpanAt } from '#src/features/syntax/model/span.ts';
-import { Case, CaseArm, For, SimpleCommand, Word } from '#src/features/syntax/model/syntax-tree.ts';
+import { ArithmeticFor, Case, CaseArm, type Command, For, SimpleCommand, Word } from '#src/features/syntax/model/syntax-tree.ts';
 import { Literal } from '#src/features/syntax/model/word-parts.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
 
@@ -67,25 +67,62 @@ const parseForItems = (parser: Parser) => {
 };
 
 /**
- * A `for` loop: its variable, the words after `in` and its body.
+ * The body of a `for` loop after its header, from `do` to `done`.
  */
-export const parseFor = (parser: Parser) => {
-  const start = take(parser).span.start;
-  const variable = wordText(requireWord(parser, 'the name of the `for` variable'));
-  const items = parseForItems(parser);
-
+const parseForBody = (parser: Parser) => {
   expectReserved(parser, 'do', 'for');
 
   const body = scriptUntil(parser, ['done']);
 
   expectReserved(parser, 'done', 'for');
 
+  return body;
+};
+
+/**
+ * A C-style `for` loop after its `for`: its `((…))` header and its body.
+ */
+const parseArithmeticFor = (parser: Parser, start: number, header: Word): Command => {
+  takeOperator(parser, [';']);
+  skipNewlines(parser);
+
+  return ArithmeticFor.make({
+    body: parseForBody(parser),
+    header,
+    redirections: parseRedirections(parser),
+    span: spanSince(parser, start),
+  });
+};
+
+/**
+ * A `for` loop over words after its `for`: its variable, the words after `in` and its body.
+ */
+const parseWordFor = (parser: Parser, start: number): Command => {
+  const variable = wordText(requireWord(parser, 'the name of the `for` variable'));
+  const items = parseForItems(parser);
+
   return For.make({
-    body,
+    body: parseForBody(parser),
     items,
     redirections: parseRedirections(parser),
     span: spanSince(parser, start),
     variable,
+  });
+};
+
+/**
+ * A `for` loop: a C-style one, `for ((…))`, or one over words.
+ */
+export const parseFor = (parser: Parser) => {
+  const start = take(parser).span.start;
+
+  return Option.match(takeArithmetic(parser), {
+    onNone: () => {
+      return parseWordFor(parser, start);
+    },
+    onSome: (header) => {
+      return parseArithmeticFor(parser, start, header);
+    },
   });
 };
 

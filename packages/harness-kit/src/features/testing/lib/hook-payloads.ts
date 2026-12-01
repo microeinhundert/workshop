@@ -47,7 +47,6 @@ const stopFields = (stopHookActive: boolean) => {
 export const preToolUse = (command: string) => {
   return HookInputSchema.cases.PreToolUse.make({
     ...bashCall(command),
-    event: 'PreToolUse',
   });
 };
 
@@ -57,7 +56,6 @@ export const preToolUse = (command: string) => {
 export const postToolUseEdit = (file: string) => {
   return HookInputSchema.cases.PostToolUse.make({
     ...SESSION,
-    event: 'PostToolUse',
     toolInput: {
       command: Option.none(),
       filePath: Option.some(file),
@@ -75,7 +73,6 @@ export const postToolUseEdit = (file: string) => {
 export const stop = (stopHookActive: boolean) => {
   return HookInputSchema.cases.Stop.make({
     ...stopFields(stopHookActive),
-    event: 'Stop',
   });
 };
 
@@ -87,13 +84,11 @@ export const hookInputOf = Match.type<HookEvent>().pipe(
   Match.when('SessionStart', () => {
     return HookInputSchema.cases.SessionStart.make({
       ...SESSION,
-      event: 'SessionStart',
     });
   }),
   Match.when('UserPromptSubmit', () => {
     return HookInputSchema.cases.UserPromptSubmit.make({
       ...SESSION,
-      event: 'UserPromptSubmit',
       prompt: 'Fix the build',
     });
   }),
@@ -103,7 +98,6 @@ export const hookInputOf = Match.type<HookEvent>().pipe(
   Match.when('PostToolUse', () => {
     return HookInputSchema.cases.PostToolUse.make({
       ...bashCall('git status'),
-      event: 'PostToolUse',
     });
   }),
   Match.when('Stop', () => {
@@ -112,7 +106,6 @@ export const hookInputOf = Match.type<HookEvent>().pipe(
   Match.when('SubagentStop', () => {
     return HookInputSchema.cases.SubagentStop.make({
       ...stopFields(false),
-      event: 'SubagentStop',
     });
   }),
   Match.exhaustive,
@@ -139,6 +132,5 @@ export const sessionStartIn = (cwd: string) => {
   return HookInputSchema.cases.SessionStart.make({
     ...SESSION,
     cwd,
-    event: 'SessionStart',
   });
 };

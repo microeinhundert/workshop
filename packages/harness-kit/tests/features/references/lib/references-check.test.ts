@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Function, Option, Schema } from 'effect';
 
-import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
@@ -142,7 +142,7 @@ layer(SESSION_STATE_LAYER)('references check', (it) => {
       yield* touchBranch(root, 'feature/login', stop);
       const rule = yield* handOffRule('references');
 
-      const resolver = yield* projectResolverFor(
+      const resolver = yield* makeProjectResolver(
         catalogSettings({
           explicit: 'api',
         }),

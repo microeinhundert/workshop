@@ -114,7 +114,7 @@ const toolOf = (input: HookInput) => {
  */
 const runsForEvent = (input: HookInput) => {
   return (policy: PolicyMatchers) => {
-    return Array.contains(policy.events, input.event);
+    return Array.contains(policy.events, input._tag);
   };
 };
 

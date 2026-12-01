@@ -26,6 +26,6 @@ export interface ProjectResolverApi {
 
 /**
  * The port through which Policies and commands resolve the repository's project, root and stack roots; built from a
- * configuration's settings with `projectResolverFor`, provided where the Policies are listed.
+ * configuration's settings with `makeProjectResolver`, provided where the Policies are listed.
  */
 export class ProjectResolver extends Context.Service<ProjectResolver, ProjectResolverApi>()('@studio/harness-kit/features/project/model/project-resolver/ProjectResolver') {}

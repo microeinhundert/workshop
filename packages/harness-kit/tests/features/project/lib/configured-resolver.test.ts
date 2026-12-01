@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { assertNone } from '@effect/vitest/utils';
 import { Effect, Option, Result } from 'effect';
 
-import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
 import { DEFAULT_PROJECT_SETTINGS, type ProjectIdentity } from '#src/features/project/model/project-settings.ts';
 import { catalogSettings, failureOf, repository, resolved, unlisted, unlistedName } from '#tests/helpers/project-repositories.ts';
 
@@ -11,7 +11,7 @@ layer(NodeServices.layer)('ProjectResolver', (it) => {
   it.effect('resolves a listed project with its kind’s defaults and its group’s fields filled in', () => {
     return Effect.gen(function* () {
       const root = yield* repository(Option.some('https://example.com/team/api.git'));
-      const resolver = yield* projectResolverFor(catalogSettings('origin-basename'));
+      const resolver = yield* makeProjectResolver(catalogSettings('origin-basename'));
 
       const project = yield* resolver.resolve(root);
 
@@ -43,7 +43,7 @@ layer(NodeServices.layer)('ProjectResolver', (it) => {
   it.effect('names a repository by its origin remote, not by its folder', () => {
     return Effect.gen(function* () {
       const root = yield* repository(Option.some('git@example.com:team/billing.git'));
-      const resolver = yield* projectResolverFor(catalogSettings('origin-basename'));
+      const resolver = yield* makeProjectResolver(catalogSettings('origin-basename'));
 
       const project = yield* resolver.resolve(root);
 
@@ -58,13 +58,13 @@ layer(NodeServices.layer)('ProjectResolver', (it) => {
         'package.json': '{}',
       });
 
-      const api = yield* projectResolverFor(
+      const api = yield* makeProjectResolver(
         catalogSettings({
           explicit: 'api',
         }),
       );
 
-      const billing = yield* projectResolverFor(
+      const billing = yield* makeProjectResolver(
         catalogSettings({
           explicit: 'billing',
         }),
@@ -83,7 +83,7 @@ layer(NodeServices.layer)('ProjectResolver', (it) => {
         'package.json': '{}',
       });
 
-      const resolver = yield* projectResolverFor(
+      const resolver = yield* makeProjectResolver(
         catalogSettings({
           explicit: 'scripts',
         }),

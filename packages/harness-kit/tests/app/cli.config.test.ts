@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Option, Path } from 'effect';
+import { Effect, FileSystem, Option, Path, Struct } from 'effect';
 
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
@@ -14,9 +14,8 @@ import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
  */
 const editIn = (cwd: string, file: string) => {
   return HookInputSchema.cases.PostToolUse.make({
-    ...preToolUse(''),
+    ...Struct.omit(preToolUse(''), ['_tag']),
     cwd,
-    event: 'PostToolUse',
     toolInput: {
       command: Option.none(),
       filePath: Option.some(file),

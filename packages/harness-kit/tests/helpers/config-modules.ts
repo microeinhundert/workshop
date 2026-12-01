@@ -10,7 +10,7 @@ export const NO_PUSH_CONFIG = unindent`
   import { Duration, Effect, Option } from '@studio/harness-kit/effect';
 
   const pushes = (input: HookInput): boolean => {
-    return input.event === 'PreToolUse' && Option.exists(input.toolInput.command, (command) => command.startsWith('git push'));
+    return input._tag === 'PreToolUse' && Option.exists(input.toolInput.command, (command) => command.startsWith('git push'));
   };
 
   export default defineConfig({

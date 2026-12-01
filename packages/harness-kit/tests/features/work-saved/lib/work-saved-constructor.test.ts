@@ -5,7 +5,7 @@ import { Effect, FileSystem, Schema } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
-import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
@@ -173,7 +173,7 @@ layer(SESSION_STATE_LAYER)('work-saved', (it) => {
       yield* git(root, ['checkout', '--quiet', '-b', 'release/2026']);
       yield* recordTouch(stop, root);
 
-      const resolver = yield* projectResolverFor(
+      const resolver = yield* makeProjectResolver(
         catalogSettings({
           explicit: 'api',
         }),

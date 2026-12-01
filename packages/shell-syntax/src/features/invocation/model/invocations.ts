@@ -3,7 +3,7 @@ import { ChildProcess } from 'effect/process';
 
 import { type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { producedText } from '#src/features/invocation/model/produced-text.ts';
-import { type Shell, startShell, variableLookup } from '#src/features/invocation/model/shell-state.ts';
+import { makeShell, type Shell, variableLookup } from '#src/features/invocation/model/shell-state.ts';
 import { type SimpleOutcome, walkSimpleCommand } from '#src/features/invocation/model/simple-invocation.ts';
 import { emit, recordRedirections, type Stage, type Walk, walkApart, walkDerived } from '#src/features/invocation/model/walk.ts';
 import { type Command, type Pipeline, type Script, SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
@@ -224,7 +224,7 @@ const walkLine = (script: Script, location: Location) => {
   const found = MutableRef.make<readonly Invocation[]>([]);
   const redirected = MutableRef.make<readonly FileRedirection[]>([]);
 
-  walkScript(script, startShell(location), {
+  walkScript(script, makeShell(location), {
     found,
     location,
     redirected,

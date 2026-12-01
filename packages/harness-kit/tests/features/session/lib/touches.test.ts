@@ -40,7 +40,6 @@ const edited = (cwd: string, toolName: string, file: string) => {
     agentId: Option.none(),
     agentType: Option.none(),
     cwd,
-    event: 'PostToolUse',
     sessionId: SessionIdSchema.make('session-1'),
     toolInput: toolInputOf(toolName, file),
     toolName,
@@ -57,7 +56,6 @@ const ran = (cwd: string, command: string) => {
     agentId: Option.none(),
     agentType: Option.none(),
     cwd,
-    event: 'PostToolUse',
     sessionId: SessionIdSchema.make('session-1'),
     toolInput: {
       command: Option.some(command),

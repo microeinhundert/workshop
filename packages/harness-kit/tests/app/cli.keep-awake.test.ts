@@ -62,7 +62,6 @@ layer(KeepAwakeProcesses.layerNoDeps.pipe(Layer.provideMerge(NodeServices.layer)
         hookPayloadOf(
           HookInputSchema.cases.UserPromptSubmit.make({
             ...callFields(root),
-            event: 'UserPromptSubmit',
             prompt: 'Fix the build',
           }),
         ),
@@ -80,7 +79,6 @@ layer(KeepAwakeProcesses.layerNoDeps.pipe(Layer.provideMerge(NodeServices.layer)
         hookPayloadOf(
           HookInputSchema.cases.Stop.make({
             ...callFields(root),
-            event: 'Stop',
             lastAssistantMessage: Option.none(),
             stopHookActive: false,
           }),

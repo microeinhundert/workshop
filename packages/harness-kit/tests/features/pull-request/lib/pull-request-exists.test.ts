@@ -3,7 +3,7 @@ import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { Effect } from 'effect';
 
 import { Forge } from '#src/features/forge/model/forge.ts';
-import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
@@ -100,7 +100,7 @@ layer(SESSION_STATE_LAYER)('pull request exists', (it) => {
         const rule = yield* handOffRule('pull-request', EXISTS);
         const { forge } = yield* pullRequestForge({});
 
-        const resolver = yield* projectResolverFor(
+        const resolver = yield* makeProjectResolver(
           catalogSettings({
             explicit: 'api',
           }),

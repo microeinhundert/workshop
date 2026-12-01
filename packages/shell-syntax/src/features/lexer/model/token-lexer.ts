@@ -1,4 +1,4 @@
-import { Array, Function, Number, Option, pipe } from 'effect';
+import { Array, Function, MutableRef, Number, Option, pipe } from 'effect';
 
 import { skipHeldBodies } from '#src/features/lexer/model/heredoc-reader.ts';
 import { advance, consume, isAt, isAtEnd, type Lexer, position, spanFrom } from '#src/features/lexer/model/lexer.ts';
@@ -110,4 +110,37 @@ export const nextToken = (lexer: Lexer): Token => {
       return lexWordToken(lexer);
     }),
   );
+};
+
+/**
+ * Where the line after the one at the cursor starts: right after the newline that ends the line as the shell reads it,
+ * past a newline inside quotes or a substitution; nothing when the text ends first. Reads ahead with a copy of the
+ * lexer, so the cursor, the failures and the held heredoc bodies stay as they are.
+ */
+export const nextLineStart = (lexer: Lexer): Option.Option<number> => {
+  const ahead: Lexer = {
+    ...lexer,
+    cursor: MutableRef.make(position(lexer)),
+    failures: MutableRef.make([]),
+    heredocLine: MutableRef.make(Option.none()),
+  };
+
+  /**
+   * The end of the line's newline, reading tokens until it or the end of the text.
+   */
+  const lineEnd = (): Option.Option<number> => {
+    return Token.$match(nextToken(ahead), {
+      End: () => {
+        return Option.none();
+      },
+      IoNumber: lineEnd,
+      Newline: () => {
+        return Option.some(position(ahead));
+      },
+      Operator: lineEnd,
+      Word: lineEnd,
+    });
+  };
+
+  return lineEnd();
 };

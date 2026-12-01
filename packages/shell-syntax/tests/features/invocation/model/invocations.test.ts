@@ -52,6 +52,35 @@ describe('invocations', () => {
       assert.deepStrictEqual(Array.map(sources, commandsOf), [['git push'], ['true', 'git push'], ['false', 'git push'], ['true', 'git push'], ['git push']]);
     });
 
+    it('a command in the body of a C-style for loop and after an arithmetic command matches', () => {
+      assert.deepStrictEqual(commandsOf('for ((i = 0; i < 2; i++)); do git push; done; (( n++ )) && git status'), ['git push', 'git status']);
+    });
+
+    it.each([
+      {
+        commands: ['git push --force'],
+        source: '(( $(git push --force) ))',
+      },
+      {
+        commands: ['rm -rf .claude', ':'],
+        source: 'for ((i=$(rm -rf .claude); i<1; i++)); do :; done',
+      },
+      {
+        commands: ['cat x', "echo '$(( $(cat x) + 1 ))'"],
+        source: 'echo $(( $(cat x) + 1 ))',
+      },
+      {
+        commands: ['date', 'git status'],
+        source: '(( `date` > 0 )) && git status',
+      },
+      {
+        commands: ['wc -l'],
+        source: '(( $(( $(wc -l) )) ))',
+      },
+    ])('a command substituted inside arithmetic matches: $source', ({ commands, source }) => {
+      assert.deepStrictEqual(commandsOf(source), commands);
+    });
+
     it('a command inside zsh -ic, sh -c, bash -lc and zsh -i -c matches', () => {
       const sources = ["zsh -ic 'git push'", 'sh -c "git push"', "bash -lc 'git push'", "zsh -i -c 'git push'"];
 

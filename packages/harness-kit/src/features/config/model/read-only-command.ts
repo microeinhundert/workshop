@@ -1,10 +1,11 @@
-import { type FileRedirection, fileRedirections, invocations, type Location, parse, programName } from '@studio/shell-syntax';
+import { fileRedirections, invocations, type Location, parse, programName } from '@studio/shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { commandArgv } from '#src/shared/model/command-words.ts';
 import { gitInvocation } from '#src/shared/model/git-invocation.ts';
 import { launchedCommand } from '#src/shared/model/package-launchers.ts';
+import { writesFile } from '#src/shared/model/redirection-writes.ts';
 
 /**
  * Programs that only read, whatever their arguments; `cd`, `pushd` and `popd` only move the shell.
@@ -50,21 +51,6 @@ const READING_GIT_SUBCOMMANDS = ['blame', 'describe', 'diff', 'grep', 'log', 'ls
  * The `find` primaries that run commands or write files.
  */
 const WRITING_FIND_PRIMARIES = ['-delete', '-exec', '-execdir', '-fls', '-fprint', '-fprint0', '-fprintf', '-ok', '-okdir'];
-
-/**
- * The redirection operators that read a file instead of writing one.
- */
-const READING_OPERATORS = ['<', '<&'];
-
-/**
- * A file descriptor a `>&` redirection duplicates or closes (`2>&1`, `>&-`), instead of a file it writes.
- */
-const DESCRIPTOR_TARGET = /^(?:\d+|-)$/u;
-
-/**
- * The file a redirection may write without writing anything.
- */
-const NULL_DEVICE = '/dev/null';
 
 /**
  * The Node options that load or run code of their own before the bin, so a command with one does not only run the bin.
@@ -124,31 +110,8 @@ const commandReadsOnly = (command: ChildProcess.Command): boolean => {
 };
 
 /**
- * Whether a file redirection is a `>&` that duplicates or closes a file descriptor instead of writing a file.
- */
-const duplicatesDescriptor = ({ redirection, target }: FileRedirection) => {
-  return redirection.operator === '>&' && DESCRIPTOR_TARGET.test(target);
-};
-
-/**
- * Whether a file redirection opens its target for writing: any operator but a reading one, and a `>&` onto anything but
- * a file descriptor.
- */
-const opensForWriting = (redirection: FileRedirection) => {
-  return !Array.contains(READING_OPERATORS, redirection.redirection.operator) && !duplicatesDescriptor(redirection);
-};
-
-/**
- * Whether a file redirection writes a file: one that opens its target for writing, unless the target is
- * {@link NULL_DEVICE}.
- */
-const writesFile = (redirection: FileRedirection) => {
-  return opensForWriting(redirection) && !Option.contains(redirection.path, NULL_DEVICE);
-};
-
-/**
  * The commands a Bash command line would run from the given folder, when the parser reads all of it and no
- * redirection writes a file other than {@link NULL_DEVICE}: in a compound command (a subshell, a group, a loop), a
+ * redirection writes a file other than `/dev/null`: in a compound command (a subshell, a group, a loop), a
  * substitution or a script of `sh -c` too.
  */
 const plainInvocations = (command: string, cwd: string) => {
@@ -168,7 +131,7 @@ const plainInvocations = (command: string, cwd: string) => {
 
 /**
  * Whether a Bash command, run from the given folder, only reads: the parser reads all of it, no redirection writes a
- * file other than {@link NULL_DEVICE} and every command it would run (in a list, a pipe, a compound command, a
+ * file other than `/dev/null` and every command it would run (in a list, a pipe, a compound command, a
  * substitution or behind a wrapper such as `sudo` or `xargs`) is a reading one. Text the parser cannot read completely never counts as read-only.
  */
 export const isReadOnlyCommand = (command: string, cwd: string) => {

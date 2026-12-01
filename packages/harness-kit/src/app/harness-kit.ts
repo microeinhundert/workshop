@@ -102,7 +102,7 @@ export { repositoryRoot, sessionFolder } from '#src/features/project/api/reposit
 
 export { detectStack, scopeRoot } from '#src/features/project/api/stack-detection.ts';
 
-export { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+export { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
 
 export { placePolicy } from '#src/features/project/lib/placed-policy.ts';
 

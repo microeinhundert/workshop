@@ -27,26 +27,27 @@ interface HeredocLine {
 
 /**
  * The state of reading one text: the text, the cursor, the failures met so far, the heredoc bodies of the current line
- * and how to parse a nested script, such as the body of `$(…)`. Spans count from `offset`, where `source` sits in the
- * text the caller parsed.
+ * and how to parse a nested script, such as the body of `$(…)`. Spans are offsets of the text the caller parsed, which
+ * `callerOffset` gives for an offset of `source`: `source` may sit inside that text, with escapes removed, as the inside
+ * of a backtick pair does.
  */
 export interface Lexer {
   readonly backticks: BacktickReading;
+  readonly callerOffset: (offset: number) => number;
   readonly cursor: MutableRef.MutableRef<number>;
   readonly failures: MutableRef.MutableRef<readonly SyntaxFailure[]>;
   readonly heredocLine: MutableRef.MutableRef<Option.Option<HeredocLine>>;
-  readonly offset: number;
   readonly parseNested: (lexer: Lexer, end: NestedEnd) => Script;
   readonly source: string;
 }
 
 /**
- * Where a lexer starts reading: its text, where that text sits in the caller's text, and how it reads backticks and
- * parses nested scripts.
+ * Where a lexer starts reading: its text, where each offset of it sits in the caller's text, and how it reads
+ * backticks and parses nested scripts.
  */
 export interface LexerStart {
   readonly backticks: BacktickReading;
-  readonly offset: number;
+  readonly callerOffset: (offset: number) => number;
   readonly parseNested: (lexer: Lexer, end: NestedEnd) => Script;
   readonly source: string;
 }
@@ -54,7 +55,7 @@ export interface LexerStart {
 /**
  * A lexer at the start of its text, collecting failures into `failures`.
  */
-export const startLexer = (start: LexerStart, failures: MutableRef.MutableRef<readonly SyntaxFailure[]>): Lexer => {
+export const makeLexer = (start: LexerStart, failures: MutableRef.MutableRef<readonly SyntaxFailure[]>): Lexer => {
   return {
     ...start,
     cursor: MutableRef.make(0),
@@ -128,8 +129,8 @@ export const consume = (lexer: Lexer, pattern: RegExp) => {
  */
 export const spanFrom = (lexer: Lexer, start: number) => {
   return Span.make({
-    end: position(lexer) + lexer.offset,
-    start: start + lexer.offset,
+    end: lexer.callerOffset(position(lexer)),
+    start: lexer.callerOffset(start),
   });
 };
 

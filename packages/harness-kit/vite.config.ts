@@ -147,11 +147,11 @@ export default defineConfig({
             // The shell parser and the kit's modules that only read a command with it, in one chunk off the hook path,
             // which a Bash call loads as one file with the rule or Policy that reads its command; left to the automatic
             // chunking, the modules the rules share split into a chunk each, every one a file more on a Bash call
-            // (README, "A hook call loads only what answering it needs"). Their Effect dependencies stay in the chunks
+            // (docs/bin.md, "A hook call loads only what answering it needs"). Their Effect dependencies stay in the chunks
             // the hook path already loads.
             includeDependenciesRecursively: false,
             name: 'shell-syntax',
-            test: /packages[\\/]shell-syntax[\\/]|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|package-launchers)\.ts$|[\\/]shell-writes\.ts$/u,
+            test: /packages[\\/]shell-syntax[\\/]|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|package-launchers|redirection-writes)\.ts$|[\\/]shell-writes\.ts$/u,
           },
         ],
       },
@@ -159,8 +159,14 @@ export default defineConfig({
     platform: 'node',
   },
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it but the
+    // bin's entry modules below.
     coverage: {
+      // The bin's entry modules run only in the built bundle, which the bundled-bin tests spawn (`tests/app/cli.test.ts`,
+      // `cli.startup.test.ts` and the other `tests/app/cli.*.test.ts`, through `tests/helpers/bundled-bin.ts`), and V8
+      // counts no line of the source for them: `bin.ts` checks the environment and loads `cli.ts`, which runs the
+      // program and ends the process through `process-exit.ts`. Left in, they read as untested at 0 %.
+      exclude: ['src/app/bin.ts', 'src/app/cli.ts', 'src/app/process-exit.ts'],
       include: ['src/**/*.ts'],
       provider: 'v8',
       // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
@@ -171,8 +177,9 @@ export default defineConfig({
       },
     },
     // Every git the run spawns, the code under test's too, reads an empty global configuration of the run's own and no
-    // system one (`tests/helpers/git-config-isolation.ts`).
-    globalSetup: ['tests/helpers/git-config-isolation.ts'],
+    // system one (`tests/helpers/git-config-isolation.ts`); a bundled-bin test stops on a bundle that is not built or
+    // older than its sources (`tests/helpers/bundle-freshness.ts`).
+    globalSetup: ['tests/helpers/git-config-isolation.ts', 'tests/helpers/bundle-freshness.ts'],
     isolate: false,
     projects: [
       {

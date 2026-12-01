@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Option, pipe, String } from 'effect';
 
-import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
 import { DEFAULT_PROJECT_SETTINGS, ProjectSource } from '#src/features/project/model/project-settings.ts';
 import { fileScope } from '#src/features/project/model/stacks.ts';
 import { fixtureExecutable } from '#tests/helpers/fixture-executables.ts';
@@ -19,7 +19,7 @@ layer(NodeServices.layer)('ProjectResolver sources', (it) => {
 
       const root = yield* repository(Option.none());
 
-      const resolver = yield* projectResolverFor(
+      const resolver = yield* makeProjectResolver(
         sourceSettings(
           ProjectSource.File({
             path: `${folder}/projects.json`,
@@ -106,7 +106,7 @@ layer(NodeServices.layer)('ProjectResolver sources', (it) => {
 
       const root = yield* repository(Option.none());
 
-      const resolver = yield* projectResolverFor(
+      const resolver = yield* makeProjectResolver(
         sourceSettings(
           ProjectSource.Command({
             external,
@@ -167,7 +167,7 @@ layer(NodeServices.layer)('ProjectResolver sources', (it) => {
         'web/src/index.ts': '',
       });
 
-      const resolver = yield* projectResolverFor(DEFAULT_PROJECT_SETTINGS);
+      const resolver = yield* makeProjectResolver(DEFAULT_PROJECT_SETTINGS);
 
       const environment = withEnvironment({
         CLAUDE_PROJECT_DIR: `${root}/web/src`,

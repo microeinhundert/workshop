@@ -1,16 +1,16 @@
 import { Array, Function, Match, Option, Predicate, Struct } from 'effect';
 
-import type { AnyRedirection, Command, DoubleQuotedPart, Pipeline, Script, Word, WordPart } from '#src/features/syntax/model/syntax-tree.ts';
+import type { AnyRedirection, ArithmeticPart, Command, DoubleQuotedPart, Pipeline, Script, Word, WordPart } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
- * The scripts a part runs: a command or process substitution's, and those inside double quotes.
+ * The scripts a part runs: a command or process substitution's, and those inside double quotes and arithmetic.
  */
-const partScripts = (part: DoubleQuotedPart | WordPart): readonly Script[] => {
+const partScripts = (part: ArithmeticPart | DoubleQuotedPart | WordPart): readonly Script[] => {
   if (Predicate.isTagged(part, 'CommandSubstitution') || Predicate.isTagged(part, 'ProcessSubstitution')) {
     return [part.script];
   }
 
-  if (Predicate.isTagged(part, 'DoubleQuoted')) {
+  if (Predicate.isTagged(part, 'DoubleQuoted') || Predicate.isTagged(part, 'Arithmetic')) {
     return Array.flatMap(part.parts, partScripts);
   }
 
@@ -41,7 +41,8 @@ const redirectionWords = (redirection: AnyRedirection): readonly Word[] => {
 
 /**
  * The words a command holds itself, before its redirections: a simple command's assignment values and words, a `for`
- * loop's items and a `case` command's word and patterns.
+ * loop's items, the arithmetic of an arithmetic command and of a C-style `for` header, and a `case` command's word and
+ * patterns.
  */
 const ownWords = (command: Command): readonly Word[] => {
   return Match.value(command).pipe(
@@ -51,10 +52,17 @@ const ownWords = (command: Command): readonly Word[] => {
     Match.tag('For', ({ items }) => {
       return Option.getOrElse(items, Function.constant([]));
     }),
+    Match.tag('ArithmeticCommand', ({ expression }) => {
+      return [expression];
+    }),
+    Match.tag('ArithmeticFor', ({ header }) => {
+      return [header];
+    }),
     Match.tag('Case', ({ arms, subject }) => {
       return [subject, ...Array.flatMap(arms, Struct.get('patterns'))];
     }),
-    Match.orElse(Function.constant([])),
+    Match.tag('FunctionDefinition', 'Group', 'If', 'Loop', 'Subshell', Function.constant([])),
+    Match.exhaustive,
   );
 };
 
@@ -74,7 +82,7 @@ export const commandWords = (command: Command): readonly Word[] => {
  */
 export const commandScripts = (command: Command): readonly Script[] => {
   return Match.value(command).pipe(
-    Match.tag('For', 'FunctionDefinition', 'Group', 'Subshell', ({ body }) => {
+    Match.tag('ArithmeticFor', 'For', 'FunctionDefinition', 'Group', 'Subshell', ({ body }) => {
       return [body];
     }),
     Match.tag('Loop', ({ body, condition }) => {
@@ -91,7 +99,8 @@ export const commandScripts = (command: Command): readonly Script[] => {
     Match.tag('Case', ({ arms }) => {
       return Array.map(arms, Struct.get('body'));
     }),
-    Match.orElse(Function.constant([])),
+    Match.tag('ArithmeticCommand', 'SimpleCommand', Function.constant([])),
+    Match.exhaustive,
   );
 };
 
