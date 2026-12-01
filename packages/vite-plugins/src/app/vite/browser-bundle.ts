@@ -34,14 +34,16 @@ export interface WidgetEntry {
 }
 
 /**
- * One browser build: the expressions it replaces, its entries, the project root it resolves from and whether its output
- * is one script, with every dynamic import inlined, because the HTML it is embedded in has no URL to load chunks from.
+ * One browser build: the expressions it replaces, its entries, whether it minifies its code, the project root it
+ * resolves from and whether its output is one script, with every dynamic import inlined, because the HTML it is
+ * embedded in has no URL to load chunks from.
  */
 interface BrowserBuild {
   readonly define: {
     readonly [key: string]: string;
   };
   readonly entries: BrowserEntries | WidgetEntry;
+  readonly isMinified: boolean;
   readonly isSingleScript: boolean;
   readonly root: string;
 }
@@ -156,18 +158,19 @@ const browserOutput = (isSingleScript: boolean) => {
 };
 
 /**
- * The Vite config of one browser build: minified ES modules, stable entry names that keep their exports,
+ * The Vite config of one browser build: ES modules, minified unless the build is read rather than served, stable entry names that keep their exports,
  * content-hashed shared chunks and one content-hashed stylesheet of every CSS module the entries import, scoped like
  * the Worker's. A relative base resolves the chunks a dynamic import preloads against the importing module, so they load
  * from the assets path the Worker serves them on. The build ignores the project config, so the Worker's plugins never
  * apply to browser code; the defines it needs are handed to it. Every chunk carries a hidden source map, by which the
  * size of each module is measured in the final code.
  */
-const browserBuildConfig = ({ define, entries, isSingleScript, root }: BrowserBuild) => {
+const browserBuildConfig = ({ define, entries, isMinified, isSingleScript, root }: BrowserBuild) => {
   const config: InlineConfig = {
     base: './',
     build: {
       cssCodeSplit: false,
+      minify: isMinified,
       outDir: OUT_DIR,
       rolldownOptions: {
         experimental: ENTRY_SAFE_CHUNKS,
@@ -298,6 +301,7 @@ export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* 
   const files = yield* bundleFiles({
     define,
     entries,
+    isMinified: true,
     isSingleScript: false,
     root,
   });
@@ -323,6 +327,7 @@ export const bundleWidgetEntry = Effect.fn('bundleWidgetEntry')(function* ({ def
   const files = yield* bundleFiles({
     define,
     entries,
+    isMinified: true,
     isSingleScript: true,
     root,
   });
@@ -330,6 +335,32 @@ export const bundleWidgetEntry = Effect.fn('bundleWidgetEntry')(function* ({ def
   const sizes = yield* moduleSizes(files, root);
 
   yield* refuseKeptOutModules(sizes, keptOut);
+
+  return servedOutput(files);
+});
+
+/**
+ * The page build a reader looks into: what it replaces, its entries and the project root it resolves from.
+ */
+export interface UnminifiedBundle {
+  readonly define: BrowserBuild['define'];
+  readonly entries: BrowserEntries;
+  readonly root: string;
+}
+
+/**
+ * The page build as a reader looks into it: the page build's config, with its tree-shaking and its pure constructors,
+ * but its code left unminified, each top-level statement on lines of its own under the names its source gives it. For
+ * tooling that reads what the bundle keeps (the browser tests' `bundle-leftovers`), never for serving.
+ */
+export const bundleUnminifiedEntries = Effect.fn('bundleUnminifiedEntries')(function* ({ define, entries, root }: UnminifiedBundle) {
+  const files = yield* bundleFiles({
+    define,
+    entries,
+    isMinified: false,
+    isSingleScript: false,
+    root,
+  });
 
   return servedOutput(files);
 });

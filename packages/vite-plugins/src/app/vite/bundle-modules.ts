@@ -217,3 +217,60 @@ export const moduleSizes = Effect.fn('moduleSizes')(function* (files: readonly B
     }),
   );
 });
+
+/**
+ * The index of the source a line of a chunk's code starts in: that of the line's first segment that traces to a
+ * source; none for a line no source wrote.
+ */
+const lineSource = (segments: readonly SourceMapSegment[]) => {
+  return Array.findFirst(segments, ([, source]) => {
+    return Option.fromUndefinedOr(source);
+  });
+};
+
+/**
+ * The source map of a chunk the build gave none: it traces no line to a source.
+ */
+const NO_MAP: ChunkMap = {
+  mappings: '',
+  sources: [],
+};
+
+/**
+ * The module each line of a chunk's code starts in, by {@link moduleName}, line by line: the module its source map
+ * traces the line's first mapped stretch to; none for a line no module wrote (a comment, the chunk's exports) or a
+ * chunk without a source map. For reading an unminified build, whose top-level statements start lines of their own.
+ */
+export const lineModules = Effect.fn('lineModules')(function* (chunk: Rolldown.OutputChunk, root: string) {
+  const path = yield* Path.Path;
+  const folder = path.join(root, OUT_DIR, path.dirname(chunk.fileName));
+
+  const map = Option.getOrElse(Option.fromNullOr(chunk.map), Function.constant(NO_MAP));
+  const segments = decode(map.mappings);
+
+  const count = pipe(chunk.code, String.split('\n'), Array.length);
+
+  const lines = Array.makeBy(count, (line) => {
+    return pipe(
+      Array.get(segments, line),
+      Option.flatMap(lineSource),
+      Option.flatMap((index) => {
+        return Array.get(map.sources, index);
+      }),
+    );
+  });
+
+  return yield* Effect.forEach(
+    lines,
+    (source) => {
+      return Effect.transposeOption(
+        Option.map(source, (relative) => {
+          return moduleName(root, path.resolve(folder, relative));
+        }),
+      );
+    },
+    {
+      concurrency: 1,
+    },
+  );
+});
