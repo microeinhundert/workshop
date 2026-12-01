@@ -1,18 +1,9 @@
 import { runProcess } from '@studio/effect-kit';
-import { Array, Console, Duration, Effect, FileSystem, Path, Schema } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-/**
- * A step of the measurement failed: a build, a git command or a run of the bin.
- */
-export class MeasurementFailed extends Schema.TaggedError<
-  MeasurementFailed,
-  {
-    readonly brand: unique symbol;
-  }
->()('MeasurementFailed', {
-  message: Schema.String,
-}) {}
+import { MeasurementFailed } from './measurement-failed.ts';
+import { BuildSource, labelOf, type MeasurementRequest } from './measurement-request.ts';
 
 /**
  * How long a step may take to stop once interrupted before it is killed.
@@ -41,6 +32,7 @@ const run = Effect.fn('run')(function* (command: string, args: readonly string[]
   ).pipe(
     Effect.mapError((error) => {
       return MeasurementFailed.make({
+        cause: error,
         message: `${command} ${Array.join(args, ' ')} could not run: ${error.message}`,
       });
     }),
@@ -56,11 +48,17 @@ const run = Effect.fn('run')(function* (command: string, args: readonly string[]
 });
 
 /**
- * A detached worktree of the repository at the given revision in the given folder, removed with the scope.
+ * A detached worktree of the repository at the given revision in the given folder, removed with the scope; a removal
+ * that fails leaves the worktree registered, which the measurement says, with how to clear it, without failing.
  */
-const baseCheckout = Effect.fn('baseCheckout')(function* (repository: string, revision: string, folder: string) {
+const checkoutAt = Effect.fn('checkoutAt')(function* (repository: string, revision: string, folder: string) {
   return yield* Effect.acquireRelease(Effect.as(run('git', ['-C', repository, 'worktree', 'add', '--detach', folder, revision], repository), folder), () => {
-    return Effect.ignore(run('git', ['-C', repository, 'worktree', 'remove', '--force', folder], repository));
+    return run('git', ['-C', repository, 'worktree', 'remove', '--force', folder], repository).pipe(
+      Effect.asVoid,
+      Effect.catch((error) => {
+        return Console.error(`The worktree ${folder} could not be removed, so git still lists it; run \`git worktree prune\` to clear it.\n${error.message}`);
+      }),
+    );
   });
 });
 
@@ -82,45 +80,102 @@ const projectFor = Effect.fn('projectFor')(function* (repository: string, packag
 });
 
 /**
+ * Where the measurement works: the package folder of the working tree, the repository it is in and the scratch folder
+ * the builds and their projects go to.
+ */
+interface Workspace {
+  readonly packageRoot: string;
+  readonly repository: string;
+  readonly scratch: string;
+}
+
+/**
  * Builds the package at the revision, in a detached worktree in the scratch folder that uses the repository's
  * `node_modules` (so the workspace packages it depends on are the working tree's), and gives its package folder.
  */
-const buildBase = Effect.fn('buildBase')(function* (repository: string, revision: string, scratch: string) {
+const builtAtRevision = Effect.fn('builtAtRevision')(function* (workspace: Workspace, revision: string, name: Build['name']) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const checkout = yield* baseCheckout(repository, revision, path.join(scratch, 'base'));
-  const basePackage = path.join(checkout, 'packages', 'harness-kit');
+  const checkout = yield* checkoutAt(workspace.repository, revision, path.join(workspace.scratch, `${name}-checkout`));
+  const packageRoot = path.join(checkout, 'packages', 'harness-kit');
 
-  yield* fileSystem.symlink(path.join(repository, 'node_modules'), path.join(checkout, 'node_modules'));
-  yield* Console.error(`building ${revision} and the working tree...`);
-  yield* run('npm', ['run', '-s', 'build'], basePackage);
+  yield* fileSystem.symlink(path.join(workspace.repository, 'node_modules'), path.join(checkout, 'node_modules'));
+  yield* run('npm', ['run', '-s', 'build'], packageRoot);
 
-  return basePackage;
+  return packageRoot;
 });
 
 /**
- * Builds the package at the revision and in the working tree, and gives both builds with a project for each.
+ * A package folder in the scratch folder for a `dist` folder built already, which runs it as it is: the working tree's
+ * `package.json`, whose exports a configuration's import of `@studio/harness-kit` resolves through, and `dist` linked to
+ * the folder.
  */
-export const prepareBuilds = Effect.fn('prepareBuilds')(function* (revision: string, scratch: string) {
+const packageOfDist = Effect.fn('packageOfDist')(function* (workspace: Workspace, folder: string, name: Build['name']) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const packageRoot = path.join(workspace.scratch, `${name}-package`);
+
+  yield* fileSystem.makeDirectory(packageRoot, {
+    recursive: true,
+  });
+  yield* fileSystem.copyFile(path.join(workspace.packageRoot, 'package.json'), path.join(packageRoot, 'package.json'));
+  yield* fileSystem.symlink(folder, path.join(packageRoot, 'dist'));
+
+  return packageRoot;
+});
+
+/**
+ * The package folder of one build: built at its revision, the given `dist` folder as it is, or the working tree built.
+ */
+const packageFor = (workspace: Workspace, source: BuildSource, name: Build['name']) => {
+  return BuildSource.$match(source, {
+    DistFolder: ({ folder }) => {
+      return packageOfDist(workspace, folder, name);
+    },
+    Revision: ({ revision }) => {
+      return builtAtRevision(workspace, revision, name);
+    },
+    WorkingTree: () => {
+      return Effect.as(run('npm', ['run', '-s', 'build'], workspace.packageRoot), workspace.packageRoot);
+    },
+  });
+};
+
+/**
+ * One build the measurement compares, with a project of its own in the scratch folder.
+ */
+const prepareBuild = Effect.fn('prepareBuild')(function* (workspace: Workspace, source: BuildSource, name: Build['name']) {
+  const path = yield* Path.Path;
+
+  yield* Console.error(`preparing the ${name} build: ${labelOf(source)}...`);
+
+  const packageRoot = yield* packageFor(workspace, source, name);
+
+  const build: Build = {
+    name,
+    packageRoot,
+    project: yield* projectFor(workspace.repository, packageRoot, path.join(workspace.scratch, `${name}-project`)),
+  };
+
+  return build;
+});
+
+/**
+ * Prepares both builds the request compares, the one before the change first, each with a project in the scratch
+ * folder: a revision is built in a detached worktree, the working tree in place, and a built `dist` folder runs as it
+ * is.
+ */
+export const prepareBuilds = Effect.fn('prepareBuilds')(function* (request: MeasurementRequest, scratch: string) {
   const path = yield* Path.Path;
   const packageRoot = path.join(import.meta.dirname, '..', '..');
-  const repository = path.join(packageRoot, '..', '..');
-  const basePackage = yield* buildBase(repository, revision, scratch);
 
-  yield* run('npm', ['run', '-s', 'build'], packageRoot);
+  const workspace: Workspace = {
+    packageRoot,
+    repository: path.join(packageRoot, '..', '..'),
+    scratch,
+  };
 
-  const builds: readonly [Build, Build] = [
-    {
-      name: 'before',
-      packageRoot: basePackage,
-      project: yield* projectFor(repository, basePackage, path.join(scratch, 'before-project')),
-    },
-    {
-      name: 'after',
-      packageRoot,
-      project: yield* projectFor(repository, packageRoot, path.join(scratch, 'after-project')),
-    },
-  ];
+  const builds: readonly [Build, Build] = [yield* prepareBuild(workspace, request.before, 'before'), yield* prepareBuild(workspace, request.after, 'after')];
 
   return builds;
 });

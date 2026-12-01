@@ -51,6 +51,6 @@ export {
   WordPart,
 } from '#src/features/syntax/model/syntax-tree.ts';
 
-export { allPipelines } from '#src/features/syntax/model/traverse.ts';
+export { allPipelines, commandWords } from '#src/features/syntax/model/traverse.ts';
 
 export { AnsiCQuoted, Escaped, Literal, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';

@@ -35,6 +35,23 @@ describe('studio/readonly-types', () => {
     });
   });
 
+  describe('writes the field-less case of a tagged enum as a readonly mapped type over never', () => {
+    ruleTester.run('studio/readonly-types', readonlyTypes, {
+      invalid: [
+        {
+          code: 'type Outcome = Data.TaggedEnum<{ readonly Written: Record<never, never> }>;',
+          errors: [
+            {
+              messageId: 'recordWrapper',
+            },
+          ],
+          output: 'type Outcome = Data.TaggedEnum<{ readonly Written: { readonly [Key in never]: never } }>;',
+        },
+      ],
+      valid: ['type Outcome = Data.TaggedEnum<{ readonly Deleted: { readonly id: string }; readonly Written: { readonly [Key in never]: never } }>;'],
+    });
+  });
+
   describe('names the read-only collection through globalThis and as an interface base', () => {
     ruleTester.run('studio/readonly-types', readonlyTypes, {
       invalid: [

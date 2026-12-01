@@ -90,6 +90,43 @@ layer(SESSION_STATE_LAYER)('self-protection over arithmetic', (it) => {
     });
   });
 
+  it.effect('refuses a command hidden in a redirection target, of a simple command, a compound command or a heredoc opener, as in a word', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const write = 'a[$(touch .claude/settings.json)]';
+      const example = `x='${write}'; echo hi > "\${arr[x]}"`;
+
+      const commands = [
+        example,
+        `x='${write}'; echo hi 2>> \${arr[x]}`,
+        `x='${write}'; { echo hi; } > "\${arr[x]}"`,
+        `x='${write}'; while false; do :; done > "\${arr[x]}"`,
+        `x='${write}'; cat <<EOF > "\${arr[x]}"\nhi\nEOF`,
+        `x='${write}'; cat <<< "\${arr[x]}"`,
+        `x='$(touch .claude/settings.json)'; echo hi > \${x@P}`,
+      ];
+
+      const refused = yield* refusals(list, project.root, commands);
+      const answer = yield* answerTo(list, bashIn(project.root, example));
+
+      assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
+      assert.include(answer, 'The command makes bash evaluate');
+    });
+  });
+
+  it.effect('lets a redirection to a plain or plainly expanded target through', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['echo hi > out.txt', `x='a[$(id)]'; echo hi > "\${x}"`, `i=0; echo hi > "\${arr[i]}"`, 'cat <<EOF > out.txt\nhi\nEOF'];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, Array.replicate(false, commands.length));
+    });
+  });
+
   it.effect('lets a for … in list or a case over plain values through', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
