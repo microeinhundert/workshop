@@ -1,3 +1,4 @@
+import { gzippedSize } from '@studio/effect-kit';
 import { Effect } from 'effect';
 
 import { WidgetBudgetError } from '#src/app/vite/widget-budget-failures.ts';
@@ -11,24 +12,11 @@ export interface ScriptSize {
 }
 
 /**
- * The size of some bytes once gzipped, as a server compresses a script it sends.
- */
-const gzippedBytes = (bytes: Uint8Array<ArrayBuffer>) => {
-  return Effect.promise(() => {
-    return new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
-  }).pipe(
-    Effect.map((compressed) => {
-      return compressed.byteLength;
-    }),
-  );
-};
-
-/**
- * The size of a script's UTF-8 text, raw and gzipped.
+ * The size of a script's UTF-8 text, raw and gzipped; it fails with `GzipFailed` when the text cannot be gzipped.
  */
 export const scriptSize = Effect.fn('scriptSize')(function* (script: string) {
   const bytes = new TextEncoder().encode(script);
-  const gzipBytes = yield* gzippedBytes(bytes);
+  const gzipBytes = yield* gzippedSize(bytes);
 
   const size: ScriptSize = {
     gzipBytes,

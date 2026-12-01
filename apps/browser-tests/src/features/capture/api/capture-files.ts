@@ -70,17 +70,3 @@ export const attempt = <Success>(step: string, evaluate: () => Promise<Success>)
     try: evaluate,
   });
 };
-
-/**
- * The size of some bytes once gzipped, as a server compresses a script or stylesheet it sends.
- */
-export const gzippedSize = (bytes: Uint8Array<ArrayBuffer>) => {
-  return Effect.map(
-    attempt('gzip a file', () => {
-      return new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
-    }),
-    (buffer) => {
-      return buffer.byteLength;
-    },
-  );
-};

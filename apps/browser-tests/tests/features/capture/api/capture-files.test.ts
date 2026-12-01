@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, describe, it, layer } from '@effect/vitest';
 import { Effect, FileSystem, Option, Path } from 'effect';
 
-import { attempt, gzippedSize, readCapturedPages, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
+import { attempt, readCapturedPages, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
 import { CapturedInteractionSchema, CapturedLoadSchema } from '#src/features/capture/model/captured-page.ts';
 
 /**
@@ -64,16 +64,6 @@ describe('Capture files', () => {
 
         assert.deepStrictEqual(files, ['library--home.json']);
       });
-    });
-  });
-
-  it.effect('gzips repetitive bytes to fewer bytes', () => {
-    return Effect.gen(function* () {
-      const bytes = new Uint8Array(10_000);
-
-      const size = yield* gzippedSize(bytes);
-
-      assert.isBelow(size, bytes.byteLength);
     });
   });
 

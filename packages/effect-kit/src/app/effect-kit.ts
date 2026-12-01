@@ -1,3 +1,7 @@
+export { GzipFailed } from '#src/shared/lib/gzip-failures.ts';
+
+export { gzippedSize } from '#src/shared/lib/gzipped-size.ts';
+
 export { LookupTable } from '#src/shared/lib/lookup-table.ts';
 
 export { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
