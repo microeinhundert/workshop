@@ -82,8 +82,9 @@ export const StoredResultSchema = Schema.Struct(STORED_RESULT_FIELDS);
  * BFL attaches to a running job is left out) and messages.
  */
 const PendingPollSchema = Schema.Struct({
-  ...Struct.pick(Generation.fields, ['draftId', 'error', 'message', 'progress', 'requestId', 'status']),
+  ...Struct.pick(Generation.fields, ['draftId', 'error', 'message', 'requestId', 'status']),
   polling: PollingGuidanceSchema,
+  progress: Schema.OptionFromOptionalKey(Schema.Finite),
 });
 
 /**

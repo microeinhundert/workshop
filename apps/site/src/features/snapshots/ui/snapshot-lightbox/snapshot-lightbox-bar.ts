@@ -5,6 +5,7 @@ import { StarIcon } from '@studio/icons/shared/ui/star.ts';
 import { ActionPill, ActionPillButton } from '@studio/ui/shared/ui/action-pill/action-pill.ts';
 import type { SheetParts } from '@studio/ui/shared/ui/sheet/sheet.ts';
 
+import { FAVORITE_LABEL } from '#src/features/generations/model/favorite-display.ts';
 import { SnapshotLightboxMessage } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 
 /**
@@ -31,7 +32,7 @@ interface SnapshotLightboxBarFavoriteOptions {
 const SnapshotLightboxBarFavorite = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxBarFavoriteOptions) => {
   return ActionPillButton(h, {
     props: {
-      label: 'Favorite',
+      label: FAVORITE_LABEL,
     },
   })
     .attrs({

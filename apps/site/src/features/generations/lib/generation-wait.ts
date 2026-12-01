@@ -1,4 +1,4 @@
-import { DateTime, Duration, Effect, Option, pipe, Predicate, Ref, Schedule, Struct } from 'effect';
+import { DateTime, Duration, Effect, Option, pipe, Predicate, Ref, Schedule, Schema, Struct } from 'effect';
 
 import { isSingleGeneration } from '#src/features/generations/model/generation-record.ts';
 import { isGenerationPending } from '#src/features/generations/model/generation-status.ts';
@@ -85,7 +85,7 @@ const pollSummary = (state: PollState) => {
 
   return {
     ...Struct.pick(state, Struct.keys(Generation.fields)),
-    progress: Option.filter(state.progress, Predicate.isNumber),
+    progress: Option.filter(state.progress, Schema.is(Schema.Finite)),
   };
 };
 

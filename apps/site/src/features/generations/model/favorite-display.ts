@@ -1,4 +1,4 @@
-import { Function, Option, Predicate } from 'effect';
+import { Predicate } from 'effect';
 
 import type { FavoriteStateSchema } from '#src/features/generations/model/favorite.ts';
 
@@ -7,18 +7,6 @@ import type { FavoriteStateSchema } from '#src/features/generations/model/favori
  */
 export const isFavorite = (view: Pick<typeof FavoriteStateSchema.Type, 'favoritedAt'>) => {
   return Predicate.isNotUndefined(view.favoritedAt);
-};
-
-/**
- * What a star toggle shows: the favorite state the owner last chose while that choice has not failed, otherwise the
- * saved state of the view.
- */
-export const shownFavorite = (saved: boolean, choice: Option.Option<boolean>, hasFailed: boolean) => {
-  if (hasFailed) {
-    return saved;
-  }
-
-  return Option.getOrElse(choice, Function.constant(saved));
 };
 
 /**
