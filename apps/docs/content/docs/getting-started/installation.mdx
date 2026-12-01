@@ -16,10 +16,9 @@ harness-kit is published to GitHub Packages as `@microeinhundert/harness-kit`. G
 
 Add an `.npmrc` at the root of the project. The first line sends every `@microeinhundert/*` package to GitHub Packages; the second reads the token from the environment, so the file holds no secret and can be committed:
 
-```ini title=".npmrc"
-@microeinhundert:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
-```
+<include lang="ini" meta='title=".npmrc"'>
+  ../../../examples/getting-started/installation/.npmrc
+</include>
 
 pnpm and bun read the same file.
 
@@ -33,23 +32,17 @@ export GITHUB_TOKEN=$(gh auth token)
 
 In GitHub Actions, give the job `permissions: packages: read` and pass the workflow's token to the install step as `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`. A workflow in another repository than the package's can read it once the package grants that repository access, in the package's settings under **Manage Actions access**.
 
-## 3. Install the package
+## 3. Install the package and check that it runs
 
-Install it as a development dependency, so it is pinned in the lockfile and every clone gets the same version:
+Install it as a development dependency, so it is pinned in the lockfile and every clone gets the same version, then ask the command line for its version:
 
-```sh
-npm install --save-dev @microeinhundert/harness-kit
-```
+<include lang="sh" meta='title="install.sh"'>
+  ../../../examples/getting-started/installation/install.sh
+</include>
 
-With pnpm, `pnpm add --save-dev @microeinhundert/harness-kit`; with bun, `bun add --dev @microeinhundert/harness-kit`.
+With pnpm, install with `pnpm add --save-dev @microeinhundert/harness-kit`; with bun, `bun add --dev @microeinhundert/harness-kit`.
 
-## 4. Check that it runs
-
-```sh
-npx harness-kit --version
-```
-
-It prints the installed version. On an unsupported platform or an older Node it exits with 2 and names what it needs and what it found, before loading anything else.
+`harness-kit --version` prints the installed version. On an unsupported platform or an older Node it exits with 2 and names what it needs and what it found, before loading anything else.
 
 The package ships its bundled command line, the library you write configurations with, testing helpers, the GitHub and Jira adapters, and the copy of Effect they all share:
 
@@ -63,6 +56,12 @@ The package ships its bundled command line, the library you write configurations
 
 Import Effect from `@microeinhundert/harness-kit/effect` rather than from `effect` itself: the hook already has that copy loaded, so your configuration runs on it instead of loading a second one.
 
-## Next
+## 4. Turn the hooks on
 
-The [quick start](/docs/getting-started/quick-start) writes a first configuration and turns the hooks on.
+The kit runs once a configuration names its Policies and the hook entries are in `.claude/settings.json`. The [quick start](/docs/getting-started/quick-start) writes a first `harness.config.ts`; then:
+
+```sh
+npx harness-kit settings sync
+```
+
+writes the hook entries Claude Code runs.
