@@ -1,6 +1,29 @@
 /**
+ * How long a case of image work may take without coverage.
+ */
+const PLAIN_TIMEOUT = 60_000;
+
+/**
+ * How many times longer a case of image work may take under coverage than without it.
+ */
+const COVERAGE_SCALE = 4;
+
+/**
+ * The time a case of image work may take in this run: longer in the run of `npm run test:coverage`, which sets
+ * `STUDIO_COVERAGE`.
+ */
+const timeoutOfRun = () => {
+  if (import.meta.env.STUDIO_COVERAGE !== 'true') {
+    return PLAIN_TIMEOUT;
+  }
+
+  return PLAIN_TIMEOUT * COVERAGE_SCALE;
+};
+
+/**
  * Time a suite of CPU-bound image work may take per case: decoding, resizing, blurring and encoding large images runs
  * several times slower under coverage and on a machine loaded by parallel runs, far past Vitest's default of five
- * seconds. No case waits on the clock, so a longer bound hides no hang.
+ * seconds, so the bound grows by `COVERAGE_SCALE` under coverage. No case waits on the clock, so a longer bound hides
+ * no hang.
  */
-export const IMAGE_WORK_TIMEOUT = 60_000;
+export const IMAGE_WORK_TIMEOUT = timeoutOfRun();

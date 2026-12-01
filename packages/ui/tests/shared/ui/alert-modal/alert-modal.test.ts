@@ -4,12 +4,12 @@ import { assert, describe, it } from '@effect/vitest';
 import { TrashIcon } from '@studio/icons/shared/ui/trash.ts';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { quiet, settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { documentContainer } from '@studio/test-kit/features/views/lib/document-container.ts';
 import { Effect, Function, Option, Predicate, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { AlertModal } from '#src/shared/ui/alert-modal/alert-modal.ts';
 import { ModalIdSchema } from '#src/shared/ui/modal/modal.ts';
-import { documentContainer } from '#tests/helpers/document-container.ts';
 
 import modalStyles from '#src/shared/ui/modal/modal.module.css';
 

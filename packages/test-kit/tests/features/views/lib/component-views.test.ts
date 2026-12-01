@@ -22,6 +22,23 @@ describe('Component views', () => {
     });
   });
 
+  it.effect('fails naming what it waited for when the page never shows it', () => {
+    return Effect.gen(function* () {
+      const never = MutableRef.make(false);
+
+      const waiting = yield* settled(() => {
+        return MutableRef.get(never);
+      }).pipe(Effect.flip, Effect.forkChild);
+
+      yield* TestClock.adjust(Duration.seconds(2));
+      const failure = yield* Fiber.join(waiting);
+
+      assert.strictEqual(failure._tag, 'SettledTimedOut');
+      assert.include(failure.waitedFor, 'never');
+      assert.include(failure.message, 'never');
+    });
+  });
+
   it.effect('stops looking for something that does not happen after a short while', () => {
     return Effect.gen(function* () {
       const polls = MutableRef.make(0);
