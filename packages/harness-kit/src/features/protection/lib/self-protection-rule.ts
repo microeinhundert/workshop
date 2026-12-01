@@ -6,7 +6,8 @@ import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { describeArea, type SelfProtectionOptions } from '#src/features/protection/lib/self-protection-constructor.ts';
 import { callWrites, projectFolder, type ToolCall, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
-import { mentionsArea, PROTECTED_AREAS, type ProtectedArea, type ProtectedPlaces, type ProtectedWrite, protectedWrite } from '#src/features/protection/model/protected-areas.ts';
+import { mentionsArea, mentionsAreaInPieces, PROTECTED_AREAS, type ProtectedArea, type ProtectedPlaces, type ProtectedWrite, protectedWrite } from '#src/features/protection/model/protected-areas.ts';
+import type { SubstitutedWrite } from '#src/features/protection/model/redirection-targets.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { STATE_FOLDER, temporaryStateRoot } from '#src/features/session/api/state-entry.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
@@ -108,6 +109,30 @@ const rawRefusal = (area: ProtectedArea) => {
 };
 
 /**
+ * The refusal of a redirection whose target a substitution builds from text that names a protected area.
+ */
+const substitutedRefusal = ({ area, write }: { readonly area: ProtectedArea; readonly write: SubstitutedWrite }) => {
+  return DecisionSchema.cases.Deny.make({
+    fix: `Write the target path out without a command substitution, so harness-kit can tell where it lies. ${refusalFix(area, 'the file')}`,
+    reason: `${write.form} writes to a path a command substitution builds (${write.text}), which harness-kit cannot resolve; it names ${describeArea(area)}, which harness-kit protects from the agent.`,
+  });
+};
+
+/**
+ * The first redirection whose target a substitution builds from text that names a guarded area, with the area.
+ */
+const substitutedArea = (places: ProtectedPlaces, guarded: readonly ProtectedArea[], substituted: readonly SubstitutedWrite[]) => {
+  return Array.findFirst(substituted, (write) => {
+    return Option.map(Array.findFirst(guarded, mentionsAreaInPieces(places, write.text)), (area) => {
+      return {
+        area,
+        write,
+      };
+    });
+  });
+};
+
+/**
  * The guarded area raw text mentions next to a word that may write, for a command the parser could not read
  * completely.
  */
@@ -124,8 +149,9 @@ const mentionedArea = (places: ProtectedPlaces, guarded: readonly ProtectedArea[
 };
 
 /**
- * The Decision of self-protection for a tool call: a deny for the first write into a guarded area, or, for a Bash
- * command the parser cannot read completely, for raw text that mentions a guarded area next to a word that may write.
+ * The Decision of self-protection for a tool call: a deny for the first write into a guarded area, for a redirection
+ * whose target a substitution builds from text that names a guarded area, or, for a Bash command the parser cannot
+ * read completely, for raw text that mentions a guarded area next to a word that may write.
  */
 const protectionDecision = (options: SelfProtectionOptions) => {
   const guarded = guardedAreas(options);
@@ -136,11 +162,16 @@ const protectionDecision = (options: SelfProtectionOptions) => {
 
     return Option.match(protectedWrite(places, guarded, found.writes), {
       onNone: () => {
-        return Option.match(mentionedArea(places, guarded, found.unparsed), {
+        return Option.match(substitutedArea(places, guarded, found.substituted), {
           onNone: () => {
-            return DecisionSchema.cases.Allow.make({});
+            return Option.match(mentionedArea(places, guarded, found.unparsed), {
+              onNone: () => {
+                return DecisionSchema.cases.Allow.make({});
+              },
+              onSome: rawRefusal,
+            });
           },
-          onSome: rawRefusal,
+          onSome: substitutedRefusal,
         });
       },
       onSome: writeRefusal,

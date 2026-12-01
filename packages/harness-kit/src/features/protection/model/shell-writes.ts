@@ -1,15 +1,10 @@
-import { fileRedirections, invocations, type Location, parse, programName, type Script } from '@studio/shell-syntax';
+import { invocations, type Location, parse, programName } from '@studio/shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, Record, RegExp, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
+import { type SubstitutedWrite, substitutedWrites, type WritingRedirection, writingRedirections } from '#src/features/protection/model/redirection-targets.ts';
 import { launchedCommand } from '#src/shared/model/package-launchers.ts';
-
-/**
- * The redirection operators that open a file for writing; `>&` writes a file when its target is no descriptor, which
- * the parser tells by naming no file for it.
- */
-const WRITING_OPERATORS = ['>', '>>', '>|', '<>', '&>', '&>>', '>&'];
 
 /**
  * The programs that write the files they are given: `tee` and the ones that copy or move onto their last operand.
@@ -42,10 +37,11 @@ const STREAM_EDITOR_IN_PLACE = /^(?:-[A-Za-z]*i|--in-place)/u;
 const INTERPRETER_IN_PLACE = /^-[a-hj-zA-Z]*i/u;
 
 /**
- * What the hook reads of a Bash command: the files it would write, and, when the parser could not read all of it, the
- * raw text, which a guard then matches and says so.
+ * What the hook reads of a Bash command: the files it would write, the redirections whose target a substitution
+ * builds, and, when the parser could not read all of it, the raw text, which a guard then matches and says so.
  */
 export interface ShellWrites {
+  readonly substituted: readonly SubstitutedWrite[];
   readonly unparsed: Option.Option<string>;
   readonly writes: readonly FileWrite[];
 }
@@ -310,38 +306,37 @@ const commandWrites = (command: ChildProcess.Command, location: Location): reado
 };
 
 /**
- * The files a script's redirections write, each resolved from the folder its command runs in; a target whose value the
+ * The files the given writing redirections write, each resolved from the folder its command runs in; a target whose value the
  * parser cannot tell is resolved as written from the line's folder.
  */
-const redirectionWrites = (script: Script, location: Location): readonly FileWrite[] => {
-  return Array.filterMap(fileRedirections(script, location), ({ path, redirection, target }) => {
-    if (!Array.contains(WRITING_OPERATORS, redirection.operator) || (redirection.operator === '>&' && Option.isNone(path))) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed({
-      form: `a ${redirection.operator} redirection`,
+const redirectionWrites = (redirections: readonly WritingRedirection[], location: Location): readonly FileWrite[] => {
+  return Array.map(redirections, ({ form, path, target }) => {
+    return {
+      form,
       path: Option.getOrElse(path, () => {
         return resolvePath(location.cwd, expanded(location, target));
       }),
       removal: false,
-    });
+    };
   });
 };
 
 /**
  * The files a Bash command would write when run from `location`: through redirections (`>`, `>>`, `&>`, `>|`, also in
  * substitutions, groups and the scripts of `sh -c` and `eval`), `tee`, an in-place edit (`sed -i`, `perl -pi`), a copy or
- * move (`cp`, `mv`, `install`, `rsync`, `ln`, `dd of=`) and a removal (`rm`, `truncate`, `shred`). Text the parser
- * cannot read completely gives what it recovered and the raw text.
+ * move (`cp`, `mv`, `install`, `rsync`, `ln`, `dd of=`) and a removal (`rm`, `truncate`, `shred`), and the
+ * redirections whose target a substitution builds. Text the parser cannot read completely gives what it recovered and
+ * the raw text.
  */
 export const shellWrites = (command: string, location: Location): ShellWrites => {
   const result = parse(command);
+  const redirections = writingRedirections(result.script, location);
 
   return {
+    substituted: substitutedWrites(redirections),
     unparsed: Option.as(Option.liftPredicate(result, Predicate.isTagged('Partial')), command),
     writes: [
-      ...redirectionWrites(result.script, location),
+      ...redirectionWrites(redirections, location),
       ...Array.flatMap(invocations(result.script, location), ({ command: run }) => {
         return commandWrites(run, location);
       }),
