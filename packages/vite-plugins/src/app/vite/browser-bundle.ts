@@ -60,13 +60,16 @@ const ENTRY_SAFE_CHUNKS = {
  * whose calls are their side effects, and dropping those broke the snapshot gallery's layout. It matches a call by the
  * name it resolves to: `LookupTable.make` is a method of an object, but `Schema.Struct` of `effect`'s `Schema`
  * namespace resolves to the module's own `Struct`, so Effect's constructors are listed by their declared names too
- * (`ArraySchema` is `Schema.Array`). Each bare name is declared in the browser bundle only by Effect's pure constructor
- * and its internal counterpart (`Union`, the AST class `Union$1`). A name also covers the calls of its members, so a
- * name that is also a namespace with callbacks stays out: `Option` and `Record` (`Schema.Option`, `Schema.Record`) would
- * take `Option.match` and its callbacks, and with them listed the Snapshot Finder's notices dialog no longer gave focus back
- * to its button. A call that may throw on bad input (`zoneMakeNamedUnsafe`) is dropped only where its value is never read.
+ * (`ArraySchema` is `Schema.Array`). A listed name also covers the calls of its members (`Struct` would take
+ * `Struct.map(…)`), so the Site's `tests/tooling/vite/browser-bundle.test.ts` fails on any declaration of a bare name in
+ * its bundle that was not reviewed as a pure constructor, and on any call of a member of an object so named; today the
+ * bundle declares each only in Effect's own modules and calls no such member, since a namespace's members are resolved
+ * to their own names (`Struct.map` of `effect/Struct` is rendered as `map`). `Struct` saves 148 B gzipped. `Option` and
+ * `Record` stay out: with them listed the Snapshot Finder's notices dialog no longer gave focus back to its button (found
+ * by bisecting captures; which call they dropped was not pinned down). A call that may throw on bad input
+ * (`zoneMakeNamedUnsafe`) is dropped only where its value is never read.
  */
-const PURE_CONSTRUCTORS = [
+export const PURE_CONSTRUCTORS = [
   'ArraySchema',
   'brand',
   'DateTime.zoneMakeNamedUnsafe',

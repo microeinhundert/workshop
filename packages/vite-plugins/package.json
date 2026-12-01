@@ -8,6 +8,7 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
+    "./browser-bundle": "./src/app/vite/browser-bundle.ts",
     "./bundle-modules": "./src/app/vite/bundle-modules.ts",
     "./css-modules": "./src/app/vite/css-modules.ts",
     "./studio-assets": "./src/app/vite/studio-assets.ts",

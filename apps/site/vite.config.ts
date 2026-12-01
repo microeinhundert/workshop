@@ -11,6 +11,7 @@ import { configDefaults } from 'vite-plus/test/config';
 import hosting from './.openai/hosting.json' with { type: 'json' };
 import { SITE_LINT } from './tooling/lint/oxlint.ts';
 import { ArtifactSuiteUnbuilt } from './tooling/vite/artifact-suite-failures.ts';
+import { BROWSER_ENTRIES, BROWSER_KEPT_OUT } from './tooling/vite/browser-bundle.ts';
 
 /**
  * The Worker as the hosting platform runs it: the source entry plus the bindings declared in `.openai/hosting.json`.
@@ -37,35 +38,6 @@ const WORKER = {
     },
   ],
 };
-
-/**
- * The browser entries the Worker embeds: the classes of the server-rendered document, whose entry brings the
- * document's styles into the page stylesheet, and the module that hydrates the pages Effect UI renders.
- */
-const BROWSER_ENTRIES = {
-  document: 'src/app/ui/document-styles.ts',
-  hydrate: 'src/app/ui/hydrate-entry.ts',
-};
-
-/**
- * The modules the browser bundle must not hold, each with its reason: the browser build fails when one is in it.
- */
-const BROWSER_KEPT_OUT = [
-  {
-    module: '../../packages/effect-kit/src/shared/lib/run-process.ts',
-    reason:
-      '`runProcess` runs a child process, which only Node can, and added about 1.2 KB (rendered) to the browser bundle through the `@studio/effect-kit` barrel; a browser build resolves the package to its browser entry (`src/app/effect-kit-browser.ts`), which leaves it out',
-  },
-  {
-    module: '../../packages/effect-kit/src/shared/lib/process-failures.ts',
-    reason: "`ProcessSignalled`, the failure of `runProcess`, belongs to Node's child processes; the package's browser entry leaves it out with `runProcess`",
-  },
-  {
-    module: 'effect/dist/ByteSize.js',
-    reason:
-      "`effect/ByteSize` adds about 1.3 KB gzipped to the scripts the performance budget holds; code the browser loads keeps a size as a count of bytes and labels it with `byteSizeLabel` (src/shared/lib/byte-size-label.ts), which gives `ByteSize.format`'s text",
-  },
-];
 
 /**
  * Whether Vitest loads this configuration, as its `VITEST` environment variable signals.
