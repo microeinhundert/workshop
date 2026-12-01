@@ -1,4 +1,4 @@
-import type { HarnessConfigInput } from '@microeinhundert/harness-kit';
+import type { ConfigEntryInput } from '@microeinhundert/harness-kit';
 
 import { SHARED_BRANCHES, TRACKER_PROJECT } from './stand-ins.ts';
 
@@ -6,7 +6,7 @@ import { SHARED_BRANCHES, TRACKER_PROJECT } from './stand-ins.ts';
  * The checks a turn's end hands off through (P11–P16): each blocks the stop once per state, judges only what the
  * session touched and names the fix.
  */
-export const HAND_OFF_POLICIES: HarnessConfigInput['policies'] = [
+export const HAND_OFF_POLICIES: readonly ConfigEntryInput[] = [
   {
     // P11: lint, scoped to the session's change.
     id: 'lint',

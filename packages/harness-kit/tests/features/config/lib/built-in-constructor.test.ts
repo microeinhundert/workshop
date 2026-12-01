@@ -2,7 +2,6 @@ import { assert, layer } from '@effect/vitest';
 import { Duration, Effect, Function, Number, Ref, Schema } from 'effect';
 
 import { builtInConstructor, type BuiltInConstructorDefinition, type RuleAfterVerdict, type RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { mergeDecisions } from '#src/features/hook/model/verdict.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
@@ -70,7 +69,7 @@ const standIn = (loads: Ref.Ref<number>, afterVerdicts: Ref.Ref<number>, decides
       events: ['PreToolUse'],
       tools: ['Bash'],
     }),
-    name: PolicyConstructorNameSchema.make('stand-in'),
+    name: 'stand-in',
     options: StandInOptionsSchema,
     rules,
     timeout: Duration.seconds(1),

@@ -16,10 +16,26 @@ import { sessionStartDeadline } from '#src/features/session/model/session-start-
  *   such as `npm ci` or `pnpm install --frozen-lockfile`).
  */
 export const CodeGraphOptionsSchema = Schema.Struct({
-  bin: Schema.optionalKey(Schema.NonEmptyString),
-  context: Schema.optionalKey(Schema.Boolean),
-  deadlineMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
-  installCommand: Schema.optionalKey(Schema.NonEmptyString),
+  bin: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "The `codegraph` command, relative to the checkout the session works in or absolute; `node_modules/.bin/codegraph`, the checkout's own, when absent.",
+    }),
+  ),
+  context: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description: 'Whether a synced index adds the context that tells the agent to ask CodeGraph first (`true` when absent); a skipped or failed sync is reported either way.',
+    }),
+  ),
+  deadlineMillis: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+      description: 'How long the sync may take, in milliseconds, before the session starts without it (6000 when absent).',
+    }),
+  ),
+  installCommand: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "The command the skip note tells the agent to run; the project's package manager's (`npm ci`, `pnpm install --frozen-lockfile`) when absent.",
+    }),
+  ),
 });
 
 /**

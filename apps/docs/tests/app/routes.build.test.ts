@@ -232,6 +232,17 @@ layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
     });
   });
 
+  it.effect("embeds in the Policy pages the option tables generated from the kit's options Schemas", () => {
+    return Effect.gen(function* () {
+      const commands = yield* servedText('docs/policies/commands/');
+      const protection = yield* servedText('docs/policies/protection/');
+
+      assert.include(commands, 'Refuses the tool run without words');
+      assert.include(protection, 'core.hooksPath');
+      assert.include(protection, 'HUSKY');
+    });
+  });
+
   it.effect('answers a path with no page with the page that routes it in the browser', () => {
     return Effect.gen(function* () {
       const html = yield* servedText('404.html');

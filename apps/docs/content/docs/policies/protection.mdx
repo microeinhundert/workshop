@@ -20,12 +20,7 @@ An entry of your own replaces the default one. In a configuration that [extends 
 
 Refuses writes, by an editing tool or a shell command, to four areas. Reading stays free.
 
-| Option        | Area                                                                                                         | Default |
-| ------------- | ------------------------------------------------------------------------------------------------------------ | ------- |
-| `config`      | every file of the harness configuration, including the ones it extends, and the allow files of its overrides | on      |
-| `settings`    | Claude Code's `.claude/settings.json` and `settings.local.json`, in any `.claude` folder                     | on      |
-| `pluginHooks` | a plugin's hook registration, any `hooks/hooks.json`                                                         | on      |
-| `state`       | harness-kit's session state                                                                                  | on      |
+<include>../../policy-options/self-protection.mdx</include>
 
 ```harness title="What the agent reads"
 a > redirection would write /work/repository/.claude/settings.json, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.
@@ -40,11 +35,7 @@ The Policy reads a shell command the way the shell would: redirections, `tee`, `
 
 Refuses a git command that runs hooks (`commit`, `push`, `merge`, `rebase`, `am`) around those hooks.
 
-| Option        | Refuses                                                                                                         | Default                         |
-| ------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `noVerify`    | `--no-verify`, and `-n` on a commit (also inside `-nm`)                                                         | on                              |
-| `hooksPath`   | `core.hooksPath` set on the command line, through git's config variables, or with `git config` in the same line | on                              |
-| `disableEnvs` | variables that turn a hook manager off, set before the command or in the session's environment                  | `HUSKY=0` where `.husky` exists |
+<include>../../policy-options/hook-bypass.mdx</include>
 
 `disableEnvs` items are `{ name, value, onlyIfExists? }`: the variable is refused only where `onlyIfExists`, a path in the working copy, exists.
 

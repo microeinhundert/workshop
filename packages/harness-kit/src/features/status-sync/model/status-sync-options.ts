@@ -42,47 +42,71 @@ const RolesSchema = Schema.Array(
  * - `copies`: how a worktree's copy of a branch is named, so `feature/t-1-x-2` answers for `feature/t-1-x`.
  */
 export const StatusSyncOptionsSchema = Schema.Struct({
-  branchKey: RegExpTextSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('^[^/]+/([a-z]+-[0-9]+)'))),
-  copies: CopiesSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  branchKey: RegExpTextSchema.annotate({
+    description: "The pattern whose first group is the branch's issue key, read in capitals.",
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('^[^/]+/([a-z]+-[0-9]+)'))),
+  copies: CopiesSchema.annotate({
+    description: "How a worktree's copy of a branch is named, so `feature/t-1-x-2` answers for `feature/t-1-x`.",
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   map: Schema.Array(
     Schema.Struct({
       pr: PullRequestStageSchema,
       role: Schema.String,
     }),
-  ).pipe(
-    Schema.withDecodingDefaultKey(
-      Effect.succeed([
-        {
-          pr: PullRequestStageSchema.make('draft'),
-          role: 'in_flight',
-        },
-        {
-          pr: PullRequestStageSchema.make('ready'),
-          role: 'first_review',
-        },
-        {
-          pr: PullRequestStageSchema.make('merged_into_default'),
-          role: 'deploy_queue',
-        },
-      ]),
+  )
+    .annotate({
+      description: 'The role each pull request stage asks of its issue.',
+    })
+    .pipe(
+      Schema.withDecodingDefaultKey(
+        Effect.succeed([
+          {
+            pr: PullRequestStageSchema.make('draft'),
+            role: 'in_flight',
+          },
+          {
+            pr: PullRequestStageSchema.make('ready'),
+            role: 'first_review',
+          },
+          {
+            pr: PullRequestStageSchema.make('merged_into_default'),
+            role: 'deploy_queue',
+          },
+        ]),
+      ),
     ),
-  ),
   projects: Schema.Record(
     Schema.String,
     Schema.Struct({
       roles: RolesSchema,
     }),
-  ).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
-  regressFrom: Schema.Record(Schema.String, Schema.Array(Schema.String)).pipe(
-    Schema.withDecodingDefaultKey(
-      Effect.succeed({
-        in_flight: ['first_review'],
-      }),
+  )
+    .annotate({
+      description: 'Roles of their own for single tracker projects, by key prefix (`{ "OPS": { "roles": [] } }` holds a project to nothing).',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  regressFrom: Schema.Record(Schema.String, Schema.Array(Schema.String))
+    .annotate({
+      description: 'The roles an issue moves back from when its pull request moves back, by the role asked.',
+    })
+    .pipe(
+      Schema.withDecodingDefaultKey(
+        Effect.succeed({
+          in_flight: ['first_review'],
+        }),
+      ),
     ),
-  ),
-  roles: RolesSchema,
-  skipBranches: Schema.Array(RegExpTextSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['^epic/']))),
-  transitionHint: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('harness-kit tracker transition {key} "{status}"'))),
+  roles: RolesSchema.annotate({
+    description: 'The board\'s roles in workflow order, each `{ role, status }`, such as `{ "role": "in_flight", "status": "In Progress" }`.',
+  }),
+  skipBranches: Schema.Array(RegExpTextSchema)
+    .annotate({
+      description: 'Patterns of branches never judged.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(['^epic/']))),
+  transitionHint: Schema.NonEmptyString.annotate({
+    description: 'The fix that moves an issue, with `{key}` and `{status}` in place.',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('harness-kit tracker transition {key} "{status}"'))),
 });
 
 /**

@@ -1,7 +1,6 @@
 import { Duration, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { ReferencesOptionsSchema } from '#src/features/references/model/references-options.ts';
 
 /**
@@ -18,7 +17,7 @@ export const REFERENCES_CONSTRUCTOR = builtInConstructor({
   matchers: Function.constant({
     events: ['Stop'],
   }),
-  name: PolicyConstructorNameSchema.make('references'),
+  name: 'references',
   options: ReferencesOptionsSchema,
   rules: () => {
     return import('#src/features/references/lib/references-rule.ts');

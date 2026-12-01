@@ -3,7 +3,6 @@ import { Duration, Effect, Function } from 'effect';
 import { BranchSwitchOptionsSchema } from '#src/features/agents/model/branch-switch.ts';
 import { ReadonlyAgentOptionsSchema } from '#src/features/agents/model/readonly-agents.ts';
 import { builtInConstructor, type RuleMatchers, type RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import type { ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
 import { ForgeGuardOptionsSchema } from '#src/features/forge/model/forge-guard.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
@@ -50,7 +49,7 @@ export const BRANCH_NAME_CONSTRUCTOR = builtInConstructor({
   },
   failMode: 'closed',
   matchers: Function.constant(BEFORE_BASH),
-  name: PolicyConstructorNameSchema.make('branch-name'),
+  name: 'branch-name',
   options: BranchNameOptionsSchema,
   rules: () => {
     return import('#src/features/git/lib/branch-name-rule.ts');
@@ -69,7 +68,7 @@ export const PUSH_TARGET_CONSTRUCTOR = builtInConstructor({
   },
   failMode: 'closed',
   matchers: Function.constant(BEFORE_BASH),
-  name: PolicyConstructorNameSchema.make('push-target'),
+  name: 'push-target',
   options: PushTargetOptionsSchema,
   rules: () => {
     return import('#src/features/git/lib/push-target-rule.ts');
@@ -87,7 +86,7 @@ export const STASH_SAFETY_CONSTRUCTOR = builtInConstructor({
   },
   failMode: 'closed',
   matchers: Function.constant(BEFORE_BASH),
-  name: PolicyConstructorNameSchema.make('stash-safety'),
+  name: 'stash-safety',
   options: StashSafetyOptionsSchema,
   rules: () => {
     return import('#src/features/git/lib/stash-safety-rule.ts');
@@ -105,7 +104,7 @@ export const COMMIT_SUBJECT_CONSTRUCTOR = builtInConstructor({
   },
   failMode: 'open',
   matchers: Function.constant(AFTER_BASH),
-  name: PolicyConstructorNameSchema.make('commit-subject'),
+  name: 'commit-subject',
   options: CommitSubjectOptionsSchema,
   rules: () => {
     return import('#src/features/git/lib/commit-subject-rule.ts');
@@ -123,7 +122,7 @@ export const MERGE_METHOD_CONSTRUCTOR = builtInConstructor({
   },
   failMode: 'closed',
   matchers: Function.constant(BEFORE_BASH),
-  name: PolicyConstructorNameSchema.make('merge-method'),
+  name: 'merge-method',
   options: MergeMethodOptionsSchema,
   rules: () => {
     return import('#src/features/git/lib/merge-method-rule.ts');
@@ -141,7 +140,7 @@ export const READONLY_AGENTS_CONSTRUCTOR = builtInConstructor({
   },
   failMode: 'closed',
   matchers: Function.constant(BEFORE_BASH),
-  name: PolicyConstructorNameSchema.make('readonly-agents'),
+  name: 'readonly-agents',
   options: ReadonlyAgentOptionsSchema,
   rules: () => {
     return import('#src/features/agents/lib/readonly-agents-rule.ts');
@@ -159,7 +158,7 @@ export const BRANCH_SWITCH_CONSTRUCTOR = builtInConstructor({
   },
   failMode: 'closed',
   matchers: Function.constant(BEFORE_BASH),
-  name: PolicyConstructorNameSchema.make('branch-switch'),
+  name: 'branch-switch',
   options: BranchSwitchOptionsSchema,
   rules: () => {
     return import('#src/features/agents/lib/branch-switch-rule.ts');
@@ -177,7 +176,7 @@ export const FORGE_GUARD_CONSTRUCTOR = builtInConstructor({
   },
   failMode: 'closed',
   matchers: Function.constant(BEFORE_BASH),
-  name: PolicyConstructorNameSchema.make('forge-guard'),
+  name: 'forge-guard',
   options: ForgeGuardOptionsSchema,
   rules: () => {
     return import('#src/features/forge/lib/forge-guard-rule.ts');

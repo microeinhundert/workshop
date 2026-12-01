@@ -164,7 +164,7 @@ layer(NodeServices.layer)('Config loading', (it) => {
     });
   });
 
-  it.effect('refuses a Policy id listed twice', () => {
+  it.effect('refuses a Policy id listed twice, even after a preset, and says to map over or filter the preset instead', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
 
@@ -177,6 +177,7 @@ layer(NodeServices.layer)('Config loading', (it) => {
       const failure = yield* policyIds(path.join(root, 'harness.config.json')).pipe(Effect.flip);
 
       assert.include(failure.message, 'the Policy id guard is listed twice');
+      assert.include(failure.message, 'map over the preset or filter the entry out');
     });
   });
 

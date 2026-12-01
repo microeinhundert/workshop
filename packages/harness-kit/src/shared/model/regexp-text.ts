@@ -1,17 +1,24 @@
 import { Function, Result, Schema } from 'effect';
 
+import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
+
 /**
  * The check that a configured text compiles as a regular expression (with the `u` flag) once `fill` has filled in what
  * stands for a part of it (`{issue_url}` of a PR-body first line); the identity for a plain pattern.
  */
 export const compilesAsRegExp = (fill: (text: string) => string) => {
-  return Schema.makeFilter((text: string) => {
-    const compiled = Result.try(() => {
-      return new RegExp(fill(text), 'u');
-    });
+  return Schema.makeFilter(
+    (text: string) => {
+      const compiled = Result.try(() => {
+        return new RegExp(fill(text), 'u');
+      });
 
-    return Result.isSuccess(compiled) || `is not a regular expression: ${text}`;
-  });
+      return Result.isSuccess(compiled) || `is not a regular expression: ${text}`;
+    },
+    {
+      toJsonSchema: unexpressedCheck,
+    },
+  );
 };
 
 /**

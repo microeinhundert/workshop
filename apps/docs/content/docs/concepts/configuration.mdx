@@ -3,7 +3,7 @@ title: The configuration
 description: Where harness-kit finds its configuration, how entries are written, how a repository extends a central configuration, and how a person loosens one Policy on purpose.
 ---
 
-The configuration is the one file that says which guardrails a repository has: a TypeScript module whose default export is typed by `defineConfig`, or the same object as JSON.
+The configuration is the one file that says which guardrails a repository has: a TypeScript module whose default export is typed by `defineConfig`, or the same object as JSON. `defineConfig` also types each entry's `options` by the built-in Policy its `use` names, so options of the wrong shape fail the type check.
 
 <Callout title="A typo fails loudly">The kit decodes the configuration on every hook call and refuses a key it does not know, so a misspelt option never leaves a Policy looser than written.</Callout>
 
@@ -56,7 +56,7 @@ A preset is ready-made data for a common tool. A preset is never code of its own
 
 - **Command tables** for `command-policy`: `preset: 'kubectl'`, `preset: 'helm'`, `preset: 'package-manager'` and more ([Commands](/docs/policies/commands)).
 - **Formatters** for `format-on-edit`: `preset: 'prettier'`, `preset: 'biome'`, `preset: 'gofmt'` and more ([Formatting](/docs/policies/formatting)).
-- **`GIT_CONVENTIONS`**, the git guards with their defaults, which you spread into `policies` and override by id ([Git and forge](/docs/policies/git-and-forge)).
+- **`GIT_CONVENTIONS`**, the git guards with their defaults, which you spread into `policies`. An id names one entry of a file, so change one of its entries by mapping over the preset, or filter it out and write your own ([Git and forge](/docs/policies/git-and-forge)); a second entry with the same id is an error, not an override.
 
 The [presets reference](/docs/reference/presets) lists them all with their values.
 

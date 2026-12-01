@@ -1,4 +1,4 @@
-import type { HarnessConfigInput } from '@microeinhundert/harness-kit';
+import type { ConfigEntryInput } from '@microeinhundert/harness-kit';
 
 import { DEPLOY_BRANCHES, SHARED_BRANCHES } from './stand-ins.ts';
 
@@ -6,7 +6,7 @@ import { DEPLOY_BRANCHES, SHARED_BRANCHES } from './stand-ins.ts';
  * The guards of a tool call before it runs (P5–P9). `hook-bypass` (`--no-verify`, `core.hooksPath`, `HUSKY=0`, P5) and
  * `self-protection` (writes to the settings, this configuration and the session state, P7) are on by default.
  */
-export const GUARD_POLICIES: HarnessConfigInput['policies'] = [
+export const GUARD_POLICIES: readonly ConfigEntryInput[] = [
   {
     // P5: no commit on a shared branch, and a branch's first commit only once it is named `<type>/proj-<n>-<slug>`.
     id: 'branch-name',

@@ -5,7 +5,11 @@ import { Array, Effect, Option, pipe, Schema, String } from 'effect';
  * a call that carries `agent_id`; an `--agent` main thread carries only `agent_type`), `all` or `none`.
  */
 export const BranchSwitchOptionsSchema = Schema.Struct({
-  forbid: Schema.Literals(['all', 'none', 'subagents']).pipe(Schema.withDecodingDefaultKey(Effect.succeed('subagents'))),
+  forbid: Schema.Literals(['all', 'none', 'subagents'])
+    .annotate({
+      description: "Who may not switch the shared checkout's branch: `subagents` (a call that carries `agent_id`), `all` or `none`.",
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed('subagents'))),
 });
 
 /**

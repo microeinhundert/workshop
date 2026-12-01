@@ -25,16 +25,7 @@ None is on by default.
 
 Runs a command, typically lint or tests, scoped to what the session changed, and blocks the stop when it fails. Fails closed, with a 5-minute timeout.
 
-| Option        | What it does                                                                                                                                                                     |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `run`         | the command, run with `bash -c` in the Policy's folder; `{diff_base}` is replaced by the base commit                                                                             |
-| `whenChanged` | globs; when no changed file matches, the stop passes without running                                                                                                             |
-| `diffBase`    | where "changed" starts: `session-start` (the commit `HEAD` was on when the session began, the default), `{ mergeBase: 'origin/main' }`, `{ ref }`; the first that git finds wins |
-| `fallbackRun` | the command to run on the whole tree when no base is found                                                                                                                       |
-| `require`     | `{ file, hint }`: a file that must exist first, such as `node_modules/.bin/turbo`, and what to run when it does not                                                              |
-| `envSetup`    | shell lines run before the command, such as selecting a Node version                                                                                                             |
-| `retryOnExit` | exit codes that run the command once more, such as an interrupted run                                                                                                            |
-| `output`      | how much output the agent reads: `maxLines`, `maxLineChars`, and `dedupe: 'tsc'` to show each TypeScript error once                                                              |
+<include>../../policy-options/stop-command.mdx</include>
 
 Changed means committed since the base, plus uncommitted, plus untracked. The full output is kept in the session state and named in the message:
 
@@ -51,12 +42,7 @@ Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...
 
 Blocks a stop while a branch the session touched has uncommitted changes or commits no remote has. Fails open.
 
-| Option              | Default                                                               |
-| ------------------- | --------------------------------------------------------------------- |
-| `require`           | `['committed', 'pushed']`                                             |
-| `protectedBranches` | the repository's default branch, left alone                           |
-| `skipStates`        | `merge`, `rebase`, `cherry-pick`, `revert` in progress are left alone |
-| `remote`            | `origin`                                                              |
+<include>../../policy-options/work-saved.mdx</include>
 
 Deploy branches of the repository's project are left alone too.
 

@@ -6,10 +6,11 @@ import { includedFiles, inlineCheckedExamples, unhighlightedBlocks } from '#src/
 import { everyContentPage, handWrittenPages } from '#tests/helpers/docs-files.ts';
 
 /**
- * The folders the type check of this package covers that a page may embed code from: its examples, and the repository's
- * own `harness.config.ts`, which harness-kit's type check covers.
+ * The files a page may embed: code from the folders the type check of this package covers (its examples, and the
+ * repository's own `harness.config.ts`, which harness-kit's type check covers), and the option tables the build
+ * generates from harness-kit's options Schemas (`content/policy-options/`), which hold no code.
  */
-const CHECKED_EXAMPLES = ['examples/', '../../harness.config.ts'];
+const CHECKED_EXAMPLES = ['examples/', '../../harness.config.ts', 'content/policy-options/'];
 
 layer(NodeServices.layer)('The code examples of the docs', (it) => {
   it.effect('come from files the type check covers, never written inline', () => {

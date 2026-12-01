@@ -69,14 +69,18 @@ const redirectionWords = (redirection: AnyRedirection): readonly Word[] => {
 };
 
 /**
- * The words a command holds itself, before its redirections: a simple command's assignment values and words, a `for`
+ * The words a command holds itself, before its redirections: a simple command's assignment subscripts, values and words, a `for`
  * loop's items, the arithmetic of an arithmetic command and of a C-style `for` header, and a `case` command's word and
  * patterns.
  */
 const ownWords = (command: Command): readonly Word[] => {
   return Match.value(command).pipe(
     Match.tag('SimpleCommand', ({ assignments, words }) => {
-      return [...Array.map(assignments, Struct.get('value')), ...words];
+      const assigned = Array.flatMap(assignments, ({ subscript, value }) => {
+        return [...Option.toArray(subscript), value];
+      });
+
+      return [...assigned, ...words];
     }),
     Match.tag('For', ({ items }) => {
       return Option.getOrElse(items, Function.constant([]));

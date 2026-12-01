@@ -3,6 +3,7 @@ import { Array, Duration, Function, Option, pipe, Predicate, Schema, String, Tup
 
 import { COMMAND_CLEANUP_ALLOWANCE } from '#src/features/session/model/session-start-deadline.ts';
 import { GlobSchema } from '#src/shared/model/glob-match.ts';
+import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 
 /**
  * The placeholder of a formatter's command that stands for the edited file.
@@ -14,9 +15,14 @@ export const FILE_PLACEHOLDER = '{file}';
  * since a formatter runs on the one edited file and never on the whole repository.
  */
 const FormatterCommandSchema = Schema.NonEmptyArray(Schema.NonEmptyString).check(
-  Schema.makeFilter((words) => {
-    return Array.some(words, String.includes(FILE_PLACEHOLDER)) || `has no word with ${FILE_PLACEHOLDER}, the edited file: ${Array.join(words, ' ')}`;
-  }),
+  Schema.makeFilter(
+    (words) => {
+      return Array.some(words, String.includes(FILE_PLACEHOLDER)) || `has no word with ${FILE_PLACEHOLDER}, the edited file: ${Array.join(words, ' ')}`;
+    },
+    {
+      toJsonSchema: unexpressedCheck,
+    },
+  ),
 );
 
 /**
@@ -80,8 +86,14 @@ const PresetFormatterSchema = Schema.Struct({
  * - `deadlineMillis`: how long the formatter may run before it is stopped (10000).
  */
 export const FormatOnEditOptionsSchema = Schema.Struct({
-  deadlineMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
-  formatters: Schema.NonEmptyArray(Schema.Union([CustomFormatterSchema, PresetFormatterSchema])),
+  deadlineMillis: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+      description: 'How long the formatter may run, in milliseconds, before it is stopped (10000 when absent).',
+    }),
+  ),
+  formatters: Schema.NonEmptyArray(Schema.Union([CustomFormatterSchema, PresetFormatterSchema])).annotate({
+    description: 'The formatters in the order they are tried, each a `preset` or a command; the first whose glob takes the edited file and whose `whenFile` the folder holds runs, and no other.',
+  }),
 });
 
 /**

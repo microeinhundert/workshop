@@ -2,7 +2,6 @@ import { Duration, Function, Option, Schema, Struct } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
 import { DEFAULT_ADAPTER_TIMEOUT } from '#src/features/config/model/config-adapters.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { externalPolicyTimeout } from '#src/features/hook/lib/external-policy.ts';
 import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
@@ -13,11 +12,27 @@ import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input
  * follows.
  */
 export const ExternalPolicyOptionsSchema = Schema.Struct({
-  adapter: Schema.NonEmptyString,
-  agentTypes: Schema.String.pipe(Schema.Array, Schema.optionalKey),
-  events: Schema.NonEmptyArray(HookEventSchema),
-  timeoutMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
-  tools: Schema.String.pipe(Schema.Array, Schema.optionalKey),
+  adapter: Schema.NonEmptyString.annotate({
+    description: "The adapter that decides, by its name under the configuration's `adapters`.",
+  }),
+  agentTypes: Schema.String.pipe(Schema.Array)
+    .annotate({
+      description: 'The agent types the Policy runs for; every agent and the main session when absent.',
+    })
+    .pipe(Schema.optionalKey),
+  events: Schema.NonEmptyArray(HookEventSchema).annotate({
+    description: 'The hook events the Policy runs for.',
+  }),
+  timeoutMillis: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+      description: "How long one `decide` may take, in milliseconds; the adapter's own timeout when shorter, 10000 when absent. The Policy's timeout follows from it.",
+    }),
+  ),
+  tools: Schema.String.pipe(Schema.Array)
+    .annotate({
+      description: 'The tools the Policy runs for, each a name or a prefix ending in `*`; every tool when absent.',
+    })
+    .pipe(Schema.optionalKey),
 });
 
 /**
@@ -53,7 +68,7 @@ export const EXTERNAL_POLICY_CONSTRUCTOR = builtInConstructor({
   matchers: (options) => {
     return Struct.omit(options, ['adapter', 'timeoutMillis']);
   },
-  name: PolicyConstructorNameSchema.make('external'),
+  name: 'external',
   options: ExternalPolicyOptionsSchema,
   rules: () => {
     return import('#src/features/hook/lib/external-rule.ts');

@@ -17,12 +17,7 @@ These checks look at the checkout the session actually works in, when it starts,
 
 Keeps a [CodeGraph](https://github.com/colbymchenry/codegraph) index of the checkout current, and tells the agent to ask it before reading files. It runs `codegraph sync`; a checkout without an index (a fresh worktree) gets `codegraph init` in the background, and the context names its log.
 
-| Option           | Default                                        |
-| ---------------- | ---------------------------------------------- |
-| `bin`            | `node_modules/.bin/codegraph`, in the checkout |
-| `context`        | `true`; `false` keeps a synced index silent    |
-| `installCommand` | the project's install command                  |
-| `deadlineMillis` | 6000                                           |
+<include>../../policy-options/codegraph.mdx</include>
 
 ```harness title="What the agent reads"
 CodeGraph sync skipped: /work/repository has no node_modules/.bin/codegraph. Run `npm ci` in /work/repository, then `npx codegraph sync`.
@@ -37,23 +32,13 @@ Warns when the checkout would load **another checkout's** packages, so the agent
 
 The context names the first such package, counts the rest, and tells the agent to run the install command there.
 
-| Option           | Default                                             |
-| ---------------- | --------------------------------------------------- |
-| `manifests`      | `{apps,packages}/*/package.json`                    |
-| `scope`          | every package; set it to check only yours, `@acme/` |
-| `installCommand` | the project's install command                       |
-| `deadlineMillis` | 6000                                                |
+<include>../../policy-options/workspace-links.mdx</include>
 
 ## `worktree-health`
 
 Warns about a linked worktree whose `HEAD` is neither the main checkout's nor a descendant of it, and names the `git -C <worktree> merge --ff-only <sha>` that brings it up. Warns when the disk holding the checkout has less than `lowDisk` free, listing the `node_modules` of every other worktree with its size and the commands that remove them.
 
-| Option            | Default                                                |
-| ----------------- | ------------------------------------------------------ |
-| `lowDisk`         | `"10 GiB"`; any size with its unit, such as `"1.5 GB"` |
-| `worktreesFolder` | `.claude/worktrees`                                    |
-| `measureMillis`   | 4000                                                   |
-| `deadlineMillis`  | 6000                                                   |
+<include>../../policy-options/worktree-health.mdx</include>
 
 ## Timing
 

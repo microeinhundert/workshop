@@ -215,11 +215,3 @@ export const decodeHarnessConfig = Schema.decodeUnknownEffect(HarnessConfigSchem
  * Whether a configuration entry names a constructor rather than being a Policy written in code.
  */
 export const isPolicyEntry = Schema.is(PolicyEntrySchema);
-
-/**
- * Types a harness configuration where it is written: `export default defineConfig({ policies: [ … ] })` in
- * `harness.config.ts`. The configuration is decoded when the hook loads it.
- */
-export const defineConfig = (config: HarnessConfigInput) => {
-  return config;
-};

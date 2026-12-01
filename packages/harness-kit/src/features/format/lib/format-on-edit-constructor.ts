@@ -1,7 +1,6 @@
 import { Array, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { FORMAT_TIMEOUT, FormatOnEditOptionsSchema, formatTimeout } from '#src/features/format/model/formatter.ts';
 
 /**
@@ -30,7 +29,7 @@ export const FORMAT_ON_EDIT = builtInConstructor({
     events: ['PostToolUse'],
     tools: EDIT_TOOLS,
   }),
-  name: PolicyConstructorNameSchema.make('format-on-edit'),
+  name: 'format-on-edit',
   options: FormatOnEditOptionsSchema,
   rules: () => {
     return import('#src/features/format/lib/format-on-edit-rule.ts');

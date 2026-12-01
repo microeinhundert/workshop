@@ -19,7 +19,7 @@ It loads the configuration exactly as a hook does, asks every adapter what it ca
 
 ## 2. What does one call get?
 
-`harness-kit explain` takes a hook payload on standard input and shows every Policy that runs for it, with its Decision and how long it took, the Policies that do not run, and the answer the hook would give, with its exit code:
+`harness-kit explain` takes a hook payload on standard input and shows every configured Policy that runs for it with its Decision and time, those that do not run, and the hook's answer with its exit code. The kit's internal `touches` Policy runs too but is not listed:
 
 ```sh
 npx harness-kit explain < payload.json
@@ -32,7 +32,6 @@ Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 - package-managers allows (69.9 ms)
 - self-protection allows (45.6 ms)
 - hook-bypass allows (47.7 ms)
-Not run: touches
 The hook exits with 2 and writes to standard error:
 `kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.

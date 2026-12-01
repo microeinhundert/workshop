@@ -1,10 +1,10 @@
-import type { HarnessConfigInput } from '@microeinhundert/harness-kit';
+import type { ConfigEntryInput } from '@microeinhundert/harness-kit';
 
 /**
  * The Policies that keep a session's working copy and machine ready: the rules (P1) and the toolchain (P2) at its
  * start, the edited file formatted (P10), and the machine kept awake while a turn runs (P20).
  */
-export const SESSION_POLICIES: HarnessConfigInput['policies'] = [
+export const SESSION_POLICIES: readonly ConfigEntryInput[] = [
   {
     // P1: the rules every repository gets, those of its stack, and its group's variants of them.
     id: 'rules',

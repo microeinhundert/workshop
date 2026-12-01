@@ -1,7 +1,6 @@
 import { Duration, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { StopCommandOptionsSchema } from '#src/features/stop-command/model/stop-command-options.ts';
 
 /**
@@ -28,7 +27,7 @@ export const STOP_COMMAND_CONSTRUCTOR = builtInConstructor({
   matchers: Function.constant({
     events: ['Stop'],
   }),
-  name: PolicyConstructorNameSchema.make('stop-command'),
+  name: 'stop-command',
   options: StopCommandOptionsSchema,
   rules: () => {
     return import('#src/features/stop-command/lib/stop-command-rule.ts');

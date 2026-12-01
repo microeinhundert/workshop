@@ -1,4 +1,4 @@
-import { Array, Option, pipe, Predicate, Record, Result, Schema } from 'effect';
+import { Array, Function, Option, pipe, Predicate, Record, Result, Schema, SchemaTransformation } from 'effect';
 
 /**
  * A marker of a stack: a file a folder holds, such as `Gemfile`, or that a folder up to `depth` levels below it holds
@@ -27,15 +27,87 @@ export const StackSchema = Schema.Struct({
 export type Stack = typeof StackSchema.Type;
 
 /**
- * The stacks of a configuration by name, `stacks.<name>.detect`, in the order they are detected in: the first one
- * written whose marker a folder holds is the folder's stack.
+ * The stacks by name, in the order they are detected in.
  */
-export const StacksSchema = Schema.Record(Schema.String, StackSchema);
+const StackRecordSchema = Schema.Record(Schema.String, StackSchema);
 
 /**
  * The stacks of a configuration by name.
  */
-export type Stacks = typeof StacksSchema.Type;
+export type Stacks = typeof StackRecordSchema.Type;
+
+/**
+ * A stack of the list form, its name beside its markers.
+ */
+const NamedStackSchema = Schema.Struct({
+  ...StackSchema.fields,
+  name: Schema.NonEmptyString,
+});
+
+/**
+ * A stack of the list form.
+ */
+type NamedStack = typeof NamedStackSchema.Type;
+
+/**
+ * The stacks as a list, each name once: the form whose order no formatter or key-sorting lint changes.
+ */
+const StackListSchema = Schema.Array(NamedStackSchema).check(
+  Schema.makeFilter((stacks) => {
+    const names = Array.map(stacks, ({ name }) => {
+      return name;
+    });
+
+    return pipe(
+      Array.findFirst(names, (name, index) => {
+        return Array.contains(Array.take(names, index), name);
+      }),
+      Option.match({
+        onNone: Function.constant(true),
+        onSome: (name) => {
+          return `the stack ${name} is listed twice`;
+        },
+      }),
+    );
+  }),
+);
+
+/**
+ * The stacks of a configuration in the order they are detected in, the first one whose marker a folder holds being
+ * the folder's stack: a list of `{ name, detect }` (`[{ name: 'ruby', detect: [...] }, { name: 'node', ... }]`), whose
+ * order nothing reorders, or a map of `stacks.<name>.detect`, read in the order its keys are written (so a file whose
+ * keys a lint sorts says `Key order matters.` above it, or uses the list). Both decode to the map.
+ */
+export const StacksSchema = Schema.Union([
+  StackRecordSchema,
+  StackListSchema.pipe(
+    Schema.decodeTo(
+      StackRecordSchema,
+      SchemaTransformation.transform({
+        decode: (stacks: readonly NamedStack[]): Stacks => {
+          return Record.fromEntries(
+            Array.map(stacks, ({ detect, name }) => {
+              return [
+                name,
+                {
+                  detect,
+                },
+              ];
+            }),
+          );
+        },
+        encode: (stacks: Stacks): readonly NamedStack[] => {
+          return Array.map(Record.toEntries(stacks), ([name, { detect }]) => {
+            return {
+              detect,
+              name,
+            };
+          });
+        },
+      }),
+    ),
+  ),
+]);
 
 /**
  * The stacks a configuration without `stacks` detects, in the reference harness's order: a `Gemfile`, then a

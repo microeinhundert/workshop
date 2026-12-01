@@ -14,10 +14,26 @@ import { sessionStartDeadline } from '#src/features/session/model/session-start-
  * - `deadlineMillis`: how long the check may take before it says why it could not finish (default 6000).
  */
 export const WorkspaceLinksOptionsSchema = Schema.Struct({
-  deadlineMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
-  installCommand: Schema.optionalKey(Schema.NonEmptyString),
-  manifests: Schema.optionalKey(Schema.NonEmptyString),
-  scope: Schema.optionalKey(Schema.NonEmptyString),
+  deadlineMillis: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+      description: 'How long the check may take, in milliseconds, before it says why it could not finish (6000 when absent).',
+    }),
+  ),
+  installCommand: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "The command the context tells the agent to run in the checkout; the project's package manager's when absent.",
+    }),
+  ),
+  manifests: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "The glob, relative to the checkout, of its workspace packages' manifests; `{apps,packages}/*/package.json` when absent.",
+    }),
+  ),
+  scope: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: 'The prefix of the workspace package names the check reads, such as `@acme/`; every workspace package when absent.',
+    }),
+  ),
 });
 
 /**

@@ -14,7 +14,7 @@ Create `harness.config.ts` at the root of the repository:
 
 <include meta='title="harness.config.ts"'>../../../examples/getting-started/quick-start.config.ts</include>
 
-Each entry turns on one [built-in Policy](/docs/policies): `use` names it, `id` names this entry, `options` configure it. `GIT_CONVENTIONS` is a [preset](/docs/concepts/configuration#presets), ready-made git guard entries you spread in.
+Each entry turns on one [built-in Policy](/docs/policies): `use` names it, `id` names this entry, `options` configure it. `defineConfig` types the options by the `use`, so your editor completes them and the type check refuses a wrong shape. `GIT_CONVENTIONS` is a [preset](/docs/concepts/configuration#presets), ready-made git guard entries you spread in.
 
 </Step>
 <Step>

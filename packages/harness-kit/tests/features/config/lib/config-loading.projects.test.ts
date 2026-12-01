@@ -60,4 +60,72 @@ layer(NodeServices.layer)('Config loading of projects and stacks', (it) => {
       assert.deepStrictEqual([config.projects.identity, Option.map(config.projects.source, commandExecutable), Record.keys(config.projects.stacks)], ['origin-basename', Option.some(Option.some(path.join(root, 'repository', 'bin', 'projects'))), ['deno']]);
     });
   });
+
+  it.effect('takes stacks written as a list in the order written, which no key sorting changes', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'harness.config.json': {
+          policies: [],
+          stacks: [
+            {
+              detect: [
+                {
+                  file: 'Gemfile',
+                },
+              ],
+              name: 'ruby',
+            },
+            {
+              detect: [
+                {
+                  file: 'package.json',
+                },
+              ],
+              name: 'node',
+            },
+          ],
+        },
+      });
+
+      const config = yield* loadConfig(STAND_IN_CONSTRUCTORS, path.join(root, 'harness.config.json')).pipe(Effect.orDie);
+
+      assert.deepStrictEqual(Record.keys(config.projects.stacks), ['ruby', 'node']);
+    });
+  });
+
+  it.effect('refuses a list of stacks that names a stack twice', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        'harness.config.json': {
+          policies: [],
+          stacks: [
+            {
+              detect: [
+                {
+                  file: 'Gemfile',
+                },
+              ],
+              name: 'ruby',
+            },
+            {
+              detect: [
+                {
+                  file: 'Gemfile.lock',
+                },
+              ],
+              name: 'ruby',
+            },
+          ],
+        },
+      });
+
+      const failure = yield* loadConfig(STAND_IN_CONSTRUCTORS, path.join(root, 'harness.config.json')).pipe(Effect.flip);
+
+      assert.include(failure.message, 'the stack ruby is listed twice');
+    });
+  });
 });

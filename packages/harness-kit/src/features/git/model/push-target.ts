@@ -36,13 +36,31 @@ export const PullRequestHeadSchema = Schema.Struct({
  * - `copies`: the suffixes of a branch's copies.
  */
 export const PushTargetOptionsSchema = Schema.Struct({
-  allowDryRun: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
-  copies: CopiesSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
-  deployBranches: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
-  forgeRemote: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
-  protectedBranches: Schema.optionalKey(BranchListSchema),
-  pullRequestHead: PullRequestHeadSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
-  unknownLocation: Schema.Literals(['allow', 'refuse']).pipe(Schema.withDecodingDefaultKey(Effect.succeed('refuse'))),
+  allowDryRun: Schema.Boolean.annotate({
+    description: 'Whether a `--dry-run` push passes.',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
+  copies: CopiesSchema.annotate({
+    description: "The suffixes of a branch's copies.",
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  deployBranches: BranchListSchema.annotate({
+    description: "Globs of deploy branches, which the pull request head check leaves alone, beside the project's.",
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  forgeRemote: Schema.NonEmptyString.annotate({
+    description: "The remote the forge's pull requests live on.",
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
+  protectedBranches: Schema.optionalKey(
+    BranchListSchema.annotate({
+      description: "The shared branches no push may write to, directly, through the branch's upstream or through `push.default=upstream`; the default branch of the remote the push names when absent.",
+    }),
+  ),
+  pullRequestHead: PullRequestHeadSchema.annotate({
+    description: 'The check that refuses a push to a copy of a branch that already has an open pull request.',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  unknownLocation: Schema.Literals(['allow', 'refuse'])
+    .annotate({
+      description: '`refuse` refuses a push that writes the current branch from a folder the guard cannot follow; `allow` lets it run.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed('refuse'))),
 });
 
 /**

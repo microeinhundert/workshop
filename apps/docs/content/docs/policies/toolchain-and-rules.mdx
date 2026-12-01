@@ -18,11 +18,7 @@ Both fail open; neither is on by default.
 
 Names each `required` tool missing from the session's `PATH`, with its install hint, and checks each pinned version:
 
-| Option        | What it holds                                                                                                        |
-| ------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `required`    | `{ name, hint }` for each tool that must be installed                                                                |
-| `pins`        | `{ name, versionCommand, expect or expectFromFile, match?, blocking?, hint? }` for each tool whose version is pinned |
-| `overrideEnv` | the variable that lets a session go on despite a mismatch: `HARNESS_ALLOW_ENV_SKEW`                                  |
+<include>../../policy-options/toolchain.mdx</include>
 
 A pin runs `versionCommand` without a shell and compares the first version it prints with `expect`, or with the nearest `expectFromFile` (`.nvmrc`, `.ruby-version`) up to the repository root.
 
@@ -50,11 +46,7 @@ Fix: Start a new session on the pinned version. If your shell sets the version u
 
 Copies your team's rules, Markdown files Claude Code reads from `.claude/rules/`, into the session's folder at every start, so every repository gets the current version without committing a copy.
 
-| Option    | What it holds                                                                                                                                      |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sources` | folders to copy `*.md` files from, each `{ from, scope, into? }`: `always`, `stack` (`{stack}` in the path) or `group` (`{group}`)                 |
-| `target`  | where they go, below `.claude/rules/` (default `.claude/rules/harness`)                                                                            |
-| `ignore`  | how the target is kept out of git: `info-exclude` (the default) adds it to the repository's `info/exclude`; `warn` only warns; `none` does neither |
+<include>../../policy-options/rules.mdx</include>
 
 - A `from` is relative to the configuration file that names it, so a central configuration can ship its rules beside it.
 - `{stack}` and `{group}` are the repository's [stack and project group](/docs/concepts/projects-and-stacks).

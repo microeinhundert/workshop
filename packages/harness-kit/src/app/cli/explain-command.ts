@@ -12,9 +12,9 @@ import { withoutStateWrites } from '#src/features/session/lib/state-dry-run.ts';
  */
 const explainConfigured = Effect.gen(function* () {
   const configFlag = yield* ConfigFlag;
-  const policies = yield* explainedPolicies(configFlag);
+  const explained = yield* explainedPolicies(configFlag);
 
-  return yield* explainHook(policies);
+  return yield* explainHook(explained);
 }).pipe(withoutStateWrites, Effect.scoped);
 
 /**

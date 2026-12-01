@@ -2,7 +2,6 @@ import { Duration, Struct } from 'effect';
 
 import { type CommandPolicyOptions, CommandPolicyOptionsSchema } from '#src/features/command/model/command-table.ts';
 import { builtInConstructor, type RuleMatchers } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 
 /**
  * How long the command Policy may take by default: long enough for a context command and the list files.
@@ -34,7 +33,7 @@ export const COMMAND_POLICY_CONSTRUCTOR = builtInConstructor({
   },
   failMode: 'closed',
   matchers: commandMatchers,
-  name: PolicyConstructorNameSchema.make('command-policy'),
+  name: 'command-policy',
   options: CommandPolicyOptionsSchema,
   rules: () => {
     return import('#src/features/command/lib/command-policy-rule.ts');

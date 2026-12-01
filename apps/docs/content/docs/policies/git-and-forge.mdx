@@ -38,7 +38,7 @@ Each guard reads the commands a Bash call would actually run (after `cd`, with `
 
 ## The git conventions preset
 
-`GIT_CONVENTIONS` holds `branch-name`, `push-target`, `stash-safety`, `commit-subject`, `readonly-agents` and `branch-switch` with their defaults. Spread it into `policies`, and change an entry's options by mapping over it, since one id may appear only once. `merge-method` and `forge-guard` depend on a team's branches and process, so add them yourself:
+`GIT_CONVENTIONS` holds `branch-name`, `push-target`, `stash-safety`, `commit-subject`, `readonly-agents` and `branch-switch` with their defaults. Spread it into `policies`; to change an entry, map over the preset or filter it out and write your own: a second entry with the same id is an error. `merge-method` and `forge-guard` depend on a team's branches and process, so add them yourself:
 
 <include meta='title="harness.config.ts"'>../../../examples/policies/git.config.ts</include>
 

@@ -1,5 +1,6 @@
-import { Brand, Effect, Function, Predicate, Struct } from 'effect';
+import { Brand, Effect, Function, Predicate, type Schema, Struct } from 'effect';
 
+import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { type ConstructedEntry, type PolicyConstructor, policyConstructor, type PolicyConstructorDefinition, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
@@ -30,23 +31,36 @@ export type RuleAfterVerdict = NonNullable<PolicyRule['afterVerdict']>;
  *
  * The module loads the first time a call the matchers name reaches the rule, so a configuration without the constructor,
  * and a call of an event it does not answer, never loads it.
+ *
+ * Its `name` is the plain text an entry's `use` names it by, and its `options` a Schema whose encoded side is the
+ * options as an entry writes them, so the constructor it builds carries both as types: `defineConfig` types an entry's
+ * `options` by its `use` from them.
  */
-export interface BuiltInConstructorDefinition<Options, Rules> extends Omit<PolicyConstructorDefinition<Options>, 'make'> {
+export interface BuiltInConstructorDefinition<Options, Rules, Name extends string = string, Encoded = unknown> extends Omit<PolicyConstructorDefinition<Options>, 'make' | 'name' | 'options'> {
   readonly afterVerdict?: (rules: Rules, options: Options, entry: ConstructedEntry) => RuleAfterVerdict;
   readonly decide?: (rules: Rules, options: Options, entry: ConstructedEntry) => RuleRun;
   readonly matchers: (options: Options) => RuleMatchers;
+  readonly name: Name;
+  readonly options: Schema.Codec<Options, Encoded>;
   readonly rules: () => Promise<Rules>;
 }
 
 /**
- * A Policy constructor built by {@link builtInConstructor}, the only kind `BUILT_IN_CONSTRUCTORS` lists.
+ * The key of the types a built-in constructor carries, which no value holds.
  */
-export type BuiltInConstructor = Brand.Brand<'BuiltInConstructor'> & PolicyConstructor;
+declare const BuiltInEntryType: unique symbol;
 
 /**
- * Marks a constructor as built in.
+ * A Policy constructor built by {@link builtInConstructor}, the only kind `BUILT_IN_CONSTRUCTORS` lists. It carries, as
+ * types only, the name an entry's `use` gives it and its options as an entry writes them.
  */
-const BuiltInConstructor = Brand.nominal<BuiltInConstructor>();
+export type BuiltInConstructor<Name extends string = string, Encoded = unknown> = Brand.Brand<'BuiltInConstructor'> &
+  PolicyConstructor & {
+    readonly [BuiltInEntryType]?: {
+      readonly name: Name;
+      readonly options: Encoded;
+    };
+  };
 
 /**
  * The `run` of a rule that decides nothing: every call is allowed.
@@ -91,11 +105,14 @@ const onDemandRule = <Options, Rules>(definition: BuiltInConstructorDefinition<O
  * Builds a built-in constructor whose rule loads on demand: the descriptor is all a hook call loads with the
  * configuration, and the rule's module loads through `loadChunk` the first time a call it runs for reaches it.
  */
-export const builtInConstructor = <Options, Rules>(definition: BuiltInConstructorDefinition<Options, Rules>): BuiltInConstructor => {
-  return BuiltInConstructor(
+export const builtInConstructor = <const Name extends string, Options, Encoded, Rules>(definition: BuiltInConstructorDefinition<Options, Rules, Name, Encoded>): BuiltInConstructor<Name, Encoded> => {
+  const markBuiltIn = Brand.nominal<BuiltInConstructor<Name, Encoded>>();
+
+  return markBuiltIn(
     policyConstructor({
-      ...Struct.omit(definition, ['afterVerdict', 'decide', 'matchers', 'rules']),
+      ...Struct.omit(definition, ['afterVerdict', 'decide', 'matchers', 'name', 'rules']),
       make: onDemandRule(definition, loadChunk(definition.rules)),
+      name: PolicyConstructorNameSchema.make(definition.name),
     }),
   );
 };

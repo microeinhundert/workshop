@@ -1,7 +1,6 @@
 import { Duration, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { WorkSavedOptionsSchema } from '#src/features/work-saved/model/work-saved.ts';
 
 /**
@@ -24,7 +23,7 @@ export const WORK_SAVED_CONSTRUCTOR = builtInConstructor({
   matchers: Function.constant({
     events: ['Stop'],
   }),
-  name: PolicyConstructorNameSchema.make('work-saved'),
+  name: 'work-saved',
   options: WorkSavedOptionsSchema,
   rules: () => {
     return import('#src/features/work-saved/lib/work-saved-rule.ts');

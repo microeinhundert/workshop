@@ -36,18 +36,7 @@ The [presets reference](/docs/reference/presets) shows each table in full.
 
 ## Writing a table
 
-| Option                         | What it does                                                                                                                                                      |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tool`, `aliases`              | the program the table screens, by the last part of its path. Without `tool`, the table screens every command.                                                     |
-| `allow`, `deny`, `local`       | lists of word prefixes (`rollout status`; `*` for every command), inline or `{ file: … }` with one item per line                                                  |
-| `default`                      | what happens to a command on no list: `allow` (the default), `ask` or `deny`                                                                                      |
-| `production`, `context`        | regular expressions for production contexts, and how to read the context (`context.flag`, `context.command`)                                                      |
-| `alwaysDenyTokens`, `denyArgs` | words or argument patterns that are refused before anything else                                                                                                  |
-| `denyWrites`                   | refuse any line that would write a file, except to `/dev/null`                                                                                                    |
-| `denyAssignments`              | refuse any line that sets a variable for what it runs (`PATH=…`, `export`, `env -i`), so no allowed command runs another program through `PATH` or `NODE_OPTIONS` |
-| `agentTypes`                   | screen only the calls of these subagent types                                                                                                                     |
-| `message`                      | replaces the fix of every refusal                                                                                                                                 |
-| `exemptWhen.outsideRepository` | let a refused command through when it surely runs in another repository                                                                                           |
+<include>../../policy-options/command-policy.mdx</include>
 
 A line is judged in this order: `denyWrites`, `denyAssignments`, always-denied tokens and arguments, the deny list, the local list (allowed without looking up the context), a production context, the allow list, and finally `default`.
 
@@ -68,7 +57,7 @@ Fix: This repository uses npm: run the command with npm instead.
 Fix: The reviewer only reads: git status, git diff, git log and npm test.
 ```
 
-A line the parser cannot read completely is screened on what it recovered and on its raw text, and the refusal says so.
+A line the parser cannot read completely is screened on what it recovered and on its raw text, and the refusal says so. The raw text is the text the line runs as code: the body of a heredoc that feeds no interpreter (`cat <<'EOF'`) is not read as commands.
 
 ## Turning it off
 

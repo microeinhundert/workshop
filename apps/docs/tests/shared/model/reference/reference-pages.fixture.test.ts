@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { Array, Effect, String } from 'effect';
 
+import { optionTablePages } from '#src/shared/model/reference/option-tables.ts';
 import { referencePages } from '#src/shared/model/reference/reference-pages.ts';
 import { REFERENCE_FIXTURE } from '#tests/helpers/reference-fixture.ts';
 
@@ -35,6 +36,28 @@ describe('referencePages of a reference written by hand', () => {
       assert.include(text, '| Events | set by its options |');
       assert.include(text, '| Tools | `Bash` |');
       assert.include(text, '| Agent types | `verifier` |');
+    });
+  });
+
+  it.effect("shows a Policy's options as a table: each with its type, its default or that it is required, and its description", () => {
+    return Effect.gen(function* () {
+      const text = yield* fixtureText;
+      const pages = yield* optionTablePages(REFERENCE_FIXTURE);
+
+      const rows = ['| Option | Type | Default | Description |', '| `globs` | `string[]` | — | Globs. |', '| `mode` | `"a" \\| "b"` | `"a"` | Which \\{mode\\} it \\| uses. |', '| `run` | `string` | required | — |'];
+
+      const tableTexts = Array.map(pages, (page) => {
+        return page.text;
+      });
+
+      assert.deepStrictEqual(
+        Array.map(pages, (page) => {
+          return page.file;
+        }),
+        ['../policy-options/gate.mdx'],
+      );
+      assert.includeMembers(String.split(text, '\n'), rows);
+      assert.includeMembers(Array.flatMap(tableTexts, String.split('\n')), rows);
     });
   });
 

@@ -153,7 +153,9 @@ export class Word extends Schema.TaggedClass<
 }) {}
 
 /**
- * A variable assignment, before a command (`CI=1 npm test`, for that command only) or alone (`X=1`, for the shell).
+ * A variable assignment, before a command (`CI=1 npm test`, for that command only) or alone (`X=1`, for the shell). An
+ * element assignment (`a[0]=x`, `a[$i]+=y`) carries its subscript as a word of its own, which bash evaluates as
+ * arithmetic for an indexed array and expands as text for an associative one.
  */
 export class Assignment extends Schema.TaggedClass<
   Assignment,
@@ -164,6 +166,7 @@ export class Assignment extends Schema.TaggedClass<
   append: Schema.Boolean,
   name: Schema.String,
   span: Span,
+  subscript: Schema.OptionFromNullOr(Word),
   value: Word,
 }) {}
 

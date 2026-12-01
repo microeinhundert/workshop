@@ -1,7 +1,6 @@
 import { Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
 import { toolchainLoosenings, ToolchainOptionsSchema, toolchainSettings } from '#src/features/toolchain/model/toolchain-options.ts';
 
@@ -24,7 +23,7 @@ export const TOOLCHAIN_CONSTRUCTOR = builtInConstructor({
   matchers: Function.constant({
     events: ['SessionStart', 'UserPromptSubmit'],
   }),
-  name: PolicyConstructorNameSchema.make('toolchain'),
+  name: 'toolchain',
   options: ToolchainOptionsSchema,
   rules: () => {
     return import('#src/features/toolchain/lib/toolchain-rule.ts');

@@ -25,7 +25,7 @@ The guards ask two things outside the call:
 - **`readonly-agents`** refuses `git add`, `commit` and `push` (`git`) and any forge command that is not a read (`forgeWrites`) from the agents of `agentTypes` (default `Explore`; an `--agent` main thread of that type too). **`branch-switch`** refuses `git switch` and a `git checkout` that moves `HEAD` (`-b`, `--detach`, `-`, a word that names a branch, tag or commit where it runs, or an expansion) from subagents (`forbid: 'subagents' | 'all' | 'none'`); file restores pass.
 - **`forge-guard`** refuses a command the forge classifies as `merge` or `approve` (`refuse`), and one it cannot read (`unreadable`); its entry's `stack` keeps it to one stack, such as `kustomize`.
 
-`GIT_CONVENTIONS` (exported by `@microeinhundert/harness-kit`) is the preset of `branch-name`, `push-target`, `stash-safety`, `commit-subject`, `readonly-agents` and `branch-switch` with their defaults, to spread into `policies` and override by id; `merge-method` and `forge-guard` depend on a team's branches and stacks and are left to the configuration.
+`GIT_CONVENTIONS` (exported by `@microeinhundert/harness-kit`) is the preset of `branch-name`, `push-target`, `stash-safety`, `commit-subject`, `readonly-agents` and `branch-switch` with their defaults, to spread into `policies`; an id names one entry of a file (`requireUniqueIds`), so a configuration changes an entry by mapping over the preset or filters it out and writes its own, and only an `extend` replaces an entry by its id, which may only tighten it; `merge-method` and `forge-guard` depend on a team's branches and stacks and are left to the configuration.
 
 The guards' tests run real git in temporary repositories. The test helpers run it through `@studio/test-kit`'s hermetic `git`, and every git the code under test spawns (`GitReads`, the push and branch checks) reads the run's own empty global configuration and no system one: Vitest's global setup sets `GIT_CONFIG_GLOBAL` to a temporary file it removes when the run ends, never `/dev/null`, and `GIT_CONFIG_NOSYSTEM=1`, so a developer's or a CI runner's settings (signing, `push.negotiate`, aliases, the default branch) cannot change a test.
 
@@ -44,7 +44,7 @@ A guard with nothing to guard (every `self-protection` area off) asks nothing. B
 
 What a program writes by itself (`git checkout -- <file>`, an interpreter, a build tool) is outside what the file guards read: they see the shell line and the file utilities it runs (redirections, `tee`, `cp`, `mv`, `install`, `rsync`, `ln`, `dd`, `rm`, `truncate`, `shred`, `sed -i`, `perl -i`, `ruby -i`, `touch`, the file a `find -fprint`, `-fprint0`, `-fprintf` or `-fls` writes its list into, and `chmod`, `chown` and `chgrp`, which change a file's mode or owner and reach below a folder as a removal does); programs are the job of the permission rules and of `command-policy`.
 
-An array assignment (`x=(…)`, `x+=(…)`, through `declare`, `local` or `typeset`) and a `select` loop are read like other words and loops: the substitutions of an element run, the variable it sets has no known value, and the index of an `[index]=` element of an indexed array is evaluated text (`arrayEvaluated`).
+An array assignment (`x=(…)`, `x+=(…)`, through `declare`, `local` or `typeset`) and a `select` loop are read like other words and loops: the substitutions of an element run, the variable it sets has no known value, and the index of an `[index]=` element of an indexed array is evaluated text (`arrayEvaluated`). So is the subscript of an element assignment (`a[0]=x`, `a[$i]+=y`), unless the line declares the array associative (`declare -A m; m[$key]=v`), whose subscripts bash expands as text (`associativeNames`); the substitutions of a subscript run like any other word's, the variable has no known value afterwards, and the value it held before still counts as one it may hold.
 
 ## Where it lives
 
@@ -92,3 +92,5 @@ Paths are relative to `packages/harness-kit/`.
 | —                              | `tests/features/protection/lib/self-protection-rule.ask.test.ts` |
 | `tee`                          | `src/features/protection/model/argv-writes.ts`                   |
 | `arrayEvaluated`               | `src/features/protection/model/evaluated-text.ts`                |
+| `requireUniqueIds`             | `src/features/config/model/config-extension.ts`                  |
+| `associativeNames`             | `src/features/protection/model/associative-arrays.ts`            |

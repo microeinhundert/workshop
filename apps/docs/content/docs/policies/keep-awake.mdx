@@ -20,10 +20,7 @@ A `command` of your own is a program and its arguments, such as `['caffeinate', 
 - **It stops only what it started.** It records each process's id, start time and command line, and stops it only while all three still match, so a process id reused by another program is never killed.
 - **Nothing runs forever.** Without a `command`, it starts the first installed of `caffeinate -i -t 3600` (macOS) and `systemd-inhibit --what=idle … sleep 3600` (Linux), each ending by itself within an hour. A machine with neither is not held awake.
 
-| Option             | Default                                     |
-| ------------------ | ------------------------------------------- |
-| `command`          | `caffeinate` or `systemd-inhibit`, as above |
-| `rearmOnStopBlock` | `true`                                      |
+<include>../../policy-options/keep-awake.mdx</include>
 
 ## What the agent sees
 
