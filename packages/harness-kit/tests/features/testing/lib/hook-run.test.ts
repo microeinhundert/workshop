@@ -152,13 +152,13 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
     });
   });
 
-  it.effect('names the Policy that failed open and its failure on the policy_failed_open line', () => {
+  it.effect('names the Policy that failed open and its failure, with its fields such as kind, on the policy_failed_open line', () => {
     return Effect.gen(function* () {
       const answer = yield* runHook([TRACKER_REFUSED], preToolUse('git status'));
 
       assert.strictEqual(answer.exitCode, 0);
       assert.notInclude(answer.stderr, '[object Object]');
-      assert.match(answer.stderr, /policy_failed_open \{"policy":"issue-status","problem":"ExternalRefused: jira issue_get: the token has expired"\}$/u);
+      assert.match(answer.stderr, /policy_failed_open \{"policy":"issue-status","problem":"ExternalRefused: jira issue_get: the token has expired \(kind=auth\)"\}$/u);
     });
   });
 
