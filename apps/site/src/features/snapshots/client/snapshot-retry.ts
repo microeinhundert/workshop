@@ -1,6 +1,6 @@
 import type { Command, Query } from '@effect/ui';
 import { SnapshotFiltersSchema } from '@studio/image-search/shared/model/snapshot-filters.ts';
-import { Array, Schema } from 'effect';
+import { Schema } from 'effect';
 
 import { ListSnapshotFavorites } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { ListSnapshotCollectionMembers, ListSnapshotCollections } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
@@ -11,14 +11,14 @@ import { SnapshotCollectionRequestSchema } from '#src/features/snapshots/model/s
  * The list of snapshots a page failed to load, which "Try again" loads again: one collection's snapshots by its id, the
  * collections, the favorites, or the search under the filters it ran with.
  */
-export const SnapshotRetryTargetSchema = Schema.Union([
-  Schema.TaggedStruct('Collection', SnapshotCollectionRequestSchema.fields),
-  Schema.TaggedStruct('Collections', {}),
-  Schema.TaggedStruct('Favorites', {}),
-  Schema.TaggedStruct('Search', {
+export const SnapshotRetryTargetSchema = Schema.TaggedUnion({
+  Collection: SnapshotCollectionRequestSchema.fields,
+  Collections: {},
+  Favorites: {},
+  Search: {
     filters: SnapshotFiltersSchema,
-  }),
-]).pipe(Schema.toTaggedUnion('_tag'));
+  },
+});
 
 /**
  * A list of snapshots "Try again" loads again.
@@ -54,16 +54,15 @@ const retriedEntries = SnapshotRetryTargetSchema.match({
 const QUEUE: Command.Mode = 'queue';
 
 /**
- * The options of the Snapshot Finder's retry: the lists it loads again, whose entries its run marks stale, which
- * refetches them. A retry of no list, issued while the list's query is fetching already, marks nothing, so a second
- * press does not restart that fetch.
+ * The options of the Snapshot Finder's retry: the list it loads again, whose entry its run marks stale, which refetches
+ * it.
  */
 export const RETRY_SNAPSHOT_LIST = {
   args: {
-    targets: Schema.Array(SnapshotRetryTargetSchema),
+    target: SnapshotRetryTargetSchema,
   },
-  invalidates: ({ targets }: { readonly targets: readonly SnapshotRetryTarget[] }) => {
-    return Array.flatMap(targets, retriedEntries);
+  invalidates: ({ target }: { readonly target: SnapshotRetryTarget }) => {
+    return retriedEntries(target);
   },
   mode: QUEUE,
 };

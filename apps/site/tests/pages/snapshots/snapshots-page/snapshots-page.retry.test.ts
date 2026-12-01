@@ -19,11 +19,9 @@ const WINTER = SnapshotCollectionIdSchema.make('winter');
 describe('Snapshot list retry', () => {
   it('loads again only the snapshots of the collection that failed', () => {
     const retry = RetrySnapshotList.make({
-      targets: [
-        SnapshotRetryTargetSchema.cases.Collection.make({
-          id: SUMMER,
-        }),
-      ],
+      target: SnapshotRetryTargetSchema.cases.Collection.make({
+        id: SUMMER,
+      }),
     });
 
     assert.deepStrictEqual(
@@ -36,18 +34,6 @@ describe('Snapshot list retry', () => {
         }),
       ],
       [true, false],
-    );
-  });
-
-  it('loads nothing again when it names no list, as while the list is fetching already', () => {
-    const retry = RetrySnapshotList.make({
-      targets: [],
-    });
-
-    assert.isFalse(
-      Query.invalidatesEntry(retry, ListSnapshotCollectionMembers, {
-        id: SUMMER,
-      }),
     );
   });
 });

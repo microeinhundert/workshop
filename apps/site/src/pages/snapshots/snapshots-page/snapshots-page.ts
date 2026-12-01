@@ -1,7 +1,6 @@
 import { Command, Component, Head } from '@effect/ui';
 import { ToastProvider } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
-import { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
 import { Effect, Function, Option, Predicate, Struct } from 'effect';
 
 import { CHOICE_SAVE, pressedRejection, REJECTION_TIME_READ, type SnapshotChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
@@ -15,7 +14,7 @@ import { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#s
 import { retryOf, SNAPSHOTS_PAGE_QUERIES, SNAPSHOTS_PAGE_QUERY_LAYERS, snapshotsPathChange } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
 import { SnapshotsPageShell } from '#src/pages/snapshots/snapshots-page/snapshots-page-shell.ts';
 import {
-  copiedId,
+  copyingSnapshotId,
   deletedShownCollection,
   failedAfterLoad,
   favoriteChoiceOf,
@@ -45,13 +44,7 @@ export class CopySnapshotId extends Command.Service<CopySnapshotId>()('@studio/s
   /**
    * The command answered by the Studio's clipboard.
    */
-  static readonly layer = this.toLayer(
-    Clipboard.use((clipboard) => {
-      return Effect.succeed(({ id }) => {
-        return copiedId(clipboard, id);
-      });
-    }),
-  );
+  static readonly layer = this.toLayer(copyingSnapshotId);
 }
 
 /**
@@ -62,7 +55,9 @@ export class RetrySnapshotList extends Command.Service<RetrySnapshotList>()('@st
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
-  static readonly layer = this.toLayer(Function.constant(Effect.void));
+  static readonly layer = this.toLayer(() => {
+    return Effect.void;
+  });
 }
 
 /**
@@ -125,9 +120,7 @@ export const SnapshotsPageNoDeps = Html.component({
   head: ($) => {
     return [Head.title(pageTitle($.props.route))];
   },
-  init: () => {
-    return initialModel();
-  },
+  init: initialModel,
   subscriptions: ($) => {
     return [snapshotsPathChange($.props.route)];
   },
@@ -273,7 +266,12 @@ export const SnapshotsPageNoDeps = Html.component({
       );
     },
     RequestedRetrySnapshots: ($) => {
-      return $.run(RetrySnapshotList.make(retryOf($)));
+      return Option.match(retryOf($), {
+        onNone: Function.constant($.model),
+        onSome: (retry) => {
+          return $.run(RetrySnapshotList.make(retry));
+        },
+      });
     },
     RequestedSaveAssessmentSnapshot: ($, assessment) => {
       return $.evolve({
