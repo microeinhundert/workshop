@@ -29,7 +29,7 @@ import type { ProtocolContracts } from '#src/shared/model/protocol-schema.ts';
  * adapter answers, an external Policy's `decide`, the tracker's and the forge's operations (a tracker's `capabilities`
  * with the fields it adds), and a project source command's `resolve_project`.
  */
-const PROTOCOL_CONTRACTS: ProtocolContracts = {
+export const PROTOCOL_CONTRACTS: ProtocolContracts = {
   adapter: [CAPABILITIES_OPERATION],
   forge: [CAPABILITIES_OPERATION, PR_GET_OPERATION, PR_LIST_OPERATION, PR_THREADS_OPERATION, PR_FILES_OPERATION, COMPARE_OPERATION, PR_COMMITS_OPERATION, REPO_GET_OPERATION, WHOAMI_OPERATION, CLASSIFY_COMMAND_OPERATION],
   policy: [DECIDE_OPERATION],

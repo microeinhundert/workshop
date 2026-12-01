@@ -8,8 +8,8 @@
     "#tests/*": "./tests/*"
   },
   "scripts": {
-    "build": "react-router build",
-    "dev": "react-router dev",
+    "build": "node src/app/cli.ts && react-router build",
+    "dev": "node src/app/cli.ts && react-router dev",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "effect-tsgo --tsrs-lint vp lint",
@@ -18,8 +18,10 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@effect/platform-node": "4.1.6",
     "@react-router/dev": "8.5.3",
     "@react-router/node": "8.5.3",
+    "@studio/harness-kit": "*",
     "effect": "4.1.6",
     "fumadocs-core": "16.19.8",
     "fumadocs-mdx": "15.6.4",
@@ -29,7 +31,6 @@
     "react-router": "8.5.3"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.1.6",
     "@effect/tsgo": "0.73.4",
     "@effect/vitest": "4.1.6",
     "@studio/oxlint-config": "*",

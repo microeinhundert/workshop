@@ -6,6 +6,86 @@ import { defineConfig } from '@studio/harness-kit';
 const VERIFIER_COMMANDS = 'The verifier only runs: npm run check|lint|typecheck|test|fmt:check|boundaries, with no option but --filter and --; git status|diff|log|show, without --output; node -v.';
 
 /**
+ * The files of harness-kit that make up its public surface, relative to the repository root: its published entries,
+ * its command line and flags, its configuration's Schema, the constructors of its built-in Policies and the Schemas of
+ * their options, its presets and its protocol, the modules the docs site's reference is generated from
+ * (`packages/harness-kit/tooling/reference/`). A change to one updates the kit's docs in the same change (AGENTS.md);
+ * `packages/harness-kit/tests/app/cli.repository-docs.test.ts` fails when the reference reads a file this list misses.
+ */
+const HARNESS_KIT_PUBLIC_SURFACE = [
+  'src/app/harness-kit.ts',
+  'src/app/testing.ts',
+  'src/app/github-adapter.ts',
+  'src/app/jira-adapter.ts',
+  'src/app/cli/*-command.ts',
+  'src/app/cli/*-flag.ts',
+  'src/features/config/model/built-in-constructors.ts',
+  'src/features/config/model/harness-config.ts',
+  'src/features/*/lib/*-policy-constructor.ts',
+  'src/features/*/lib/guard-constructors.ts',
+  'src/features/codegraph/lib/codegraph-constructor.ts',
+  'src/features/format/lib/format-on-edit-constructor.ts',
+  'src/features/paths/lib/*-constructor.ts',
+  'src/features/power/lib/keep-awake-constructor.ts',
+  'src/features/protection/lib/*-constructor.ts',
+  'src/features/pull-request/lib/pull-request-constructor.ts',
+  'src/features/references/lib/references-constructor.ts',
+  'src/features/rules/lib/rules-constructor.ts',
+  'src/features/status-sync/lib/status-sync-constructor.ts',
+  'src/features/stop-command/lib/stop-command-constructor.ts',
+  'src/features/toolchain/lib/toolchain-constructor.ts',
+  'src/features/tracker-fields/lib/tracker-fields-constructor.ts',
+  'src/features/work-saved/lib/work-saved-constructor.ts',
+  'src/features/workspace/lib/workspace-links-constructor.ts',
+  'src/features/worktree/lib/worktree-health-constructor.ts',
+  'src/features/*/model/*-options.ts',
+  'src/features/*/model/*-operations.ts',
+  'src/features/hook/model/decide-operation.ts',
+  'src/features/agents/model/branch-switch.ts',
+  'src/features/agents/model/readonly-agents.ts',
+  'src/features/codegraph/model/codegraph-context.ts',
+  'src/features/command/model/command-presets.ts',
+  'src/features/command/model/command-table.ts',
+  'src/features/forge/model/forge-guard.ts',
+  'src/features/format/model/formatter.ts',
+  'src/features/git/model/branch-name.ts',
+  'src/features/git/model/commit-subject.ts',
+  'src/features/git/model/git-conventions.ts',
+  'src/features/git/model/merge-method.ts',
+  'src/features/git/model/push-target.ts',
+  'src/features/git/model/stash-safety.ts',
+  'src/features/power/model/keep-awake.ts',
+  'src/features/work-saved/model/work-saved.ts',
+  'src/features/workspace/model/workspace-links.ts',
+  'src/features/worktree/model/worktree-health.ts',
+  'src/shared/lib/protocol-schema-print.ts',
+  'src/shared/model/protocol-message.ts',
+  'src/shared/model/protocol-schema.ts',
+].map((file) => {
+  return `packages/harness-kit/${file}`;
+});
+
+/**
+ * The public surface as git pathspecs, each a glob as `whenChanged` reads it.
+ */
+const SURFACE_PATHSPECS = HARNESS_KIT_PUBLIC_SURFACE.map((glob) => {
+  return `':(glob)${glob}'`;
+}).join(' ');
+
+/**
+ * Fails when the kit's docs did not change since the diff base (neither a tracked file of `packages/harness-kit/docs/`
+ * differs from it nor a new one is there), naming each surface file that changed: the stop check blocks once for each
+ * state of its output, so a later change to another surface file blocks again.
+ */
+const HARNESS_KIT_DOCS_CHECK = [
+  'if git diff --quiet {diff_base} -- packages/harness-kit/docs && [ -z "$(git ls-files --others --exclude-standard -- packages/harness-kit/docs)" ]; then',
+  'echo "harness-kit\'s public surface changed, but packages/harness-kit/docs did not: update the slice\'s file in packages/harness-kit/docs (and the guides in apps/docs/content/docs/guides) in the same change, or say in the hand-off why no doc changes. Changed:";',
+  `{ git diff --name-only {diff_base} -- ${SURFACE_PATHSPECS}; git ls-files --others --exclude-standard -- ${SURFACE_PATHSPECS}; } | sort -u;`,
+  'exit 1;',
+  'fi',
+].join(' ');
+
+/**
  * The repository's Claude Code hooks, which `harness-kit settings sync` writes into `.claude/settings.json`:
  *
  * - At a session start, the checkout the session works in syncs its CodeGraph index, and is checked for packages it
@@ -13,6 +93,8 @@ const VERIFIER_COMMANDS = 'The verifier only runs: npm run check|lint|typecheck|
  * - The `verifier` subagent runs only the repository's checks, read-only git commands and `node -v`, writes no file and
  *   sets no variable. The project's `PreToolUse` hook screens its calls, as it screens those of every agent, by the
  *   payload's `agent_type`.
+ * - At a stop, a session that changed harness-kit's public surface but not its docs is reminded to update them, once
+ *   for each state of the change.
  *
  * The kit's own `self-protection` and `hook-bypass` Policies run beside them.
  */
@@ -70,6 +152,20 @@ export default defineConfig({
         tool: 'node',
       },
       use: 'command-policy',
+    },
+    {
+      id: 'harness-kit-docs',
+      options: {
+        diffBase: [
+          'session-start',
+          {
+            mergeBase: 'origin/main',
+          },
+        ],
+        run: HARNESS_KIT_DOCS_CHECK,
+        whenChanged: HARNESS_KIT_PUBLIC_SURFACE,
+      },
+      use: 'stop-command',
     },
   ],
 });

@@ -39,7 +39,7 @@
       },
       "artifact": {
         "dependencies": {
-          "allow": ["config", "tooling"]
+          "allow": ["config", "library", "tooling"]
         }
       }
     }

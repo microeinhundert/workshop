@@ -106,9 +106,11 @@ layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
 
   it.effect('serves every page, script and stylesheet the pages reference below the base path', () => {
     return Effect.gen(function* () {
-      const landing = yield* servedText('');
-      const guide = yield* servedText('docs/');
-      const urls = Array.dedupe([...referencedUrls(landing), ...referencedUrls(guide)]);
+      const pages = yield* Effect.forEach(['', 'docs/', 'docs/guides/concepts/', 'docs/guides/writing-a-config/', 'docs/guides/migrating/', 'docs/how-it-works/configuration/'], servedText, {
+        concurrency: 1,
+      });
+
+      const urls = Array.dedupe(Array.flatMap(pages, referencedUrls));
 
       const statuses = yield* Effect.forEach(urls, servedStatus, {
         concurrency: 'unbounded',
@@ -124,6 +126,49 @@ layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
       const data = yield* servedText('docs.data');
 
       assert.include(data, 'index.mdx');
+    });
+  });
+
+  it.effect('has the reference pages generated from harness-kit, linked from the sidebar, each with its sections', () => {
+    return Effect.gen(function* () {
+      const cli = yield* servedText('docs/reference/cli/');
+      const policies = yield* servedText('docs/reference/policies/');
+      const protocol = yield* servedText('docs/reference/protocol/');
+      const configuration = yield* servedText('docs/reference/configuration/');
+      const presets = yield* servedText('docs/reference/presets/');
+
+      assert.include(cli, '<title>Command line | harness-kit</title>');
+      assert.include(cli, 'id="harness-kit-settings-sync"');
+      assert.include(cli, 'href="/flux-person-compose-studio/docs/reference/protocol"');
+      assert.include(policies, 'id="self-protection"');
+      assert.include(protocol, 'id="tracker-get_issue"');
+      assert.include(configuration, 'id="hookbin"');
+      assert.include(presets, 'id="kubectl"');
+    });
+  });
+
+  it.effect("renders the kit's own docs, with their links between each other resolved below the base path", () => {
+    return Effect.gen(function* () {
+      const hooks = yield* servedText('docs/how-it-works/hooks/');
+      const configuration = yield* servedText('docs/how-it-works/configuration/');
+
+      assert.include(hooks, '<title>Hook calls and Policies | harness-kit</title>');
+      assert.include(hooks, 'id="a-hook-fails-closed"');
+      assert.include(configuration, 'href="/flux-person-compose-studio/docs/how-it-works/project#a-policy-runs-where-its-stack-is-and-the-kit-resolves-the-repositorys-project"');
+    });
+  });
+
+  it.effect('has the guides, with their examples embedded from the files the type check covers', () => {
+    return Effect.gen(function* () {
+      const concepts = yield* servedText('docs/guides/concepts/');
+      const writing = yield* servedText('docs/guides/writing-a-config/');
+      const migrating = yield* servedText('docs/guides/migrating/');
+
+      assert.include(concepts, '<title>Concepts | harness-kit</title>');
+      assert.include(concepts, 'id="how-a-hook-call-is-dispatched"');
+      assert.include(writing, 'no-env-files');
+      assert.include(writing, 'A forced push rewrites history others build on.');
+      assert.include(migrating, 'verifier-commands');
     });
   });
 
