@@ -137,7 +137,8 @@ const lineSubstitutedWrites = (redirections: readonly WritingRedirection[], walk
  * What the hook reads of a Bash command run from `location` (`ShellWrites`), from one walk of its syntax tree: the
  * files it writes through redirections (`>`, `>>`, `&>`, `>|`, also in substitutions, groups and the scripts of `sh -c`
  * and `eval`), `tee`, an in-place edit (`sed -i`, `perl -pi`), a copy or move (`cp`, `mv`, `install`, `rsync`, `ln`,
- * `dd of=`) and a removal (`rm`, `truncate`, `shred`), where each may land, and what the guards cannot resolve
+ * `dd of=`), a removal (`rm`, `shred`), a change of a file's size, times, mode or owner (`truncate`, `touch`, `chmod`,
+ * `chown`, `chgrp`), a list `find` writes (`-fprint`, `-fls`), where each may land, and what the guards cannot resolve
  * (`lineResolution`). Text the parser cannot read completely gives what it recovered and the raw text.
  */
 export const shellWrites = (command: string, location: Location): ShellWrites => {

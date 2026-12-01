@@ -10,9 +10,10 @@ import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
- * A word in raw command text that may write a file: a redirection, or a program that writes the files it is given.
+ * A word in raw command text that may write a file: a redirection, a program that writes or changes the files it is
+ * given (`argv-writes.ts`), or an action of `find` that writes its list into a file.
  */
-export const WRITE_MARKER = />|\b(?:cp|dd|gsed|install|ln|mv|perl|rm|rsync|ruby|sed|shred|tee|truncate|unlink)\b/u;
+export const WRITE_MARKER = />|\b(?:chgrp|chmod|chown|cp|dd|gsed|install|ln|mv|perl|rm|rsync|ruby|sed|shred|tee|touch|truncate|unlink)\b|-f(?:ls|print0?|printf)\b/u;
 
 /**
  * The reader of a Bash command's writes, with the shell parser it reads the command by, loaded on the first Bash call
