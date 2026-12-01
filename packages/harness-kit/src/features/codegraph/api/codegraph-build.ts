@@ -1,5 +1,5 @@
 import { runProcess, unindent } from '@studio/effect-kit';
-import { DateTime, Duration, Effect, FileSystem, Function, Option, Path, pipe } from 'effect';
+import { DateTime, Duration, Effect, Exit, FileSystem, Function, Option, Path, pipe } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { BUILD_ARGUMENTS, BUILD_LOG, endLine, INDEX_FILE, indexBuildOf, SYNC_LOCK } from '#src/features/codegraph/model/codegraph-build.ts';
@@ -142,46 +142,82 @@ export const claimFile = Effect.fnUntraced(function* (log: string) {
 }, Effect.scoped);
 
 /**
- * Removes the log of a build that did not start, so the next hook call that finds no index starts one; a log that is gone already is
- * no failure.
+ * The files the codegraph Policy claims and removes, as its log of a failed removal names them.
+ */
+export type ClaimedFile = 'build_log' | 'staged_nonce' | 'sync_lock' | 'sync_mutex';
+
+/**
+ * Removes a file the kit claimed, of the given kind; one that is gone already is no failure, and one that cannot be
+ * removed is logged (`codegraph_file_removal_failed`, with its kind and the failure's reason) and dropped.
+ */
+export const removeLogged = Effect.fnUntraced(function* (file: string, kind: ClaimedFile) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  yield* fileSystem
+    .remove(file, {
+      force: true,
+      recursive: true,
+    })
+    .pipe(
+      Effect.tapError((error) => {
+        return Effect.logWarning('codegraph_file_removal_failed').pipe(
+          Effect.annotateLogs({
+            failure: error.reason._tag,
+            kind,
+          }),
+        );
+      }),
+      Effect.ignore,
+    );
+});
+
+/**
+ * Removes the log of a build that did not start, so the next hook call that finds no index starts one.
  */
 const removeLog = (log: string) => {
-  return FileSystem.FileSystem.use((fileSystem) => {
-    return fileSystem.remove(log, {
-      force: true,
-    });
-  });
+  return removeLogged(log, 'build_log');
 };
 
 /**
- * Starts `<bin> init --yes <root>` in the checkout at `root` in the background, its output in the log at `log`, and
- * returns at once: true when it started the build, false when the log exists, as another hook call's build. The
- * build appends its end line to the log when it ends, which {@link readIndexBuild} reads. A start that fails or is
- * interrupted, as at the Policy's deadline, removes the log again, so it never stands for a build that is not
- * running.
+ * Starts the build script in the background ({@link START_SCRIPT}) and waits for the start to end.
  */
-export const startIndexBuild = Effect.fn('startIndexBuild')(function* (bin: string, root: string, log: string) {
-  const created = yield* claimFile(log);
-
-  if (!created) {
-    return false;
-  }
-
+const spawnBuild = (bin: string, root: string, log: string) => {
   // Not detached: the spawner stops the process group of a detached process once it ends, the build with it.
-  yield* runProcess(
+  return runProcess(
     ChildProcess.make('sh', ['-c', START_SCRIPT, SCRIPT_NAME, BUILD_SCRIPT, log, bin, ...BUILD_ARGUMENTS, root], {
       cwd: root,
       detached: false,
       forceKillAfter: COMMAND_SHUTDOWN_GRACE,
       stdin: 'ignore',
     }),
-  ).pipe(
-    Effect.onError(() => {
-      return Effect.ignore(removeLog(log));
-    }),
   );
+};
 
-  return true;
+/**
+ * Starts `<bin> init --yes <root>` in the checkout at `root` in the background, its output in the log at `log`, and
+ * returns at once: true when it started the build, false when the log exists, as another hook call's build. The
+ * build appends its end line to the log when it ends, which {@link readIndexBuild} reads. Claiming the log runs
+ * uninterruptibly, and a start that fails or is interrupted, as at the Policy's deadline, removes the log again, so it
+ * never stands for a build that is not running.
+ */
+export const startIndexBuild = Effect.fn('startIndexBuild')(function* (bin: string, root: string, log: string) {
+  return yield* Effect.acquireUseRelease(
+    claimFile(log),
+    (created) => {
+      if (!created) {
+        return Effect.succeed(false);
+      }
+
+      return Effect.as(spawnBuild(bin, root, log), true);
+    },
+    (created, exit) => {
+      if (!created || Exit.isSuccess(exit)) {
+        return Effect.void;
+      }
+
+      return removeLog(log);
+    },
+  );
 });
 
 /**

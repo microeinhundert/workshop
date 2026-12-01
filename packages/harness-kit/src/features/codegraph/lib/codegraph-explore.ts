@@ -1,16 +1,21 @@
-import { type Duration, Effect, Function, Option, Path, Result, Schema } from 'effect';
+import { Duration, Effect, Exit, Function, Option, Path, Result, Schema } from 'effect';
 
 import { hasIndex, syncLockOf } from '#src/features/codegraph/api/codegraph-build.ts';
 import { syncIndex, syncIndexAlone } from '#src/features/codegraph/api/codegraph-sync.ts';
 import { type CodeGraphCheckout, installedIn, pendingBuild } from '#src/features/codegraph/lib/codegraph-index.ts';
-import { type CodeGraphSettings, type ExploreRefusal, otherCheckoutRefusal, staleIndexContext, uncheckedRefusal, unindexedRefusal, uninstalledRefusal } from '#src/features/codegraph/model/codegraph-context.ts';
+import { SYNC_LOCK_STALE_AFTER } from '#src/features/codegraph/model/codegraph-build.ts';
+import { busyIndexContext, type CodeGraphSettings, type ExploreRefusal, otherCheckoutRefusal, staleIndexContext, uncheckedRefusal, unindexedRefusal, uninstalledRefusal } from '#src/features/codegraph/model/codegraph-context.ts';
 import type { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { checkWithin, sessionCheckoutRoot } from '#src/features/session/lib/session-start-check.ts';
-import { sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
+
+/**
+ * How long the look for the index of a checkout whose check could not finish may take, a single `stat`.
+ */
+const INDEX_CHECK_BOUND = Duration.seconds(1);
 
 /**
  * A call the Policy lets through.
@@ -52,35 +57,32 @@ const pointsInto = (path: Path.Path, input: ExploreCall, root: string) => {
 };
 
 /**
- * Syncs the index of the checkout at `root` with `bin` under the sync lock in the kit's folder of its `gitDir`, which
- * counts as left behind after `staleAfter`.
+ * Syncs the index of the checkout at `root` with `bin` under the sync lock in the kit's folder of its `gitDir`: false
+ * when another call's sync holds it and this one skipped its own.
  */
-const syncUnderLock = Effect.fnUntraced(function* (bin: string, root: string, { gitDir, staleAfter }: { readonly gitDir: string; readonly staleAfter: Duration.Duration }) {
+const syncUnderLock = Effect.fnUntraced(function* (bin: string, root: string, gitDir: string) {
   const file = yield* syncLockOf(gitDir);
 
-  yield* syncIndexAlone(bin, root, {
+  return yield* syncIndexAlone(bin, root, {
     file,
-    staleAfter,
+    staleAfter: SYNC_LOCK_STALE_AFTER,
   });
 });
 
 /**
  * Syncs the index of the checkout, which no MCP server watches, unless another call's sync of it runs: in a git
- * checkout, the sync holds the lock beside the build log, and a lock older than the Policy's timeout counts as left
- * behind ({@link syncIndexAlone}).
+ * checkout, the sync holds the lock beside the build log ({@link syncIndexAlone}): false when another call's sync
+ * holds it and this one skipped its own.
  */
-const lockedSync = Effect.fnUntraced(function* ({ bin, root, settings }: CodeGraphCheckout) {
+const lockedSync = Effect.fnUntraced(function* ({ bin, root }: CodeGraphCheckout) {
   const found = yield* findCheckout(root);
 
-  yield* Option.match(found, {
+  return yield* Option.match(found, {
     onNone: () => {
-      return syncIndex(bin, root);
+      return Effect.as(syncIndex(bin, root), true);
     },
     onSome: ({ gitDir }) => {
-      return syncUnderLock(bin, root, {
-        gitDir,
-        staleAfter: sessionStartTimeout(settings.deadline),
-      });
+      return syncUnderLock(bin, root, gitDir);
     },
   });
 });
@@ -100,7 +102,15 @@ const syncedExplore = Effect.fnUntraced(function* (checkout: CodeGraphCheckout) 
   }
 
   return yield* lockedSync(checkout).pipe(
-    Effect.as(ALLOW),
+    Effect.map((synced) => {
+      if (!synced) {
+        return DecisionSchema.cases.Context.make({
+          text: busyIndexContext(root),
+        });
+      }
+
+      return ALLOW;
+    }),
     Effect.catchTag('CodeGraphSyncFailed', (failure) => {
       return Effect.succeed(
         DecisionSchema.cases.Context.make({
@@ -114,12 +124,13 @@ const syncedExplore = Effect.fnUntraced(function* (checkout: CodeGraphCheckout) 
 /**
  * The answer to a call of `codegraph_explore` for the checkout at `root` whose check could not finish, for the given
  * reason: let through with a context that says how to sync by hand where the checkout has an index; refused where it
- * has none, or that cannot be told, since the call would read another checkout's index.
+ * has none, or where that cannot be told within {@link INDEX_CHECK_BOUND} (a failure, a defect, a hang), since the call
+ * would read another checkout's index.
  */
 const uncheckedExplore = Effect.fnUntraced(function* (root: string, reason: string) {
-  const indexed = yield* hasIndex(root).pipe(Effect.orElseSucceed(Function.constFalse));
+  const indexed = yield* hasIndex(root).pipe(Effect.timeout(INDEX_CHECK_BOUND), Effect.exit);
 
-  if (!indexed) {
+  if (!Exit.isSuccess(indexed) || !indexed.value) {
     return refuse(uncheckedRefusal(root, reason));
   }
 

@@ -16,9 +16,28 @@ export const BUILD_LOG = 'codegraph-index.log';
 
 /**
  * The lock a sync of the index before a call of `codegraph_explore` holds while it runs, in the same folder as
- * {@link BUILD_LOG}: creating it is what lets a call sync, so two calls from one worktree never sync its index at once.
+ * {@link BUILD_LOG}: taking it is what lets a call sync, so no two live calls from one worktree sync its index at once
+ * while no live call holds it longer than {@link SYNC_LOCK_STALE_AFTER} (`tooling/models/SyncLock.tla`). A lock a
+ * killed call left behind stands until it is that old, and the calls until then skip their sync.
  */
 export const SYNC_LOCK = 'codegraph-sync.lock';
+
+/**
+ * How long a sync lock may go unchanged before it counts as left behind by a call that died holding it: far longer than
+ * a live call holds it, which the Policy's timeout bounds, so a lock this old has no live holder.
+ */
+export const SYNC_LOCK_STALE_AFTER = Duration.minutes(1);
+
+/**
+ * How old the mutex that clears a stale sync lock must be before a call breaks it: clearing takes milliseconds, so a
+ * mutex this old was left by a call killed while it cleared.
+ */
+export const CLEARING_STALE_AFTER = Duration.seconds(10);
+
+/**
+ * The range of each of the two random numbers a sync lock's nonce is made of.
+ */
+export const LOCK_NONCE_RANGE = 2 ** 31;
 
 /**
  * The arguments the background build runs `codegraph` with, before the checkout's root: it builds the index without

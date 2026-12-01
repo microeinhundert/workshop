@@ -208,7 +208,7 @@ export const unindexedRefusal = (root: string, pending: PendingBuild, exec: stri
 export const uncheckedRefusal = (root: string, reason: string): ExploreRefusal => {
   return {
     fix: `Run \`codegraph init --yes\` in ${root} with the project's program runner (\`npx\`, \`pnpm exec\` or \`bunx\`), then ${askAgain(root)}.`,
-    reason: `CodeGraph could not check its index of ${root} (${reason}), and it has none, so codegraph_explore would answer from another checkout's index.`,
+    reason: `CodeGraph could not check its index of ${root} (${reason}) and cannot tell that it has one, so codegraph_explore would answer from another checkout's index.`,
   };
 };
 
@@ -221,6 +221,14 @@ export const uninstalledRefusal = (root: string, bin: string, manager: { readonl
     fix: `Run \`${manager.install}\` in ${root}, then \`${manager.exec} codegraph init --yes\` there.`,
     reason: `${root} has no ${bin} to build its own CodeGraph index with, so codegraph_explore would answer from another checkout's index.`,
   };
+};
+
+/**
+ * The context of a call of `codegraph_explore` let through without a sync of the index of the checkout at `root`, since
+ * another call's sync of it runs.
+ */
+export const busyIndexContext = (root: string) => {
+  return `Another call is syncing CodeGraph's index of ${root}, so codegraph_explore may answer from an index a few seconds behind the working tree.`;
 };
 
 /**

@@ -119,7 +119,10 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR in a checkout without an index
       // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
       const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
 
-      assert.include(context, `CodeGraph could not sync its index of ${root} at session start (the background \`codegraph init --yes\` exited with code 1 and left no index; its output is in ${log}, and a session start or CodeGraph query 15m after it ended builds again)`);
+      assert.include(
+        context,
+        `CodeGraph could not sync its index of ${root} at session start (the background \`codegraph init --yes\` exited with code 1 and left no index; its output is in ${log}, and a session start or CodeGraph query 15m after it ended builds again)`,
+      );
       assert.include(context, '`npx codegraph init --yes`');
       assert.deepStrictEqual(builds, [`init --yes ${root}`]);
     });

@@ -1,9 +1,11 @@
 import { runProcess } from '@studio/effect-kit';
-import { Duration, Effect, FileSystem, Option, String } from 'effect';
+import { Duration, Effect, FileSystem, Option, Path, Random, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
-import { claimFile, idleSince } from '#src/features/codegraph/api/codegraph-build.ts';
+import { idleSince, removeLogged } from '#src/features/codegraph/api/codegraph-build.ts';
+import { CLEARING_STALE_AFTER, LOCK_NONCE_RANGE } from '#src/features/codegraph/model/codegraph-build.ts';
 import { CodeGraphSyncFailed } from '#src/features/codegraph/model/codegraph-failures.ts';
+import { FOLDER_MODE } from '#src/features/session/api/state-entry.ts';
 import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
@@ -41,7 +43,7 @@ export const syncIndex = Effect.fn('syncIndex')(function* (bin: string, root: st
 
 /**
  * The lock of the syncs of an index: its `file`, and how long it may go unchanged before it counts as left behind by a
- * sync that stopped without removing it (`staleAfter`).
+ * call that died holding it (`staleAfter`), which must be longer than any live call holds it.
  */
 export interface SyncLock {
   readonly file: string;
@@ -49,72 +51,173 @@ export interface SyncLock {
 }
 
 /**
- * Moves a lock left behind aside and removes it: false when another call moved it first, and so takes it.
+ * A nonce that tells this call's lock from every other's: two random 31-bit numbers.
  */
-const retireLock = Effect.fnUntraced(function* (file: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const retired = `${file}.stale`;
+const lockNonce = Effect.gen(function* () {
+  const high = yield* Random.nextIntBetween(0, LOCK_NONCE_RANGE);
+  const low = yield* Random.nextIntBetween(0, LOCK_NONCE_RANGE);
 
-  const moved = yield* fileSystem.rename(file, retired).pipe(
-    Effect.as(true),
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeed(false);
-    }),
-  );
-
-  if (moved) {
-    yield* fileSystem.remove(retired, {
-      force: true,
-    });
-  }
-
-  return moved;
+  return String.concat(high.toString(36), low.toString(36));
 });
 
 /**
- * Takes the sync lock ({@link claimFile}): true when this call holds it. A lock unchanged for longer than its
- * `staleAfter` is moved aside, which of two calls only one does, and claimed anew; one that changed more recently
- * stands for a sync that still runs.
+ * Takes the lock at `file` for the call with the given nonce: writes the nonce to a file of the call's own beside the
+ * lock and links it to the lock's path, which fails while the lock exists, so the lock holds its holder's nonce from
+ * the moment it exists. True when the call holds it; the call's own file is removed either way.
  */
-const takeSyncLock = Effect.fnUntraced(function* ({ file, staleAfter }: SyncLock) {
-  const claimed = yield* claimFile(file);
+const claimLock = Effect.fnUntraced(function* (file: string, nonce: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const staged = `${file}.${nonce}`;
 
-  if (claimed) {
+  yield* fileSystem.makeDirectory(path.dirname(file), {
+    mode: FOLDER_MODE,
+    recursive: true,
+  });
+
+  return yield* fileSystem
+    .writeFileString(staged, nonce, {
+      flag: 'wx',
+      mode: 0o600,
+    })
+    .pipe(
+      Effect.andThen(fileSystem.link(staged, file)),
+      Effect.as(true),
+      Effect.catchReason('PlatformError', 'AlreadyExists', () => {
+        return Effect.succeed(false);
+      }),
+      Effect.ensuring(removeLogged(staged, 'staged_nonce')),
+    );
+});
+
+/**
+ * The nonce the lock at `file` holds; none when it is gone.
+ */
+const readNonce = (file: string) => {
+  return FileSystem.FileSystem.use((fileSystem) => {
+    return fileSystem.readFileString(file).pipe(
+      Effect.asSome,
+      Effect.catchReason('PlatformError', 'NotFound', () => {
+        return Effect.succeedNone;
+      }),
+    );
+  });
+};
+
+/**
+ * Whether the lock still holds the nonce `seen` and has gone unchanged for longer than its `staleAfter`.
+ */
+const isStillStale = Effect.fnUntraced(function* ({ file, staleAfter }: SyncLock, seen: string) {
+  const nonce = yield* readNonce(file);
+  const idle = yield* idleSince(file);
+
+  return Option.contains(nonce, seen) && Option.exists(idle, Duration.isGreaterThan(staleAfter));
+});
+
+/**
+ * Breaks a clearing mutex older than {@link CLEARING_STALE_AFTER}, which a call killed while it cleared left behind.
+ */
+const breakDeadMutex = Effect.fnUntraced(function* (mutex: string) {
+  const idle = yield* idleSince(mutex);
+
+  if (Option.exists(idle, Duration.isGreaterThanOrEqualTo(CLEARING_STALE_AFTER))) {
+    yield* removeLogged(mutex, 'sync_mutex');
+  }
+});
+
+/**
+ * Clears the lock left behind by the holder of the nonce `seen`: takes the mutex `<lock>.clearing` (a folder), so two
+ * calls never both clear, checks again that the lock still holds `seen` and is stale, and removes it only then, then
+ * releases the mutex. False when another call holds the mutex, after breaking one a dead clearer left.
+ * `tooling/models/SyncLock.tla` checks that no two live calls ever hold the lock at once.
+ */
+const clearStale = Effect.fnUntraced(function* (lock: SyncLock, seen: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const mutex = `${lock.file}.clearing`;
+
+  const taken = yield* fileSystem
+    .makeDirectory(mutex, {
+      mode: FOLDER_MODE,
+    })
+    .pipe(
+      Effect.as(true),
+      Effect.catchReason('PlatformError', 'AlreadyExists', () => {
+        return Effect.succeed(false);
+      }),
+    );
+
+  if (!taken) {
+    yield* breakDeadMutex(mutex);
+
+    return false;
+  }
+
+  yield* Effect.gen(function* () {
+    if (yield* isStillStale(lock, seen)) {
+      yield* fileSystem.remove(lock.file);
+    }
+  }).pipe(Effect.ensuring(removeLogged(mutex, 'sync_mutex')));
+
+  return true;
+});
+
+/**
+ * Takes the sync lock for the call with the given nonce ({@link claimLock}): true when the call holds it. A lock that
+ * is held and stale is cleared ({@link clearStale}) and claimed once more; one that changed more recently stands for a
+ * sync that still runs.
+ */
+const takeSyncLock = Effect.fnUntraced(function* (lock: SyncLock, nonce: string) {
+  if (yield* claimLock(lock.file, nonce)) {
     return true;
   }
 
-  const idle = yield* idleSince(file);
+  const seen = yield* readNonce(lock.file);
+  const stale = Option.isSome(seen) && (yield* isStillStale(lock, seen.value));
 
-  if (!Option.exists(idle, Duration.isGreaterThan(staleAfter)) || !(yield* retireLock(file))) {
+  if (!stale || !(yield* clearStale(lock, seen.value))) {
     return false;
   }
 
-  return yield* claimFile(file);
+  return yield* claimLock(lock.file, nonce);
 });
 
 /**
- * Syncs the index of the repository at `root` as {@link syncIndex} does, unless another call's sync holds the `lock`,
- * which this sync holds until it ends: false when it skipped the sync ({@link takeSyncLock}).
+ * Releases the sync lock of the call with the given nonce: removes it only while it still holds that nonce, so a lock
+ * another call took over is left to that call. A removal that fails is logged and dropped.
+ */
+const releaseSyncLock = Effect.fnUntraced(function* (file: string, nonce: string) {
+  const held = yield* readNonce(file).pipe(Effect.orElseSucceed(Option.none<string>));
+
+  if (Option.contains(held, nonce)) {
+    yield* removeLogged(file, 'sync_lock');
+  }
+});
+
+/**
+ * Syncs the index of the repository at `root` as {@link syncIndex} does, unless another call's sync holds the `lock`:
+ * false when it skipped the sync. Taking the lock runs uninterruptibly and its release runs whatever ends the sync, so
+ * a call interrupted at its deadline never leaves the lock behind.
  */
 export const syncIndexAlone = Effect.fn('syncIndexAlone')(function* (bin: string, root: string, lock: SyncLock) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const taken = yield* takeSyncLock(lock);
+  const nonce = yield* lockNonce;
 
-  if (!taken) {
-    return false;
-  }
+  return yield* Effect.acquireUseRelease(
+    takeSyncLock(lock, nonce),
+    (taken) => {
+      if (!taken) {
+        return Effect.succeed(false);
+      }
 
-  yield* syncIndex(bin, root).pipe(
-    Effect.ensuring(
-      Effect.ignore(
-        fileSystem.remove(lock.file, {
-          force: true,
-        }),
-      ),
-    ),
+      return Effect.as(syncIndex(bin, root), true);
+    },
+    (taken) => {
+      if (!taken) {
+        return Effect.void;
+      }
+
+      return releaseSyncLock(lock.file, nonce);
+    },
   );
-
-  return true;
 });
 
 /**
