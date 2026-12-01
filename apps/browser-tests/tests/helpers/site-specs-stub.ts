@@ -2,7 +2,8 @@ import { Context, Effect, FileSystem, Option, Path } from 'effect';
 
 import type { SpecOutcome } from '#src/features/browser/model/spec-outcome.ts';
 import { writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
-import { CapturedCheckSchema, CapturedLoadSchema } from '#src/features/capture/model/captured-page.ts';
+import type { ModuleSizes } from '#src/features/capture/model/bundle-modules.ts';
+import { CapturedCheckSchema, CapturedLoadSchema, CapturedModulesSchema } from '#src/features/capture/model/captured-page.ts';
 import { type SiteSpec, SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 
 /**
@@ -67,15 +68,32 @@ const homeLoad = (state: string) => {
 };
 
 /**
- * A capture spec that passed: it measured the home page of its state, named after its output folder, and, with
- * `problems`, checked it with them.
+ * The module sizes of the bundle a stubbed capture measures, unless a test gives others.
  */
-export const capturedHome = (problems: readonly string[]): SpecAnswer => {
+export const MODULE_SIZES: ModuleSizes = {
+  'effect/dist/Schema.js': 49_000,
+  'src/app/ui/hydrate-entry.ts': 900,
+};
+
+/**
+ * A capture spec that passed: it measured the home page of its state, named after its output folder, and the module
+ * sizes of its bundle (`sizes`, {@link MODULE_SIZES} by default), and, with `problems`, checked it with them.
+ */
+export const capturedHome = (problems: readonly string[], sizes: ModuleSizes = MODULE_SIZES): SpecAnswer => {
   return Effect.fnUntraced(function* ({ output }) {
     const path = yield* Path.Path;
     const state = path.basename(output);
 
     yield* Effect.orDie(writeCapturedPage(output, homeLoad(state)));
+    yield* Effect.orDie(
+      writeCapturedPage(
+        output,
+        CapturedModulesSchema.make({
+          name: `${state}/bundle-modules`,
+          sizes,
+        }),
+      ),
+    );
     yield* Effect.orDie(
       writeCapturedPage(
         output,

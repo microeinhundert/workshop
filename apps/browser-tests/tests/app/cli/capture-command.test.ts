@@ -4,11 +4,12 @@ import { Array, Effect, FileSystem, Option, Order, Path, pipe, Record, Schema, S
 import { Command } from 'effect/cli';
 
 import { BASELINE_FOLDER, captureCommand, captureFolder } from '#src/app/cli/capture-command.ts';
+import { MODULES_FILE, ModuleSizesFileSchema } from '#src/features/capture/model/bundle-modules.ts';
 import { CAPTURE_STATES } from '#src/features/capture/model/capture-states.ts';
 import { BUDGET_FILE, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { type PlaywrightBehaviour, withPlaywright } from '#tests/helpers/fake-playwright.ts';
-import { capturedHome, failedFor, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
+import { capturedHome, failedFor, MODULE_SIZES, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 
 /**
@@ -33,7 +34,27 @@ const decodeBudget = Schema.decodeEffect(PerformanceBudgetFileSchema);
  */
 const encodeBudget = Schema.encodeEffect(PerformanceBudgetFileSchema);
 
+/**
+ * Reads the module sizes file a capture wrote.
+ */
+const decodeModuleSizes = Schema.decodeEffect(ModuleSizesFileSchema);
+
 layer(NodeServices.layer)('Capture command', (it) => {
+  it.effect('writes the module sizes of the bundle next to the budget', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
+
+      yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const sizes = yield* Effect.flatMap(fileSystem.readFileString(path.join(folder, MODULES_FILE)), decodeModuleSizes);
+
+      assert.deepStrictEqual(sizes, MODULE_SIZES);
+    });
+  });
+
   it.effect('writes the budget of what every state measured and a baseline folder per state', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

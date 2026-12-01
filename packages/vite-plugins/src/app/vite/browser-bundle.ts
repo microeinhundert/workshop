@@ -1,7 +1,8 @@
-import { Array, Effect, Predicate } from 'effect';
+import { Array, Effect, Predicate, Record } from 'effect';
 import { build, type InlineConfig, type Rolldown } from 'vite-plus';
 
-import { BrowserBundleError } from '#src/app/vite/browser-bundle-failures.ts';
+import { BrowserBundleError, BrowserModuleKeptOut } from '#src/app/vite/browser-bundle-failures.ts';
+import { type ModuleSizes, moduleSizes } from '#src/app/vite/bundle-modules.ts';
 import { STUDIO_CSS, studioCssModules } from '#src/app/vite/css-modules.ts';
 
 /**
@@ -15,13 +16,24 @@ export interface BrowserEntries {
 }
 
 /**
- * One browser build: the expressions it replaces, its entries and the project root it resolves from.
+ * A module the browser bundle must not hold, and why: a dependency's by its path below `node_modules/`
+ * (`effect/dist/ByteSize.js`), one of the project's by its path relative to the project root.
+ */
+export interface KeptOutModule {
+  readonly module: string;
+  readonly reason: string;
+}
+
+/**
+ * One browser build: the expressions it replaces, its entries, the modules it must not hold and the project root it
+ * resolves from.
  */
 interface BrowserBuild {
   readonly define: {
     readonly [key: string]: string;
   };
   readonly entries: BrowserEntries;
+  readonly keptOut: readonly KeptOutModule[];
   readonly root: string;
 }
 
@@ -41,6 +53,23 @@ const ENTRY_SAFE_CHUNKS = {
 };
 
 /**
+ * The constructors that only build a value from their arguments, which the bundler takes as free of side effects: a
+ * top-level table, schema or constant of a module the browser imports that nothing reads is dropped instead of kept for
+ * an effect the bundler cannot rule out (#853). The bundler applies the list to every call of these names, in function
+ * bodies too, so it holds exact constructors only, never a whole namespace: `Array` would take `Array.forEach`, whose
+ * calls are their side effects, and dropping those broke the snapshot gallery's layout. A call that may throw on bad
+ * input (`DateTime.zoneMakeNamedUnsafe`) is dropped only where its value is never read.
+ */
+const PURE_CONSTRUCTORS = ['DateTime.zoneMakeNamedUnsafe', 'Duration.seconds', 'LookupTable.make', 'Schema.Literals', 'Schema.Struct', 'Schema.Union'];
+
+/**
+ * How the browser build tree-shakes: with the calls of {@link PURE_CONSTRUCTORS} free of side effects.
+ */
+const BROWSER_TREESHAKE = {
+  manualPureFunctions: PURE_CONSTRUCTORS,
+};
+
+/**
  * A file the browser build emits: an entry or shared chunk, or an asset such as the stylesheet.
  */
 export type BundleFile = Rolldown.OutputAsset | Rolldown.OutputChunk;
@@ -57,7 +86,7 @@ export type BrowserEntry = keyof BrowserEntries;
  * from the assets path the Worker serves them on. The build ignores the project config, so the Worker's plugins never
  * apply to browser code; the defines it needs are handed to it.
  */
-const browserBuildConfig = ({ define, entries, root }: BrowserBuild) => {
+const browserBuildConfig = ({ define, entries, root }: Omit<BrowserBuild, 'keptOut'>) => {
   const config: InlineConfig = {
     base: './',
     build: {
@@ -73,6 +102,7 @@ const browserBuildConfig = ({ define, entries, root }: BrowserBuild) => {
           entryFileNames: '[name].js',
         },
         preserveEntrySignatures: 'exports-only',
+        treeshake: BROWSER_TREESHAKE,
       },
       target: 'es2022',
       write: false,
@@ -105,7 +135,37 @@ const buildBrowserEntries = (browserBuild: BrowserBuild) => {
 };
 
 /**
- * Output files of the browser build; only a watch-mode build would return no output.
+ * Fails naming every module kept out of the bundle that the bundle holds, with its reason.
+ */
+const refuseKeptOutModules = Effect.fn('refuseKeptOutModules')(function* (sizes: ModuleSizes, keptOut: readonly KeptOutModule[]) {
+  const held = Array.filter(keptOut, ({ module }) => {
+    return Record.has(sizes, module);
+  });
+
+  if (Array.isReadonlyArrayNonEmpty(held)) {
+    const lines = Array.map(held, ({ module, reason }) => {
+      return `${module}: ${reason}`;
+    });
+
+    return yield* BrowserModuleKeptOut.make({
+      message: `The browser bundle holds modules kept out of it:\n${Array.join(lines, '\n')}`,
+    });
+  }
+
+  return yield* Effect.void;
+});
+
+/**
+ * A browser build: the files it emits and the size of every module they hold, by its name.
+ */
+export interface BrowserBundle {
+  readonly files: readonly BundleFile[];
+  readonly sizes: ModuleSizes;
+}
+
+/**
+ * The files of the browser build and the size of every module they hold, measured once; only a watch-mode build would
+ * return no output. Fails when the bundle holds a module kept out of it.
  */
 export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* (browserBuild: BrowserBuild) {
   const result = yield* buildBrowserEntries(browserBuild);
@@ -116,5 +176,14 @@ export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* 
     });
   }
 
-  return result.output;
+  const sizes = yield* moduleSizes(result.output, browserBuild.root);
+
+  yield* refuseKeptOutModules(sizes, browserBuild.keptOut);
+
+  const bundle: BrowserBundle = {
+    files: result.output,
+    sizes,
+  };
+
+  return bundle;
 });

@@ -48,6 +48,17 @@ const BROWSER_ENTRIES = {
 };
 
 /**
+ * The modules the browser bundle must not hold, each with its reason: the browser build fails when one is in it.
+ */
+const BROWSER_KEPT_OUT = [
+  {
+    module: 'effect/dist/ByteSize.js',
+    reason:
+      "`effect/ByteSize` adds about 1.3 KB gzipped to the scripts the performance budget holds; code the browser loads keeps a size as a count of bytes and labels it with `byteSizeLabel` (src/shared/lib/byte-size-label.ts), which gives `ByteSize.format`'s text",
+  },
+];
+
+/**
  * Whether Vitest loads this configuration, as its `VITEST` environment variable signals.
  */
 const IS_VITEST = Config.String('VITEST').pipe(Config.option, Effect.runSync, Option.isSome);
@@ -175,6 +186,7 @@ export default defineConfig({
     studioCssModules(),
     studioAssets({
       entries: BROWSER_ENTRIES,
+      keptOut: BROWSER_KEPT_OUT,
     }),
     studioClock({
       start: CLOCK_START,
