@@ -5,14 +5,14 @@ import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 
 import { SnapshotSourceBadge } from '#src/features/snapshots/ui/snapshot-source-badge/snapshot-source-badge.ts';
-import { TILE_GRID_SIZES } from '#src/shared/ui/grid-sizes.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.module.css';
 
 /**
- * The widths a snapshot's preview is drawn at: a gallery cell is a tile of the library's image grid.
+ * The widths a snapshot's preview is drawn at: a gallery cell is a row's share of the screen, never wider than the
+ * preview Commons renders.
  */
-const TILE_SIZES = TILE_GRID_SIZES.get('images');
+const TILE_SIZES = '(min-width: 64rem) 25vw, 50vw';
 
 /**
  * Props of {@link SnapshotTile}: the snapshot it shows, and whether the person saved it as a favorite.

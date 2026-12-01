@@ -2,16 +2,25 @@ import type { Html } from '@effect/ui/html';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { originKeyOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import { VirtualGrid } from '@studio/ui/shared/ui/virtual-grid/virtual-grid.ts';
+import { JustifiedVirtualGrid } from '@studio/ui/shared/ui/justified-virtual-grid/justified-virtual-grid.ts';
 import { Array, Option } from 'effect';
 
 import { SnapshotTile, type SnapshotTileProps } from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.ts';
-import { tileGridClass } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
 /**
  * How many snapshots the server draws: about two screens of rows.
  */
 const FIRST_SCREEN_SNAPSHOTS = 24;
+
+/**
+ * How tall a row of the grid aims to be, in pixels.
+ */
+const ROW_HEIGHT = 240;
+
+/**
+ * How wide the grid is taken to be until it is measured: a laptop screen within its gutters.
+ */
+const ESTIMATED_WIDTH = 1200;
 
 /**
  * Options of {@link SnapshotGrid}: the messages a press on a snapshot (`onOpen`) and its favorite and reject keys
@@ -52,11 +61,11 @@ const SnapshotGridTile = <Msg>(h: Html.H<Msg>, options: SnapshotGridTileOptions<
 };
 
 /**
- * The snapshots as square tiles in the library's tile grid, so a tile keeps its size however many tiles its row holds,
- * and asking for more as the page scrolls to their end.
+ * The snapshots in justified rows, each keeping its preview's aspect ratio, and asking for more as the page scrolls to
+ * their end.
  */
 export const SnapshotGrid = <Msg>(h: Html.H<Msg>, options: SnapshotGridOptions<Msg>) => {
-  return VirtualGrid(h, {
+  return JustifiedVirtualGrid(h, {
     cell: (snapshot: Snapshot) => {
       return SnapshotGridTile(h, {
         ...options,
@@ -69,13 +78,18 @@ export const SnapshotGrid = <Msg>(h: Html.H<Msg>, options: SnapshotGridOptions<M
     key: 'snapshots',
     onReachEnd: options.onRequestMore,
     props: {
-      class: tileGridClass('images'),
+      class: '',
+      estimatedWidth: ESTIMATED_WIDTH,
       initialCount: FIRST_SCREEN_SNAPSHOTS,
       items: options.props.items,
-      keep: Option.none(),
+      keepKey: Option.none(),
       keyOf: (snapshot) => {
         return originKeyOf(snapshot);
       },
+      ratioOf: (snapshot) => {
+        return snapshot.thumbnail.width / snapshot.thumbnail.height;
+      },
+      rowHeight: ROW_HEIGHT,
     },
   });
 };

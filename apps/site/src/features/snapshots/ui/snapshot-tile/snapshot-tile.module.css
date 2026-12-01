@@ -1,13 +1,14 @@
 /**
- * A snapshot's tile is a square cell of the tile grid: its preview covers the cell, over the loading sweep
+ * A snapshot's tile fills its cell of the justified gallery: its preview covers the cell, over the loading sweep
  * (`IMAGE_SHEEN` of `@studio/ui`) while the preview loads, and only its badges lie over the photograph.
  */
 .tile {
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 1;
+  height: 100%;
   overflow: hidden;
+  border-radius: var(--radius-medium);
   background: var(--color-tile);
   color: var(--color-ink);
 }
