@@ -153,8 +153,14 @@ export default defineConfig({
     platform: 'node',
   },
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it but the
+    // bin's entry modules below.
     coverage: {
+      // The bin's entry modules run only in the built bundle, which the bundled-bin tests spawn (`tests/app/cli.test.ts`,
+      // `cli.startup.test.ts` and the other `tests/app/cli.*.test.ts`, through `tests/helpers/bundled-bin.ts`), and V8
+      // counts no line of the source for them: `bin.ts` checks the environment and loads `cli.ts`, which runs the
+      // program and ends the process through `process-exit.ts`. Left in, they read as untested at 0 %.
+      exclude: ['src/app/bin.ts', 'src/app/cli.ts', 'src/app/process-exit.ts'],
       include: ['src/**/*.ts'],
       provider: 'v8',
       // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
