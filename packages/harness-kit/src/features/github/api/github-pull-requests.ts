@@ -127,7 +127,7 @@ const pullRequestByBranch = Effect.fn('pullRequestByBranch')(function* (config: 
     Effect.fromOption,
     Effect.mapError(() => {
       return ExternalNotFound.make({
-        executable: 'gh',
+        adapter: 'gh',
         message: `gh pr_get: not found: no pull request has the head ${branch}`,
         operation: 'pr_get',
       });
