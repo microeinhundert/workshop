@@ -32,6 +32,7 @@ const run = Effect.fn('run')(function* (command: string, args: readonly string[]
   ).pipe(
     Effect.mapError((error) => {
       return MeasurementFailed.make({
+        cause: error,
         message: `${command} ${Array.join(args, ' ')} could not run: ${error.message}`,
       });
     }),
@@ -47,11 +48,17 @@ const run = Effect.fn('run')(function* (command: string, args: readonly string[]
 });
 
 /**
- * A detached worktree of the repository at the given revision in the given folder, removed with the scope.
+ * A detached worktree of the repository at the given revision in the given folder, removed with the scope; a removal
+ * that fails leaves the worktree registered, which the measurement says, with how to clear it, without failing.
  */
 const checkoutAt = Effect.fn('checkoutAt')(function* (repository: string, revision: string, folder: string) {
   return yield* Effect.acquireRelease(Effect.as(run('git', ['-C', repository, 'worktree', 'add', '--detach', folder, revision], repository), folder), () => {
-    return Effect.ignore(run('git', ['-C', repository, 'worktree', 'remove', '--force', folder], repository));
+    return run('git', ['-C', repository, 'worktree', 'remove', '--force', folder], repository).pipe(
+      Effect.asVoid,
+      Effect.catch((error) => {
+        return Console.error(`The worktree ${folder} could not be removed, so git still lists it; run \`git worktree prune\` to clear it.\n${error.message}`);
+      }),
+    );
   });
 });
 

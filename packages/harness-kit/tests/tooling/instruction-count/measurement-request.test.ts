@@ -105,6 +105,21 @@ layer(NodeServices.layer)('Measurement request', (it) => {
     });
   });
 
+  it.effect('fails on a path it cannot read instead of taking it for a revision', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { root } = yield* twoDistFolders;
+      const looping = path.join(root, 'looping');
+      yield* fileSystem.symlink(looping, looping);
+
+      const unreadable = yield* Effect.exit(requestOf([looping]));
+
+      assert.deepStrictEqual(Exit.isFailure(unreadable), true);
+      assert.match(String(unreadable), /could not tell whether .*looping is a dist folder or a revision/u);
+    });
+  });
+
   it.effect('refuses a folder that holds no bundled bin, and a third build', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;

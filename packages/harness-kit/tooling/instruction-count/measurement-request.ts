@@ -63,7 +63,8 @@ export const labelOf = BuildSource.$match({
 });
 
 /**
- * Whether the path names a folder that exists.
+ * Whether the path names a folder that exists; nothing there is no folder, but a path that cannot be read, such as one
+ * without permission, fails rather than passing for a revision.
  */
 const isFolder = Effect.fn('isFolder')(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -72,7 +73,15 @@ const isFolder = Effect.fn('isFolder')(function* (folder: string) {
     Effect.map((info) => {
       return info.type === 'Directory';
     }),
-    Effect.orElseSucceed(Function.constFalse),
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed(false);
+    }),
+    Effect.mapError((error) => {
+      return MeasurementFailed.make({
+        cause: error,
+        message: `The measurement could not tell whether ${folder} is a dist folder or a revision: ${error.message}`,
+      });
+    }),
   );
 });
 

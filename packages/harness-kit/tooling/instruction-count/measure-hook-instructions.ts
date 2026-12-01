@@ -82,6 +82,7 @@ const runHook = Effect.fn('runHook')(function* (hookRun: HookRun, command: strin
   ).pipe(
     Effect.mapError((error) => {
       return MeasurementFailed.make({
+        cause: error,
         message: `The ${hookRun.build.name} bin could not run on ${hookRun.payload.name}: ${error.message}`,
       });
     }),
