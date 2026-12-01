@@ -2,7 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { unindent } from '@studio/effect-kit';
 import { Effect, Function, Option, pipe, Schema, String } from 'effect';
 
-import { executedFunctions, type FunctionRange, withCompileHints } from '#tooling/compile-hints/compile-hints.ts';
+import type { FunctionRange } from '#tooling/compile-hints/chunk-syntax.ts';
+import { executedFunctions, withCompileHints } from '#tooling/compile-hints/compile-hints.ts';
 
 /**
  * The bundle the coverage in these tests was written for.
@@ -32,15 +33,22 @@ const offsetOf = (text: string, part: string) => {
 };
 
 /**
- * Where the function whose text is the given part begins in {@link CHUNK} and where it ends.
+ * Where the function whose text is the given part first begins in the given text and where it ends.
  */
-const rangeOf = (text: string) => {
-  const start = offsetOf(CHUNK, text);
+const rangeIn = (text: string, part: string): FunctionRange => {
+  const start = offsetOf(text, part);
 
   return {
-    end: start + text.length,
+    end: start + part.length,
     start,
   };
+};
+
+/**
+ * Where the function whose text is the given part begins in {@link CHUNK} and where it ends.
+ */
+const rangeOf = (part: string) => {
+  return rangeIn(CHUNK, part);
 };
 
 /**
@@ -73,7 +81,7 @@ const range = (start: number, end: number): FunctionRange => {
 describe('compile hints', () => {
   describe('withCompileHints', () => {
     it('wraps the executed function expressions and arrow functions in parentheses, which V8 compiles eagerly', () => {
-      const hinted = withCompileHints(CHUNK, [rangeOf('()=>1'), rangeOf('function(){return 3}'), rangeOf('async(e)=>e'), rangeOf('()=>8')]);
+      const hinted = withCompileHints(CHUNK, [rangeOf('()=>1'), rangeOf('function(){return 3}'), rangeOf('async(e)=>e'), rangeOf('()=>8')], 'hoist');
 
       assert.strictEqual(
         hinted,
@@ -86,10 +94,68 @@ describe('compile hints', () => {
       );
     });
 
-    it('leaves declarations, methods and accessors as they are, since parentheses would change what they mean', () => {
-      const hinted = withCompileHints(CHUNK, [rangeOf('function f(){return 5}'), rangeOf('(){return 6}'), rangeOf('(){return 7}'), rangeOf('(){return 9}')]);
+    it("hoists an executed declaration of the chunk's top level to the chunk's first statement as the same function in parentheses, so it is defined before any code runs", () => {
+      const hinted = withCompileHints(CHUNK, [rangeOf('function f(){return 5}')], 'hoist');
 
-      assert.strictEqual(hinted, CHUNK);
+      assert.strictEqual(
+        hinted,
+        unindent`
+          var f=(function f(){return 5});const a=()=>1,b=e=>e+1,c=function(){return 3},d=async(e)=>e;
+
+          const o={m(){return 6},get g(){return 7},n:()=>8},k=class{h(){return 9}};
+          export{a,b,c,d,f,o,k};
+        `,
+      );
+    });
+
+    it('wraps the executed functions inside a hoisted declaration with it, and keeps the hashbang first', () => {
+      const chunk = unindent`
+        #!/usr/bin/env node
+        const a=1;async function f(e){return e.map(t=>t+a)}
+        export{f};
+      `;
+
+      const hinted = withCompileHints(
+        chunk,
+        [
+          {
+            end: offsetOf(chunk, '\nexport'),
+            start: offsetOf(chunk, 'async'),
+          },
+          {
+            end: offsetOf(chunk, ')}'),
+            start: offsetOf(chunk, 't=>'),
+          },
+        ],
+        'hoist',
+      );
+
+      assert.strictEqual(
+        hinted,
+        unindent`
+          #!/usr/bin/env node
+          var f=(async function f(e){return e.map((t=>t+a))});const a=1;
+          export{f};
+        `,
+      );
+    });
+
+    it('leaves a declaration the chunk assigns to, one below the top level, methods and accessors as they are, since moving or wrapping them would change what they mean', () => {
+      const chunk = 'function f(){return 1}function g(){function h(){return 2}return h()}f=g;const o={m(){return 6},get n(){return 7}};export{f,g,o};';
+
+      const hinted = withCompileHints(
+        chunk,
+        [rangeIn(chunk, 'function f(){return 1}'), rangeIn(chunk, 'function g(){function h(){return 2}return h()}'), rangeIn(chunk, 'function h(){return 2}'), rangeIn(chunk, '(){return 6}'), rangeIn(chunk, '(){return 7}')],
+        'hoist',
+      );
+
+      assert.strictEqual(hinted, 'var g=(function g(){function h(){return 2}return h()});function f(){return 1}f=g;const o={m(){return 6},get n(){return 7}};export{f,g,o};');
+    });
+
+    it("leaves every declaration where it is in a chunk of an import cycle, whose other chunks may call it before the chunk's first statement runs", () => {
+      const hinted = withCompileHints(CHUNK, [rangeOf('function f(){return 5}'), rangeOf('()=>1')], 'keep');
+
+      assert.strictEqual(hinted, pipe(CHUNK, String.replace('()=>1', '(()=>1)')));
     });
 
     it('wraps nested functions that end together, each once', () => {
@@ -97,26 +163,30 @@ describe('compile hints', () => {
       const end = offsetOf(chunk, ';');
       const inner = offsetOf(chunk, 't=>');
 
-      const hinted = withCompileHints(chunk, [
-        {
-          end,
-          start: offsetOf(chunk, 'e=>'),
-        },
-        {
-          end,
-          start: inner,
-        },
-        {
-          end,
-          start: inner,
-        },
-      ]);
+      const hinted = withCompileHints(
+        chunk,
+        [
+          {
+            end,
+            start: offsetOf(chunk, 'e=>'),
+          },
+          {
+            end,
+            start: inner,
+          },
+          {
+            end,
+            start: inner,
+          },
+        ],
+        'hoist',
+      );
 
       assert.strictEqual(hinted, 'export const curried=(e=>(t=>e+t));');
     });
 
     it('leaves a chunk with no executed function as it is', () => {
-      assert.strictEqual(withCompileHints(CHUNK, []), CHUNK);
+      assert.strictEqual(withCompileHints(CHUNK, [], 'hoist'), CHUNK);
     });
   });
 

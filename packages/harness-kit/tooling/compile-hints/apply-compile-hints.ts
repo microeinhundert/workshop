@@ -1,13 +1,16 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { runProcess, unindent } from '@studio/effect-kit';
-import { Array, Console, Duration, Effect, FileSystem, Number, Option, Path, Record, Schema, Stream, String } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, HashSet, Number, Option, Path, Record, Schema, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { type HookEvent, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
 import { hookInputOf, hookPayloadOf, postToolUseEdit, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 
-import { executedFunctions, type FunctionRange, withCompileHints } from './compile-hints.ts';
+import type { FunctionRange } from './chunk-syntax.ts';
+import { executedFunctions, withCompileHints } from './compile-hints.ts';
+import type { DeclarationPlacement } from './hoisted-declarations.ts';
+import { chunksInImportCycles, staticImports } from './import-cycles.ts';
 
 /**
  * A step of applying the compile hints failed: a run of the bin, or reading or writing a file of the bundle.
@@ -187,21 +190,56 @@ const coverageTexts = Effect.fn('coverageTexts')(function* (coverage: string) {
 });
 
 /**
- * Rewrites a chunk of the bundle with the compile hints for the functions that ran in it, and gives how many it hinted.
+ * A chunk of the bundle to hint: its path in the bundle, the functions that ran in it and where its declarations go.
  */
-const hintChunk = Effect.fn('hintChunk')(function* (dist: string, file: string, executed: readonly FunctionRange[]) {
+interface HintedChunk {
+  readonly executed: readonly FunctionRange[];
+  readonly file: string;
+  readonly placement: DeclarationPlacement;
+}
+
+/**
+ * Rewrites a chunk of the bundle with the compile hints for the functions that ran in it, and gives how many characters
+ * the hints added.
+ */
+const hintChunk = Effect.fn('hintChunk')(function* (dist: string, { executed, file, placement }: HintedChunk) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const chunk = path.join(dist, file);
   const source = yield* fileSystem.readFileString(chunk);
-  const hinted = withCompileHints(source, executed);
+  const hinted = withCompileHints(source, executed, placement);
 
   if (hinted !== source) {
     yield* fileSystem.writeFileString(chunk, hinted);
   }
 
-  // Each hinted function adds two parentheses.
-  return (hinted.length - source.length) / 2;
+  return hinted.length - source.length;
+});
+
+/**
+ * The chunks of the bundle in the given folder that are part of a static import cycle, by their paths in the bundle.
+ */
+const cyclicChunks = Effect.fn('cyclicChunks')(function* (dist: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const files = yield* fileSystem.readDirectory(dist, {
+    recursive: true,
+  });
+
+  const imports = yield* Effect.forEach(
+    Array.filter(files, String.endsWith('.mjs')),
+    (file) => {
+      return Effect.map(fileSystem.readFileString(path.join(dist, file)), (source): readonly [string, readonly string[]] => {
+        return [file, staticImports(file, source)];
+      });
+    },
+    {
+      concurrency: 'unbounded',
+    },
+  );
+
+  return chunksInImportCycles(Record.fromEntries(imports));
 });
 
 /**
@@ -226,10 +264,32 @@ const profiledFunctions = Effect.fn('profiledFunctions')(function* (profile: Pro
 });
 
 /**
+ * Rewrites every chunk of the bundle in which functions ran with its compile hints, keeping the declarations of a chunk
+ * of an import cycle where they are, and gives how many characters each chunk grew by.
+ */
+const hintBundle = Effect.fn('hintBundle')(function* (dist: string, executed: { readonly [File in string]: readonly FunctionRange[] }) {
+  const cyclic = yield* cyclicChunks(dist);
+
+  return yield* Effect.forEach(
+    Record.toEntries(executed),
+    ([file, functions]) => {
+      return hintChunk(dist, {
+        executed: functions,
+        file,
+        placement: HashSet.has(cyclic, file) ? 'keep' : 'hoist',
+      });
+    },
+    {
+      concurrency: 'unbounded',
+    },
+  );
+});
+
+/**
  * Runs the freshly built bundle on a few hook calls with Node recording which functions ran, then wraps those functions
- * in parentheses in the chunks (`withCompileHints`), so that V8 compiles them with their chunk and Node's compile cache
- * keeps them: a warm hook then compiles none of them, a large share of its CPU time (docs/bin.md, "A warm hook answers
- * within 200 ms of CPU time"). `npm run build` runs it after `vp pack`.
+ * in parentheses in the chunks, hoisting the declarations of their top level (`withCompileHints`), so that V8 compiles
+ * them with their chunk and Node's compile cache keeps them: a warm hook then compiles none of them, a large share of
+ * its CPU time (docs/bin.md, "A warm hook answers within 200 ms of CPU time"). `npm run build` runs it after `vp pack`.
  */
 const applyCompileHints = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -249,18 +309,9 @@ const applyCompileHints = Effect.gen(function* () {
   };
 
   const executed = yield* profiledFunctions(profile, `${distUrl.href}/`);
+  const added = yield* hintBundle(dist, executed);
 
-  const hinted = yield* Effect.forEach(
-    Record.toEntries(executed),
-    ([file, functions]) => {
-      return hintChunk(dist, file, functions);
-    },
-    {
-      concurrency: 'unbounded',
-    },
-  );
-
-  yield* Console.log(`compile hints: ${Number.sumAll(hinted)} functions in ${Array.length(Array.filter(hinted, Number.isGreaterThan(0)))} chunks`);
+  yield* Console.log(`compile hints: ${Number.sumAll(added)} characters added to ${Array.length(Array.filter(added, Number.isGreaterThan(0)))} chunks`);
 });
 
 applyCompileHints.pipe(Effect.scoped, Effect.provide(NodeServices.layer), NodeRuntime.runMain());
