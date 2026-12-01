@@ -58,4 +58,17 @@ layer(NodeServices.layer)('Bundle freshness', (it) => {
       assert.deepStrictEqual(problem, Option.some('dist/cli.mjs is not built, and the bundled-bin tests run the bundle, so run `npm run build` in packages/harness-kit first (turbo builds it before the tests).'));
     });
   });
+
+  it.effect('fails where the bundle cannot be read, rather than calling it not built', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        dist: 'a file where the folder belongs',
+        'src/app/cli.ts': '',
+      });
+
+      const failure = yield* Effect.flip(bundleProblem(root, ['src']));
+
+      assert.deepStrictEqual([failure._tag, failure.reason._tag], ['PlatformError', 'BadResource']);
+    });
+  });
 });

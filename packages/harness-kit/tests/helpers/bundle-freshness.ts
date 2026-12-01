@@ -89,13 +89,27 @@ const changedFiles = Effect.fn('changedFiles')(function* (root: string, source: 
 });
 
 /**
- * What is wrong with the bundle of the package at `root` for the bundled-bin tests, given what it bundles: nothing, or
- * that it is not built or older than a source it bundles (the first one found), with what to do about it.
+ * What the file system says of the bundle's entry, or nothing when there is none; any other failure to read it fails.
  */
-export const bundleProblem = Effect.fn('bundleProblem')(function* (root: string, sources: readonly string[]) {
+const bundleInfo = Effect.fn('bundleInfo')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const bundle = yield* Effect.option(fileSystem.stat(path.join(root, BUNDLE_ENTRY)));
+
+  return yield* fileSystem.stat(path.join(root, BUNDLE_ENTRY)).pipe(
+    Effect.asSome,
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeedNone;
+    }),
+  );
+});
+
+/**
+ * What is wrong with the bundle of the package at `root` for the bundled-bin tests, given what it bundles: nothing, or
+ * that it is not built or older than a source it bundles (the first one found), with what to do about it; a bundle it
+ * cannot read fails.
+ */
+export const bundleProblem = Effect.fn('bundleProblem')(function* (root: string, sources: readonly string[]) {
+  const bundle = yield* bundleInfo(root);
 
   const changed = yield* Effect.forEach(
     sources,
