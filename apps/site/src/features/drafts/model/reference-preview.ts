@@ -51,7 +51,9 @@ export const CARD_THUMBNAIL: PreviewSize = {
  * Port that renders a bounded preview of a stored reference: the whole image, scaled down so its longest side is at
  * most `maxSide`, so reading a draft never delivers the stored originals. The renderer runs `isNeeded` and reads the
  * original only once it holds the codec permit, so a request that waited renders nothing another request cached
- * meanwhile, and answers none then.
+ * meanwhile, and answers none then. A caller that already holds the bytes (the snapshot preview service) passes them as
+ * a succeeded `original` and an `isNeeded` of true, so the guarantee about buffering holds only for callers that read
+ * lazily.
  */
 export interface ReferencePreviewRenderer {
   readonly render: (original: Operation<ImageBytes>, maxSide: number, isNeeded: Operation<boolean>) => Operation<Option.Option<ImageBytes>>;

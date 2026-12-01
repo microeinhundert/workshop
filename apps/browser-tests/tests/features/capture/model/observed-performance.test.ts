@@ -227,7 +227,7 @@ describe('Observed performance', () => {
     });
   });
 
-  it.effect("reads the build hash from the query of the Site's entry script", () => {
+  it.effect("reads the build hash from the v parameter of the Site's entry script, wherever it stands in the query", () => {
     return Effect.gen(function* () {
       const observed = yield* decodedObserved;
 
@@ -239,7 +239,7 @@ describe('Observed performance', () => {
             resources: [
               ...observed.resources,
               {
-                name: `${ORIGIN}/assets/hydrate.js?v=AbCd1234`,
+                name: `${ORIGIN}/assets/hydrate.js?lang=de&v=AbCd1234#top`,
               },
             ],
           },

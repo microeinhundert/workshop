@@ -100,7 +100,7 @@ describe(
       });
     });
 
-    it.effect('answers a read of a draft whose thumbnails crash, logging each and leaving them out', () => {
+    it.effect('answers a read of a draft whose thumbnails crash, logging the failure and leaving them out', () => {
       return Effect.gen(function* () {
         const fixture = yield* studio({
           replacements: crashingPreviews,
