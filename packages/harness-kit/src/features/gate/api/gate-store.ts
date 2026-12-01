@@ -4,6 +4,7 @@ import { Digest } from 'effect/crypto';
 import { GateFailed } from '#src/features/gate/model/gate-failures.ts';
 import { RECORD_SUFFIX, type RunId, RunIdSchema } from '#src/features/gate/model/gate-run-id.ts';
 import { FOLDER_MODE, temporaryStateRoot, trusted } from '#src/features/session/api/state-entry.ts';
+import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
  * Where the gate runs keep their files: `runs/`, a run's files by its id, and `locks/`, one lock per repository root.
@@ -38,7 +39,7 @@ const LOCK_HASH_LENGTH = 16;
 /**
  * The folder `HARNESS_KIT_GATE_DIR` names, if any.
  */
-const configuredFolder = Config.String('HARNESS_KIT_GATE_DIR').pipe(Config.option, Effect.orElseSucceed(Option.none<string>));
+const configuredFolder = sessionVariable('HARNESS_KIT_GATE_DIR');
 
 /**
  * The folders the store lives below, from the topmost the kit makes down to the store's own: `HARNESS_KIT_GATE_DIR`,

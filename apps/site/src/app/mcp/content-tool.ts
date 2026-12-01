@@ -19,8 +19,8 @@ const CLOSED: Schema.ToJsonSchemaOptions & {
 /**
  * A tool definition whose results the server's tool API answers.
  */
-type ContentTool = Tool.Tool<
-  string,
+type ContentTool<Name extends string = string> = Tool.Tool<
+  Name,
   {
     readonly failure: Schema.Top;
     readonly failureMode: Tool.FailureMode;
@@ -44,13 +44,22 @@ type Encode<Presented, Encoded> = (presented: Presented) => Effect.Effect<Encode
  * schema decodes the call's arguments, its structured content, its JSON text summary, the image or resource-link
  * content that follows the summary, and the error result of a failure.
  */
-interface ContentSpec<Input, Value, Presented> {
+interface ContentSpec<Input, Value, Presented, Name extends string = string> {
   readonly blocks: (presented: Presented) => readonly McpSchema.ContentBlock[];
   readonly failure: (error: ToolFailure) => McpSchema.CallToolResult;
   readonly structured: Encode<Presented, unknown>;
   readonly summary: Encode<Presented, string>;
-  readonly tool: ContentTool;
+  readonly tool: ContentTool<Name>;
   readonly view: LinkedView<Input, Value, Presented>;
+}
+
+/**
+ * A content tool registered on the server: its name, typed as the literal name of its definition, and the layer that
+ * registers it, so a table of them keyed by name can require each key to hold the tool of that name.
+ */
+export interface RegisteredContentTool<Name extends string> {
+  readonly layer: Layer.Layer<never, never, McpServer.McpServer>;
+  readonly name: Name;
 }
 
 /**
@@ -247,10 +256,10 @@ const handleWith = <Input, Value, Presented>(spec: ContentSpec<Input, Value, Pre
 };
 
 /**
- * Registers a tool whose results carry more than JSON through the server's tool API.
+ * A tool whose results carry more than JSON, with the layer that registers it through the server's tool API.
  */
-export const contentTool = <Input, Value, Presented>(spec: ContentSpec<Input, Value, Presented>) => {
-  return Layer.effectDiscard(
+export const contentTool = <Input, Value, Presented, Name extends string>(spec: ContentSpec<Input, Value, Presented, Name>): RegisteredContentTool<Name> => {
+  const layer = Layer.effectDiscard(
     Effect.gen(function* () {
       const mcpServer = yield* McpServer.McpServer;
       const tool = yield* describeTool(spec.tool);
@@ -262,4 +271,9 @@ export const contentTool = <Input, Value, Presented>(spec: ContentSpec<Input, Va
       });
     }),
   );
+
+  return {
+    layer,
+    name: spec.tool.name,
+  };
 };

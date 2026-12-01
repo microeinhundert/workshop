@@ -6,7 +6,7 @@ import { Array, Effect, FileSystem, HashMap, Layer, Option, Path, Record, Ref } 
 import { VideoUploads } from '#src/features/report/api/video-uploads.ts';
 import { placeVideos, type VideoSources } from '#src/features/report/lib/report-videos.ts';
 import type { CaseResult, Manifest } from '#src/features/results/model/manifest.ts';
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * URL of the run's artifact.

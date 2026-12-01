@@ -1,7 +1,7 @@
 import { Array, Function, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { type ComponentBinding, componentBindings, componentName, isPartOfDirectory, modulePlace, pascalCase } from '../../shared/lib/component-files.ts';
+import { componentBindings, componentName, isPartOfDirectory, modulePlace, pascalCase } from '../../shared/lib/component-files.ts';
 import { componentConstructions } from '../../shared/lib/effect-ui-components.ts';
 
 /**
@@ -55,7 +55,7 @@ const moduleHeads = (filename: string): readonly [string, ...string[]] => {
 /**
  * Reports a component whose name starts with none of the module's heads.
  */
-const checkBinding = (context: Context, heads: readonly [string, ...string[]], binding: ComponentBinding) => {
+const checkBinding = (context: Context, heads: readonly [string, ...string[]], binding: ESTree.BindingIdentifier) => {
   if (
     Array.some(heads, (candidate) => {
       return startsWithHead(binding.name, candidate);

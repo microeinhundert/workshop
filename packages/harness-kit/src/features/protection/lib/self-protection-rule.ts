@@ -6,7 +6,7 @@ import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { describeArea, type SelfProtectionOptions } from '#src/features/protection/lib/self-protection-constructor.ts';
 import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, projectFolder, type ToolCall, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
-import { mentionsArea, mentionsAreaInPieces, PROTECTED_AREAS, type ProtectedArea, type ProtectedPlaces, type ProtectedWrite, protectedWrite } from '#src/features/protection/model/protected-areas.ts';
+import { mentionsArea, mentionsAreaInPieces, type ProtectedArea, ProtectedAreaSchema, type ProtectedPlaces, type ProtectedWrite, protectedWrite } from '#src/features/protection/model/protected-areas.ts';
 import type { SubstitutedWrite } from '#src/features/protection/model/redirection-targets.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
 import { STATE_FOLDER, temporaryStateRoot } from '#src/features/session/api/state-entry.ts';
@@ -83,7 +83,7 @@ const refusalFix = (area: ProtectedArea, file: string) => {
  * The areas a configuration guards.
  */
 const guardedAreas = (options: SelfProtectionOptions) => {
-  return Array.filter(PROTECTED_AREAS, (area) => {
+  return Array.filter(ProtectedAreaSchema.literals, (area) => {
     return options[area];
   });
 };

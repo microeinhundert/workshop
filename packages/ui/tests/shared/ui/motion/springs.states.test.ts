@@ -211,8 +211,8 @@ const stateDeclarations = Effect.map(stylesheetRules, (rules) => {
   });
 });
 
-layer(NodeServices.layer)('State motion', (it) => {
-  it.effect('finds the states of the Studio to check', () => {
+layer(NodeServices.layer)('State motion of the stylesheets of @studio/ui and the Site', (it) => {
+  it.effect('finds the states of the stylesheets of every package to check', () => {
     return Effect.gen(function* () {
       const declarations = yield* stateDeclarations;
 

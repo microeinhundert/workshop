@@ -1,7 +1,15 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 
+import { VISUALLY_HIDDEN } from '#src/shared/ui/visually-hidden/visually-hidden.ts';
+
 import styles from '#src/shared/ui/loading/loading.module.css';
+
+/**
+ * The class of a frame that holds an image while it loads, such as a gallery tile: it shows the loading sweep over its
+ * whole box until an image is inside it. The frame is positioned and clips its content.
+ */
+export const IMAGE_SHEEN = styles.sheen;
 
 /**
  * Props of {@link LoadingRegion}: whether its content is still loading, drawn from stand-in values, what loads, which the
@@ -53,7 +61,7 @@ export const LoadingRegion = <Msg, Content extends View.Children<Msg>>(h: Html.H
       .attr('inert', isLoading ? '' : undefined)
       .class(styles.content)
       .children(options.view),
-    h.output.class(styles.status).children(isLoading ? label : ''),
+    h.output.class(VISUALLY_HIDDEN).children(isLoading ? label : ''),
   );
 };
 

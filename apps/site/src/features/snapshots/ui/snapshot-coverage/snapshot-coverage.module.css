@@ -1,0 +1,23 @@
+/**
+ * What an empty gallery's search scanned and why, and how to widen it, centred below the gallery's rows.
+ */
+.coverage {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  max-width: var(--size-column);
+  margin-inline: auto;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  text-align: center;
+}
+
+.drops,
+.relaxations {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.relaxation {
+  color: var(--color-ink);
+}

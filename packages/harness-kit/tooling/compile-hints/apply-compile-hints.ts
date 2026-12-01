@@ -1,6 +1,6 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { runProcess, unindent } from '@studio/effect-kit';
-import { Array, Console, Duration, Effect, FileSystem, Number, Option, Path, Schema, Stream, String } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Number, Option, Path, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { type HookEvent, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -8,19 +8,8 @@ import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts
 import { hookInputOf, hookPayloadOf, postToolUseEdit, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 
 import { hintBundle } from './bundle-hints.ts';
+import { CompileHintsFailed } from './compile-hints-failures.ts';
 import { executedFunctions } from './compile-hints.ts';
-
-/**
- * A step of applying the compile hints failed: a run of the bin, or reading or writing a file of the bundle.
- */
-export class CompileHintsFailed extends Schema.TaggedError<
-  CompileHintsFailed,
-  {
-    readonly brand: unique symbol;
-  }
->()('CompileHintsFailed', {
-  message: Schema.String,
-}) {}
 
 /**
  * How long a run of the bin may take to stop once interrupted before it is killed.

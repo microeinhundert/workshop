@@ -2,6 +2,7 @@ import type { Html } from '@effect/ui/html';
 import { ConnectionIcon } from '@studio/icons/shared/ui/connection.ts';
 import { GroupsIcon } from '@studio/icons/shared/ui/groups.ts';
 import { LibraryIcon } from '@studio/icons/shared/ui/library.ts';
+import { SnapshotsIcon } from '@studio/icons/shared/ui/snapshots.ts';
 import { ProgressiveBlur } from '@studio/ui/shared/ui/progressive-blur/progressive-blur.ts';
 import { Function } from 'effect';
 
@@ -12,11 +13,11 @@ import styles from '#src/app/ui/studio-dock/studio-dock.module.css';
 /**
  * The dock entry marked as the current page.
  */
-export type DockPage = 'connection' | 'groups' | 'library';
+export type DockPage = 'connection' | 'groups' | 'library' | 'snapshots';
 
 /**
- * The dock entry a route marks as current: the groups for a group and the groups listing, the connection for its page
- * and the library for every other page.
+ * The dock entry a route marks as current: the groups for a group and the groups listing, the connection for its page,
+ * the snapshots for the Snapshot Finder and its favorites and the library for every other page.
  */
 export const dockPageOf = (route: typeof StudioRoute.Type) => {
   return StudioRoute.match(route, {
@@ -28,6 +29,10 @@ export const dockPageOf = (route: typeof StudioRoute.Type) => {
     Library: Function.constant<DockPage>('library'),
     NotFound: Function.constant<DockPage>('library'),
     Result: Function.constant<DockPage>('library'),
+    SnapshotCollection: Function.constant<DockPage>('snapshots'),
+    SnapshotCollections: Function.constant<DockPage>('snapshots'),
+    SnapshotFavorites: Function.constant<DockPage>('snapshots'),
+    Snapshots: Function.constant<DockPage>('snapshots'),
   });
 };
 
@@ -73,7 +78,7 @@ export interface StudioDockOptions {
 }
 
 /**
- * The Library and Groups tabs on their glass bar, the current page's on the lit lens.
+ * The Library, Groups and Snapshots tabs on their glass bar, the current page's on the lit lens.
  */
 const StudioDockTabs = <Msg>(h: Html.H<Msg>, options: StudioDockOptions) => {
   const { active } = options.props;
@@ -91,12 +96,18 @@ const StudioDockTabs = <Msg>(h: Html.H<Msg>, options: StudioDockOptions) => {
         href: StudioRoute.print(StudioRoute.Groups()),
       },
     }).children(GroupsIcon(h), 'Groups'),
+    StudioDockTab(h, {
+      props: {
+        current: active === 'snapshots',
+        href: StudioRoute.print(StudioRoute.Snapshots()),
+      },
+    }).children(SnapshotsIcon(h), 'Snapshots'),
   );
 };
 
 /**
- * The navigation every Studio page shares, floating above the images at the bottom of the screen: the Library and
- * Groups tabs on one glass bar and the connection settings on a round glass button beside them, over a soft blurred
+ * The navigation every Studio page shares, floating above the images at the bottom of the screen: the Library, Groups
+ * and Snapshots tabs on one glass bar and the connection settings on a round glass button beside them, over a soft blurred
  * scrim that keeps them legible. The links print from the route table, so the browser Router follows those of the
  * Effect UI pages.
  */

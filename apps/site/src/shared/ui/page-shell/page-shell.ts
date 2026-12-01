@@ -20,5 +20,5 @@ export const PageShell = <Msg, const Heading extends View.Children<Msg> = readon
   return h.main
     .attr('id', 'main')
     .class(styles.page)
-    .children(...(options.heading ?? []), ...options.content);
+    .children(options.heading ?? [], options.content);
 };

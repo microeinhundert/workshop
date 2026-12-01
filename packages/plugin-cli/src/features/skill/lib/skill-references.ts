@@ -2,7 +2,7 @@ import { Array, Effect, FileSystem, HashSet, Option, Path, pipe, Record, Schema,
 
 import { directoryFiles } from '#src/shared/api/directory-files.ts';
 import { markdownDocument, type MarkdownDocument } from '#src/shared/model/markdown-document.ts';
-import { type ValidationFailed, validationFailed } from '#src/shared/model/validation-failed.ts';
+import { type ValidationFailed, validationFailed } from '#src/shared/model/validation-failures.ts';
 
 /**
  * The validated outgoing document edges and diagnostics of one guide.

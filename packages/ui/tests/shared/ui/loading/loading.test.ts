@@ -5,6 +5,7 @@ import { assert, layer } from '@effect/vitest';
 import { StarIcon } from '@studio/icons/shared/ui/star.ts';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
+import { stylesheetCss } from '@studio/test-kit/features/views/lib/stylesheet-css.ts';
 import { Array, Effect } from 'effect';
 
 import { LoadingAvatar, LoadingIcon, LoadingImage, LoadingRegion, LoadingText } from '#src/shared/ui/loading/loading.ts';
@@ -145,6 +146,31 @@ layer(TestHost.layer())('Loading region', (it) => {
       yield* renderedAlbum(true);
 
       assert.include(reducedMotionCss(), `.${styles.placeholder} { animation: none; }`);
+    });
+  });
+
+  it.effect('stops the sweep of a loading image frame when the person asks to reduce motion', () => {
+    return Effect.gen(function* () {
+      yield* renderedAlbum(true);
+
+      assert.include(reducedMotionCss(), `.${styles.sheen}::before { animation: none; }`);
+    });
+  });
+
+  it.effect('lets a press through the sweep of a loading image frame to the control beneath it', () => {
+    return Effect.gen(function* () {
+      yield* renderedAlbum(true);
+
+      assert.include(stylesheetCss(), `.${styles.sheen}:not(:has(img[data-loaded], [data-fallback]))::before { content: ''; position: absolute; inset: 0; pointer-events: none;`);
+    });
+  });
+
+  it.effect('sweeps a frame until its image has loaded or its fallback is drawn, not merely until an image is inside it', () => {
+    return Effect.gen(function* () {
+      yield* renderedAlbum(true);
+
+      assert.notInclude(stylesheetCss(), `.${styles.sheen}:not(:has(img))`);
+      assert.include(stylesheetCss(), `.${styles.sheen}:not(:has(img[data-loaded], [data-fallback]))::before`);
     });
   });
 

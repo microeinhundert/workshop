@@ -154,3 +154,15 @@ export const createGet = (send: Send) => {
     });
   };
 };
+
+/**
+ * Asks for the headers of Studio pages and files with HEAD.
+ */
+export const createHead = (send: Send) => {
+  return (path: string, pageOptions: Omit<RequestOptions, 'body' | 'method'> = {}) => {
+    return send(path, {
+      ...pageOptions,
+      method: 'HEAD',
+    });
+  };
+};

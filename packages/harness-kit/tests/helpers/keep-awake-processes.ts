@@ -100,11 +100,12 @@ export const runningCommands = (table: Ref.Ref<ProcessTable>) => {
       }),
     );
 
-    return Array.sort(
+    return Array.sortWith(
       entries,
-      Order.mapInput(Order.Number, (entry: readonly [number, string]) => {
+      (entry) => {
         return entry[0];
-      }),
+      },
+      Order.Number,
     );
   });
 };

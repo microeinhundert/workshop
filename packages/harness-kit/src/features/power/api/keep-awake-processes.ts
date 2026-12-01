@@ -149,8 +149,9 @@ const startMasked = Effect.fnUntraced(function* (restore: Restore, command: Keep
   }
 
   const pid = yield* decodePid(String.trim(run.stdout)).pipe(
-    Effect.mapError(() => {
+    Effect.mapError((cause) => {
       return KeepAwakeFailed.make({
+        cause,
         message: `The keep-awake start printed no PID (exit ${run.exitCode}): ${run.stderr}`,
       });
     }),

@@ -1,7 +1,8 @@
-import { Config, Duration, Effect, Function, Match, pipe, Redacted, String } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Config, Duration, Effect, pipe, Redacted, String } from 'effect';
 import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 
-import { OperatorRequestFailed } from '#scripts/database/operator-request-failed.ts';
+import { OperatorRequestFailed } from '#scripts/database/operator-request-failures.ts';
 import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';
 import { MigrationStatusSchema } from '#src/shared/model/schema-migrations.ts';
 
@@ -93,9 +94,10 @@ const hostedAccess = Effect.gen(function* () {
 /**
  * The access to the targeted Site, read from the environment.
  */
-const operatorAccess = (target: SiteTarget) => {
-  return Match.value(target).pipe(Match.when('hosted', Function.constant(hostedAccess)), Match.when('local', Function.constant(localAccess)), Match.exhaustive);
-};
+const OPERATOR_ACCESS = LookupTable.make<SiteTarget, typeof hostedAccess>({
+  hosted: hostedAccess,
+  local: localAccess,
+});
 
 /**
  * A failure of the settings, the HTTP exchange or the decoding of an operator request, as the one failure the
@@ -129,7 +131,7 @@ const statusBody = HttpClientResponse.schemaBodyJson(MigrationStatusSchema);
  */
 const operatorRequest = Effect.fn('operatorRequest')(
   function* (target: SiteTarget, request: HttpClientRequest.HttpClientRequest) {
-    const access = yield* operatorAccess(target);
+    const access = yield* OPERATOR_ACCESS.get(target);
     const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
 
     const response = yield* client.execute(request.pipe(HttpClientRequest.prependUrl(access.url), HttpClientRequest.setHeaders(access.headers)));

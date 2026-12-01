@@ -1,0 +1,39 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": [
+      {
+        "pageid": 2,
+        "ns": 6,
+        "title": "File:Street (missing).jpg"
+      },
+      {
+        "pageid": 1,
+        "ns": 6,
+        "title": "File:Street.jpg",
+        "imageinfo": [
+          {
+            "width": 4000,
+            "height": 3000,
+            "thumburl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Street.jpg/640px-Street.jpg",
+            "thumbwidth": 640,
+            "thumbheight": 480,
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Street.jpg",
+            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Street.jpg",
+            "mime": "image/jpeg",
+            "commonmetadata": [
+              {
+                "name": "Model",
+                "value": "Canon EOS R6"
+              },
+              {
+                "name": "DateTimeOriginal",
+                "value": "2024:06:02 09:15:00"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

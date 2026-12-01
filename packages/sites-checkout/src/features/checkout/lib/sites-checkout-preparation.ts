@@ -5,7 +5,7 @@ import { readWorkspacePackages } from '#src/features/checkout/api/workspace-pack
 import { preparedSiteManifest, requireVendoringPlan, vendoredManifest, type VendoredPackage } from '#src/features/vendoring/model/vendoring-plan.ts';
 import { readManifest, writeManifest } from '#src/shared/api/package-manifest.ts';
 import { runTool } from '#src/shared/api/tool-run.ts';
-import { failedWith, preparationFailed } from '#src/shared/model/preparation-failed.ts';
+import { failedWith, preparationFailed } from '#src/shared/model/preparation-failures.ts';
 
 /**
  * The hosting manifest every checkout of the `apps/site/` subtree carries.

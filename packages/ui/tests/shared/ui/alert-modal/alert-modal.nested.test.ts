@@ -49,7 +49,7 @@ const Viewer = Html.component({
         open: true,
       },
       view: (dialog) => {
-        return ModalPanel<typeof ViewerMessage.Type, never>(h, {
+        return ModalPanel(h, {
           parts: dialog,
           view: [
             AlertModal(h, {
@@ -59,7 +59,6 @@ const Viewer = Html.component({
               props: {
                 confirmLabel: 'Delete image',
                 description: 'The image goes for good.',
-                eyebrow: 'MANAGE GENERATION',
                 failure: Option.none(),
                 id: ModalIdSchema.make('delete-dialog'),
                 isBusy: false,

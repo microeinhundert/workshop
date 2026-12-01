@@ -141,7 +141,7 @@ const refusedDownload = () => {
  * Reads a delivered result within the type and size limits: the declared headers first, then the bounded body.
  */
 const resultImage = Effect.fnUntraced(function* (response: HttpClientResponse.HttpClientResponse) {
-  const contentType = yield* checkDownload(response, RESULT_LIMIT);
+  const { contentType } = yield* checkDownload(response, RESULT_LIMIT);
 
   const mime = yield* domain(() => {
     return requireResultMime(contentType);

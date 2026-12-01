@@ -16,16 +16,11 @@ const NothingSchema = Schema.Record(Schema.String, Schema.Never);
 const PullRequestNumberSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
 
 /**
- * The input of an operation on one pull request: its number.
+ * The input of an operation on one pull request: its number, by which `pr_get` also reads a pull request.
  */
-const PullRequestInputSchema = Schema.Struct({
+export const PullRequestByNumberSchema = Schema.Struct({
   number: PullRequestNumberSchema,
 });
-
-/**
- * The pull request `pr_get` reads, by its number.
- */
-export const PullRequestByNumberSchema = PullRequestInputSchema;
 
 /**
  * The pull request `pr_get` reads, by its head branch: the newest one of that head, in any state.
@@ -65,7 +60,7 @@ export const PR_LIST_OPERATION = defineOperation(
  */
 export const PR_THREADS_OPERATION = defineOperation(
   'pr_threads',
-  PullRequestInputSchema,
+  PullRequestByNumberSchema,
   Schema.Struct({
     threads: Schema.Array(ReviewThreadSchema),
   }),
@@ -76,7 +71,7 @@ export const PR_THREADS_OPERATION = defineOperation(
  */
 export const PR_FILES_OPERATION = defineOperation(
   'pr_files',
-  PullRequestInputSchema,
+  PullRequestByNumberSchema,
   Schema.Struct({
     files: Schema.Array(ChangedFileSchema),
   }),
@@ -99,7 +94,7 @@ export const COMPARE_OPERATION = defineOperation(
  */
 export const PR_COMMITS_OPERATION = defineOperation(
   'pr_commits',
-  PullRequestInputSchema,
+  PullRequestByNumberSchema,
   Schema.Struct({
     commits: Schema.Array(ForgeCommitSchema),
   }),

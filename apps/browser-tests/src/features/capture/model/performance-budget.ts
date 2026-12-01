@@ -1,4 +1,4 @@
-import { Array, Number, pipe, Record, Schema, String, Struct, Tuple } from 'effect';
+import { Array, Function, Number, Option, Order, pipe, Record, Schema, String, Struct, Tuple } from 'effect';
 
 import { CapturedInteractionSchema, CapturedLoadSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
 
@@ -68,7 +68,22 @@ export const assetSizes = (captured: readonly CapturedPage[]) => {
 };
 
 /**
- * The budget a capture measured: every asset any page loaded counts once.
+ * The entries of a record by name, in alphabetical order, so a budget file lists them the same way whichever states a
+ * capture covered.
+ */
+const byName = <Entry>(entries: { readonly [key: string]: Entry }) => {
+  return pipe(
+    Record.toEntries(entries),
+    Array.sortWith(([name]: readonly [string, Entry]) => {
+      return name;
+    }, Order.String),
+    Record.fromEntries,
+  );
+};
+
+/**
+ * The budget a capture measured: every asset any page loaded counts once; loads and interactions are in alphabetical
+ * order.
  */
 export const performanceBudget = (captured: readonly CapturedPage[]): PerformanceBudget => {
   const loads = Array.filter(captured, Schema.is(CapturedLoadSchema));
@@ -81,15 +96,49 @@ export const performanceBudget = (captured: readonly CapturedPage[]): Performanc
       cssGzipBytes: totalOf(files, '.css'),
       jsGzipBytes: totalOf(files, '.js'),
     },
-    interactions: Record.fromEntries(
-      Array.map(interactions, (interaction) => {
-        return Tuple.make(interaction.name, Struct.pick(interaction, ['inp']));
-      }),
+    interactions: byName(
+      Record.fromEntries(
+        Array.map(interactions, (interaction) => {
+          return Tuple.make(interaction.name, Struct.pick(interaction, ['inp']));
+        }),
+      ),
     ),
-    loads: Record.fromEntries(
-      Array.map(loads, (load) => {
-        return Tuple.make(load.name, load.vitals);
-      }),
+    loads: byName(
+      Record.fromEntries(
+        Array.map(loads, (load) => {
+          return Tuple.make(load.name, load.vitals);
+        }),
+      ),
     ),
   };
+};
+
+/**
+ * The entries of a budget by `<state>/<page>` name that belong to none of the states.
+ */
+const entriesOfOtherStates = <Entry>(entries: { readonly [key: string]: Entry }, states: readonly string[]) => {
+  return Record.filter(entries, (_, name) => {
+    return !Array.some(states, (state) => {
+      return pipe(name, String.startsWith(`${state}/`));
+    });
+  });
+};
+
+/**
+ * The budget of a capture of some `states` only, on top of the `earlier` budget: its loads and interactions of the other
+ * states stay as they are and the measured entries of the captured states replace the earlier ones, all in alphabetical
+ * order. The totals are the measured ones, since the bundle is the same whichever state is captured. Without an earlier
+ * budget the measured one stands.
+ */
+export const mergedBudget = (measured: PerformanceBudget, earlier: Option.Option<PerformanceBudget>, states: readonly string[]): PerformanceBudget => {
+  return Option.match(earlier, {
+    onNone: Function.constant(measured),
+    onSome: (budget) => {
+      return {
+        bundle: measured.bundle,
+        interactions: byName(Struct.assign(entriesOfOtherStates(budget.interactions, states), measured.interactions)),
+        loads: byName(Struct.assign(entriesOfOtherStates(budget.loads, states), measured.loads)),
+      };
+    },
+  });
 };

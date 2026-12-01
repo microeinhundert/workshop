@@ -16,18 +16,18 @@ const Mark = Mount.make('Mark', {}, (_node: HTMLElement) => {
 });
 
 /**
- * A list of its `items`, each issuing a {@link Mark}.
+ * A list of its `initialItems`, each issuing a {@link Mark}.
  */
 const Marks = Html.component({
   message: Schema.Never,
   model: Schema.Array(Schema.String),
   name: 'Marks',
   props: Schema.Struct({
-    items: Schema.Array(Schema.String),
+    initialItems: Schema.Array(Schema.String),
   }),
 }).make({
   init: ($) => {
-    return $.set($.props.items);
+    return $.set($.props.initialItems);
   },
   update: ($) => {
     return $.model;
@@ -44,7 +44,7 @@ const Marks = Html.component({
 describe('Absent scene mounts', () => {
   it('passes when no mount of the scene is the one asked for', () => {
     const scene = HtmlScene.start(Marks, {
-      items: [],
+      initialItems: [],
     });
 
     assertNoMount(scene, Mark());
@@ -52,7 +52,7 @@ describe('Absent scene mounts', () => {
 
   it('fails when the scene renders the mount', () => {
     const scene = HtmlScene.start(Marks, {
-      items: ['First'],
+      initialItems: ['First'],
     });
 
     assert.throws(
@@ -66,7 +66,7 @@ describe('Absent scene mounts', () => {
 
   it('fails when several of the scene mounts match, which is no proof that none does', () => {
     const scene = HtmlScene.start(Marks, {
-      items: ['First', 'Second'],
+      initialItems: ['First', 'Second'],
     });
 
     assert.throws(

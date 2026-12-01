@@ -58,7 +58,7 @@ const forgeGuardDecision = (options: ForgeGuardOptions) => {
         return refuses(options, kind);
       }),
       (kind) => {
-        return refusal(`Blocked by the forge guard: this command would ${LookupTable.get(DOES, kind)}, which only a person does here.`, 'Leave the merge or approval to a person: say in your answer that the pull request is ready for them.');
+        return refusal(`Blocked by the forge guard: this command would ${DOES.get(kind)}, which only a person does here.`, 'Leave the merge or approval to a person: say in your answer that the pull request is ready for them.');
       },
     );
   });

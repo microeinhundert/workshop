@@ -3,7 +3,8 @@ import { Array, ByteSize, Context, Effect, FileSystem, Function, Match, Option, 
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { type FileAccess, readableRoot } from '#src/features/claude/model/file-access.ts';
-import { FileContentSchema, FileToolRefused, FileTools } from '#src/features/claude/model/file-tools.ts';
+import { FileToolRefused } from '#src/features/claude/model/file-tool-failures.ts';
+import { FileContentSchema, FileTools } from '#src/features/claude/model/file-tools.ts';
 import { runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 
 /**
@@ -116,7 +117,7 @@ const resolveFile = Effect.fnUntraced(function* (access: FileAccess, requested: 
  * The image type of a file extension, if it is one Claude is shown as an image.
  */
 const imageTypeOf = (extension: string) => {
-  return LookupTable.lookup(IMAGE_TYPES, extension);
+  return IMAGE_TYPES.lookup(extension);
 };
 
 /**

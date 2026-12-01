@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Match, Option, pipe, Record, Result, Struct } from 'effect';
+import { Array, Match, Option, pipe, Result, Struct } from 'effect';
 
 import type { CommandPolicyOptions, CommandPresetName, CommandTable, PackageManagerName } from '#src/features/command/model/command-table.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
@@ -221,7 +221,7 @@ const packageManager = ({ deny, denyBare, folderFlags, globalValueFlags, tool }:
 /**
  * The table of each package manager: its commands that change what is installed, refused in this repository.
  */
-export const PACKAGE_MANAGER_TABLES: { readonly [name in PackageManagerName]: CommandTable } = {
+export const PACKAGE_MANAGER_TABLES = LookupTable.make<PackageManagerName, CommandTable>({
   bun: packageManager({
     deny: ['a', 'add', 'i', 'install', 'link', 'remove', 'rm', 'unlink', 'update'],
     denyBare: false,
@@ -250,7 +250,7 @@ export const PACKAGE_MANAGER_TABLES: { readonly [name in PackageManagerName]: Co
     globalValueFlags: ['--cwd', '--registry', '--cache-folder', '--modules-folder'],
     tool: 'yarn',
   }),
-};
+});
 
 /**
  * The package-manager enforcement for a repository that uses the given manager: the tables of every other manager, each
@@ -261,7 +261,7 @@ export const packageManagerTables = (allowed: PackageManagerName) => {
   const message = `This repository uses ${allowed}: run the command with ${allowed} instead.`;
 
   return pipe(
-    Record.toEntries(PACKAGE_MANAGER_TABLES),
+    PACKAGE_MANAGER_TABLES.toEntries(),
     Array.filterMap(([name, table]) => {
       if (name === allowed) {
         return Result.failVoid;
@@ -281,7 +281,7 @@ export const packageManagerTables = (allowed: PackageManagerName) => {
  * manager on its own.
  */
 export const COMMAND_PRESETS = LookupTable.make<Exclude<CommandPresetName, 'package-manager'>, CommandTable>({
-  ...PACKAGE_MANAGER_TABLES,
+  ...PACKAGE_MANAGER_TABLES.entries,
   argocd: ARGOCD,
   'django-db': DJANGO_DB,
   helm: HELM,
@@ -302,8 +302,8 @@ const presetTables = (preset: CommandPresetName, allowed: Option.Option<PackageM
         onSome: packageManagerTables,
       });
     }),
-    Match.when(LookupTable.isKey(COMMAND_PRESETS), (name) => {
-      return [LookupTable.get(COMMAND_PRESETS, name)];
+    Match.when(COMMAND_PRESETS.isKey, (name) => {
+      return [COMMAND_PRESETS.get(name)];
     }),
     Match.exhaustive,
   );

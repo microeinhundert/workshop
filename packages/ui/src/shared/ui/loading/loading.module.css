@@ -7,18 +7,6 @@
 }
 
 /**
- * The announcement is for screen readers: present and read, but drawn nowhere and out of the region's layout.
- */
-.status {
-  position: absolute;
-  width: var(--size-border);
-  height: var(--size-border);
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/**
  * A stand-in keeps the box its content draws, so nothing moves when the content arrives, but shows a sheen instead of
  * the content. The sheen is anchored to the viewport (`background-attachment: fixed`), so every stand-in on screen
  * shows the same slice of one sweep and they shimmer together.
@@ -85,8 +73,29 @@
   border-radius: 50%;
 }
 
+/**
+ * A frame that holds an image while it loads: the same sweep over the frame's whole box until its image has loaded
+ * (`data-loaded`, which `PreviewImage` sets) or could not be loaded and its fallback (`data-fallback`) is drawn. Its
+ * owner positions the frame and clips it. The sweep lies over the frame's content but lets every press through to it,
+ * so a control inside the frame works while its image loads.
+ */
+.sheen:not(:has(img[data-loaded], [data-fallback]))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--shimmer-sheen);
+  background-size: var(--size-shimmer) 100%;
+  background-attachment: fixed;
+  animation: sweep var(--duration-shimmer) linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .placeholder {
+    animation: none;
+  }
+
+  .sheen::before {
     animation: none;
   }
 }

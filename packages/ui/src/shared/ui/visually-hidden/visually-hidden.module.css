@@ -1,0 +1,11 @@
+/**
+ * Words only assistive technology reads: out of the layout and clipped to nothing, still in the accessible name.
+ */
+.hidden {
+  position: absolute;
+  width: var(--size-border);
+  height: var(--size-border);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

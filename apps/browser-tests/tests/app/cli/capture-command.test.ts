@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Option, Path, pipe, Record, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Order, Path, pipe, Record, Schema, String } from 'effect';
 import { Command } from 'effect/cli';
 
 import { BASELINE_FOLDER, captureCommand, captureFolder } from '#src/app/cli/capture-command.ts';
@@ -28,6 +28,11 @@ const capture = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'install
  */
 const decodeBudget = Schema.decodeEffect(PerformanceBudgetFileSchema);
 
+/**
+ * Writes a budget as a budget file holds it.
+ */
+const encodeBudget = Schema.encodeEffect(PerformanceBudgetFileSchema);
+
 layer(NodeServices.layer)('Capture command', (it) => {
   it.effect('writes the budget of what every state measured and a baseline folder per state', () => {
     return Effect.gen(function* () {
@@ -43,9 +48,12 @@ layer(NodeServices.layer)('Capture command', (it) => {
 
       assert.deepStrictEqual(
         Record.keys(budget.loads),
-        Array.map(CAPTURE_STATES, (state) => {
-          return `${state.name}/home`;
-        }),
+        Array.sort(
+          Array.map(CAPTURE_STATES, (state) => {
+            return `${state.name}/home`;
+          }),
+          Order.String,
+        ),
       );
       assert.sameMembers(
         [...baselines],
@@ -53,6 +61,131 @@ layer(NodeServices.layer)('Capture command', (it) => {
           return state.name;
         }),
       );
+    });
+  });
+
+  it.effect('replaces the whole budget and baseline on a capture of every state, leaving nothing of states it no longer captures', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
+      const budgetFile = path.join(folder, BUDGET_FILE);
+
+      yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const measured = yield* Effect.flatMap(fileSystem.readFileString(budgetFile), decodeBudget);
+
+      const stale = yield* encodeBudget({
+        ...measured,
+        bundle: {
+          cssGzipBytes: 1,
+          jsGzipBytes: 1,
+        },
+        loads: {
+          ...measured.loads,
+          'gone/home': {
+            cls: 0,
+            fcp: 1,
+            lcp: 1,
+            tbt: 0,
+            ttfb: 1,
+          },
+        },
+      });
+
+      yield* fileSystem.writeFileString(budgetFile, stale);
+      yield* fileSystem.makeDirectory(path.join(folder, BASELINE_FOLDER, 'gone'));
+      yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const budget = yield* Effect.flatMap(fileSystem.readFileString(budgetFile), decodeBudget);
+      const baselines = yield* fileSystem.readDirectory(path.join(folder, BASELINE_FOLDER));
+
+      assert.deepStrictEqual(budget.bundle, measured.bundle);
+      assert.notInclude(Record.keys(budget.loads), 'gone/home');
+      assert.notInclude([...baselines], 'gone');
+    });
+  });
+
+  it.effect('captures only the states --state names, leaving the other baselines and budget entries alone', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
+
+      yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+      yield* fileSystem.writeFileString(path.join(folder, BASELINE_FOLDER, 'no-key', 'kept.png'), 'kept');
+      yield* capture(['--out', folder, '--state', 'library']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const budget = yield* Effect.flatMap(fileSystem.readFileString(path.join(folder, BUDGET_FILE)), decodeBudget);
+      const kept = yield* fileSystem.readFileString(path.join(folder, BASELINE_FOLDER, 'no-key', 'kept.png'));
+
+      assert.strictEqual(kept, 'kept');
+      assert.sameMembers(
+        Record.keys(budget.loads),
+        Array.map(CAPTURE_STATES, (state) => {
+          return `${state.name}/home`;
+        }),
+      );
+    });
+  });
+
+  it.effect('writes on a state capture the measured totals, the captured state in its place and every other entry as it was, by name', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
+      const budgetFile = path.join(folder, BUDGET_FILE);
+
+      yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const measured = yield* Effect.flatMap(fileSystem.readFileString(budgetFile), decodeBudget);
+
+      const stale = Record.map(measured.loads, (vitals) => {
+        return {
+          ...vitals,
+          lcp: vitals.lcp + 1000,
+        };
+      });
+
+      const reversed = pipe(stale, Record.toEntries, Array.reverse, Record.fromEntries);
+
+      const earlier = yield* encodeBudget({
+        bundle: {
+          cssGzipBytes: 1,
+          jsGzipBytes: 1,
+        },
+        interactions: {},
+        loads: reversed,
+      });
+
+      yield* fileSystem.writeFileString(budgetFile, earlier);
+      yield* capture(['--out', folder, '--state', 'library']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const budget = yield* Effect.flatMap(fileSystem.readFileString(budgetFile), decodeBudget);
+      const keys = Record.keys(budget.loads);
+
+      assert.deepStrictEqual(budget.bundle, measured.bundle);
+      assert.deepStrictEqual(budget.loads['library/home'], measured.loads['library/home']);
+      assert.deepStrictEqual(Record.remove(budget.loads, 'library/home'), Record.remove(stale, 'library/home'));
+      assert.deepStrictEqual(keys, Array.sort(keys, Order.String));
+    });
+  });
+
+  it.effect('fails naming the states when --state names none', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+
+      const siteSpecs = yield* siteSpecsStub(() => {
+        return Effect.die('no spec should run');
+      });
+
+      const message = yield* toolFailureMessage(capture(['--out', folder, '--state', 'nowhere']).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
+
+      assert.include(message, 'No such capture state: nowhere.');
     });
   });
 

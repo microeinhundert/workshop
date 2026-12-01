@@ -1,5 +1,7 @@
 import type { Html } from '@effect/ui/html';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
+import { Form } from '@studio/ui/shared/ui/form/form.ts';
+import { Function } from 'effect';
 
 import { FormRoute } from '#src/shared/model/routes/form-route.ts';
 
@@ -21,27 +23,33 @@ export interface DisconnectRowOptions<Msg> {
 }
 
 /**
- * The form that removes the saved key, posting to the server without JavaScript.
+ * The form that removes the saved key, on the Studio's {@link Form}, posting to the server without JavaScript.
  */
 const DisconnectRowForm = <Msg>(h: Html.H<Msg>, options: DisconnectRowOptions<Msg>) => {
-  return h.form
-    .attrs({
-      action: FormRoute.print(FormRoute.Disconnect()),
-      method: 'post',
-    })
-    .class(styles.form)
-    .on('submit', options.onSubmit)
-    .children(
-      Button(h, {
-        props: {
-          disabled: options.props.isBusy,
-          type: 'submit',
-          variant: 'text',
-        },
-      })
-        .id('disconnect')
-        .children('Remove saved key'),
-    );
+  return Form(h, {
+    key: 'disconnect',
+    onSubmit: Function.constant(options.onSubmit),
+    view: (form) => {
+      return form
+        .root(h.form)
+        .attrs({
+          action: FormRoute.print(FormRoute.Disconnect()),
+          method: 'post',
+        })
+        .class(styles.form)
+        .children(
+          Button(h, {
+            props: {
+              disabled: options.props.isBusy,
+              type: 'submit',
+              variant: 'text',
+            },
+          })
+            .id('disconnect')
+            .children('Remove saved key'),
+        );
+    },
+  });
 };
 
 /**

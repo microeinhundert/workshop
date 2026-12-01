@@ -46,7 +46,7 @@ const DEFAULT_STATUSES = LookupTable.make<GitHubIssueState, GitHubIssueStatus>({
  * The configured statuses, then the default ones.
  */
 const allStatuses = (configured: readonly GitHubIssueStatus[]) => {
-  return Array.appendAll(configured, [LookupTable.get(DEFAULT_STATUSES, 'open'), LookupTable.get(DEFAULT_STATUSES, 'closed')]);
+  return Array.appendAll(configured, [DEFAULT_STATUSES.get('open'), DEFAULT_STATUSES.get('closed')]);
 };
 
 /**
@@ -61,7 +61,7 @@ export const statusOf = (configured: readonly GitHubIssueStatus[], state: GitHub
         return Array.contains(labels, label);
       })
     );
-  }).pipe(Option.getOrElse(Function.constant(LookupTable.get(DEFAULT_STATUSES, state))));
+  }).pipe(Option.getOrElse(Function.constant(DEFAULT_STATUSES.get(state))));
 
   return {
     category: status.category,

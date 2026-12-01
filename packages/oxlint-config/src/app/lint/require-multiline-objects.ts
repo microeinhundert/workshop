@@ -2,6 +2,7 @@ import { Array, Function, HashSet, Match, Option, pipe, Record, String, type Typ
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { functionSignatureVisitor } from '../../shared/lib/function-signatures.ts';
+import { hasOnlyLiteralValues, isOneLineObject } from '../../shared/lib/literal-values.ts';
 
 /**
  * A node whose members sit between braces: an object literal, an object type or an interface body.
@@ -75,6 +76,19 @@ const annotatesParameter = (node: BracedNode) => {
 };
 
 /**
+ * Whether a node is a row of a data table: an object literal on one line that is an element of an array literal and
+ * holds only plain keys with literal values (`{ lat: 48.1, lon: 11.6 }`). The formatter keeps such a row on its line, and
+ * a table of hundreds of them stays readable as a table.
+ */
+const isDataRow = (node: BracedNode): boolean => {
+  if (!isOneLineObject(node) || node.parent.type !== 'ArrayExpression') {
+    return false;
+  }
+
+  return hasOnlyLiteralValues(node);
+};
+
+/**
  * The opening brace of a braced node when its first member, or a comment before it, starts on the brace's line.
  */
 const braceOnMemberLine = (node: BracedNode, sourceCode: SourceCode) => {
@@ -130,7 +144,8 @@ const spaceAfter = (brace: ESTree.Token, sourceCode: SourceCode): Types.Mutable<
 /**
  * Requires a line break after the opening brace of every non-empty object literal, object type and interface body,
  * so that the formatter, which keeps such objects expanded, prints one member per line. Object types that annotate a
- * function parameter are exempt: the formatter collapses them onto the parameter's line. The fix replaces the white
+ * function parameter are exempt: the formatter collapses them onto the parameter's line. So is a row of a data table, a
+ * one-line object of literal values in an array literal, which stays one row per line. The fix replaces the white
  * space after the brace with a line break and the indentation of the brace's line plus two spaces; it relies on the
  * formatter to indent the members of nested braces and to print one member per line.
  */
@@ -142,7 +157,7 @@ export const requireMultilineObjects = defineRule({
     const check = (node: BracedNode) => {
       const openBrace = braceOnMemberLine(node, context.sourceCode);
 
-      if (Array.isReadonlyArrayEmpty(membersOf(node)) || annotatesParameter(node) || Option.isNone(openBrace)) {
+      if (Array.isReadonlyArrayEmpty(membersOf(node)) || annotatesParameter(node) || isDataRow(node) || Option.isNone(openBrace)) {
         return;
       }
 

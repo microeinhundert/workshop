@@ -1,3 +1,4 @@
+import { isFlickrOn } from '@studio/image-search/features/flickr/model/flickr-settings.ts';
 import { Effect } from 'effect';
 import { HttpRouter, HttpServerRequest } from 'effect/http';
 
@@ -7,7 +8,7 @@ import { BrowserAssets, type FrontendAssets } from '#src/app/http/frontend-asset
 import { newNonce, withPagePolicy } from '#src/app/http/page-csp-policy.ts';
 import { requestForm } from '#src/app/http/request-form.ts';
 import type { StudioEndpoint } from '#src/app/http/studio-route.ts';
-import { asViewer, Viewer } from '#src/app/views/viewer.ts';
+import { asViewerInScope, Viewer } from '#src/app/views/viewer.ts';
 
 /**
  * The request a page or form program answers: its URL, the CSP nonce of its document, the assets that document links
@@ -36,7 +37,8 @@ type ProgramBuilder = (page: PageRequest, params: RouteParams) => StudioProgram;
 /**
  * The action answering a signed-in user's request with the program built for it, logged under the route's pattern: the
  * user is the request's viewer, the route's parameters are handed on as the URL holds them, a form action reads its form
- * and an HTML document is protected by the page policy of its nonce. A request that is not signed in is answered with its
+ * and an HTML document is protected by the page policy of its nonce, which allows Flickr's image host while the Flickr
+ * adapter is on. A request that is not signed in is answered with its
  * failure before anything else is read.
  */
 export const userAction = (route: StudioEndpoint, build: ProgramBuilder) => {
@@ -50,6 +52,7 @@ export const userAction = (route: StudioEndpoint, build: ProgramBuilder) => {
       const params = yield* HttpRouter.params;
       const form = yield* requestForm(httpServerRequest);
       const nonce = yield* newNonce;
+      const flickr = yield* isFlickrOn;
 
       const response = yield* build(
         {
@@ -60,9 +63,9 @@ export const userAction = (route: StudioEndpoint, build: ProgramBuilder) => {
           url,
         },
         params,
-      ).pipe(asViewer, Effect.provideService(Viewer, viewer));
+      ).pipe(asViewerInScope, Effect.provideService(Viewer, viewer));
 
-      return withPagePolicy(response, nonce);
+      return withPagePolicy(response, nonce, flickr);
     }),
   );
 };

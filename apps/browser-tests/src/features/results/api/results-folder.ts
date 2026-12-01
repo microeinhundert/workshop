@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Path, Schema } from 'effect';
 
 import { type Manifest, MANIFEST_FILE, ManifestFileSchema } from '#src/features/results/model/manifest.ts';
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Writes a manifest as the text of its file.

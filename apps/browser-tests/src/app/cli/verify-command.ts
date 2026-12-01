@@ -10,7 +10,7 @@ import type { CapturedPage } from '#src/features/capture/model/captured-page.ts'
 import { BUDGET_FILE, type PerformanceBudget, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
 import { measuredSummary, type VerificationOptions, verificationProblems } from '#src/features/capture/model/verification.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
-import { commandFailed, ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * What `verify` is started with: the dev server's port, the capture folder it checks against, if not the default,

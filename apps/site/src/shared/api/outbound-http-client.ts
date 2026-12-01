@@ -14,13 +14,20 @@ const NO_REDIRECTS: globalThis.RequestInit = {
 const REDACTED_HEADER_NAMES = [...Headers.CurrentRedactedNames.defaultValue(), 'x-key'];
 
 /**
- * Effect's HTTP client as outbound adapters use it: redirects are returned instead of followed, no trace headers
- * leave for third parties, credential headers are redacted, and each response lives in the caller's scope.
+ * Effect's HTTP client as a third party is reached with it: redirects are returned instead of followed, no trace
+ * headers leave, and credential headers are redacted. An adapter that scopes its responses itself, such as the
+ * Snapshot Finder's providers, takes this client as it is.
  */
-export const outboundClient = (client: HttpClient.HttpClient) => {
-  const configured = HttpClient.transformResponse(client, (response) => {
+export const outboundTransport = (client: HttpClient.HttpClient) => {
+  return HttpClient.transformResponse(client, (response) => {
     return response.pipe(Effect.provideService(FetchHttpClient.RequestInit, NO_REDIRECTS), Effect.provideService(HttpClient.TracerPropagationEnabled, false), Effect.provideService(Headers.CurrentRedactedNames, REDACTED_HEADER_NAMES));
   });
+};
 
-  return HttpClient.withScope(configured);
+/**
+ * Effect's HTTP client as outbound adapters use it: the {@link outboundTransport}, with each response in the caller's
+ * scope.
+ */
+export const outboundClient = (client: HttpClient.HttpClient) => {
+  return client.pipe(outboundTransport, HttpClient.withScope);
 };

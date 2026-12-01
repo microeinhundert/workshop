@@ -1,7 +1,7 @@
 import { Effect, Function, Predicate } from 'effect';
 
-import { HydrationChunkUnavailable } from '#src/app/ui/hydration-chunk-unavailable.ts';
-import { ReloadMarkUnavailable } from '#src/app/ui/reload-mark-unavailable.ts';
+import { HydrationChunkUnavailable } from '#src/app/ui/hydration-chunk-failures.ts';
+import { ReloadMarkUnavailable } from '#src/app/ui/reload-mark-failures.ts';
 import { ignoreLogged, logFailure } from '#src/shared/lib/logged-failures.ts';
 
 /**

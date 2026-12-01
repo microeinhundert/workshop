@@ -75,7 +75,6 @@ const Library = Html.component({
           },
           confirmLabel: 'Delete image',
           description: 'The image goes for good.',
-          eyebrow: 'MANAGE GENERATION',
           failure: isDeleting ? Option.some('The image could not be deleted.') : Option.none(),
           id: ModalIdSchema.make('delete-dialog'),
           isBusy: isDeleting,

@@ -1,0 +1,22 @@
+{
+  "photo": {
+    "id": "53000000001",
+    "secret": "abc123",
+    "server": "65535",
+    "farm": 66,
+    "camera": "Canon EOS R6",
+    "exif": [
+      { "tagspace": "IFD0", "tagspaceid": 0, "tag": 271, "label": "Make", "raw": { "_content": "Canon" } },
+      { "tagspace": "IFD0", "tagspaceid": 0, "tag": 272, "label": "Model", "raw": { "_content": "Canon EOS R6" } },
+      { "tagspace": "ExifIFD", "tagspaceid": 0, "tag": 33434, "label": "Exposure", "raw": { "_content": "1/250" }, "clean": { "_content": "1/250 sec" } },
+      { "tagspace": "ExifIFD", "tagspaceid": 0, "tag": 33437, "label": "Aperture", "raw": { "_content": "56/10" }, "clean": { "_content": "f/5.6" } },
+      { "tagspace": "ExifIFD", "tagspaceid": 0, "tag": 34855, "label": "ISO Speed", "raw": { "_content": "100" } },
+      { "tagspace": "ExifIFD", "tagspaceid": 0, "tag": 37386, "label": "Focal Length", "raw": { "_content": "35 mm" }, "clean": { "_content": "35 mm" } },
+      { "tagspace": "ExifIFD", "tagspaceid": 0, "tag": 42036, "label": "Lens Model", "raw": { "_content": "RF35mm F1.8 MACRO IS STM" } },
+      { "tagspace": "ExifIFD", "tagspaceid": 0, "tag": 36867, "label": "Date and Time (Original)", "raw": { "_content": "2025:06:14 10:30:00" } },
+      { "tagspace": "ExifIFD", "tagspaceid": 0, "tag": 42033, "label": "Body Serial Number", "raw": { "_content": "012345678901" } },
+      { "tagspace": "IFD0", "tagspaceid": 0, "tag": 315, "label": "Artist", "raw": { "_content": "Erika Mustermann" } }
+    ]
+  },
+  "stat": "ok"
+}

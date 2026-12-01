@@ -54,7 +54,7 @@ const SKIP_STATE_MARKERS = LookupTable.make<SkipState, readonly string[]>({
  */
 export const skipMarkers = (options: WorkSavedOptions) => {
   return Array.flatMap(options.skipStates ?? SkipStateSchema.literals, (state) => {
-    return LookupTable.get(SKIP_STATE_MARKERS, state);
+    return SKIP_STATE_MARKERS.get(state);
   });
 };
 

@@ -6,7 +6,7 @@ import { isBusy } from '@studio/ui/shared/model/mutation-progress.ts';
 import { Button, ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
 import { LoadingRegion, LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
 import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
-import { Array, Effect, Function, Option, Schema } from 'effect';
+import { Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { GenerationProgress } from '#src/features/generations/client/progress-queries.ts';
@@ -14,7 +14,9 @@ import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { formatDimensions, formatName, formatSize } from '#src/features/results/model/file-labels.ts';
 import { PROMPT_NOTES } from '#src/features/results/model/prompt-notes.ts';
 import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import { ResultCredit } from '#src/features/results/ui/result-credit/result-credit.ts';
 import { ResultDetailsEvents, ResultDetailsMessage, ResultDetailsProps } from '#src/features/results/ui/result-details/result-details-messages.ts';
+import { ResultDetailsPendingActions } from '#src/features/results/ui/result-details/result-details-pending-actions.ts';
 import { STAND_IN_DETAILS } from '#src/features/results/ui/result-details/result-details-stand-in.ts';
 import { ResultFacts } from '#src/features/results/ui/result-facts/result-facts.ts';
 import { ResultLayout } from '#src/features/results/ui/result-layout/result-layout.ts';
@@ -78,30 +80,6 @@ interface ResultDetailsFailureOptions<Msg> {
   readonly onRetry: Msg;
   readonly props: AsyncResult.Failure<unknown, StreamFailure>;
 }
-
-/**
- * Options of {@link ResultDetailsPendingActions}: the image's format name, as `props`.
- */
-interface ResultDetailsPendingActionsOptions {
-  readonly props: string;
-}
-
-/**
- * The actions while the details load: a shimmering pill of each action's size.
- */
-const ResultDetailsPendingActions = <Msg>(h: Html.H<Msg>, options: ResultDetailsPendingActionsOptions) => {
-  return h.div.class(styles.actions).children(
-    Array.map([`Download ${options.props}`, 'Repeat'], (label) => {
-      return LoadingText(h, {
-        props: {
-          isPlaceholder: true,
-        },
-      })
-        .class(styles.pendingAction)
-        .children(label);
-    }),
-  );
-};
 
 /**
  * Download and repeat side by side; while the details load, a shimmering pill of each action's size.
@@ -203,6 +181,9 @@ const ResultDetailsSections = <Msg>(h: Html.H<Msg>, options: ResultDetailsConten
     }),
     ...ResultLineage(h, {
       props: info.lineage,
+    }),
+    ...ResultCredit(h, {
+      props: info.sceneCredit,
     }),
     ...ResultDetailsCitations(h, options),
   ];

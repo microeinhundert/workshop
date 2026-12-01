@@ -1,25 +1,29 @@
+import type { Validation } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { MinusIcon } from '@studio/icons/shared/ui/minus.ts';
 import { PlusIcon } from '@studio/icons/shared/ui/plus.ts';
+import { type FieldParts, FormField, FormFieldIdSchema } from '@studio/ui/shared/ui/form-field/form-field.ts';
 
 import { ADDITION_COPY, isStepOff } from '#src/features/generations/model/group-addition.ts';
 
 import styles from '#src/features/generations/ui/group-addition-count/group-addition-count.module.css';
 
 /**
- * Props of {@link GroupAdditionCount}: the entry as typed and whether the count is locked, as while it is submitted.
+ * Props of {@link GroupAdditionCount}: the count field as its validation derives it, whose value is the entry as
+ * typed, and whether the count is locked, as while it is submitted.
  */
 export interface GroupAdditionCountProps {
-  readonly entry: string;
+  readonly field: Validation.Field<string>;
   readonly isLocked: boolean;
 }
 
 /**
- * Options of {@link GroupAdditionCount}: the messages it sends for the entry as the user typed it, and for a step of
- * one image fewer or more.
+ * Options of {@link GroupAdditionCount}: the messages it sends for the entry as the user typed it, for leaving the
+ * field, and for a step of one image fewer or more.
  */
 export interface GroupAdditionCountOptions<Msg> {
   readonly onEnter: (entry: string) => Msg;
+  readonly onLeave: Msg;
   readonly onStep: (step: -1 | 1) => Msg;
   readonly props: GroupAdditionCountProps;
 }
@@ -27,7 +31,9 @@ export interface GroupAdditionCountOptions<Msg> {
 /**
  * Props of {@link GroupAdditionCountStep}: the count's, and the step it takes.
  */
-interface GroupAdditionCountStepProps extends GroupAdditionCountProps {
+interface GroupAdditionCountStepProps {
+  readonly entry: string;
+  readonly isLocked: boolean;
   readonly step: -1 | 1;
 }
 
@@ -60,13 +66,21 @@ const GroupAdditionCountStep = <Msg>(h: Html.H<Msg>, options: GroupAdditionCount
 };
 
 /**
- * The whole-number field of the count (`#addition-count`), locked while `isLocked`; every keystroke goes up as a
- * message.
+ * Options of {@link GroupAdditionCountInput}: the count's, and the kit field's parts that draw the control.
  */
-const GroupAdditionCountInput = <Msg>(h: Html.H<Msg>, options: GroupAdditionCountOptions<Msg>) => {
-  const { entry, isLocked } = options.props;
+interface GroupAdditionCountInputOptions<Msg> extends GroupAdditionCountOptions<Msg> {
+  readonly parts: FieldParts;
+}
 
-  return h.input
+/**
+ * The whole-number field of the count, locked while `isLocked`; every keystroke goes up as a message, and so does
+ * leaving the field.
+ */
+const GroupAdditionCountInput = <Msg>(h: Html.H<Msg>, options: GroupAdditionCountInputOptions<Msg>) => {
+  const { field, isLocked } = options.props;
+
+  return options.parts
+    .control(h.input)
     .attrs({
       inputmode: 'numeric',
       max: `${ADDITION_COPY.max}`,
@@ -74,39 +88,58 @@ const GroupAdditionCountInput = <Msg>(h: Html.H<Msg>, options: GroupAdditionCoun
       step: '1',
       type: 'number',
     })
-    .id('addition-count')
     .class(styles.input)
     .disabled(isLocked)
-    .value(entry)
+    .value(field.value)
+    .on('blur', options.onLeave)
     .on('input', ({ value }) => {
       return options.onEnter(value);
     });
 };
 
 /**
- * The labelled count of images an addition submits: a whole-number field (`#addition-count`) between the buttons
- * that step it by one, all of them locked while `isLocked`. A presentational view: the entry is its owner's, and every
- * keystroke and step goes up as a message.
+ * The stepper of the count: the step down, the field and the step up.
+ */
+const GroupAdditionCountStepper = <Msg>(h: Html.H<Msg>, options: GroupAdditionCountInputOptions<Msg>) => {
+  const { field, isLocked } = options.props;
+
+  /**
+   * The button that steps the count in `direction`.
+   */
+  const step = (direction: -1 | 1) => {
+    return GroupAdditionCountStep(h, {
+      onStep: options.onStep,
+      props: {
+        entry: field.value,
+        isLocked,
+        step: direction,
+      },
+    });
+  };
+
+  return h.div.class(styles.stepper).children(step(-1), GroupAdditionCountInput(h, options), step(1));
+};
+
+/**
+ * The labelled count of images an addition submits (`#addition-count`): a whole-number field between the buttons that
+ * step it by one, all of them locked while `isLocked`, with the error of its validation. A presentational view: the
+ * entry is its owner's, and every keystroke, leaving the field and step goes up as a message.
  */
 export const GroupAdditionCount = <Msg>(h: Html.H<Msg>, options: GroupAdditionCountOptions<Msg>) => {
-  return h.div.class(styles.count).children(
-    h.label.attr('for', 'addition-count').class(styles.label).children(ADDITION_COPY.countLabel),
-    h.div.class(styles.stepper).children(
-      GroupAdditionCountStep(h, {
-        onStep: options.onStep,
-        props: {
-          ...options.props,
-          step: -1,
-        },
-      }),
-      GroupAdditionCountInput(h, options),
-      GroupAdditionCountStep(h, {
-        onStep: options.onStep,
-        props: {
-          ...options.props,
-          step: 1,
-        },
-      }),
-    ),
-  );
+  const { field, isLocked } = options.props;
+
+  return FormField(h, {
+    control: (parts) => {
+      return GroupAdditionCountStepper(h, {
+        ...options,
+        parts,
+      });
+    },
+    props: {
+      disabled: isLocked,
+      id: FormFieldIdSchema.make('addition-count'),
+      label: ADDITION_COPY.countLabel,
+      validation: field,
+    },
+  });
 };

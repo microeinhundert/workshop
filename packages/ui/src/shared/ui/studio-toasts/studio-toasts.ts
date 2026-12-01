@@ -1,9 +1,11 @@
 import { type Component, UiSchema, type View } from '@effect/ui';
 import { ToastData, type ToastItem, ToastProvider } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
+import { LookupTable } from '@studio/effect-kit';
 import { AlertIcon } from '@studio/icons/shared/ui/alert.ts';
+import { CheckIcon } from '@studio/icons/shared/ui/check.ts';
 import { CloseIcon } from '@studio/icons/shared/ui/close.ts';
-import { Array, Match, pipe, Schema } from 'effect';
+import { Array, Duration, Function, Match, Option, pipe, Schema } from 'effect';
 
 import { Spinner } from '#src/shared/ui/spinner/spinner.ts';
 
@@ -15,9 +17,16 @@ import styles from '#src/shared/ui/studio-toasts/studio-toasts.module.css';
 const VISIBLE_TOASTS = 3;
 
 /**
- * What a toast tells: that something failed (`failure`), or that work is under way (`progress`).
+ * How long a toast that tells a success stays, in milliseconds: it confirms something the person did and needs no
+ * dismissing, while a failure or work under way stays until it is closed.
  */
-export const ToastToneSchema = Schema.Literals(['failure', 'progress']);
+const SUCCESS_TIMEOUT = Duration.toMillis(Duration.seconds(4));
+
+/**
+ * What a toast tells: that something failed (`failure`), that work is under way (`progress`), that something the
+ * person did worked (`success`), or that something was done which a button in the toast takes back (`undo`).
+ */
+export const ToastToneSchema = Schema.Literals(['failure', 'progress', 'success', 'undo']);
 
 /**
  * What a toast tells, as {@link ToastToneSchema} reads it.
@@ -62,7 +71,35 @@ const ToastRequestSchema = UiSchema.TaggedEnum({
 export type ToastRequest = Component.Shared.Receives<typeof ToastProvider>;
 
 /**
- * The request that shows `toast`, or replaces the toast that shows with its id, keeping it until it is closed.
+ * How long a toast that offers to undo stays: eight seconds, long enough to read it and reach for its button.
+ */
+const UNDO_TIMEOUT = Duration.toMillis(Duration.seconds(8));
+
+/**
+ * The timeout a toast has of its own, if any.
+ */
+interface ToastTimeout {
+  readonly timeout?: number;
+}
+
+/**
+ * The timeout a toast of the tone has of its own: a success and an undo toast leave by themselves, the others stay
+ * until closed.
+ */
+const TIMEOUTS = LookupTable.make<ToastTone, ToastTimeout>({
+  failure: {},
+  progress: {},
+  success: {
+    timeout: SUCCESS_TIMEOUT,
+  },
+  undo: {
+    timeout: UNDO_TIMEOUT,
+  },
+});
+
+/**
+ * The request that shows `toast`, or replaces the toast that shows with its id, keeping it until it is closed or, for a
+ * success or an undo toast, until its timeout.
  */
 const show = (toast: ToastMessage): ToastRequest => {
   return ToastRequestSchema.RequestedAdd({
@@ -70,6 +107,7 @@ const show = (toast: ToastMessage): ToastRequest => {
       id: toast.id,
       title: toast.message,
       type: toast.tone,
+      ...TIMEOUTS.get(toast.tone),
     },
   });
 };
@@ -98,12 +136,15 @@ interface StudioToastsMarkOptions {
 }
 
 /**
- * The mark at the start of a toast: a warning for a failure, a turning ring for work under way.
+ * The mark at the start of a toast: a tick for a success, a turning ring for work under way, a warning for a failure.
  */
 const StudioToastsMark = <Msg>(h: Html.H<Msg>, options: StudioToastsMarkOptions) => {
   return Match.value(options.props.tone).pipe(
     Match.when('progress', () => {
       return Spinner(h);
+    }),
+    Match.when('success', () => {
+      return CheckIcon(h);
     }),
     Match.orElse(() => {
       return AlertIcon(h);
@@ -124,15 +165,96 @@ interface StudioToastsItemProps {
 }
 
 /**
- * Options of {@link StudioToastsItem}: the provider's `parts` and its `props`.
+ * Options of {@link StudioToastsItem}: the message the Undo button of an undo toast sends given the toast's id, when
+ * the page hears undo (`onUndo`), the provider's `parts` and its `props`.
  */
 interface StudioToastsItemOptions<Msg> {
+  readonly onUndo: Option.Option<(id: ToastId) => Msg>;
   readonly parts: ToastProviderParts<Msg>;
   readonly props: StudioToastsItemProps;
 }
 
 /**
- * One toast: its mark, its message, and the button that dismisses it.
+ * Options of {@link StudioToastsUndoElement}: the message its Undo button sends given the toast's id (`onUndo`) and
+ * the toast, as its `props`.
+ */
+interface StudioToastsUndoElementOptions<Msg> {
+  readonly onUndo: (id: ToastId) => Msg;
+  readonly props: StudioToastsItemProps;
+}
+
+/**
+ * The element of an Undo button: it sends the message of `onUndo` until its toast starts to leave, after which a
+ * press of the button that is still on screen sends nothing, so an undo is never delivered twice.
+ */
+const StudioToastsUndoElement = <Msg>(h: Html.H<Msg>, options: StudioToastsUndoElementOptions<Msg>) => {
+  const { toast } = options.props;
+  const button = h.button.class(styles.action);
+
+  return Match.value(toast.transitionStatus).pipe(
+    Match.when('ending', Function.constant(button)),
+    Match.orElse(() => {
+      return button.on('click', options.onUndo(ToastIdSchema.make(toast.id)));
+    }),
+  );
+};
+
+/**
+ * The button of an undo toast that takes back what the toast tells, none for another toast or when its page hears no
+ * undo. It is a `close` part of the provider, so one press closes the toast and the handler it adds sends the message
+ * of `onUndo`.
+ */
+const StudioToastsUndo = <Msg>(h: Html.H<Msg>, options: StudioToastsItemOptions<Msg>) => {
+  const { toast } = options.props;
+
+  if (toast.type !== 'undo') {
+    return [];
+  }
+
+  return Option.match(options.onUndo, {
+    onNone: Function.constant([]),
+    onSome: (onUndo) => {
+      return [
+        options.parts
+          .close({
+            element: StudioToastsUndoElement(h, {
+              onUndo,
+              props: options.props,
+            }),
+            toast,
+          })
+          .children('Undo'),
+      ];
+    },
+  });
+};
+
+/**
+ * The start of a toast: its mark and its message.
+ */
+const StudioToastsBody = <Msg>(h: Html.H<Msg>, options: StudioToastsItemOptions<Msg>) => {
+  const { toast } = options.props;
+
+  return [
+    h.span.class(styles.mark).children(
+      StudioToastsMark(h, {
+        props: {
+          tone: toast.type,
+        },
+      }),
+    ),
+    options.parts
+      .title({
+        element: h.p.class(styles.message),
+        toast,
+      })
+      .children(toast.title ?? ''),
+  ];
+};
+
+/**
+ * One toast: its mark, its message, the button that takes it back when it is an undo toast, and the button that
+ * dismisses it.
  */
 const StudioToastsItem = <Msg>(h: Html.H<Msg>, options: StudioToastsItemOptions<Msg>) => {
   const { parts: toastProvider } = options;
@@ -144,19 +266,8 @@ const StudioToastsItem = <Msg>(h: Html.H<Msg>, options: StudioToastsItemOptions<
       toast,
     })
     .children(
-      h.span.class(styles.mark).children(
-        StudioToastsMark(h, {
-          props: {
-            tone: toast.type,
-          },
-        }),
-      ),
-      toastProvider
-        .title({
-          element: h.p.class(styles.message),
-          toast,
-        })
-        .children(toast.title ?? ''),
+      ...StudioToastsBody(h, options),
+      ...StudioToastsUndo(h, options),
       toastProvider
         .close({
           element: h.button.attr('aria-label', 'Dismiss').class(styles.dismiss),
@@ -170,17 +281,21 @@ const StudioToastsItem = <Msg>(h: Html.H<Msg>, options: StudioToastsItemOptions<
  * Options of {@link StudioToasts}: its `view`.
  */
 export interface StudioToastsOptions<Msg, Requirements> {
+  readonly onUndo?: (id: ToastId) => Msg;
   readonly view: (stack: View.Content<Msg>) => View.Content<Msg, Requirements>;
 }
 
 /**
  * The page's toasts, stacked at the top of the screen under the status bar, newest first, and kept until they are
  * dismissed: a region named "Notifications" that a keyboard reaches with F6, which announces each toast once, politely,
- * as it arrives. It owns the toasts any update below it adds with `$.send(ToastProvider, Toasts.show(…))`; `view`
- * draws the page with the stack where it belongs. The stack is an ordinary fixed element on the toast layer, not a
- * popover in the top layer.
+ * as it arrives; an undo toast carries an Undo button that closes the toast and sends the message of `onUndo` with its
+ * id. It owns the toasts any update below it adds with `$.send(ToastProvider, Toasts.show(…))`; `view` draws the page
+ * with the stack where it belongs. The stack is an ordinary fixed element on the toast layer, not a popover in the top
+ * layer.
  */
 export const StudioToasts = <Msg, Requirements>(h: Html.H<Msg>, options: StudioToastsOptions<Msg, Requirements>) => {
+  const onUndo = Option.fromUndefinedOr(options.onUndo);
+
   return ToastProvider(h, {
     props: {
       limit: VISIBLE_TOASTS,
@@ -194,6 +309,7 @@ export const StudioToasts = <Msg, Requirements>(h: Html.H<Msg>, options: StudioT
             toastProvider.toasts,
             Array.map((toast) => {
               return StudioToastsItem(h, {
+                onUndo,
                 parts: toastProvider,
                 props: {
                   toast,

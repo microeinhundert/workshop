@@ -1,18 +1,7 @@
 import { Schema } from 'effect';
 import { Prompt, Tool, Toolkit } from 'effect/ai';
 
-/**
- * A file tool did not do what Claude asked: the path lies outside what it may read, or the file system refused. The
- * message goes back to Claude, which can try something else.
- */
-export class FileToolRefused extends Schema.TaggedError<
-  FileToolRefused,
-  {
-    readonly brand: unique symbol;
-  }
->()('FileToolRefused', {
-  message: Schema.String,
-}) {}
+import { FileToolRefused } from '#src/features/claude/model/file-tool-failures.ts';
 
 /**
  * A path Claude names: absolute, or relative to the checkout.

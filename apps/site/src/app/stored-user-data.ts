@@ -20,6 +20,10 @@ import { Generations } from '#src/features/generations/model/generation-reposito
 import { GroupMemberships } from '#src/features/generations/model/group-membership-repository.ts';
 import { R2Results } from '#src/features/results/api/r2-results.ts';
 import { SqlPreviewDimensions } from '#src/features/results/api/sql-preview-dimensions.ts';
+import { SqlSnapshotChoices } from '#src/features/snapshots/api/sql-snapshot-choices.ts';
+import { SqlSnapshotCollections } from '#src/features/snapshots/api/sql-snapshot-collections.ts';
+import { SnapshotChoices } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
+import { SnapshotCollections } from '#src/features/snapshots/model/snapshot-collection-repository.ts';
 import type { UserDatabase } from '#src/shared/api/database/user-database.ts';
 import type { ObjectBucket } from '#src/shared/api/object-bucket.ts';
 import { UserStorage } from '#src/shared/api/r2-user-storage.ts';
@@ -50,6 +54,8 @@ export const storageAdapters = (stores: UserStores) => {
     groupMemberships: new SqlGenerationGroups(stores),
     images: new R2Images(storage),
     results: new R2Results(storage, new SqlPreviewDimensions(stores)),
+    snapshotChoices: new SqlSnapshotChoices(stores),
+    snapshotCollections: new SqlSnapshotCollections(stores),
   };
 };
 
@@ -66,6 +72,8 @@ const userRepositories = (stores: UserStores) => {
     Context.add(GroupMemberships, adapters.groupMemberships),
     Context.add(Images, adapters.images),
     Context.add(Results, adapters.results),
+    Context.add(SnapshotChoices, adapters.snapshotChoices),
+    Context.add(SnapshotCollections, adapters.snapshotCollections),
   );
 };
 

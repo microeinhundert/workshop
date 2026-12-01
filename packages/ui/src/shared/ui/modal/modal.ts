@@ -27,16 +27,10 @@ export interface ModalProps {
 }
 
 /**
- * What the view of a {@link Modal} or an {@link AlertModal} gets: the parts and plain values of Effect UI kit's
- * `Dialog`, such as `trigger`, `title`, `description`, `close` and `initialFocus`.
- */
-export type ModalParts = AlertDialogParts;
-
-/**
  * Options of {@link ModalPopup}: the kit's `parts`.
  */
 export interface ModalPopupOptions {
-  readonly parts: ModalParts;
+  readonly parts: AlertDialogParts;
 }
 
 /**
@@ -56,19 +50,29 @@ export const ModalPopup = <Msg>(h: Html.H<Msg>, options: ModalPopupOptions) => {
 };
 
 /**
- * Options of {@link ModalPanel}: the kit's `parts` and the content of the panel, its `view`.
+ * Props of {@link ModalPanel}: whether it is wide.
  */
-export interface ModalPanelOptions<Msg, Requirements> {
-  readonly parts: ModalParts;
-  readonly view: View.Children<Msg, Requirements>;
+export interface ModalPanelProps {
+  readonly isWide: boolean;
+}
+
+/**
+ * Options of {@link ModalPanel}: the kit's `parts`, its `props`, a standard panel while it has none, and the content of
+ * the panel, its `view`.
+ */
+export interface ModalPanelOptions<Msg, Content extends View.Children<Msg>> {
+  readonly parts: AlertDialogParts;
+  readonly props?: ModalPanelProps;
+  readonly view: Content;
 }
 
 /**
  * The glass panel of a modal, centred over a veil of the page, with its `view` in it: scaling up and fading in as it
- * opens and back out as it closes, without motion under reduced motion, on a {@link ModalPopup}. It draws nothing
- * while the modal is closed.
+ * opens and back out as it closes, without motion under reduced motion, on a {@link ModalPopup}. A wide panel, for a form of
+ * many fields, is as wide as `--size-dialog-wide` and, on a phone, docks to the bottom of the screen as a sheet. It
+ * draws nothing while the modal is closed.
  */
-export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, options: ModalPanelOptions<Msg, Requirements>) => {
+export const ModalPanel = <Msg, const Content extends View.Children<Msg>>(h: Html.H<Msg>, options: ModalPanelOptions<Msg, Content>) => {
   const { parts: dialog } = options;
 
   return Option.match(Option.fromUndefinedOr(dialog.portal(h.dialog)), {
@@ -82,7 +86,7 @@ export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, options: ModalPane
           ModalPopup(h, {
             parts: dialog,
           })
-            .class(styles.popup)
+            .class(styles.popup, options.props?.isWide === true && styles.wide)
             .children(options.view),
         ),
       );
@@ -91,14 +95,16 @@ export const ModalPanel = <Msg, Requirements>(h: Html.H<Msg>, options: ModalPane
 };
 
 /**
- * Options of {@link Modal}: the messages it sends, its props and its view.
+ * Options of {@link Modal}: the key that tells it apart from the other dialogs of its parent, if it has any (a scene
+ * addresses it by that key); the messages it sends, its props and its view.
  */
 export interface ModalOptions<Msg, Requirements> {
+  readonly key?: string;
   readonly onClose: Msg;
   readonly onClosed?: Msg;
   readonly onOpen?: Msg;
   readonly props: ModalProps;
-  readonly view: (dialog: ModalParts) => View.Content<Msg, Requirements>;
+  readonly view: (dialog: AlertDialogParts) => View.Content<Msg, Requirements>;
 }
 
 /**
@@ -113,6 +119,7 @@ export interface ModalOptions<Msg, Requirements> {
  */
 export const Modal = <Msg, Requirements>(h: Html.H<Msg>, options: ModalOptions<Msg, Requirements>) => {
   return Dialog(h, {
+    key: options.key,
     onEmit: {
       RequestedClose: () => {
         return options.onClose;

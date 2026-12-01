@@ -56,7 +56,7 @@ export const producedText = (command: SimpleCommand) => {
   return pipe(
     Array.head(texts),
     Option.flatMap((program) => {
-      return LookupTable.lookup(PRINTERS, programName(program));
+      return PRINTERS.lookup(programName(program));
     }),
     Option.map((print) => {
       return print(Array.drop(texts, 1));

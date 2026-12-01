@@ -9,6 +9,8 @@ import { Array, Boolean, Function, Match, Option, pipe, Predicate, Schema, Strin
  *   hooks.
  * - `pluginHooks`: a plugin's `hooks/hooks.json`, which registers a plugin's hooks.
  * - `state`: the kit's session state folder.
+ *
+ * Its `literals` list every area in the order a refusal looks at them.
  */
 export const ProtectedAreaSchema = Schema.Literals(['config', 'settings', 'pluginHooks', 'state']);
 
@@ -16,11 +18,6 @@ export const ProtectedAreaSchema = Schema.Literals(['config', 'settings', 'plugi
  * One area self-protection guards.
  */
 export type ProtectedArea = typeof ProtectedAreaSchema.Type;
-
-/**
- * Every area self-protection guards, in the order a refusal looks at them.
- */
-export const PROTECTED_AREAS = ProtectedAreaSchema.literals;
 
 /**
  * The places of the areas, as absolute paths:

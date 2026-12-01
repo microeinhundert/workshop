@@ -1,7 +1,8 @@
 import { runProcess } from '@studio/effect-kit';
-import { Array, Context, Duration, Effect, FileSystem, Layer, Option, Schema, String } from 'effect';
+import { Array, Context, Duration, Effect, FileSystem, Layer, Option, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { GitReadFailed } from '#src/features/git/model/git-failures.ts';
 import { SHUTDOWN_GRACE } from '#src/shared/api/external-call.ts';
 import type { GitLocation } from '#src/shared/model/git-commands.ts';
 
@@ -27,19 +28,6 @@ const locationOptions = (location: GitLocation) => {
     ),
   ];
 };
-
-/**
- * A git read that gave no answer: git could not be started, was ended by a signal or ran out of time. A Policy that
- * needs the answer fails with it, so its fail mode decides the call, rather than reading it as a value that is unset.
- */
-export class GitReadFailed extends Schema.TaggedError<
-  GitReadFailed,
-  {
-    readonly brand: unique symbol;
-  }
->()('GitReadFailed', {
-  message: Schema.String,
-}) {}
 
 /**
  * The failure of a git read that gave no answer, naming the read, the folder and the problem.

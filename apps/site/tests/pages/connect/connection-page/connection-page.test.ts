@@ -54,7 +54,7 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
     assert.deepStrictEqual([connecting.mode, disconnecting.mode], ['queue', 'queue']);
   });
 
-  it.effect('saves the submitted keys for history without a pending change', () => {
+  it.effect('saves the rejection for history without a pending change', () => {
     return Effect.gen(function* () {
       const { restore } = ConnectionPageNoDeps.definition;
       const save = yield* Effect.fromNullishOr(restore === false ? undefined : restore);
@@ -62,12 +62,12 @@ layer(fixtureClientLayer.pipe(Layer.provideMerge(TestHost.layer())), {
       const pending = {
         busy: true,
         notice: Option.none(),
-        submittedKeys: 2,
+        rejection: Option.some('Enter a valid BFL key'),
       };
 
       const saved = yield* Schema.decodeUnknownEffect(ConnectionPageModel)(save(pending, {}));
 
-      assert.deepStrictEqual([saved.busy, saved.submittedKeys], [false, 2]);
+      assert.deepStrictEqual([saved.busy, saved.rejection], [false, Option.some('Enter a valid BFL key')]);
     });
   });
 });

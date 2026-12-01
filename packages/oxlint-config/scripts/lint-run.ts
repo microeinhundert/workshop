@@ -2,7 +2,7 @@ import { Array, Console, Duration, Effect, FileSystem, Path, Stream, String } fr
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { lintRunMessage } from '../src/shared/lib/lint-report.ts';
-import { LintRunFailed } from '../src/shared/lib/lint-run-failed.ts';
+import { LintRunFailed } from '../src/shared/lib/lint-run-failures.ts';
 
 /**
  * How long a lint run gets to stop when its script is interrupted before it is killed.

@@ -182,11 +182,9 @@ const numbered = (
 } => {
   return pipe(
     group,
-    Array.sort(
-      Order.mapInput(Order.String, ([name]: readonly [string, number]) => {
-        return name;
-      }),
-    ),
+    Array.sortWith(([name]: readonly [string, number]) => {
+      return name;
+    }, Order.String),
     Array.groupBy(([, value]) => {
       return `${value}`;
     }),

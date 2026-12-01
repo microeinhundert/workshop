@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Function, Match, type Option, Predicate, Result, Schema } from 'effect';
+import { Array, Function, type Option, Predicate, Result, Schema } from 'effect';
 
 import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';
 import { requirePrompt } from '#src/features/drafts/model/composition-prompt.ts';
@@ -32,7 +32,7 @@ const PRIMARY_INSTRUCTIONS = LookupTable.make({
  * How the model uses each primary image, scene first.
  */
 const PRIMARY_IMAGE_USES = Array.map(ReferenceImages.primarySlots(), (slot) => {
-  return LookupTable.get(PRIMARY_INSTRUCTIONS, slot.role)(cite(slot));
+  return PRIMARY_INSTRUCTIONS.get(slot.role)(cite(slot));
 });
 
 /**
@@ -57,7 +57,7 @@ const BLURRED_FACE_NOTES = LookupTable.make({
  */
 const BLURRED_FACE_LINE = `${Array.join(
   Array.map(ReferenceImages.primarySlots(), (slot) => {
-    return LookupTable.get(BLURRED_FACE_NOTES, slot.role)(cite(slot));
+    return BLURRED_FACE_NOTES.get(slot.role)(cite(slot));
   }),
   ' ',
 )}\n\n`;
@@ -70,9 +70,10 @@ export type SceneFace = 'blurred' | 'visible';
 /**
  * The prompt lines that describe the scene's face: the blurred-face line, or nothing for a scene sent as stored.
  */
-const sceneFaceSection = (sceneFace: SceneFace) => {
-  return Match.value(sceneFace).pipe(Match.when('blurred', Function.constant(BLURRED_FACE_LINE)), Match.when('visible', Function.constant('')), Match.exhaustive);
-};
+const SCENE_FACE_SECTIONS = LookupTable.make<SceneFace, string>({
+  blurred: BLURRED_FACE_LINE,
+  visible: '',
+});
 
 /**
  * Prompt lines that tell the model what to use from each optional reference, or nothing when the draft has none.
@@ -146,7 +147,7 @@ export class ReplacementLayout extends Schema.Class<
   toPrompt(sceneFace: SceneFace) {
     const actions = Array.map(this.rows, regionInstruction);
 
-    return `${PREAMBLE}${sceneFaceSection(sceneFace)}${referenceSection(this.images)}${this.caption}\n\n${Array.join(actions, ' ')}\n${this.layoutJson}`;
+    return `${PREAMBLE}${SCENE_FACE_SECTIONS.get(sceneFace)}${referenceSection(this.images)}${this.caption}\n\n${Array.join(actions, ' ')}\n${this.layoutJson}`;
   }
 }
 

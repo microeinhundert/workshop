@@ -57,15 +57,17 @@ const cssFilesBelow = Effect.fnUntraced(function* (folder: string) {
 });
 
 /**
- * The text of a CSS module file, with its comments left out, with its path.
+ * The text of a CSS module file, with its comments left out, with its path from the repository root (`apps/site/src/…`
+ * or `packages/ui/src/…`), so a report names the package a stylesheet is in.
  */
 const readStylesheet = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const css = yield* fileSystem.readFileString(file);
 
   return {
     css: pipe(css, String.replaceAll(COMMENT_PATTERN, '')),
-    path: file,
+    path: path.relative(path.join(import.meta.dirname, '../../../..'), file),
   };
 });
 

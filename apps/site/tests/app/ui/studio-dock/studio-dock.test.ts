@@ -12,7 +12,7 @@ import { StudioDock } from '#src/app/ui/studio-dock/studio-dock.ts';
 /**
  * The dock pages a test marks as current.
  */
-const DockPageSchema = Schema.Literals(['connection', 'groups', 'library']);
+const DockPageSchema = Schema.Literals(['connection', 'groups', 'library', 'snapshots']);
 
 /**
  * The page the dock marks as current.
@@ -22,17 +22,19 @@ const DockModel = Schema.Struct({
 });
 
 /**
- * A component that renders the dock with the page its props name marked as current.
+ * A component that renders the dock with the page its initial props name marked as current.
  */
 const DockHost = Html.component({
   message: Schema.Never,
   model: DockModel,
   name: 'DockHost',
-  props: DockModel,
+  props: Schema.Struct({
+    initialActive: DockPageSchema,
+  }),
 }).make({
   init: ($) => {
     return {
-      active: $.props.active,
+      active: $.props.initialActive,
     };
   },
   update: ($) => {
@@ -52,7 +54,7 @@ const DockHost = Html.component({
  */
 const renderedDock = Effect.fn('renderedDock')(function* (active: typeof DockPageSchema.Type) {
   const { container } = yield* ssr(DockHost, {
-    active,
+    initialActive: active,
   });
 
   return container;
@@ -68,11 +70,11 @@ const linksOf = (container: ParentNode, selector: string) => {
 };
 
 layer(TestHost.layer())('Studio dock view', (it) => {
-  it.effect('links to the library, the groups and the connection', () => {
+  it.effect('links to the library, the groups, the snapshots and the connection', () => {
     return Effect.gen(function* () {
       const dock = yield* renderedDock('library');
 
-      assert.deepStrictEqual(linksOf(dock, 'a'), ['/library', '/groups', '/connect']);
+      assert.deepStrictEqual(linksOf(dock, 'a'), ['/library', '/groups', '/snapshots', '/connect']);
     });
   });
 
@@ -90,7 +92,7 @@ layer(TestHost.layer())('Studio dock view', (it) => {
         },
       );
 
-      assert.deepStrictEqual(current, [['/connect'], ['/groups'], ['/library']]);
+      assert.deepStrictEqual(current, [['/connect'], ['/groups'], ['/library'], ['/snapshots']]);
     });
   });
 

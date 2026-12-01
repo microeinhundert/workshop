@@ -32,6 +32,13 @@ _Avoid_: Input image, source photo, attachment
 A new paid generation of a finished generation's saved input under its own request ID; it joins the original's group, or forms a new group with a standalone original.
 _Avoid_: Retry, rerun, regenerate, duplicate
 
+**Snapshot**:
+A photograph a provider (Wikimedia Commons) holds that the Snapshot Finder found as a candidate scene for a composition, known by its snapshot ID `<provider>:<providerId>` (`commons:128734512`); it is not a Studio image, and the finder stores none of its bytes. Its capture date counts only as its evidence states it, never its upload time, and its location only as its evidence states it: the camera's coordinates (GPS-supported), capture-location metadata (metadata-supported), categories and tags (inferred) or none (unknown), never the uploader's location or the depicted place.
+_Avoid_: Stock photo, scene image, search result, picture
+
+**Snapshot collection**:
+A named list of snapshots a person keeps together, made, renamed and deleted on `/snapshots/collections` and opened at `/snapshots/collections/:collectionId`. A snapshot may be in several collections; a collection holds the finder's record of each snapshot (its attribution), never its bytes, apart from the favorites, which a collection never changes.
+
 **Stage catalog**:
 The ordered list of questionnaire stages a composition asks, with the conditions under which each applies and the shape of its confirmed answer; a draft stores its confirmed answers by stage and derives the stage it asks next from it.
 _Avoid_: Workflow, wizard, step list, choices

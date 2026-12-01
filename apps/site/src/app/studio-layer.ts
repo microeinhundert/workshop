@@ -12,6 +12,10 @@ import { InspectionService } from '#src/features/results/lib/inspection-service.
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
 import { ReferenceService } from '#src/features/results/lib/reference-service.ts';
 import { ResultService } from '#src/features/results/lib/result-service.ts';
+import { SnapshotDownloadService } from '#src/features/snapshots/lib/snapshot-download-service.ts';
+import { SnapshotPreviewService } from '#src/features/snapshots/lib/snapshot-preview-service.ts';
+import { SnapshotSceneService } from '#src/features/snapshots/lib/snapshot-scene-service.ts';
+import { SnapshotService } from '#src/features/snapshots/lib/snapshot-service.ts';
 
 /**
  * Stacks the draft, generation, stored result, result, preview and reference image services; each service sees the
@@ -33,8 +37,16 @@ const generationLayer = () => {
 };
 
 /**
+ * Stacks the Snapshot Finder's search, download, preview and scene services over the services below them: the scene
+ * attaches through the draft service.
+ */
+const snapshotLayer = () => {
+  return Layer.mergeAll(SnapshotDownloadService.layerNoDeps, SnapshotPreviewService.layerNoDeps, SnapshotSceneService.layerNoDeps).pipe(Layer.provideMerge(SnapshotService.layerNoDeps));
+};
+
+/**
  * The Studio facade over every use case, built once per application on the global adapters (provider, chat
- * images, previews, randomness). The signed-in user's repositories are request-scoped, so the use cases resolve
+ * images, previews, the snapshot provider, randomness). The signed-in user's repositories are request-scoped, so the use cases resolve
  * them per call from the context each request provides.
  */
-export const studioLayer = StudioService.layerNoDeps.pipe(Layer.provide(Layer.mergeAll(generationLayer(), ConnectionService.layerNoDeps)));
+export const studioLayer = StudioService.layerNoDeps.pipe(Layer.provide(Layer.mergeAll(ConnectionService.layerNoDeps, snapshotLayer().pipe(Layer.provideMerge(generationLayer())))));

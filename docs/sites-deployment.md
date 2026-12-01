@@ -136,6 +136,27 @@ configure any missing hosted secrets:
   AES-256. `openssl rand -hex 32` generates a 64-character key.
 - `MIGRATION_TOKEN`: the token used by the database initialization command.
 
+The Snapshot Finder's provider settings are optional. The Worker starts and
+serves every other page without them, and the gallery names each missing one
+(`apps/site/README.md`, "Snapshot Finder providers"). Set them as hosted secrets
+when the provider is wanted:
+
+- `WIKIMEDIA_USER_AGENT`: required for Wikimedia Commons, the finder's main
+  source. It names the client and how to reach its operator, as Wikimedia's
+  User-Agent policy asks. Without it, Commons is listed as not configured, and
+  the gallery stays empty, because Openverse's photographs carry no capture date.
+- `OPENVERSE_CLIENT_ID` and `OPENVERSE_CLIENT_SECRET`: optional, both or neither.
+  With them, Openverse is searched as a registered client with higher limits;
+  without them, it is searched anonymously.
+- `FLICKR_API_KEY` and `FLICKR_KEY_USE_CONFIRMED=true`: optional. Flickr stays
+  off, and makes no request, until both are set. Set the second only once the
+  key's terms permit this use.
+
+Provider responses are cached with the Workers Cache API, which stores only on a
+Worker served from a custom domain or route. On `*.workers.dev`, every lookup
+misses, and behind Cloudflare Access the Cache API is not available. It has not been verified whether the
+hosted Sites domain keeps the cache.
+
 On updates, leave existing secrets unchanged. In particular, replacing
 `CREDENTIAL_ENCRYPTION_KEY` prevents decryption of saved BFL credentials; a lost
 key must be recovered from its secure backup, not replaced as routine setup.

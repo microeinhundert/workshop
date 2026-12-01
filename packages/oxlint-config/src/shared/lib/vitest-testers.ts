@@ -12,22 +12,16 @@ import { staticKeyName } from './static-name.ts';
 const VITEST = '@effect/vitest';
 
 /**
- * What a rule needs to tell the `it` of `@effect/vitest` from any other object: the references of the file it lints,
- * resolved against the package.
- */
-export type VitestReferences = References;
-
-/**
  * The references of the file a rule lints, resolved against `@effect/vitest`.
  */
-export const vitestReferences = (sourceCode: SourceCode): VitestReferences => {
+export const vitestReferences = (sourceCode: SourceCode): References => {
   return packageReferences(sourceCode, VITEST);
 };
 
 /**
  * Whether an identifier is declared as a parameter of a function.
  */
-const isParameter = (references: VitestReferences, identifier: ESTree.IdentifierReference): boolean => {
+const isParameter = (references: References, identifier: ESTree.IdentifierReference): boolean => {
   return Option.exists(resolveVariable(references.sourceCode, identifier), (variable) => {
     return Array.some(variable.defs, (definition) => {
       return definition.type === 'Parameter';
@@ -38,7 +32,7 @@ const isParameter = (references: VitestReferences, identifier: ESTree.Identifier
 /**
  * Whether a node is an identifier declared as a parameter of a function.
  */
-const isParameterIdentifier = (references: VitestReferences, node: ESTree.Expression): boolean => {
+const isParameterIdentifier = (references: References, node: ESTree.Expression): boolean => {
   return node.type === 'Identifier' && isParameter(references, node);
 };
 
@@ -46,7 +40,7 @@ const isParameterIdentifier = (references: VitestReferences, node: ESTree.Expres
  * Whether a callee opens a `layer(…)` block of `@effect/vitest` when called with the block's layer: `layer`, or
  * `it.layer` on the imported `it` or on the `it` an enclosing block passes its body.
  */
-export const isLayerOpener = (references: VitestReferences, opener: ESTree.Node): boolean => {
+export const isLayerOpener = (references: References, opener: ESTree.Node): boolean => {
   if (isReferenceTo(references, opener, ['layer'])) {
     return true;
   }
@@ -64,14 +58,14 @@ export const isLayerOpener = (references: VitestReferences, opener: ESTree.Node)
  * Whether a callee is a `layer(…)` block of `@effect/vitest` called with its layer, whose result takes the block's
  * name and body: `layer(TestLayer)` of `layer(TestLayer)('files', (nodeIt) => …)`.
  */
-const isLayerBlock = (references: VitestReferences, callee: ESTree.Node): boolean => {
+const isLayerBlock = (references: References, callee: ESTree.Node): boolean => {
   return callee.type === 'CallExpression' && isLayerOpener(references, callee.callee);
 };
 
 /**
  * Whether a node is the call of a `layer(…)` block.
  */
-const isLayerBlockCall = (references: VitestReferences, node: ESTree.Node | null | undefined): boolean => {
+const isLayerBlockCall = (references: References, node: ESTree.Node | null | undefined): boolean => {
   return node?.type === 'CallExpression' && isLayerBlock(references, node.callee);
 };
 
@@ -79,7 +73,7 @@ const isLayerBlockCall = (references: VitestReferences, node: ESTree.Node | null
  * Whether an identifier is a parameter of the body of a `layer(…)` block, which `@effect/vitest` passes its `it`:
  * `layer(TestLayer)('files', (nodeIt) => …)`.
  */
-const isLayerParameter = (references: VitestReferences, identifier: ESTree.IdentifierReference): boolean => {
+const isLayerParameter = (references: References, identifier: ESTree.IdentifierReference): boolean => {
   return Option.exists(resolveVariable(references.sourceCode, identifier), (variable) => {
     return Array.some(variable.defs, (definition) => {
       const { node } = definition;
@@ -93,7 +87,7 @@ const isLayerParameter = (references: VitestReferences, identifier: ESTree.Ident
  * Whether a node is the `it` of `@effect/vitest`: imported by name under any local name, read from a namespace import
  * of the package (`Vitest.it`), or passed to the body of a `layer(…)` block.
  */
-export const isVitestIt = (references: VitestReferences, node: ESTree.Expression): boolean => {
+export const isVitestIt = (references: References, node: ESTree.Expression): boolean => {
   if (isReferenceTo(references, node, ['it'])) {
     return true;
   }

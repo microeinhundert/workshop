@@ -1,13 +1,7 @@
-import { Config, Effect, Function, Option, Path } from 'effect';
+import { Effect, Function, Option, Path } from 'effect';
 
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
-
-/**
- * An environment variable's value; none when it is unset or cannot be read.
- */
-const environmentValue = (name: string) => {
-  return Config.String(name).pipe(Config.option, Effect.orElseSucceed(Option.none<string>));
-};
+import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
  * The folder a call starts from: `CLAUDE_PROJECT_DIR`, which Claude Code sets for hooks, else the payload's `cwd`, else
@@ -15,7 +9,7 @@ const environmentValue = (name: string) => {
  */
 export const sessionFolder = Effect.fn('sessionFolder')(function* (cwd: Option.Option<string>) {
   const path = yield* Path.Path;
-  const projectDirectory = yield* environmentValue('CLAUDE_PROJECT_DIR');
+  const projectDirectory = yield* sessionVariable('CLAUDE_PROJECT_DIR');
 
   return path.resolve(Option.getOrElse(Option.orElse(projectDirectory, Function.constant(cwd)), Function.constant('.')));
 });
@@ -29,7 +23,7 @@ export const sessionFolder = Effect.fn('sessionFolder')(function* (cwd: Option.O
 export const repositoryRoot = Effect.fn('repositoryRoot')(function* (cwd: Option.Option<string>) {
   const path = yield* Path.Path;
   const start = yield* sessionFolder(cwd);
-  const homeValue = yield* environmentValue('HOME');
+  const homeValue = yield* sessionVariable('HOME');
   const home = Option.map(homeValue, path.resolve);
   const checkout = yield* findCheckout(start);
 

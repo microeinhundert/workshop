@@ -1,0 +1,48 @@
+/**
+ * The button and the dialog it opens take no room of their own in the header's controls: the dialog is drawn in the top
+ * layer.
+ */
+.root {
+  display: contents;
+}
+
+/**
+ * The count of the filters that narrow the search, in a small round well after the button's name. The digit is
+ * centred by its glyph: the text box is trimmed to the cap height, which only a block container does, and the
+ * padding above and below makes the well as tall as an icon.
+ */
+.count {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: var(--size-icon);
+  padding-block: calc((var(--size-icon) - 1cap) / 2);
+  padding-inline: var(--space-1);
+  text-align: center;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-light);
+  font-size: var(--font-size-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-none);
+  text-box: trim-both cap alphabetic;
+}
+
+/**
+ * The head names the dialog and holds its close button in the top right corner.
+ */
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.heading {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.title {
+  font-size: var(--font-size-heading);
+}

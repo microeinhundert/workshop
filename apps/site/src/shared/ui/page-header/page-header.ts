@@ -90,5 +90,5 @@ export const PageHeader = <Msg, const Facts extends View.Children<Msg> = readonl
 
   return h.header
     .class(styles.topbar, sticky === true && styles.sticky)
-    .children(...backOf(h, options), h.div.class(styles.heading).children(h.h1.children(title), h.p.class(styles.facts).children(...(options.facts ?? []))), h.div.class(styles.controls).children(...(options.controls ?? [])));
+    .children(...backOf(h, options), h.div.class(styles.heading).children(h.h1.children(title), h.p.class(styles.facts).children(options.facts ?? [])), h.div.class(styles.controls).children(options.controls ?? []));
 };

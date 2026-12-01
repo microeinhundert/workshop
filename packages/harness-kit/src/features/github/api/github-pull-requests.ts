@@ -306,8 +306,7 @@ const pullRequestByNumber = Effect.fn('pullRequestByNumber')(function* (config: 
 const pullRequestByBranch = Effect.fn('pullRequestByBranch')(function* (config: GitHubForgeConfig, branch: string) {
   const answer = yield* readByBranch(config, 'pr_get', graphql(config, BY_BRANCH_QUERY, '-f', `branch=${branch}`));
 
-  const pullRequest = yield* Array.head(answer.data.repository.pullRequests.nodes).pipe(
-    Effect.fromOption,
+  const pullRequest = yield* Effect.fromOption(Array.head(answer.data.repository.pullRequests.nodes)).pipe(
     Effect.mapError(() => {
       return ExternalNotFound.make({
         adapter: 'gh',

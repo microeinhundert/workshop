@@ -1,8 +1,9 @@
 import { View } from '@effect/ui';
+import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { ChevronLeftIcon } from '@studio/icons/shared/ui/chevron-left.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
-import { Modal, type ModalParts, ModalPopup } from '@studio/ui/shared/ui/modal/modal.ts';
+import { Modal, ModalPopup } from '@studio/ui/shared/ui/modal/modal.ts';
 import { Option } from 'effect';
 
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
@@ -34,14 +35,14 @@ interface ImageViewerOptions<Msg, Actions extends View.Children<Msg>> {
  * Options of {@link ImageViewerDialog}: the viewer's, and the parts of the kit's `Dialog` it draws with.
  */
 interface ImageViewerDialogOptions<Msg, Actions extends View.Children<Msg>> extends ImageViewerOptions<Msg, Actions> {
-  readonly parts: ModalParts;
+  readonly parts: AlertDialogParts;
 }
 
 /**
  * Options of {@link ImageViewerClose}: the parts of the kit's `Dialog` it draws with.
  */
 interface ImageViewerCloseOptions {
-  readonly parts: ModalParts;
+  readonly parts: AlertDialogParts;
 }
 
 /**

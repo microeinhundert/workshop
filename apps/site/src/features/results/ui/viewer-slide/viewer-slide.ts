@@ -6,9 +6,9 @@ import { PanZoom } from '@studio/ui/shared/ui/pan-zoom/pan-zoom.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 import { SlideIdSchema, SnapStripSlide } from '@studio/ui/shared/ui/snap-strip/snap-strip.ts';
 import { ThinkingAura } from '@studio/ui/shared/ui/thinking-aura/thinking-aura.ts';
-import { Function, Match, Option } from 'effect';
+import { Function, Option } from 'effect';
 
-import { imageState, slideId, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
+import { imageState, slideId, type ViewerImage, type ViewerImageState } from '#src/features/results/model/viewer-image.ts';
 import { previewSourceSet } from '#src/shared/lib/preview-images.ts';
 import type { PreviewPriority } from '#src/shared/model/preview-priority.ts';
 import { SLIDE_BACKDROP_SIZES, SLIDE_SIZES } from '#src/shared/ui/grid-sizes.ts';
@@ -87,10 +87,20 @@ const SLIDE_STATES = LookupTable.make<SlideState, SlideStateView>({
 });
 
 /**
+ * The state the slide of an image without a picture shows for each state of its image: a ready image whose picture is
+ * missing shows as one that did not finish.
+ */
+const IMAGE_SLIDE_STATES = LookupTable.make<ViewerImageState, SlideState>({
+  failed: 'failed',
+  generating: 'generating',
+  ready: 'failed',
+});
+
+/**
  * The state the slide of an image without a picture shows.
  */
-const slideState = (image: ViewerImage): SlideState => {
-  return Match.value(imageState(image)).pipe(Match.when('generating', Function.constant<SlideState>('generating')), Match.whenOr('failed', 'ready', Function.constant<SlideState>('failed')), Match.exhaustive);
+const slideState = (image: ViewerImage) => {
+  return IMAGE_SLIDE_STATES.get(imageState(image));
 };
 
 /**
@@ -104,7 +114,7 @@ const ViewerSlideState = <Msg>(h: Html.H<Msg>, options: ViewerSlideOptions) => {
     return [];
   }
 
-  const { note, title, tone } = LookupTable.get(SLIDE_STATES, slideState(image));
+  const { note, title, tone } = SLIDE_STATES.get(slideState(image));
 
   return [
     h.div.class(styles.placeholder).children(

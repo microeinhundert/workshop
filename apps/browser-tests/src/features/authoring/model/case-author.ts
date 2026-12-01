@@ -1,7 +1,7 @@
 import type { Effect } from 'effect';
 
 import type { SpecOutcome } from '#src/features/browser/model/spec-outcome.ts';
-import type { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import type { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * A judgement on a failed spec run: the app is at fault, or the spec is, in which case a repaired spec replaces it.

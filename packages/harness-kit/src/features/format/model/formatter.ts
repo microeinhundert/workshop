@@ -205,7 +205,7 @@ const globList = (glob: typeof FormatterGlobsSchema.Type): readonly string[] => 
  */
 export const formatterOf = (entry: FormatterEntry): Formatter => {
   if (Predicate.hasProperty(entry, 'preset')) {
-    const preset = LookupTable.get(PRESETS, entry.preset);
+    const preset = PRESETS.get(entry.preset);
 
     return {
       ...preset,

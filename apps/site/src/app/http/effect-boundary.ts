@@ -1,4 +1,4 @@
-import { Effect, Function } from 'effect';
+import { Effect, Function, type Scope } from 'effect';
 import { HttpServerRequest, type HttpServerResponse } from 'effect/http';
 
 import { defectResponse } from '#src/app/http/defect-reporting.ts';
@@ -9,10 +9,10 @@ import type { Viewer } from '#src/app/views/viewer.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
- * A program answering one request as the signed-in user's Studio, with the viewer it runs for; its typed failures
- * become error responses.
+ * A program answering one request as the signed-in user's Studio, with the viewer it runs for and the request's scope,
+ * which a streamed body holds open; its typed failures become error responses.
  */
-export type StudioProgram = Effect.Effect<HttpServerResponse.HttpServerResponse, InboundFailure | StudioFailure, StudioRequirements | Viewer>;
+export type StudioProgram = Effect.Effect<HttpServerResponse.HttpServerResponse, InboundFailure | StudioFailure, Scope.Scope | StudioRequirements | Viewer>;
 
 /**
  * A program answering one request, which fails with typed failures that become error responses.

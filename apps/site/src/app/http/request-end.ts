@@ -3,9 +3,10 @@ import type { HttpServerResponse } from 'effect/http';
 
 /**
  * The effect that tells the host a request has ended, which is when its scope has closed and every fiber the request
- * started, such as the handler fiber of an RPC or an MCP call, has finished. For an Effect `Stream` body that is sent (not for HEAD,
- * 204, 205 or 304) the scope stays open until the body stream exits (`toWebHandlerWith` transfers it), so the body's fiber may close it; a `Raw` body,
- * such as the Site's downloads, closes it at hand-off on the request fiber. The effect needs no services, so either
+ * started, such as the handler fiber of an RPC or an MCP call, has finished. For an Effect `Stream` body that is sent, such as the
+ * Site's snapshot downloads (not for HEAD, 204, 205 or 304) the scope stays open until the body stream exits
+ * (`toWebHandlerWith` transfers it), so the body's fiber may close it; a body that is not a stream, or a stream body that
+ * is omitted, closes it at hand-off on the request fiber. The effect needs no services, so either
  * fiber may run it. Requests served without a host that waits (tests, `effect/http` alone) need not provide it.
  */
 export const RequestEnd = Context.Reference<Effect.Effect<void>>('@studio/site/app/http/request-end/RequestEnd', {

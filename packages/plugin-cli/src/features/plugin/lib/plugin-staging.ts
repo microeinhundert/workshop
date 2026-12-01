@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Option, Path, pipe, type PlatformError, String } from 'effect';
 
 import { directoryFiles } from '#src/shared/api/directory-files.ts';
-import { failedWith, validationFailed } from '#src/shared/model/validation-failed.ts';
+import { failedWith, validationFailed } from '#src/shared/model/validation-failures.ts';
 
 /**
  * The manifests of the plugin deliverable, relative to the plugin root. Everything else in the plugin folder

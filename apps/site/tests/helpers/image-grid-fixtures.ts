@@ -138,7 +138,7 @@ export const GridHost = Html.component({
         },
         props: {
           byDay: h.props.byDay,
-          images: LookupTable.get(LISTINGS, h.props.listing),
+          images: LISTINGS.get(h.props.listing),
           layout: 'images',
           state: {
             enter: 'none',

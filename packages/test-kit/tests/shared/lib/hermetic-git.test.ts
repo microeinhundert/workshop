@@ -99,9 +99,9 @@ layer(NodeServices.layer)('Hermetic git', (it) => {
         GIT_COMMITTER_DATE: '2026-01-01T10:00:00Z',
       });
 
-      const commit = yield* git(root, ['log', '-1', '--format=%an <%ae> %cn <%ce> %cI %D']);
+      const commit = yield* git(root, ['log', '-1', '--date=format:%Y-%m-%dT%H:%M:%S%z', '--format=%an <%ae> %cn <%ce> %cd %D']);
 
-      assert.strictEqual(commit, 'Test <test@example.com> Test <test@example.com> 2026-01-01T10:00:00+00:00 HEAD -> main');
+      assert.strictEqual(commit, 'Test <test@example.com> Test <test@example.com> 2026-01-01T10:00:00+0000 HEAD -> main');
     });
   });
 

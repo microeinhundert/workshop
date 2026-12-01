@@ -33,11 +33,9 @@ const liesIn = (folder: string) => {
 const checkoutOf = (checkouts: readonly Checkout[], folder: string) => {
   return pipe(
     Array.filter(checkouts, liesIn(folder)),
-    Array.sort(
-      Order.mapInput(Order.Number, (checkout: Checkout) => {
-        return -checkout.root.length;
-      }),
-    ),
+    Array.sortWith((checkout: Checkout) => {
+      return -checkout.root.length;
+    }, Order.Number),
     Array.head,
   );
 };

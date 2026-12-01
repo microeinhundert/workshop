@@ -5,7 +5,7 @@ import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
 import { isPipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceStartingWith, packageReferences, type References } from '../../shared/lib/references.ts';
 import { isSuiteCallee } from '../../shared/lib/vitest-suites.ts';
-import { type VitestReferences, vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { vitestReferences } from '../../shared/lib/vitest-testers.ts';
 
 /**
  * The package whose `Effect.run*` functions run an effect.
@@ -39,7 +39,7 @@ const isRunning = (effect: References, node: ESTree.Node): boolean => {
  * Whether a function is the body of a suite (`describe('Drafts', () => { … })`, `layer(TestLayer)('Drafts', …)`), which
  * Vitest calls while it collects the cases, before any of them runs.
  */
-const isSuiteBody = (references: VitestReferences, boundary: ESTree.Node): boolean => {
+const isSuiteBody = (references: References, boundary: ESTree.Node): boolean => {
   return Match.value(boundary.parent).pipe(
     Match.when(
       {
@@ -57,7 +57,7 @@ const isSuiteBody = (references: VitestReferences, boundary: ESTree.Node): boole
  * Whether a node runs an `Effect.run*` function as the module loads: outside every function, or directly in the body
  * of a suite.
  */
-const isLoadTimeRun = (references: VitestReferences, effect: References, node: ESTree.Node): boolean => {
+const isLoadTimeRun = (references: References, effect: References, node: ESTree.Node): boolean => {
   if (!isReferenceStartingWith(effect, node, RUN_PREFIX) || !isRunning(effect, node)) {
     return false;
   }

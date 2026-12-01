@@ -1,14 +1,10 @@
 import { Array, Function, Match, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
+import { BUILDER_NAME } from './builder-chain-tag.ts';
 import { identifierName } from './effect-source-scope.ts';
 import { isIdentifierNamed } from './identifier-named.ts';
 import type { FunctionLike } from './local-definitions.ts';
-
-/**
- * The name Effect UI fixes for the builders a view function takes first.
- */
-export const BUILDERS = 'h';
 
 /**
  * A name in CapitalCase: `Card`, `PageHeader`.
@@ -31,7 +27,7 @@ export const isView = (expression: ESTree.Node | null | undefined): boolean => {
         );
       }),
       Match.discriminator('type')('MemberExpression', (member) => {
-        return isIdentifierNamed(member.object, BUILDERS) || isView(member.object);
+        return isIdentifierNamed(member.object, BUILDER_NAME) || isView(member.object);
       }),
       Match.discriminator('type')('ConditionalExpression', ({ alternate, consequent }) => {
         return isView(consequent) && isView(alternate);
@@ -83,7 +79,7 @@ const areViews = (views: readonly (ESTree.Node | null | undefined)[]): boolean =
  */
 export const takesBuildersFirst = (fn: FunctionLike): boolean => {
   return Option.exists(Array.head(fn.params), (first) => {
-    return isIdentifierNamed(first, BUILDERS);
+    return isIdentifierNamed(first, BUILDER_NAME);
   });
 };
 

@@ -179,7 +179,7 @@ export type AdapterAccess = 'read-only' | 'read-write';
  */
 const refusedWrite = (method: keyof TrackerPort) => {
   return () => {
-    return Effect.fail(ExternalUnsupported.make(callFailureFields(TRACKER_ADAPTER, LookupTable.get(TRACKER_OPERATIONS, method), 'unsupported: harness-kit explain runs no operation that changes the tracker')));
+    return Effect.fail(ExternalUnsupported.make(callFailureFields(TRACKER_ADAPTER, TRACKER_OPERATIONS.get(method), 'unsupported: harness-kit explain runs no operation that changes the tracker')));
   };
 };
 

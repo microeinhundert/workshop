@@ -1,6 +1,6 @@
 import { Array, Function, Match, MutableRef, Option, pipe, Result, Schema, String } from 'effect';
 
-import { type BacktickReading, makeLexer, type NestedEnd, type NestedParser, reportFailure as reportLexerFailure } from '#src/features/lexer/model/lexer.ts';
+import { type BacktickReading, makeLexer, type NestedEnd, type NestedParser, reportFailure } from '#src/features/lexer/model/lexer.ts';
 import { parseCommand } from '#src/features/parser/model/command-parser.ts';
 import { type Closers, type Grammar, makeParser, NO_CLOSERS, type Parser, takeOperator, takeReserved } from '#src/features/parser/model/parser.ts';
 import { parseScript } from '#src/features/parser/model/script-parser.ts';
@@ -39,7 +39,7 @@ const closedScript = (parser: Parser, { close, closers, opened, start }: NestedC
   const script = parseScript(parser, closers);
 
   if (!close()) {
-    reportLexerFailure(parser.lexer, `The ${opened} that starts here is never closed.`, start);
+    reportFailure(parser.lexer, `The ${opened} that starts here is never closed.`, start);
   }
 
   return script;

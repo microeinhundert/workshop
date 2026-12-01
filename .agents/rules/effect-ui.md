@@ -16,13 +16,16 @@ Wrap a kit component once in `packages/ui/src/shared/ui/` (as `modal/modal.ts` w
   - Studio status: **In use** through `button/button.ts` (`Button`) and `icon-button/icon-button.ts` (`IconButton`).
 - **`Dialog`, `AlertDialog`, `Drawer`**
   - Job: Modal dialogs, confirmations and sheets in the top layer
-  - Studio status: **In use** through `modal/modal.ts` (`Modal`), `alert-modal/alert-modal.ts` (`AlertModal`) and `sheet/sheet.ts` (`Sheet`).
+  - Studio status: **In use** through `modal/modal.ts` (`Modal`), `alert-modal/alert-modal.ts` (`AlertModal`) and `sheet/sheet.ts` (`Sheet`). `ModalPanel` takes `props: { isWide: true }` for a form of many fields, a wide dialog that docks to the bottom of a phone as a sheet; the Snapshot Finder's search and filters dialog (`SnapshotFilterDialog`) is one, a modal and not a `Sheet` since its focus must stay inside (AC-22). `Sheet` takes an optional `onEscape`, the message Escape sends instead of `onClose`, so a sheet inside a dialog, as the lightbox's details are, lets one Escape close the dialog. `Modal` and `Sheet` take an optional `key`, passed to the kit's `Dialog` and `Drawer`, so a scene can tell them apart: `childEmit` reaches a `Dialog` and a `Drawer` unkeyed, as they are different components, and needs a key only when one parent holds two `Modal`s or two `Sheet`s (`childEmit(Dialog, '<key>', DialogEvents.RequestedClose({ reason: 'escape-key' }))`). The lightbox keys its dialog and its sheet (`LIGHTBOX_ID` and `LIGHTBOX_SHEET_KEY` in `snapshot-lightbox-messages.ts`) so its tests address them by name. To test an `AlertModal` in a scene, click its trigger, then `expectMount(InertPage({ open: true }))` before the next step (a scene fails on a mount nothing acknowledged), find the dialog with `HtmlLocator.role('alertdialog')` and give the confirm and keep buttons ids a `Locator.attr('id', …)` finds: `snapshot-collection-tools.scene.test.ts` (confirm sends the page's event, keep sends none, `expectNone()`) and `group-page.scene.test.ts` (the dialog opens inert).
 - **`Toast`**
   - Job: Transient notifications with a provider, timeouts and announcements
-  - Studio status: **In use** through `studio-toasts/studio-toasts.ts` (`StudioToasts`, `Toasts.show`), whose provider `StudioApp` holds around every page. Failures beside an action stay in that action's live-region paragraph.
+  - Studio status: **In use** through `studio-toasts/studio-toasts.ts` (`StudioToasts`, `Toasts.show`), whose provider `StudioApp` holds around every page; a toast tells a `success` (which closes itself after four seconds), a `progress`, an `undo` (the Snapshot Finder's rejection, with an Undo button whose press `StudioApp` hears as `PressedToastUndo`) or a `failure`. A message is sent to the provider only from a component below it: `Component.Shared` requires the sender to sit under the provider it sends to, nothing checks that before run time, and a page that renders its own provider and sends to it from its own `update` fails only in a scene test or the browser. `StudioApp` renders the provider, so a page's toast goes out as an event its parent maps (the undo toast of the Snapshot Finder is routed through `StudioApp`). Failures beside an action stay in that action's live-region paragraph. A write to the clipboard is a `Clipboard` service (`clipboard/clipboard.ts`, with `layerBrowser`, built on the `layerFrom(read)` seam a test scripts a missing or refusing clipboard through) reached from a `Command.Service`, which answers with the outcome the page toasts.
 - **`VirtualList`**
   - Job: Long lists and grids that draw only the items near the viewport
-  - Studio status: **In use** through `virtual-grid/virtual-grid.ts` (`VirtualGrid`), which `ImageGrid` of the Site draws each section's tiles on.
+  - Studio status: **In use** through `virtual-grid/virtual-grid.ts` (`VirtualGrid`, square cells), which `ImageGrid` of the Site draws each section's tiles on, and `justified-virtual-grid/justified-virtual-grid.ts` (`JustifiedVirtualGrid`, rows of one height whose cells keep their aspect ratio, cut by `justifiedRows` at the width `MeasuredWidth` measures).
+- **`Form`**
+  - Job: A `<form>` that submits its named fields as a message, without validation by the browser
+  - Studio status: A file download is not a form: the kit's `Form` always prevents the native submit and `studio/prefer-kit-form` bars a raw `h.form`, so a control that saves a file is an anchor with `download` (or `Router.Load` from a key such as `D`), as the snapshot lightbox's Download section is (`snapshot-lightbox-download.ts`). **In use** through `form/form.ts` (`Form`) for every form but the connection key form: the disconnect row and the Snapshot Finder's search form, each still working without JavaScript through its `action` and `method`, and the group-addition dialog's form, which only exists once JavaScript opens the dialog. `studio/prefer-kit-form` reports an `h.form` drawn without the kit's `root` part. The kit's form logs every named field of a submit unredacted, so a form with a secret control that must keep its `name` for the post without JavaScript stays a plain `h.form` with an exemption in its package's lint config (the connection key form, `SITE_EXEMPTIONS` in `apps/site/tooling/lint/oxlint.ts`).
 - **`Popover`, `Positioning`, `Tooltip`, `PreviewCard`**
   - Job: Non-modal floating surfaces placed against a trigger or a point
   - Studio status: **Ready** for the first floating panel or tooltip. Modal surfaces stay on `Modal`, `AlertModal` and `Sheet`.
@@ -31,7 +34,7 @@ Wrap a kit component once in `packages/ui/src/shared/ui/` (as `modal/modal.ts` w
   - Studio status: **Ready** for the first "more actions" or right-click menu.
 - **`Select`, `Combobox`, `Autocomplete`, `Typeahead`, `ListNavigation`**
   - Job: Custom single-choice pickers, searchable pickers, roving focus
-  - Studio status: **Ready** for the first picker a native `<select>` cannot style or search well enough.
+  - Studio status: **In use** for `Select` through `select/select.ts` (`Select` of `@studio/ui`: a labelled trigger that opens a glass popup of choices, with the kit's keyboard, an icon in front of the trigger, the chosen value a hidden form value under its `name`, the empty-string choice mapped to a value of its own since the kit counts `''` as no value, and the popup not modal so a select inside a dialog leaves the dialog's focus and dismissal alone); the caller owns `open` and `value` (a screen with several selects keeps one open choice in its Model, as `SnapshotFilterDialog` does) and a native `<select>` is not used. **Ready** for `Combobox`, `Autocomplete`, `Typeahead` and `ListNavigation` at the first picker that searches.
 - **`Tabs`**
   - Job: Tab lists switching panels inside one page, with roving focus
   - Studio status: **Ready** for the first in-page panel switch. A choice between pages (the library's All / Favorites) stays links with `aria-current`.
@@ -40,10 +43,13 @@ Wrap a kit component once in `packages/ui/src/shared/ui/` (as `modal/modal.ts` w
   - Studio status: **Ready** for the first group of related disclosures. A lone disclosure stays native `<details>`.
 - **`Switch`, `Toggle`, `ToggleGroup`, `Checkbox`, `RadioGroup`**
   - Job: On/off and choice form values
-  - Studio status: **Ready** for the first on/off setting submitted with a form. An action that runs a command on press (the favourite star) stays a button with `aria-pressed`.
-- **`Form`, `Field`, `Fieldset`, with `Validation` of `@effect/ui`**
-  - Job: Fields with labels, descriptions and their validation drawn as errors
-  - Studio status: **Ready** for the first form that validates as the person types. The connection form validates on the server and answers with its failure, which needs neither.
+  - Studio status: **In use** for `RadioGroup` through `chip-group/chip-group.ts` (`ChipGroup` of `@studio/ui`: chips of which one is chosen or none, the choice a form value under its `name`, with the kit's roving focus, its tick the kit's `indicator` part passed to the shared `Chip` of `chip/chip.ts`, which also draws the removable filter chips, the pressed toggle chips of the snapshot lightbox (favorite, collections, ratings) and its plain action chips (Copy ID, Reject)), the Snapshot Finder's scene chips. **Ready** for the first on/off setting submitted with a form. An action that runs a command on press stays a button, a toggle one with `aria-pressed`: the lightbox's Favorite is a `Chip` with a star glyph and `aria-pressed`.
+- **`Field`**
+  - Job: A labelled control with its description and its error, marked invalid
+  - Studio status: **In use** through `form-field/form-field.ts` (`FormField`, with `FORM_FIELD_CONTROL` for a text box and an optional `icon` in front of the control, drawn in a `FormFieldWell` that `Select` shares): the Snapshot Finder's filters, the group-addition count and the connection key. A form that validates with `Validation` of `@effect/ui` passes the kit's `fieldValidationProps`.
+- **`Fieldset`**
+  - Job: Several fields under one legend
+  - Studio status: **Ready** for the first group of fields that share a legend.
 
 ## Motion
 
@@ -51,7 +57,7 @@ The kit has no motion. The Studio's motion is `Motion` of `@studio/ui` (`motion/
 
 ## Outside the kit
 
-These Studio primitives have no counterpart in the kit; keep them: `PanZoom` (`pan-zoom/`), `SnapStrip` (`snap-strip/`), `PreviewImage` (`preview-image/`, image retries), `Loading` and `Placeholder` (`loading/`, `placeholder/`, the loading pattern of `apps/site/ARCHITECTURE.md`), `SkipLink`, `ProgressiveBlur`, `Spinner`, `StatePill`, `ThinkingAura`, `PrivacyDot` and `Eyebrow`.
+These Studio primitives have no counterpart in the kit; keep them: `PanZoom` (`pan-zoom/`), `SnapStrip` (`snap-strip/`), `PreviewImage` (`preview-image/`, image retries), `Loading` and `Placeholder` (`loading/`, `placeholder/`, the loading pattern of `apps/site/ARCHITECTURE.md`), `SkipLink`, `ProgressiveBlur`, `Spinner`, `StatePill`, `ThinkingAura`, `PrivacyDot`, `Eyebrow`, `SectionTitle` (`section-title/`, the muted capitalized title of a panel section) and `Badge` (`badge/`, a short fact that is no control: a glyph and a name, in the field or glass tone).
 
 ## Verification
 

@@ -2,8 +2,8 @@ import { Array } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
-import { isLayerOpener, passesTrueOption, type VitestReferences, vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { isLayerOpener, passesTrueOption, vitestReferences } from '../../shared/lib/vitest-testers.ts';
 
 /**
  * The reads of what the test console has printed so far.
@@ -14,7 +14,7 @@ const CONSOLE_READS = ['TestConsole.errorLines', 'TestConsole.logLines'];
  * The `layer(layer, options)` call that opens a block, when a node is the call that passes the block its name and body
  * (`layer(TestLayer)('files', (it) => …)`).
  */
-const openingOf = (references: VitestReferences, node: ESTree.Node): readonly ESTree.CallExpression[] => {
+const openingOf = (references: References, node: ESTree.Node): readonly ESTree.CallExpression[] => {
   if (node.type !== 'CallExpression' || node.callee.type !== 'CallExpression' || !isLayerOpener(references, node.callee.callee)) {
     return [];
   }
@@ -25,7 +25,7 @@ const openingOf = (references: VitestReferences, node: ESTree.Node): readonly ES
 /**
  * The `layer(layer, options)` calls that open the blocks a node sits in, innermost first.
  */
-const enclosingLayerOpenings = (references: VitestReferences, node: ESTree.Node): readonly ESTree.CallExpression[] => {
+const enclosingLayerOpenings = (references: References, node: ESTree.Node): readonly ESTree.CallExpression[] => {
   return Array.flatMap(ancestorsBelowProgram(node), (ancestor) => {
     return openingOf(references, ancestor);
   });
@@ -43,7 +43,7 @@ const buildsPerTest = (opening: ESTree.CallExpression): boolean => {
  * not build per test. A nested block inherits building per test from that one, but one that passes `buildPerTest`
  * itself still takes the test console from the outer block's shared services, so only the outermost counts.
  */
-const isInSharedBlock = (references: VitestReferences, node: ESTree.Node): boolean => {
+const isInSharedBlock = (references: References, node: ESTree.Node): boolean => {
   const openings = enclosingLayerOpenings(references, node);
 
   return Array.isReadonlyArrayNonEmpty(openings) && !buildsPerTest(Array.lastNonEmpty(openings));

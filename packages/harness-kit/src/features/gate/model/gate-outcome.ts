@@ -118,7 +118,7 @@ const SIGNALS = LookupTable.make({
  * be caught either.
  */
 export const signalNumber = (name: string) => {
-  return pipe(LookupTable.lookup(SIGNALS, name), Option.getOrElse(Function.constant(LookupTable.get(SIGNALS, 'SIGKILL'))));
+  return pipe(SIGNALS.lookup(name), Option.getOrElse(Function.constant(SIGNALS.get('SIGKILL'))));
 };
 
 /**

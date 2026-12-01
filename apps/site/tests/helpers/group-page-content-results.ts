@@ -1,3 +1,4 @@
+import { LookupTable } from '@studio/effect-kit';
 import { Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
@@ -40,7 +41,7 @@ export const ContentState = Schema.Literals(['empty', 'failed', 'loaded', 'loadi
 /**
  * The result of the group's queries in each state the content is drawn for.
  */
-export const CONTENT_RESULTS: { readonly [Key in typeof ContentState.Type]: AsyncResult.AsyncResult<typeof GroupStateSchema.Type, OperationError> } = {
+export const CONTENT_RESULTS = LookupTable.make<typeof ContentState.Type, AsyncResult.AsyncResult<typeof GroupStateSchema.Type, OperationError>>({
   empty: AsyncResult.success(EMPTY),
   failed: AsyncResult.fail(
     OperationError.make({
@@ -49,4 +50,4 @@ export const CONTENT_RESULTS: { readonly [Key in typeof ContentState.Type]: Asyn
   ),
   loaded: AsyncResult.success(LOADED),
   loading: AsyncResult.initial(),
-};
+});

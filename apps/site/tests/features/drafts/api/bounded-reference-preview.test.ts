@@ -6,6 +6,7 @@ import { BoundedReferencePreview } from '#src/features/drafts/api/bounded-refere
 import { MAX_PREVIEW_SIDE } from '#src/features/drafts/model/reference-preview.ts';
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { dimensionsOf } from '#tests/helpers/image-inspection.ts';
+import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
 
 /**
  * A stored landscape reference larger than a preview.
@@ -43,32 +44,38 @@ const previewOf = (data: Uint8Array) => {
   });
 };
 
-describe('Bounded reference preview', () => {
-  it.effect('scales a landscape reference down to the preview bound on its width', () => {
-    return Effect.gen(function* () {
-      const preview = yield* previewOf(LANDSCAPE);
+describe(
+  'Bounded reference preview',
+  {
+    timeout: IMAGE_WORK_TIMEOUT,
+  },
+  () => {
+    it.effect('scales a landscape reference down to the preview bound on its width', () => {
+      return Effect.gen(function* () {
+        const preview = yield* previewOf(LANDSCAPE);
 
-      assert.strictEqual(preview.mime, 'image/jpeg');
-      assert.deepStrictEqual(dimensionsOf(preview.data), [MAX_PREVIEW_SIDE, MAX_PREVIEW_SIDE / 2]);
-    });
-  });
-
-  it.effect('scales a portrait reference down to the preview bound on its height', () => {
-    return Effect.gen(function* () {
-      const preview = yield* previewOf(PORTRAIT);
-
-      assert.deepStrictEqual(dimensionsOf(preview.data), [MAX_PREVIEW_SIDE / 2, MAX_PREVIEW_SIDE]);
-    });
-  });
-
-  it.effect('delivers a reference that already fits unchanged', () => {
-    return Effect.gen(function* () {
-      const preview = yield* previewOf(SMALL);
-
-      assert.deepStrictEqual(preview, {
-        data: SMALL,
-        mime: 'image/png',
+        assert.strictEqual(preview.mime, 'image/jpeg');
+        assert.deepStrictEqual(dimensionsOf(preview.data), [MAX_PREVIEW_SIDE, MAX_PREVIEW_SIDE / 2]);
       });
     });
-  });
-});
+
+    it.effect('scales a portrait reference down to the preview bound on its height', () => {
+      return Effect.gen(function* () {
+        const preview = yield* previewOf(PORTRAIT);
+
+        assert.deepStrictEqual(dimensionsOf(preview.data), [MAX_PREVIEW_SIDE / 2, MAX_PREVIEW_SIDE]);
+      });
+    });
+
+    it.effect('delivers a reference that already fits unchanged', () => {
+      return Effect.gen(function* () {
+        const preview = yield* previewOf(SMALL);
+
+        assert.deepStrictEqual(preview, {
+          data: SMALL,
+          mime: 'image/png',
+        });
+      });
+    });
+  },
+);

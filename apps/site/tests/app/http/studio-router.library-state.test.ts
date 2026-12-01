@@ -138,7 +138,7 @@ describe('Server-owned library state', () => {
       yield* client.DeleteGeneration(address);
 
       const page = yield* html(fixture);
-      assert.deepStrictEqual(capturesOf(page, new RegExp(`<a\\b(?=[^>]*\\bclass="${tile.tile}")(?=[^>]*\\bhref="([^"]+)")[^>]*>`, 'gu')), [viewUrl(second.ref)]);
+      assert.deepStrictEqual(capturesOf(page, new RegExp(`<a\\b(?=[^>]*\\bclass="(?:[^"]*\\s)?${tile.tile}(?:\\s[^"]*)?")(?=[^>]*\\bhref="([^"]+)")[^>]*>`, 'gu')), [viewUrl(second.ref)]);
     });
   });
 });

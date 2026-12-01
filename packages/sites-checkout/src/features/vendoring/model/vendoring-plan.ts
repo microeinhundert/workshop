@@ -1,7 +1,7 @@
 import { Array, Function, Option, pipe, Record, Result, String, Tuple } from 'effect';
 
 import { type Dependencies, type ManifestJson, type PackageManifest, studioDependencies } from '#src/shared/api/package-manifest.ts';
-import { type PreparationFailed, preparationFailed } from '#src/shared/model/preparation-failed.ts';
+import { type PreparationFailed, preparationFailed } from '#src/shared/model/preparation-failures.ts';
 
 /**
  * A package of the workspace's `packages/`: its name, its directory relative to the repository and its manifest.

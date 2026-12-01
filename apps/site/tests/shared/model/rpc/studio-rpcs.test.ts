@@ -2,7 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Filter, pipe, Schema } from 'effect';
 import { RpcSchema } from 'effect/rpc';
 
-import { RPC_DEFECT, StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
+import { RPC_DEFECT } from '#src/shared/model/rpc/rpc-failure-options.ts';
+import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
 import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
 
 describe('Studio RPCs', () => {

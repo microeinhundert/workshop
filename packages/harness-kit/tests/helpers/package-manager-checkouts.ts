@@ -34,7 +34,7 @@ export const writeManagerCheckout = (root: string, manager: SupportedPackageMana
         'package.json': {
           name: 'fixture',
         },
-        ...LookupTable.get(LOCKFILES, manager),
+        ...LOCKFILES.get(manager),
       },
       files,
     ),

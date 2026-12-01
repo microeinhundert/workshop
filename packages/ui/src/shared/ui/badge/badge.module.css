@@ -1,0 +1,55 @@
+/**
+ * A badge is a compact chip that is no control: a glyph and a short name in a well of a set height, the glyph in the
+ * muted ink and the name in the small caption size.
+ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--space-6);
+  max-width: 100%;
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border-radius: var(--radius-small);
+  color: var(--color-ink);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-control);
+}
+
+/**
+ * On a page surface the badge is the field's tint with a hairline edge; over a photograph it is the dense glass tint
+ * with the glass edge, with no blur or shadow, so it reads over any picture and casts no halo.
+ */
+.field {
+  border: var(--size-border) solid var(--color-line);
+  background: var(--color-field);
+}
+
+.glass {
+  border: var(--glass-border);
+  background: var(--color-glass-dense);
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  color: var(--color-muted);
+}
+
+.icon svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+/**
+ * The name is trimmed to the cap height and the baseline, and a long one ends in an ellipsis, clipped only across so no
+ * descender is cut.
+ */
+.label {
+  min-width: 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}

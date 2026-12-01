@@ -90,6 +90,7 @@
     --color-accent: #f3e7d3;
     --color-favorite: #ffc861;
     --color-success: #7be3a6;
+    --color-warning: #ff9f43;
     --color-danger: #ff7d6e;
     --color-danger-low: #e9584a;
     --color-danger-surface: #ff7d6e1f;
@@ -217,9 +218,10 @@
     --size-thumbnail: 44px;
     --size-folder-peek: 14px;
     --size-sheet: 420px;
+    --size-sheet-wide: var(--size-sheet);
     --size-panel: 360px;
     --size-dialog: 440px;
-    --size-count-field: 96px;
+    --size-dialog-wide: 760px;
     --size-prompt-text: 320px;
     --size-sheet-height: 64dvh;
     --size-sheet-handle: 40px;
@@ -227,6 +229,7 @@
     --size-sheet-handle-thickness: 5px;
     --size-empty-state: 56dvh;
     --size-empty-ghosts: 240px;
+    --size-empty-ghosts-compact: 180px;
     --size-shimmer: 300%;
     --size-orb: 70%;
     --size-orb-screen: 70cqmax;

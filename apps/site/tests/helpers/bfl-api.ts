@@ -36,6 +36,7 @@ export const untrustedRedirect = () => {
 export const imageResponse = (bytes: Uint8Array<ArrayBuffer>) => {
   return new Response(bytes, {
     headers: {
+      'content-length': `${bytes.byteLength}`,
       'content-type': 'image/png',
     },
   });
