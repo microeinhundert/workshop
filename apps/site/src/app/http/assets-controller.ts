@@ -61,7 +61,7 @@ const serveScript = Effect.gen(function* () {
 const serveBuiltFile = Effect.gen(function* () {
   const browserAssets = yield* BrowserAssets;
   const params = yield* HttpRouter.params;
-  const name = Record.get(params, WILDCARD).pipe(Option.flatMap(Option.fromNullishOr), Option.getOrElse(Function.constant('')));
+  const name = Record.get(params, WILDCARD).pipe(Option.flatMapNullishOr(Function.identity), Option.getOrElse(Function.constant('')));
 
   return Option.match(Record.get(browserAssets.files, name), {
     onNone: notFoundResponse,

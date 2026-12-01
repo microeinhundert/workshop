@@ -278,7 +278,7 @@ export const noEncodedFailureCause = defineRule({
     },
     messages: {
       encodedCause:
-        '`{{schema}}` encodes the wrapped error or value into the wire form of this failure; so do `Schema.Any`, `Schema.Defect`, `Schema.ErrorInstance`, `Schema.Json`, `Schema.MutableJson` and `Schema.Unknown`. In the Site, spread `FAILURE_FIELDS`, whose `cause` stays on the server; in a package (`@studio/ui`, `@studio/image-search`), spread `ServerOnlyCause` of `@studio/effect-kit`; inside `@studio/effect-kit` itself, import it from `#src/shared/lib/server-only-cause.ts`.',
+        '`{{schema}}` encodes the wrapped error or value into the wire form of this failure; so do `Schema.Any`, `Schema.Defect`, `Schema.ErrorInstance`, `Schema.Json`, `Schema.MutableJson` and `Schema.Unknown`. In the Site, spread `FAILURE_FIELDS`, whose `cause` stays on the server; in a package (`@studio/ui`, `@studio/image-search`), spread `ServerOnlyCause` of `@studio/effect-kit`; inside `@studio/effect-kit` itself, import it by its `#src` path (`#src/shared/lib/server-only-cause.ts`).',
       textCause: "A `cause` holds the error a failure wraps, not text. Put the text in the failure's `message`, or in a field of its own (an exit code, a list of diagnostics).",
     },
     type: 'problem',

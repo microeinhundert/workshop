@@ -239,8 +239,8 @@ const returnedExpressions = (handler: FunctionLike): readonly ESTree.Node[] => {
         Array.map(block.body, (statement) => {
           return pipe(
             Option.liftPredicate(statement, isNodeOfType('ReturnStatement')),
-            Option.flatMap(({ argument }) => {
-              return Option.fromNullishOr(argument);
+            Option.flatMapNullishOr(({ argument }) => {
+              return argument;
             }),
           );
         }),
