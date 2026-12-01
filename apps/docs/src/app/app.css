@@ -2,10 +2,12 @@
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
 
-/* Tailwind scans this app's sources for class names; fumadocs-ui's preset brings its own. */
+/**
+ * Tailwind scans this app's sources for class names; fumadocs-ui's preset brings its own.
+ */
 @source '../';
 
-/*
+/**
  * The site's accent: a guardrail teal over fumadocs' neutral theme, for links, the active page, steps and buttons. Each
  * text colour keeps at least 4.5:1 against the background it sits on (WCAG AA), in light and in dark.
  */
@@ -43,7 +45,9 @@
   --color-fd-secondary: hsl(195, 22%, 14%);
 }
 
-/* A tint of the accent at the top of every page, so the site does not read as plain grey. */
+/**
+ * A tint of the accent at the top of every page, so the site does not read as plain grey.
+ */
 body {
   background-image: radial-gradient(ellipse 80rem 20rem at 50% -6rem, hsla(174, 84%, 35%, 9%), transparent);
   background-repeat: no-repeat;
@@ -53,7 +57,7 @@ body {
   background-image: radial-gradient(ellipse 80rem 20rem at 50% -6rem, hsla(170, 66%, 50%, 10%), transparent);
 }
 
-/*
+/**
  * The colours of the four answers a hook call can get (`<Decision>`, the diagram of a hook call): deny red, ask amber,
  * allow green, context blue; each text colour on its own background passes 4.5:1.
  */
@@ -79,12 +83,17 @@ body {
   --decision-context-bg: hsla(210, 90%, 55%, 14%);
 }
 
-/* Plain text (the agent's messages, what a command prints) is prose on long lines: it wraps instead of scrolling sideways. */
+/**
+ * Plain text (the agent's messages, what a command prints) is prose on long lines: it wraps instead of scrolling
+ * sideways.
+ */
 pre:has(> code.language-text) {
   width: 100%;
 }
 
-/* A blank line of plain text holds an empty token, which fumadocs' `.line:empty` misses: it keeps a line's height. */
+/**
+ * A blank line of plain text holds an empty token, which fumadocs' `.line:empty` misses: it keeps a line's height.
+ */
 code.language-text .line {
   min-height: 1lh;
   white-space: pre-wrap;
