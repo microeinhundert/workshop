@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Match, PlatformError, Ref, Sink, Stream } from 'effect';
+import { Array, type Duration, Effect, Function, Match, PlatformError, Ref, Sink, Stream } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -50,6 +50,28 @@ const exitFailure = (tag: PlatformError.SystemErrorTag, cause: unknown) => {
     method: 'exitCode',
     module: 'ChildProcess',
   });
+};
+
+/**
+ * A spawner that cannot start a process: its spawn fails as Node's does for a program that is not there, before anything
+ * runs.
+ */
+export const unspawnableSpawner = ChildProcessSpawner.make(() => {
+  return Effect.fail(
+    PlatformError.systemError({
+      _tag: 'NotFound',
+      method: 'spawn',
+      module: 'ChildProcess',
+    }),
+  );
+});
+
+/**
+ * A spawner whose processes write nothing and pause for the given time on the test clock before they hang: a test
+ * interrupts its caller during that pause, once the process runs.
+ */
+export const pausingSpawner = (pause: Duration.Duration) => {
+  return spawnerOf(Effect.andThen(Effect.sleep(pause), Effect.never), Stream.empty);
 };
 
 /**

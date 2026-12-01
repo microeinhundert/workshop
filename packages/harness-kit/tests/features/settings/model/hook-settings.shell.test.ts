@@ -18,14 +18,13 @@ import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
 const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
- * Runs the command a project's settings run for the event (`PreToolUse` unless named) through `sh`, as Claude Code runs
- * a hook command, in the given project with the given payload on its standard input.
+ * Runs the given hook command through `sh` in the given project with the given payload on its standard input.
  */
-const runHookCommand = Effect.fn('runHookCommand')(function* (project: string, payload: Effect.Effect<string>, event: HookEvent = 'PreToolUse') {
+const runCommand = Effect.fn('runCommand')(function* (project: string, payload: Effect.Effect<string>, command: string) {
   const input = yield* payload;
 
   return yield* runProcess(
-    ChildProcess.make('sh', ['-c', hookCommand(PROJECT_TARGET, event)], {
+    ChildProcess.make('sh', ['-c', command], {
       cwd: project,
       env: {
         CLAUDE_PROJECT_DIR: project,
@@ -36,6 +35,32 @@ const runHookCommand = Effect.fn('runHookCommand')(function* (project: string, p
     }),
   );
 });
+
+/**
+ * Runs the command a project's settings run for the event (`PreToolUse` unless named) through `sh`, as Claude Code runs
+ * a hook command, in the given project with the given payload on its standard input.
+ */
+const runHookCommand = Effect.fn('runHookCommand')(function* (project: string, payload: Effect.Effect<string>, event: HookEvent = 'PreToolUse') {
+  return yield* runCommand(project, payload, hookCommand(PROJECT_TARGET, event));
+});
+
+/**
+ * A `PreToolUse` call of the given MCP tool.
+ */
+const mcpCall = (toolName: string) => {
+  return HookInputSchema.cases.PreToolUse.make({
+    ...preToolUse('true'),
+    toolInput: {
+      command: Option.none(),
+      filePath: Option.none(),
+      notebookPath: Option.none(),
+      raw: {
+        query: 'codeGraphRule',
+      },
+    },
+    toolName,
+  });
+};
 
 /**
  * A `PreToolUse` call of `Edit` on the given file.
@@ -152,6 +177,27 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
           return [run.exitCode, run.stderr];
         }),
         Array.replicate([2, 'harness-kit is not built, so its guards cannot judge this call, which is blocked: install the dependencies with npm ci (or build the kit with npm run build -w @microeinhundert/harness-kit), which runs.\n'], others.length + 1),
+      );
+    });
+  });
+
+  it.effect('a project whose bin is not built lets through a call of a tool only fail-open Policies run for, and no other', () => {
+    return Effect.gen(function* () {
+      const project = yield* temporaryDirectory({
+        'harness.config.ts': NO_PUSH_CONFIG,
+      });
+
+      const command = hookCommand(PROJECT_TARGET, 'PreToolUse', ['mcp__codegraph__codegraph_explore']);
+      const unguarded = yield* runCommand(project, hookPayloadOf(mcpCall('mcp__codegraph__codegraph_explore')), command);
+      const guarded = yield* runCommand(project, hookPayloadOf(mcpCall('mcp__tracker__create')), command);
+      const bash = yield* runCommand(project, hookPayloadOf(preToolUse('git status')), command);
+      const unlisted = yield* runHookCommand(project, hookPayloadOf(mcpCall('mcp__codegraph__codegraph_explore')));
+
+      assert.deepStrictEqual(
+        Array.map([unguarded, guarded, bash, unlisted], (run) => {
+          return run.exitCode;
+        }),
+        [0, 2, 2, 2],
       );
     });
   });

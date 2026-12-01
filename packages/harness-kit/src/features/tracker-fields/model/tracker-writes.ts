@@ -1,5 +1,5 @@
 import type { Location } from '@studio/shell-syntax';
-import { Array, Function, Option, Order, pipe, Predicate, Record, Schema, String } from 'effect';
+import { Array, Function, Option, Order, pipe, Record, Schema, String } from 'effect';
 
 import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-records.ts';
 import { checkedRegExp, type RegExpText, wrapped } from '#src/shared/model/regexp-text.ts';
@@ -82,6 +82,11 @@ const isWriteTool = (tool: string, capabilities: TrackerCapabilities) => {
 };
 
 /**
+ * Reads the field of an MCP tool's input that names an issue, where it is text.
+ */
+const decodeIssueField = Schema.decodeUnknownOption(Schema.String);
+
+/**
  * The issue an MCP tool's input names: the text of the field the most specific entry of `issueKeyFields` gives the
  * tool, or of `issueIdOrKey`, Atlassian's, when none names it; none when the field is missing or not text.
  */
@@ -101,7 +106,7 @@ export const mcpInputIssue = (tool: string, input: { readonly [Field in string]:
     }),
   );
 
-  return pipe(Record.get(input, field), Option.filter(Predicate.isString));
+  return pipe(Record.get(input, field), Option.flatMap(decodeIssueField));
 };
 
 /**

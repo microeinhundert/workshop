@@ -1,5 +1,5 @@
 import type { ProcessSignalled } from '@studio/effect-kit';
-import { Duration, Effect, Function, Option, type PlatformError, String } from 'effect';
+import { Duration, Effect, Function, Option, type PlatformError, Result, String } from 'effect';
 
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -74,38 +74,52 @@ export const sessionStartDecision = (contexts: readonly string[]) => {
 };
 
 /**
+ * Runs a check under `deadline`: its value, or the reason it could not finish (a file or command that could not be read
+ * or run, a command a signal ended, a project whose package manager the kit cannot name, a defect, the deadline), so
+ * the caller can say why instead of failing. At the deadline the check is interrupted, which waits for any command it
+ * started to be killed.
+ */
+export const checkWithin = <Value, Requirements>(check: Effect.Effect<Value, SessionCheckFailure, Requirements>, deadline: Duration.Duration) => {
+  return check.pipe(
+    Effect.timeout(deadline),
+    Effect.map(Result.succeed),
+    Effect.catchTags({
+      PackageManagerConflict: (cause) => {
+        return Effect.succeed(Result.fail(cause.message));
+      },
+      PackageManagerUnsupported: (cause) => {
+        return Effect.succeed(Result.fail(cause.message));
+      },
+      PlatformError: (cause) => {
+        return Effect.succeed(Result.fail(cause.message));
+      },
+      ProcessSignalled: (cause) => {
+        return cause.pipe(signalledReason, Result.fail, Effect.succeed);
+      },
+      TimeoutError: () => {
+        return Effect.succeed(Result.fail(`the check took longer than ${Duration.format(deadline)}`));
+      },
+    }),
+    Effect.catchDefect((defect) => {
+      return Effect.succeed(Result.fail(`the check crashed: ${causeProblem(defect)}`));
+    }),
+  );
+};
+
+/**
  * The `run` of a session-start Policy: finds the checkout the session works in and runs the check on it under
- * `deadline`; every problem it finds becomes context, which Claude Code adds to the session. A check that cannot
- * finish (a command missing, a command a signal ended, a defect, the deadline) never stops the session: its context
- * says why instead. At the deadline the check is interrupted, which waits for any command it started to be killed.
+ * `deadline` ({@link checkWithin}); every problem it finds becomes context, which Claude Code adds to the session. A
+ * check that cannot finish never stops the session: its context says why instead.
  */
 export const sessionStartRule = <Requirements>({ check, unchecked }: SessionStartCheck<Requirements>, deadline: Duration.Duration) => {
   return Effect.fn('sessionStartRule')(function* (input: HookInput) {
     const root = yield* sessionCheckoutRoot(input);
 
-    const contexts = yield* check(root).pipe(
-      Effect.timeout(deadline),
-      Effect.catchTags({
-        PackageManagerConflict: (cause) => {
-          return Effect.succeed([unchecked(root, cause.message)]);
-        },
-        PackageManagerUnsupported: (cause) => {
-          return Effect.succeed([unchecked(root, cause.message)]);
-        },
-        PlatformError: (cause) => {
-          return Effect.succeed([unchecked(root, cause.message)]);
-        },
-        ProcessSignalled: (cause) => {
-          return Effect.succeed([unchecked(root, signalledReason(cause))]);
-        },
-        TimeoutError: () => {
-          return Effect.succeed([unchecked(root, `the check took longer than ${Duration.format(deadline)}`)]);
-        },
-      }),
-      Effect.catchDefect((defect) => {
-        return Effect.succeed([unchecked(root, `the check crashed: ${causeProblem(defect)}`)]);
-      }),
-    );
+    const checked = yield* checkWithin(check(root), deadline);
+
+    const contexts = Result.getOrElse(checked, (reason) => {
+      return [unchecked(root, reason)];
+    });
 
     return sessionStartDecision(contexts);
   });

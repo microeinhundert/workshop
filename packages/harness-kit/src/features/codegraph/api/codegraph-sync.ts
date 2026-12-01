@@ -23,8 +23,9 @@ const checkSynced = (exitCode: ChildProcessSpawner.ExitCode, output: string) => 
 /**
  * Brings the CodeGraph index of the repository at `root` up to date with its working tree with the `codegraph` command
  * at `bin`, running `codegraph sync` to its end, which absorbs every edit made while no CodeGraph MCP server watched it.
- * A sync that exits with an error fails with `CodeGraphSyncFailed`, with what it printed; one that cannot be run or that
- * a signal ends fails as its process does.
+ * Two syncs of one index may run at once: SQLite locks the index itself, and the one it turns away exits with an error
+ * ("database is locked"). A sync that exits with an error fails with `CodeGraphSyncFailed`, with what it printed; one
+ * that cannot be run or that a signal ends fails as its process does.
  */
 export const syncIndex = Effect.fn('syncIndex')(function* (bin: string, root: string) {
   const { exitCode, stderr, stdout } = yield* runProcess(

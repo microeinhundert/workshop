@@ -139,6 +139,29 @@ describe('Hook settings', () => {
     assert.deepNestedPropertyVal(synced, 'hooks.PreToolUse[0].matcher', 'Bash|Edit|mcp__tracker__.*');
   });
 
+  it('lets a tool only fail-open Policies name through the guard of a bin that is not built', () => {
+    const closed: Policy = {
+      ...policyFor(['PreToolUse'], Option.some(['Bash', 'mcp__tracker__*'])),
+      failMode: 'closed',
+    };
+
+    const synced = syncHooks({}, PROJECT_TARGET, [closed, policyFor(['PreToolUse'], Option.some(['mcp__codegraph__codegraph_explore', 'mcp__tracker__create', 'Bash']))]);
+
+    assert.deepNestedPropertyVal(synced, 'hooks.PreToolUse[0].hooks[0].command', hookCommand(PROJECT_TARGET, 'PreToolUse', ['mcp__codegraph__codegraph_explore']));
+    assert.include(hookCommand(PROJECT_TARGET, 'PreToolUse', ['mcp__codegraph__codegraph_explore']), `"node_modules/@microeinhundert/harness-kit" "mcp__codegraph__codegraph_explore" || exit 2`);
+  });
+
+  it('lets no tool through the guard of a bin that is not built when a fail-closed Policy runs for every tool', () => {
+    const closed: Policy = {
+      ...policyFor(['PreToolUse'], Option.none()),
+      failMode: 'closed',
+    };
+
+    const synced = syncHooks({}, PROJECT_TARGET, [closed, policyFor(['PreToolUse'], Option.some(['mcp__codegraph__codegraph_explore']))]);
+
+    assert.deepNestedPropertyVal(synced, 'hooks.PreToolUse[0].hooks[0].command', projectCommand('PreToolUse'));
+  });
+
   it('matches every tool when one Policy of the event names no tools', () => {
     const synced = syncHooks({}, PROJECT_TARGET, [policyFor(['PostToolUse'], Option.some(['Edit'])), policyFor(['PostToolUse'], Option.none())]);
 
