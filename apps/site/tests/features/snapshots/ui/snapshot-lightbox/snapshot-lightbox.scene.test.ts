@@ -45,7 +45,22 @@ const DETAILS = HtmlLocator.role('button', {
   name: 'Details',
 });
 
+/**
+ * The arrow to the next snapshot, which the open details sheet lies over.
+ */
+const NEXT_ARROW = HtmlLocator.role('button', {
+  name: 'Next snapshot',
+});
+
 describe('Snapshot lightbox scene', () => {
+  it.effect('keeps the next arrow in the dialog while its details sheet is open, the sheet lying over it', () => {
+    return Effect.gen(function* () {
+      const scene = yield* lightboxScene(OPEN_AT_FIRST);
+
+      scene.keepPending('detail').expect(DETAILS_SHEET).toExist().expect(NEXT_ARROW).toExist();
+    });
+  });
+
   it.effect('draws a dialog while it is open and none once its snapshot is closed', () => {
     return Effect.gen(function* () {
       const open = yield* lightboxScene(OPEN_AT_FIRST);
