@@ -151,7 +151,7 @@ export default defineConfig({
             // the hook path already loads.
             includeDependenciesRecursively: false,
             name: 'shell-syntax',
-            test: /packages[\\/]shell-syntax[\\/]|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|hidden-arithmetic|package-launchers|redirection-writes)\.ts$|[\\/](?:argv-writes|line-variables|shell-writes)\.ts$/u,
+            test: /packages[\\/]shell-syntax[\\/]|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|package-launchers|redirection-writes)\.ts$|[\\/](?:argv-writes|evaluated-text|hidden-code|line-variables|shell-writes)\.ts$/u,
           },
         ],
       },

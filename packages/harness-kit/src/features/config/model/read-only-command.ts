@@ -2,9 +2,9 @@ import { fileRedirections, invocations, type Location, parse, programName } from
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { hiddenCode } from '#src/features/protection/model/hidden-code.ts';
 import { commandArgv } from '#src/shared/model/command-words.ts';
 import { gitInvocation } from '#src/shared/model/git-invocation.ts';
-import { hiddenArithmetic } from '#src/shared/model/hidden-arithmetic.ts';
 import { launchedCommand } from '#src/shared/model/package-launchers.ts';
 import { writesFile } from '#src/shared/model/redirection-writes.ts';
 
@@ -130,7 +130,7 @@ const plainInvocations = (command: string, cwd: string) => {
   const found = invocations(result.script, location);
 
   return Option.filter(Option.some(found), () => {
-    return Option.isNone(hiddenArithmetic(result.script, result.source, found));
+    return Option.isNone(hiddenCode(result.script));
   });
 };
 

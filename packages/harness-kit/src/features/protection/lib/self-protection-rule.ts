@@ -5,7 +5,7 @@ import { ConfigChain } from '#src/features/config/model/config-chain.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { describeArea, type SelfProtectionOptions } from '#src/features/protection/lib/self-protection-constructor.ts';
-import { callWrites, projectFolder, type ToolCall, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
+import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, projectFolder, type ToolCall, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
 import { mentionsArea, mentionsAreaInPieces, PROTECTED_AREAS, type ProtectedArea, type ProtectedPlaces, type ProtectedWrite, protectedWrite } from '#src/features/protection/model/protected-areas.ts';
 import type { SubstitutedWrite } from '#src/features/protection/model/redirection-targets.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
@@ -109,12 +109,12 @@ const rawRefusal = (area: ProtectedArea) => {
 };
 
 /**
- * The refusal of a command that evaluates as arithmetic a value hiding a command substitution in an array subscript.
+ * The refusal of a command that hides a command substitution in text bash evaluates (`hiddenCode`).
  */
 const hiddenRefusal = (text: string) => {
   return DecisionSchema.cases.Deny.make({
-    fix: 'Run the command inside the subscript as a command of its own, and give the arithmetic its result, so harness-kit can read what runs.',
-    reason: `The command evaluates as arithmetic \`${text}\`, whose array subscript runs a command substitution bash expands although no parser reads it as one, so harness-kit cannot tell what it writes.`,
+    fix: HIDDEN_CODE_FIX,
+    reason: hiddenCodeReason(text),
   });
 };
 

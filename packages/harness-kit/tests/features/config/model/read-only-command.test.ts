@@ -134,6 +134,12 @@ describe('Read-only commands', () => {
     {
       command: "x='a[$(id)]'; echo $(( x ))",
     },
+    {
+      command: `x='a[$(id)]'; echo "\${arr[x]}"`,
+    },
+    {
+      command: `x='$(id)'; echo \${x@P}`,
+    },
   ])('does not only read: $command', ({ command }) => {
     assert.isFalse(isReadOnlyCommand(command, CWD));
   });

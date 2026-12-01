@@ -5,7 +5,7 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { ProtectedPathsOptions } from '#src/features/paths/lib/protected-paths-constructor.ts';
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
-import { callWrites, type ToolCall, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
+import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, type ToolCall, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
 import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
@@ -86,35 +86,59 @@ const rawMention = (options: ProtectedPathsOptions, unparsed: Option.Option<stri
 };
 
 /**
- * The refusal of a call whose writes the hook cannot resolve to paths but whose text names a protected one: a write
- * whose target an expansion builds (`> "${d:0}"`, matched on `candidateText`), or raw text the parser could not read
- * completely, next to a word that may write. None when neither names one.
+ * The refusal of a write whose target an expansion builds from text that names a protected path (`> "${d:0}"`, matched
+ * on `candidateText`).
  */
-const unresolvedRefusal = (options: ProtectedPathsOptions, found: ShellWrites) => {
-  const paths = Array.join(options.paths, ', ');
+const substitutedRefusal = (options: ProtectedPathsOptions, found: ShellWrites) => {
   const names = namesProtectedPath(options);
 
-  const substituted = Option.map(
+  return Option.map(
     Array.findFirst(found.substituted, ({ text }) => {
       return names(text);
     }),
     (write) => {
       return DecisionSchema.cases.Deny.make({
         fix: `Write the target path out without an expansion, so harness-kit can tell where it lies. ${refusalFix(options)}`,
-        reason: `${write.form} writes to a path an expansion builds, which harness-kit cannot resolve; what it may expand to names a protected path (${paths}).`,
+        reason: `${write.form} writes to a path an expansion builds, which harness-kit cannot resolve; what it may expand to names a protected path (${Array.join(options.paths, ', ')}).`,
       });
     },
   );
+};
 
-  return Option.orElse(substituted, () => {
-    return Option.as(
-      Option.liftPredicate(found.unparsed, Function.constant(rawMention(options, found.unparsed))),
-      DecisionSchema.cases.Deny.make({
-        fix: `Write the command so the shell parser reads it completely (close every quote and substitution). ${refusalFix(options)}`,
-        reason: `harness-kit could not parse the command completely and matched its raw text: it names a protected path (${paths}) next to a word that may write it.`,
-      }),
-    );
+/**
+ * The refusal of raw text the parser could not read completely that names a protected path next to a word that may
+ * write.
+ */
+const rawRefusal = (options: ProtectedPathsOptions, found: ShellWrites) => {
+  return Option.as(
+    Option.liftPredicate(found.unparsed, Function.constant(rawMention(options, found.unparsed))),
+    DecisionSchema.cases.Deny.make({
+      fix: `Write the command so the shell parser reads it completely (close every quote and substitution). ${refusalFix(options)}`,
+      reason: `harness-kit could not parse the command completely and matched its raw text: it names a protected path (${Array.join(options.paths, ', ')}) next to a word that may write it.`,
+    }),
+  );
+};
+
+/**
+ * The refusal of a call whose writes the hook cannot resolve to paths: a write whose target an expansion builds from
+ * text that names a protected path, a command hidden in text bash evaluates (`hiddenCode`), which may write anything, or
+ * raw text the parser could not read completely that names a protected path. None otherwise.
+ */
+const unresolvedRefusal = (options: ProtectedPathsOptions, found: ShellWrites) => {
+  const hidden = Option.map(found.hidden, (text) => {
+    return DecisionSchema.cases.Deny.make({
+      fix: HIDDEN_CODE_FIX,
+      reason: `${hiddenCodeReason(text)} This configuration protects ${Array.join(options.paths, ', ')} from shell writes.`,
+    });
   });
+
+  return pipe(
+    substitutedRefusal(options, found),
+    Option.orElse(Function.constant(hidden)),
+    Option.orElse(() => {
+      return rawRefusal(options, found);
+    }),
+  );
 };
 
 /**

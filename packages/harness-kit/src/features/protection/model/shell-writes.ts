@@ -3,14 +3,14 @@ import { Array, Function, Match, Option, pipe, Predicate, Record, RegExp, Result
 import { ChildProcess } from 'effect/process';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
+import { hiddenCode } from '#src/features/protection/model/hidden-code.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import { candidateText, type LineValues, lineValues, type SubstitutedWrite, substitutedWrites, type WritingRedirection, writingRedirections } from '#src/features/protection/model/redirection-targets.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
-import { hiddenArithmetic } from '#src/shared/model/hidden-arithmetic.ts';
 
 /**
  * What the hook reads of a Bash command: the files it would write, the redirections whose target a substitution
- * builds, a value it evaluates as arithmetic that hides a command substitution (`hiddenArithmetic`), and, when the
+ * builds, text it evaluates that hides a command substitution (`hiddenCode`), and, when the
  * parser could not read all of it, the raw text, which a guard then matches and says so.
  */
 export interface ShellWrites {
@@ -146,7 +146,7 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
   const values = lineValues(result.script, location.environment);
 
   return {
-    hidden: hiddenArithmetic(result.script, result.source, found),
+    hidden: hiddenCode(result.script),
     substituted: [
       ...substitutedWrites(redirections, values),
       ...Array.flatMap(found, ({ command: run }) => {

@@ -43,4 +43,31 @@ layer(SESSION_STATE_LAYER)('protected-paths over expansions', (it) => {
       assert.deepStrictEqual(refused, Array.replicate(false, commands.length));
     });
   });
+
+  it.effect('refuses a command hidden in a value bash evaluates, with self-protection switched off', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject({
+        policies: [
+          ...PROTECTED_CONFIG.policies,
+          {
+            id: 'self-protection',
+            options: {
+              config: false,
+              pluginHooks: false,
+              settings: false,
+              state: false,
+            },
+            use: 'self-protection',
+          },
+        ],
+      });
+
+      const list = yield* projectPolicies(project);
+      const commands = ["let 'a[$(echo k > secrets/token)]'", "x='a[$(id)]'; (( x ))"];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
+    });
+  });
 });
