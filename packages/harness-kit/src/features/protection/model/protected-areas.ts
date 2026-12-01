@@ -1,4 +1,4 @@
-import { Array, Boolean, Function, Match, Option, pipe, Schema, String } from 'effect';
+import { Array, Boolean, Function, Match, Option, pipe, Predicate, Schema, String } from 'effect';
 
 /**
  * What self-protection guards, each of which a configuration may switch off:
@@ -187,31 +187,62 @@ export const protectedWrite = (places: ProtectedPlaces, guarded: readonly Protec
 };
 
 /**
- * The text that names a protected area's places in raw command text, for a command the parser cannot read: the
+ * The text that names a protected area's places: the configuration's file names, the settings and plugin hook paths,
+ * and the state folder.
+ */
+const areaMentions = (places: ProtectedPlaces, area: ProtectedArea) => {
+  return Match.value(area).pipe(
+    Match.when('config', () => {
+      return Array.map(places.config, (file) => {
+        return lastTwo(file).name;
+      });
+    }),
+    Match.when('settings', () => {
+      return ['.claude/settings'];
+    }),
+    Match.when('pluginHooks', () => {
+      return ['hooks/hooks.json'];
+    }),
+    Match.when('state', () => {
+      return ['harness-kit'];
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * Whether raw command text names a protected area's places, for a command the parser cannot read: the
  * configuration's file names, the settings and plugin hook paths, and the state folder.
  */
 export const mentionsArea = (places: ProtectedPlaces, raw: string) => {
   return (area: ProtectedArea) => {
-    const mentions = Match.value(area).pipe(
-      Match.when('config', () => {
-        return Array.map(places.config, (file) => {
-          return lastTwo(file).name;
-        });
-      }),
-      Match.when('settings', () => {
-        return ['.claude/settings'];
-      }),
-      Match.when('pluginHooks', () => {
-        return ['hooks/hooks.json'];
-      }),
-      Match.when('state', () => {
-        return ['harness-kit'];
-      }),
-      Match.exhaustive,
-    );
-
-    return Array.some(mentions, (mention) => {
+    return Array.some(areaMentions(places, area), (mention) => {
       return String.isNonEmpty(mention) && pipe(raw, String.includes(mention));
     });
+  };
+};
+
+/**
+ * Whether the text of a target a substitution builds names a protected area's places in pieces: every segment of one
+ * of its mentions appears in it (`.claude` and `settings` for `$(dirname .claude/x)/settings.json`), since the
+ * substitution may print any part of the path.
+ */
+export const mentionsAreaInPieces = (places: ProtectedPlaces, text: string) => {
+  /**
+   * Whether every segment of a mention appears in the text.
+   */
+  const piecesIn = (mention: string) => {
+    return pipe(
+      mention,
+      String.split('/'),
+      Array.filter(String.isNonEmpty),
+      Array.every((segment) => {
+        return pipe(text, String.includes(segment));
+      }),
+    );
+  };
+
+  return (area: ProtectedArea) => {
+    return Array.some(areaMentions(places, area), pipe(String.isNonEmpty, Predicate.and(piecesIn)));
   };
 };

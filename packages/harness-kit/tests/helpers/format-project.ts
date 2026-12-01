@@ -109,8 +109,8 @@ export const editedIn = (cwd: string, file: string, toolName = 'Edit'): HookInpu
     toolInput: {
       command: Option.none(),
       filePath: Option.some(file),
-      issueIdOrKey: Option.none(),
       notebookPath: Option.none(),
+      raw: {},
     },
     toolName,
     toolResponse: Option.none(),

@@ -10,6 +10,7 @@ import { argsOf, type GhCall, ghFailure, ghJson, runOnScriptedGh } from '#tests/
  * The GitHub Issues tracker of a stand-in repository, with one labelled status.
  */
 const TRACKER = gitHubIssues({
+  host: Option.none(),
   mcpWriteTools: [],
   repository: 'acme/app',
   statuses: [

@@ -1,22 +1,24 @@
 import { Schema } from 'effect';
 
 /**
- * The fields every failure of an external call names: the executable and the operation it was called with.
+ * The fields every failure of an adapter's call names: the adapter that answered it (an executable's path, or the name
+ * of an in-process adapter such as `jira` or `gh`, which runs no executable of the protocol) and the operation it was
+ * called with.
  */
 const CALL_FIELDS = {
-  executable: Schema.String,
+  adapter: Schema.String,
   message: Schema.String,
   operation: Schema.String,
 };
 
 /**
- * The fields of a failure of an external call: the executable and the operation it was called with, and a message that
- * names both before the given problem (`<executable> <operation>: <problem>`).
+ * The fields of a failure of an adapter's call: the adapter and the operation it was called with, and a message that
+ * names both before the given problem (`<adapter> <operation>: <problem>`).
  */
-export const callFailureFields = (executable: string, operation: string, problem: string) => {
+export const callFailureFields = (adapter: string, operation: string, problem: string) => {
   return {
-    executable,
-    message: `${executable} ${operation}: ${problem}`,
+    adapter,
+    message: `${adapter} ${operation}: ${problem}`,
     operation,
   };
 };

@@ -1,7 +1,7 @@
 import { Array, Console, Effect } from 'effect';
 
 import { trackerCallFailed } from '#src/features/tracker/model/tracker-command-failures.ts';
-import type { AddLinkSchema } from '#src/features/tracker/model/tracker-operations.ts';
+import type { AddLinkSchema, TRANSITION_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 
 /**
@@ -36,4 +36,18 @@ export const rankIssues = Effect.fn('rankIssues')(function* (anchor: string, key
   );
 
   yield* Console.log(`ranked after ${anchor}: ${Array.join(keys, ' ')}`);
+});
+
+/**
+ * `tracker transition KEY STATUS`: moves an issue to the status of the given name, as the tracker's adapter reads status
+ * words, and prints the status the issue then has, by the tracker's own name for it.
+ */
+export const transitionIssue = Effect.fn('transitionIssue')(function* (move: (typeof TRANSITION_OPERATION.request.Type)['input']) {
+  const tracker = yield* Tracker;
+
+  const moved = yield* Effect.mapError(tracker.transition(move), (failure) => {
+    return trackerCallFailed(failure, 'Nothing was moved: check the key, and the status as the tracker names it.');
+  });
+
+  yield* Console.log(`moved: ${move.key} to "${moved.status.name}" (${moved.status.category})`);
 });

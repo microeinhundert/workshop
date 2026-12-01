@@ -132,6 +132,16 @@ describe('Jira tracker', () => {
     });
   });
 
+  it.effect('a failure names the adapter that answered, jira, since no executable runs in process', () => {
+    return Effect.gen(function* () {
+      const { tracker } = yield* trackerFromLayer([], NO_TOKEN);
+
+      const error = yield* Effect.flip(tracker.getIssue(T12));
+
+      assert.deepStrictEqual([error.adapter, error.operation], ['jira', 'get_issue']);
+    });
+  });
+
   it.effect('an environment that cannot be read fails the layer with its configuration error', () => {
     return Effect.gen(function* () {
       const unreadable = ConfigProvider.make(() => {

@@ -99,6 +99,33 @@ layer(SESSION_STATE_LAYER)('self-protection', (it) => {
     });
   });
 
+  it.effect('refuses a redirect whose target a command substitution builds from the settings path, naming why', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['echo {} > "$(echo .claude)/settings.json"', 'echo {} > `echo .claude`/settings.json', 'echo {} >> "$(printf %s .cla)ude/settings.json"', '(echo {}) > "$(dirname .claude/x)/settings.json"'];
+
+      const refused = yield* refusals(list, project.root, commands);
+      const answer = yield* answerTo(list, bashIn(project.root, 'echo {} > "$(echo .claude)/settings.json"'));
+
+      assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
+      assert.include(answer, 'command substitution');
+      assert.include(answer, "Claude Code's settings");
+    });
+  });
+
+  it.effect('lets a redirect into a command substitution that names no protected file through', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['echo {} > "$(mktemp)"', 'echo {} > "$(mktemp -d)/out.json"', 'cat .claude/settings.json > "$(mktemp)"'];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, Array.replicate(false, commands.length));
+    });
+  });
+
   it.effect('lets reads of the settings through: cat, grep -i, grep -n and jq', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);

@@ -10,6 +10,7 @@ import { argsOf, ghJson, type GhReply, runOnScriptedGh } from '#tests/helpers/sc
  */
 const FORGE = gitHubForge({
   finishMarker: Option.none(),
+  host: Option.none(),
   repository: 'acme/app',
   timeout: Duration.seconds(5),
 });

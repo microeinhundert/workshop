@@ -1,4 +1,4 @@
-import { type AnyRedirection, type DoubleQuotedPart, invocations, parse, programName, type Redirection, type Script, type SimpleCommand, type Word, type WordPart } from '@studio/shell-syntax';
+import { type FileRedirection, fileRedirections, invocations, type Location, parse, programName } from '@studio/shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -52,14 +52,24 @@ const READING_GIT_SUBCOMMANDS = ['blame', 'describe', 'diff', 'grep', 'log', 'ls
 const WRITING_FIND_PRIMARIES = ['-delete', '-exec', '-execdir', '-fls', '-fprint', '-fprint0', '-fprintf', '-ok', '-okdir'];
 
 /**
- * The redirection operators that write a file.
+ * The redirection operators that read a file instead of writing one.
  */
-const WRITING_OPERATORS = ['>', '>>', '>|', '<>', '&>', '&>>'];
+const READING_OPERATORS = ['<', '<&'];
 
 /**
  * A file descriptor a `>&` redirection duplicates or closes (`2>&1`, `>&-`), instead of a file it writes.
  */
 const DESCRIPTOR_TARGET = /^(?:\d+|-)$/u;
+
+/**
+ * The file a redirection may write without writing anything.
+ */
+const NULL_DEVICE = '/dev/null';
+
+/**
+ * The Node options that load or run code of their own before the bin, so a command with one does not only run the bin.
+ */
+const CODE_LOADING_OPTIONS = ['--env-file', '--env-file-if-exists', '--eval', '--experimental-loader', '--import', '--loader', '--print', '--require'];
 
 /**
  * Whether no word starts with one of the given prefixes.
@@ -114,123 +124,52 @@ const commandReadsOnly = (command: ChildProcess.Command): boolean => {
 };
 
 /**
- * The scripts a word part runs: those of its command and process substitutions, also inside double quotes.
+ * Whether a file redirection is a `>&` that duplicates or closes a file descriptor instead of writing a file.
  */
-const partScripts = (part: DoubleQuotedPart | WordPart): readonly Script[] => {
-  if (Predicate.isTagged(part, 'CommandSubstitution') || Predicate.isTagged(part, 'ProcessSubstitution')) {
-    return [part.script];
-  }
-
-  if (Predicate.isTagged(part, 'DoubleQuoted')) {
-    return Array.flatMap(part.parts, partScripts);
-  }
-
-  return [];
+const duplicatesDescriptor = ({ redirection, target }: FileRedirection) => {
+  return redirection.operator === '>&' && DESCRIPTOR_TARGET.test(target);
 };
 
 /**
- * The plain text of a word made of literal text only.
+ * Whether a file redirection opens its target for writing: any operator but a reading one, and a `>&` onto anything but
+ * a file descriptor.
  */
-const literalText = (word: Word) => {
-  return pipe(
-    word.parts,
-    Array.map((part) => {
-      if (Predicate.isTagged(part, 'Literal')) {
-        return part.text;
-      }
-
-      return '\u0000';
-    }),
-    Array.join(''),
-  );
+const opensForWriting = (redirection: FileRedirection) => {
+  return !Array.contains(READING_OPERATORS, redirection.redirection.operator) && !duplicatesDescriptor(redirection);
 };
 
 /**
- * Whether a `>&` redirection writes a file rather than duplicating or closing a file descriptor.
+ * Whether a file redirection writes a file: one that opens its target for writing, unless the target is
+ * {@link NULL_DEVICE}.
  */
-const duplicatesOntoFile = (redirection: Redirection) => {
-  return redirection.operator === '>&' && !DESCRIPTOR_TARGET.test(literalText(redirection.target));
-};
-
-/**
- * Whether a redirection writes a file: an operator that opens one for writing, or `>&` onto anything but a file
- * descriptor.
- */
-const writesFile = (redirection: AnyRedirection) => {
-  if (!Predicate.isTagged(redirection, 'Redirection')) {
-    return false;
-  }
-
-  return Array.contains(WRITING_OPERATORS, redirection.operator) || duplicatesOntoFile(redirection);
-};
-
-/**
- * The words of a simple command whose substitutions run scripts: its assignments, words and redirection targets.
- */
-const commandWords = (command: SimpleCommand): readonly Word[] => {
-  return [
-    ...Array.map(command.assignments, (assignment) => {
-      return assignment.value;
-    }),
-    ...command.words,
-    ...Array.flatMap(command.redirections, (redirection) => {
-      if (Predicate.isTagged(redirection, 'Redirection')) {
-        return [redirection.target];
-      }
-
-      return [];
-    }),
-  ];
-};
-
-/**
- * Whether a script writes no file through a redirection, in its substitutions too. A compound command (a subshell, a
- * group, a loop, a function) counts as writing, since only plain commands are judged.
- */
-const writesNothing = (script: Script): boolean => {
-  const commands = Array.flatMap(script.statements, (statement) => {
-    return Array.flatMap(statement.body.pipelines, (pipeline) => {
-      return pipeline.commands;
-    });
-  });
-
-  return Array.every(commands, (command) => {
-    if (!Predicate.isTagged(command, 'SimpleCommand') || Array.some(command.redirections, writesFile)) {
-      return false;
-    }
-
-    return Array.every(
-      Array.flatMap(commandWords(command), (word) => {
-        return Array.flatMap(word.parts, partScripts);
-      }),
-      writesNothing,
-    );
-  });
+const writesFile = (redirection: FileRedirection) => {
+  return opensForWriting(redirection) && !Option.contains(redirection.path, NULL_DEVICE);
 };
 
 /**
  * The commands a Bash command line would run from the given folder, when the parser reads all of it and no
- * redirection writes a file.
+ * redirection writes a file other than {@link NULL_DEVICE}: in a compound command (a subshell, a group, a loop), a
+ * substitution or a script of `sh -c` too.
  */
 const plainInvocations = (command: string, cwd: string) => {
   const result = parse(command);
 
-  if (Predicate.isTagged(result, 'Partial') || !writesNothing(result.script)) {
+  const location: Location = {
+    cwd,
+    environment: {},
+  };
+
+  if (Predicate.isTagged(result, 'Partial') || Array.some(fileRedirections(result.script, location), writesFile)) {
     return Option.none();
   }
 
-  return Option.some(
-    invocations(result.script, {
-      cwd,
-      environment: {},
-    }),
-  );
+  return Option.some(invocations(result.script, location));
 };
 
 /**
  * Whether a Bash command, run from the given folder, only reads: the parser reads all of it, no redirection writes a
- * file and every command it would run (in a list, a pipe, a substitution or behind a wrapper such as `sudo` or
- * `xargs`) is a reading one. Text the parser cannot read completely never counts as read-only.
+ * file other than {@link NULL_DEVICE} and every command it would run (in a list, a pipe, a compound command, a
+ * substitution or behind a wrapper such as `sudo` or `xargs`) is a reading one. Text the parser cannot read completely never counts as read-only.
  */
 export const isReadOnlyCommand = (command: string, cwd: string) => {
   return Option.exists(plainInvocations(command, cwd), (found) => {
@@ -245,9 +184,26 @@ export const isReadOnlyCommand = (command: string, cwd: string) => {
 };
 
 /**
+ * Whether a word is a Node option that changes how Node runs, not what it runs: a long option, alone or with its
+ * value after `=`, other than {@link CODE_LOADING_OPTIONS}.
+ */
+const isRunningOption = (word: string) => {
+  return pipe(word, String.startsWith('--')) && !Array.contains(CODE_LOADING_OPTIONS, Array.headNonEmpty(String.split(word, '=')));
+};
+
+/**
+ * The words after the bin of a command `node [options] <…>/harness-kit/dist/cli.mjs …`, as a hook entry runs it.
+ */
+const nodeBinArguments = (words: readonly string[]) => {
+  const bin = Array.dropWhile(Array.drop(words, 1), isRunningOption);
+
+  return pipe(Array.head(bin), Option.filter(String.endsWith('harness-kit/dist/cli.mjs')), Option.as(Array.drop(bin, 1)));
+};
+
+/**
  * The words of a command that runs harness-kit, after the program: `harness-kit …`, the same behind a package launcher
- * (`npx`, `npm exec`, `pnpm exec`, `pnpm dlx`, `bunx`, `bun x`, `launchedCommand`), or `node <…>/harness-kit/dist/cli.mjs
- * …`.
+ * (`npx`, `npm exec`, `pnpm exec`, `pnpm dlx`, `bunx`, `bun x`, `launchedCommand`), or `node [options]
+ * <…>/harness-kit/dist/cli.mjs …`, as a hook entry runs it.
  */
 const harnessKitArguments = (words: readonly string[]): Option.Option<readonly string[]> => {
   const program = Array.head(words);
@@ -261,8 +217,8 @@ const harnessKitArguments = (words: readonly string[]): Option.Option<readonly s
     return harnessKitArguments(launched.value);
   }
 
-  if (Option.contains(program, 'node') && Option.exists(Array.get(words, 1), String.endsWith('harness-kit/dist/cli.mjs'))) {
-    return Option.some(Array.drop(words, 2));
+  if (Option.contains(program, 'node')) {
+    return nodeBinArguments(words);
   }
 
   return Option.none();

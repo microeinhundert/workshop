@@ -1,6 +1,7 @@
-import { Array, Effect, Layer } from 'effect';
+import { Array, Effect, Function, Layer, Option } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
+import { GITHUB_HOST } from '#src/features/github/api/gh-run.ts';
 import { boardUnsupported, countIssues, findRecentIssues, issueChildren } from '#src/features/github/api/github-issue-board.ts';
 import { getComments, getIssue, type GitHubIssuesConfig, searchIssues } from '#src/features/github/api/github-issue-reads.ts';
 import { createIssue, linkIssues, transitionIssue, updateIssue } from '#src/features/github/api/github-issue-writes.ts';
@@ -27,13 +28,14 @@ const CLI_WRITE_PATTERNS = [RegExpTextSchema.make(String.raw`^gh issue (close|co
 const CREATE_PATTERNS = [RegExpTextSchema.make(String.raw`^gh issue create\b`)];
 
 /**
- * What the GitHub Issues tracker of the configured repository says of itself: its keys are issue numbers.
+ * What the GitHub Issues tracker of the configured repository says of itself: its keys are issue numbers, and its issue
+ * URLs are on the configured host.
  */
 const capabilitiesOf = (config: GitHubIssuesConfig) => {
   return {
     cliWritePatterns: CLI_WRITE_PATTERNS,
     createPatterns: CREATE_PATTERNS,
-    issueUrlTemplate: `https://github.com/${config.repository}/issues/{key}`,
+    issueUrlTemplate: `https://${Option.getOrElse(config.host, Function.constant(GITHUB_HOST))}/${config.repository}/issues/{key}`,
     keyPattern: RegExpTextSchema.make('[1-9][0-9]*'),
     mcpWriteTools: config.mcpWriteTools,
     operations: TRACKER_OPERATIONS,

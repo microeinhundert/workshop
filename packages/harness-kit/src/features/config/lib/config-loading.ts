@@ -26,6 +26,7 @@ interface LoadedConfig {
   readonly entryFolders: EntryFolders;
   readonly files: readonly string[];
   readonly gates: Option.Option<GatesConfig>;
+  readonly hookBin: Option.Option<string>;
   readonly lookup: Option.Option<ProjectLookup>;
   readonly packageManager: Option.Option<SupportedPackageManager>;
   readonly stacks: Option.Option<Stacks>;
@@ -62,6 +63,7 @@ const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) =
           return [entry.id, path.dirname(file.path)];
         }),
         gates: Option.fromUndefinedOr(written.gates),
+        hookBin: Option.fromUndefinedOr(written.hookBin),
         lookup: Option.map(Option.fromUndefinedOr(written.projects), (projects) => {
           return projectLookup(projects, {
             configFile: file.path,
@@ -105,6 +107,7 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
     entryFolders: Struct.assign(central.entryFolders, local.entryFolders),
     files: central.files,
     gates: Option.orElse(local.gates, Function.constant(central.gates)),
+    hookBin: Option.orElse(local.hookBin, Function.constant(central.hookBin)),
     lookup: Option.orElse(local.lookup, Function.constant(central.lookup)),
     packageManager: Option.orElse(local.packageManager, Function.constant(central.packageManager)),
     stacks: Option.orElse(local.stacks, Function.constant(central.stacks)),
@@ -173,12 +176,14 @@ const NO_GATES: GatesConfig = {};
 
 /**
  * A configuration as a hook uses it: its adapters, the files of its `extend` chain, its Policies, each with where it
- * runs, the settings its project resolver is built with, its gates and the package manager it names.
+ * runs, the settings its project resolver is built with, its gates, the bin its hook entries run (`hookBin`) and the
+ * package manager it names.
  */
 export interface UsableConfig {
   readonly adapters: readonly ConfiguredAdapter[];
   readonly files: readonly string[];
   readonly gates: GatesConfig;
+  readonly hookBin: Option.Option<string>;
   readonly packageManager: Option.Option<SupportedPackageManager>;
   readonly policies: readonly ConfiguredPolicy<ConstructorServices>[];
   readonly projects: ProjectSettings;
@@ -208,6 +213,7 @@ export const loadConfig = Effect.fn('loadConfig')(function* (constructors: reado
     adapters: loaded.adapters,
     files: loaded.files,
     gates: Option.getOrElse(loaded.gates, Function.constant(NO_GATES)),
+    hookBin: loaded.hookBin,
     packageManager: loaded.packageManager,
     policies,
     projects,

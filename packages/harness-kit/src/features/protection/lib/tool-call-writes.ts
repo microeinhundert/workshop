@@ -112,6 +112,7 @@ export const callWrites = Effect.fnUntraced(function* (call: ToolUse) {
     const edited = yield* editedFile(call);
 
     const writes: ShellWrites = {
+      substituted: [],
       unparsed: Option.none<string>(),
       writes: Option.toArray(edited),
     };

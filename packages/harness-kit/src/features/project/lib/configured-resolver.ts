@@ -3,12 +3,13 @@ import { Cache, Context, Effect, FileSystem, Option, Path, Predicate, type Schem
 import { projectName } from '#src/features/project/api/project-identity.ts';
 import { catalogFileJson, checkedCatalog, commandProject } from '#src/features/project/api/project-source.ts';
 import { repositoryRoot, sessionFolder } from '#src/features/project/api/repository-root.ts';
-import { detectStack, liesWithin, scopeRoot } from '#src/features/project/api/stack-detection.ts';
+import { detectStack, scopeRoot } from '#src/features/project/api/stack-detection.ts';
 import { NotListed } from '#src/features/project/model/project-failures.ts';
 import { projectOf } from '#src/features/project/model/project-resolution.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { type ProjectSettings, ProjectSource } from '#src/features/project/model/project-settings.ts';
 import type { PolicyScope, Stacks } from '#src/features/project/model/stacks.ts';
+import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
  * What a scope's root is looked up by: the session's folder, the repository root and the scope; equal keys share one

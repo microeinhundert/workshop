@@ -5,6 +5,7 @@ import { type Decision, DecisionSchema } from '#src/features/hook/model/decision
 import type { Policy, PolicyOverride } from '#src/features/hook/model/policy.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { listLines } from '#src/shared/model/list-lines.ts';
+import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
  * A user-level allow file a call read: its absolute path and its entries.
@@ -73,15 +74,6 @@ export const allowFilePath = Effect.fnUntraced(function* (file: string) {
 });
 
 /**
- * Whether a path lies in the given folder or is the folder itself.
- */
-const inside = (path: Path.Path, folder: string, file: string) => {
-  const relative = path.relative(folder, file);
-
-  return !pipe(relative, String.startsWith('..')) && !path.isAbsolute(relative);
-};
-
-/**
  * A user-level allow file as a call reads it: its absolute path and its entries (`listLines`). A file in the project
  * the call works in, which the agent could write, and a file that cannot be read give none.
  */
@@ -91,7 +83,7 @@ export const userAllowFile = Effect.fn('userAllowFile')(function* (file: string,
   const allowFile = yield* allowFilePath(file);
   const project = yield* Effect.map(sessionVariable('CLAUDE_PROJECT_DIR'), Option.getOrElse(Function.constant(input.cwd)));
 
-  if (inside(path, path.resolve(project), allowFile)) {
+  if (liesWithin(path, allowFile, path.resolve(project))) {
     return Option.none<UserAllowFile>();
   }
 

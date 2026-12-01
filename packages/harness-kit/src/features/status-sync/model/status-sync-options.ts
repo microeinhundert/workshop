@@ -37,7 +37,8 @@ const RolesSchema = Schema.Array(
  *   `{ "in_flight": ["first_review"] }`: a pull request back in draft takes its issue back in flight).
  * - `branchKey`: the pattern whose first group is the branch's issue key, read in capitals (default
  *   `^[^/]+/([a-z]+-[0-9]+)`); `skipBranches`: patterns of branches never judged (default `^epic/`).
- * - `transitionHint`: the fix that moves an issue, with `{key}` and `{status}` in place.
+ * - `transitionHint`: the fix that moves an issue, with `{key}` and `{status}` in place (default the command that moves
+ *   it, `harness-kit tracker transition {key} "{status}"`).
  * - `copies`: how a worktree's copy of a branch is named, so `feature/t-1-x-2` answers for `feature/t-1-x`.
  */
 export const StatusSyncOptionsSchema = Schema.Struct({
@@ -81,7 +82,7 @@ export const StatusSyncOptionsSchema = Schema.Struct({
   ),
   roles: RolesSchema,
   skipBranches: Schema.Array(RegExpTextSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['^epic/']))),
-  transitionHint: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('move {key} to "{status}" in the tracker'))),
+  transitionHint: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('harness-kit tracker transition {key} "{status}"'))),
 });
 
 /**

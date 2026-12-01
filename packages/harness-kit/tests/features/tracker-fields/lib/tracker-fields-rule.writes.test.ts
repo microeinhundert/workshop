@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Function, Option } from 'effect';
+import { Array, Effect, Function } from 'effect';
 
 import { callFailureFields, ExternalRefused } from '#src/shared/model/protocol-failures.ts';
 import { mcpCall } from '#tests/helpers/hand-off-checks.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
-import { bash, fieldsAnswer, fixesOf, refusal, update, withFields } from '#tests/helpers/tracker-fields-world.ts';
+import { bash, CAPABILITIES, fieldsAnswer, fixesOf, PROJECTS, refusal, update, withFields } from '#tests/helpers/tracker-fields-world.ts';
 
 layer(SESSION_STATE_LAYER)('tracker-fields writes', (it) => {
   it.effect('an MCP transition is matched by the issue its input names; an MCP create through the key it answered', () => {
@@ -21,7 +21,9 @@ layer(SESSION_STATE_LAYER)('tracker-fields writes', (it) => {
       const transition = yield* fieldsAnswer((cwd) => {
         return mcpCall(
           {
-            issue: Option.some('HAP-1'),
+            input: {
+              issueIdOrKey: 'HAP-1',
+            },
             response: {
               success: true,
             },
@@ -34,7 +36,9 @@ layer(SESSION_STATE_LAYER)('tracker-fields writes', (it) => {
       const created = yield* fieldsAnswer((cwd) => {
         return mcpCall(
           {
-            issue: Option.none(),
+            input: {
+              projectKey: 'HAP',
+            },
             response: {
               id: '10002',
               key: 'HAP-2',
@@ -46,6 +50,70 @@ layer(SESSION_STATE_LAYER)('tracker-fields writes', (it) => {
       }, issues);
 
       assert.deepStrictEqual([fixesOf(transition.decision, 'HAP-1').length, fixesOf(created.decision, 'HAP-2').length], [1, 1]);
+    }).pipe(withEnvironment({}));
+  });
+
+  it.effect("an MCP tool's issue is read from the input field the options name for the tool, Atlassian's issueIdOrKey by default", () => {
+    return Effect.gen(function* () {
+      const issues = [
+        withFields('HAP-3', {
+          estimate: null,
+        }),
+      ];
+
+      const setup = {
+        answers: {
+          capabilities: Function.constant(
+            Effect.succeed({
+              ...CAPABILITIES,
+              mcpWriteTools: ['mcp__atlassian__*', 'mcp__tracker__update_issue'],
+            }),
+          ),
+        },
+        options: {
+          issueKeyFields: {
+            'mcp__tracker__*': 'id',
+          },
+          projects: PROJECTS,
+        },
+      };
+
+      const atlassian = yield* fieldsAnswer(
+        (cwd) => {
+          return mcpCall(
+            {
+              input: {
+                issueIdOrKey: 'HAP-3',
+              },
+              response: 'updated',
+              tool: 'mcp__atlassian__editJiraIssue',
+            },
+            cwd,
+          );
+        },
+        issues,
+        setup,
+      );
+
+      const other = yield* fieldsAnswer(
+        (cwd) => {
+          return mcpCall(
+            {
+              input: {
+                id: 'HAP-3',
+                issueIdOrKey: 'HAP-9',
+              },
+              response: 'updated',
+              tool: 'mcp__tracker__update_issue',
+            },
+            cwd,
+          );
+        },
+        issues,
+        setup,
+      );
+
+      assert.deepStrictEqual([fixesOf(atlassian.decision, 'HAP-3').length, fixesOf(other.decision, 'HAP-3').length, other.asked], [1, 1, 1]);
     }).pipe(withEnvironment({}));
   });
 

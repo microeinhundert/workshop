@@ -100,8 +100,8 @@ export const bashIn = (cwd: string, command: string): ToolCall => {
     toolInput: {
       command: Option.some(command),
       filePath: Option.none(),
-      issueIdOrKey: Option.none(),
       notebookPath: Option.none(),
+      raw: {},
     },
     toolName: 'Bash',
     toolResponse: Option.none(),
@@ -117,16 +117,16 @@ export const editIn = (cwd: string, toolName: string, file: string): ToolCall =>
       return {
         command: Option.none(),
         filePath: Option.none(),
-        issueIdOrKey: Option.none(),
         notebookPath: Option.some(file),
+        raw: {},
       };
     }),
     Match.orElse(() => {
       return {
         command: Option.none(),
         filePath: Option.some(file),
-        issueIdOrKey: Option.none(),
         notebookPath: Option.none(),
+        raw: {},
       };
     }),
   );

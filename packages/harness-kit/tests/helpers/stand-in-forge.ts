@@ -71,7 +71,7 @@ const pullRequestOf = ({ head, number }: OpenPullRequest, base: string): PullReq
  * The failure of a forge whose CLI is missing.
  */
 const NOT_INSTALLED = ExternalSetupFailed.make({
-  executable: 'gh',
+  adapter: 'gh',
   message: 'gh pr_list: gh is not installed',
   operation: 'pr_list',
 });
