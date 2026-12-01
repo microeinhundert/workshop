@@ -1,5 +1,7 @@
 import { Array, Data, Function, Glob, Match, MutableHashMap, Option, pipe, Predicate, Schema, String } from 'effect';
 
+import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
+
 /**
  * A glob compiled as the kit matches paths: Effect's `Glob` with `dot`, so that wildcards and `**` also see names that
  * start with `.` (`.github`, `.claude`).
@@ -48,17 +50,22 @@ const DOT_SEGMENTS = ['.', '..'];
  * every other text; malformed syntax it reads literally, such as an unclosed `[` or a stray brace, matches itself.
  */
 export const GlobSchema = Schema.NonEmptyString.check(
-  Schema.makeFilter((glob) => {
-    if (pipe(glob, String.startsWith('/'))) {
-      return `is not a glob relative to the folder it is matched in (no leading /, no . or .. segment): ${glob}`;
-    }
+  Schema.makeFilter(
+    (glob) => {
+      if (pipe(glob, String.startsWith('/'))) {
+        return `is not a glob relative to the folder it is matched in (no leading /, no . or .. segment): ${glob}`;
+      }
 
-    const dotSegment = Array.some(String.split(glob, '/'), (segment) => {
-      return Array.contains(DOT_SEGMENTS, segment);
-    });
+      const dotSegment = Array.some(String.split(glob, '/'), (segment) => {
+        return Array.contains(DOT_SEGMENTS, segment);
+      });
 
-    return !dotSegment || `is not a glob relative to the folder it is matched in (no leading /, no . or .. segment): ${glob}`;
-  }),
+      return !dotSegment || `is not a glob relative to the folder it is matched in (no leading /, no . or .. segment): ${glob}`;
+    },
+    {
+      toJsonSchema: unexpressedCheck,
+    },
+  ),
 );
 
 /**

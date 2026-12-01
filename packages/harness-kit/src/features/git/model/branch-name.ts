@@ -25,16 +25,46 @@ export const ProtectedAllowanceSchema = Schema.Literals(['branch_created_in_same
  * - `copies`: the suffixes of a branch's copies, which the name is judged without.
  */
 export const BranchNameOptionsSchema = Schema.Struct({
-  allowOnProtectedWhen: Schema.Array(ProtectedAllowanceSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['branch_created_in_same_command', 'merge_in_progress']))),
-  baseCandidates: Schema.optionalKey(BranchListSchema),
-  checkOn: Schema.Literals(['every_commit', 'first_commit']).pipe(Schema.withDecodingDefaultKey(Effect.succeed('first_commit'))),
-  copies: CopiesSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_COPIES))),
-  deployBranches: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
-  exempt: Schema.Array(RegExpTextSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['^release-']))),
-  forgeRemote: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
-  protectedBranches: Schema.optionalKey(BranchListSchema),
-  slugPattern: RegExpTextSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('^[a-z][a-z0-9]*-[0-9]+(-[a-z0-9]+)*$'))),
-  taskTypes: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(['chore', 'epic', 'feature', 'fix', 'refactor']))),
+  allowOnProtectedWhen: Schema.Array(ProtectedAllowanceSchema)
+    .annotate({
+      description: 'When a commit on a shared branch is allowed: while a merge is in progress (`merge_in_progress`), or when the same command line opened a new branch first (`branch_created_in_same_command`).',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(['branch_created_in_same_command', 'merge_in_progress']))),
+  baseCandidates: Schema.optionalKey(
+    BranchListSchema.annotate({
+      description: "The revisions the branch's own commits are counted from, the first that exists; the default branch on the forge remote, then locally, when absent.",
+    }),
+  ),
+  checkOn: Schema.Literals(['every_commit', 'first_commit'])
+    .annotate({
+      description: '`first_commit` judges the name only while the branch has no commit of its own; `every_commit` judges it at each commit.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed('first_commit'))),
+  copies: CopiesSchema.annotate({
+    description: "The suffixes of a branch's copies, which the name is judged without.",
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_COPIES))),
+  deployBranches: BranchListSchema.annotate({
+    description: "Globs of deploy branches, which need no such name, beside those of the repository's project.",
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  exempt: Schema.Array(RegExpTextSchema)
+    .annotate({
+      description: 'Patterns of branch names that need no `<task type>/<slug>` name.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(['^release-']))),
+  forgeRemote: Schema.NonEmptyString.annotate({
+    description: "The forge's remote; a repository without it is a scratch repository and is left alone.",
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
+  protectedBranches: Schema.optionalKey(
+    BranchListSchema.annotate({
+      description: "The shared branches, on which a commit is refused unless `allowOnProtectedWhen` allows it; the repository's default branch alone when absent.",
+    }),
+  ),
+  slugPattern: RegExpTextSchema.annotate({
+    description: 'The pattern the slug after the task type must match, opening with a lowercased issue key.',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('^[a-z][a-z0-9]*-[0-9]+(-[a-z0-9]+)*$'))),
+  taskTypes: BranchListSchema.annotate({
+    description: 'The task types a branch name may start with, `<task type>/<slug>`.',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['chore', 'epic', 'feature', 'fix', 'refactor']))),
 });
 
 /**

@@ -6,18 +6,22 @@ import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import { type ProtectedArea, ProtectedAreaSchema } from '#src/features/protection/model/protected-areas.ts';
 
 /**
- * An area that is guarded unless the configuration switches it off.
+ * An area that is guarded unless the configuration switches it off, described for the reference by what it holds.
  */
-const GUARDED = Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(true)));
+const guarded = (area: string) => {
+  return Schema.Boolean.annotate({
+    description: `Whether ${area} is guarded.`,
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(true)));
+};
 
 /**
  * The options of `self-protection`: one switch per protected area, each on unless set to `false`.
  */
 const SelfProtectionOptionsSchema = Schema.Struct({
-  config: GUARDED,
-  pluginHooks: GUARDED,
-  settings: GUARDED,
-  state: GUARDED,
+  config: guarded('every file of the harness configuration, the ones it extends and the allow files of its overrides included,'),
+  pluginHooks: guarded("a plugin's hook registration, any `hooks/hooks.json`,"),
+  settings: guarded("Claude Code's `.claude/settings.json` and `settings.local.json`, in any `.claude` folder,"),
+  state: guarded("harness-kit's session state"),
 });
 
 /**

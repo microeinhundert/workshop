@@ -28,10 +28,26 @@ export type SkipState = typeof SkipStateSchema.Type;
  * - `remote`: the remote a branch that was never pushed is pushed to (default `origin`).
  */
 export const WorkSavedOptionsSchema = Schema.Struct({
-  protectedBranches: Schema.String.pipe(Schema.Array, Schema.optionalKey),
-  remote: Schema.optionalKey(Schema.String),
-  require: RequirementSchema.pipe(Schema.Array, Schema.optionalKey),
-  skipStates: SkipStateSchema.pipe(Schema.Array, Schema.optionalKey),
+  protectedBranches: Schema.String.pipe(Schema.Array)
+    .annotate({
+      description: "Globs of the branches that are never judged; the repository's default branch when absent. The deploy branches of the repository's project are never judged either.",
+    })
+    .pipe(Schema.optionalKey),
+  remote: Schema.optionalKey(
+    Schema.String.annotate({
+      description: 'The remote a branch that was never pushed is pushed to; `origin` when absent.',
+    }),
+  ),
+  require: RequirementSchema.pipe(Schema.Array)
+    .annotate({
+      description: 'What a touched branch must be: `committed`, `pushed`, or both (the default).',
+    })
+    .pipe(Schema.optionalKey),
+  skipStates: SkipStateSchema.pipe(Schema.Array)
+    .annotate({
+      description: 'The operations in progress that spare a branch: `merge`, `rebase`, `cherry-pick`, `revert` (all four when absent).',
+    })
+    .pipe(Schema.optionalKey),
 });
 
 /**

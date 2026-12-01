@@ -7,7 +7,11 @@ import type { GitCommand } from '#src/shared/model/git-commands.ts';
  * `branch` unless a configuration names others).
  */
 export const StashSafetyOptionsSchema = Schema.Struct({
-  refuse: Schema.Array(Schema.NonEmptyString).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['branch', 'clear', 'drop', 'pop']))),
+  refuse: Schema.Array(Schema.NonEmptyString)
+    .annotate({
+      description: 'The stash subcommands that drop entries, which are refused.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(['branch', 'clear', 'drop', 'pop']))),
 });
 
 /**

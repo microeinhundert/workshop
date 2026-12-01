@@ -1,4 +1,4 @@
-import { Array, ByteSize, Duration, Function, Option, pipe, Predicate, Schema, String } from 'effect';
+import { Array, ByteSize, Duration, Function, Option, pipe, Predicate, Schema, SchemaTransformation, String } from 'effect';
 
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 import type { CheckoutBase } from '#src/features/worktree/api/checkout-heads.ts';
@@ -10,12 +10,19 @@ import type { InstalledModules } from '#src/features/worktree/api/worktree-disk.
 const MillisSchema = Schema.Int.check(Schema.isGreaterThan(0));
 
 /**
- * A size of at least one byte, as a configuration writes it with its unit (`"10 GiB"`).
+ * The free space below which the disk counts as low: a size of at least one byte, as a configuration writes it with
+ * its unit (`"10 GiB"`), read as `Schema.ByteSizeFromString` reads it. The written text carries the description, since
+ * the JSON Schema is of the text.
  */
-const LowDiskSchema = Schema.ByteSizeFromString.check(
-  Schema.makeFilter(Predicate.not(ByteSize.isZero), {
-    expected: 'a size of at least one byte',
-  }),
+const LowDiskSchema = Schema.NonEmptyString.annotate({
+  description: 'The free space below which the disk counts as low, a size with its unit such as `"1.5 GB"`; `"10 GiB"` when absent.',
+}).pipe(
+  Schema.decodeTo(Schema.ByteSize, SchemaTransformation.byteSizeFromString),
+  Schema.check(
+    Schema.makeFilter(Predicate.not(ByteSize.isZero), {
+      expected: 'a size of at least one byte',
+    }),
+  ),
 );
 
 /**
@@ -30,10 +37,22 @@ const LowDiskSchema = Schema.ByteSizeFromString.check(
  *   worktrees git registers (default `.claude/worktrees`, where Claude Code makes them).
  */
 export const WorktreeHealthOptionsSchema = Schema.Struct({
-  deadlineMillis: Schema.optionalKey(MillisSchema),
+  deadlineMillis: Schema.optionalKey(
+    MillisSchema.annotate({
+      description: 'How long the whole check may take, in milliseconds, before it says why it could not finish (6000 when absent).',
+    }),
+  ),
   lowDisk: Schema.optionalKey(LowDiskSchema),
-  measureMillis: Schema.optionalKey(MillisSchema),
-  worktreesFolder: Schema.optionalKey(Schema.NonEmptyString),
+  measureMillis: Schema.optionalKey(
+    MillisSchema.annotate({
+      description: "How long measuring the other worktrees' `node_modules` with `du` may take, in milliseconds, before they are listed without sizes (4000 when absent).",
+    }),
+  ),
+  worktreesFolder: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: 'The folder below the main checkout where worktrees are made, searched beside the worktrees git registers; `.claude/worktrees` when absent.',
+    }),
+  ),
 });
 
 /**

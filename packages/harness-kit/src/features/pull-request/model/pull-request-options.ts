@@ -95,10 +95,14 @@ export type PrBodyOptions = typeof BodySectionSchema.Type;
 
 /**
  * A section of the pull request checks: its options (each with defaults, `{}` for all of them), or `false`, which
- * switches it off.
+ * switches it off; described for the reference by what it checks.
  */
-const section = <Section>(schema: Schema.Codec<Section, object>) => {
-  return Schema.Union([Schema.Literal(false), schema]).pipe(Schema.withDecodingDefaultKey(Effect.succeed({})));
+const section = <Section>(schema: Schema.Codec<Section, object>, description: string) => {
+  return Schema.Union([Schema.Literal(false), schema])
+    .annotate({
+      description,
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed({})));
 };
 
 /**
@@ -111,12 +115,23 @@ const section = <Section>(schema: Schema.Codec<Section, object>) => {
  * - `body`: after a create or an edit, the body opens with the configured first line.
  */
 export const PullRequestOptionsSchema = Schema.Struct({
-  body: section(BodySectionSchema),
-  copies: CopiesSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
-  currency: section(CurrencySectionSchema),
-  exists: section(ExistsSectionSchema),
-  protectedBranches: Schema.optionalKey(BranchListSchema),
-  remote: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
+  body: section(BodySectionSchema, "After a create or an edit, the body opens with the configured first line, such as the issue's URL; `false` switches the check off."),
+  copies: CopiesSchema.annotate({
+    description: "The suffixes of a branch's copies.",
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  currency: section(
+    CurrencySectionSchema,
+    "The open pull request of every touched branch is current: it carries the branch's commits, a body edited after its last commit, no unanswered review thread, and is out of draft once marked finished; `false` switches the check off.",
+  ),
+  exists: section(ExistsSectionSchema, "Every touched work branch with commits beyond the branches it was cut from has a pull request, or pushes to its worktree sibling's; `false` switches the check off."),
+  protectedBranches: Schema.optionalKey(
+    BranchListSchema.annotate({
+      description: "The shared branches, which are never judged; the repository's default branch when absent.",
+    }),
+  ),
+  remote: Schema.NonEmptyString.annotate({
+    description: 'The remote the branches are pushed to.',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
 });
 
 /**

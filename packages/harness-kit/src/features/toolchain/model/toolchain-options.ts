@@ -96,10 +96,26 @@ export type ToolPin = typeof ToolPinSchema.Type;
  * - `deadlineMillis`: how long the session-start check may take before it says why it could not finish (default 6000).
  */
 export const ToolchainOptionsSchema = Schema.Struct({
-  deadlineMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
-  overrideEnv: Schema.optionalKey(Schema.NonEmptyString),
-  pins: ToolPinSchema.pipe(Schema.Array, Schema.optionalKey),
-  required: RequiredToolSchema.pipe(Schema.Array, Schema.optionalKey),
+  deadlineMillis: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+      description: 'How long the session-start check may take, in milliseconds, before it says why it could not finish (6000 when absent).',
+    }),
+  ),
+  overrideEnv: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "The variable that, set at the session's start to anything but nothing or `0`, lets prompts through a mismatch; `HARNESS_ALLOW_ENV_SKEW` when absent.",
+    }),
+  ),
+  pins: ToolPinSchema.pipe(Schema.Array)
+    .annotate({
+      description: 'The tools whose version is compared with a pin at each session start, each `{ name, versionCommand, expect or expectFromFile, match?, blocking?, hint? }`.',
+    })
+    .pipe(Schema.optionalKey),
+  required: RequiredToolSchema.pipe(Schema.Array)
+    .annotate({
+      description: 'The tools the session needs on `PATH`, each `{ name, hint }`, named with its hint when missing.',
+    })
+    .pipe(Schema.optionalKey),
 });
 
 /**

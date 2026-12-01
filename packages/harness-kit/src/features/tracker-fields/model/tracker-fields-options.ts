@@ -22,8 +22,14 @@ export type Requirements = typeof RequirementsSchema.Type;
  * (`projects`, by their key prefix, on top of the defaults).
  */
 export const RequiredFieldsSchema = Schema.Struct({
-  defaults: RequirementsSchema.pipe(Schema.optionalKey),
-  projects: Schema.Record(Schema.String, RequirementsSchema).pipe(Schema.optionalKey),
+  defaults: RequirementsSchema.annotate({
+    description: 'The fields every project requires of an issue in progress (owner, description, estimate, sprint), each on unless switched off.',
+  }).pipe(Schema.optionalKey),
+  projects: Schema.Record(Schema.String, RequirementsSchema)
+    .annotate({
+      description: 'The fields single tracker projects require, by their key prefix, on top of the defaults.',
+    })
+    .pipe(Schema.optionalKey),
 });
 
 /**
@@ -39,8 +45,14 @@ export type RequiredFields = typeof RequiredFieldsSchema.Type;
  */
 export const TrackerFieldsOptionsSchema = Schema.Struct({
   ...RequiredFieldsSchema.fields,
-  issueKeyFields: Schema.Record(Schema.String, Schema.NonEmptyString).pipe(Schema.optionalKey),
-  overrideFile: Schema.NonEmptyString.pipe(Schema.optionalKey),
+  issueKeyFields: Schema.Record(Schema.String, Schema.NonEmptyString)
+    .annotate({
+      description: 'The field of an MCP write tool\'s input that names the issue it wrote, by tool name or a prefix ending in `*` (`{ "mcp__linear__*": "id" }`); the most specific entry wins, `issueIdOrKey` without one.',
+    })
+    .pipe(Schema.optionalKey),
+  overrideFile: Schema.NonEmptyString.annotate({
+    description: 'A user-level JSON file of the same form (`~/` is the home folder) deep-merged on top, so a person may switch a field off for themselves.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**

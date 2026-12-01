@@ -5,6 +5,7 @@ import { decodeHarnessKitReference } from '#src/shared/model/harness-kit-referen
 import { KIT_DOCS_FOLDER, type KitDoc, kitDocsPages } from '#src/shared/model/kit-docs-pages.ts';
 import type { GeneratedPage } from '#src/shared/model/markdown.ts';
 import { HarnessKitReferenceMissing } from '#src/shared/model/reference-failures.ts';
+import { OPTION_TABLES_FOLDER, optionTablePages } from '#src/shared/model/reference/option-tables.ts';
 import { REFERENCE_FOLDER, referencePages } from '#src/shared/model/reference/reference-pages.ts';
 
 /**
@@ -94,21 +95,23 @@ export const harnessKitDocs = Effect.gen(function* () {
 });
 
 /**
- * The pages the build generates: the reference pages, from harness-kit's reference, and the kit's own docs.
+ * The pages the build generates: the reference pages, from harness-kit's reference, the option tables of the built-in
+ * Policies, which the Policy pages embed, and the kit's own docs.
  */
 export const generatedPages = Effect.gen(function* () {
   const reference = yield* harnessKitReference;
   const { docs, readme } = yield* harnessKitDocs;
   const references = yield* referencePages(reference);
+  const optionTables = yield* optionTablePages(reference);
   const kitPages = yield* kitDocsPages(readme, docs);
 
-  return [...references, ...kitPages];
+  return [...references, ...optionTables, ...kitPages];
 });
 
 /**
- * The folders below `content/docs/` only the build writes, each replaced as a whole.
+ * The folders, relative to `content/docs/`, only the build writes, each replaced as a whole.
  */
-export const GENERATED_FOLDERS = [REFERENCE_FOLDER, KIT_DOCS_FOLDER];
+export const GENERATED_FOLDERS = [REFERENCE_FOLDER, OPTION_TABLES_FOLDER, KIT_DOCS_FOLDER];
 
 /**
  * Removes a folder with everything in it, and nothing when it is not there.

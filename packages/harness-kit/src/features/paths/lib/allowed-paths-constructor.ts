@@ -14,10 +14,22 @@ import { GlobSchema } from '#src/shared/model/glob-match.ts';
  * - `hint`: the step that clears a refusal, in place of the kit's own.
  */
 const AllowedPathsOptionsSchema = Schema.Struct({
-  allowOnly: Schema.NonEmptyArray(GlobSchema),
-  hint: Schema.optionalKey(Schema.NonEmptyString),
-  outsideRoot: Schema.Literals(['allow', 'deny']).pipe(Schema.withDecodingDefaultKey(Effect.succeed<'allow'>('allow'))),
-  resolveSymlinks: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
+  allowOnly: Schema.NonEmptyArray(GlobSchema).annotate({
+    description: 'Globs relative to the folder the Policy works in; a change inside it that none matches is refused.',
+  }),
+  hint: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "The step that clears a refusal, in place of the kit's own.",
+    }),
+  ),
+  outsideRoot: Schema.Literals(['allow', 'deny'])
+    .annotate({
+      description: 'What a change outside that folder gets: `allow` or `deny`.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed<'allow'>('allow'))),
+  resolveSymlinks: Schema.Boolean.annotate({
+    description: 'Whether a path is judged where the file system puts it, every symbolic link followed, or as written.',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
 });
 
 /**

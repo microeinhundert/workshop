@@ -8,8 +8,14 @@ import { GlobSchema } from '#src/shared/model/glob-match.ts';
  * that clears a refusal, in place of the kit's own.
  */
 const ProtectedPathsOptionsSchema = Schema.Struct({
-  hint: Schema.optionalKey(Schema.NonEmptyString),
-  paths: Schema.NonEmptyArray(GlobSchema),
+  hint: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "The step that clears a refusal, in place of the kit's own.",
+    }),
+  ),
+  paths: Schema.NonEmptyArray(GlobSchema).annotate({
+    description: 'Globs, relative to the folder the Policy works in, of the files no tool may change.',
+  }),
 });
 
 /**

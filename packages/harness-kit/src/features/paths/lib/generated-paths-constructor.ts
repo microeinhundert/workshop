@@ -28,7 +28,9 @@ export type GeneratedMirror = typeof GeneratedMirrorSchema.Type;
  * The options of `generated-paths`: its `mirrors`.
  */
 const GeneratedPathsOptionsSchema = Schema.Struct({
-  mirrors: Schema.NonEmptyArray(GeneratedMirrorSchema),
+  mirrors: Schema.NonEmptyArray(GeneratedMirrorSchema).annotate({
+    description: 'The generated mirrors, each `{ path, stamp?, sourceField?, hint? }`: a folder whose files are written from a source, which an edit must change instead.',
+  }),
 });
 
 /**
