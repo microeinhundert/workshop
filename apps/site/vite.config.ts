@@ -48,6 +48,12 @@ const BROWSER_ENTRIES = {
 };
 
 /**
+ * The module that mounts the MCP Apps widget, which the Worker inlines into the HTML of the widget resource its MCP
+ * server serves; it builds to a script and a stylesheet of its own, apart from the pages' bundle.
+ */
+const WIDGET_ENTRY = 'src/app/ui/widget-entry.ts';
+
+/**
  * Whether Vitest loads this configuration, as its `VITEST` environment variable signals.
  */
 const IS_VITEST = Config.String('VITEST').pipe(Config.option, Effect.runSync, Option.isSome);
@@ -175,6 +181,7 @@ export default defineConfig({
     studioCssModules(),
     studioAssets({
       entries: BROWSER_ENTRIES,
+      widget: WIDGET_ENTRY,
     }),
     studioClock({
       start: CLOCK_START,

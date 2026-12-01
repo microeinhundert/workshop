@@ -17,6 +17,31 @@ layer(NodeServices.layer)('Studio assets plugin', (it) => {
     });
   });
 
+  it.effect('serves the widget as a script and a stylesheet of text, apart from the page files', () => {
+    return Effect.gen(function* () {
+      const served = yield* studioAssetsServer(BROWSER_PROJECT);
+
+      const assets = yield* importStudioAssets(served);
+
+      assert.include(String(assets.widgetScript), 'hello');
+      assert.match(String(assets.widgetStylesheet), /\.card_[\da-f]{6}/u);
+      assert.notInclude(String(assets.widgetStylesheet), 'page_');
+      assert.notInclude(String(assets.stylesheet), 'card');
+    });
+  });
+
+  it.effect('reloads the module when an edit reaches a module only the widget was built from', () => {
+    return Effect.gen(function* () {
+      const served = yield* studioAssetsServer(BROWSER_PROJECT);
+
+      yield* importStudioAssets(served);
+      yield* editFile(served, 'widget.module.css', '.card {\n  color: green;\n}\n');
+      yield* importStudioAssets(served);
+
+      assert.strictEqual(served.loads(), 2);
+    });
+  });
+
   it.effect('versions the assets by a 16-digit content hash', () => {
     return Effect.gen(function* () {
       const served = yield* studioAssetsServer(BROWSER_PROJECT);

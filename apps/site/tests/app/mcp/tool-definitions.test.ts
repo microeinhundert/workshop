@@ -72,6 +72,18 @@ describe('Public tool contracts', () => {
     });
   });
 
+  it.effect('links compose_read to the widget resource that shows its result', () => {
+    return Effect.gen(function* () {
+      const read = yield* contractOf('compose_read');
+
+      assert.deepStrictEqual(read._meta, {
+        ui: {
+          resourceUri: 'ui://studio/widget-v1.html',
+        },
+      });
+    });
+  });
+
   it.effect('requires a draft, role and file for attachment', () => {
     return Effect.gen(function* () {
       const attachment = yield* contractOf('compose_attach_image');

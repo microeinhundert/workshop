@@ -1,0 +1,31 @@
+import { BrowserHost } from '@effect/ui/html';
+import { Cause, Console, Effect, Layer } from 'effect';
+
+import { DOCUMENT_CLASSES } from '#src/app/ui/document-styles.ts';
+import { WidgetApp } from '#src/app/ui/widget-app/widget-app.ts';
+import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
+
+/**
+ * Logged when the widget could not start or stopped running, so the host frame's console tells what happened.
+ */
+const WIDGET_FAILURE_MESSAGE = 'The Studio widget stopped.';
+
+/**
+ * Mounts the widget in `#app` for the life of the frame, on the Studio's design tokens and element defaults (the
+ * classes of the document root), and keeps it running; its host is the frame's parent window.
+ */
+const widget = Effect.gen(function* () {
+  const container = yield* Effect.fromNullishOr(document.querySelector<HTMLElement>('#app'));
+
+  yield* Effect.sync(() => {
+    document.documentElement.classList.add(...DOCUMENT_CLASSES);
+  });
+
+  return yield* BrowserHost.mount(WidgetApp, {}, container).pipe(Layer.provide(McpAppsBridge.layerWindow(globalThis)), Layer.launch);
+}).pipe(
+  Effect.tapCause((cause) => {
+    return Console.error(WIDGET_FAILURE_MESSAGE, Cause.pretty(cause));
+  }),
+);
+
+Effect.runFork(widget);

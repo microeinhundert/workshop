@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Array, Effect, Schema } from 'effect';
 import { McpSchema } from 'effect/ai';
 
+import { WIDGET_RESOURCE_META } from '#src/app/mcp/widget-meta.ts';
 import { decodeReplyResult } from '#tests/helpers/mcp-replies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -12,6 +13,13 @@ const UNKNOWN_TOOL_CALL = {
   arguments: {},
   name: 'compose_unknown',
 };
+
+/**
+ * The reply to reading a resource that holds text.
+ */
+const TextResourceReply = Schema.Struct({
+  contents: Schema.Array(McpSchema.TextResourceContents),
+});
 
 describe('MCP transport', () => {
   it.effect('exposes the tool list through JSON-RPC', () => {
@@ -25,14 +33,58 @@ describe('MCP transport', () => {
     });
   });
 
-  it.effect('publishes no MCP resources', () => {
+  it.effect('lists the widget resource with its MIME type, content security policy and origin', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
       const reply = yield* fixture.mcp('resources/list');
 
       const { resources } = yield* decodeReplyResult(reply, McpSchema.ListResourcesResult);
-      assert.deepStrictEqual(resources, []);
+      assert.deepStrictEqual(
+        Array.map(resources, ({ _meta, mimeType, uri }) => {
+          return {
+            _meta,
+            mimeType,
+            uri,
+          };
+        }),
+        [
+          {
+            _meta: WIDGET_RESOURCE_META,
+            mimeType: 'text/html;profile=mcp-app',
+            uri: 'ui://studio/widget-v1.html',
+          },
+        ],
+      );
+    });
+  });
+
+  it.effect('reads the widget as an HTML document with the widget bundle inlined, and its policy and origin', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+
+      const reply = yield* fixture.mcp('resources/read', {
+        uri: 'ui://studio/widget-v1.html',
+      });
+
+      const { contents } = yield* decodeReplyResult(reply, TextResourceReply);
+      assert.deepStrictEqual(
+        Array.map(contents, ({ _meta, mimeType, uri }) => {
+          return {
+            _meta,
+            mimeType,
+            uri,
+          };
+        }),
+        [
+          {
+            _meta: WIDGET_RESOURCE_META,
+            mimeType: 'text/html;profile=mcp-app',
+            uri: 'ui://studio/widget-v1.html',
+          },
+        ],
+      );
+      assert.match(contents[0]?.text ?? '', /<div id="app"><\/div><script type="module">.+<\/script>/su);
     });
   });
 

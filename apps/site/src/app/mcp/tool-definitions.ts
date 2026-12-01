@@ -5,6 +5,7 @@ import { InspectionOutputSchema } from '#src/app/mcp/inspection-output.ts';
 import { ReferenceOutputSchema } from '#src/app/mcp/reference-output.ts';
 import { ToolFailureSchema } from '#src/app/mcp/tool-failure-schema.ts';
 import { DELETING_TOOL, OPEN_WORLD_TOOL, READING_TOOL, STUDIO_TOOL } from '#src/app/mcp/tool-hints.ts';
+import { TOOL_WIDGET_META } from '#src/app/mcp/widget-meta.ts';
 import { attachmentRequest, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { DraftAddressSchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
@@ -96,7 +97,9 @@ export const ComposeRead = Tool.make('compose_read', {
   failure: ToolFailureSchema,
   parameters: DraftAddressSchema,
   success: ReferenceOutputSchema,
-}).annotateMerge(READING_TOOL);
+})
+  .annotateMerge(READING_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Attaches a chat photo through the host's native file input.

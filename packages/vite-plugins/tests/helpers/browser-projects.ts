@@ -1,6 +1,6 @@
 import { Effect, FileSystem, Path, Record } from 'effect';
 
-import { bundleBrowserEntries } from '#src/app/vite/browser-bundle.ts';
+import { bundleBrowserEntries, bundleWidgetEntry } from '#src/app/vite/browser-bundle.ts';
 
 /**
  * The entries of {@link BROWSER_PROJECT}.
@@ -11,14 +11,24 @@ export const BROWSER_ENTRIES = {
 };
 
 /**
+ * The entry of {@link BROWSER_PROJECT}'s widget.
+ */
+export const WIDGET_ENTRY = {
+  widget: './widget.ts',
+};
+
+/**
  * A browser project whose `document` entry imports a CSS module and whose `hydrate` entry loads a second module with a
- * dynamic import, so the build emits both entries, a shared chunk and one stylesheet.
+ * dynamic import, so the build emits both entries, a shared chunk and one stylesheet; its `widget` entry imports a CSS
+ * module of its own and loads `greeting.ts` with a dynamic import too.
  */
 export const BROWSER_PROJECT = {
   'document.ts': "import styles from './page.module.css';\n\nexport const pageClass: string = styles.page;\n",
   'greeting.ts': "export const greeting = 'hello';\n",
   'hydrate.ts': "export const hydrate = async (): Promise<string> => {\n  const { greeting } = await import('./greeting.ts');\n\n  return greeting;\n};\n",
   'page.module.css': '.page {\n  color: red;\n}\n',
+  'widget.module.css': '.card {\n  color: blue;\n}\n',
+  'widget.ts': "import styles from './widget.module.css';\n\nexport const cardClass: string = styles.card;\n\nexport const widget = async (): Promise<string> => {\n  const { greeting } = await import('./greeting.ts');\n\n  return greeting;\n};\n",
 };
 
 /**
@@ -53,6 +63,19 @@ export const builtBrowserProject = Effect.gen(function* () {
   return yield* bundleBrowserEntries({
     define: {},
     entries: BROWSER_ENTRIES,
+    root,
+  });
+});
+
+/**
+ * The files the widget build of {@link BROWSER_PROJECT} emits.
+ */
+export const builtWidgetProject = Effect.gen(function* () {
+  const root = yield* projectOf(BROWSER_PROJECT);
+
+  return yield* bundleWidgetEntry({
+    define: {},
+    entries: WIDGET_ENTRY,
     root,
   });
 });

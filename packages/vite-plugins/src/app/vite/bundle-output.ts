@@ -92,20 +92,34 @@ export const servedFiles = (files: readonly BundleFile[]) => {
 };
 
 /**
+ * The stylesheet of the build, when an entry imports any CSS.
+ */
+const stylesheetOf = (files: readonly BundleFile[]) => {
+  return Array.findFirst(files, (file) => {
+    return file.type === 'asset' && pipe(file.fileName, String.endsWith('.css'));
+  });
+};
+
+/**
  * File name of the page stylesheet, or empty when no entry imports any CSS.
  */
 export const stylesheetName = (files: readonly BundleFile[]) => {
-  return Option.match(
-    Array.findFirst(files, (file) => {
-      return file.type === 'asset' && pipe(file.fileName, String.endsWith('.css'));
-    }),
-    {
-      onNone: Function.constant(''),
-      onSome: (file) => {
-        return file.fileName;
-      },
+  return Option.match(stylesheetOf(files), {
+    onNone: Function.constant(''),
+    onSome: (file) => {
+      return file.fileName;
     },
-  );
+  });
+};
+
+/**
+ * Text of the stylesheet, or empty when no entry imports any CSS.
+ */
+export const stylesheetText = (files: readonly BundleFile[]) => {
+  return Option.match(stylesheetOf(files), {
+    onNone: Function.constant(''),
+    onSome: contentsOf,
+  });
 };
 
 /**
