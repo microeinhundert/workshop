@@ -1,10 +1,12 @@
 import { LookupTable } from '@studio/effect-kit';
-import { ByteSize, Function, Option, pipe } from 'effect';
+import { Function, Option } from 'effect';
+
+import { byteSizeLabel } from '#src/shared/lib/byte-size-label.ts';
 
 /**
- * The smallest size a download is labelled with, so a tiny file never reads as a few bytes or `0 B`.
+ * The smallest size a download is labelled with, in bytes (1 KiB), so a tiny file never reads as a few bytes or `0 B`.
  */
-const SMALLEST_LABELLED_SIZE = ByteSize.kibibytes(1);
+const SMALLEST_LABELLED_BYTES = 1024;
 
 /**
  * Display names of the image formats a result can have.
@@ -28,12 +30,7 @@ export const formatName = (mime: string) => {
  * smallest.
  */
 export const formatSize = (sizeBytes: number) => {
-  return pipe(ByteSize.fromInput(sizeBytes), Option.getOrElse(Function.constant(SMALLEST_LABELLED_SIZE)), ByteSize.max(SMALLEST_LABELLED_SIZE), (size) => {
-    return ByteSize.format(size, {
-      precision: 1,
-      system: 'binary',
-    });
-  });
+  return byteSizeLabel(Number.isSafeInteger(sizeBytes) && sizeBytes > SMALLEST_LABELLED_BYTES ? sizeBytes : SMALLEST_LABELLED_BYTES, 'binary');
 };
 
 /**

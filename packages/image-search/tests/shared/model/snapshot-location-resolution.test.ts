@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Option } from 'effect';
 
 import { countryOfCode } from '#src/shared/model/geography/country-codes.ts';
-import { resolveLocation } from '#src/shared/model/snapshot-location.ts';
+import { resolveLocation } from '#src/shared/model/snapshot-location-resolution.ts';
 
 /**
  * No clue of a location.

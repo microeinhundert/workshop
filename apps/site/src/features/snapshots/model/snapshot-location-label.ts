@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { boundaryOf } from '@studio/image-search/shared/model/geography/country-boundaries.ts';
+import { countryNameOf } from '@studio/image-search/shared/model/geography/country-names.ts';
 import { placeOf } from '@studio/image-search/shared/model/geography/places.ts';
 import type { LocationEvidence, SnapshotLocation } from '@studio/image-search/shared/model/snapshot-location.ts';
 import { Array, Function, Match, Option } from 'effect';
@@ -20,15 +20,13 @@ const LOCATION_EVIDENCE_LABELS = LookupTable.make<LocationEvidence, string>({
  */
 const placeNamesOf = (location: SnapshotLocation) => {
   const place = Option.map(Option.fromUndefinedOr(location.place), placeOf);
-  const country = Option.map(Option.fromUndefinedOr(location.country), boundaryOf);
+  const country = Option.map(Option.fromUndefinedOr(location.country), countryNameOf);
 
   return Array.getSomes([
     Option.map(place, (found) => {
       return found.label;
     }),
-    Option.map(country, (found) => {
-      return found.name;
-    }),
+    country,
   ]);
 };
 
