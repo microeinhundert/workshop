@@ -14,6 +14,16 @@ const ByteCount = Schema.Int.check(
 );
 
 /**
+ * Counts of bytes from a pebibyte up, where a count times ten no longer fits a float exactly.
+ */
+const PebibyteCount = Schema.Int.check(
+  Schema.isBetween({
+    maximum: Number.MAX_SAFE_INTEGER,
+    minimum: ByteSize.toNumberUnsafe(ByteSize.pebibytes(1)),
+  }),
+);
+
+/**
  * The label `ByteSize.format` gives a count of bytes to one decimal in the system.
  */
 const formatted = (bytes: number, system: 'binary' | 'decimal') => {
@@ -41,6 +51,16 @@ describe('Byte size label', () => {
     },
     ({ bytes }) => {
       assert.strictEqual(byteSizeLabel(bytes, 'decimal'), formatted(bytes, 'decimal'));
+    },
+  );
+
+  it.prop(
+    'labels a count of bytes from a pebibyte up as ByteSize.format does, rounding exactly',
+    {
+      bytes: PebibyteCount,
+    },
+    ({ bytes }) => {
+      assert.deepStrictEqual([byteSizeLabel(bytes, 'binary'), byteSizeLabel(bytes, 'decimal')], [formatted(bytes, 'binary'), formatted(bytes, 'decimal')]);
     },
   );
 
@@ -79,6 +99,11 @@ describe('Byte size label', () => {
       binary: '5 MiB',
       bytes: 5_249_999,
       decimal: '5.2 MB',
+    },
+    {
+      binary: '2 PiB',
+      bytes: 2_308_094_809_027_379,
+      decimal: '2.3 PB',
     },
     {
       binary: '8 PiB',
