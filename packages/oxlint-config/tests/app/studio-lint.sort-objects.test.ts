@@ -11,13 +11,13 @@ import { lintProbe, type ProbeModule } from '#tests/helpers/oxlint-probe.ts';
  */
 const ORDERED_MAP: ProbeModule = {
   file: 'roles.ts',
-  source: "/**\n * The roles, highest first. Key order matters.\n */\nexport const ROLES = {\n  owner: 3,\n  admin: 2,\n  member: 1,\n};\n\n/**\n * The limits.\n */\nexport const LIMITS = {\n  zeta: 1,\n  alpha: 2,\n};\n",
+  source: '/**\n * The roles, highest first. Key order matters.\n */\nexport const ROLES = {\n  owner: 3,\n  admin: 2,\n  member: 1,\n};\n\n/**\n * The limits.\n */\nexport const LIMITS = {\n  zeta: 1,\n  alpha: 2,\n};\n',
 };
 
 /**
  * The module as the fix should leave it: the marked map as written, the plain object sorted.
  */
-const FIXED_MAP = "/**\n * The roles, highest first. Key order matters.\n */\nexport const ROLES = {\n  owner: 3,\n  admin: 2,\n  member: 1,\n};\n\n/**\n * The limits.\n */\nexport const LIMITS = {\n  alpha: 2,\n  zeta: 1,\n};\n";
+const FIXED_MAP = '/**\n * The roles, highest first. Key order matters.\n */\nexport const ROLES = {\n  owner: 3,\n  admin: 2,\n  member: 1,\n};\n\n/**\n * The limits.\n */\nexport const LIMITS = {\n  alpha: 2,\n  zeta: 1,\n};\n';
 
 layer(NodeServices.layer)('the sort-objects entry of the preset, run through the Oxlint CLI with --fix', (it) => {
   it.effect('keeps the keys of an object whose documentation says its key order matters, and sorts every other object', () => {
