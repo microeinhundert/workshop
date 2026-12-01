@@ -4,7 +4,7 @@ import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-d
 import type { SnapshotDetail, SnapshotExif } from '@studio/image-search/shared/model/snapshot-detail.ts';
 import type { LocationEvidence, SnapshotLocation } from '@studio/image-search/shared/model/snapshot-location.ts';
 import type { PixelSizeSchema } from '@studio/image-search/shared/model/snapshot.ts';
-import { Array, DateTime, Function, Match, Number, Option, pipe, String } from 'effect';
+import { Array, ByteSize, DateTime, Function, Match, Number, Option, pipe, String } from 'effect';
 
 import { authenticityLabel, licenceLabel, obligationsLabel, settingLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
 import { locationEvidenceLabel, locationPlacesLabel } from '#src/features/snapshots/model/snapshot-location-label.ts';
@@ -29,11 +29,6 @@ export interface DetailSection {
  * How a fact the provider does not state reads.
  */
 const UNKNOWN = 'unknown';
-
-/**
- * Bytes in a megabyte.
- */
-const BYTES_PER_MEGABYTE = 1_000_000;
 
 /**
  * How a day reads: the date in UTC, where its ISO form lies. Built once, since building a formatter costs far more than
@@ -177,10 +172,13 @@ export const exposureLabel = (exif: SnapshotExif) => {
 };
 
 /**
- * A size in bytes as megabytes to one decimal.
+ * A size in bytes in the largest decimal unit below it, to one decimal (`5.2 MB`).
  */
 const sizeLabel = (bytes: number) => {
-  return `${Number.round(bytes / BYTES_PER_MEGABYTE, 1)} MB`;
+  return ByteSize.format(ByteSize.bytes(bytes), {
+    precision: 1,
+    system: 'decimal',
+  });
 };
 
 /**

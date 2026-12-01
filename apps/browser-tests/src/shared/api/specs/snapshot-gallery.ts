@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { Function } from 'effect';
+import { Function, RegExp } from 'effect';
 
 /**
  * The button that opens the lightbox of the snapshot with the title: its tile in the gallery.
@@ -49,7 +49,7 @@ const FIRST_PAGE_ID = 1000;
  */
 export const expectLightboxOn = async (page: Page, number: number) => {
   await expect(lightboxControl(page, 'Close snapshot')).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`snapshot=commons(?::|%3A)${FIRST_PAGE_ID + number}(?:&|$)`, 'u'));
+  await expect(page).toHaveURL(new RegExp.RegExp(`snapshot=commons(?::|%3A)${RegExp.escape(String(FIRST_PAGE_ID + number))}(?:&|$)`, 'u'));
 };
 
 /**

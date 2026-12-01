@@ -43,4 +43,4 @@ export const SOUTHEAST_EUROPE_BOUNDARIES = {
     name: 'Ireland',
     rings: [[-10.5, 51.4, -6.3, 52.1, -6, 53.7, -6.3, 54.1, -8.5, 54.5, -8.5, 55.2, -10.2, 54.2, -10.2, 52]],
   },
-} satisfies { readonly [Key in CountryCode]?: CountryDefinition };
+} as const satisfies { readonly [Key in CountryCode]?: CountryDefinition };

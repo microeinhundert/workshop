@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe } from 'effect';
+import { Array, Function, Option, pipe, RegExp } from 'effect';
 
 import { COUNTRY_BOUNDARIES } from '#src/shared/model/geography/country-boundaries.ts';
 import type { CountryCode } from '#src/shared/model/geography/country-code.ts';
@@ -18,7 +18,7 @@ export interface PlaceMention {
  * `Spainful`).
  */
 const isNamed = (texts: readonly string[], name: string) => {
-  const words = new RegExp(`\\b${name}\\b`, 'iu');
+  const words = new RegExp.RegExp(`\\b${RegExp.escape(name)}\\b`, 'iu');
 
   return Array.some(texts, (text) => {
     return words.test(text);

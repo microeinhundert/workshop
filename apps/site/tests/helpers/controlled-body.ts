@@ -47,12 +47,14 @@ export const controlledBody = Effect.fnUntraced(function* () {
   const chunks = yield* Queue.unbounded<Chunk>();
   const body = yield* bodyOver(pulled, chunks);
 
-  return {
+  const controlled: ControlledBody = {
     body,
     end: Queue.offer(chunks, Option.none()).pipe(Effect.asVoid),
     pulled,
     send: (chunk) => {
       return Queue.offer(chunks, Option.some(chunk)).pipe(Effect.asVoid);
     },
-  } satisfies ControlledBody;
+  };
+
+  return controlled;
 });

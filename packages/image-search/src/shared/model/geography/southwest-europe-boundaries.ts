@@ -56,4 +56,4 @@ export const SOUTHWEST_EUROPE_BOUNDARIES = {
       [-25.9, 36.9, -25.9, 37.95, -24.9, 37.95, -24.9, 36.9],
     ],
   },
-} satisfies { readonly [Key in CountryCode]?: CountryDefinition };
+} as const satisfies { readonly [Key in CountryCode]?: CountryDefinition };

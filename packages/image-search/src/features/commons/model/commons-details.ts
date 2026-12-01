@@ -22,13 +22,7 @@ const RESTRICTION_SEPARATORS = /[|,]/u;
  * The day the file was uploaded, apart from any date it was taken: the day of its upload time.
  */
 const uploadDateOf = (info: CommonsImageInfo) => {
-  return pipe(
-    Option.fromUndefinedOr(info.timestamp),
-    Option.flatMap((timestamp) => {
-      return Option.fromNullOr(UPLOAD_DAY.exec(timestamp));
-    }),
-    Option.flatMap(Array.get(1)),
-  );
+  return pipe(Option.fromUndefinedOr(info.timestamp), Option.flatMap(String.match(UPLOAD_DAY)), Option.flatMap(Array.get(1)));
 };
 
 /**

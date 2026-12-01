@@ -1,12 +1,7 @@
 import { LookupTable } from '@studio/effect-kit';
 import { MAX_ORIGINAL_BYTES } from '@studio/image-search/shared/model/snapshot-download-target.ts';
 import type { OriginalUnavailable, SnapshotDownloadRefusal } from '@studio/image-search/shared/model/snapshot-failures.ts';
-import { Array, Match } from 'effect';
-
-/**
- * Bytes in a mebibyte.
- */
-const BYTES_PER_MEBIBYTE = 1024 * 1024;
+import { Array, ByteSize, Match } from 'effect';
 
 /**
  * What the detail view says when the photograph's rights keep it from being downloaded: nothing is offered, and the
@@ -24,7 +19,9 @@ const ORIGINAL_NOTES = LookupTable.make<OriginalUnavailable['why'], string>({
   'format-unsupported': 'The original is in a format Studio does not download: only JPEG, PNG, TIFF and WebP are.',
   'host-not-allowed': 'The original is held on a host Studio does not download from.',
   'not-offered': 'The provider names no original file for this photograph.',
-  'too-large': `The original is larger than the ${MAX_ORIGINAL_BYTES / BYTES_PER_MEBIBYTE} MiB download limit.`,
+  'too-large': `The original is larger than the ${ByteSize.format(ByteSize.bytes(MAX_ORIGINAL_BYTES), {
+    system: 'binary',
+  })} download limit.`,
 });
 
 /**

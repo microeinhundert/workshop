@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Match, Number, Option, Result, Schema } from 'effect';
+import { Array, ByteSize, Match, Number, Option, Result, Schema } from 'effect';
 
 import type { LicenceMode } from '#src/shared/model/licence.ts';
 import type { SnapshotDetail } from '#src/shared/model/snapshot-detail.ts';
@@ -12,7 +12,7 @@ import { requireDownloadRights } from '#src/shared/model/snapshot-rights.ts';
  * The most bytes of one downloaded file, 32 MiB: an original over it, by the size its provider states or by the bytes
  * that arrive, is refused.
  */
-export const MAX_ORIGINAL_BYTES = 32 * 1024 * 1024;
+export const MAX_ORIGINAL_BYTES = ByteSize.toNumberUnsafe(ByteSize.mebibytes(32));
 
 /**
  * Which file of a photograph is downloaded: the provider's `original`, or the `preview` it renders, which is smaller

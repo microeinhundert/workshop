@@ -74,4 +74,4 @@ export const CENTRAL_EUROPE_BOUNDARIES = {
     name: 'Slovakia',
     rings: [[16.9, 48, 17.1, 48.85, 18.8, 49.5, 22.6, 49.1, 22.5, 48.4, 21.7, 48.35, 20.2, 48.2, 18.8, 47.9, 17.7, 47.75]],
   },
-} satisfies { readonly [Key in CountryCode]?: CountryDefinition };
+} as const satisfies { readonly [Key in CountryCode]?: CountryDefinition };

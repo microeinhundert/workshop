@@ -127,13 +127,15 @@ const previewOf = Effect.fnUntraced(function* (services: PreviewServices, plan: 
 
   const deliverable = yield* checkDeliverable(id, plan.maxBytes, image);
 
-  return {
+  const preview: SnapshotPreview = {
     ...deliverable,
     id,
     original: Struct.pick(detail.original, ['height', 'width']),
     size: deliverable.data.length,
     title: detail.title,
-  } satisfies SnapshotPreview;
+  };
+
+  return preview;
 });
 
 /**

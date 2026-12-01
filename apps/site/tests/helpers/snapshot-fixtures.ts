@@ -27,7 +27,7 @@ const COMMONS_PHOTO = {
     name: 'CC BY-SA 4.0',
     url: 'https://creativecommons.org/licenses/by-sa/4.0',
   },
-} satisfies Partial<Snapshot>;
+} as const satisfies Partial<Snapshot>;
 
 /**
  * A Commons snapshot of {@link COMMONS_PHOTO} whose description states the day it was taken, and that is not located unless it is given a location.

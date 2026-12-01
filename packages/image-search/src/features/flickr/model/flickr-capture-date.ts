@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Function, Option, pipe } from 'effect';
+import { Array, Function, Option, pipe, String } from 'effect';
 
 import { CaptureDateEvidence, type CaptureDatePrecision } from '#src/shared/model/capture-date.ts';
 
@@ -50,7 +50,7 @@ const UNKNOWN_FLAG = 1;
  * The part of a written date that a reading holds, when the date starts with it.
  */
 const datePartOf = (reading: GranularityReading, taken: string) => {
-  return pipe(Option.fromNullOr(reading.pattern.exec(taken)), Option.flatMap(Array.get(1)));
+  return pipe(taken, String.match(reading.pattern), Option.flatMap(Array.get(1)));
 };
 
 /**

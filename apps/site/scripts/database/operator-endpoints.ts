@@ -94,7 +94,7 @@ const hostedAccess = Effect.gen(function* () {
 /**
  * The access to the targeted Site, read from the environment.
  */
-const OPERATOR_ACCESS = LookupTable.make<SiteTarget, typeof hostedAccess | typeof localAccess>({
+const OPERATOR_ACCESS = LookupTable.make<SiteTarget, typeof hostedAccess>({
   hosted: hostedAccess,
   local: localAccess,
 });
