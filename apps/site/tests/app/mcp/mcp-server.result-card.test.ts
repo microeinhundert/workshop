@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Array, Effect, MutableRef, Number, Option, Predicate } from 'effect';
 
 import { MAX_CARD_PREVIEW_BYTES, MAX_CARD_PREVIEW_TOTAL_BYTES } from '#src/features/results/model/result-card-budget.ts';
@@ -7,9 +8,18 @@ import { generationPath, ORIGIN, type WireRef } from '#tests/helpers/addresses.t
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 import { readyGroup, setup } from '#tests/helpers/group-scenarios.ts';
 import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
-import { NOISY_PHOTO } from '#tests/helpers/noisy-photo.ts';
 import { resultCardOf } from '#tests/helpers/result-card-meta.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
+
+/**
+ * A square of RGB noise: its previews are large for their size, and it is cheap enough to render for every member of a
+ * large group.
+ */
+const NOISY_SQUARE = png({
+  height: 700,
+  noise: true,
+  width: 700,
+});
 
 /**
  * How many members the large group holds.
@@ -56,7 +66,7 @@ const previewBytesOf = (card: typeof ResultCardSchema.Type) => {
  */
 const largeReadyGroup = Effect.gen(function* () {
   const fixture = yield* studio({
-    result: NOISY_PHOTO,
+    result: NOISY_SQUARE,
   });
 
   const { ref } = yield* fixture.prepared;
