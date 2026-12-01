@@ -72,31 +72,41 @@ const FLOW_OUTCOMES: readonly FlowOutcome[] = [
 ];
 
 /**
+ * One step of the diagram, numbered: a grid row of its marker and a text column that may shrink below its longest word
+ * (`minmax(0, 1fr)`) and breaks a word wider than itself, so no step reaches past the card on a phone. The marker takes
+ * its place in the row instead of hanging into the card's padding, and a line joins it to the next step's.
+ */
+const FlowStepItem = ({ number, step }: { readonly number: number; readonly step: FlowStep }): ReactElement => {
+  return (
+    <li className="relative grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3 not-last:pb-4 not-last:after:absolute not-last:after:start-2.75 not-last:after:top-6 not-last:after:bottom-0 not-last:after:w-0.5 not-last:after:bg-fd-primary/40">
+      <span aria-hidden className="row-span-2 flex size-6 items-center justify-center rounded-full bg-fd-primary text-xs font-semibold text-fd-primary-foreground" data-step-marker>
+        {number}
+      </span>
+      <p className="font-medium wrap-break-word text-fd-foreground">{step.title}</p>
+      <p className="text-sm wrap-break-word text-fd-muted-foreground">{step.detail}</p>
+    </li>
+  );
+};
+
+/**
  * A diagram of how harness-kit decides one hook call: the steps from Claude Code calling the hook to the merged
- * answer, and the four answers it can end with. Plain HTML, so it reads at any width and in both themes.
+ * answer, and the four answers it can end with. Plain HTML, so it reads at any width and in both themes; the card keeps
+ * the `p-4` of the site's other cards at every width.
  */
 export const HookFlow = (): ReactElement => {
   return (
-    <figure className="not-prose my-6 rounded-xl border bg-fd-card p-4 sm:p-6">
-      <ol className="relative flex flex-col gap-4 border-s-2 border-fd-primary/40 ps-6">
+    <figure className="not-prose my-6 rounded-xl border bg-fd-card p-4" data-hook-flow>
+      <ol className="flex flex-col">
         {Array.map(FLOW_STEPS, (step, index) => {
-          return (
-            <li className="relative" key={step.title}>
-              <span aria-hidden className="absolute -start-[2.15rem] top-0 flex size-6 items-center justify-center rounded-full bg-fd-primary text-xs font-semibold text-fd-primary-foreground">
-                {index + 1}
-              </span>
-              <p className="font-medium text-fd-foreground">{step.title}</p>
-              <p className="text-sm text-fd-muted-foreground">{step.detail}</p>
-            </li>
-          );
+          return <FlowStepItem key={step.title} number={index + 1} step={step} />;
         })}
       </ol>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {Array.map(FLOW_OUTCOMES, (outcome) => {
           return (
-            <div className="flex flex-col items-start gap-1.5 rounded-lg border bg-fd-background p-3" key={outcome.kind}>
+            <div className="flex min-w-0 flex-col items-start gap-1.5 rounded-lg border bg-fd-background p-3" key={outcome.kind}>
               <Decision kind={outcome.kind} />
-              <span className="text-sm text-fd-muted-foreground">{outcome.effect}</span>
+              <span className="text-sm wrap-break-word text-fd-muted-foreground">{outcome.effect}</span>
             </div>
           );
         })}

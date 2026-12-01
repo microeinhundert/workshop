@@ -1,6 +1,7 @@
 import { reactRouter } from '@react-router/dev/vite';
 import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
+import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import tailwindcss from '@tailwindcss/vite';
 import { Array } from 'effect';
@@ -52,6 +53,22 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
           return name !== 'process';
         }),
       ],
+    },
+  },
+  {
+    // The functions the browser suites run inside the page are sent there as their source text, without imports or the
+    // module's scope (`Array` of `effect` is undefined there, as is every import and module constant): they use the
+    // page's own arrays, strings and numbers, define their helpers inside, and measure the document.
+    files: ['tests/helpers/in-page.ts'],
+    rules: {
+      ...PRE_EFFECT_MODULE_RULES,
+      'studio/no-import-in-page-function': [
+        'error',
+        {
+          everyFunction: true,
+        },
+      ],
+      'unicorn/consistent-function-scoping': 'off',
     },
   },
   {

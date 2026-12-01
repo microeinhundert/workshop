@@ -1,0 +1,224 @@
+import { assert, layer } from '@effect/vitest';
+import { Array, Duration, Effect, Function, Number, Option, Order, pipe, Result, String } from 'effect';
+import { HttpServer } from 'effect/http';
+import type { Browser, BrowserContext } from 'playwright';
+
+import { SITE_BASE } from '#src/shared/model/docs-site.ts';
+import { scopedBrowser } from '#tests/helpers/accessibility.ts';
+import { builtPagePaths } from '#tests/helpers/built-site.ts';
+import { type MarkerInsets, measureMarkerInsets, measurePageWidth, measureWideElements, type PageWidth, type WideElement } from '#tests/helpers/in-page.ts';
+import { builtSiteLayer } from '#tests/helpers/served-site.ts';
+
+/**
+ * The width of a phone the site is read on, in CSS pixels: an iPhone's, between the 360 px of a small Android phone and
+ * the 430 px of a large iPhone.
+ */
+const PHONE_WIDTH = 375;
+
+/**
+ * The width of a laptop's browser window, in CSS pixels.
+ */
+const DESKTOP_WIDTH = 1280;
+
+/**
+ * How long loading every page at phone width may take: some 60 pages, four at a time.
+ */
+const PAGES_TIMEOUT = Duration.toMillis(Duration.minutes(5));
+
+/**
+ * The page with the diagram of a hook call, the site's numbered timeline in a card.
+ */
+const HOOK_FLOW_PAGE = 'docs/getting-started/how-a-hook-call-is-decided';
+
+/**
+ * The padding of the site's cards, in CSS pixels: fumadocs' `Card` and the "At a glance" card both take `p-4`.
+ */
+const CARD_PADDING = 16;
+
+/**
+ * How far a measured position may fall short of what it should be, in CSS pixels: layout rounds to fractions of one.
+ */
+const SUBPIXEL = 0.5;
+
+/**
+ * The elements reaching past the right edge, from the one reaching least far; the sort keeps the order of the document
+ * among those reaching as far, so the last is the innermost of the widest.
+ */
+const BY_REACH = Order.mapInput(Number.Order, (element: WideElement) => {
+  return element.right;
+});
+
+/**
+ * A browser context of the given viewport width, for the scope.
+ */
+const scopedWidthContext = (browser: Browser, width: number) => {
+  return Effect.acquireRelease(
+    Effect.promise(() => {
+      return browser.newContext({
+        viewport: {
+          height: 800,
+          width,
+        },
+      });
+    }),
+    (context) => {
+      return Effect.promise(() => {
+        return context.close();
+      });
+    },
+  );
+};
+
+/**
+ * A page of the context showing the URL once its network is idle, for the scope.
+ */
+const scopedPage = (context: BrowserContext, url: string) => {
+  return Effect.acquireRelease(
+    Effect.promise(() => {
+      return context.newPage();
+    }),
+    (page) => {
+      return Effect.promise(() => {
+        return page.close();
+      });
+    },
+  ).pipe(
+    Effect.tap((page) => {
+      return Effect.promise(() => {
+        return page.goto(url, {
+          waitUntil: 'networkidle',
+        });
+      });
+    }),
+  );
+};
+
+/**
+ * What names the widest element of a page: its description and how far it reaches.
+ */
+const widestText = (wide: readonly WideElement[]) => {
+  return pipe(
+    Array.last(Array.sort(wide, BY_REACH)),
+    Option.match({
+      onNone: Function.constant('no element reaches past its edge'),
+      onSome: (element) => {
+        return `the widest element, ${element.description}, reaches ${element.right} px`;
+      },
+    }),
+  );
+};
+
+/**
+ * What is wrong with the page at the URL in the context: it lays out wider than the viewport, which scrolls or clips it
+ * sideways; named by its path and the widest element that makes it so.
+ */
+const widthProblems = Effect.fn('widthProblems')(function* (context: BrowserContext, url: string, path: string) {
+  const page = yield* scopedPage(context, url);
+
+  const width = yield* Effect.promise((): Promise<PageWidth> => {
+    return page.evaluate(measurePageWidth);
+  });
+
+  if (width.scrollWidth <= width.viewportWidth) {
+    return [];
+  }
+
+  const wide = yield* Effect.promise((): Promise<readonly WideElement[]> => {
+    return page.evaluate(measureWideElements);
+  });
+
+  return [`/${path}: ${width.scrollWidth} px wide at a ${width.viewportWidth} px viewport; ${widestText(wide)}`];
+}, Effect.scoped);
+
+/**
+ * Where the step markers of the diagram of a hook call sit in its card, on the page at the URL in the context.
+ */
+const markerInsets = Effect.fn('markerInsets')(function* (context: BrowserContext, url: string) {
+  const page = yield* scopedPage(context, url);
+
+  return yield* Effect.promise((): Promise<MarkerInsets> => {
+    return page.evaluate(measureMarkerInsets);
+  });
+}, Effect.scoped);
+
+/**
+ * What is wrong with the padding of the card of a hook call at a viewport width: any other than the site's cards'.
+ */
+const paddingProblems = (width: number, padding: number): readonly string[] => {
+  if (Math.abs(padding - CARD_PADDING) <= SUBPIXEL) {
+    return [];
+  }
+
+  return [`at ${width} px, the card's padding is ${padding} px, not the ${CARD_PADDING} px of the site's cards`];
+};
+
+/**
+ * What is wrong with the diagram of a hook call at a viewport width: a padding other than the site's cards', or a step
+ * marker closer to the card's border than that padding.
+ */
+const markerProblems = Effect.fn('markerProblems')(function* (browser: Browser, url: string, width: number) {
+  const context = yield* scopedWidthContext(browser, width);
+  const insets = yield* markerInsets(context, url);
+
+  assert.lengthOf(insets.markers, 4, `the diagram at ${width} px has its four step markers`);
+
+  const markers = Array.filterMap(insets.markers, (left, index) => {
+    if (left + SUBPIXEL >= CARD_PADDING) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(`at ${width} px, step ${index + 1}'s marker is ${left.toFixed(1)} px from the card's border, inside its ${CARD_PADDING} px padding`);
+  });
+
+  return [...paddingProblems(width, insets.padding), ...markers];
+}, Effect.scoped);
+
+layer(builtSiteLayer)('The built site on a phone', (it) => {
+  it.effect(
+    `fits every page into a ${PHONE_WIDTH} px viewport, with nothing wider than the screen`,
+    () => {
+      return Effect.gen(function* () {
+        const paths = yield* builtPagePaths;
+        const browser = yield* scopedBrowser;
+        const context = yield* scopedWidthContext(browser, PHONE_WIDTH);
+        const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
+
+        const problems = yield* Effect.forEach(
+          paths,
+          (path) => {
+            return widthProblems(context, pipe(origin, String.concat(SITE_BASE), String.concat(path)), path);
+          },
+          {
+            concurrency: 4,
+          },
+        );
+
+        assert.isAbove(paths.length, 40);
+        assert.deepStrictEqual(Array.flatten(problems), []);
+      });
+    },
+    PAGES_TIMEOUT,
+  );
+
+  it.effect("keeps the step markers of the diagram of a hook call clear of its card's border by the site's card padding, on a phone and on a desktop", () => {
+    return Effect.gen(function* () {
+      const browser = yield* scopedBrowser;
+
+      const url = yield* HttpServer.addressFormattedWith((origin) => {
+        return Effect.succeed(pipe(origin, String.concat(SITE_BASE), String.concat(HOOK_FLOW_PAGE)));
+      });
+
+      const problems = yield* Effect.forEach(
+        [PHONE_WIDTH, DESKTOP_WIDTH],
+        (width) => {
+          return markerProblems(browser, url, width);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(Array.flatten(problems), []);
+    });
+  });
+});
