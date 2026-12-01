@@ -35,6 +35,11 @@ ruleTester.run('studio/no-shared-console-reads', noSharedConsoleReads, {
       errors: [SHARED_READ],
       name: 'a read in a nested block where no block builds per test',
     },
+    {
+      code: "import { layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer)('prints', (it) => { it.layer(OtherLayer, { buildPerTest: true })('nested', (nested) => { nested.effect('prints', () => TestConsole.logLines); }); });",
+      errors: [SHARED_READ],
+      name: 'a nested block that builds per test inside a shared one, whose test console it shares',
+    },
   ],
   valid: [
     {

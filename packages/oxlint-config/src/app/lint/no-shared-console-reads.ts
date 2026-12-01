@@ -39,18 +39,19 @@ const buildsPerTest = (opening: ESTree.CallExpression): boolean => {
 };
 
 /**
- * Whether a node sits in a `layer(…)` block whose tests share one test console: no block it sits in builds per test,
- * which a block nested in one that does inherits.
+ * Whether a node sits in a `layer(…)` block whose tests share one test console: the outermost block it sits in does
+ * not build per test. A nested block inherits building per test from that one, but one that passes `buildPerTest`
+ * itself still takes the test console from the outer block's shared services, so only the outermost counts.
  */
 const isInSharedBlock = (references: VitestReferences, node: ESTree.Node): boolean => {
   const openings = enclosingLayerOpenings(references, node);
 
-  return Array.isReadonlyArrayNonEmpty(openings) && !Array.some(openings, buildsPerTest);
+  return Array.isReadonlyArrayNonEmpty(openings) && !buildsPerTest(Array.lastNonEmpty(openings));
 };
 
 /**
- * Bans reading `TestConsole.logLines` or `TestConsole.errorLines` in a `layer(…)` block that does not pass
- * `buildPerTest: true`: the block shares one test console across its tests, so a read also returns what the earlier
+ * Bans reading `TestConsole.logLines` or `TestConsole.errorLines` in a `layer(…)` block whose outermost block does not
+ * pass `buildPerTest: true`: the block shares one test console across its tests, so a read also returns what the earlier
  * tests printed. A read in a helper module, or in a constant the block's tests share, is not seen.
  */
 export const noSharedConsoleReads = defineRule({
