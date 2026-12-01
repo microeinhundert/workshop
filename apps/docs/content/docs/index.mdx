@@ -1,0 +1,26 @@
+---
+title: How harness-kit answers a hook
+description: What happens between Claude Code calling a hook and the agent reading its answer.
+---
+
+harness-kit guards a coding agent through Claude Code's hooks. Every hook a project configures runs one command line, `harness-kit hook <event>`, with the event's payload on standard input. The command reads the project's `harness.config.ts`, runs the Policies that apply to the call and answers Claude Code through its standard output, standard error and exit code.
+
+## A Policy decides one hook call
+
+A Policy names the hook events it runs for and, optionally, the tools and agent types it matches. For each call it applies to, it returns a Decision:
+
+| Decision   | What the agent sees                                                    |
+| ---------- | ---------------------------------------------------------------------- |
+| Allow      | Nothing; the call goes ahead.                                          |
+| Deny       | The call is refused, with the reason and the fix that clears it.       |
+| Ask        | Claude Code asks the person whether the call may go ahead.             |
+| Context    | Text added to the agent's context.                                     |
+| Block-stop | The agent may not stop yet, with the reason and the fix that clear it. |
+
+## The dispatcher merges the Decisions
+
+harness-kit runs every matching Policy concurrently, each under its own time limit, and merges their Decisions into one answer: the first deny in the configuration's order wins, the reasons a stop is blocked for are joined, and context is concatenated.
+
+## A hook fails closed
+
+A Policy that fails or runs out of time follows its fail mode: `open` allows the call and logs why, `closed` refuses it and names the Policy. A hook process never ends with an exit code Claude Code would let a tool call through on.

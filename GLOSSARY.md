@@ -45,7 +45,7 @@ _Avoid_: Workflow, wizard, step list, choices
 
 ## Agent harness
 
-Terms of `@studio/harness-kit`, the guardrails around coding agents (`docs/reference-harness/`, `docs/adr/0008`–`0012`).
+Terms of harness-kit (`packages/harness-kit`, published to GitHub Packages as `@microeinhundert/harness-kit`), the guardrails around coding agents (`docs/reference-harness/`, `docs/adr/0008`–`0013`).
 
 **Adapter**:
 The layer through which harness-kit reaches one outside tool behind a contract (a forge, a tracker, docs, project resolution), in-process or as an executable speaking the JSON protocol; core names only the contract, never the tool.
