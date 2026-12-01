@@ -61,7 +61,9 @@ describe('Hook settings', () => {
     const command = projectCommand('PreToolUse');
 
     assert.isTrue(pipe(command, String.startsWith(`[ -f "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" ] || { node -e 'let input="";`)));
-    assert.isTrue(pipe(command, String.endsWith(`' "npm ci" "npm" || exit 2; exit 0; }; node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2`)));
+    assert.isTrue(
+      pipe(command, String.endsWith(`' "npm ci" "npm" "@studio/harness-kit" "node_modules/@studio/harness-kit" || exit 2; exit 0; }; node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2`)),
+    );
     assert.include(command, 'harness-kit is not built, so its guards cannot judge this call');
   });
 

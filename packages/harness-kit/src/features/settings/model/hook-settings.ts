@@ -143,6 +143,21 @@ const OWN_MARKERS = ['harness-kit/dist/cli.mjs', NOT_BUILT];
 export const HOOK_NODE_OPTIONS = ['--min-semi-space-size=16'];
 
 /**
+ * The kit's folder as the hook entries name its bin (`node_modules/@studio/harness-kit` for
+ * `node_modules/@studio/harness-kit/dist/cli.mjs`), which a build of the kit may name with `--prefix`; empty for a bin
+ * outside a `dist/` of the kit.
+ */
+const kitFolder = (bin: HookBin) => {
+  const suffix = `/${KIT_BIN}`;
+
+  if (!pipe(bin.path, String.endsWith(suffix))) {
+    return '';
+  }
+
+  return pipe(bin.path, String.slice(0, -suffix.length));
+};
+
+/**
  * The command a hook entry runs for the given event: the bundled bin, at its path below the settings' folder (or its
  * absolute path), with {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start; when the
  * bin is missing, {@link missingBinStep}. `settings check` reads an entry written in any other form, such as one
@@ -158,7 +173,7 @@ export const hookCommand = (target: HookTarget, event: HookEvent) => {
 
   const bin = target.bin.absolute ? `"${target.bin.path}"` : `"${target.root}/${target.bin.path}"`;
 
-  return `[ -f ${bin} ] || ${missingBinStep(target.install, event)}; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
+  return `[ -f ${bin} ] || ${missingBinStep(target.install, kitFolder(target.bin), event)}; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
 };
 
 /**

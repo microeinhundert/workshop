@@ -87,8 +87,37 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
         'harness.config.ts': NO_PUSH_CONFIG,
       });
 
-      const restoring = ['npm ci', ' npm ci ', 'npm run build', 'npm run -s build --prefix packages/harness-kit', 'npm run build --workspace=@studio/harness-kit', 'npm run build -w @studio/harness-kit'];
-      const others = ['git status', 'npm ci && git push origin main', 'npm run build; git push', 'npm run lint', 'npm run build --prefix packages/harness-kit extra'];
+      const restoring = [
+        'npm ci',
+        ' npm ci ',
+        'npm run -s build -w @studio/harness-kit',
+        'npm run build --workspace @studio/harness-kit',
+        'npm run build --workspace=@studio/harness-kit',
+        'npm run build --filter=@studio/harness-kit',
+        'npm run --silent build --prefix node_modules/@studio/harness-kit',
+        'npm run build --prefix=node_modules/@studio/harness-kit',
+      ];
+
+      const others = [
+        'git status',
+        'npm ci && git push origin main',
+        'npm run build; git push',
+        'npm run lint',
+        'npm run build',
+        'npm run build -w @studio/harness-kit extra',
+        'npm run build --prefix=x;touch marker',
+        'npm run build --prefix x;touch marker',
+        'npm run build -w $(touch marker)',
+        'npm run build --workspace=$(touch marker)',
+        'npm run build --filter=`touch marker`',
+        'npm run build --filter `touch marker`',
+        `npm run build\${IFS}-w\${IFS}@studio/harness-kit`,
+        'npm ci\ntouch marker',
+        'npm run build --prefix /any/dir',
+        'npm run build --prefix=/any/dir',
+        'npm run build -w @studio/site',
+        'npm run build --workspace=@studio/site',
+      ];
 
       const allowed = yield* Effect.forEach(
         restoring,
@@ -122,7 +151,7 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
         Array.map(Array.append(blocked, edit), (run) => {
           return [run.exitCode, run.stderr];
         }),
-        Array.replicate([2, 'harness-kit is not built, so its guards cannot judge this call, which is blocked: install the dependencies with npm ci (or build the kit with npm run build), which runs.\n'], others.length + 1),
+        Array.replicate([2, 'harness-kit is not built, so its guards cannot judge this call, which is blocked: install the dependencies with npm ci (or build the kit with npm run build -w @studio/harness-kit), which runs.\n'], others.length + 1),
       );
     });
   });
