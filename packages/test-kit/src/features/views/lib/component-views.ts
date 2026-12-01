@@ -8,7 +8,7 @@ import { SettledTimedOut } from '#src/features/views/lib/component-views-failure
 const SETTLE_SCHEDULE = Schedule.spaced(Duration.millis(5));
 
 /**
- * How many times a test looks again before it gives up waiting and lets its assertions report the page as it is.
+ * How many times a test looks again before `settled` gives up and fails with `SettledTimedOut`, naming what it waited for.
  */
 const SETTLE_ATTEMPTS = 200;
 

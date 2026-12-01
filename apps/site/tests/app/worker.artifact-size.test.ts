@@ -7,31 +7,32 @@ import { Effect, FileSystem, Path } from 'effect';
  * limits the compressed size (Workers limits, "Worker size", since the change of 2026-09-04). The Site's size is checked
  * against it (README, "Worker size").
  */
-const WORKER_SIZE_LIMIT_BYTES = 64 * 1024 * 1024;
+const WORKER_SIZE_LIMIT_BYTES = 64n * 1024n * 1024n;
 
 /**
- * Reads the built Worker module's bytes.
+ * The size in bytes of the built Worker module, from its file's metadata.
  */
-const readBuiltWorker = Effect.fn('readBuiltWorker')(function* () {
+const builtWorkerSize = Effect.fn('builtWorkerSize')(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const info = yield* fileSystem.stat(path.resolve(import.meta.dirname, '..', '..', 'dist', 'server', 'index.js'));
 
-  return yield* fileSystem.readFile(path.resolve(import.meta.dirname, '..', '..', 'dist', 'server', 'index.js'));
+  return info.size;
 });
 
 layer(NodeServices.layer)('Built Worker size', (it) => {
   it.effect('stays within the uncompressed size limit of the Workers plans', () => {
     return Effect.gen(function* () {
-      const built = yield* readBuiltWorker();
+      const bytes = yield* builtWorkerSize();
 
       yield* Effect.logInfo('worker_size').pipe(
         Effect.annotateLogs({
-          bytes: built.byteLength,
+          bytes,
           limitBytes: WORKER_SIZE_LIMIT_BYTES,
         }),
       );
 
-      assert.isAtMost(built.byteLength, WORKER_SIZE_LIMIT_BYTES);
+      assert.isTrue(bytes <= WORKER_SIZE_LIMIT_BYTES, `${bytes} bytes exceed ${WORKER_SIZE_LIMIT_BYTES}`);
     });
   });
 });
