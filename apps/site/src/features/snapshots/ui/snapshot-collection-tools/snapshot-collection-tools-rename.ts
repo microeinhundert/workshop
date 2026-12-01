@@ -76,7 +76,9 @@ export const SnapshotCollectionToolsRename = (h: Html.H<typeof SnapshotCollectio
               type: 'submit',
               variant: 'secondary',
             },
-          }).children('Rename'),
+          })
+            .class(styles.save)
+            .children('Rename'),
         );
     },
   });
