@@ -4,7 +4,7 @@ import { configPath } from '#src/features/config/lib/config-discovery.ts';
 import { loadConfig } from '#src/features/config/lib/config-loading.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { type DerivedGate, type Gate, gateOf, holdsValueAt, withDerived } from '#src/features/gate/model/gate.ts';
-import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
 import type { Project } from '#src/features/project/model/project-catalog.ts';
 import { exitWith } from '#src/shared/lib/command-exit.ts';
 import { CommandExited } from '#src/shared/model/command-failures.ts';
@@ -104,7 +104,7 @@ const brokenConfig = (failure: { readonly fix: string; readonly message: string 
 const resolvedProject = Effect.fnUntraced(function* (flag: Option.Option<string>) {
   const configFile = yield* configPath(flag).pipe(Effect.mapError(brokenConfig));
   const config = yield* loadConfig(BUILT_IN_CONSTRUCTORS, configFile).pipe(Effect.mapError(brokenConfig));
-  const resolver = yield* projectResolverFor(config.projects);
+  const resolver = yield* makeProjectResolver(config.projects);
   const root = yield* resolver.repositoryRoot(Option.none());
 
   const project = yield* resolver.resolve(root).pipe(Effect.mapError(unresolved));

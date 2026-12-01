@@ -17,7 +17,7 @@ import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { type Policy, providePolicy } from '#src/features/hook/model/policy.ts';
 import { PackageManagerChoice } from '#src/features/package-manager/model/package-manager-choice.ts';
 import type { SupportedPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
-import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
 import { placePolicy } from '#src/features/project/lib/placed-policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { touchPolicy } from '#src/features/session/lib/touches.ts';
@@ -135,7 +135,7 @@ interface PolicyRequest {
 const placedPolicies = Effect.fnUntraced(function* (constructors: readonly PolicyConstructor[], request: PolicyRequest, services: Context.Context<SourceServices>) {
   const configFile = yield* configPath(request.flag);
   const config = yield* loadedConfig(constructors, configFile);
-  const resolver = yield* projectResolverFor(config.projects);
+  const resolver = yield* makeProjectResolver(config.projects);
 
   return yield* readyPolicies(
     {

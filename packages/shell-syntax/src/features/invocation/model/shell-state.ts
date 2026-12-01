@@ -23,7 +23,7 @@ const DIRECTORY_FLAGS = /^-[LPe@]+$/u;
 /**
  * The shell at the start of a command line.
  */
-export const startShell = (location: Location): Shell => {
+export const makeShell = (location: Location): Shell => {
   return {
     cwd: Option.some(location.cwd),
     previous: Record.get(location.environment, 'OLDPWD'),

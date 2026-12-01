@@ -46,7 +46,7 @@ export interface Parser {
 /**
  * A parser that reads its tokens from a lexer.
  */
-export const startParser = (lexer: Lexer, grammar: Grammar): Parser => {
+export const makeParser = (lexer: Lexer, grammar: Grammar): Parser => {
   return {
     grammar,
     lastEnd: MutableRef.make(lexer.offset + MutableRef.get(lexer.cursor)),

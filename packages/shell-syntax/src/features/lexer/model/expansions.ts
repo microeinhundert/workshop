@@ -1,6 +1,6 @@
 import { Array, Function, Number, Option, pipe, String } from 'effect';
 
-import { advance, consume, isAt, type Lexer, moveTo, position, reportFailure, rest, spanFrom, startLexer } from '#src/features/lexer/model/lexer.ts';
+import { advance, consume, isAt, type Lexer, makeLexer, moveTo, position, reportFailure, rest, spanFrom } from '#src/features/lexer/model/lexer.ts';
 import { CommandSubstitution, ProcessSubstitution } from '#src/features/syntax/model/syntax-tree.ts';
 import { Arithmetic, Parameter } from '#src/features/syntax/model/word-parts.ts';
 
@@ -171,7 +171,7 @@ const lexBacktickSubstitution = (lexer: Lexer, start: number) => {
     }),
   );
 
-  const nested = startLexer(
+  const nested = makeLexer(
     {
       ...lexer,
       backticks: 'substitution',

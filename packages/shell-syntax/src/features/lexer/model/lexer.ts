@@ -54,7 +54,7 @@ export interface LexerStart {
 /**
  * A lexer at the start of its text, collecting failures into `failures`.
  */
-export const startLexer = (start: LexerStart, failures: MutableRef.MutableRef<readonly SyntaxFailure[]>): Lexer => {
+export const makeLexer = (start: LexerStart, failures: MutableRef.MutableRef<readonly SyntaxFailure[]>): Lexer => {
   return {
     ...start,
     cursor: MutableRef.make(0),
