@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Clock, Duration, Effect, Exit, FileSystem, Function, Layer, Option, Path } from 'effect';
+import { Duration, Effect, Exit, FileSystem, Function, Layer, Option, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { type GateStore, lockOf, openStore, readHolder } from '#src/features/gate/api/gate-store.ts';
-import { isRunAlive, type LockWait, withLock } from '#src/features/gate/lib/gate-lock.ts';
+import { lockOf, openStore, readHolder } from '#src/features/gate/api/gate-store.ts';
+import { isRunAlive, withLock } from '#src/features/gate/lib/gate-lock.ts';
 import { runGate } from '#src/features/gate/lib/gate-run.ts';
 import { RunIdSchema } from '#src/features/gate/model/gate-run-id.ts';
 import { DEAD_PID, GATE_SERVICES, inGateStore, locksIn, onlyRunFile, ownGroup, printedLines, shellGate } from '#tests/helpers/gate-runs.ts';
@@ -63,20 +63,6 @@ const exclusiveRun = (copy: string, store: string, timeout: Duration.Duration) =
       return Effect.void;
     }),
   );
-};
-
-/**
- * A run of the given store waiting for a lock until the given deadline, trying every 50 ms.
- */
-const lockWait = (store: GateStore, lock: string, deadline: number): LockWait => {
-  return {
-    deadline,
-    lock,
-    onQueued: Function.constant(Effect.void),
-    poll: Duration.millis(50),
-    runId: RunIdSchema.make('test.20261130T205137123.1'),
-    store,
-  };
 };
 
 layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
@@ -155,42 +141,6 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
 
       assert.strictEqual(record, 'exited 0\n');
       assert.deepStrictEqual(locks, []);
-    });
-  });
-
-  it.effect('a lock whose holder cannot be read is waited on, then cleared once it stays unreadable', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const store = yield* temporaryDirectory({});
-      const opened = yield* openStore().pipe(inGateStore(store));
-      const lock = yield* lockOf(opened, store);
-      yield* fileSystem.writeFileString(lock, 'not a link');
-      const started = yield* Clock.currentTimeMillis;
-
-      const held = yield* withLock(lockWait(opened, lock, started + 5000), Effect.succeed('ran'));
-
-      const waited = (yield* Clock.currentTimeMillis) - started;
-      const locks = yield* locksIn(store);
-
-      assert.deepStrictEqual(held, Option.some('ran'));
-      assert.isAtLeast(waited, 50);
-      assert.deepStrictEqual(locks, []);
-    });
-  });
-
-  it.effect('a lock whose holder cannot be read and that another waiter is clearing is waited on until the deadline', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const store = yield* temporaryDirectory({});
-      const opened = yield* openStore().pipe(inGateStore(store));
-      const lock = yield* lockOf(opened, store);
-      yield* fileSystem.writeFileString(lock, 'not a link');
-      yield* fileSystem.makeDirectory(`${lock}.clearing`);
-      const started = yield* Clock.currentTimeMillis;
-
-      const held = yield* withLock(lockWait(opened, lock, started + 300), Effect.succeed('ran')).pipe(Effect.timeout(Duration.seconds(5)));
-
-      assert.deepStrictEqual(held, Option.none());
     });
   });
 

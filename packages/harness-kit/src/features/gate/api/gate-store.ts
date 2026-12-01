@@ -232,9 +232,10 @@ export const takeMutex = Effect.fn('takeMutex')(function* (mutex: string) {
 });
 
 /**
- * How long ago a mutex was taken; none when it is gone or cannot be read.
+ * How long ago an entry of the store (a clearing mutex, a lock) was made, by its modification time; none when it is gone
+ * or cannot be read.
  */
-export const mutexAge = Effect.fn('mutexAge')(function* (mutex: string) {
+export const entryAge = Effect.fn('entryAge')(function* (mutex: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const now = yield* DateTime.now;
 
