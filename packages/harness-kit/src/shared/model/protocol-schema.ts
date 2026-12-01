@@ -12,9 +12,17 @@ export interface OperationMessages {
 }
 
 /**
+ * A JSON Schema (draft 2020-12) standing alone: its dialect and its definitions inline.
+ */
+export type StandaloneJsonSchema = JsonSchema.JsonSchema & {
+  readonly $defs: JsonSchema.Definitions;
+  readonly $schema: string;
+};
+
+/**
  * The JSON Schema (draft 2020-12) of the given message, standing alone: its dialect and its definitions inline.
  */
-const standaloneSchema = (message: Schema.Top) => {
+export const standaloneSchema = (message: Schema.Top): StandaloneJsonSchema => {
   const document = Schema.toJsonSchemaDocument(message);
 
   return {

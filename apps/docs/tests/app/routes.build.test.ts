@@ -127,6 +127,24 @@ layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
     });
   });
 
+  it.effect('has the reference pages generated from harness-kit, linked from the sidebar, each with its sections', () => {
+    return Effect.gen(function* () {
+      const cli = yield* servedText('docs/reference/cli/');
+      const policies = yield* servedText('docs/reference/policies/');
+      const protocol = yield* servedText('docs/reference/protocol/');
+      const configuration = yield* servedText('docs/reference/configuration/');
+      const presets = yield* servedText('docs/reference/presets/');
+
+      assert.include(cli, '<title>Command line | harness-kit</title>');
+      assert.include(cli, 'id="harness-kit-settings-sync"');
+      assert.include(cli, 'href="/flux-person-compose-studio/docs/reference/protocol"');
+      assert.include(policies, 'id="self-protection"');
+      assert.include(protocol, 'id="tracker-get_issue"');
+      assert.include(configuration, 'id="hookbin"');
+      assert.include(presets, 'id="kubectl"');
+    });
+  });
+
   it.effect('answers a path with no page with the page that routes it in the browser', () => {
     return Effect.gen(function* () {
       const html = yield* servedText('404.html');

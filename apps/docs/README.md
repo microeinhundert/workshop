@@ -19,7 +19,7 @@ GitHub Pages serves the repository's site below its name, so `SITE_BASE` (`src/s
 ## Where the content goes
 
 - **Guides** are MDX files in `content/docs/`, in the order `content/docs/meta.json` lists them; a folder with its own `meta.json` is a section of the sidebar. The hand-written guides of #741 go in `content/docs/guides/`.
-- **Reference pages** generated from harness-kit's code at build time (#740) go in `content/docs/reference/`, written by the build, never by hand.
+- **Reference pages** are generated from harness-kit's code at build time into `content/docs/reference/`, which git ignores: `npm run build` and `npm run dev` first run `src/app/cli.ts`, which reads `dist/reference.json` beside `@studio/harness-kit`'s bundle (written by the kit's own build from its `effect/cli` command tree, configuration Schema, protocol Schemas, constructors and presets; turbo builds the kit first) and writes one page each for the command line, the configuration, the protocol, the built-in Policies and the presets (`src/shared/model/reference/`). `tests/shared/model/reference/reference-pages.test.ts` fails when a command, configuration key, operation, built-in Policy or preset has no section, and `tests/app/routes.build.test.ts` checks the pages the build serves.
 - **The landing page** is `src/pages/home-page/home-page.tsx`.
 
 ## The app is React, unlike the Site

@@ -47,6 +47,9 @@ export default defineConfig({
     // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's TypeScript modules; the
     // pages (`*.tsx`) are checked in the prerendered build instead.
     coverage: {
+      // `src/app/cli.ts` only runs `writeGeneratedPages` on Node's file system, as `npm run build` does before the
+      // build reads the content; the suites run `writeGeneratedPages` itself.
+      exclude: ['src/app/cli.ts'],
       include: ['src/**/*.ts'],
       provider: 'v8',
       reportOnFailure: true,

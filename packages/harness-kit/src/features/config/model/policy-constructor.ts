@@ -51,6 +51,7 @@ export interface RuleEntry {
  * A Policy constructor, as the configuration loader uses it:
  *
  * - `name`: what an entry's `use` names it by.
+ * - `options`: the Schema of its options, which the docs site's reference renders as JSON Schema.
  * - `failMode`: the default an entry may override.
  * - `timeoutFor`: the timeout of the Policy built from the given options, which an entry's `timeoutMillis` overrides;
  *   the constructor's `timeout` unless it derives one from its options (`timeoutOf`).
@@ -68,6 +69,7 @@ export interface PolicyConstructor {
   readonly defaultId: Option.Option<PolicyId>;
   readonly failMode: FailMode;
   readonly name: PolicyConstructorName;
+  readonly options: Schema.Top;
   readonly requireLoosenings: (central: Schema.Json, local: Schema.Json) => Result.Result<readonly string[], Schema.SchemaError>;
   readonly requireRule: (options: Schema.Json, entry?: RuleEntry) => Result.Result<PolicyRule, Schema.SchemaError>;
   readonly timeoutFor: (options: Schema.Json) => Duration.Duration;
@@ -157,6 +159,7 @@ export const policyConstructor = <Options>(definition: PolicyConstructorDefiniti
     defaultId: Option.fromUndefinedOr(definition.defaultId),
     failMode: definition.failMode,
     name: definition.name,
+    options: definition.options,
     requireLoosenings: (central, local) => {
       if (Predicate.isUndefined(loosenings)) {
         return Result.succeed(unchangedOptions(central, local));
