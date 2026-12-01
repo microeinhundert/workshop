@@ -2,10 +2,11 @@
 
 import { assert, describe, it } from '@effect/vitest';
 import { settled } from '@studio/test-kit/features/views/lib/component-views.ts';
-import { Effect, Fiber, MutableRef, Option, Stream } from 'effect';
+import { Array, Effect, Fiber, MutableRef, Option, Stream } from 'effect';
 
 import { windowBridge } from '#src/shared/client/mcp-apps/mcp-apps-window-bridge.ts';
 import { postedMethods } from '#tests/helpers/posted-methods.ts';
+import { postedOpenLinks } from '#tests/helpers/posted-open-links.ts';
 import { sendFromHost } from '#tests/helpers/sent-from-host.ts';
 
 /**
@@ -88,6 +89,32 @@ describe('MCP Apps window bridge', () => {
       const heard = yield* Fiber.join(first);
 
       assert.deepStrictEqual(heard, Option.some(TOOL_RESULT.params));
+    });
+  });
+
+  it.live('asks the host to open each link it is given, as ui/open-link requests with their own ids', () => {
+    return Effect.gen(function* () {
+      const opened = yield* postedOpenLinks;
+      const bridge = windowBridge(globalThis);
+
+      yield* bridge.openLink('https://studio.example/a');
+      yield* bridge.openLink('https://studio.example/b');
+      yield* settled(() => {
+        return MutableRef.get(opened).length === 2;
+      });
+
+      assert.deepStrictEqual(
+        Array.map(MutableRef.get(opened), (request) => {
+          return request.params.url;
+        }),
+        ['https://studio.example/a', 'https://studio.example/b'],
+      );
+      assert.deepStrictEqual(
+        Array.map(MutableRef.get(opened), (request) => {
+          return request.id;
+        }),
+        [2, 3],
+      );
     });
   });
 

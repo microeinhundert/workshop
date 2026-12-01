@@ -67,9 +67,22 @@ export const InitializedNotificationSchema = Schema.Struct({
 });
 
 /**
+ * The widget's `ui/open-link` request: the absolute URL it asks the host to open in the user's browser. The host
+ * answers it; the widget takes no action on the answer.
+ */
+export const OpenLinkRequestSchema = Schema.Struct({
+  id: Schema.Int,
+  jsonrpc: Schema.Literal('2.0'),
+  method: Schema.Literal('ui/open-link'),
+  params: Schema.Struct({
+    url: Schema.String,
+  }),
+});
+
+/**
  * Everything the widget posts to the host.
  */
-export const WidgetMessageSchema = Schema.Union([InitializeRequestSchema, InitializedNotificationSchema]);
+export const WidgetMessageSchema = Schema.Union([InitializeRequestSchema, InitializedNotificationSchema, OpenLinkRequestSchema]);
 
 /**
  * The request the widget opens the conversation with.
