@@ -9,9 +9,9 @@ const BUNDLE_ENTRY = 'dist/cli.mjs';
 
 /**
  * What `npm run build` bundles, relative to the package: the package's sources, those of the workspace packages it
- * bundles, and the configuration of the build.
+ * bundles, the configuration of the build and the compile hints it applies to the bundle.
  */
-export const BUNDLED_SOURCES = ['src', '../effect-kit/src', '../shell-syntax/src', 'vite.config.ts', 'package.json'];
+export const BUNDLED_SOURCES = ['src', '../effect-kit/src', '../shell-syntax/src', 'tooling/compile-hints', 'vite.config.ts', 'package.json'];
 
 /**
  * What a run of the bundled bin does with a bundle that is missing or older than its sources: stop, and say to build.

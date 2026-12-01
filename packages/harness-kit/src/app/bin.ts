@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { bundleResolution } from '#src/app/bundle-resolution.ts';
 import { environmentRefusal } from '#src/app/supported-environment.ts';
 
 /**
@@ -20,7 +21,13 @@ import { environmentRefusal } from '#src/app/supported-environment.ts';
 const refusal = environmentRefusal(globalThis.process.argv.slice(2), globalThis.process.platform, globalThis.process.versions.node);
 
 if (refusal === undefined) {
-  globalThis.process.getBuiltinModule('node:module').enableCompileCache();
+  const nodeModule = globalThis.process.getBuiltinModule('node:module');
+  const bundle = globalThis.process.getBuiltinModule('node:url').pathToFileURL(globalThis.process.getBuiltinModule('node:fs').realpathSync(new URL('.', import.meta.url)));
+
+  nodeModule.enableCompileCache();
+  nodeModule.registerHooks({
+    resolve: bundleResolution(`${bundle.href}/`),
+  });
 
   void import('#src/app/cli.ts');
 } else {
