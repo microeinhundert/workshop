@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { runProcess } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, ConfigProvider, Duration, Effect, FileSystem, Layer, Option, Path, pipe, Schedule, Schema, String } from 'effect';
+import { Array, Cause, ConfigProvider, Duration, Effect, FileSystem, Layer, Option, Path, pipe, Schedule, Schema, String } from 'effect';
 import { Digest } from 'effect/crypto';
 import { ChildProcess } from 'effect/process';
 import { TestConsole } from 'effect/testing';
@@ -74,17 +74,40 @@ export const runFilesNamed = Effect.fn('runFilesNamed')(function* (store: string
 });
 
 /**
- * The path of the first file of the gate's runs with the given suffix, once a run has written it: looks every 50
- * milliseconds, so a test waits for what a loaded machine writes late instead of sleeping a fixed time.
+ * The path of the first file of the gate's runs with the given suffix; fails while there is none, also before the
+ * store's `runs/` exists.
  */
-export const awaitRunFile = Effect.fn('awaitRunFile')(
-  function* (store: string, name: string, suffix: string) {
-    const files = yield* runFilesNamed(store, name, suffix).pipe(Effect.orElseSucceed(Array.empty<string>));
+const firstRunFile = Effect.fn('firstRunFile')(function* (store: string, name: string, suffix: string) {
+  const files = yield* runFilesNamed(store, name, suffix).pipe(Effect.orElseSucceed(Array.empty<string>));
 
-    return yield* Effect.fromOption(Array.head(files));
-  },
-  Effect.retry(Schedule.spaced(Duration.millis(50))),
-);
+  return yield* Effect.fromOption(Array.head(files));
+});
+
+/**
+ * How long a test waits for a run to write a file before it fails: far longer than a loaded machine takes to start a
+ * command, and shorter than a case's time limit, so a run that died fails naming the file.
+ */
+const RUN_FILE_WAIT = Duration.seconds(10);
+
+/**
+ * The path of the first file of the gate's runs with the given suffix, once a run has written it: looks every 50
+ * milliseconds, so a test waits for what a loaded machine writes late instead of sleeping a fixed time, and fails
+ * naming the file after {@link RUN_FILE_WAIT}.
+ */
+export const awaitRunFile = Effect.fn('awaitRunFile')(function* (store: string, name: string, suffix: string) {
+  return yield* firstRunFile(store, name, suffix).pipe(
+    Effect.retry(
+      Schedule.spaced(Duration.millis(50)).pipe(
+        Schedule.upTo({
+          duration: RUN_FILE_WAIT,
+        }),
+      ),
+    ),
+    Effect.mapError(() => {
+      return new Cause.NoSuchElementError(`No run of ${name} wrote a ${suffix} file in ${store} within ${Duration.format(RUN_FILE_WAIT)}.`);
+    }),
+  );
+});
 
 /**
  * Waits until the gate's run has started its command, which its group file shows: a run that started holds its lock.
