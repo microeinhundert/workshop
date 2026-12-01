@@ -12,6 +12,16 @@ import { SITE_BASE } from '#src/shared/model/docs-site.ts';
  */
 const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   {
+    // The guides embed the files of `examples/` as their code examples, which the type check covers and the suites run:
+    // each is a configuration as a reader writes one, harness-kit's `harness.config.ts` with its default export, beside
+    // the executables it names, so they keep the folders the guides show rather than the package's layout.
+    files: ['examples/**'],
+    rules: {
+      'import/no-default-export': 'off',
+      'studio/package-layout': 'off',
+    },
+  },
+  {
     // Vite and React Router take their configuration, and React Router a route's component and the route table, as a
     // module's default export.
     files: ['vite.config.ts', 'react-router.config.ts', 'src/app/root.tsx', 'src/app/routes.ts', 'src/pages/**/*-page.tsx'],
@@ -47,6 +57,9 @@ export default defineConfig({
     // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's TypeScript modules; the
     // pages (`*.tsx`) are checked in the prerendered build instead.
     coverage: {
+      // `src/app/cli.ts` only runs `writeGeneratedPages` on Node's file system, as `npm run build` does before the
+      // build reads the content; the suites run `writeGeneratedPages` itself.
+      exclude: ['src/app/cli.ts'],
       include: ['src/**/*.ts'],
       provider: 'v8',
       reportOnFailure: true,
@@ -55,6 +68,9 @@ export default defineConfig({
         lines: 90,
       },
     },
+    // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles `docs-source.ts` into the list of
+    // the content's files: a page the build generated since would stay missing from a cached list.
+    fsModuleCache: false,
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,

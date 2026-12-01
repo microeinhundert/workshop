@@ -12,9 +12,17 @@ export interface OperationMessages {
 }
 
 /**
+ * A JSON Schema (draft 2020-12) standing alone: its dialect and its definitions inline.
+ */
+export type StandaloneJsonSchema = JsonSchema.JsonSchema & {
+  readonly $defs: JsonSchema.Definitions;
+  readonly $schema: string;
+};
+
+/**
  * The JSON Schema (draft 2020-12) of the given message, standing alone: its dialect and its definitions inline.
  */
-const standaloneSchema = (message: Schema.Top) => {
+export const standaloneSchema = (message: Schema.Top): StandaloneJsonSchema => {
   const document = Schema.toJsonSchemaDocument(message);
 
   return {
@@ -56,10 +64,10 @@ export const protocolSchemas = (contracts: ProtocolContracts) => {
 };
 
 /**
- * Writes the JSON Schemas of the protocol as JSON text indented by two spaces, as `harness-kit protocol schema` prints
- * them.
+ * Writes a JSON value as text indented by two spaces: the JSON Schemas of the protocol as `harness-kit protocol schema`
+ * prints them, and the reference the docs site is generated from.
  */
-export const encodeProtocolSchemas = Schema.encodeEffect(
+export const encodeIndentedJson = Schema.encodeEffect(
   Schema.fromJsonString(Schema.Unknown, {
     space: 2,
   }),

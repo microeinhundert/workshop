@@ -24,3 +24,7 @@ harness-kit runs every matching Policy concurrently, each under its own time lim
 ## A hook fails closed
 
 A Policy that fails or runs out of time follows its fail mode: `open` allows the call and logs why, `closed` refuses it and names the Policy. A hook process never ends with an exit code Claude Code would let a tool call through on.
+
+## Where to go next
+
+[Concepts](/docs/guides/concepts) explains the parts harness-kit decides with, [Writing a harness.config.ts](/docs/guides/writing-a-config) builds a configuration step by step, and [Migrating hand-written hooks](/docs/guides/migrating) replaces a project's hook scripts. The [reference](/docs/reference/cli) is generated from the kit's code; [How it works](/docs/how-it-works/bin) is the kit's own documentation of each slice.

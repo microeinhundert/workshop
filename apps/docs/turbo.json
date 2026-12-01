@@ -4,7 +4,8 @@
   "tags": ["artifact"],
   "tasks": {
     "build": {
-      "description": "Prerenders the docs site and lays it out in dist/pages as GitHub Pages serves it: every page as HTML, the data a navigation in the browser loads, the search index and the fallback page."
+      "description": "Generates the reference pages from harness-kit's build (dist/reference.json), then prerenders the docs site and lays it out in dist/pages as GitHub Pages serves it: every page as HTML, the data a navigation in the browser loads, the search index and the fallback page.",
+      "dependsOn": ["$TURBO_EXTENDS$", "@studio/harness-kit#build"]
     },
     "test": {
       "description": "Runs every suite, including the one that serves the built site from dist/pages below the Pages base path.",
