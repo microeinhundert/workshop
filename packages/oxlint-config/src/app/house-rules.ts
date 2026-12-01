@@ -69,6 +69,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-mutation': 'error',
   'studio/no-number-constructor': 'error',
   'studio/no-object-parameters': 'error',
+  'studio/no-option-in-filter-map': 'error',
   'studio/no-optional-undefined': 'error',
   'studio/no-pipe-flat-map': 'error',
   // Off until the seven inits it reports name their seeds `initial…` or key the child (#603).
