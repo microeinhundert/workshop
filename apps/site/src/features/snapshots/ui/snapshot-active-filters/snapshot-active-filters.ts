@@ -29,7 +29,7 @@ export const SnapshotActiveFilters = <Msg>(h: Html.H<Msg>, options: SnapshotActi
         label: filter.label,
         removable: true,
         size: 'control',
-        tone: 'field',
+        tone: 'glass',
       },
     })
       .key(filter.name)

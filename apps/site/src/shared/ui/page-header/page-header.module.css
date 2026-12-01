@@ -56,6 +56,14 @@
   text-shadow: 0 2px 24px var(--color-shadow-soft);
 }
 
+/**
+ * The short line under the title that says what the page is for, quieter than the title and closer to it than the facts.
+ */
+.subline {
+  margin-block-start: calc(-1 * var(--space-1));
+  color: var(--color-muted);
+}
+
 .facts {
   display: flex;
   flex-wrap: wrap;

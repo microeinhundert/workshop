@@ -79,6 +79,7 @@ export const GroupsPageNoDeps = Html.component({
             props: groupFolders,
           }),
           props: {
+            subline: 'Images made together, one card each.',
             title: 'Groups',
           },
         }),
