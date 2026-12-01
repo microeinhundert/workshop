@@ -162,7 +162,8 @@ layer(SESSION_STATE_LAYER, {
                   "hooks": [
                     {
                       "type": "command",
-                      "command": "<Stop>"
+                      "command": "<Stop>",
+                      "timeout": 11
                     }
                   ]
                 }
@@ -182,7 +183,8 @@ layer(SESSION_STATE_LAYER, {
                   "hooks": [
                     {
                       "command": "<PreToolUse>",
-                      "type": "command"
+                      "type": "command",
+                      "timeout": 12
                     }
                   ],
                   "matcher": "Bash|Edit|MultiEdit|NotebookEdit|Write"
@@ -193,7 +195,8 @@ layer(SESSION_STATE_LAYER, {
                   "hooks": [
                     {
                       "command": "<PostToolUse>",
-                      "type": "command"
+                      "type": "command",
+                      "timeout": 12
                     }
                   ],
                   "matcher": "Bash|Edit|MultiEdit|NotebookEdit|Write"

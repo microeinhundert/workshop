@@ -167,19 +167,32 @@ export const tryLock = Effect.fn('tryLock')(function* (lock: string, runId: RunI
 const decodeRunId = Schema.decodeOption(RunIdSchema);
 
 /**
- * The run a lock names; none when no run holds it.
+ * What a lock's entry holds: none when it is gone; else the run it names, none inside when it cannot be read (an entry
+ * that is no link, or a link that names no run). Any failure to read it other than its absence reads as unreadable.
  */
-export const readHolder = Effect.fn('readHolder')(function* (lock: string) {
+export const readLock = Effect.fn('readLock')(function* (lock: string): Effect.fn.Return<Option.Option<Option.Option<RunId>>, never, FileSystem.FileSystem> {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const target = yield* fileSystem.readLink(lock).pipe(
-    Effect.asSome,
+  return yield* fileSystem.readLink(lock).pipe(
+    Effect.map((target) => {
+      return Option.some(decodeRunId(target));
+    }),
     Effect.catchReason('PlatformError', 'NotFound', () => {
       return Effect.succeedNone;
     }),
+    Effect.catchTag('PlatformError', () => {
+      return Effect.succeedSome(Option.none());
+    }),
   );
+});
 
-  return Option.flatMap(target, decodeRunId);
+/**
+ * The run a lock names; none when no run holds it or the lock cannot be read.
+ */
+export const readHolder = Effect.fn('readHolder')(function* (lock: string) {
+  const entry = yield* readLock(lock);
+
+  return Option.flatten(entry);
 });
 
 /**
@@ -219,9 +232,10 @@ export const takeMutex = Effect.fn('takeMutex')(function* (mutex: string) {
 });
 
 /**
- * How long ago a mutex was taken; none when it is gone or cannot be read.
+ * How long ago an entry of the store (a clearing mutex, a lock) was made, by its modification time; none when it is gone
+ * or cannot be read.
  */
-export const mutexAge = Effect.fn('mutexAge')(function* (mutex: string) {
+export const entryAge = Effect.fn('entryAge')(function* (mutex: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const now = yield* DateTime.now;
 

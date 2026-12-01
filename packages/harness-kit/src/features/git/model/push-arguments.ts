@@ -1,15 +1,20 @@
-import { Array, Option, pipe, String } from 'effect';
+import { Array, Function, Match, Option, pipe, String } from 'effect';
 
 /**
  * A `git push` as its arguments read:
  *
- * - `remote`: the remote named (the first positional word, or `--repo`); none for a bare push.
+ * - `remote`: the remote named: the first positional word, which git takes over `--repo`, else `--repo`; none for a bare
+ *   push.
  * - `refspecs`: the refspecs after the remote, as written.
- * - `dryRun`: `--dry-run` or `-n`; `deleting`: `--delete` or `-d`; `wholeRemote`: `--tags`, `--all` or `--mirror`.
+ * - `dryRun`: `--dry-run` or `-n`; `deleting`: `--delete` or `-d`; `wholeRemote`: `--tags`, `--all`, `--branches` or
+ *   `--mirror`, which push without refspecs; `everyBranch`: `--all` or `--branches`, which write every local branch;
+ *   `mirror`: `--mirror`, which writes (or deletes) every ref of the remote.
  */
 export interface PushArguments {
   readonly deleting: boolean;
   readonly dryRun: boolean;
+  readonly everyBranch: boolean;
+  readonly mirror: boolean;
   readonly refspecs: readonly string[];
   readonly remote: Option.Option<string>;
   readonly wholeRemote: boolean;
@@ -31,7 +36,9 @@ const END_OF_OPTIONS = '--';
 const FLAGS = {
   deleting: ['--delete', '-d'],
   dryRun: ['--dry-run', '-n'],
-  wholeRemote: ['--all', '--mirror', '--tags'],
+  everyBranch: ['--all', '--branches'],
+  mirror: ['--mirror'],
+  wholeRemote: ['--all', '--branches', '--mirror', '--tags'],
 };
 
 /**
@@ -40,6 +47,8 @@ const FLAGS = {
 interface PushReading {
   readonly deleting: boolean;
   readonly dryRun: boolean;
+  readonly everyBranch: boolean;
+  readonly mirror: boolean;
   readonly positional: readonly string[];
   readonly repo: Option.Option<string>;
   readonly wholeRemote: boolean;
@@ -60,6 +69,8 @@ const withFlag = (reading: PushReading, word: string): PushReading => {
     ...reading,
     deleting: reading.deleting || Array.contains(FLAGS.deleting, word),
     dryRun: reading.dryRun || Array.contains(FLAGS.dryRun, word),
+    everyBranch: reading.everyBranch || Array.contains(FLAGS.everyBranch, word),
+    mirror: reading.mirror || Array.contains(FLAGS.mirror, word),
     wholeRemote: reading.wholeRemote || Array.contains(FLAGS.wholeRemote, word),
   };
 };
@@ -107,12 +118,15 @@ const readPush = (args: readonly string[], reading: PushReading): PushReading =>
 };
 
 /**
- * Reads the arguments of a `git push` (the words after `push`).
+ * Reads the arguments of a `git push` (the words after `push`): the first positional word is the remote, as git reads
+ * it, even beside `--repo`, which names the remote only when no positional word does.
  */
 export const pushArguments = (args: readonly string[]): PushArguments => {
   const reading = readPush(args, {
     deleting: false,
     dryRun: false,
+    everyBranch: false,
+    mirror: false,
     positional: [],
     repo: Option.none(),
     wholeRemote: false,
@@ -121,31 +135,27 @@ export const pushArguments = (args: readonly string[]): PushArguments => {
   return {
     deleting: reading.deleting,
     dryRun: reading.dryRun,
-    refspecs: Option.isSome(reading.repo) ? reading.positional : Array.drop(reading.positional, 1),
-    remote: Option.orElse(reading.repo, () => {
-      return Array.head(reading.positional);
+    everyBranch: reading.everyBranch,
+    mirror: reading.mirror,
+    refspecs: Array.drop(reading.positional, 1),
+    remote: Option.orElse(Array.head(reading.positional), () => {
+      return reading.repo;
     }),
     wholeRemote: reading.wholeRemote,
   };
 };
 
 /**
- * The prefix a refspec's destination may name a branch with.
+ * The prefixes a refspec's destination may name a branch with, as git reads them: `refs/heads/main`, `heads/main`.
  */
-const HEADS = 'refs/heads/';
+const HEADS = /^(?:refs\/)?heads\//u;
 
 /**
  * The branch a refspec writes to: the text after its last `:` (all of it without one), without a leading `+` and
- * `refs/heads/`; `HEAD` stays `HEAD`.
+ * `refs/heads/` or `heads/`; `HEAD` and its shorthand `@` read as `HEAD`.
  */
 export const refspecDestination = (refspec: string) => {
-  const destination = pipe(refspec, String.replace(/^\+/u, ''), String.split(':'), Array.lastNonEmpty);
-
-  if (pipe(destination, String.startsWith(HEADS))) {
-    return pipe(destination, String.slice(HEADS.length));
-  }
-
-  return destination;
+  return Match.value(pipe(refspec, String.replace(/^\+/u, ''), String.split(':'), Array.lastNonEmpty)).pipe(Match.when('@', Function.constant('HEAD')), Match.orElse(String.replace(HEADS, '')));
 };
 
 /**

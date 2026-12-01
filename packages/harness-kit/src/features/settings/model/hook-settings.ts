@@ -1,7 +1,9 @@
-import { Array, Function, Option, Order, pipe, Predicate, Record, Result, Schema, String } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Array, Duration, Function, Number, Option, Order, pipe, Predicate, Record, Result, Schema, String } from 'effect';
 
 import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
+import { missingBinStep, NOT_BUILT } from '#src/features/settings/model/missing-bin.ts';
 
 /**
  * Any other field of a settings object, kept as it is.
@@ -127,11 +129,6 @@ export const pluginTarget = (config: string): HookTarget => {
 };
 
 /**
- * How the note a hook prints when the bin is not built ({@link notBuiltNote}) begins.
- */
-const NOT_BUILT = 'harness-kit is not built';
-
-/**
  * What tells a handler the kit wrote from every other: its command runs the kit's installed bundled bin, or holds the
  * note for a bin that is not built, as every entry written for a bin the configuration names (`hookBin`) does.
  */
@@ -146,21 +143,25 @@ const OWN_MARKERS = ['harness-kit/dist/cli.mjs', NOT_BUILT];
 export const HOOK_NODE_OPTIONS = ['--min-semi-space-size=16'];
 
 /**
- * What a hook prints, and then allows the call, when the bundled bin is not there: a checkout installed without its
- * build (the kit's `dist/` is built on install), where failing closed would block every tool call, the install that
- * builds the bin included. It names the project's install command. Claude Code adds it to the context at a session
- * start and a prompt.
+ * The kit's folder as the hook entries name its bin (`node_modules/@studio/harness-kit` for
+ * `node_modules/@studio/harness-kit/dist/cli.mjs`), which a build of the kit may name with `--prefix`; empty for a bin
+ * outside a `dist/` of the kit.
  */
-const notBuiltNote = (install: string) => {
-  return `${NOT_BUILT}, so its hooks do not run: install the dependencies with ${install}.`;
+const kitFolder = (bin: HookBin) => {
+  const suffix = `/${KIT_BIN}`;
+
+  if (!pipe(bin.path, String.endsWith(suffix))) {
+    return '';
+  }
+
+  return pipe(bin.path, String.slice(0, -suffix.length));
 };
 
 /**
  * The command a hook entry runs for the given event: the bundled bin, at its path below the settings' folder (or its
- * absolute path), with
- * {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start; when the bin is missing, it
- * prints {@link notBuiltNote} and allows the call instead. `settings check` reads an entry written in any other form,
- * such as one without the options, as one that differs.
+ * absolute path), with {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start; when the
+ * bin is missing, {@link missingBinStep}. `settings check` reads an entry written in any other form, such as one
+ * without the options, as one that differs.
  */
 export const hookCommand = (target: HookTarget, event: HookEvent) => {
   const config = Option.match(target.config, {
@@ -172,8 +173,13 @@ export const hookCommand = (target: HookTarget, event: HookEvent) => {
 
   const bin = target.bin.absolute ? `"${target.bin.path}"` : `"${target.root}/${target.bin.path}"`;
 
-  return `[ -f ${bin} ] || { echo "${notBuiltNote(target.install)}"; exit 0; }; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
+  return `[ -f ${bin} ] || ${missingBinStep(target.install, kitFolder(target.bin), event)}; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
 };
+
+/**
+ * What the hook entries take from a Policy: the events and tools it runs for, and how long it may take.
+ */
+type HookedPolicy = Pick<Policy, 'events' | 'timeout' | 'tools'>;
 
 /**
  * The events whose tool the settings match.
@@ -225,9 +231,42 @@ const matcherOf = (event: HookEvent, policies: readonly Pick<Policy, 'tools'>[])
 };
 
 /**
+ * How long, in seconds, Claude Code lets the kit's hook for each event run, unless a Policy of the event needs longer: a
+ * minute at a session start, which may sync a code index, and ten seconds elsewhere, as the repository's hooks had
+ * before the kit. Claude Code lets a call through when its hook runs out of time, so the entry must outlast the kit's
+ * own answer.
+ */
+const EVENT_TIMEOUTS = LookupTable.make<HookEvent, number>({
+  PostToolUse: 10,
+  PreToolUse: 10,
+  SessionStart: 60,
+  Stop: 10,
+  SubagentStop: 10,
+  UserPromptSubmit: 10,
+});
+
+/**
+ * How much longer than its longest Policy, in seconds, the kit's hook for an event may run: the bin's start and the
+ * configuration's load (at most five seconds) come before the Policies run.
+ */
+const TIMEOUT_MARGIN = 10;
+
+/**
+ * The timeout, in whole seconds, of the kit's entry for an event: the event's own ({@link EVENT_TIMEOUTS}), or
+ * {@link TIMEOUT_MARGIN} more than the longest timeout of its Policies when that is longer.
+ */
+const eventTimeout = (event: HookEvent, policies: readonly Pick<Policy, 'timeout'>[]) => {
+  const longest = Array.reduce(policies, 0, (seconds, policy) => {
+    return Number.max(seconds, globalThis.Math.ceil(Duration.toSeconds(policy.timeout)));
+  });
+
+  return Number.max(LookupTable.get(EVENT_TIMEOUTS, event), longest + TIMEOUT_MARGIN);
+};
+
+/**
  * The entry the kit wants for an event, none when no Policy runs for it.
  */
-const wantedGroup = (target: HookTarget, policies: readonly Pick<Policy, 'events' | 'tools'>[]) => {
+const wantedGroup = (target: HookTarget, policies: readonly HookedPolicy[]) => {
   return (event: HookEvent): Option.Option<HookGroup> => {
     const active = Array.filter(policies, (policy) => {
       return Array.contains(policy.events, event);
@@ -238,6 +277,7 @@ const wantedGroup = (target: HookTarget, policies: readonly Pick<Policy, 'events
         hooks: [
           {
             command: hookCommand(target, event),
+            timeout: eventTimeout(event, eventPolicies),
             type: 'command',
           },
         ],
@@ -339,7 +379,7 @@ const isHookEvent = Schema.is(HookEventSchema);
 /**
  * The entry the kit wants for an event by its name, none when it names no hook event or no Policy runs for it.
  */
-const wantedFor = (target: HookTarget, policies: readonly Pick<Policy, 'events' | 'tools'>[]) => {
+const wantedFor = (target: HookTarget, policies: readonly HookedPolicy[]) => {
   return (event: string) => {
     return Option.flatMap(Option.liftPredicate(event, isHookEvent), wantedGroup(target, policies));
   };
@@ -350,7 +390,7 @@ const wantedFor = (target: HookTarget, policies: readonly Pick<Policy, 'events' 
  * runs for (matching their tools on a tool event), none for any other; every other setting and every entry of another
  * tool is kept, and the kit's entry keeps its place.
  */
-export const syncHooks = (settings: SettingsFile, target: HookTarget, policies: readonly Pick<Policy, 'events' | 'tools'>[]): SettingsFile => {
+export const syncHooks = (settings: SettingsFile, target: HookTarget, policies: readonly HookedPolicy[]): SettingsFile => {
   const hooks = syncedEvents(settings.hooks ?? {}, wantedFor(target, policies));
 
   if (Predicate.isUndefined(settings.hooks) && Record.isEmptyRecord(hooks)) {

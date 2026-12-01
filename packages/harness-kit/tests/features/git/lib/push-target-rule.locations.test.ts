@@ -133,15 +133,17 @@ layer(NodeServices.layer)('pushTargetRule locations', (it) => {
     });
   });
 
-  it.effect('gives the cannot-place refusal to a bare push in a loop, and passes the loop with -u origin HEAD or a deletion', () => {
+  it.effect('gives the cannot-place refusal to a bare push and a push of every branch in a loop, and passes the loop with -u origin HEAD or a deletion', () => {
     return Effect.gen(function* () {
       const bare = yield* judge(RULE, ON_DEVELOP, bashIn('for r in */; do (cd $r && git push); done', '/work'));
+      const everyBranch = yield* judge(RULE, ON_DEVELOP, bashIn('for r in */; do (cd $r && git push --all origin); done', '/work'));
 
       const passed = yield* inOrder(['for r in */; do (cd $r && git push -u origin HEAD); done', 'for r in */; do (cd $r && git push origin --delete feature/abc-1-x); done'], (command) => {
         return judge(RULE, ON_DEVELOP, bashIn(command, '/work'));
       });
 
       assert.strictEqual(reasonOf(bare), 'Blocked: this push runs in a folder the guard cannot place, so which branch it writes is unknown.');
+      assert.strictEqual(reasonOf(everyBranch), reasonOf(bare));
       assert.isTrue(noneRefused(passed));
     });
   });

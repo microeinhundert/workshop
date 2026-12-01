@@ -3,6 +3,7 @@ import { Array, Function, Match, Option, pipe, Predicate, Record, Result, String
 import type { ChildProcess } from 'effect/process';
 
 import type { HookDisableEnv } from '#src/features/protection/model/hook-bypass-options.ts';
+import { configSetsHooksPath, environmentGivesHooksPath, exportsHooksPath, HOOKS_PATH, isHooksPathSetting } from '#src/features/protection/model/hooks-path.ts';
 import { commandArgv, standardCommands } from '#src/shared/model/command-words.ts';
 import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocation.ts';
 
@@ -12,24 +13,36 @@ import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocat
 export const HOOK_SUBCOMMANDS = ['am', 'commit', 'merge', 'push', 'rebase'];
 
 /**
- * The setting that points git at another hooks folder, matched without regard to case as git reads it.
+ * A short option cluster: `-` and letters (`-an`, `-mfinal`).
  */
-const HOOKS_PATH = 'core.hookspath';
+const SHORT_CLUSTER = /^-([A-Za-z]+)$/u;
 
 /**
- * A short option cluster of `git commit` holding `-n`, its short `--no-verify` (`-n`, `-nm`, `-an`).
+ * The short options of `git commit` that take a value, attached or as the next word (`-m`, `-F`, `-c`, `-C`, `-t`), or
+ * an optional attached one (`-u<mode>`, `-S<key id>`): the rest of a cluster after one is its value.
  */
-const COMMIT_NO_VERIFY_CLUSTER = /^-[A-Za-z]*n[A-Za-z]*$/u;
+const COMMIT_VALUE_LETTERS = ['m', 'F', 'c', 'C', 't', 'u', 'S'];
 
 /**
- * The options of `git config` that choose the file a setting is written to, and its own `set` subcommand.
+ * Whether a short option cluster of `git commit` holds `-n`, its short `--no-verify` (`-n`, `-nm`, `-an`), before its
+ * first option that takes a value, whose value the rest is (`-mfinal`, `-amfixing`).
  */
-const CONFIG_SCOPES = ['--global', '--local', '--system', '--worktree', 'set'];
+const commitClusterSkipsHooks = (word: string) => {
+  return pipe(
+    word,
+    String.match(SHORT_CLUSTER),
+    Option.flatMap((match) => {
+      return Array.get(match, 1);
+    }),
+    Option.exists((letters) => {
+      const options = Array.takeWhile(String.split(letters, ''), (letter) => {
+        return !Array.contains(COMMIT_VALUE_LETTERS, letter);
+      });
 
-/**
- * The options of `git config` that write a value like a plain `git config <name> <value>` does.
- */
-const CONFIG_WRITES = ['--add', '--replace-all'];
+      return Array.contains(options, 'n');
+    }),
+  );
+};
 
 /**
  * What the hook-bypass judgement knows besides the command: the routes it refuses, the hook-disable variables that
@@ -154,17 +167,10 @@ const skipsHooks = (subcommand: string) => {
     return Match.value(word).pipe(
       Match.when('--no-verify', Function.constTrue),
       Match.orElse(() => {
-        return subcommand === 'commit' && COMMIT_NO_VERIFY_CLUSTER.test(word);
+        return subcommand === 'commit' && commitClusterSkipsHooks(word);
       }),
     );
   };
-};
-
-/**
- * Whether a setting given on git's command line is a hooks path.
- */
-const isHooksPathSetting = (setting: string) => {
-  return pipe(setting, String.toLowerCase, String.startsWith(`${HOOKS_PATH}=`));
 };
 
 /**
@@ -191,6 +197,7 @@ const hookRunBypasses = (command: ChildProcess.StandardCommand, run: HookRun, co
   return takenRoutes([
     candidate(context.noVerify && Array.some(optionWords(git.args), skipsHooks(subcommand)), `git ${subcommand} --no-verify skips the hooks`),
     candidate(context.hooksPath && Array.some(git.configs, isHooksPathSetting), `git ${subcommand} with core.hooksPath set on its command line runs other hooks`),
+    candidate(context.hooksPath && environmentGivesHooksPath(env), `git ${subcommand} with core.hooksPath set through GIT_CONFIG_KEY_<n> or GIT_CONFIG_PARAMETERS runs other hooks`),
     ...Array.map(context.disableEnvs, (disable) => {
       return candidate(Option.contains(Record.get(env, disable.name), disable.value), `${disable.name}=${disable.value} before git ${subcommand} turns its hooks off`);
     }),
@@ -206,26 +213,6 @@ const invocationBypasses = (command: ChildProcess.StandardCommand, context: Bypa
     onSome: (run) => {
       return hookRunBypasses(command, run, context);
     },
-  });
-};
-
-/**
- * Whether a command sets core.hooksPath through `git config`: `git config [scope] [set] core.hooksPath <value>`, also
- * with `--add` or `--replace-all`; reading or unsetting it does not.
- */
-const setsHooksPath = (command: ChildProcess.StandardCommand) => {
-  return Option.exists(gitOf(command), (git) => {
-    if (!Option.contains(git.subcommand, 'config')) {
-      return false;
-    }
-
-    const rest = Array.filter(git.args, (word) => {
-      return !Array.contains(CONFIG_SCOPES, word) && !Array.contains(CONFIG_WRITES, word);
-    });
-
-    return Option.exists(Array.head(rest), (name) => {
-      return String.toLowerCase(name) === HOOKS_PATH && rest.length >= 2;
-    });
   });
 };
 
@@ -271,14 +258,30 @@ const disableEnvRoutes = (commands: readonly ChildProcess.StandardCommand[], con
  */
 const lineBypasses = (commands: readonly ChildProcess.StandardCommand[], context: BypassContext): readonly HookBypass[] => {
   const configRoute = {
-    applies: context.hooksPath && Array.some(commands, setsHooksPath),
+    applies:
+      context.hooksPath &&
+      Array.some(commands, (command) => {
+        return Option.exists(gitOf(command), configSetsHooksPath);
+      }),
     bypass: {
       fix: 'Leave core.hooksPath to the repository (git config --unset core.hooksPath) and commit with the hooks on.',
       route: 'git config core.hooksPath in a command line that commits points git at other hooks',
     },
   };
 
-  return takenRoutes([configRoute, ...Array.flatMap(context.disableEnvs, disableEnvRoutes(commands, context))]);
+  const exportRoute = {
+    applies:
+      context.hooksPath &&
+      Array.some(commands, (command) => {
+        return command.pipe(commandArgv, exportsHooksPath);
+      }),
+    bypass: {
+      fix: 'Leave the GIT_CONFIG_* variables unset and commit with the hooks on.',
+      route: 'an export of core.hooksPath through GIT_CONFIG_KEY_<n> or GIT_CONFIG_PARAMETERS in a command line that commits points git at other hooks',
+    },
+  };
+
+  return takenRoutes([configRoute, exportRoute, ...Array.flatMap(context.disableEnvs, disableEnvRoutes(commands, context))]);
 };
 
 /**

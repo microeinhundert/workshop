@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Duration, Effect, Function, Option } from 'effect';
+import { Array, Duration, Effect, Function, Option, pipe, String } from 'effect';
 
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
@@ -52,9 +52,19 @@ const FOREIGN_GROUP = {
 describe('Hook settings', () => {
   it('runs the bundled bin of the project for the event with the Node options, failing closed when it cannot start, and only notes a bin that is not built', () => {
     assert.strictEqual(
-      projectCommand('PreToolUse'),
-      '[ -f "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" ] || { echo "harness-kit is not built, so its hooks do not run: install the dependencies with npm ci."; exit 0; }; node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2',
+      projectCommand('UserPromptSubmit'),
+      '[ -f "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" ] || { echo "harness-kit is not built, so its hooks do not run: install the dependencies with npm ci."; exit 0; }; node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook UserPromptSubmit || exit 2',
     );
+  });
+
+  it('runs a Node program that lets only the restoring commands through before a tool call when the bin is not built, failing closed when Node cannot start', () => {
+    const command = projectCommand('PreToolUse');
+
+    assert.isTrue(pipe(command, String.startsWith(`[ -f "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" ] || { node -e 'let input="";`)));
+    assert.isTrue(
+      pipe(command, String.endsWith(`' "npm ci" "npm" "@studio/harness-kit" "node_modules/@studio/harness-kit" || exit 2; exit 0; }; node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2`)),
+    );
+    assert.include(command, 'harness-kit is not built, so its guards cannot judge this call');
   });
 
   it("passes a plugin's configuration through --config from the plugin's root", () => {
@@ -74,6 +84,7 @@ describe('Hook settings', () => {
             hooks: [
               {
                 command: projectCommand('SessionStart'),
+                timeout: 60,
                 type: 'command',
               },
             ],
@@ -84,6 +95,7 @@ describe('Hook settings', () => {
             hooks: [
               {
                 command: projectCommand('Stop'),
+                timeout: 11,
                 type: 'command',
               },
             ],
@@ -91,6 +103,29 @@ describe('Hook settings', () => {
         ],
       },
     });
+  });
+
+  it('gives each entry a timeout of 10 s more than the longest Policy of its event, and at least 60 s at a session start and 10 s elsewhere', () => {
+    const slow: Policy = {
+      ...policyFor(['Stop'], Option.none()),
+      timeout: Duration.minutes(5),
+    };
+
+    const longPreToolUse: Policy = {
+      ...policyFor(['PreToolUse'], Option.none()),
+      timeout: Duration.millis(10_500),
+    };
+
+    const synced = syncHooks({}, PROJECT_TARGET, [policyFor(['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'SubagentStop'], Option.none()), slow, longPreToolUse]);
+
+    const events: readonly HookEvent[] = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop', 'SubagentStop'];
+
+    assert.deepStrictEqual(
+      Array.map(events, (event) => {
+        return synced.hooks?.[event]?.[0]?.hooks[0]?.timeout;
+      }),
+      [60, 11, 21, 11, 310, 11],
+    );
   });
 
   it('matches only the tools of the Policies of a tool event, a prefix as a pattern', () => {
@@ -113,6 +148,7 @@ describe('Hook settings', () => {
             hooks: [
               {
                 command: projectCommand('PreToolUse'),
+                timeout: 11,
                 type: 'command',
               },
             ],
@@ -137,6 +173,7 @@ describe('Hook settings', () => {
             hooks: [
               {
                 command: projectCommand('Stop'),
+                timeout: 11,
                 type: 'command',
               },
               {

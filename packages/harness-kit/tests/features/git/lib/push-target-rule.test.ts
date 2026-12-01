@@ -77,7 +77,7 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
         'git push origin +develop',
         'git push origin :develop',
         'git push -u origin develop',
-        'git push --repo=origin develop',
+        'git push --repo=fork origin develop',
         `git -C ${WORK.repository} push origin develop`,
         'git -c core.pager=cat push origin develop',
         'git -c "user.name=A B" push origin develop',
@@ -110,6 +110,33 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
 
       assert.deepStrictEqual([reasonOf(bare), explicit], ['Blocked: this bare push would write to develop, the shared branch feature/abc-1-x tracks.', 'allow']);
       assert.include(bare, '--set-upstream-to');
+    });
+  });
+
+  it.effect('refuses --all and --branches when a local branch is shared, --mirror always, and passes --tags and --all without a local shared branch', () => {
+    return Effect.gen(function* () {
+      const withDevelop: ScriptedRepositories = {
+        [WORK.repository]: {
+          ...FEATURE_REPOSITORY,
+          'for-each-ref --format=%(refname:lstrip=2) refs/heads/': 'develop\nfeature/abc-1-x',
+        },
+      };
+
+      const featureOnly: ScriptedRepositories = {
+        [WORK.repository]: {
+          ...FEATURE_REPOSITORY,
+          'for-each-ref --format=%(refname:lstrip=2) refs/heads/': 'feature/abc-1-x',
+        },
+      };
+
+      const refused = yield* judgeAll(RULE, withDevelop, ['git push --all origin', 'git push --branches origin', 'git push origin --all', 'git push --mirror origin']);
+      const mirror = yield* judge(RULE, featureOnly, bashIn('git push --mirror origin'));
+      const passed = yield* judgeAll(RULE, featureOnly, ['git push --all origin', 'git push --tags origin']);
+      const tags = yield* judge(RULE, withDevelop, bashIn('git push --tags origin'));
+
+      assert.deepStrictEqual(reasonsOf(refused), Array.replicate('Blocked: this push writes to develop, a shared branch.', 4));
+      assert.strictEqual(reasonOf(mirror), 'Blocked: this push writes to develop, a shared branch.');
+      assert.isTrue(noneRefused([...passed, tags]));
     });
   });
 
@@ -196,6 +223,20 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
 
       assert.isTrue(allRefused([...answers, bare]));
       assert.strictEqual(quotedFeature, 'allow');
+    });
+  });
+
+  it.effect('refuses a push env -S or --split-string runs, in its separate and attached forms', () => {
+    return Effect.gen(function* () {
+      const answers = yield* judgeAll(RULE, ON_FEATURE, [
+        "env -S 'git push origin develop'",
+        "env -S'git push origin develop'",
+        'env --split-string "git push origin develop"',
+        "env --split-string='git push' origin develop",
+        "env -S 'git push' origin develop",
+      ]);
+
+      assert.deepStrictEqual(reasonsOf(answers), Array.replicate('Blocked: this push writes to develop, a shared branch.', 5));
     });
   });
 

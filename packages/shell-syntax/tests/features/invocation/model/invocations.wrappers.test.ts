@@ -78,6 +78,30 @@ describe('invocations: the wrappers a command hides behind', () => {
       source: 'watch -n 1 git push',
     },
     {
+      expected: ['git push origin main <- script: env -S git push origin main'],
+      source: "env -S 'git push origin main'",
+    },
+    {
+      expected: ['git push origin main <- script: env -S git push'],
+      source: "env -S 'git push' origin main",
+    },
+    {
+      expected: ['git push <- script: env -Sgit push'],
+      source: "env -S'git push'",
+    },
+    {
+      expected: ['git push <- script: env --split-string git push'],
+      source: 'env --split-string "git push"',
+    },
+    {
+      expected: ['git push <- script: env --split-string=git push'],
+      source: "env --split-string='git push'",
+    },
+    {
+      expected: ['git push <- command: env A=1 <- script: env -S B=2 git push'],
+      source: "env A=1 env -S 'B=2 git push'",
+    },
+    {
       expected: ['git push <- command: sudo <- script: bash -c'],
       source: 'sudo bash -c "git push"',
     },
