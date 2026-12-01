@@ -2,7 +2,7 @@ import { runProcess, unindent } from '@studio/effect-kit';
 import { DateTime, Duration, Effect, FileSystem, Function, Option, Path, pipe } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { BUILD_ARGUMENTS, BUILD_LOG, endLine, INDEX_FILE, indexBuildOf } from '#src/features/codegraph/model/codegraph-build.ts';
+import { BUILD_ARGUMENTS, BUILD_LOG, endLine, INDEX_FILE, indexBuildOf, SYNC_LOCK } from '#src/features/codegraph/model/codegraph-build.ts';
 import { FOLDER_MODE, STATE_FOLDER } from '#src/features/session/api/state-entry.ts';
 import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 
@@ -26,7 +26,7 @@ const BUILD_SCRIPT = unindent`
  * Starts the script of its first argument, {@link BUILD_SCRIPT}, on the arguments after it in the background and ends at
  * once. The build is detached from the hook's standard streams and from hang-ups (`nohup`), and, where `setsid` is
  * installed, from the hook's session and process group too, so it outlives the hook, which Claude Code waits for no
- * longer than the session-start deadline.
+ * longer than the Policy's deadline, at a session start or a call of `codegraph_explore`.
  */
 const START_SCRIPT = unindent`
   build=$1
@@ -48,6 +48,15 @@ export const buildLogOf = Effect.fnUntraced(function* (gitDir: string) {
 });
 
 /**
+ * The lock of the syncs of the index of the checkout with the given git dir, beside its build log.
+ */
+export const syncLockOf = Effect.fnUntraced(function* (gitDir: string) {
+  const path = yield* Path.Path;
+
+  return path.join(gitDir, STATE_FOLDER, SYNC_LOCK);
+});
+
+/**
  * Whether the checkout at `root` has a CodeGraph index.
  */
 export const hasIndex = Effect.fn('hasIndex')(function* (root: string) {
@@ -58,12 +67,13 @@ export const hasIndex = Effect.fn('hasIndex')(function* (root: string) {
 });
 
 /**
- * Where the index build whose log is at `log` stands; none when no build was started.
+ * How long ago the file at `file` last changed; none when it does not exist. A file the file system gives no time for
+ * counts as just changed.
  */
-export const readIndexBuild = Effect.fn('readIndexBuild')(function* (log: string) {
+export const idleSince = Effect.fn('idleSince')(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const info = yield* fileSystem.stat(log).pipe(
+  const info = yield* fileSystem.stat(file).pipe(
     Effect.asSome,
     Effect.catchReason('PlatformError', 'NotFound', () => {
       return Effect.succeedNone;
@@ -71,13 +81,11 @@ export const readIndexBuild = Effect.fn('readIndexBuild')(function* (log: string
   );
 
   if (Option.isNone(info)) {
-    return Option.none();
+    return Option.none<Duration.Duration>();
   }
 
-  const text = yield* fileSystem.readFileString(log);
   const now = yield* DateTime.now;
 
-  // A log the file system gives no time for counts as just changed, so its build counts as running.
   const idle = pipe(
     info.value.mtime,
     Option.flatMap(DateTime.make),
@@ -87,14 +95,31 @@ export const readIndexBuild = Effect.fn('readIndexBuild')(function* (log: string
     Option.getOrElse(Function.constant(Duration.zero)),
   );
 
-  return Option.some(indexBuildOf(text, idle));
+  return Option.some(idle);
 });
 
 /**
- * Creates the log of a build, owner-only, in the kit's folder of the git dir; false when it exists, so of two session
- * starts that try at once one starts the build.
+ * Where the index build whose log is at `log` stands; none when no build was started. A log the file system gives no
+ * time for counts as just changed, so its build counts as running.
  */
-const createLog = Effect.fnUntraced(function* (log: string) {
+export const readIndexBuild = Effect.fn('readIndexBuild')(function* (log: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const idle = yield* idleSince(log);
+
+  if (Option.isNone(idle)) {
+    return Option.none();
+  }
+
+  const text = yield* fileSystem.readFileString(log);
+
+  return Option.some(indexBuildOf(text, idle.value));
+});
+
+/**
+ * Creates a file the kit claims, owner-only, in the kit's folder of the git dir, as the log of a build or the lock of a
+ * sync; false when it exists, so of two hook calls that try at once one gets it.
+ */
+export const claimFile = Effect.fnUntraced(function* (log: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -117,7 +142,7 @@ const createLog = Effect.fnUntraced(function* (log: string) {
 }, Effect.scoped);
 
 /**
- * Removes the log of a build that did not start, so the next session start starts one; a log that is gone already is
+ * Removes the log of a build that did not start, so the next hook call that finds no index starts one; a log that is gone already is
  * no failure.
  */
 const removeLog = (log: string) => {
@@ -130,13 +155,13 @@ const removeLog = (log: string) => {
 
 /**
  * Starts `<bin> init --yes <root>` in the checkout at `root` in the background, its output in the log at `log`, and
- * returns at once: true when it started the build, false when the log exists, as another session start's build. The
+ * returns at once: true when it started the build, false when the log exists, as another hook call's build. The
  * build appends its end line to the log when it ends, which {@link readIndexBuild} reads. A start that fails or is
- * interrupted, as at the session-start deadline, removes the log again, so it never stands for a build that is not
+ * interrupted, as at the Policy's deadline, removes the log again, so it never stands for a build that is not
  * running.
  */
 export const startIndexBuild = Effect.fn('startIndexBuild')(function* (bin: string, root: string, log: string) {
-  const created = yield* createLog(log);
+  const created = yield* claimFile(log);
 
   if (!created) {
     return false;
@@ -161,8 +186,8 @@ export const startIndexBuild = Effect.fn('startIndexBuild')(function* (bin: stri
 
 /**
  * Starts a new build in place of the stale one whose log is at `log`, as {@link startIndexBuild} does: the stale log is
- * first moved aside, which of two session starts that try at once only one does, and then removed. False when another
- * session start moved it first, and so starts the build.
+ * first moved aside, which of two hook calls that try at once only one does, and then removed. False when another
+ * hook call moved it first, and so starts the build.
  */
 export const restartIndexBuild = Effect.fn('restartIndexBuild')(function* (bin: string, root: string, log: string) {
   const fileSystem = yield* FileSystem.FileSystem;

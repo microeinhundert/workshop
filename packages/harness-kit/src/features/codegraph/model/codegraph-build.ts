@@ -15,6 +15,12 @@ export const INDEX_FILE = '.codegraph/codegraph.db';
 export const BUILD_LOG = 'codegraph-index.log';
 
 /**
+ * The lock a sync of the index before a call of `codegraph_explore` holds while it runs, in the same folder as
+ * {@link BUILD_LOG}: creating it is what lets a call sync, so two calls from one worktree never sync its index at once.
+ */
+export const SYNC_LOCK = 'codegraph-sync.lock';
+
+/**
  * The arguments the background build runs `codegraph` with, before the checkout's root: it builds the index without
  * asking anything.
  */
@@ -44,9 +50,10 @@ export const endLine = (exitCode: string) => {
  *
  * - `Running`: the log has no end line and changed `idle` ago, within {@link BUILD_IDLE_LIMIT}.
  * - `Failed`: the log ends with the end line, with `codegraph`'s exit code, within {@link BUILD_IDLE_LIMIT}; where it
- *   left no index, the session start says how to build one by hand.
+ *   left no index, a session start or a call of `codegraph_explore` says how to build one by hand.
  * - `Stale`: the log has not changed for longer than {@link BUILD_IDLE_LIMIT} (`idle`), whether the build ended or was
- *   stopped without finishing; where it left no index, the session start replaces it with a new build.
+ *   stopped without finishing; where it left no index, the next session start or call of `codegraph_explore` replaces
+ *   it with a new build.
  */
 export type IndexBuild = Data.TaggedEnum<{
   readonly Failed: {
@@ -105,9 +112,9 @@ export const indexBuildOf = (log: string, idle: Duration.Duration): IndexBuild =
 
 /**
  * Why a build left no index behind, for the context that says how to build it by hand: it ended with the given exit
- * code, its output in the log at `log`, which a session start replaces with a new build once it is older than
- * {@link BUILD_IDLE_LIMIT}.
+ * code, its output in the log at `log`, which a session start or a call of `codegraph_explore` replaces with a new
+ * build once it is older than {@link BUILD_IDLE_LIMIT}.
  */
 export const unbuiltReason = (exitCode: number, log: string) => {
-  return `the background \`codegraph init --yes\` exited with code ${exitCode} and left no index; its output is in ${log}, and a session start ${Duration.format(BUILD_IDLE_LIMIT)} after it ended builds again`;
+  return `the background \`codegraph init --yes\` exited with code ${exitCode} and left no index; its output is in ${log}, and a session start or CodeGraph query ${Duration.format(BUILD_IDLE_LIMIT)} after it ended builds again`;
 };

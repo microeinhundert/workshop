@@ -124,7 +124,7 @@ export const unsyncedContext = (root: string, reason: string, { ask, exec }: Uns
 };
 
 /**
- * How the context for an index being built reads: `started` when this session start began the build, rather than an
+ * How the context for an index being built reads: `started` when this hook call began the build, rather than an
  * earlier one; `exec` runs the project's programs; with `ask`, it also says how to ask CodeGraph once the build ends.
  */
 export interface BuildingWording {
@@ -181,13 +181,34 @@ export const otherCheckoutRefusal = (served: string, root: string): ExploreRefus
 };
 
 /**
- * The refusal of a call of `codegraph_explore` for the checkout at `root` while it has no index, which `context` says
- * is being built or why it is not.
+ * The build of the index of a checkout without one, as the codegraph Policy found it: `context` says that it is being
+ * built, or that the last build `failed` and how to build it by hand.
  */
-export const unindexedRefusal = (root: string, context: string): ExploreRefusal => {
+export interface PendingBuild {
+  readonly context: string;
+  readonly failed: boolean;
+}
+
+/**
+ * The refusal of a call of `codegraph_explore` for the checkout at `root` while it has no index, with the `pending`
+ * build's context: wait for a build that runs; build it by hand, with `exec` running the project's programs, where the
+ * last build failed.
+ */
+export const unindexedRefusal = (root: string, pending: PendingBuild, exec: string): ExploreRefusal => {
   return {
-    fix: `Search the code without CodeGraph until the build ends, then ${askAgain(root)}.`,
-    reason: context,
+    fix: pending.failed ? `Build the index by hand with \`${exec} codegraph init --yes\` in ${root}, then ${askAgain(root)}.` : `Search the code without CodeGraph until the build ends, then ${askAgain(root)}.`,
+    reason: pending.context,
+  };
+};
+
+/**
+ * The refusal of a call of `codegraph_explore` for the checkout at `root`, which has no index, when its check could not
+ * finish, for the given reason: letting it through would read another checkout's index.
+ */
+export const uncheckedRefusal = (root: string, reason: string): ExploreRefusal => {
+  return {
+    fix: `Run \`codegraph init --yes\` in ${root} with the project's program runner (\`npx\`, \`pnpm exec\` or \`bunx\`), then ${askAgain(root)}.`,
+    reason: `CodeGraph could not check its index of ${root} (${reason}), and it has none, so codegraph_explore would answer from another checkout's index.`,
   };
 };
 
@@ -204,10 +225,10 @@ export const uninstalledRefusal = (root: string, bin: string, manager: { readonl
 
 /**
  * The context of a call of `codegraph_explore` let through although the index of the checkout at `root` could not be
- * synced, for the given reason; `exec` runs the project's programs.
+ * synced, for the given reason; `exec` runs the project's programs, where the check got as far as naming it.
  */
-export const staleIndexContext = (root: string, reason: string, exec: string) => {
-  return `CodeGraph could not sync its index of ${root} (${reason}). codegraph_explore answers from the index as its last sync left it: run \`${exec} codegraph sync\` in ${root} to bring it up to date.`;
+export const staleIndexContext = (root: string, reason: string, exec: Option.Option<string>) => {
+  return `CodeGraph could not sync its index of ${root} (${reason}). codegraph_explore answers from the index as its last sync left it: run \`${codegraphCommand(exec)} sync\` in ${root} to bring it up to date.`;
 };
 
 /**

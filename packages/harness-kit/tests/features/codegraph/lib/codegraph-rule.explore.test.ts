@@ -1,14 +1,17 @@
 import { assert, layer } from '@effect/vitest';
+import { forkUntilSleeping } from '@studio/test-kit/shared/lib/sleeping-fiber.ts';
 import { temporaryDirectory, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Match, Option, Path, Record } from 'effect';
+import { Duration, Effect, Fiber, FileSystem, Match, Option, Path, Record } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
-import { CODEGRAPH_EXPLORE_TOOL } from '#src/features/codegraph/model/codegraph-context.ts';
+import { CODEGRAPH_EXPLORE_TOOL, type CodeGraphOptions } from '#src/features/codegraph/model/codegraph-context.ts';
 import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Decision } from '#src/features/hook/model/decision.ts';
-import { awaitRecordedBuilds, fakeCodeGraphRoot, RECORDED_ARGUMENTS, recordedArguments, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
+import { awaitEndedBuildLog, awaitRecordedBuilds, fakeCodeGraphRoot, hangingCodeGraphRoot, RECORDED_ARGUMENTS, recordedArguments, releaseBuild, signalledCodeGraphRoot, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
+import { hangingSpawner } from '#tests/helpers/scripted-spawner.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
@@ -60,20 +63,34 @@ const mainCheckout = temporaryDirectory({
 });
 
 /**
- * Runs the Policy with its default options on a call of codegraph_explore from an agent in `cwd`, in a session started
+ * Runs the Policy with the given options on a call of codegraph_explore from an agent in `cwd`, in a session started
  * in `project`, and returns its answer ({@link answerOf}).
  */
-const explore = Effect.fnUntraced(function* (project: string, cwd: string, projectPath: Option.Option<string>) {
-  const rule = yield* Effect.fromResult(CODEGRAPH_CONSTRUCTOR.requireRule({}));
+const exploreWith = (options: CodeGraphOptions) => {
+  return Effect.fnUntraced(function* (project: string, cwd: string, projectPath: Option.Option<string>) {
+    const rule = yield* Effect.fromResult(CODEGRAPH_CONSTRUCTOR.requireRule(options));
 
-  const decision = yield* rule.run(exploreCall(cwd, projectPath)).pipe(
-    placedAt(project),
-    withEnvironment({
-      CLAUDE_PROJECT_DIR: project,
-    }),
-  );
+    const decision = yield* rule.run(exploreCall(cwd, projectPath)).pipe(
+      placedAt(project),
+      withEnvironment({
+        CLAUDE_PROJECT_DIR: project,
+      }),
+    );
 
-  return answerOf(decision);
+    return answerOf(decision);
+  });
+};
+
+/**
+ * Runs the Policy with its default options on a call of codegraph_explore ({@link exploreWith}).
+ */
+const explore = exploreWith({});
+
+/**
+ * Runs the Policy with a deadline of 300 milliseconds on a call of codegraph_explore ({@link exploreWith}).
+ */
+const exploreBriefly = exploreWith({
+  deadlineMillis: 300,
 });
 
 /**
@@ -170,6 +187,87 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR on a call of codegraph_explore
     });
   });
 
+  it.effect('lets the call through, with how to sync by hand, when the sync outlasts the deadline', () => {
+    return Effect.gen(function* () {
+      const main = yield* mainCheckout;
+      const worktree = yield* hangingCodeGraphRoot;
+
+      const call = yield* forkUntilSleeping(exploreBriefly(main, worktree, Option.some(worktree)), Duration.millis(300));
+
+      yield* TestClock.adjust(Duration.millis(300));
+      const answer = yield* Fiber.join(call);
+
+      assert.include(answer, `Context: CodeGraph could not sync its index of ${worktree} (the check took longer than 300ms).`);
+    });
+  });
+
+  it.effect('lets the call through, with how to sync by hand, when a signal ends the sync', () => {
+    return Effect.gen(function* () {
+      const main = yield* mainCheckout;
+      const worktree = yield* signalledCodeGraphRoot;
+
+      const answer = yield* explore(main, worktree, Option.some(worktree));
+
+      assert.include(answer, `Context: CodeGraph could not sync its index of ${worktree} (a command was stopped by SIGKILL before it finished: Indexing).`);
+    });
+  });
+
+  it.effect('refuses the call, rather than let it read another checkout’s index, when the check of a worktree without an index outlasts the deadline', () => {
+    return Effect.gen(function* () {
+      const main = yield* mainCheckout;
+      const worktree = yield* unindexedCheckout(0);
+
+      const call = yield* forkUntilSleeping(exploreBriefly(main, worktree, Option.some(worktree)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hangingSpawner)), Duration.millis(300));
+
+      yield* TestClock.adjust(Duration.millis(300));
+      const answer = yield* Fiber.join(call);
+
+      assert.include(answer, `Deny: CodeGraph could not check its index of ${worktree} (the check took longer than 300ms), and it has none`);
+      assert.include(answer, `Fix: Run \`codegraph init --yes\` in ${worktree}`);
+    });
+  });
+
+  it.effect('skips the sync while another call’s sync of the same worktree holds the lock', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const main = yield* mainCheckout;
+      const worktree = yield* indexedWorktree();
+      yield* writeFiles(worktree, {
+        '.git/harness-kit/codegraph-sync.lock': '',
+      });
+
+      const answer = yield* explore(main, worktree, Option.some(worktree));
+      const synced = yield* fileSystem.exists(path.join(worktree, RECORDED_ARGUMENTS));
+
+      assert.strictEqual(answer, 'Allow');
+      assert.isFalse(synced);
+    });
+  });
+
+  it.effect('takes over the lock of a sync that stopped long ago, syncs, and leaves no lock behind', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const main = yield* mainCheckout;
+      const worktree = yield* indexedWorktree();
+      const lock = path.join(worktree, '.git', 'harness-kit', 'codegraph-sync.lock');
+      yield* writeFiles(worktree, {
+        '.git/harness-kit/codegraph-sync.lock': '',
+      });
+      yield* fileSystem.utimes(lock, 0, 0);
+      yield* TestClock.adjust(Duration.minutes(1));
+
+      const answer = yield* explore(main, worktree, Option.some(worktree));
+      const recorded = yield* recordedArguments(worktree);
+      const locked = yield* fileSystem.exists(lock);
+
+      assert.strictEqual(answer, 'Allow');
+      assert.strictEqual(recorded, `sync ${worktree}`);
+      assert.isFalse(locked);
+    });
+  });
+
   it.effect('refuses a call from a worktree without an index and starts building one there in the background', () => {
     return Effect.gen(function* () {
       const main = yield* mainCheckout;
@@ -182,6 +280,27 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR on a call of codegraph_explore
       assert.include(answer, `Deny: CodeGraph has no index of ${worktree} yet, so harness-kit started`);
       assert.include(answer, `Fix: Search the code without CodeGraph until the build ends, then call codegraph_explore again with \`projectPath: "${worktree}"\`.`);
       assert.deepStrictEqual(builds, [`init --yes ${worktree}`]);
+    });
+  });
+
+  it.effect('refuses a call from a worktree whose index build failed, with how to build it by hand', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const main = yield* mainCheckout;
+      const worktree = yield* unindexedCheckout(1);
+
+      yield* explore(main, worktree, Option.some(worktree));
+      yield* releaseBuild(worktree);
+      // Live clock: the build runs in a real process, which ends on real time, never on the test clock.
+      yield* TestClock.withLive(awaitEndedBuildLog(worktree));
+      yield* fileSystem.remove(path.join(worktree, '.codegraph'), {
+        recursive: true,
+      });
+      const answer = yield* explore(main, worktree, Option.some(worktree));
+
+      assert.include(answer, 'exited with code 1 and left no index');
+      assert.include(answer, `Fix: Build the index by hand with \`npx codegraph init --yes\` in ${worktree}, then call codegraph_explore again with \`projectPath: "${worktree}"\`.`);
     });
   });
 
