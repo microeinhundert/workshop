@@ -78,10 +78,12 @@ export const MODULE_SIZES: ModuleSizes = {
 
 /**
  * What a stubbed capture measures beyond its defaults: the build a state's page loads (`build`, one build for every
- * state by default) and the module sizes of its bundle (`sizes`, {@link MODULE_SIZES} by default).
+ * state by default), whether it measures the module sizes of its bundle (`measuresModules`, as it does by default) and
+ * those sizes (`sizes`, {@link MODULE_SIZES} by default).
  */
 interface CapturedHomeOptions {
   readonly build?: (state: string) => string;
+  readonly measuresModules?: boolean;
   readonly sizes?: ModuleSizes;
 }
 
@@ -89,20 +91,23 @@ interface CapturedHomeOptions {
  * A capture spec that passed: it measured the home page of its state, named after its output folder, and the module
  * sizes of its bundle, and, with `problems`, checked it with them.
  */
-export const capturedHome = (problems: readonly string[], { build, sizes = MODULE_SIZES }: CapturedHomeOptions = {}): SpecAnswer => {
+export const capturedHome = (problems: readonly string[], { build, measuresModules = true, sizes = MODULE_SIZES }: CapturedHomeOptions = {}): SpecAnswer => {
   return Effect.fnUntraced(function* ({ output }) {
     const path = yield* Path.Path;
     const state = path.basename(output);
 
     yield* Effect.orDie(writeCapturedPage(output, homeLoad(state, build?.(state))));
-    yield* Effect.orDie(
-      writeCapturedPage(
-        output,
-        CapturedModulesSchema.make({
-          name: `${state}/bundle-modules`,
-          sizes,
-        }),
+    yield* Effect.when(
+      Effect.orDie(
+        writeCapturedPage(
+          output,
+          CapturedModulesSchema.make({
+            name: `${state}/bundle-modules`,
+            sizes,
+          }),
+        ),
       ),
+      Effect.succeed(measuresModules),
     );
     yield* Effect.orDie(
       writeCapturedPage(

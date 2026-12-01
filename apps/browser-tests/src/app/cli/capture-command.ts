@@ -139,7 +139,7 @@ const writePerformance = Effect.fnUntraced(function* (folder: string, { captured
     states,
   });
 
-  yield* writeModuleSizes(path.join(folder, PERFORMANCE_FOLDER), captured);
+  yield* writeModuleSizes(path.join(folder, PERFORMANCE_FOLDER), captured, isWhole);
 
   return budgetFolder;
 });

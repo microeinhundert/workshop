@@ -42,4 +42,30 @@ layer(NodeServices.layer)('Capture command, the layout of the browser references
       assert.deepStrictEqual(sizes, MODULE_SIZES);
     });
   });
+
+  it.effect('removes the module sizes of an earlier capture on a capture of every state that measured none, so verify compares with no stale sizes', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+
+      const siteSpecs = yield* siteSpecsStub(
+        capturedHome([], {
+          measuresModules: false,
+        }),
+      );
+
+      const modulesFile = path.join(folder, PERFORMANCE_FOLDER, MODULES_FILE);
+
+      yield* fileSystem.makeDirectory(path.dirname(modulesFile), {
+        recursive: true,
+      });
+      yield* fileSystem.writeFileString(modulesFile, '{"stale.ts": 1}');
+      yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const kept = yield* fileSystem.exists(modulesFile);
+
+      assert.isFalse(kept);
+    });
+  });
 });

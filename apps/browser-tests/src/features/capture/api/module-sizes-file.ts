@@ -10,17 +10,28 @@ const encodeModuleSizes = Schema.encodeEffect(ModuleSizesFileSchema);
 
 /**
  * Writes the module sizes of the bundle the capture measured into the performance folder `folder`, next to the budget,
- * ended by a line break, so `verify` can name the modules that grew; writes nothing when the capture measured none.
+ * ended by a line break, so `verify` can name the modules that grew. When the capture measured none, a capture of every
+ * state (`isWhole`) removes the file of an earlier capture, so `verify` compares with no stale sizes, and a capture of
+ * some states leaves it as it is.
  */
-export const writeModuleSizes = Effect.fn('writeModuleSizes')(function* (folder: string, captured: readonly CapturedPage[]) {
+export const writeModuleSizes = Effect.fn('writeModuleSizes')(function* (folder: string, captured: readonly CapturedPage[], isWhole: boolean) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const modulesFile = path.join(folder, MODULES_FILE);
 
-  yield* Effect.transposeOption(
-    Option.map(measuredModules(captured), (sizes) => {
+  yield* Option.match(measuredModules(captured), {
+    onNone: () => {
+      return Effect.when(
+        fileSystem.remove(modulesFile, {
+          force: true,
+        }),
+        Effect.succeed(isWhole),
+      );
+    },
+    onSome: (sizes) => {
       return Effect.flatMap(encodeModuleSizes(sizes), (text) => {
-        return fileSystem.writeFileString(path.join(folder, MODULES_FILE), `${text}\n`);
+        return fileSystem.writeFileString(modulesFile, `${text}\n`);
       });
-    }),
-  );
+    },
+  });
 });
