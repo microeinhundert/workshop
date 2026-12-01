@@ -1,0 +1,78 @@
+{
+  "interactions": {
+    "connected-empty/connect-disconnected": {
+      "inp": 104
+    },
+    "connected-empty/snapshot-collection": {
+      "inp": 32
+    },
+    "connected-empty/snapshot-collection-delete-dialog": {
+      "inp": 48
+    }
+  },
+  "loads": {
+    "connected-empty/connect": {
+      "cls": 0,
+      "fcp": 188,
+      "lcp": 188,
+      "tbt": 0,
+      "ttfb": 43
+    },
+    "connected-empty/connect-connected-notice": {
+      "cls": 0,
+      "fcp": 196,
+      "lcp": 196,
+      "tbt": 0,
+      "ttfb": 46
+    },
+    "connected-empty/connect-removed-notice": {
+      "cls": 0,
+      "fcp": 188,
+      "lcp": 188,
+      "tbt": 0,
+      "ttfb": 48
+    },
+    "connected-empty/favorites": {
+      "cls": 0,
+      "fcp": 148,
+      "lcp": 148,
+      "tbt": 0,
+      "ttfb": 54
+    },
+    "connected-empty/groups": {
+      "cls": 0,
+      "fcp": 120,
+      "lcp": 120,
+      "tbt": 0,
+      "ttfb": 44
+    },
+    "connected-empty/home": {
+      "cls": 0,
+      "fcp": 140,
+      "lcp": 140,
+      "tbt": 20,
+      "ttfb": 53
+    },
+    "connected-empty/library": {
+      "cls": 0,
+      "fcp": 172,
+      "lcp": 172,
+      "tbt": 0,
+      "ttfb": 103
+    },
+    "connected-empty/snapshot-collections": {
+      "cls": 0,
+      "fcp": 152,
+      "lcp": 152,
+      "tbt": 0,
+      "ttfb": 41
+    },
+    "connected-empty/snapshot-favorites": {
+      "cls": 0,
+      "fcp": 136,
+      "lcp": 136,
+      "tbt": 0,
+      "ttfb": 40
+    }
+  }
+}

@@ -1,13 +1,15 @@
-import { Array, Console, Effect, FileSystem, type Option, Path, Schema } from 'effect';
+import { Array, Console, Effect, FileSystem, type Option, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { BASELINE_FOLDER, captureFolder, captureState } from '#src/app/cli/capture-command.ts';
 import { portFlag } from '#src/app/cli/port-flag.ts';
 import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { BASELINE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
+import { readBudget } from '#src/features/capture/api/budget-files.ts';
 import { CAPTURE_STATES } from '#src/features/capture/model/capture-states.ts';
 import type { CapturedPage } from '#src/features/capture/model/captured-page.ts';
-import { BUDGET_FILE, type PerformanceBudget, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
+import type { PerformanceBudget } from '#src/features/capture/model/performance-budget.ts';
+import { requireNoRebuild } from '#src/features/capture/model/site-rebuild.ts';
 import { measuredSummary, type VerificationOptions, verificationProblems } from '#src/features/capture/model/verification.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
 import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
@@ -20,11 +22,6 @@ interface VerifyCommandOptions extends VerificationOptions {
   readonly baseline: Option.Option<string>;
   readonly port: number;
 }
-
-/**
- * Reads the budget file.
- */
-const decodeBudget = Schema.decodeEffect(PerformanceBudgetFileSchema);
 
 /**
  * Captures every state with its spec checking the pages against the screenshots in the baseline folder, and returns
@@ -80,11 +77,12 @@ const verify = Effect.fn('verify')(
   function* ({ baseline, port, timings }: VerifyCommandOptions) {
     yield* requireFfmpegBuild;
 
-    const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const folder = yield* captureFolder(baseline);
-    const budget = yield* Effect.flatMap(fileSystem.readFileString(path.join(folder, BUDGET_FILE)), decodeBudget);
+    const budget = yield* readBudget(folder);
     const pages = yield* checkedCapture(path.join(folder, BASELINE_FOLDER), port);
+
+    yield* requireNoRebuild(pages);
 
     yield* judge(pages, budget, {
       timings,

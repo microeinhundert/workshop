@@ -1,0 +1,59 @@
+{
+  "interactions": {
+    "library/delete-dialog": {
+      "inp": 208
+    },
+    "library/result-details": {
+      "inp": 112
+    },
+    "library/viewer": {
+      "inp": 56
+    },
+    "library/viewer-details": {
+      "inp": 176
+    },
+    "library/viewer-failed": {
+      "inp": 64
+    },
+    "library/viewer-favorite": {
+      "inp": 224
+    }
+  },
+  "loads": {
+    "library/favorites": {
+      "cls": 0,
+      "fcp": 104,
+      "lcp": 104,
+      "tbt": 0,
+      "ttfb": 36
+    },
+    "library/favorites-empty": {
+      "cls": 0,
+      "fcp": 88,
+      "lcp": 88,
+      "tbt": 0,
+      "ttfb": 34
+    },
+    "library/home": {
+      "cls": 0,
+      "fcp": 192,
+      "lcp": 192,
+      "tbt": 0,
+      "ttfb": 77
+    },
+    "library/library": {
+      "cls": 0,
+      "fcp": 108,
+      "lcp": 108,
+      "tbt": 0,
+      "ttfb": 42
+    },
+    "library/result": {
+      "cls": 0,
+      "fcp": 216,
+      "lcp": 216,
+      "tbt": 0,
+      "ttfb": 37
+    }
+  }
+}
