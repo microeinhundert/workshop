@@ -14,6 +14,8 @@ When the scripts or stylesheets are over their budget:
 
 1. Read the lines `verify` prints under "Modules that grew since the capture": the modules that grew, the largest growth first.
 2. Take the growth back where it is not needed: a module the browser does not need stays out of the bundle (the Site's `BROWSER_KEPT_OUT` in `vite.config.ts` fails the build when one is in it, as `effect/ByteSize` is), and a table nothing reads is dropped once its constructor is free of side effects (`PURE_CONSTRUCTORS` of `@studio/vite-plugins`).
-3. Where the growth is intended, recapture (`capture --state <state>` writes the measured totals to `performance/budget/bundle.json` and `performance/bundle-modules.json` whichever state it captures) in a commit of its own whose message names the modules that grew, by how much and why.
+3. Where the growth is intended, recapture with `capture --bundle-only` in a commit of its own whose message names the modules that grew, by how much and why.
 
 A change that shrinks the bundle recaptures too, so the budget follows the bundle down and the next growth is measured from there.
+
+A change to the scripts or stylesheets alone recaptures with `capture --bundle-only`: it writes the measured totals to `performance/budget/bundle.json` and `performance/bundle-modules.json`, and leaves the screenshots and the budget of every state as they are, so the timings of an earlier capture on a quiet machine stay. `capture --state <state>` also rewrites that state's screenshots and timings, measured on the machine at hand; it is for a change to what a state looks like or how fast it loads.

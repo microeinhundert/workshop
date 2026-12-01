@@ -4,26 +4,15 @@ import { Array, Effect, FileSystem, Path, Ref, String } from 'effect';
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
-import { captureCommand, PERFORMANCE_FOLDER } from '#src/app/cli/capture-command.ts';
+import { PERFORMANCE_FOLDER } from '#src/app/cli/capture-command.ts';
 import { verifyCommand } from '#src/app/cli/verify-command.ts';
 import { BASELINE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { MODULES_FILE } from '#src/features/capture/model/bundle-modules.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
+import { capture } from '#tests/helpers/capture-cli.ts';
 import { type PlaywrightBehaviour, withPlaywright } from '#tests/helpers/fake-playwright.ts';
 import { capturedHome, MODULE_SIZES, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
-
-/**
- * The `capture` command line, run on the given arguments.
- */
-const capture = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'installed') => {
-  return withPlaywright(
-    ffmpeg,
-    Command.runWith(captureCommand, {
-      version: '0.0.0',
-    })(args),
-  );
-};
 
 /**
  * The `verify` command line, run on the given arguments.
