@@ -1,11 +1,10 @@
 // @vitest-environment happy-dom
 
 import { Locator } from '@effect/ui/testing';
-import { layer } from '@effect/vitest';
+import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
 import { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
-import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
 import { ATTACHED_DRAFT_CARD, toolResultOf } from '#tests/helpers/draft-cards.ts';
 import { widgetSceneShowing } from '#tests/helpers/widget-scenes.ts';
 
@@ -17,7 +16,7 @@ const UNPREVIEWED_DRAFT_CARD = DraftCardSchema.make({
   thumbnails: [],
 });
 
-layer(McpAppsBridge.layerTest)('Draft card without thumbnails scene', (it) => {
+describe('Draft card without thumbnails scene', () => {
   it.effect('says the attached images have no preview instead of drawing them', () => {
     return Effect.gen(function* () {
       const result = yield* toolResultOf(UNPREVIEWED_DRAFT_CARD);

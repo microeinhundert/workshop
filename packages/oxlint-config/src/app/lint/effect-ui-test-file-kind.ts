@@ -2,6 +2,7 @@ import { Array, Option, pipe, Predicate, Record, String } from 'effect';
 import { defineRule, type ESTree, type Options } from 'vite-plus/lint/plugins';
 
 import { packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isLayerOpener, vitestReferences } from '../../shared/lib/vitest-testers.ts';
 
 /**
  * The package whose test drivers decide a test file's kind.
@@ -28,6 +29,21 @@ const TEST_SUFFIX = '.test.ts';
  * The suffix of a scene file, which the configured scene helpers belong in.
  */
 const SCENE_SUFFIX = '.scene.test.ts';
+
+/**
+ * The suffixes of the files whose tests take no layer: a story and a scene are pure functions of their props and
+ * messages, with no runtime, Layer or host.
+ */
+const LAYERLESS_SUFFIXES = ['.story.test.ts', '.scene.test.ts'];
+
+/**
+ * Whether the linted file is of a kind whose tests take no layer.
+ */
+const isLayerlessFile = (filename: string): boolean => {
+  return Array.some(LAYERLESS_SUFFIXES, (suffix) => {
+    return pipe(filename, String.endsWith(suffix));
+  });
+};
 
 /**
  * The names of the helpers the rule options list as built on `HtmlScene.make`, such as `libraryScene`.
@@ -58,15 +74,24 @@ const expectedSuffix = (references: References, helpers: readonly string[], call
  * Keeps each Effect UI test in the file of its kind: a file that drives `HtmlPlay.make` ends in `.play.test.ts`, one
  * that renders `HtmlScene.make` (or a scene helper the options list) ends in `.scene.test.ts`, and one that runs
  * `Story.make` ends in `.story.test.ts`; server-rendered views and plain tests stay in the module's `.test.ts`. A file
- * of one kind then needs the services of that kind only, and its name says how its tests run.
+ * of one kind then needs the services of that kind only, and its name says how its tests run. A story or scene file
+ * opens no `layer(…)` block: these kinds take no layer.
  */
 export const effectUiTestFileKind = defineRule({
   create: (context) => {
     const references = packageReferences(context.sourceCode, EFFECT_UI);
     const helpers = sceneHelpers(context.options[0]);
+    const vitest = vitestReferences(context.sourceCode);
 
     return {
       CallExpression: (node) => {
+        if (isLayerlessFile(context.filename) && isLayerOpener(vitest, node.callee)) {
+          context.report({
+            messageId: 'layerInLayerlessFile',
+            node: node.callee,
+          });
+        }
+
         const misplaced = Option.filter(expectedSuffix(references, helpers, node.callee), (suffix) => {
           return pipe(context.filename, String.endsWith(TEST_SUFFIX)) && !pipe(context.filename, String.endsWith(suffix));
         });
@@ -95,6 +120,7 @@ export const effectUiTestFileKind = defineRule({
       description: 'Require each Effect UI play, scene and story test to live in the test file of its kind.',
     },
     messages: {
+      layerInLayerlessFile: 'A story or scene takes no layer: it runs as a pure function with no runtime or host; use `describe` and `it`.',
       misplacedTest: "This test belongs in a file ending in `{{suffix}}`; move it to the module's test file of that kind.",
     },
     schema: [
