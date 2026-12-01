@@ -187,7 +187,7 @@ Paths are relative to `packages/harness-kit/`.
 | `effect/cli`                                                  | `src/app/cli/command-line.ts`                                         |
 | `harnessKitCommand`                                           | `src/app/cli/harness-kit-command.ts`                                  |
 | `builtInConstructor`                                          | `src/features/config/lib/built-in-constructor.ts`                     |
-| `EDITING_TOOLS`                                               | `src/features/protection/model/editing-tools.ts`                      |
+| `EDITING_TOOLS`, `TEXT_EDITING_TOOLS`                         | `src/features/protection/model/editing-tools.ts`                      |
 | its tests                                                     | `tests/features/config/lib/built-in-constructor.load-failure.test.ts` |
 | `loadChunk`                                                   | `src/shared/lib/bundle-chunk.ts`                                      |
 | —                                                             | `src/features/config/lib/built-in-adapters.ts`                        |

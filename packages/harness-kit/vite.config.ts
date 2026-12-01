@@ -38,6 +38,13 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The one list of the editing tools, which every Policy reads.
+    files: ['src/features/protection/model/editing-tools.ts'],
+    rules: {
+      'studio/no-editing-tools-copy': 'off',
+    },
+  },
+  {
     // The session state is refused when another user owns it, and Effect has no API for the user the process runs as. It
     // reads Node's `process` global rather than importing `node:process`, whose module facade reads every property of
     // `process`, standard input included, when the bin loads.
