@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
+import { Array, Boolean, Effect, FileSystem, Function, Option, Order, Path, pipe, Result, String, Tuple } from 'effect';
 
 /**
  * The repository's workflows folder, five folders above this file's folder.
@@ -53,6 +53,136 @@ const workflowText = Effect.fnUntraced(function* (name: string) {
   const path = yield* Path.Path;
 
   return yield* fileSystem.readFileString(path.join(import.meta.dirname, ...WORKFLOWS, name));
+});
+
+/**
+ * A scope a workflow job's `permissions:` block names, with the level it grants or asks for.
+ */
+type Permission = readonly [scope: string, level: string];
+
+/**
+ * Whether a granted level covers the level a called job asks for: `write` covers `read`, and anything covers `none`.
+ */
+const coversLevel = (granted: string, asked: string) => {
+  return Boolean.some([asked === 'none', granted === asked, granted === 'write']);
+};
+
+/**
+ * The named groups of a regular expression's match on a line, when it matches.
+ */
+const lineGroups = (line: string, pattern: RegExp) => {
+  return pipe(
+    line,
+    String.match(pattern),
+    Option.flatMapNullishOr((match) => {
+      return match.groups;
+    }),
+  );
+};
+
+/**
+ * The names of a workflow's jobs, in the order it declares them.
+ */
+const jobNames = (workflow: string): readonly string[] => {
+  const jobs = pipe(workflow, String.split('\njobs:\n'), Array.get(1), Option.getOrElse(Function.constant('')));
+
+  return Array.flatMap(String.split(jobs, '\n'), (line) => {
+    return pipe(
+      lineGroups(line, /^ {2}(?<name>[\w-]+):$/u),
+      Option.flatMapNullishOr(({ name }) => {
+        return name;
+      }),
+      Option.toArray,
+    );
+  });
+};
+
+/**
+ * The scopes a job's `permissions:` block names, each with its level.
+ */
+const jobPermissions = (jobText: string): readonly Permission[] => {
+  const block = pipe(jobText, String.split('\n    permissions:\n'), Array.get(1), Option.getOrElse(Function.constant('')));
+
+  return pipe(
+    String.split(block, '\n'),
+    Array.takeWhile(String.startsWith('      ')),
+    Array.flatMap((line) => {
+      return pipe(
+        lineGroups(line, /^ {6}(?<scope>[\w-]+): (?<level>\w+)$/u),
+        Option.map(({ level = '', scope = '' }) => {
+          return Tuple.make(scope, level);
+        }),
+        Option.toArray,
+      );
+    }),
+  );
+};
+
+/**
+ * The level a job's permissions grant a scope, `none` when they do not name it.
+ */
+const grantedLevel = (granted: readonly Permission[], scope: string) => {
+  return pipe(
+    Array.findFirst(granted, ([grantedScope]) => {
+      return grantedScope === scope;
+    }),
+    Option.match({
+      onNone: Function.constant('none'),
+      onSome: Tuple.get(1),
+    }),
+  );
+};
+
+/**
+ * The `key:` and `restore-keys:` values of the workflow's steps that use the given cache action, each with its field.
+ */
+const cacheKeys = (workflow: string, action: 'restore' | 'save'): readonly (readonly [field: string, key: string])[] => {
+  const steps = Array.filter(String.split(workflow, /\n {6}- /u), String.includes(`uses: actions/cache/${action}@`));
+
+  return Array.flatMap(steps, (step) => {
+    return Array.flatMap(String.split(step, '\n'), (line) => {
+      return pipe(
+        lineGroups(line, /^\s+(?<field>key|restore-keys): (?<key>.+)$/u),
+        Option.map(({ field = '', key = '' }) => {
+          return Tuple.make(field, key);
+        }),
+        Option.toArray,
+      );
+    });
+  });
+};
+
+/**
+ * Whether a key some step saves answers a restore step's `key:` (the same key) or `restore-keys:` (a prefix of it).
+ */
+const restoresSavedKey = (saved: readonly string[], field: string, key: string) => {
+  if (field !== 'key') {
+    return Array.some(saved, String.startsWith(key));
+  }
+
+  return Array.contains(saved, key);
+};
+
+/**
+ * The text of every workflow in the repository's workflows folder, each with its file name.
+ */
+const workflowTexts = Effect.fnUntraced(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const names = yield* fileSystem.readDirectory(path.join(import.meta.dirname, ...WORKFLOWS));
+  const workflows = pipe(names, Array.filter(String.endsWith('.yml')), Array.sort(Order.String));
+
+  return yield* Effect.forEach(
+    workflows,
+    (name) => {
+      return Effect.map(workflowText(name), (text) => {
+        return Tuple.make(name, text);
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
 });
 
 layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
@@ -115,6 +245,65 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
       assert.include(release, '\npermissions: {}\n');
       assert.isNotEmpty(usedActions(release));
       assert.deepStrictEqual(unpinned, []);
+    });
+  });
+
+  it.effect('and the Site’s release workflow grant every permission CI’s jobs ask for, since a workflow CI is called from gives it no more than it grants', () => {
+    return Effect.gen(function* () {
+      const workflows = yield* workflowTexts();
+      const ci = yield* workflowText('ci.yml');
+
+      const asked = Array.flatMap(jobNames(ci), (name) => {
+        return jobPermissions(job(ci, name));
+      });
+
+      const callers = Array.flatMap(workflows, ([file, text]) => {
+        return Array.filterMap(jobNames(text), (name) => {
+          const callerJob = job(text, name);
+
+          if (!pipe(callerJob, String.includes('uses: ./.github/workflows/ci.yml'))) {
+            return Result.failVoid;
+          }
+
+          return Result.succeed(Tuple.make(`${file} ${name}`, jobPermissions(callerJob)));
+        });
+      });
+
+      const missing = Array.flatMap(callers, ([caller, granted]) => {
+        return Array.filterMap(asked, ([scope, level]) => {
+          if (coversLevel(grantedLevel(granted, scope), level)) {
+            return Result.failVoid;
+          }
+
+          return Result.succeed(`${caller}: ${scope}: ${level}`);
+        });
+      });
+
+      assert.includeMembers(Array.map(callers, Tuple.get(0)), ['harness-kit-release.yml verify', 'release.yml verify']);
+      assert.deepStrictEqual(Array.dedupe(missing), []);
+    });
+  });
+
+  it.effect('and every other workflow restore only cache keys a workflow saves', () => {
+    return Effect.gen(function* () {
+      const workflows = yield* workflowTexts();
+
+      const saved = Array.flatMap(workflows, ([, text]) => {
+        return Array.map(cacheKeys(text, 'save'), Tuple.get(1));
+      });
+
+      const unmatched = Array.flatMap(workflows, ([file, text]) => {
+        return Array.filterMap(cacheKeys(text, 'restore'), ([field, key]) => {
+          if (restoresSavedKey(saved, field, key)) {
+            return Result.failVoid;
+          }
+
+          return Result.succeed(`${file} ${field}: ${key}`);
+        });
+      });
+
+      assert.isNotEmpty(saved);
+      assert.deepStrictEqual(unmatched, []);
     });
   });
 });
