@@ -57,10 +57,12 @@ export const projectOf = Effect.fn('projectOf')(function* (files: { readonly [ke
 export const builtBrowserProject = Effect.gen(function* () {
   const root = yield* projectOf(BROWSER_PROJECT);
 
-  return yield* bundleBrowserEntries({
+  const { files } = yield* bundleBrowserEntries({
     define: {},
     entries: BROWSER_ENTRIES,
     keptOut: [],
     root,
   });
+
+  return files;
 });

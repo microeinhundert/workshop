@@ -1,8 +1,8 @@
-import { Array, Effect, HashSet, Predicate, Record } from 'effect';
+import { Array, Effect, Predicate, Record } from 'effect';
 import { build, type InlineConfig, type Rolldown } from 'vite-plus';
 
 import { BrowserBundleError, BrowserModuleKeptOut } from '#src/app/vite/browser-bundle-failures.ts';
-import { moduleSizes } from '#src/app/vite/bundle-modules.ts';
+import { type ModuleSizes, moduleSizes } from '#src/app/vite/bundle-modules.ts';
 import { STUDIO_CSS, studioCssModules } from '#src/app/vite/css-modules.ts';
 
 /**
@@ -137,12 +137,9 @@ const buildBrowserEntries = (browserBuild: BrowserBuild) => {
 /**
  * Fails naming every module kept out of the bundle that the bundle holds, with its reason.
  */
-const refuseKeptOutModules = Effect.fn('refuseKeptOutModules')(function* (files: readonly BundleFile[], { keptOut, root }: BrowserBuild) {
-  const sizes = yield* moduleSizes(files, root);
-  const bundled = HashSet.fromIterable(Record.keys(sizes));
-
+const refuseKeptOutModules = Effect.fn('refuseKeptOutModules')(function* (sizes: ModuleSizes, keptOut: readonly KeptOutModule[]) {
   const held = Array.filter(keptOut, ({ module }) => {
-    return HashSet.has(bundled, module);
+    return Record.has(sizes, module);
   });
 
   if (Array.isReadonlyArrayNonEmpty(held)) {
@@ -159,8 +156,16 @@ const refuseKeptOutModules = Effect.fn('refuseKeptOutModules')(function* (files:
 });
 
 /**
- * Output files of the browser build; only a watch-mode build would return no output. Fails when the bundle holds a
- * module kept out of it.
+ * A browser build: the files it emits and the size of every module they hold, by its name.
+ */
+export interface BrowserBundle {
+  readonly files: readonly BundleFile[];
+  readonly sizes: ModuleSizes;
+}
+
+/**
+ * The files of the browser build and the size of every module they hold, measured once; only a watch-mode build would
+ * return no output. Fails when the bundle holds a module kept out of it.
  */
 export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* (browserBuild: BrowserBuild) {
   const result = yield* buildBrowserEntries(browserBuild);
@@ -171,7 +176,14 @@ export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* 
     });
   }
 
-  yield* refuseKeptOutModules(result.output, browserBuild);
+  const sizes = yield* moduleSizes(result.output, browserBuild.root);
 
-  return result.output;
+  yield* refuseKeptOutModules(sizes, browserBuild.keptOut);
+
+  const bundle: BrowserBundle = {
+    files: result.output,
+    sizes,
+  };
+
+  return bundle;
 });

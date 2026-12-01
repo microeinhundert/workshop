@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Option, Path } from 'effect';
+import { Effect, FileSystem, Inspectable, Option, Path } from 'effect';
 import { HttpClient, HttpClientRequest } from 'effect/http';
 import { createServer, type Plugin, type ViteDevServer } from 'vite-plus';
 
@@ -6,7 +6,7 @@ import type { KeptOutModule } from '#src/app/vite/browser-bundle.ts';
 import { BUNDLE_MODULES_PATH } from '#src/app/vite/bundle-modules.ts';
 import { studioAssets } from '#src/app/vite/studio-assets.ts';
 import { BROWSER_ENTRIES, projectOf } from '#tests/helpers/browser-projects.ts';
-import { StudioAssetsLoadError } from '#tests/helpers/studio-assets-failures.ts';
+import { DevServerNotListening, StudioAssetsLoadError } from '#tests/helpers/studio-assets-failures.ts';
 
 /**
  * A Vite dev server over a project with the `studioAssets` plugin, and the number of times its virtual module was
@@ -45,38 +45,51 @@ const loadCounter = () => {
 };
 
 /**
- * Starts a dev server over a project on a free loopback port, without a watcher of its own events (the test emits
- * them), with the given plugins and project defines; closed when the test's scope closes.
+ * Starts a created dev server listening; fails with {@link DevServerNotListening} when it cannot.
  */
-const startedServer = (root: string, plugins: readonly Plugin[], define: { readonly [key: string]: string }) => {
-  return Effect.acquireRelease(
-    Effect.gen(function* () {
-      const created = yield* Effect.promise(() => {
-        return createServer({
-          configFile: false,
-          define,
-          logLevel: 'silent',
-          plugins: [...plugins],
-          root,
-          server: {
-            host: '127.0.0.1',
-            port: 0,
-            ws: false,
-          },
-        });
+const listening = (server: ViteDevServer) => {
+  return Effect.tryPromise({
+    catch: (cause) => {
+      return DevServerNotListening.make({
+        message: Inspectable.toStringUnknown(cause),
       });
+    },
+    try: () => {
+      return server.listen();
+    },
+  });
+};
 
-      return yield* Effect.promise(() => {
-        return created.listen();
+/**
+ * Starts a dev server over a project on a free loopback port, without a watcher of its own events (the test emits
+ * them), with the given plugins and project defines. The server is closed when the test's scope closes, also when it
+ * fails to listen.
+ */
+const startedServer = Effect.fnUntraced(function* (root: string, plugins: readonly Plugin[], define: { readonly [key: string]: string }) {
+  const created = yield* Effect.acquireRelease(
+    Effect.promise(() => {
+      return createServer({
+        configFile: false,
+        define,
+        logLevel: 'silent',
+        plugins: [...plugins],
+        root,
+        server: {
+          host: '127.0.0.1',
+          port: 0,
+          ws: false,
+        },
       });
     }),
-    (started) => {
+    (server) => {
       return Effect.promise(() => {
-        return started.close();
+        return server.close();
       });
     },
   );
-};
+
+  return yield* listening(created);
+});
 
 /**
  * Starts a dev server over a project of the given files, with the `studioAssets` plugin and a count of the loads of its

@@ -98,7 +98,7 @@ layer(NodeServices.layer)('Browser bundle', (it) => {
     return Effect.gen(function* () {
       const root = yield* projectOf(ENTRY_SHARING_PROJECT);
 
-      const files = yield* bundleBrowserEntries({
+      const { files } = yield* bundleBrowserEntries({
         define: {},
         entries: BROWSER_ENTRIES,
         keptOut: [],
@@ -119,7 +119,7 @@ layer(NodeServices.layer)('Browser bundle', (it) => {
     return Effect.gen(function* () {
       const root = yield* projectOf(UNUSED_TABLE_PROJECT);
 
-      const files = yield* bundleBrowserEntries({
+      const { files } = yield* bundleBrowserEntries({
         define: {},
         entries: BROWSER_ENTRIES,
         keptOut: [],

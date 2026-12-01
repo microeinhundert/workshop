@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Match, Number, Path, pipe, Record, String, Tuple } from 'effect';
+import { Array, Effect, Function, Match, Number, Path, pipe, Record, Schema, String, Tuple } from 'effect';
 
 import type { BundleFile } from '#src/app/vite/browser-bundle.ts';
 
@@ -8,6 +8,17 @@ import type { BundleFile } from '#src/app/vite/browser-bundle.ts';
  * `/@` to itself, so no route of the Site's matches it.
  */
 export const BUNDLE_MODULES_PATH = '/@studio-assets/bundle-modules.json';
+
+/**
+ * The size of every module of a browser bundle, by {@link moduleName}: a count of bytes, never negative. The one wire
+ * format of {@link BUNDLE_MODULES_PATH}, which the dev server encodes and the browser tests decode.
+ */
+export const ModuleSizesSchema = Schema.Record(Schema.String, Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)));
+
+/**
+ * The size of every module of a browser bundle, by its name.
+ */
+export type ModuleSizes = typeof ModuleSizesSchema.Type;
 
 /**
  * The folder whose modules are a dependency's, named by their path below it.
@@ -20,7 +31,7 @@ const NODE_MODULES = '/node_modules/';
  * relative to the project root (`src/app/ui/hydrate-entry.ts`, `../../packages/ui/src/…`), and a virtual module by its
  * id without the `\0` that marks it (`vite/preload-helper.js`); a query is left out.
  */
-export const moduleName = Effect.fn('moduleName')(function* (root: string, source: string) {
+export const moduleName = Effect.fnUntraced(function* (root: string, source: string) {
   const path = yield* Path.Path;
   const file = pipe(String.split(source, '?'), Array.headNonEmpty, String.replace(/^\0/u, ''));
 

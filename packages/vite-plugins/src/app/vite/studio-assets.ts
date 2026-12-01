@@ -4,7 +4,7 @@ import { Digest } from 'effect/crypto';
 import type { Plugin, ViteDevServer } from 'vite-plus';
 
 import { type BrowserEntries, bundleBrowserEntries, type KeptOutModule } from '#src/app/vite/browser-bundle.ts';
-import { BUNDLE_MODULES_PATH, moduleSizes } from '#src/app/vite/bundle-modules.ts';
+import { BUNDLE_MODULES_PATH, ModuleSizesSchema } from '#src/app/vite/bundle-modules.ts';
 import { bundledModules, entryCode, hashFiles, servedFiles, stylesheetName } from '#src/app/vite/bundle-output.ts';
 import { devToolsDefinesOf } from '#src/app/vite/studio-devtools.ts';
 
@@ -31,7 +31,7 @@ const encodeFiles = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Sche
 /**
  * Encodes the size of every module of a bundle, by its name, as JSON.
  */
-const encodeModuleSizes = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Finite)));
+const encodeModuleSizes = Schema.encodeEffect(Schema.fromJsonString(ModuleSizesSchema));
 
 /**
  * Options of {@link studioAssets}: the browser entries the Worker embeds, and the modules the browser bundle must not
@@ -58,7 +58,7 @@ interface CompiledStudioAssets {
 const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (state: StudioAssetsState, { entries, keptOut }: StudioAssetsOptions) {
   const root = MutableRef.get(state.root);
 
-  const files = yield* bundleBrowserEntries({
+  const { files, sizes: moduleSizes } = yield* bundleBrowserEntries({
     define: MutableRef.get(state.define),
     entries,
     keptOut,
@@ -78,7 +78,7 @@ const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (state: S
     export const stylesheet = ${stylesheet};
   `;
 
-  const sizes = yield* Effect.flatMap(moduleSizes(files, root), encodeModuleSizes);
+  const sizes = yield* encodeModuleSizes(moduleSizes);
 
   const compiled: CompiledStudioAssets = {
     modules: bundledModules(files),
@@ -110,8 +110,8 @@ interface StudioAssetsState {
 }
 
 /**
- * Compiles the `studio:assets` module and remembers the modules it was bundled from, or forgets them when the compile
- * fails, so that the next edit of any source recompiles.
+ * Compiles the `studio:assets` module and remembers the modules it was bundled from and their sizes, or forgets both
+ * when the compile fails, so that the next edit of any source recompiles and no stale sizes are served.
  */
 const loadStudioAssets = (state: StudioAssetsState, options: StudioAssetsOptions) => {
   const compiled = compileStudioAssets(state, options).pipe(
@@ -124,6 +124,7 @@ const loadStudioAssets = (state: StudioAssetsState, options: StudioAssetsOptions
     Effect.tapError(() => {
       return Effect.sync(() => {
         MutableRef.set(state.bundled, Option.none());
+        MutableRef.set(state.sizes, Option.none());
       });
     }),
   );

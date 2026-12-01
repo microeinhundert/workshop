@@ -37,7 +37,7 @@ layer(NodeServices.layer)('Bundle modules', (it) => {
     return Effect.gen(function* () {
       const root = yield* projectOf(BROWSER_PROJECT);
 
-      const files = yield* bundleBrowserEntries({
+      const { files, sizes: measured } = yield* bundleBrowserEntries({
         define: {},
         entries: BROWSER_ENTRIES,
         keptOut: [],
@@ -48,6 +48,7 @@ layer(NodeServices.layer)('Bundle modules', (it) => {
 
       assert.includeMembers(Record.keys(sizes), ['document.ts', 'greeting.ts', 'hydrate.ts']);
       assert.isAbove(sizes['greeting.ts'] ?? 0, 0);
+      assert.deepStrictEqual(measured, sizes);
     });
   });
 });

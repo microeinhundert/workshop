@@ -141,6 +141,26 @@ layer(Layer.merge(NodeServices.layer, FetchHttpClient.layer))('Studio assets plu
     });
   });
 
+  it.effect('stops serving the module sizes once a compile fails on a module kept out of the bundle', () => {
+    return Effect.gen(function* () {
+      const served = yield* studioAssetsServer(BROWSER_PROJECT, {}, [
+        {
+          module: 'heavy.ts',
+          reason: 'too heavy',
+        },
+      ]);
+
+      yield* importStudioAssets(served);
+      yield* editFile(served, 'heavy.ts', "export const heavy = 'heavy';\n");
+      yield* editFile(served, 'greeting.ts', "export { heavy as greeting } from './heavy.ts';\n");
+      yield* Effect.flip(importStudioAssets(served));
+
+      const response = yield* requestBundleModules(served);
+
+      assert.strictEqual(response.status, 404);
+    });
+  });
+
   it.effect('answers that no bundle is compiled yet before the first compile', () => {
     return Effect.gen(function* () {
       const served = yield* studioAssetsServer(BROWSER_PROJECT);
