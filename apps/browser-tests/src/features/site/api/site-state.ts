@@ -14,6 +14,18 @@ const SITE_STATE_DIRECTORY = '.wrangler/state';
 const FRESH_STATE_PREFIX = 'studio-site-state-';
 
 /**
+ * Where `serve` keeps the dev server's optimized dependencies, below the Site's root: a folder apart from Vite's default
+ * `node_modules/.vite`, so a `vp test` or `npm run dev` of the Site at the same time that re-optimizes its own does not
+ * delete the files `serve` loads.
+ */
+const SITE_CACHE_DIRECTORY = 'node_modules/.vite-browser-tests';
+
+/**
+ * The prefix of the name of a run's own dependency cache, in the system's temporary folder.
+ */
+const FRESH_CACHE_PREFIX = 'studio-site-cache-';
+
+/**
  * The state folder `serve` keeps the Site's local storage in: the Site's own, shared with `npm run dev`, so the users,
  * keys and generations of one session are there in the next.
  */
@@ -27,6 +39,23 @@ export const sharedSiteState = sitePath(SITE_STATE_DIRECTORY);
 export const freshSiteState = FileSystem.FileSystem.use((fileSystem) => {
   return fileSystem.makeTempDirectoryScoped({
     prefix: FRESH_STATE_PREFIX,
+  });
+});
+
+/**
+ * The dependency cache `serve` keeps the dev server's optimized dependencies in, kept from one `serve` to the next so
+ * it does not optimize them again.
+ */
+export const sharedSiteCache = sitePath(SITE_CACHE_DIRECTORY);
+
+/**
+ * An empty dependency cache of the calling run's own, removed when its scope closes. Vite keeps no lock on its cache
+ * folder: a dev server that re-optimizes its dependencies replaces the folder's files, which another dev server
+ * sharing it still loads, so every run that measures or seeds the Site optimizes into a folder of its own.
+ */
+export const freshSiteCache = FileSystem.FileSystem.use((fileSystem) => {
+  return fileSystem.makeTempDirectoryScoped({
+    prefix: FRESH_CACHE_PREFIX,
   });
 });
 

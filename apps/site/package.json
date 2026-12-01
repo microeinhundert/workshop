@@ -36,7 +36,7 @@
     "test": "vp test",
     "test:artifact": "vp test tests/app/worker.artifact",
     "test:changed": "vp test run --changed",
-    "test:coverage": "STUDIO_COVERAGE=true vp test --coverage --testTimeout=30000",
+    "test:coverage": "STUDIO_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {
@@ -65,7 +65,7 @@
     "@studio/typescript-config": "*",
     "@studio/vite-plugins": "*",
     "@types/node": "26.6.6",
-    "@vitest/coverage-v8": "5.1.0",
+    "@vitest/coverage-istanbul": "5.1.0",
     "esbuild": "0.28.2",
     "eslint-plugin-perfectionist": "5.14.0",
     "happy-dom": "21.0.4",
