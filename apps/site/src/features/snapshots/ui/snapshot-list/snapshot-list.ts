@@ -76,7 +76,7 @@ const SnapshotListEmpty = <Msg>(h: Html.H<Msg>, options: SnapshotListEmptyOption
 };
 
 /**
- * The list once it is read: a note while there are none, otherwise the snapshots in justified rows.
+ * The list once it is read: a note while there are none, otherwise the snapshots in tiles of the library's grid.
  */
 const SnapshotListRows = <Msg>(h: Html.H<Msg>, options: SnapshotListOptions<Msg>) => {
   const { empty, favoriteIds, items } = options.props;
@@ -103,8 +103,8 @@ const SnapshotListRows = <Msg>(h: Html.H<Msg>, options: SnapshotListOptions<Msg>
 };
 
 /**
- * The saved snapshots in the gallery's layout: a loading region while they load, the failure's message as an alert when
- * they could not be read, a note while there are none, and otherwise the snapshots in justified rows, whose tiles open
+ * The saved snapshots in the gallery's grid: a loading region while they load, the failure's message as an alert when
+ * they could not be read, a note while there are none, and otherwise the snapshots in tiles of the library's grid, whose tiles open
  * the same lightbox as the gallery's.
  */
 export const SnapshotList = <Msg>(h: Html.H<Msg>, options: SnapshotListOptions<Msg>) => {

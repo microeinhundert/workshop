@@ -1,5 +1,5 @@
 /**
- * The saved snapshots' rows fill the width the page gives them, as the gallery's do.
+ * The saved snapshots' tiles fill the width the page gives them, as the gallery's do.
  */
 .list {
   padding-block: var(--space-4);

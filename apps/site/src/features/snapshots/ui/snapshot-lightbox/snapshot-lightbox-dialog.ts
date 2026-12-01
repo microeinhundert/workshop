@@ -1,6 +1,7 @@
 import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { ViewerDialog } from '@studio/ui/shared/ui/viewer-dialog/viewer-dialog.ts';
+import type { Option } from 'effect';
 
 import { SnapshotLightboxControls } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-controls.ts';
 import type { SnapshotLightboxMessage } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
@@ -9,11 +10,12 @@ import { SnapshotLightboxStage } from '#src/features/snapshots/ui/snapshot-light
 
 /**
  * Props of {@link SnapshotLightboxDialog}: what the sheet shows and whether it is open, and whether the gallery has a
- * snapshot before and after the one shown.
+ * snapshot before and after the one shown, and where the one shown sits among the gallery's, as the counter reads it.
  */
 export interface SnapshotLightboxDialogProps extends SnapshotLightboxSheetProps {
   readonly hasNext: boolean;
   readonly hasPrevious: boolean;
+  readonly position: Option.Option<string>;
 }
 
 /**
@@ -29,7 +31,7 @@ export interface SnapshotLightboxDialogOptions {
  * dialog opens, with the photograph filling it, the controls over it and the details sheet laid over its right side.
  */
 export const SnapshotLightboxDialog = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxDialogOptions) => {
-  const { hasNext, hasPrevious, ...sheet } = options.props;
+  const { hasNext, hasPrevious, position, ...sheet } = options.props;
 
   return ViewerDialog(h, {
     parts: options.parts,
@@ -38,6 +40,7 @@ export const SnapshotLightboxDialog = (h: Html.H<typeof SnapshotLightboxMessage.
       SnapshotLightboxStage(h, {
         props: {
           card: sheet.card,
+          position,
           result: sheet.result,
         },
       }),

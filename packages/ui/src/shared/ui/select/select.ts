@@ -22,9 +22,11 @@ const EMPTY_CHOICE = '~empty';
 export type SelectParts = Component.Headless.Parts<typeof KitSelect>;
 
 /**
- * One choice of a {@link Select}: the value it submits, which may be empty, and how it reads.
+ * One choice of a {@link Select}: the value it submits, which may be empty, how it reads in short, which is what the trigger
+ * shows once it is chosen, and, if the label leaves out what the choice means, the detail the popup adds below it.
  */
 export interface SelectItem {
+  readonly detail?: string;
   readonly label: string;
   readonly value: string;
 }
@@ -104,7 +106,19 @@ const pickedValue = (picked: SelectValue) => {
 };
 
 /**
- * One choice in the popup: its label, and a tick while it is the chosen one.
+ * The detail under a choice's label in the popup, in a quieter voice; none for a choice without one.
+ */
+const SelectChoiceDetail = <Msg>(h: Html.H<Msg>, item: SelectItem) => {
+  return Option.match(Option.fromUndefinedOr(item.detail), {
+    onNone: Function.constant([]),
+    onSome: (detail) => {
+      return [h.div.class(styles.detail).children(detail)];
+    },
+  });
+};
+
+/**
+ * One choice in the popup: its label with its detail below it, and a tick while it is the chosen one.
  */
 const SelectChoice = <Msg>(h: Html.H<Msg>, options: SelectChoiceOptions) => {
   const { parts: select, props: item } = options;
@@ -116,7 +130,7 @@ const SelectChoice = <Msg>(h: Html.H<Msg>, options: SelectChoiceOptions) => {
       value,
     })
     .children(
-      select.itemText(h.div.class(styles.text)).children(item.label),
+      h.div.class(styles.words).children(select.itemText(h.div.class(styles.text)).children(item.label), ...SelectChoiceDetail(h, item)),
       select
         .itemIndicator({
           element: h.span.class(styles.tick),

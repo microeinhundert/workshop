@@ -117,7 +117,7 @@ const requestsToSave = (place: SnapshotsPageLightboxOptions['props']) => {
 };
 
 /**
- * What the lightbox is given of the snapshot it shows: the gallery's record of it, its neighbours, whether it is open,
+ * What the lightbox is given of the snapshot it shows: the gallery's record of it, its neighbours and position, whether it is open,
  * the collections marked with whether it is in them, its favorite, how the last save of its rating and notes stands and
  * the licence mode its download is checked against.
  */
@@ -132,6 +132,7 @@ const lightboxPropsOf = (place: SnapshotsPageLightboxOptions['props']) => {
     id: place.id,
     isOpen: place.isOpen,
     licenceMode: place.licenceMode,
+    position: place.position,
   };
 };
 

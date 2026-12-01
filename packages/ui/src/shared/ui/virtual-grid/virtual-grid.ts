@@ -1,7 +1,7 @@
 import type { View } from '@effect/ui';
 import { VirtualList, VirtualListScrollTarget, type VirtualListScrollTo } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { Array, Function, Option } from 'effect';
+import { Array, Function, Option, pipe } from 'effect';
 
 import { FocusCell } from '#src/shared/ui/virtual-grid/focus-cell.ts';
 
@@ -130,12 +130,26 @@ const listProps = <Item>({ initialCount, items, keep, keyOf }: VirtualGridProps<
 };
 
 /**
+ * What the grid's list sends for its events: `onReachEnd` for a scroll once the page shows the grid's end, and nothing
+ * otherwise.
+ */
+const listEvents = <Msg>(onReachEnd: Msg | undefined) => {
+  return {
+    Scrolled: ({ atEnd }: { readonly atEnd: boolean }) => {
+      return pipe(Option.fromUndefinedOr(onReachEnd), Option.filter(Function.constant(atEnd)), Option.getOrUndefined);
+    },
+  };
+};
+
+/**
  * Options of {@link VirtualGrid}: its `key` among the grids of one view, the content of the cell of an item (`cell`),
- * which is also told what the grid is doing, and its `props`.
+ * which is also told what the grid is doing, the message it sends when the page scrolls to its end (`onReachEnd`), if
+ * any, and its `props`.
  */
 export interface VirtualGridOptions<Msg, Item, Requirements> {
   readonly cell: (item: Item, state: VirtualGridCellState) => View.Content<Msg, Requirements>;
   readonly key: string;
+  readonly onReachEnd?: Msg;
   readonly props: VirtualGridProps<Item>;
 }
 
@@ -150,7 +164,7 @@ export interface VirtualGridOptions<Msg, Item, Requirements> {
  * the cell drawn some other way, by naming it as `keep` while focus is out: the grid then scrolls to that cell, and
  * keeps it in range as the page resizes, until the page scrolls or the user wheels, touches, presses a key or a pointer
  * on the window, which ends the kit's pin; a new `id` of `keep` scrolls to the cell again, and pins it again, and a grid mounted afresh scrolls to `keep` at
- * once, so a caller drops `keep` when the cell is no longer to be kept. With `refocus`, the kept cell hands focus to its
+ * once, so a caller drops `keep` when the cell is no longer to be kept. It sends `onReachEnd` each time the page scrolls to its end, so its owner can load more. With `refocus`, the kept cell hands focus to its
  * first link or button as it is drawn, for a modal that gave focus back before the cell was there. Cells put before the visible ones leave those in
  * place. It scrolls with the page.
  */
@@ -159,6 +173,7 @@ export const VirtualGrid = <Msg, Item, Requirements>(h: Html.H<Msg>, options: Vi
 
   return VirtualList(h, {
     key: options.key,
+    onEmit: listEvents(options.onReachEnd),
     props: listProps(options.props),
     view: (virtualList) => {
       return virtualList.list(h.div.class(options.props.class)).children(

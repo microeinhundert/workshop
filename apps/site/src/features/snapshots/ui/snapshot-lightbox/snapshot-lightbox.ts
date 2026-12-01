@@ -164,7 +164,7 @@ export const SnapshotLightboxNoDeps = Html.component({
     },
   },
   view: (h, model) => {
-    const { assessment, card, collections, favorite, hasNext, hasPrevious, id, isOpen, licenceMode } = h.props;
+    const { assessment, card, collections, favorite, hasNext, hasPrevious, id, isOpen, licenceMode, position } = h.props;
 
     return Modal(h, {
       key: LIGHTBOX_ID,
@@ -187,6 +187,7 @@ export const SnapshotLightboxNoDeps = Html.component({
             id,
             isOpen: model.isPanelOpen,
             licenceMode,
+            position,
             result: h.queries.detail,
           },
         });

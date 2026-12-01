@@ -30,6 +30,7 @@ const BETWEEN: typeof SnapshotLightboxProps.Type = {
   id: Option.some(SnapshotIdSchema.make('commons:2')),
   isOpen: true,
   licenceMode: 'commercial',
+  position: Option.some('2 of 3'),
 };
 
 /**

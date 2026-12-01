@@ -83,6 +83,17 @@ describe('Snapshot lightbox place', () => {
     assert.isFalse(place.loadsNext);
   });
 
+  it('reads its position among the gallery’s snapshots, still growing while a next page loads', () => {
+    const loading = lightboxPlace({
+      address: Option.some(SnapshotIdSchema.make('commons:2')),
+      hasMoreToLoad: true,
+      remembered: Option.none(),
+      snapshots: GALLERY,
+    });
+
+    assert.deepStrictEqual([openAt('commons:1').position, loading.position], [Option.some('1 of 2'), Option.some('2 of 2+')]);
+  });
+
   it('shows nothing, closed, once its close has played out', () => {
     const place = lightboxPlace({
       address: Option.none(),
