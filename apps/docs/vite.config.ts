@@ -1,6 +1,8 @@
 import { reactRouter } from '@react-router/dev/vite';
+import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import tailwindcss from '@tailwindcss/vite';
+import { Array } from 'effect';
 import { fumadocsMdx } from 'fumadocs-mdx/vite';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -39,6 +41,19 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // The test run's setup makes this package the working directory the suites' workers start in, since they read
+    // `content/`, `examples/` and `dist/` relative to it; Effect has no way to change it, so the setup calls Node's.
+    files: ['tests/helpers/generated-pages-setup.ts'],
+    rules: {
+      'eslint/no-restricted-globals': [
+        'error',
+        ...Array.filter(RESTRICTED_GLOBALS, ({ name }) => {
+          return name !== 'process';
+        }),
+      ],
+    },
+  },
+  {
     // A remark plugin changes the page's syntax tree in place, and must: fumadocs keys what it knows of a node (the
     // source of an embedded example, which the Markdown for agents reads) by the node itself, so linking a glossary term
     // replaces a node's children rather than copying the node.
@@ -67,6 +82,9 @@ export default defineConfig({
   base: SITE_BASE,
   lint: PACKAGE_LINT,
   plugins: [fumadocsMdx(), tailwindcss(), reactRouter()],
+  // React Router finds its configuration and `appDirectory` below Vite's root, which is the working directory unless
+  // set, so `vp test --root apps/docs` from the repository root would look for `app/root.tsx` there.
+  root: import.meta.dirname,
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's TypeScript modules; the
     // pages (`*.tsx`) are checked in the prerendered build instead.

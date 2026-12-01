@@ -16,6 +16,8 @@ npm run test:coverage             # vp test --coverage
 npm run build                     # the reference pages, then the prerendered site in dist/pages
 ```
 
+A suite also runs from the repository root, as a worktree agent that cannot `cd` runs it: `npx vp test <file> --root apps/docs`. `vite.config.ts` sets Vite's `root` to this directory, where React Router finds its configuration and `src/app/`, and the test run's setup (`tests/helpers/generated-pages-setup.ts`) makes it the working directory the suites read `content/`, `examples/` and `dist/` from.
+
 ## Every page is prerendered, and search runs in the browser
 
 `react-router.config.ts` turns server rendering off and lists what the build prerenders (`prerenderPaths`, `src/app/vite/prerender-paths.ts`): the routes without parameters of `src/app/routes.ts` (the landing page and the search index) and one docs page per MDX file of `content/docs/`. Each page is written as HTML, with the `.data` file a navigation in the browser loads in its place, and the fallback page answers any other path in the browser. The search index route (`src/app/http/search-index.ts`) is prerendered to the file `api/search`, which the search dialog (`src/shared/ui/search-dialog.tsx`) downloads once and searches in the browser. A docs URL that names no page fails its prerender, and so the build (`docsPageData`, `src/pages/docs/docs-page/docs-page-queries.ts`).
