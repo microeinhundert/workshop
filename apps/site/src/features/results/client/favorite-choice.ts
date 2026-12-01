@@ -73,9 +73,15 @@ const chosenListing = (choice: FavoriteChoice) => {
               return group;
             },
           ),
-          Match.orElse((image) => {
-            return entry(image);
-          }),
+          Match.when(
+            {
+              kind: 'single',
+            },
+            (image) => {
+              return entry(image);
+            },
+          ),
+          Match.exhaustive,
         );
       }),
     };

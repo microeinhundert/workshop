@@ -191,9 +191,10 @@ export const boundOutput = (text: string, bounds: OutputBounds): BoundedOutput =
     Match.when('tsc', () => {
       return dedupeTsc(lines);
     }),
-    Match.orElse(() => {
+    Match.when('none', () => {
       return keepAll(lines);
     }),
+    Match.exhaustive,
   );
 
   const bounded = capLines(Array.map(shown, shownText(bounds.maxLineChars)), bounds.maxLines);

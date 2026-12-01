@@ -11,9 +11,10 @@ const partText = (part: DoubleQuotedPart | WordPart): string => {
     Match.tag('DoubleQuoted', ({ parts }) => {
       return Array.join(Array.map(parts, partText), '');
     }),
-    Match.orElse(({ text }) => {
+    Match.tag('AnsiCQuoted', 'Arithmetic', 'CommandSubstitution', 'Escaped', 'Literal', 'Parameter', 'ProcessSubstitution', 'SingleQuoted', ({ text }) => {
       return text;
     }),
+    Match.exhaustive,
   );
 };
 

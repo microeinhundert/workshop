@@ -107,6 +107,7 @@ export const answerHook = (event: HookEvent) => {
     Match.when('SessionStart', () => {
       return answer(event).pipe(Effect.catch(sessionStartNotice), Effect.catchDefect(sessionStartNotice));
     }),
-    Match.orElse(answer),
+    Match.whenOr('PostToolUse', 'PreToolUse', 'Stop', 'SubagentStop', 'UserPromptSubmit', answer),
+    Match.exhaustive,
   );
 };

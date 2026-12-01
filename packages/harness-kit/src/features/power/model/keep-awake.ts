@@ -135,6 +135,7 @@ export const keepAwakeStep = (event: HookEvent, verdict: Verdict, rearm: boolean
 
       return 'release';
     }),
-    Match.orElse(Function.constant('keep')),
+    Match.whenOr('PostToolUse', 'PreToolUse', 'SessionStart', 'SubagentStop', Function.constant('keep')),
+    Match.exhaustive,
   );
 };

@@ -145,9 +145,10 @@ const firstCommitPending = Effect.fnUntraced(function* (options: BranchNameOptio
 const judgedNow = (options: BranchNameOptions, commit: BranchCommit) => {
   return Match.value(options.checkOn).pipe(
     Match.when('every_commit', Function.constant(Effect.succeed(true))),
-    Match.orElse(() => {
+    Match.when('first_commit', () => {
       return firstCommitPending(options, commit);
     }),
+    Match.exhaustive,
   );
 };
 

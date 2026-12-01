@@ -13,7 +13,8 @@ const addedContext = (decision: Decision) => {
     Match.tag('Context', (context) => {
       return context.text;
     }),
-    Match.orElse(Function.constant('')),
+    Match.tag('Allow', 'Ask', 'BlockStop', 'Deny', Function.constant('')),
+    Match.exhaustive,
   );
 };
 

@@ -136,9 +136,10 @@ const shellInput = (command: SimpleCommand, unwrapped: Unwrapped) => {
     Match.when('input', () => {
       return heldInput(command);
     }),
-    Match.orElse(() => {
+    Match.whenOr('command', 'script', () => {
       return Option.none<string>();
     }),
+    Match.exhaustive,
   );
 
   return Option.orElse(held, () => {
@@ -160,7 +161,7 @@ const derivedScript = (command: SimpleCommand, unwrapped: Unwrapped) => {
         };
       });
     }),
-    Match.orElse(() => {
+    Match.whenOr('command', 'input', () => {
       return Option.map(shellInput(command, unwrapped), (text) => {
         return {
           text,
@@ -174,6 +175,7 @@ const derivedScript = (command: SimpleCommand, unwrapped: Unwrapped) => {
         };
       });
     }),
+    Match.exhaustive,
   );
 };
 

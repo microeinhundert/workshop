@@ -236,9 +236,10 @@ export const takePrefix = (unwrapped: Unwrapped, program: string) => {
       Match.when('script', () => {
         return scriptSettings(unwrapped, program, rest);
       }),
-      Match.orElse(() => {
+      Match.when('command', () => {
         return commandSettings(unwrapped, words);
       }),
+      Match.exhaustive,
     );
 
     return Option.some(takeWrapper(unwrapped, words.taken, settings));

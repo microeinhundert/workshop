@@ -90,7 +90,7 @@ const SLIDE_STATES = LookupTable.make<SlideState, SlideStateView>({
  * The state the slide of an image without a picture shows.
  */
 const slideState = (image: ViewerImage): SlideState => {
-  return Match.value(imageState(image)).pipe(Match.when('generating', Function.constant<SlideState>('generating')), Match.orElse(Function.constant<SlideState>('failed')));
+  return Match.value(imageState(image)).pipe(Match.when('generating', Function.constant<SlideState>('generating')), Match.whenOr('failed', 'ready', Function.constant<SlideState>('failed')), Match.exhaustive);
 };
 
 /**

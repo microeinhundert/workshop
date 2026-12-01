@@ -71,8 +71,9 @@ export const deletionExit = (target: DeletionTarget, page: DeletionPage, outcome
     Match.when('group', () => {
       return Option.liftPredicate<DeletionExit>('groups', Function.constant(isGroupGone));
     }),
-    Match.orElse(() => {
+    Match.when('library', () => {
       return Option.none<DeletionExit>();
     }),
+    Match.exhaustive,
   );
 };
