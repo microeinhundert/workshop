@@ -29,8 +29,17 @@ Every adapter answers `capabilities` with the operations it supports. The kit ca
 
 An external Policy answers `decide`. Its input is the hook call in Claude Code's own field names (`hook_event_name`, `session_id`, `tool_name`, `tool_input` and so on), and its output is `{"decision": …}`, the same [Decision](/docs/concepts/policies-and-decisions#decisions) an in-process Policy returns, tagged by `_tag`:
 
-```text
-{"protocol": 1, "output": {"decision": {"_tag": "Deny", "reason": "A forced push rewrites history others build on.", "fix": "Push without --force, or ask a person to."}}}
+```jsonl
+{
+  "protocol": 1,
+  "output": {
+    "decision": {
+      "_tag": "Deny",
+      "reason": "A forced push rewrites history others build on.",
+      "fix": "Push without --force, or ask a person to."
+    }
+  }
+}
 ```
 
 A configuration names the executable under `adapters` and runs it with the built-in `external` Policy, which takes the `adapter`, the `events`, and optionally `tools`, `agentTypes` and `timeoutMillis` (10 seconds). It fails closed unless the entry opens it. [Writing an external Policy or adapter](/docs/guides/external-adapter) walks through one.
@@ -49,7 +58,7 @@ An executable adapter is `{ executable, timeoutMillis? }`; a path starting with 
 
 `harness-kit config check` asks every adapter for its `capabilities`, so a broken executable shows up before a hook needs it:
 
-```text
+```harness
 harness.config.ts loads, with 3 Policies.
 The adapter tracker supports capabilities, get_issue.
 ```

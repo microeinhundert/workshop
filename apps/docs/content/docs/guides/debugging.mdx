@@ -11,7 +11,9 @@ When the agent reports a refusal you did not expect, or a call goes through that
 npx harness-kit config check
 ```
 
-It loads the configuration exactly as a hook does, asks every adapter what it can do and which account it is signed in as, and checks that `.claude/settings.json` holds the hook entries the configuration needs. Each problem comes with its fix. A configuration that does not load refuses almost every tool call, so this is the first thing to rule out.
+It loads the configuration exactly as a hook does, asks every adapter what it can do and who it is signed in as, and checks the hook entries in `.claude/settings.json`. Each problem comes with its fix.
+
+<Callout title="Rule this out first">A configuration that does not load refuses almost every tool call.</Callout>
 
 `settings check` checks only the hook entries; CI runs it so the configuration and the settings never drift apart.
 
@@ -23,7 +25,7 @@ It loads the configuration exactly as a hook does, asks every adapter what it ca
 npx harness-kit explain < payload.json
 ```
 
-```text
+```harness
 PreToolUse of Bash in session try
 - kubectl denies (20.9 ms): `kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
@@ -44,7 +46,7 @@ A payload is the JSON Claude Code sends: at least `session_id`, `transcript_path
 
 Start Claude Code with `HARNESS_KIT_DEBUG=1` (or `true`, `yes`, `on`) to turn the debug log on. Every hook call then writes its log lines, each Policy's Decision and timing among them, to a file of the session's state, `.git/harness-kit/<session id>/debug/<time>-<event>-<n>.log`:
 
-```text
+```log
 timestamp=2026-12-01T10:17:05.617Z level=DEBUG fiber=#10 message=policy_decided decision=Deny duration_ms=11.44887 policy=kubectl
 timestamp=2026-12-01T10:17:05.624Z level=DEBUG fiber=#13 message=policy_decided decision=Allow duration_ms=17.506628 policy=self-protection
 ```

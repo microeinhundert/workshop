@@ -13,9 +13,10 @@ const FENCED_BLOCK = /^(`{3,})[^\n]*\n(?<code>[\s\S]*?)^\1\s*$/gmu;
 const CODE_SPAN = /`(?<code>[^`\n]+)`/gu;
 
 /**
- * A command line of the kit, as a code span or a line of a code block holds it: `harness-kit …`, behind `npx` too.
+ * A command line of the kit, as a code span or a line of a code block holds it: `harness-kit …`, behind `npx` too, and
+ * behind the `$ ` prompt of a console session.
  */
-const COMMAND_LINE = /^(?:npx (?:--prefix \S+ )?)?harness-kit(?: (?<rest>.*))?$/u;
+const COMMAND_LINE = /^(?:\$ )?(?:npx (?:--prefix \S+ )?)?harness-kit(?: (?<rest>.*))?$/u;
 
 /**
  * An entry's constructor or adapter, as `use: 'name'` or `"use": "name"`.

@@ -1,0 +1,61 @@
+---
+title: Overview
+description: Real-world guardrails, each a short walkthrough with a tested configuration and the exact message the agent reads.
+---
+
+Each recipe solves one task a team meets in its first week with an agent. You copy one entry into `harness.config.ts`, sync the hooks, and try it.
+
+Every configuration here is type-checked and run by the docs' tests, and every message is what the hook really writes.
+
+<Cards>
+  <Card title="Stop force-pushes to shared branches" href="/docs/recipes/stop-force-pushes">
+    The agent pushes its own branch; `main` and release branches stay with people.
+  </Card>
+  <Card title="Keep kubectl read-only" href="/docs/recipes/kubectl-read-only">
+    Reads pass, changes are refused, and production is off limits.
+  </Card>
+  <Card title="Protect secrets and the harness itself" href="/docs/recipes/protect-secrets">
+    No write to `secrets/`, `.env` files or the hook settings.
+  </Card>
+  <Card title="Run lint before the agent stops" href="/docs/recipes/lint-before-stop">
+    The turn goes on until lint passes.
+  </Card>
+  <Card title="Format every edited file" href="/docs/recipes/format-edited-files">
+    Prettier runs on each file right after the edit.
+  </Card>
+  <Card title="Issue keys in branch names, status synced" href="/docs/recipes/issue-keys">
+    `feat/shop-142-cart`, and Jira follows the pull request.
+  </Card>
+  <Card title="A complete setup: this repository's own" href="/docs/recipes/this-repository">
+    The configuration the kit's own repository runs on, part by part.
+  </Card>
+</Cards>
+
+## How every recipe works
+
+<Steps>
+<Step>
+
+### Add the entry
+
+Copy the recipe's entries into the `policies` of your `harness.config.ts`. An entry turns one [built-in Policy](/docs/policies) on.
+
+</Step>
+<Step>
+
+### Check it and sync the hooks
+
+```npm
+npx harness-kit config check
+npx harness-kit settings sync
+```
+
+</Step>
+<Step>
+
+### Try it
+
+Ask the agent to do what the recipe guards against. It reads the message the recipe quotes. To try it without an agent, see [Debugging a configuration](/docs/guides/debugging).
+
+</Step>
+</Steps>

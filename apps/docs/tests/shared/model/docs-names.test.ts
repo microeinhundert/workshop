@@ -25,7 +25,7 @@ layer(NodeServices.layer)('unknownDocsNames', (it) => {
     });
   });
 
-  it.effect('names every command, flag, built-in, preset, operation and key a page gives that does not exist', () => {
+  it.effect('names every command, flag, built-in, preset, operation and key a page gives that does not exist, behind a console prompt too', () => {
     return Effect.gen(function* () {
       const reference = yield* harnessKitReference;
 
@@ -35,6 +35,7 @@ layer(NodeServices.layer)('unknownDocsNames', (it) => {
           '`{ use: \'branch-names\' }` with `{ "preset": "kubectl-prod" }`.',
           "`contracts.tracker.get_issues` and the configuration's `hookBinary`.",
           '```sh\nharness-kit gates resolve --yaml\n```',
+          '```console\n$ npx harness-kit gates list\nnpm test\n```',
         ],
         '\n\n',
       );
@@ -43,6 +44,7 @@ layer(NodeServices.layer)('unknownDocsNames', (it) => {
         [...unknownDocsNames(reference, page)],
         [
           'harness-kit gates resolve has no flag --yaml',
+          'harness-kit gates has no command list',
           'harness-kit settings has no command write',
           'harness-kit config check has no flag --strict',
           'harness-kit has no command lint',

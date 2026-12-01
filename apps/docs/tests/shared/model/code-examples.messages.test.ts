@@ -78,6 +78,76 @@ const QUOTED_MESSAGES: readonly QuotedMessage[] = [
     page: 'guides/external-adapter.mdx',
     text: 'A forced push rewrites history others build on.\nFix: Push without --force, or ask a person to.',
   },
+  {
+    command: 'git push --force origin main',
+    config: 'recipes/force-push.config.ts',
+    page: 'recipes/stop-force-pushes.mdx',
+    text: 'Blocked: this push writes to main, a shared branch.\nFix: Move the work onto a branch of its own: git switch -c <task type>/<issue key>-<slug> --no-track origin/<shared branch>, then push that branch. If you genuinely need to move a shared branch, run the push yourself, outside the agent.',
+  },
+  {
+    command: 'kubectl apply -f deploy.yaml',
+    config: 'recipes/kubectl.config.ts',
+    page: 'recipes/kubectl-read-only.mdx',
+    text: '`kubectl apply -f deploy.yaml` is refused: the kubectl command table never allows `apply`.\nFix: Do not run it; if it is needed, ask the developer to run it by hand.',
+  },
+  {
+    command: 'kubectl --context prod-eu get pods',
+    config: 'recipes/kubectl.config.ts',
+    page: 'recipes/kubectl-read-only.mdx',
+    text: '`kubectl --context prod-eu get pods` is refused: context `prod-eu` is a production context, where the kubectl command table allows only local commands.\nFix: Do not run it; if it is needed, ask the developer to run it by hand.',
+  },
+  {
+    command: 'echo token > secrets/api.key',
+    config: 'recipes/secrets.config.ts',
+    page: 'recipes/protect-secrets.mdx',
+    text: 'a > redirection would write /work/repository/secrets/api.key, which this configuration protects from shell writes (secrets/**, **/.env, **/.env.*).\nFix: Secrets are rotated by a person: ask for the change instead.',
+  },
+  {
+    command: 'echo {} > .claude/settings.json',
+    config: 'recipes/secrets.config.ts',
+    page: 'recipes/protect-secrets.mdx',
+    text: "a > redirection would write /work/repository/.claude/settings.json, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.",
+  },
+  {
+    agentType: 'verifier',
+    command: 'npm run lint -- --fix',
+    config: '../../../harness.config.ts',
+    page: 'recipes/this-repository.mdx',
+    text: '`npm run lint -- --fix` is refused: the npm command table denies one of its arguments.\nFix: The verifier only runs: npm run check|lint|typecheck|test|fmt:check|boundaries, with no option but --filter and --; git status|diff|log|show, without --output; node -v.',
+  },
+];
+
+/**
+ * A call a recipe's table of what it catches answers, with the answer it shows: refused (exit 2) or let through (0).
+ */
+interface DecidedCall {
+  readonly agentType?: string;
+  readonly command: string;
+  readonly config: string;
+  readonly exitCode: 0 | 2;
+}
+
+/**
+ * The calls of the recipes' tables of what they catch that a `PreToolUse` call of Bash in the stand-in repository
+ * answers; the git guards that ask a real repository are covered by `code-examples.recipes.test.ts`.
+ */
+const DECIDED_CALLS: readonly DecidedCall[] = [
+  { command: 'git push --force origin main', config: 'recipes/force-push.config.ts', exitCode: 2 },
+  { command: 'git push origin HEAD:main', config: 'recipes/force-push.config.ts', exitCode: 2 },
+  { command: 'git push origin release/2.4', config: 'recipes/force-push.config.ts', exitCode: 2 },
+  { command: 'git push --mirror', config: 'recipes/force-push.config.ts', exitCode: 2 },
+  { command: 'git push --all', config: 'recipes/force-push.config.ts', exitCode: 2 },
+  { command: 'git push origin feat/shop-142-cart', config: 'recipes/force-push.config.ts', exitCode: 0 },
+  { command: 'kubectl --context dev get pods', config: 'recipes/kubectl.config.ts', exitCode: 0 },
+  { command: 'kubectl --context dev delete pod web-1', config: 'recipes/kubectl.config.ts', exitCode: 2 },
+  { command: 'kubectl --context dev apply -f deploy.yaml', config: 'recipes/kubectl.config.ts', exitCode: 2 },
+  { command: 'kubectl --context prod-eu get pods', config: 'recipes/kubectl.config.ts', exitCode: 2 },
+  { command: 'sh -c "kubectl delete pod web-1"', config: 'recipes/kubectl.config.ts', exitCode: 2 },
+  { command: 'echo token > secrets/api.key', config: 'recipes/secrets.config.ts', exitCode: 2 },
+  { command: 'rm .env', config: 'recipes/secrets.config.ts', exitCode: 2 },
+  { command: 'cat secrets/api.key', config: 'recipes/secrets.config.ts', exitCode: 0 },
+  { command: 'echo {} > .claude/settings.json', config: 'recipes/secrets.config.ts', exitCode: 2 },
+  { agentType: 'verifier', command: 'npm run lint', config: '../../../harness.config.ts', exitCode: 0 },
 ];
 
 layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/repository', 'feat/abc-1-docs')])), {
@@ -118,6 +188,34 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/re
       );
 
       assert.deepStrictEqual(Array.flatten(problems), []);
+    });
+  });
+
+  it.effect("answers each call of a recipe's table of what it catches as the table shows", () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const answers = yield* Effect.forEach(
+        DECIDED_CALLS,
+        Effect.fnUntraced(function* (decided: DecidedCall) {
+          const run = yield* runHook(path.resolve('examples', decided.config), {
+            ...preToolUse(decided.command),
+            agentType: Option.fromUndefinedOr(decided.agentType),
+          });
+
+          return `${decided.config}: ${decided.command} → ${run.exitCode}`;
+        }),
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(
+        answers,
+        Array.map(DECIDED_CALLS, (decided) => {
+          return `${decided.config}: ${decided.command} → ${decided.exitCode}`;
+        }),
+      );
     });
   });
 });
