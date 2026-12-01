@@ -5,7 +5,7 @@ import { ConfigChain } from '#src/features/config/model/config-chain.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { describeArea, type SelfProtectionOptions } from '#src/features/protection/lib/self-protection-constructor.ts';
-import { callWrites, projectFolder, type ToolCall, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
+import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, projectFolder, type ToolCall, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
 import { mentionsArea, mentionsAreaInPieces, PROTECTED_AREAS, type ProtectedArea, type ProtectedPlaces, type ProtectedWrite, protectedWrite } from '#src/features/protection/model/protected-areas.ts';
 import type { SubstitutedWrite } from '#src/features/protection/model/redirection-targets.ts';
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
@@ -109,6 +109,16 @@ const rawRefusal = (area: ProtectedArea) => {
 };
 
 /**
+ * The refusal of a command that hides a command substitution in text bash evaluates (`hiddenCode`).
+ */
+const hiddenRefusal = (text: string) => {
+  return DecisionSchema.cases.Deny.make({
+    fix: HIDDEN_CODE_FIX,
+    reason: hiddenCodeReason(text),
+  });
+};
+
+/**
  * The refusal of a redirection whose target a substitution builds from text that names a protected area.
  */
 const substitutedRefusal = ({ area, write }: { readonly area: ProtectedArea; readonly write: SubstitutedWrite }) => {
@@ -159,6 +169,10 @@ const protectionDecision = (options: SelfProtectionOptions) => {
   return Effect.fnUntraced(function* (call: ToolCall) {
     const places = yield* protectedPlaces(call);
     const found = yield* callWrites(call);
+
+    if (Option.isSome(found.hidden) && Array.isReadonlyArrayNonEmpty(guarded)) {
+      return hiddenRefusal(found.hidden.value);
+    }
 
     return Option.match(protectedWrite(places, guarded, found.writes), {
       onNone: () => {

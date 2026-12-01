@@ -49,6 +49,10 @@ describe('parse: text it cannot read completely', () => {
       source: 'echo ${HOME',
     },
     {
+      message: 'The ${ that starts here is never closed.',
+      source: 'echo ${ git push',
+    },
+    {
       message: 'The $(( that starts here is never closed.',
       source: 'echo $((1 + 2',
     },

@@ -77,7 +77,94 @@ describe('invocations', () => {
         commands: ['wc -l'],
         source: '(( $(( $(wc -l) )) ))',
       },
+      {
+        commands: ['id'],
+        source: "(( '))' $(id) ))",
+      },
+      {
+        commands: ['id', `echo '$(( "))" + $(id) ))'`],
+        source: 'echo $(( "))" + $(id) ))',
+      },
+      {
+        commands: ["echo ')'", `echo '$(( $(echo '\\'')'\\'') ))'`],
+        source: "echo $(( $(echo ')') ))",
+      },
     ])('a command substituted inside arithmetic matches: $source', ({ commands, source }) => {
+      assert.deepStrictEqual(commandsOf(source), commands);
+    });
+
+    it.each([
+      {
+        commands: ['id', `echo '\${x:-$(id)}'`],
+        source: `echo \${x:-$(id)}`,
+      },
+      {
+        commands: ['id', `echo '\${a[$(id)]}'`],
+        source: `echo \${a[$(id)]}`,
+      },
+      {
+        commands: ['id', `echo '\${x:-'\\''}'\\''$(id)}'`],
+        source: `echo \${x:-'}'$(id)}`,
+      },
+      {
+        commands: ['id', `echo '\${x:-'\\\\'}$(id)}'`],
+        source: `echo \${x:-\\}$(id)}`,
+      },
+      {
+        commands: ['id', `echo '\${x:$(id)}'`],
+        source: `echo \${x:$(id)}`,
+      },
+      {
+        commands: ['date', 'id', `echo '\${x/\`date\`/\${y:-$(id)}}'`],
+        source: `echo "\${x/\`date\`/\${y:-$(id)}}"`,
+      },
+      {
+        commands: ['id', 'git status'],
+        source: `(( \${x:-$(id)} )) && git status`,
+      },
+      {
+        commands: ['id', `echo '$(( \${a[$(id)]} + 1 ))'`],
+        source: `echo $(( \${a[$(id)]} + 1 ))`,
+      },
+      {
+        commands: ['id', `echo '$(( \${x:$(id)} ))'`],
+        source: `echo $(( \${x:$(id)} ))`,
+      },
+    ])(`a command substituted inside \${…} after the name matches: $source`, ({ commands, source }) => {
+      assert.deepStrictEqual(commandsOf(source), commands);
+    });
+
+    it.each([
+      {
+        commands: ['echo hi', `echo '\${ echo hi; }'`],
+        source: `echo \${ echo hi; }`,
+      },
+      {
+        commands: ['echo hi', `echo '\${| echo hi; }'`],
+        source: `echo \${| echo hi; }`,
+      },
+      {
+        commands: ['rm -rf .claude', `echo '\${\\trm -rf .claude;}'`],
+        source: `echo \${\trm -rf .claude;}`,
+      },
+    ])(`a command run by bash 5.3's \${ …; } and \${| …; } matches: $source`, ({ commands, source }) => {
+      assert.deepStrictEqual(commandsOf(source), commands);
+    });
+
+    it.each([
+      {
+        commands: [`echo '\${#x}'`],
+        source: `x=abc; echo \${#x}`,
+      },
+      {
+        commands: [`echo '\${!x}'`],
+        source: `x=abc; echo \${!x}`,
+      },
+      {
+        commands: [`echo '\${!x*}'`],
+        source: `x=abc; echo \${!x*}`,
+      },
+    ])(`a length or an indirection has no value the walk knows: $source`, ({ commands, source }) => {
       assert.deepStrictEqual(commandsOf(source), commands);
     });
 

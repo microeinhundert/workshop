@@ -152,7 +152,7 @@ export default defineConfig({
             // the hook path already loads.
             includeDependenciesRecursively: false,
             name: 'shell-syntax',
-            test: /packages[\\/]shell-syntax[\\/]|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|package-launchers|redirection-writes)\.ts$|[\\/]shell-writes\.ts$/u,
+            test: /packages[\\/]shell-syntax[\\/]|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|package-launchers|redirection-writes)\.ts$|[\\/](?:argv-writes|evaluated-text|hidden-code|line-variables|shell-writes)\.ts$/u,
           },
         ],
       },
@@ -178,9 +178,9 @@ export default defineConfig({
       },
     },
     // Every git the run spawns, the code under test's too, reads an empty global configuration of the run's own and no
-    // system one (`tests/helpers/git-config-isolation.ts`); every Node the run spawns keeps its compile cache in a folder
-    // of the run's own (`tests/helpers/compile-cache-isolation.ts`); a bundled-bin test stops on a bundle that is not
-    // built or older than its sources (`tests/helpers/bundle-freshness.ts`).
+    // system one (`tests/helpers/git-config-isolation.ts`); every bundled bin the run spawns keeps its compile cache in
+    // a folder of the run's own (`tests/helpers/compile-cache-isolation.ts`); a bundled-bin test stops on a bundle that
+    // is not built or older than its sources (`tests/helpers/bundle-freshness.ts`).
     globalSetup: ['tests/helpers/git-config-isolation.ts', 'tests/helpers/compile-cache-isolation.ts', 'tests/helpers/bundle-freshness.ts'],
     isolate: false,
     projects: [

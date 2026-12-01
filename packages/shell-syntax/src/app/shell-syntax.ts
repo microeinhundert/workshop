@@ -39,6 +39,7 @@ export {
   HereString,
   If,
   Loop,
+  Parameter,
   Pipeline,
   ProcessSubstitution,
   Redirection,
@@ -52,4 +53,4 @@ export {
 
 export { allPipelines } from '#src/features/syntax/model/traverse.ts';
 
-export { AnsiCQuoted, Escaped, Literal, Parameter, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';
+export { AnsiCQuoted, Escaped, Literal, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';

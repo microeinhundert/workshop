@@ -3,14 +3,15 @@ import { Array, Function, Match, Option, Predicate, Struct } from 'effect';
 import type { AnyRedirection, ArithmeticPart, Command, DoubleQuotedPart, Pipeline, Script, Word, WordPart } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
- * The scripts a part runs: a command or process substitution's, and those inside double quotes and arithmetic.
+ * The scripts a part runs: a command or process substitution's, and those inside double quotes, arithmetic and a
+ * parameter expansion's braces.
  */
 const partScripts = (part: ArithmeticPart | DoubleQuotedPart | WordPart): readonly Script[] => {
   if (Predicate.isTagged(part, 'CommandSubstitution') || Predicate.isTagged(part, 'ProcessSubstitution')) {
     return [part.script];
   }
 
-  if (Predicate.isTagged(part, 'DoubleQuoted') || Predicate.isTagged(part, 'Arithmetic')) {
+  if (Predicate.isTagged(part, 'DoubleQuoted') || Predicate.isTagged(part, 'Arithmetic') || Predicate.isTagged(part, 'Parameter')) {
     return Array.flatMap(part.parts, partScripts);
   }
 
