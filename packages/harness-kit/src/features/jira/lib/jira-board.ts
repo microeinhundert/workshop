@@ -93,7 +93,7 @@ export const fields = (jira: JiraConnection): TrackerCall<typeof FIELDS_OPERATIO
  */
 const sprintsOf = (sprintField: string) => {
   return (issue: JiraFoundIssue): readonly Sprint[] => {
-    return pipe(Option.fromNullishOr(issue.fields?.[sprintField]), Option.flatMap(decodeSprints), Option.flatMap(Option.fromNullishOr), Option.getOrElse(Array.empty<Sprint>));
+    return pipe(Option.fromNullishOr(issue.fields?.[sprintField]), Option.flatMap(decodeSprints), Option.flatMapNullishOr(Function.identity), Option.getOrElse(Array.empty<Sprint>));
   };
 };
 
