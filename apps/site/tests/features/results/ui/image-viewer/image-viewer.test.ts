@@ -12,7 +12,7 @@ layer(TestHost.layer())('Image viewer', (it) => {
   it.effect('passes every accessibility check while closed, leaving the page as it is', () => {
     return Effect.gen(function* () {
       const { container } = yield* ssr(ViewerHost, {
-        isOpen: false,
+        initialIsOpen: false,
       });
 
       const violations = yield* accessibilityViolations(container);

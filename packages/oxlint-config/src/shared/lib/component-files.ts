@@ -21,11 +21,6 @@ export interface ModulePlace {
 }
 
 /**
- * A component a module defines at its top level: the identifier it is bound to.
- */
-export type ComponentBinding = ESTree.BindingIdentifier;
-
-/**
  * The name an `Html.component` definition gives itself, and the node that gives it: the value of its `name` property.
  */
 export interface ComponentName {
@@ -177,8 +172,8 @@ const boundFunction = (declarator: ESTree.VariableDeclarator): Option.Option<Fun
 /**
  * The identifier a declarator binds, when it binds a plain name.
  */
-const boundIdentifier = (declarator: ESTree.VariableDeclarator): Option.Option<ComponentBinding> => {
-  return Option.liftPredicate(declarator.id, (id): id is ComponentBinding => {
+const boundIdentifier = (declarator: ESTree.VariableDeclarator): Option.Option<ESTree.BindingIdentifier> => {
+  return Option.liftPredicate(declarator.id, (id): id is ESTree.BindingIdentifier => {
     return id.type === 'Identifier';
   });
 };
@@ -203,7 +198,7 @@ const isComponentFunction = (name: string, fn: FunctionLike): boolean => {
  * the function.
  */
 export interface ViewFunction {
-  readonly binding: ComponentBinding;
+  readonly binding: ESTree.BindingIdentifier;
   readonly fn: FunctionLike;
 }
 
@@ -311,7 +306,7 @@ export const declaredBuilderFunction = (declaration: ESTree.Function): Option.Op
 /**
  * The identifiers of the view functions a module defines at its top level, in source order.
  */
-const viewFunctionBindings = (program: ESTree.Program): readonly ComponentBinding[] => {
+const viewFunctionBindings = (program: ESTree.Program): readonly ESTree.BindingIdentifier[] => {
   return Array.map(viewFunctions(program), (view) => {
     return view.binding;
   });
@@ -320,7 +315,7 @@ const viewFunctionBindings = (program: ESTree.Program): readonly ComponentBindin
 /**
  * The components a module defines at its top level: its `Html.component(…)` bindings and its view functions.
  */
-export const componentBindings = (sourceCode: SourceCode): readonly ComponentBinding[] => {
+export const componentBindings = (sourceCode: SourceCode): readonly ESTree.BindingIdentifier[] => {
   return [
     ...Array.flatMap(componentDefinitions(sourceCode), (declarator) => {
       return Option.toArray(boundIdentifier(declarator));

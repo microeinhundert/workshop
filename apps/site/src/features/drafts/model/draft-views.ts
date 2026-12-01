@@ -6,6 +6,7 @@ import { StageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { awaitingOf, AwaitingSchema } from '#src/features/drafts/model/stage-turn.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 import { ImageReferenceSchema } from '#src/shared/model/images.ts';
+import { sceneCreditField, SceneCreditSchema } from '#src/shared/model/scene-credit.ts';
 
 /**
  * Fields of a draft as the draft tools answer it: its stored fields plus its reference map, the questionnaire stage
@@ -17,6 +18,7 @@ const DRAFT_FIELDS = {
   awaiting: AwaitingSchema,
   nextStage: StageIdSchema,
   referenceMap: Schema.Array(ReferenceMapEntrySchema),
+  sceneCredit: Schema.optionalKey(SceneCreditSchema),
 };
 
 /**
@@ -82,5 +84,6 @@ export const draftView = (composition: Composition) => {
     awaiting: awaitingOf(composition),
     nextStage: composition.nextStage,
     referenceMap: composition.referenceImages.mapping(),
+    ...sceneCreditField(composition.scene),
   };
 };

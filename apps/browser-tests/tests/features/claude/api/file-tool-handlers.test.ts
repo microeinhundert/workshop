@@ -5,7 +5,8 @@ import { temporaryDirectory, writeFiles } from '@studio/test-kit/shared/lib/temp
 import { Array, Effect, FileSystem, Path, type Schema, Stream } from 'effect';
 
 import { fileToolHandlers } from '#src/features/claude/api/file-tool-handlers.ts';
-import { FileContentSchema, FileToolRefused, FileTools } from '#src/features/claude/model/file-tools.ts';
+import { FileToolRefused } from '#src/features/claude/model/file-tool-failures.ts';
+import { FileContentSchema, FileTools } from '#src/features/claude/model/file-tools.ts';
 
 /**
  * The first bytes of every PNG file.

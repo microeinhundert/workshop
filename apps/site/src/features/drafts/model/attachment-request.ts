@@ -3,7 +3,6 @@ import { Effect, Predicate, Schema } from 'effect';
 import { ImageRoleSchema } from '#src/features/drafts/model/image-role.ts';
 import { ReferenceKeySchema } from '#src/features/drafts/model/reference-images.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
-import { AttachmentFileInputSchema } from '#src/shared/model/images.ts';
 
 /**
  * Longest public image URL an attach request may name.
@@ -53,7 +52,7 @@ export const attachmentRequest = <File extends Schema.Constraint>(file: File) =>
  * An attach request as decoded: `file` stays loose and optional so the adapter can report a precise diagnostic for a
  * missing or malformed native file.
  */
-export const AttachmentRequestSchema = AttachmentFileInputSchema.pipe(Schema.optionalKey, attachmentRequest);
+export const AttachmentRequestSchema = Schema.Json.pipe(Schema.optionalKey, attachmentRequest);
 
 /**
  * An attach request: the draft, the chat file, the role it fills and, for an optional reference, its key and purpose.

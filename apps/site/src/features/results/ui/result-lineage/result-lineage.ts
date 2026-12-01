@@ -38,7 +38,7 @@ export const ResultLineage = <Msg>(h: Html.H<Msg>, options: ResultLineageOptions
                   id: `lineage-${link.relation}`,
                 })
                 .class(styles.link)
-                .children(h.span.class(styles.label).children(LINEAGE_LABELS[link.relation]), h.span.attr('aria-hidden', 'true').class(styles.arrow).children('→')),
+                .children(h.span.class(styles.label).children(LINEAGE_LABELS.get(link.relation)), h.span.attr('aria-hidden', 'true').class(styles.arrow).children('→')),
             );
           }),
         ),

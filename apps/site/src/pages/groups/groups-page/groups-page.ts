@@ -56,7 +56,7 @@ export const GroupsPageNoDeps = Html.component({
       }
 
       const next = $.evolve({
-        listed: ANSWERS_AFTER[$.model.listed],
+        listed: ANSWERS_AFTER.get($.model.listed),
       });
 
       if (!isListingTransition($.model.listed, false)) {
@@ -67,7 +67,7 @@ export const GroupsPageNoDeps = Html.component({
     },
   },
   view: (h, model) => {
-    const groupFolders = groupFoldersProps(h.queries.groups, h.props.start, JOINED_ENTER[model.listed]);
+    const groupFolders = groupFoldersProps(h.queries.groups, h.props.start, JOINED_ENTER.get(model.listed));
 
     return PageShell(h, {
       content: GroupFolders(h, {

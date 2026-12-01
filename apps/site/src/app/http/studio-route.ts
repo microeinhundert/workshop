@@ -8,6 +8,7 @@ import { DataRoute } from '#src/shared/model/routes/data-route.ts';
 import { FileRoute } from '#src/shared/model/routes/file-route.ts';
 import { FormRoute } from '#src/shared/model/routes/form-route.ts';
 import { PlatformRoute } from '#src/shared/model/routes/platform-route.ts';
+import { SnapshotFileRoute } from '#src/shared/model/routes/snapshot-file-route.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
@@ -103,7 +104,7 @@ const WRITE_OPTIONS = {
 /**
  * Every route of the Studio with its method, grouped by the controller that owns it: browser scripts and the stylesheet,
  * the operator's schema migrations, the pages' data calls, result files and the reference images they were generated
- * from, native form actions, pages and the platform endpoints. The routes are the templates of the route unions, which
+ * from, the snapshot files and their attribution manifests, native form actions, pages and the platform endpoints. The routes are the templates of the route unions, which
  * links, forms, redirects and the RPC client print from.
  */
 export const studioEndpoints = {
@@ -140,9 +141,17 @@ export const studioEndpoints = {
     home: endpoint('GET', StudioRoute.routes.Home, PAGE_OPTIONS),
     library: endpoint('GET', StudioRoute.routes.Library, PAGE_OPTIONS),
     result: endpoint('GET', StudioRoute.routes.Result, PAGE_OPTIONS),
+    snapshotCollection: endpoint('GET', StudioRoute.routes.SnapshotCollection, PAGE_OPTIONS),
+    snapshotCollections: endpoint('GET', StudioRoute.routes.SnapshotCollections, PAGE_OPTIONS),
+    snapshotFavorites: endpoint('GET', StudioRoute.routes.SnapshotFavorites, PAGE_OPTIONS),
+    snapshots: endpoint('GET', StudioRoute.routes.Snapshots, PAGE_OPTIONS),
   },
   platform: {
     mcp: endpoint('POST', PlatformRoute.routes.Mcp),
+  },
+  snapshots: {
+    attribution: endpoint('GET', SnapshotFileRoute.routes.Attribution),
+    original: endpoint('GET', SnapshotFileRoute.routes.Original),
   },
 };
 

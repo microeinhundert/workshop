@@ -9,6 +9,7 @@ import { requireStoredResult } from '#src/features/generations/model/stored-resu
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { Results, type ResultStore } from '#src/shared/model/result-store.ts';
+import { sceneCreditField } from '#src/shared/model/scene-credit.ts';
 import { ASSET_TYPE_AND_SIZE_KEYS, type AssetMetadata, type RangeImageSource, type StoredAsset } from '#src/shared/model/stored-asset.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
@@ -83,6 +84,7 @@ export const resultDescriptor = ({ asset, generation }: ReadyResult): UnlinkedSt
       available: true,
     },
     status: 'Ready',
+    ...sceneCreditField(generation.input?.scene),
   };
 };
 

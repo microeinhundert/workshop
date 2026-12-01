@@ -19,7 +19,7 @@ const FORMAT_NAMES = LookupTable.make({
  * The display name of an image MIME type, or `image` for an unknown type.
  */
 export const formatName = (mime: string) => {
-  return Option.getOrElse(LookupTable.lookup(FORMAT_NAMES, mime), Function.constant('image'));
+  return Option.getOrElse(FORMAT_NAMES.lookup(mime), Function.constant('image'));
 };
 
 /**

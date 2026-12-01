@@ -1,0 +1,97 @@
+/**
+ * A chip is a field-sized well of the Select trigger's radius: at least 36px tall, so a press has room, with its words
+ * in the small size. At rest it is the field's tint with a hairline edge; the keyboard ring is the document's.
+ */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-control);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-3);
+  border: var(--size-border) solid var(--color-line);
+  border-radius: var(--radius-medium);
+  background: var(--color-field);
+  color: var(--color-ink);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-control);
+  cursor: pointer;
+  transition:
+    color var(--spring-snappy),
+    background-color var(--spring-snappy),
+    border-color var(--spring-snappy),
+    transform var(--spring-bouncy);
+}
+
+.chip:hover {
+  border-color: var(--color-line-strong);
+  background-color: var(--color-control);
+}
+
+.chip:active:not(:disabled) {
+  transform: scale(var(--scale-pressed));
+}
+
+.chip:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+/**
+ * A glyph in front of the words is the small icon size and keeps it.
+ */
+.chip > svg {
+  flex: none;
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+/**
+ * A chosen chip is filled with the accent, in the dark ink of the light surfaces: a radio of the kit sets
+ * `data-checked`, a toggle button is `aria-pressed`.
+ */
+.chip[data-checked],
+.chip[aria-pressed='true'] {
+  border-color: transparent;
+  background-color: var(--color-accent);
+  color: var(--color-on-light);
+}
+
+.chip[data-checked]:hover,
+.chip[aria-pressed='true']:hover {
+  background-color: var(--color-light);
+}
+
+/**
+ * The words are trimmed to the cap height and the baseline, so the chip centres the letters themselves rather than a line
+ * box with more room above them than below. A long label ends in an ellipsis, clipped only across, so no descender is cut.
+ */
+.label {
+  min-width: 0;
+  max-width: 24ch;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-box: trim-both cap alphabetic;
+}
+
+.remove {
+  display: grid;
+  flex: none;
+}
+
+.remove svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+.remove {
+  color: var(--color-muted);
+  transition: color var(--spring-snappy);
+}
+
+.chip:hover .remove {
+  color: var(--color-ink);
+}

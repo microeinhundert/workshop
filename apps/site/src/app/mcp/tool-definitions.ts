@@ -1,9 +1,10 @@
-import { Context, Schema } from 'effect';
+import { Schema } from 'effect';
 import { Tool } from 'effect/ai';
 
-import { AuthenticationError } from '#src/app/http/inbound-failures.ts';
 import { InspectionOutputSchema } from '#src/app/mcp/inspection-output.ts';
 import { ReferenceOutputSchema } from '#src/app/mcp/reference-output.ts';
+import { ToolFailureSchema } from '#src/app/mcp/tool-failure-schema.ts';
+import { DELETING_TOOL, OPEN_WORLD_TOOL, READING_TOOL, STUDIO_TOOL } from '#src/app/mcp/tool-hints.ts';
 import { attachmentRequest, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
 import { DraftAddressSchema, DraftRevisionSchema, DraftViewSchema, ReferenceRemovalSchema } from '#src/features/drafts/model/draft-views.ts';
 import { StageCatalogSchema } from '#src/features/drafts/model/stage-catalog.ts';
@@ -15,39 +16,6 @@ import { InspectionRequestSchema } from '#src/features/results/model/inspection-
 import { ResultChunkRequestSchema, ResultChunkSchema } from '#src/features/results/model/result-views.ts';
 import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
-import { StudioFailureSchema } from '#src/shared/model/studio-failures.ts';
-
-/**
- * Shorthand for an optional struct key, which keeps the parameter schemas below readable.
- */
-const optional = Schema.optionalKey;
-
-/**
- * Every failure a tool reports to the model: the Studio's own failures and a missing sign-in.
- */
-const ToolFailureSchema = Schema.Union([StudioFailureSchema, AuthenticationError]);
-
-/**
- * Hints shared by every Studio tool: it works on the user's own Studio, never on the open world, adds rather
- * than destroys, and publishes a closed input schema whose extra properties fail decoding.
- */
-const STUDIO_TOOL = Context.make(Tool.Destructive, false).pipe(Context.add(Tool.OpenWorld, false), Context.add(Tool.Strict, true));
-
-/**
- * Hints of a tool that only reads the user's Studio.
- */
-const READING_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.Readonly, true));
-
-/**
- * Hints of a tool that deletes saved data; repeating the call deletes nothing more.
- */
-const DELETING_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.Destructive, true), Context.add(Tool.Idempotent, true));
-
-/**
- * Hints of a tool that reaches outside the Studio: paid work at the external image provider, or an image on the
- * public web.
- */
-const OPEN_WORLD_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.OpenWorld, true));
 
 /**
  * The native file reference the ChatGPT host passes for an uploaded image.
@@ -55,8 +23,8 @@ const OPEN_WORLD_TOOL = STUDIO_TOOL.pipe(Context.add(Tool.OpenWorld, true));
 const NativeFileSchema = Schema.Struct({
   download_url: Schema.String,
   file_id: Schema.String,
-  file_name: optional(Schema.String),
-  mime_type: optional(Schema.String),
+  file_name: Schema.optionalKey(Schema.String),
+  mime_type: Schema.optionalKey(Schema.String),
 });
 
 /**

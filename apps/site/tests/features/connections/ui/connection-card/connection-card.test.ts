@@ -4,7 +4,7 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { renderedSendingView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
 import { CONNECTED_NOTICE, type ConnectionView } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionCard } from '#src/features/connections/ui/connection-card/connection-card.ts';
@@ -30,7 +30,7 @@ const cardFor = Effect.fnUntraced(function* (view: ConnectionView) {
       },
       onDisconnect: sent('disconnect'),
       props: {
-        submittedKeys: 0,
+        rejection: Option.none(),
         view,
       },
     });

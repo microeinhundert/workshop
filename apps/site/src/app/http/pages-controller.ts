@@ -41,4 +41,8 @@ export const pageRoutes = Layer.mergeAll(
   pageRoute(studioEndpoints.pages.home),
   pageRoute(studioEndpoints.pages.library),
   pageRoute(studioEndpoints.pages.result),
+  pageRoute(studioEndpoints.pages.snapshotCollection),
+  pageRoute(studioEndpoints.pages.snapshotCollections),
+  pageRoute(studioEndpoints.pages.snapshotFavorites),
+  pageRoute(studioEndpoints.pages.snapshots),
 );

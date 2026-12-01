@@ -1,0 +1,70 @@
+import { COUNTRY_BOUNDARIES } from '@studio/image-search/shared/model/geography/country-boundaries.ts';
+import { PLACES } from '@studio/image-search/shared/model/geography/places.ts';
+import { Array, Order } from 'effect';
+
+import type { SnapshotFilterChoice, SnapshotFilterOption } from '#src/features/snapshots/model/snapshot-filter-choice.ts';
+
+/**
+ * The order of a filter's choices: by how they read.
+ */
+const BY_LABEL = Order.mapInput(Order.String, (option: SnapshotFilterOption) => {
+  return option.label;
+});
+
+/**
+ * The filters of where a photograph was taken, as the sidebar offers them: a country of the bundled boundaries, a
+ * shortcut place (the German cities and regions and the European holiday destinations), and how strictly the location's
+ * evidence is held. A shortcut is pushed to the provider as a box and checked again against each snapshot's camera
+ * coordinate; an unknown location never passes any of them.
+ */
+export const LOCATION_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
+  {
+    label: 'Country',
+    name: 'country',
+    options: [
+      {
+        label: 'Any country',
+        value: '',
+      },
+      ...Array.sort(
+        Array.map(COUNTRY_BOUNDARIES, (boundary) => {
+          return {
+            label: boundary.name,
+            value: boundary.alpha2,
+          };
+        }),
+        BY_LABEL,
+      ),
+    ],
+  },
+  {
+    label: 'Place',
+    name: 'place',
+    options: [
+      {
+        label: 'Anywhere',
+        value: '',
+      },
+      ...Array.map(PLACES, (place) => {
+        return {
+          label: place.label,
+          value: place.id,
+        };
+      }),
+    ],
+  },
+  {
+    label: 'Location evidence',
+    name: 'locationEvidence',
+    options: [
+      {
+        label: 'Strict: the camera’s coordinates or capture-location metadata',
+        value: 'strict',
+      },
+      {
+        label: 'Also locations inferred from categories and tags',
+        value: 'with-inferred',
+      },
+    ],
+  },
+];

@@ -82,6 +82,10 @@ ruleTester.run('studio/require-settle-call', requireSettleCall, {
   ],
   valid: [
     {
+      code: `${IMPORTS}export class CopyLink extends Command.Service<CopyLink>()('links/CopyLink', options) {\n  static readonly layer = this.toLayer((link) => copyToClipboard(link).pipe(Effect.as(Copied()), Effect.catchTag('ClipboardRefused', toFailureMessage)));\n}`,
+      name: 'a browser-only command ends with Effect.as and Effect.catchTag where its failure is no Studio call failure',
+    },
+    {
       code: `${IMPORTS}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {\n  static readonly layer = this.toLayer((note) => save(note).pipe(settleCall({ onFailure: Failed, onSuccess: Saved })));\n}`,
     },
     {

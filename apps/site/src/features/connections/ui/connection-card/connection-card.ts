@@ -1,8 +1,9 @@
 import type { Html } from '@effect/ui/html';
 import { StatePill } from '@studio/ui/shared/ui/state-pill/state-pill.ts';
+import type { Option, Redacted } from 'effect';
 
 import { connectionLabel, connectionTone, type ConnectionView, noticeTone } from '#src/features/connections/model/connection-view.ts';
-import { ConnectionKeyForm, type ConnectionKeyFormProps } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
+import { ConnectionKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
 import { DisconnectRow } from '#src/features/connections/ui/disconnect-row/disconnect-row.ts';
 
 import styles from '#src/features/connections/ui/connection-card/connection-card.module.css';
@@ -61,15 +62,19 @@ const ConnectionCardTop = <Msg>(h: Html.H<Msg>, options: ConnectionCardTopOption
 };
 
 /**
- * Props of {@link ConnectionCard}: the keys submitted so far and the page it shows.
+ * Props of {@link ConnectionCard}: the server's rejection of the last key it was sent, which the key form shows, and
+ * the page it shows.
  */
-export type ConnectionCardProps = ConnectionKeyFormProps;
+export interface ConnectionCardProps {
+  readonly rejection: Option.Option<string>;
+  readonly view: ConnectionView;
+}
 
 /**
  * Options of {@link ConnectionCard}: the messages it sends and its props.
  */
 export interface ConnectionCardOptions<Msg> {
-  readonly onConnect: (submitted: Html.SubmitPayload) => Msg;
+  readonly onConnect: (key: Redacted.Redacted) => Msg;
   readonly onDisconnect: Msg;
   readonly props: ConnectionCardProps;
 }
@@ -77,7 +82,7 @@ export interface ConnectionCardOptions<Msg> {
 /**
  * The card showing the BFL connection state, the key form, the latest notice in a polite status region and, once
  * connected, the option to remove the saved key: a presentational view of {@link ConnectionView}, whose forms send
- * `onConnect` with the submitted fields and `onDisconnect`; the key form is cleared whenever `submittedKeys` grows.
+ * `onConnect` with the submitted key, redacted, and `onDisconnect`.
  */
 export const ConnectionCard = <Msg>(h: Html.H<Msg>, options: ConnectionCardOptions<Msg>) => {
   const { view } = options.props;
@@ -92,8 +97,16 @@ export const ConnectionCard = <Msg>(h: Html.H<Msg>, options: ConnectionCardOptio
       h.h2.id('connection-title').children('Black Forest Labs'),
       h.p.class(styles.description).children('Your API key connects Studio to FLUX 3 Image.'),
       ConnectionKeyForm(h, {
-        onSubmit: options.onConnect,
-        props: options.props,
+        onEmit: {
+          Submitted: ({ key }) => {
+            return options.onConnect(key);
+          },
+        },
+        props: {
+          busy: view.busy,
+          connected: view.connected,
+          rejection: options.props.rejection,
+        },
       }),
       h.output.attr('data-state', noticeTone(view)).id('status').class(styles.notice).children(view.message),
       ...disconnectRowOf(h, {

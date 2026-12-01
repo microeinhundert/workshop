@@ -1,7 +1,7 @@
 import { Array, Predicate, Schema } from 'effect';
 
 import type { StageAnswers } from '#src/features/drafts/model/stage-answers.ts';
-import { FINAL_STAGE, STAGE_CATALOG, StageDefinitionSchema, type StageId } from '#src/features/drafts/model/stage-catalog.ts';
+import { FinalStageIdSchema, STAGE_CATALOG, StageDefinitionSchema, type StageId } from '#src/features/drafts/model/stage-catalog.ts';
 import type { RequestId } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -53,7 +53,7 @@ export const awaitingOf = ({ answers, lastJob, nextStage }: DraftTurn): Awaiting
     return 'result';
   }
 
-  if (nextStage === FINAL_STAGE) {
+  if (nextStage === FinalStageIdSchema.literal) {
     return 'assistant';
   }
 

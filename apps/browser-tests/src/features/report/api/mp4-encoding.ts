@@ -4,7 +4,7 @@ import ffmpegPath from 'ffmpeg-static';
 
 import { VIDEO_FRAME } from '#src/features/report/model/video-frame.ts';
 import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Largest MP4 a pull request comment plays inline for every account.

@@ -1,17 +1,7 @@
-import { Effect, Schema } from 'effect';
+import { Effect } from 'effect';
 import { build, type BuildOptions } from 'esbuild';
 
-/**
- * Esbuild rejected a build; `cause` carries its diagnostics.
- */
-class EsbuildError extends Schema.TaggedError<
-  EsbuildError,
-  {
-    readonly brand: unique symbol;
-  }
->()('EsbuildError', {
-  cause: Schema.Defect(),
-}) {}
+import { EsbuildError } from './esbuild-failures.ts';
 
 /**
  * Runs one esbuild build as an Effect that fails with a typed {@link EsbuildError}.

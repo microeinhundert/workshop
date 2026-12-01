@@ -17,3 +17,12 @@ export const savedPreview = (model: typeof PreviewImageModel.Type): typeof Previ
     Match.orElse(Function.constant(model)),
   );
 };
+
+/**
+ * Whether an image holds its picture already: the browser finished it, whatever sent no event to a page that was not
+ * listening yet. An image that is finished without a picture is not judged, since a document without a network, such as a
+ * test's, finishes every image so.
+ */
+export const isLoadedImage = (image: Pick<HTMLImageElement, 'complete' | 'naturalWidth'>): boolean => {
+  return image.complete && image.naturalWidth > 0;
+};

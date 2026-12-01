@@ -10,11 +10,6 @@ import { isReferenceTo, packageAndGlobalReferences, type References } from '../.
 const FAILURES_SUFFIX = '-failures';
 
 /**
- * The suffix a module of failure classes must not carry.
- */
-const ERRORS_SUFFIX = '-errors';
-
-/**
  * Whether a node is a class declaration.
  */
 const isClassDeclaration = (node: ESTree.Node): node is ESTree.Class => {
@@ -71,21 +66,16 @@ const isFailureClass = (references: References): Predicate.Predicate<ESTree.Clas
 };
 
 /**
- * Whether a module of this name may declare this many failures: never in an `-errors` module, and several only in a
- * `-failures` module.
+ * Whether a module of this name may declare failures: only a `-failures` module, never an `-errors` one.
  */
-const isNamedForFailures = (stem: string, count: number): boolean => {
-  if (pipe(stem, String.endsWith(ERRORS_SUFFIX))) {
-    return false;
-  }
-
-  return count < 2 || pipe(stem, String.endsWith(FAILURES_SUFFIX));
+const isNamedForFailures = (stem: string): boolean => {
+  return pipe(stem, String.endsWith(FAILURES_SUFFIX));
 };
 
 /**
- * Keeps the modules that declare failure classes under one name: a module that declares several tagged error classes
- * is named `<name>-failures.ts`, and none is named `<name>-errors.ts`. A module that declares one failure may be named
- * for it (`tool-failed.ts` for `ToolFailed`) or sit beside the code that raises it.
+ * Keeps the modules that declare failure classes under one name: every module that declares a failure class (an Effect
+ * `Schema` or `Data` error class, tagged or not) is named `<concern>-failures.ts`, so `-errors.ts` and a module named
+ * for one failure (`tool-failed.ts`) are reported, as is a failure class beside the code that raises it.
  */
 export const failureModuleName = defineRule({
   create: (context) => {
@@ -100,7 +90,7 @@ export const failureModuleName = defineRule({
           return;
         }
 
-        if (!isNamedForFailures(stem, failures.length)) {
+        if (!isNamedForFailures(stem)) {
           context.report({
             messageId: 'failureModuleName',
             node: program,
@@ -111,10 +101,10 @@ export const failureModuleName = defineRule({
   },
   meta: {
     docs: {
-      description: 'Name a module that declares several failure classes `<name>-failures.ts`, never `<name>-errors.ts`.',
+      description: 'Declare failure classes only in modules named `<concern>-failures.ts`.',
     },
     messages: {
-      failureModuleName: 'A module of failure classes is named `<name>-failures.ts`, never `<name>-errors.ts`. Rename it, or split it so that each module declares one failure.',
+      failureModuleName: 'Declare failure classes only in a module named `<concern>-failures.ts`: rename this module, or move its failure classes into the `-failures.ts` module of their concern.',
     },
     type: 'suggestion',
   },

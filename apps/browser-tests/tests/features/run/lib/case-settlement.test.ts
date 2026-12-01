@@ -5,7 +5,7 @@ import { Array, Effect, Match, Option, Ref } from 'effect';
 import type { CaseAuthor, Judgement } from '#src/features/authoring/model/case-author.ts';
 import type { SpecOutcome } from '#src/features/browser/model/spec-outcome.ts';
 import { settleCase } from '#src/features/run/lib/case-settlement.ts';
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * The outcome of a spec run that passed.

@@ -6,11 +6,6 @@ import type { HeaderEdit } from '#src/features/sign-in/model/sign-in-outcome.ts'
 import type { SiteRequest } from '#src/features/sign-in/model/site-request.ts';
 
 /**
- * The Node request Vite's development server hands each middleware.
- */
-type IncomingMessage = Connect.IncomingMessage;
-
-/**
  * The part of a Node response that answers without a body: the status line and headers, then the end.
  */
 interface BareResponse {
@@ -25,7 +20,7 @@ interface BareResponse {
 /**
  * The view of a Node request that the sign-in emulation reads.
  */
-export const siteRequest = (request: IncomingMessage): SiteRequest => {
+export const siteRequest = (request: Connect.IncomingMessage): SiteRequest => {
   return {
     headers: Headers.fromInput(request.headers),
     method: Option.filter(Option.fromUndefinedOr(request.method), HttpMethod.isHttpMethod),
@@ -37,7 +32,7 @@ export const siteRequest = (request: IncomingMessage): SiteRequest => {
 /**
  * Removes a header from a Node request, from both its parsed `headers` and its `rawHeaders` name-value list.
  */
-const removeHeader = (request: IncomingMessage, name: string) => {
+const removeHeader = (request: Connect.IncomingMessage, name: string) => {
   const pairs = Array.chunksOf(request.rawHeaders, 2);
 
   const kept = Array.filter(pairs, ([rawName]) => {
@@ -51,7 +46,7 @@ const removeHeader = (request: IncomingMessage, name: string) => {
 /**
  * Applies one header edit to a Node request: removes the header, then appends it with its new value if there is one.
  */
-const editHeader = (request: IncomingMessage, [name, value]: HeaderEdit) => {
+const editHeader = (request: Connect.IncomingMessage, [name, value]: HeaderEdit) => {
   removeHeader(request, name);
 
   if (Option.isNone(value)) {
@@ -65,7 +60,7 @@ const editHeader = (request: IncomingMessage, [name, value]: HeaderEdit) => {
 /**
  * Edits the headers of the Node request that Vite forwards to the next middleware.
  */
-export const editHeaders = (request: IncomingMessage, edits: readonly HeaderEdit[]) => {
+export const editHeaders = (request: Connect.IncomingMessage, edits: readonly HeaderEdit[]) => {
   Array.forEach(edits, (edit) => {
     editHeader(request, edit);
   });

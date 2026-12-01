@@ -11,7 +11,7 @@ import { isReferenceTo, packageAndGlobalReferences, type References } from '../.
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { constInitializer } from '../../shared/lib/variable-bindings.ts';
 import { scopedTestBody, TESTER_FACTORIES, TESTER_MODIFIERS } from '../../shared/lib/vitest-scoped-tests.ts';
-import { isLayerOpener, passesTrueOption, type VitestReferences, vitestReferences } from '../../shared/lib/vitest-testers.ts';
+import { isLayerOpener, passesTrueOption, vitestReferences } from '../../shared/lib/vitest-testers.ts';
 
 /**
  * The packages the test services, `Effect` and `TestHost` are imported from: `effect`, its `effect/testing` and the
@@ -151,7 +151,7 @@ const bodyScopes = (effect: References, body: ESTree.Node): readonly ESTree.Node
  * The `Effect.scoped` that wraps what a `return` of a test body returns, at any depth of its block (inside an `if` or a
  * `try`), but not inside a function nested in the body.
  */
-const returnedScopes = (references: VitestReferences, effect: References, node: ESTree.ReturnStatement): readonly ESTree.Node[] => {
+const returnedScopes = (references: References, effect: References, node: ESTree.ReturnStatement): readonly ESTree.Node[] => {
   const boundary = enclosingBoundary(node);
   const { parent } = boundary;
 
@@ -210,7 +210,7 @@ const isHostlessFile = (filename: string): boolean => {
  * The layer a `layer(…)` block of a Scene or Story file is given that builds a `TestHost.layer(…)`, which neither
  * needs.
  */
-const providedHosts = (context: Context, references: VitestReferences, node: ESTree.CallExpression): readonly ESTree.Node[] => {
+const providedHosts = (context: Context, references: References, node: ESTree.CallExpression): readonly ESTree.Node[] => {
   if (!isHostlessFile(context.filename) || !isLayerOpener(references, node.callee)) {
     return [];
   }
@@ -226,7 +226,7 @@ const providedHosts = (context: Context, references: VitestReferences, node: EST
  * Whether a `layer(layer, options)` call passes `{ excludeTestServices: true }`, which leaves out the test clock and
  * the test console.
  */
-const excludesTestServices = (references: VitestReferences, node: ESTree.Node): boolean => {
+const excludesTestServices = (references: References, node: ESTree.Node): boolean => {
   if (node.type !== 'CallExpression' || !isLayerOpener(references, node.callee)) {
     return false;
   }
@@ -237,7 +237,7 @@ const excludesTestServices = (references: VitestReferences, node: ESTree.Node): 
 /**
  * Whether a node is a call of a `layer(…)` block that excludes the test services, as the callee of the call it opens.
  */
-const excludesThroughCall = (references: VitestReferences, node: ESTree.Node): boolean => {
+const excludesThroughCall = (references: References, node: ESTree.Node): boolean => {
   return node.type === 'CallExpression' && excludesTestServices(references, node.callee);
 };
 
@@ -245,7 +245,7 @@ const excludesThroughCall = (references: VitestReferences, node: ESTree.Node): b
  * Whether a node sits in a `layer(layer, { excludeTestServices: true })` block, in its layer or in the body of the
  * block it opens, where the test clock and the test console are not provided.
  */
-const isInExcludingBlock = (references: VitestReferences, node: ESTree.Node): boolean => {
+const isInExcludingBlock = (references: References, node: ESTree.Node): boolean => {
   return Array.some(ancestorsBelowProgram(node), (ancestor) => {
     return excludesTestServices(references, ancestor) || excludesThroughCall(references, ancestor);
   });
@@ -272,7 +272,7 @@ const isLiveTesterMember = (member: ESTree.MemberExpression, isLiveOwner: Predic
  * or the `live` export itself (also read from a namespace import as `Vitest.live`), one of its modifiers or factories,
  * or its `prop` (the `it` a `layer(…)` block passes its body has no `live`).
  */
-const isTopLevelLiveRegistration = (references: VitestReferences, callee: ESTree.Node): boolean => {
+const isTopLevelLiveRegistration = (references: References, callee: ESTree.Node): boolean => {
   return (
     isReferenceTo(references, callee, TOP_LEVEL_LIVE_TESTERS) ||
     Match.value(callee).pipe(
@@ -293,7 +293,7 @@ const isTopLevelLiveRegistration = (references: VitestReferences, callee: ESTree
  * Whether a node sits in the arguments of a top-level `it.live` or `live` test, whose body runs without the test clock and the
  * test console, so providing them is the way to get them.
  */
-const isInTopLevelLiveTest = (references: VitestReferences, node: ESTree.Node): boolean => {
+const isInTopLevelLiveTest = (references: References, node: ESTree.Node): boolean => {
   return Array.some(ancestorsBelowProgram(node), (ancestor) => {
     return ancestor.type === 'CallExpression' && isTopLevelLiveRegistration(references, ancestor.callee);
   });

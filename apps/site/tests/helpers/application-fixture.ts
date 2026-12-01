@@ -1,3 +1,5 @@
+import { MemoryProviderBlocks } from '@studio/image-search/shared/lib/memory-provider-blocks.ts';
+import { SnapshotProviders } from '@studio/image-search/shared/model/snapshot-provider.ts';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Context, Effect, Layer } from 'effect';
 import { Digest, SecureRandom } from 'effect/crypto';
@@ -22,6 +24,9 @@ import { GroupMemberships } from '#src/features/generations/model/group-membersh
 import { Generator } from '#src/features/generations/model/image-generator.ts';
 import { SceneFaceMask } from '#src/features/generations/model/scene-face-mask.ts';
 import { PreviewImages } from '#src/features/results/model/preview-renderer.ts';
+import { SnapshotChoices } from '#src/features/snapshots/model/snapshot-choice-repository.ts';
+import { SnapshotCollections } from '#src/features/snapshots/model/snapshot-collection-repository.ts';
+import { SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { loggedDomainEvents } from '#src/shared/lib/domain-event-bus.ts';
 import { UserIdSchema } from '#src/shared/model/identifiers.ts';
@@ -41,6 +46,8 @@ const userContext = (ports: Ports) => {
     Context.add(GroupMemberships, ports.groupMemberships),
     Context.add(Images, ports.images),
     Context.add(Results, ports.results),
+    Context.add(SnapshotChoices, ports.snapshotChoices),
+    Context.add(SnapshotCollections, ports.snapshotCollections),
     Context.add(Credentials, ports.credentials),
   );
 };
@@ -67,6 +74,19 @@ const requestLayer = (ports: Ports) => {
         userId: UserIdSchema.make('alice'),
       }),
     ),
+  );
+};
+
+/**
+ * The snapshot file source as the fixture scripts it.
+ */
+const snapshotFiles = (ports: Ports) => {
+  return Layer.succeed(
+    SnapshotFiles,
+    SnapshotFiles.of({
+      download: ports.snapshotFile.run,
+      read: ports.snapshotRead.run,
+    }),
   );
 };
 
@@ -102,11 +122,31 @@ const imageAdapters = (ports: Ports) => {
 };
 
 /**
+ * The snapshot provider as the fixture scripts it.
+ */
+const snapshotProvider = (ports: Ports) => {
+  return Layer.succeed(
+    SnapshotProviders,
+    SnapshotProviders.of({
+      providers: [
+        {
+          detail: ports.snapshotDetail.run,
+          name: 'commons',
+          search: ports.snapshotSearch.run,
+        },
+      ],
+    }),
+  );
+};
+
+/**
  * The Studio layer on the fixture's global adapters, with the domain event buses a test may subscribe to.
  */
 const fixtureLayer = (ports: Ports) => {
   return studioLayer.pipe(
-    Layer.provide(Layer.mergeAll(imageAdapters(ports), Layer.succeed(KeyVerification, ports.keyVerifier), Layer.succeed(SecureRandom.SecureRandom, ports.random), Digest.layerWebCrypto)),
+    Layer.provide(
+      Layer.mergeAll(imageAdapters(ports), snapshotProvider(ports), snapshotFiles(ports), MemoryProviderBlocks.layer, Layer.succeed(KeyVerification, ports.keyVerifier), Layer.succeed(SecureRandom.SecureRandom, ports.random), Digest.layerWebCrypto),
+    ),
     Layer.provideMerge(Layer.mergeAll(loggedDomainEvents(ConnectionEvents, ConnectionEventSchema), loggedDomainEvents(GenerationEvents, GenerationEventSchema))),
   );
 };

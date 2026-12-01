@@ -10,7 +10,7 @@ import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 /**
  * The app shell module that renders the page of every route, relative to the Site.
  */
-const APP_SHELL = 'src/app/ui/studio-app/studio-app.ts';
+const APP_SHELL = 'src/app/ui/studio-app/studio-app-content.ts';
 
 /**
  * The specifier prefix of a page module, and the folder it stands for.
@@ -24,12 +24,15 @@ const PAGES_FOLDER = 'src/pages';
 
 /**
  * The routes that render the page of another route, by the route whose page they render: `/` renders the library's
- * page and `/actions/connection` the connection page, so each of those pages sits in the folder of the route it is
+ * page, `/actions/connection` the connection page and `/snapshots/favorites`, `/snapshots/collections` and `/snapshots/collections/:collectionId` the Snapshot Finder's, so each of those pages sits in the folder of the route it is
  * named after.
  */
 const SHARED_PAGES = LookupTable.make({
   ConnectionAnswer: 'Connection',
   Home: 'Library',
+  SnapshotCollection: 'Snapshots',
+  SnapshotCollections: 'Snapshots',
+  SnapshotFavorites: 'Snapshots',
 });
 
 /**
@@ -50,7 +53,7 @@ const PAGE_ROUTES = Array.filterMap(Record.toEntries(StudioRoute.routes), ([rout
  * The routes whose page is named after them, so its folder is their URL.
  */
 const OWN_ROUTES = Array.filter(PAGE_ROUTES, ({ route }) => {
-  return !LookupTable.isKey(SHARED_PAGES)(route);
+  return !SHARED_PAGES.isKey(route);
 });
 
 /**
@@ -128,7 +131,7 @@ const isRouteMatch = (call: CallExpression) => {
  */
 const routeCase = (property: ObjectExpression['properties'][number]): readonly (readonly [string, Expression])[] => {
   if (property.type !== 'Property' || property.key.type !== 'Identifier') {
-    return [];
+    return assert.fail(`StudioRoute.match in ${APP_SHELL} must list its routes as plain \`Route: expression\` properties: this test reads no spread or computed key`);
   }
 
   return [Tuple.make(property.key.name, property.value)];

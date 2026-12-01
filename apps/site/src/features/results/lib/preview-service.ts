@@ -23,6 +23,7 @@ import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
 import { memorySource } from '#src/shared/model/memory-image-source.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import { Results, type ResultStore } from '#src/shared/model/result-store.ts';
+import { sceneCreditField } from '#src/shared/model/scene-credit.ts';
 import { ASSET_TYPE_AND_SIZE_KEYS, type RangeImageSource, type StoredAsset } from '#src/shared/model/stored-asset.ts';
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 
@@ -250,6 +251,7 @@ const resultInfoOperation = (dependencies: PreviewDependencies) => {
       ...resultPrompt(ready.generation.promptDetails()),
       lineage: generationLineage(ready.generation),
       references: resultReferences(ready.generation.referenceImages),
+      ...sceneCreditField(ready.generation.input?.scene),
     };
   });
 };

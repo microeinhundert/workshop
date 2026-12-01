@@ -4,7 +4,7 @@ import { VideoUploads } from '#src/features/report/api/video-uploads.ts';
 import type { VideoPlacements } from '#src/features/report/model/report-comment.ts';
 import { isInlineSize, placeVideo } from '#src/features/report/model/video-placement.ts';
 import type { CaseResult, Manifest } from '#src/features/results/model/manifest.ts';
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Where the recordings of a report come from and may go: the results folder, the URL of the run's artifact when

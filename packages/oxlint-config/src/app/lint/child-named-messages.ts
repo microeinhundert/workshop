@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe, String } from 'effect';
+import { Array, Function, HashSet, Match, Option, pipe, String } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isEmitMap } from '../../shared/lib/emit-handler-maps.ts';
@@ -9,6 +9,11 @@ import { staticKeyName } from '../../shared/lib/static-name.ts';
  * The prefix of a parent's message for a child's request to close.
  */
 const REQUESTED_CLOSE = 'RequestedClose';
+
+/**
+ * The prefix of a parent's message for a child's request to open.
+ */
+const REQUESTED_OPEN = 'RequestedOpen';
 
 /**
  * A message a handler of an event maps to: the event's tag, the message's tag and the property it is written at.
@@ -105,23 +110,69 @@ const reportInconsistent = (context: Context, mapped: readonly Mapping[]): void 
 };
 
 /**
- * Reports a child's `onClose` message unless it is `RequestedClose` followed by the parent's name for the child.
+ * The `@studio/ui` wrappers whose `onOpen` and `onClose` options carry a request of the kit's `Dialog`.
  */
-const reportCloseMessage = (context: Context, node: ESTree.Node): void => {
-  if (node.type !== 'Property' || !Option.contains(staticKeyName(node), 'onClose')) {
+const REQUEST_WRAPPERS = HashSet.make('AlertModal', 'Modal', 'Sheet');
+
+/**
+ * Whether a property is an option of a call to one of the {@link REQUEST_WRAPPERS}.
+ */
+const isWrapperOption = (node: ESTree.Node): boolean => {
+  const options = node.parent;
+
+  if (options?.type !== 'ObjectExpression') {
+    return false;
+  }
+
+  const call = options.parent;
+
+  if (call?.type !== 'CallExpression' || call.callee.type !== 'Identifier') {
+    return false;
+  }
+
+  return HashSet.has(REQUEST_WRAPPERS, call.callee.name);
+};
+
+/**
+ * The prefix of the parent's message for an option that carries a request; none for any other option.
+ */
+const requestPrefix = (option: string): Option.Option<string> => {
+  return Match.value(option).pipe(Match.when('onClose', Function.constant(REQUESTED_CLOSE)), Match.when('onOpen', Function.constant(REQUESTED_OPEN)), Match.option);
+};
+
+/**
+ * Reports a child's `onClose` message, on any call, and its `onOpen` message, on the {@link REQUEST_WRAPPERS}, unless
+ * it is `RequestedClose` or `RequestedOpen` followed by the parent's name for the child. An `onOpen` of another
+ * component may report a fact the component owns, so only the wrappers of the kit's `Dialog` are judged.
+ */
+const reportRequestMessage = (context: Context, node: ESTree.Node): void => {
+  if (node.type !== 'Property') {
+    return;
+  }
+
+  const prefix = pipe(
+    staticKeyName(node),
+    Option.flatMap(requestPrefix),
+    Option.filter((requested) => {
+      return requested === REQUESTED_CLOSE || isWrapperOption(node);
+    }),
+  );
+
+  if (Option.isNone(prefix)) {
     return;
   }
 
   const unrequested = Array.filter(messageTags(context.sourceCode, node.value), (tag) => {
-    return !pipe(tag, String.startsWith(REQUESTED_CLOSE)) || tag.length === REQUESTED_CLOSE.length;
+    return !pipe(tag, String.startsWith(prefix.value)) || tag.length === prefix.value.length;
   });
 
   Array.forEach(unrequested, (tag) => {
     context.report({
       data: {
+        prefix: prefix.value,
         tag,
       },
-      messageId: 'closeNotRequested',
+      messageId: 'requestNotNamed',
       node,
     });
   });
@@ -130,7 +181,7 @@ const reportCloseMessage = (context: Context, node: ESTree.Node): void => {
 /**
  * Requires a parent's message for a child's event to be the event's tag followed by the parent's name for the child,
  * the same name for every event of that child, which a message may extend with a suffix: `RequestedClose` →
- * `RequestedCloseSelect`, `Picked` → `PickedSelectChoice` (a `Select` child's choice). A child's `onClose` message is `RequestedClose` followed by that name, never a `Closed…` fact. An emit map is found
+ * `RequestedCloseSelect`, `Picked` → `PickedSelectChoice` (a `Select` child's choice). A child's `onOpen` message is `RequestedOpen` and its `onClose` message `RequestedClose`, followed by that name, never a `Clicked…` or `Closed…` fact (the options of the `Modal`, `AlertModal` and `Sheet` wrappers). An emit map is found
  * wherever it is written (`onEmit: { … }`, `{ … } satisfies EmitHandlers<…>` or `as`, a binding annotated with
  * `EmitHandlers` or read as an `onEmit` value), a handler's messages through each branch of a conditional, and a
  * component's messages by their binding's name or by the name they are imported under.
@@ -149,7 +200,7 @@ export const childNamedMessages = defineRule({
         reportInconsistent(context, mapped);
       },
       Property: (node) => {
-        reportCloseMessage(context, node);
+        reportRequestMessage(context, node);
       },
     };
   },
@@ -158,9 +209,10 @@ export const childNamedMessages = defineRule({
       description: "Require a parent's message for a child's event to be the event's tag followed by the parent's name for the child.",
     },
     messages: {
-      closeNotRequested: '`{{tag}}` answers a request to close. Name it `RequestedClose` followed by the child: `RequestedCloseSettings`.',
       inconsistentChild: '`{{tag}}` names the child differently from the other messages of this map, whose child name is `{{child}}` or extends it.',
-      unnamedChild: '`{{tag}}` answers the event `{{event}}`. Name it the event followed by the child: `{{event}}<Child>`.',
+      requestNotNamed: '`{{tag}}` answers a request. Name it `{{prefix}}` followed by the child: `{{prefix}}Settings`.',
+      unnamedChild:
+        "`{{tag}}` answers the event `{{event}}`. Name it the event followed by the child: `{{event}}<Child>`. When the child hands up one generic change, rename the child's event so that it is a prefix of the parent's message: the event `RequestedCollection` answered by `RequestedCollectionChoice` is the fix, not a different parent message.",
     },
     type: 'suggestion',
   },

@@ -1,11 +1,10 @@
 import type { View } from '@effect/ui';
-import { AlertDialog } from '@effect/ui-kit';
+import { AlertDialog, type AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { Function, Option } from 'effect';
 
 import { Button } from '#src/shared/ui/button/button.ts';
-import { Eyebrow } from '#src/shared/ui/eyebrow/eyebrow.ts';
-import { type ModalId, ModalPanel, type ModalParts } from '#src/shared/ui/modal/modal.ts';
+import { type ModalId, ModalPanel } from '#src/shared/ui/modal/modal.ts';
 
 import styles from '#src/shared/ui/alert-modal/alert-modal.module.css';
 
@@ -26,7 +25,6 @@ export interface AlertModalProps {
   readonly choiceIds?: AlertChoiceIds;
   readonly confirmLabel: string;
   readonly description: string;
-  readonly eyebrow: string;
   readonly failure: Option.Option<string>;
   readonly id?: ModalId;
   readonly isBusy: boolean;
@@ -49,7 +47,7 @@ export interface AlertModalOptions<Msg> {
  * Options of {@link AlertModalChoices} and {@link AlertModalContent}: the alert's options and the kit's `parts`.
  */
 interface AlertModalPartOptions<Msg> extends AlertModalOptions<Msg> {
-  readonly parts: ModalParts;
+  readonly parts: AlertDialogParts;
 }
 
 /**
@@ -85,22 +83,15 @@ const AlertModalChoices = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<M
 };
 
 /**
- * What the panel of an alert shows: the caller's mark, the eyebrow, the title, the description, the failure of the last
+ * What the panel of an alert shows: the caller's mark, the title, the description, the failure of the last
  * attempt and the choices.
  */
 const AlertModalContent = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<Msg>) => {
   const { parts: alertDialog } = options;
-  const { description, eyebrow, failure, title } = options.props;
+  const { description, failure, title } = options.props;
 
   return [
     h.span.attr('aria-hidden', 'true').class(styles.icon).children(options.icon),
-    Eyebrow(h, {
-      props: {
-        isCompact: true,
-      },
-    })
-      .class(styles.eyebrow)
-      .children(eyebrow),
     alertDialog.title(h.h2.class(styles.title)).children(title),
     alertDialog.description(h.p.class(styles.text)).children(description),
     h.p.attr('role', 'alert').class(styles.text, styles.error).children(Option.getOrUndefined(failure)),
@@ -110,7 +101,7 @@ const AlertModalContent = <Msg>(h: Html.H<Msg>, options: AlertModalPartOptions<M
 
 /**
  * A destructive confirmation on Effect UI kit's `AlertDialog`, which holds the caller's
- * mark in a danger ring, the eyebrow, the title and the description that name the alert, the failure of the last
+ * mark in a danger ring, the title and the description that name the alert, the failure of the last
  * attempt announced as an alert, and the keep and confirm choices. It is always modal and a press outside asks
  * nothing; Escape sends `onKeep` like the keep choice, and focus goes back to what had it before the alert opened as
  * the close starts. It veils what is behind it even when drawn inside another dialog, such as an image viewer, whose

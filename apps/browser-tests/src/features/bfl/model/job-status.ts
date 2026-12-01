@@ -78,7 +78,7 @@ export const jobStatus = (id: FakeJobId, behaviour: Option.Option<BflBehaviour>)
       };
     },
     onSome: (known) => {
-      return LookupTable.get(STATUS_BY_BEHAVIOUR, known)(id);
+      return STATUS_BY_BEHAVIOUR.get(known)(id);
     },
   });
 };

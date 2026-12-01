@@ -12,12 +12,7 @@ const UploadStageIdSchema = Schema.Literals(['scene', 'person']);
 /**
  * The last stage, reached once every stage that applies is answered: the draft is prepared and submitted.
  */
-const FinalStageIdSchema = Schema.Literal('reviewAndGenerate');
-
-/**
- * The ID of the last stage, reached once every stage that applies is answered.
- */
-export const FINAL_STAGE = FinalStageIdSchema.literal;
+export const FinalStageIdSchema = Schema.Literal('reviewAndGenerate');
 
 /**
  * The ID of any stage of the questionnaire.
@@ -166,7 +161,7 @@ export const STAGE_CATALOG: readonly StageDefinition[] = [
   }),
   StageDefinitionSchema.cases.Final.make({
     guidance: 'Save the complete prompt and measured boxes, verify the draft and the BFL connection, then submit in the same turn without asking for confirmation, unless the user asked to hold.',
-    id: FINAL_STAGE,
+    id: FinalStageIdSchema.literal,
   }),
 ];
 

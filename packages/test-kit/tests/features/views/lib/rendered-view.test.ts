@@ -33,9 +33,9 @@ layer(TestHost.layer())('Rendered views', (it) => {
   it.effect('renders a view that sends messages, with the list of the messages it was sent', () => {
     return Effect.gen(function* () {
       const container = yield* renderedSendingView((h, sent) => {
-        return h.form
+        return h.button
           .attr('id', 'sending')
-          .on('submit', () => {
+          .on('click', () => {
             return sent('go');
           })
           .children('Hello');

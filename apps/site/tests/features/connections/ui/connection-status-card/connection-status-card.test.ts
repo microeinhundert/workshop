@@ -16,8 +16,8 @@ import { OperationError } from '#src/shared/model/studio-failures.ts';
 const LOADING: ConnectionStatusCardProps = {
   busy: false,
   notice: Option.none(),
+  rejection: Option.none(),
   status: AsyncResult.initial(true),
-  submittedKeys: 0,
 };
 
 /**

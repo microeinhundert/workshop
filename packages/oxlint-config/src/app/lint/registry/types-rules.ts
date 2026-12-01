@@ -5,6 +5,7 @@ import { noInlineParameterTypes } from '../no-inline-parameter-types.ts';
 import { noKnownValueWidening } from '../no-known-value-widening.ts';
 import { noObjectParameters } from '../no-object-parameters.ts';
 import { noOptionalUndefined } from '../no-optional-undefined.ts';
+import { noRenameAlias } from '../no-rename-alias.ts';
 import { noReturnType } from '../no-return-type.ts';
 import { noRuntimeTypeof } from '../no-runtime-typeof.ts';
 import { noSatisfiesWithoutAsConst } from '../no-satisfies-without-as-const.ts';
@@ -29,6 +30,7 @@ export const typesRules = {
   'no-known-value-widening': noKnownValueWidening,
   'no-object-parameters': noObjectParameters,
   'no-optional-undefined': noOptionalUndefined,
+  'no-rename-alias': noRenameAlias,
   'no-return-type': noReturnType,
   'no-runtime-typeof': noRuntimeTypeof,
   'no-satisfies-without-as-const': noSatisfiesWithoutAsConst,

@@ -4,10 +4,12 @@
  */
 @layer base {
   /**
-   * Taps act at once: a double tap neither zooms the page nor delays a single tap, while pinching still zooms.
+   * Taps act at once: a double tap neither zooms the page nor delays a single tap, while pinching still zooms. What the
+   * page scrolls into view, as a focused control or a click does, stops below the page's heading instead of under it.
    */
   .document {
     touch-action: manipulation;
+    scroll-padding-top: var(--size-topbar);
   }
 
   .document * {

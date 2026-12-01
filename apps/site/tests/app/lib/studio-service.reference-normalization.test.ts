@@ -15,7 +15,8 @@ import { ApplicationFixture, applicationLayer } from '#tests/helpers/application
 import { prepared } from '#tests/helpers/application-scenarios.ts';
 import { CAPTION, layout } from '#tests/helpers/draft-inputs.ts';
 import { dimensionsOf, jpegOf, metadataOf, storedFormOf } from '#tests/helpers/image-inspection.ts';
-import { NOISY_PHOTO, NOISY_PHOTO_TIMEOUT } from '#tests/helpers/noisy-photo.ts';
+import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
+import { NOISY_PHOTO } from '#tests/helpers/noisy-photo.ts';
 import { expectSubmissions } from '#tests/helpers/provider-probes.ts';
 
 /**
@@ -194,7 +195,7 @@ layer(applicationLayer, {
         yield* expectSubmissions(1);
       });
     },
-    NOISY_PHOTO_TIMEOUT,
+    IMAGE_WORK_TIMEOUT,
   );
 
   it.effect('rejects a draft whose normalized references exceed the budget before submitting', () => {

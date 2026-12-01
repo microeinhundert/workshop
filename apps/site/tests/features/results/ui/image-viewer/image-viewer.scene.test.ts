@@ -30,7 +30,7 @@ const CLOSE = HtmlLocator.role('button', {
  */
 const openViewer = Effect.map(
   HtmlScene.make(ViewerHost, {
-    isOpen: true,
+    initialIsOpen: true,
   }),
   (scene) => {
     return scene
@@ -112,7 +112,7 @@ describe('Image viewer scene', () => {
   it.effect('draws nothing while it is closed', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(ViewerHost, {
-        isOpen: false,
+        initialIsOpen: false,
       });
 
       scene.expect(VIEWER).toBeAbsent();

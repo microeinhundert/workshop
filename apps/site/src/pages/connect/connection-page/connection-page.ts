@@ -1,14 +1,14 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Function, Number, Option, Predicate, Redacted, Schema, String } from 'effect';
+import { Function, Option, Predicate, type Redacted, Schema } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';
 import type { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
-import { CONNECTED_NOTICE, INVALID_KEY_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
+import { CONNECTED_NOTICE, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionStatusCard } from '#src/features/connections/ui/connection-status-card/connection-status-card.ts';
 import { SetupGuide } from '#src/features/connections/ui/setup-guide/setup-guide.ts';
-import { ConnectionPageMessage, ConnectionPageModel, ConnectionPageProps, submittedKey } from '#src/pages/connect/connection-page/connection-page-messages.ts';
-import { openingNotice } from '#src/pages/connect/connection-page/connection-page-state.ts';
+import { ConnectionPageMessage, ConnectionPageModel, ConnectionPageProps } from '#src/pages/connect/connection-page/connection-page-messages.ts';
+import { initialRejection, openingNotice } from '#src/pages/connect/connection-page/connection-page-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
@@ -115,6 +115,15 @@ export class Disconnect extends Command.Service<Disconnect>()('@studio/site/page
 }
 
 /**
+ * The page's message for the key its key form submitted.
+ */
+const submittedKey = (key: Redacted.Redacted) => {
+  return ConnectionPageMessage.SubmittedKey({
+    key,
+  });
+};
+
+/**
  * The notice of a failed change: its message.
  */
 const failedNotice = (message: string) => {
@@ -154,14 +163,14 @@ export const ConnectionPageNoDeps = Html.component({
     return {
       busy: false,
       notice: openingNotice($.props),
-      submittedKeys: 0,
+      rejection: initialRejection($.props),
     };
   },
   update: {
     FailedConnectKey: ($, { message }) => {
       return $.evolve({
         busy: false,
-        notice: failedNotice(message),
+        rejection: Option.some(message),
       });
     },
     FailedDisconnect: ($, { message }) => {
@@ -184,19 +193,9 @@ export const ConnectionPageNoDeps = Html.component({
         return $.model;
       }
 
-      if (key.pipe(Redacted.value, String.isEmpty)) {
-        return $.evolve({
-          notice: Option.some({
-            failed: true,
-            message: INVALID_KEY_NOTICE,
-          }),
-          submittedKeys: Number.increment,
-        });
-      }
-
       return $.evolve({
         busy: true,
-        submittedKeys: Number.increment,
+        rejection: Option.none(),
       }).run(
         ConnectKey.make({
           key,

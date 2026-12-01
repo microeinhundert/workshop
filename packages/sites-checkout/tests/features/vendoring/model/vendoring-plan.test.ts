@@ -4,7 +4,7 @@ import { Option, Record } from 'effect';
 
 import { preparedSiteManifest, requireVendoringPlan, vendoredManifest, type VendoredPackage, type Workspace } from '#src/features/vendoring/model/vendoring-plan.ts';
 import type { Dependencies, PackageManifest } from '#src/shared/api/package-manifest.ts';
-import { preparationFailed } from '#src/shared/model/preparation-failed.ts';
+import { preparationFailed } from '#src/shared/model/preparation-failures.ts';
 
 /**
  * The sections of a manifest a case sets.

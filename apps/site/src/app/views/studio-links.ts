@@ -5,11 +5,6 @@ import { FileRoute } from '#src/shared/model/routes/file-route.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
- * The draft and request ids of the generation a link points to.
- */
-type GenerationParams = GenerationRef;
-
-/**
  * The draft and request ids of a generation and the number of one of its reference images, as the file route names them.
  */
 type ReferenceParams = Extract<
@@ -24,13 +19,13 @@ type ReferenceParams = Extract<
  */
 export interface StudioLinks {
   readonly connection: string;
-  readonly download: (generation: GenerationParams) => string;
-  readonly group: (group: GenerationParams) => string;
-  readonly image: (generation: GenerationParams) => string;
+  readonly download: (generation: GenerationRef) => string;
+  readonly group: (group: GenerationRef) => string;
+  readonly image: (generation: GenerationRef) => string;
   readonly library: string;
   readonly referenceDownload: (reference: ReferenceParams) => string;
   readonly referenceImage: (reference: ReferenceParams) => string;
-  readonly result: (generation: GenerationParams) => string;
+  readonly result: (generation: GenerationRef) => string;
 }
 
 /**
@@ -44,7 +39,7 @@ type Absolute = (path: string) => string;
 const pageLinks = (absolute: Absolute) => {
   return {
     connection: absolute(StudioRoute.print(StudioRoute.Connection())),
-    group: (group: GenerationParams) => {
+    group: (group: GenerationRef) => {
       return absolute(
         StudioRoute.print(
           StudioRoute.Group({
@@ -54,7 +49,7 @@ const pageLinks = (absolute: Absolute) => {
       );
     },
     library: absolute(StudioRoute.print(StudioRoute.Library())),
-    result: (generation: GenerationParams) => {
+    result: (generation: GenerationRef) => {
       return absolute(
         StudioRoute.print(
           StudioRoute.Result({
@@ -71,7 +66,7 @@ const pageLinks = (absolute: Absolute) => {
  */
 const fileLinks = (absolute: Absolute) => {
   return {
-    download: (generation: GenerationParams) => {
+    download: (generation: GenerationRef) => {
       return absolute(
         FileRoute.print(
           FileRoute.Download({
@@ -80,7 +75,7 @@ const fileLinks = (absolute: Absolute) => {
         ),
       );
     },
-    image: (generation: GenerationParams) => {
+    image: (generation: GenerationRef) => {
       return absolute(
         FileRoute.print(
           FileRoute.Image({

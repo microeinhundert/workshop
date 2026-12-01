@@ -1,0 +1,27 @@
+/**
+ * The rows of a justified grid: each row lays its cells out side by side, as tall as the row the grid gives it, and
+ * holds the gap to the next row inside its own box, so the grid's row sizes are exact.
+ */
+.row {
+  display: flex;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  padding-block-end: var(--space-1);
+}
+
+/**
+ * A cell takes a share of its row's width in proportion to its item's aspect ratio, so the cells of a filled row keep
+ * their ratios at one height.
+ */
+.cell {
+  flex: var(--justified-cell-ratio) var(--justified-cell-ratio) 0;
+  min-inline-size: 0;
+}
+
+/**
+ * The cells of a last row too short to fill the width stay as wide as their ratio at the row's height.
+ */
+.row[data-filled='false'] .cell {
+  flex: none;
+  inline-size: calc(var(--justified-cell-ratio) * var(--justified-row-height));
+}

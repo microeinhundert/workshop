@@ -25,7 +25,7 @@ const send = (target: HTMLElement, type: typeof BUTTONS.keys.Type, clientY: numb
     target.dispatchEvent(
       new PointerEvent(type, {
         bubbles: true,
-        buttons: LookupTable.get(BUTTONS, type),
+        buttons: BUTTONS.get(type),
         clientX: box.left + box.width / 2,
         clientY,
         isPrimary: true,

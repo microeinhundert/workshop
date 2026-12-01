@@ -1,6 +1,7 @@
-import { Array, Effect, Predicate, Schema } from 'effect';
+import { Array, Effect, Predicate } from 'effect';
 import { build, type InlineConfig, type Rolldown } from 'vite-plus';
 
+import { BrowserBundleError } from '#src/app/vite/browser-bundle-failures.ts';
 import { STUDIO_CSS, studioCssModules } from '#src/app/vite/css-modules.ts';
 
 /**
@@ -48,18 +49,6 @@ export type BundleFile = Rolldown.OutputAsset | Rolldown.OutputChunk;
  * Name of a browser build entry.
  */
 export type BrowserEntry = keyof BrowserEntries;
-
-/**
- * Vite failed to bundle the browser entries; `cause` carries its diagnostics or the unexpected build result.
- */
-class BrowserBundleError extends Schema.TaggedError<
-  BrowserBundleError,
-  {
-    readonly brand: unique symbol;
-  }
->()('BrowserBundleError', {
-  cause: Schema.Defect(),
-}) {}
 
 /**
  * The Vite config of one browser build: minified ES modules, stable entry names that keep their exports,

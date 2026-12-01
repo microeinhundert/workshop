@@ -1,61 +1,32 @@
-import { Component, Mount } from '@effect/ui';
-import type { Html } from '@effect/ui/html';
+import { Command } from '@effect/ui';
+import { Html, HtmlCommand } from '@effect/ui/html';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
-import { Effect, Schema, Stream } from 'effect';
+import { Option } from 'effect';
 
-import { type ConnectionView, submitLabel } from '#src/features/connections/model/connection-view.ts';
-import { ConnectionKeyField } from '#src/features/connections/ui/connection-key-field/connection-key-field.ts';
+import { submitLabel } from '#src/features/connections/model/connection-view.ts';
+import { ConnectionKeyField, KEY_INPUT } from '#src/features/connections/ui/connection-key-field/connection-key-field.ts';
+import { ConnectionKeyFormEvents, ConnectionKeyFormMessage, ConnectionKeyFormModel, ConnectionKeyFormProps } from '#src/features/connections/ui/connection-key-form/connection-key-form-messages.ts';
+import { ConnectionKeyValidation, emptyKeyForm, keyFieldState } from '#src/features/connections/ui/connection-key-form/connection-key-form-state.ts';
 import { FormRoute } from '#src/shared/model/routes/form-route.ts';
 
 import styles from '#src/features/connections/ui/connection-key-form/connection-key-form.module.css';
 
 /**
- * Resets the form for every count of submitted keys after the first in `counts`, the count the form mounted with, so
- * a mounted form is left as it is and an entered key does not linger in the page once it was submitted.
- */
-export const clearOnEachSubmission = (form: HTMLFormElement, counts: Stream.Stream<unknown>) => {
-  return counts.pipe(
-    Stream.drop(1),
-    Stream.runForEach(() => {
-      return Effect.sync(() => {
-        form.reset();
-      });
-    }),
-  );
-};
-
-/**
- * Clears the key form each time the page counts another submitted key, so a submitted key never stays in its field
- * ({@link clearOnEachSubmission}).
- */
-export const ClearKeyForm = Mount.make(
-  'ClearKeyForm',
-  {
-    args: {
-      submittedKeys: Schema.Finite,
-    },
-  },
-  (node: HTMLFormElement, _args, changes) => {
-    return clearOnEachSubmission(node, changes).pipe(Effect.as(Component.noop));
-  },
-);
-
-/**
- * Options of {@link ConnectionKeyFormSubmit}: the page it labels itself for, as its `props`.
+ * Options of {@link ConnectionKeyFormSubmit}: the form's props, which it labels itself for, as its `props`.
  */
 interface ConnectionKeyFormSubmitOptions {
-  readonly props: ConnectionView;
+  readonly props: typeof ConnectionKeyFormProps.Type;
 }
 
 /**
  * The form's submit button, whose label reflects a running verification and whether a key is already saved.
  */
 const ConnectionKeyFormSubmit = <Msg>(h: Html.H<Msg>, options: ConnectionKeyFormSubmitOptions) => {
-  const view = options.props;
+  const { busy, connected } = options.props;
 
   return Button(h, {
     props: {
-      disabled: view.busy,
+      disabled: busy,
       isWide: true,
       type: 'submit',
       variant: 'primary',
@@ -63,52 +34,104 @@ const ConnectionKeyFormSubmit = <Msg>(h: Html.H<Msg>, options: ConnectionKeyForm
   })
     .id('connect')
     .class(styles.submit)
-    .children(submitLabel(view));
-};
-
-/**
- * Props of {@link ConnectionKeyForm}: the keys submitted so far and the page it shows.
- */
-export interface ConnectionKeyFormProps {
-  readonly submittedKeys: number;
-  readonly view: ConnectionView;
-}
-
-/**
- * Options of {@link ConnectionKeyForm}: the message its submit sends and its props.
- */
-export interface ConnectionKeyFormOptions<Msg> {
-  readonly onSubmit: (submitted: Html.SubmitPayload) => Msg;
-  readonly props: ConnectionKeyFormProps;
-}
-
-/**
- * The form that submits a new BFL API key for verification and storage: with JavaScript a submit sends `onSubmit` with
- * the form's fields, and without it the form posts to the server. It is locked while the page verifies a key, and
- * cleared whenever `submittedKeys`, the page's count of the keys it was sent, grows.
- */
-export const ConnectionKeyForm = <Msg>(h: Html.H<Msg>, options: ConnectionKeyFormOptions<Msg>) => {
-  return h.form
-    .attrs({
-      action: FormRoute.print(FormRoute.Connect()),
-      method: 'post',
-    })
-    .id('connection-form')
-    .class(styles.form)
-    .on('submit', options.onSubmit)
-    .onMount(
-      ClearKeyForm({
-        submittedKeys: options.props.submittedKeys,
-      }),
-    )
     .children(
-      ...ConnectionKeyField(h, {
-        props: {
-          isDisabled: options.props.view.busy,
-        },
-      }),
-      ConnectionKeyFormSubmit(h, {
-        props: options.props.view,
+      submitLabel({
+        busy,
+        connected,
+        failed: false,
+        message: '',
       }),
     );
 };
+
+/**
+ * The form that submits a new BFL API key for verification and storage: with JavaScript a submit checks the key against
+ * the rules the server checks, shows an invalid key as the field's error, focuses the field and tells the page nothing,
+ * and sends a valid key to the page, redacted, clearing the field; without JavaScript the form posts to the server.
+ * It is locked while the page verifies a key and shows the server's rejection on the field until a key is typed. It
+ * is a plain form with `novalidate`, not the Studio's `Form`: the kit's form logs every named field of a submit
+ * unredacted, and the key's field must be named for the post without JavaScript. Its state holds a redacted key, so
+ * the form neither restores nor hydrates; its only child is the kit `Field` of its key, whose focus state goes with it.
+ */
+export const ConnectionKeyForm = Html.component({
+  events: ConnectionKeyFormEvents,
+  message: ConnectionKeyFormMessage,
+  model: ConnectionKeyFormModel,
+  name: 'ConnectionKeyForm',
+  props: ConnectionKeyFormProps,
+}).make({
+  init: () => {
+    return {
+      form: emptyKeyForm(),
+    };
+  },
+  update: {
+    SubmittedForm: ($) => {
+      if ($.props.busy) {
+        return $.model;
+      }
+
+      const form = ConnectionKeyValidation.submit($.model.form);
+
+      return Option.match(ConnectionKeyValidation.validate(form).value, {
+        onNone: () => {
+          return $.evolve({
+            form,
+          }).run(
+            HtmlCommand.Focus.make({
+              ref: KEY_INPUT,
+            }).pipe(Command.asNoop),
+          );
+        },
+        onSome: ({ key }) => {
+          return $.set({
+            form: emptyKeyForm(),
+          }).emit(
+            ConnectionKeyFormEvents.Submitted({
+              key,
+            }),
+          );
+        },
+      });
+    },
+    UpdatedKey: ($, { key }) => {
+      if ($.props.busy) {
+        return $.model;
+      }
+
+      return $.evolve({
+        form: (form) => {
+          return ConnectionKeyValidation.change(form, 'key', key);
+        },
+      });
+    },
+  },
+  view: (h, model) => {
+    return h.form
+      .attrs({
+        action: FormRoute.print(FormRoute.Connect()),
+        method: 'post',
+        novalidate: '',
+      })
+      .id('connection-form')
+      .class(styles.form)
+      .on('submit', ConnectionKeyFormMessage.SubmittedForm())
+      .children(
+        ConnectionKeyField(h, {
+          onEnter: (key) => {
+            return ConnectionKeyFormMessage.UpdatedKey({
+              key,
+            });
+          },
+          props: {
+            busy: h.props.busy,
+            key: model.form.values.key,
+            state: keyFieldState(model.form, h.props.rejection),
+          },
+        }),
+        ConnectionKeyFormSubmit(h, {
+          props: h.props,
+        }),
+      );
+  },
+});

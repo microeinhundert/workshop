@@ -45,6 +45,7 @@
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
     "@studio/effect-kit": "*",
     "@studio/icons": "*",
+    "@studio/image-search": "*",
     "@studio/ui": "*",
     "effect": "4.1.6",
     "purejsimage": "0.18.0"

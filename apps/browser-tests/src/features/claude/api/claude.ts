@@ -7,7 +7,7 @@ import { ChildProcessSpawner } from 'effect/process';
 import { fileToolHandlers } from '#src/features/claude/api/file-tool-handlers.ts';
 import type { FileAccess } from '#src/features/claude/model/file-access.ts';
 import { FileTools } from '#src/features/claude/model/file-tools.ts';
-import { ToolFailed } from '#src/shared/model/tool-failed.ts';
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * Most model rounds Claude takes to explore before it gives its answer.
@@ -107,9 +107,9 @@ const claudeFailed = (error: AiError.AiError) => {
 /**
  * Fails before a task starts when the API key is missing, with what to do about it.
  */
-const readApiKey = Effect.mapError(Config.Redacted(API_KEY_VARIABLE), () => {
+const readApiKey = Effect.mapError(Config.Redacted(API_KEY_VARIABLE), (cause) => {
   return ToolFailed.make({
-    message: `${API_KEY_VARIABLE} is not set; Claude plans and writes the test cases with an Anthropic API key.`,
+    message: `${API_KEY_VARIABLE} is not set; Claude plans and writes the test cases with an Anthropic API key (${cause.message}).`,
     output: '',
   });
 });

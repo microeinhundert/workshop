@@ -1,5 +1,6 @@
 import type { Component, Router } from '@effect/ui';
 import { describe, expectTypeOf, it } from '@effect/vitest';
+import type { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
 
 import type { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
 import type { ConnectionPage } from '#src/pages/connect/connection-page/connection-page.ts';
@@ -25,6 +26,6 @@ describe('Studio app requirements', () => {
     expectTypeOf<Component.Requirements<typeof GroupsPage>>().toEqualTypeOf<StudioRpcClient>();
     expectTypeOf<Component.Requirements<typeof LibraryPage>>().toEqualTypeOf<PatchesSearch>();
     expectTypeOf<Component.Requirements<typeof ResultPage>>().toEqualTypeOf<StudioRpcClient>();
-    expectTypeOf<Component.Requirements<typeof StudioApp>>().toEqualTypeOf<Router.PatchSearch | Router.Push | Router.Router | StudioRpcClient>();
+    expectTypeOf<Component.Requirements<typeof StudioApp>>().toEqualTypeOf<Clipboard | Router.Load | Router.PatchSearch | Router.Push | Router.Router | StudioRpcClient>();
   });
 });

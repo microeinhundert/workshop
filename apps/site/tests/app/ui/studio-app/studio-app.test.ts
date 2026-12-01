@@ -79,6 +79,7 @@ describe('Studio app', () => {
 
         const model = yield* Schema.encodeEffect(Schema.toCodecJson(StudioAppModel))({
           failedLookup: Option.none(),
+          failedUndo: Option.none(),
           isEntering: false,
           route: StudioRoute.Groups(),
         });

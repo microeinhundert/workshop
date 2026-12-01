@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
 import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
 import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
-import { Option } from 'effect';
+import { Option, type Redacted } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
@@ -17,13 +17,13 @@ type StatusResult = AsyncResult.AsyncResult<typeof ConnectionStateSchema.Type, C
 
 /**
  * Props of {@link ConnectionStatusCard}: whether a change is in flight, the page's latest notice, the result of its
- * connection status query and how many keys the page was sent, which clears the key form as it grows.
+ * connection status query, and the server's rejection of the last key it was sent.
  */
 export interface ConnectionStatusCardProps {
   readonly busy: boolean;
   readonly notice: Option.Option<PageNotice>;
+  readonly rejection: Option.Option<string>;
   readonly status: StatusResult;
-  readonly submittedKeys: number;
 }
 
 /**
@@ -88,7 +88,7 @@ const isStatusLoading = (status: StatusResult) => {
  * Options of {@link ConnectionStatusCard}: the messages it sends and its props.
  */
 export interface ConnectionStatusCardOptions<Msg> {
-  readonly onConnect: (submitted: Html.SubmitPayload) => Msg;
+  readonly onConnect: (key: Redacted.Redacted) => Msg;
   readonly onDisconnect: Msg;
   readonly props: ConnectionStatusCardProps;
 }
@@ -109,7 +109,7 @@ export const ConnectionStatusCard = <Msg>(h: Html.H<Msg>, options: ConnectionSta
         onConnect: options.onConnect,
         onDisconnect: options.onDisconnect,
         props: {
-          submittedKeys: options.props.submittedKeys,
+          rejection: options.props.rejection,
           view: cardView(options.props),
         },
       }),

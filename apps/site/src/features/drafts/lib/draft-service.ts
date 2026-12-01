@@ -3,7 +3,7 @@ import { SecureRandom } from 'effect/crypto';
 
 import { Credentials } from '#src/features/connections/model/credential-vault.ts';
 import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
-import { attachDraftImage } from '#src/features/drafts/lib/draft-attachment.ts';
+import { attachDraftImage, attachDraftScene } from '#src/features/drafts/lib/draft-attachment.ts';
 import { loadDraftReferences, previewDraftReferences } from '#src/features/drafts/lib/draft-references.ts';
 import { addDraft, changeDraft } from '#src/features/drafts/lib/draft-save.ts';
 import { loadSubmissionReferences } from '#src/features/drafts/lib/submission-references.ts';
@@ -155,6 +155,7 @@ const make = Effect.gen(function* () {
   return {
     add: perCall(dependencies, addDraft),
     attachImage: perCall(dependencies, attachDraftImage),
+    attachScene: perCall(dependencies, attachDraftScene),
     create: perCall(dependencies, createDraft),
     loadReferences: perCall(dependencies, loadDraftReferences),
     loadSubmissionReferences: perCall(dependencies, loadSubmissionReferences),

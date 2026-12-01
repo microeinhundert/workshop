@@ -130,7 +130,7 @@ describe('Architecture dependency rules', () => {
       role: 'presentation',
     });
     assertSome(server, {
-      layer: 6,
+      layer: 7,
       role: 'inbound',
     });
   });

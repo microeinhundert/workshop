@@ -1,22 +1,22 @@
-import { Button as KitButton, type ButtonProps as KitButtonProps } from '@effect/ui-kit';
+import { Button, type ButtonProps } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 
 import styles from '#src/shared/ui/icon-button/icon-button.module.css';
 
 /**
  * How an icon button or icon button link looks and is named: the label that names it, since it shows only its icon,
- * its size, and whether it destroys something.
+ * its size, and its tone: `danger` for what destroys something, `warning` for what needs attention.
  */
 export interface IconButtonLook {
   readonly label: string;
   readonly size?: 'large';
-  readonly tone?: 'danger';
+  readonly tone?: 'danger' | 'warning';
 }
 
 /**
  * Props of {@link IconButton}: its look and the kit button's disabled state and type.
  */
-export interface IconButtonProps extends IconButtonLook, KitButtonProps {}
+export interface IconButtonProps extends ButtonProps, IconButtonLook {}
 
 /**
  * Props of {@link IconButtonLink}: its look and where it leads.
@@ -32,7 +32,7 @@ export interface IconButtonLinkProps extends IconButtonLook {
 const lookAttributes = (look: IconButtonLook) => {
   return {
     'aria-label': look.label,
-    class: Html.classNames(styles.button, look.tone === 'danger' && styles.danger, look.size === 'large' && styles.large),
+    class: Html.classNames(styles.button, look.tone === 'danger' && styles.danger, look.tone === 'warning' && styles.warning, look.size === 'large' && styles.large),
     title: look.label,
   };
 };
@@ -50,7 +50,7 @@ export interface IconButtonOptions<Msg> {
  * icon, the class that places it and any further attributes.
  */
 export const IconButton = <Msg>(h: Html.H<Msg>, options: IconButtonOptions<Msg>) => {
-  return KitButton(h, {
+  return Button(h, {
     onPress: options.onPress,
     props: options.props,
   }).attrs(lookAttributes(options.props));

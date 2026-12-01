@@ -1,8 +1,9 @@
-import { Record } from 'effect';
+import { Array, Record } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import type { DraftReadSchema } from '#src/features/drafts/model/draft-views.ts';
 import type { InspectionImageSchema } from '#src/features/results/model/inspection-image.ts';
+import type { SnapshotPreview } from '#src/features/snapshots/model/snapshot-preview.ts';
 
 /**
  * A resource link to the private page of a generation group.
@@ -44,6 +45,19 @@ export const referenceImages = (draft: typeof DraftReadSchema.Type) => {
     return McpSchema.ImageContent.make({
       data: image.data,
       mimeType: image.mime,
+    });
+  });
+};
+
+/**
+ * Inline image content for the previews of inspected snapshots, in the order they were asked for, so the model can judge
+ * them.
+ */
+export const snapshotImages = (inspected: { readonly previews: readonly SnapshotPreview[] }) => {
+  return Array.map(inspected.previews, (preview) => {
+    return McpSchema.ImageContent.make({
+      data: preview.data,
+      mimeType: preview.mime,
     });
   });
 };

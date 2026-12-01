@@ -5,18 +5,13 @@ import { AsyncResult } from 'effect/reactivity';
 import { Placeholder } from '#src/shared/ui/placeholder/placeholder.ts';
 
 /**
- * A title, as a query fetches it.
- */
-const Title = Schema.NonEmptyString;
-
-/**
  * The stand-in for a title that is still loading.
  */
-const STAND_IN = Placeholder.make(Title, 'A title of typical length');
+const STAND_IN = Placeholder.make(Schema.NonEmptyString, 'A title of typical length');
 
 describe('Placeholder values', () => {
   it('stands in for a value that is still loading, with a value of its schema', () => {
-    const shown = Placeholder.make(Title, 'A title of typical length');
+    const shown = Placeholder.make(Schema.NonEmptyString, 'A title of typical length');
 
     assert.isTrue(Placeholder.isPlaceholder(shown));
     assert.strictEqual(shown.value, 'A title of typical length');

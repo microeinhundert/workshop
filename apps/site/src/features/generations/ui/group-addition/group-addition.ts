@@ -6,11 +6,11 @@ import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
 import { Effect, Function, Option } from 'effect';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
-import { ADDITION_COPY, additionCount, NEW_ADDITION, steppedEntry } from '#src/features/generations/model/group-addition.ts';
+import { ADDITION_COPY, additionCount, steppedEntry } from '#src/features/generations/model/group-addition.ts';
 import { GroupAdditionRequestSchema } from '#src/features/generations/model/group-views.ts';
 import { GroupAdditionDialog } from '#src/features/generations/ui/group-addition-dialog/group-addition-dialog.ts';
 import { GroupAdditionEvents, GroupAdditionMessage, GroupAdditionModel, GroupAdditionProps } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';
-import { changedEntry, closedAddition } from '#src/features/generations/ui/group-addition/group-addition-state.ts';
+import { AdditionValidation, changedEntry, closedAddition, leftCount, NEW_ADDITION, triedSubmit } from '#src/features/generations/ui/group-addition/group-addition-state.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import type { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
@@ -66,23 +66,30 @@ export class AddToGroup extends Command.Service<AddToGroup>()('@studio/site/feat
 
 /**
  * The command that submits the next round of the addition: under its request ID once it was minted, else the one that
- * mints it first; none while its entry is not a valid count.
+ * mints it first; none while its count field does not validate.
  */
 const submission = (group: typeof GenerationRefSchema.Type, model: GroupAdditionModel) => {
-  return Option.map(additionCount(model.draft.entry), (count) => {
-    return Option.match(model.requestId, {
-      onNone: () => {
-        return MintRequestId.make({});
-      },
-      onSome: (additionRequestId) => {
-        return AddToGroup.make({
-          ...group,
-          additionRequestId,
-          count,
-        });
-      },
-    });
-  });
+  const validated = AdditionValidation.validate(model.draft.form).value;
+
+  return Option.map(
+    Option.flatMap(validated, ({ count }) => {
+      return additionCount(count);
+    }),
+    (count) => {
+      return Option.match(model.requestId, {
+        onNone: () => {
+          return MintRequestId.make({});
+        },
+        onSome: (additionRequestId) => {
+          return AddToGroup.make({
+            ...group,
+            additionRequestId,
+            count,
+          });
+        },
+      });
+    },
+  );
 };
 
 /**
@@ -133,27 +140,6 @@ export const GroupAdditionNoDeps = Html.component({
         isOpen: true,
       });
     },
-    ClickedConfirmAddition: ($) => {
-      return Option.match(
-        Option.filter(submission($.props.group, $.model), () => {
-          return !isBusy($.model.progress);
-        }),
-        {
-          onNone: () => {
-            return $.model;
-          },
-          onSome: (command) => {
-            return $.evolve({
-              draft: {
-                ...$.model.draft,
-                isSubmitted: true,
-              },
-              progress: BUSY,
-            }).run(command);
-          },
-        },
-      );
-    },
     CompletedMintRequestId: ($, { requestId }) => {
       const minted = {
         ...$.model,
@@ -177,6 +163,13 @@ export const GroupAdditionNoDeps = Html.component({
         progress: failedFor(message),
       });
     },
+    LeftCount: ($) => {
+      if ($.model.draft.isSubmitted) {
+        return $.model;
+      }
+
+      return $.set(leftCount($.model));
+    },
     RequestedCloseDialog: ($) => {
       if (isBusy($.model.progress)) {
         return $.model;
@@ -190,6 +183,29 @@ export const GroupAdditionNoDeps = Html.component({
           return steppedEntry(entry, step);
         }),
       );
+    },
+    SubmittedAddition: ($) => {
+      if (isBusy($.model.progress)) {
+        return $.model;
+      }
+
+      const tried = triedSubmit($.model);
+
+      return Option.match(submission($.props.group, tried), {
+        onNone: () => {
+          return $.set(tried);
+        },
+        onSome: (command) => {
+          return $.set({
+            ...tried,
+            draft: {
+              ...tried.draft,
+              isSubmitted: true,
+            },
+            progress: BUSY,
+          }).run(command);
+        },
+      });
     },
     SucceededAddToGroup: ($, { submissionRemaining }) => {
       const next = submission($.props.group, $.model);
@@ -206,17 +222,18 @@ export const GroupAdditionNoDeps = Html.component({
       GroupAdditionAction(h),
       GroupAdditionDialog(h, {
         onClose: GroupAdditionMessage.RequestedCloseDialog(),
-        onConfirm: GroupAdditionMessage.ClickedConfirmAddition(),
         onEnter: (entry) => {
           return GroupAdditionMessage.EnteredCount({
             entry,
           });
         },
+        onLeave: GroupAdditionMessage.LeftCount(),
         onStep: (step) => {
           return GroupAdditionMessage.SteppedCount({
             step,
           });
         },
+        onSubmit: GroupAdditionMessage.SubmittedAddition(),
         props: {
           draft: model.draft,
           open: model.isOpen,

@@ -1,5 +1,7 @@
-import { Effect, Filter, type PlatformError, Predicate, Result, Schema, Stream } from 'effect';
+import { Effect, Filter, type PlatformError, Predicate, Result, Stream } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
+
+import { ProcessSignalled } from '#src/shared/lib/process-failures.ts';
 
 /**
  * How a process ended: its exit code, and everything it wrote to standard output and to standard error.
@@ -9,24 +11,6 @@ export interface ProcessRun {
   readonly stderr: string;
   readonly stdout: string;
 }
-
-/**
- * A process that was started and read to the end of its output, but ended with no exit code: a signal killed it. It names
- * the signal (`SIGKILL`) and keeps what the process wrote and the platform's error as its cause, for the report of whoever
- * ran it.
- */
-export class ProcessSignalled extends Schema.TaggedError<
-  ProcessSignalled,
-  {
-    readonly brand: unique symbol;
-  }
->()('ProcessSignalled', {
-  cause: Schema.Defect(),
-  message: Schema.String,
-  signal: Schema.String,
-  stderr: Schema.String,
-  stdout: Schema.String,
-}) {}
 
 /**
  * What the spawner's `exitCode` failure says of a process a signal ended: the Node child ended with no code, and the

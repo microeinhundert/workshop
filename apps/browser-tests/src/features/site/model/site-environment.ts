@@ -13,6 +13,12 @@ export const STAND_IN_ORIGIN_VARIABLE = 'BROWSER_TESTS_STAND_IN_ORIGIN';
 const TEST_ENCRYPTION_KEY = '00112233445566778899aabbccddeeff';
 
 /**
+ * The user agent the dev server identifies itself to Wikimedia with, which the fake Commons accepts: it turns the Commons
+ * provider of the Snapshot Finder on.
+ */
+const TEST_WIKIMEDIA_USER_AGENT = 'StudioBrowserTests/1.0 (stand-in)';
+
+/**
  * Migration token of the dev server, which the runner sends to migrate the Site's fresh database.
  */
 export const TEST_MIGRATION_TOKEN = 'browser-tests-migration-token';
@@ -54,5 +60,6 @@ export const siteEnvironment = ({ devTools, fixedClock, standInOrigin }: SiteEnv
     STUDIO_CLOCK_START: fixedClock ? FIXED_CLOCK_START : undefined,
     STUDIO_DEVTOOLS: devTools ? 'true' : 'false',
     VITEST: undefined,
+    WIKIMEDIA_USER_AGENT: TEST_WIKIMEDIA_USER_AGENT,
   };
 };
