@@ -9,7 +9,10 @@
     "#tooling/*": "./tooling/*"
   },
   "exports": {
-    ".": "./src/app/effect-kit.ts"
+    ".": {
+      "browser": "./src/app/effect-kit-browser.ts",
+      "default": "./src/app/effect-kit.ts"
+    }
   },
   "scripts": {
     "fmt": "vp fmt",

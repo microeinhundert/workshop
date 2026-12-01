@@ -6,7 +6,7 @@ Primitives the Studio builds from Effect's own parts where Effect has no single 
 import { LookupTable } from '@studio/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` runs in the Worker and in Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). It is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
+The package has no runtime dependency but `effect`. `LookupTable` runs in the Worker and in Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `runProcess` and `ProcessSignalled` out, and the Site's `BROWSER_KEPT_OUT` fails its build when they come back. It is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -34,7 +34,7 @@ Tone.keys; // a schema of the keys, to decode and narrow at boundaries
 
 ## runProcess
 
-Runs a child process to its end and returns its exit code with what it wrote, without a raw handle: the handle is scoped to the call, so interrupting the call stops the process, and standard output and standard error are read to their end at once, so a child that writes more than a pipe holds to either of them is never blocked. It is the one place that calls `ChildProcessSpawner.spawn`; `studio/no-raw-child-process-spawn` bans it elsewhere, also `yield*` of a command, which spawns it, and a command given to an `Effect` function that runs it; the rule's documentation (`packages/oxlint-config/src/app/lint/no-raw-child-process-spawn.ts`) lists what it counts as run and as only held, and allows `ChildProcessSpawner.make` implementations. Where only the exit code or only the output matters, use the service's own helpers (`exitCode`, `string`, `lines`, `streamString`, `streamLines`), which drain what they do not return.
+Runs a child process to its end and returns its exit code with what it wrote, without a raw handle: the handle is scoped to the call, so interrupting the call stops the process, and standard output and standard error are read to their end at once, so a child that writes more than a pipe holds to either of them is never blocked. It is the one place that calls `ChildProcessSpawner.spawn`; `studio/no-raw-child-process-spawn` bans it elsewhere, also `yield*` of a command, which spawns it, and a command given to an `Effect` function that runs it; the rule's documentation (`packages/oxlint-config/src/app/lint/no-raw-child-process-spawn.ts`) lists what it counts as run and as only held, and allows `ChildProcessSpawner.make` implementations. Where only the exit code or only the output matters, use the service's own helpers (`exitCode`, `string`, `lines`, `streamString`, `streamLines`), which drain what they do not return; a test uses `runProcess` rather than `string` or `lines`, which drop the standard error and the exit code that explain a failing command (the rule reports them under `tests/`).
 
 ```ts
 const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter, stdin: 'ignore' }));
@@ -82,5 +82,5 @@ class ClipboardRefused extends Schema.TaggedError<ClipboardRefused>()('Clipboard
 ## Adding a module
 
 1. Write it in `src/shared/lib/<module>.ts`, exporting what the module is named for: a namespace-like value (`LookupTable`) or the function and the types it takes and returns (`runProcess`, `ProcessRun`); its failure classes go in a `<concern>-failures.ts` module beside it (`ProcessSignalled` in `process-failures.ts`).
-2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at.
-3. Test it in `tests/shared/lib/<module>.test.ts`; the package keeps 90% of its lines and branches (`npm run test:coverage`).
+2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at, and in `src/app/effect-kit-browser.ts` too unless it runs only in Node.js (`tests/app/effect-kit-browser.test.ts` lists what the browser entry may leave out).
+3. Test it in `tests/shared/lib/<module>.test.ts`; the package keeps 90% of its lines, branches and functions (`npm run test:coverage`).

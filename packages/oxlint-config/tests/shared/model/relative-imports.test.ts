@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, FileSystem, Path, pipe, Schema, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Array, Effect, FileSystem, Path, pipe, Schema, String } from 'effect';
 
 import { STUDIO_LINT } from '#src/app/studio-lint.ts';
+import { oxlintRun } from '#tests/helpers/oxlint-probe.ts';
 
 /**
  * Oxlint configuration that enables only the preset's `no-restricted-imports` entry.
@@ -33,17 +33,11 @@ const PROBE_IMPORTS = [
 ];
 
 /**
- * How long Oxlint gets to stop before it is killed.
- */
-const OXLINT_SHUTDOWN_GRACE = Duration.seconds(5);
-
-/**
- * The printed report of one Oxlint run, with only the preset's `no-restricted-imports` entry, on one module per probe import.
+ * The exit code and printed report of one Oxlint run, with only the preset's `no-restricted-imports` entry, on one module per probe import.
  */
 const lintProbeImports = Effect.fn('lintProbeImports')(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
   const root = yield* fileSystem.makeTempDirectoryScoped({
     prefix: 'relative-imports-',
@@ -71,21 +65,13 @@ const lintProbeImports = Effect.fn('lintProbeImports')(function* () {
     },
   );
 
-  return yield* childProcessSpawner.string(
-    ChildProcess.make('oxlint', ['--config', config, ...files], {
-      forceKillAfter: OXLINT_SHUTDOWN_GRACE,
-      stdin: 'ignore',
-    }),
-    {
-      includeStderr: true,
-    },
-  );
+  return yield* oxlintRun(['--config', config, ...files]);
 }, Effect.scoped);
 
 layer(NodeServices.layer)('the relative import globs of the preset, run through the Oxlint CLI', (it) => {
   it.effect('reject relative specifiers at any depth and leave subpath imports alone', () => {
     return Effect.gen(function* () {
-      const output = yield* lintProbeImports();
+      const { exitCode, output } = yield* lintProbeImports();
 
       const flagged = Array.filter(PROBE_IMPORTS, ({ file }) => {
         return pipe(output, String.includes(file));
@@ -98,6 +84,7 @@ layer(NodeServices.layer)('the relative import globs of the preset, run through 
         ['one-deep.ts', 'two-up.ts'],
       );
       assert.match(output, /no-restricted-imports/u);
+      assert.strictEqual(exitCode, 1, output);
     });
   });
 });

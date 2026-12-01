@@ -4,6 +4,7 @@ import { Array, Duration, Effect, FileSystem, Path, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { strayCommentLines } from '#src/shared/lib/stylesheet-comments.ts';
+import { toolRun } from '#tests/helpers/tool-run.ts';
 
 /**
  * The repository root, five folders above this file's folder.
@@ -24,16 +25,18 @@ const HASHED_STYLESHEET = /^(?:apps|packages)\/[^/]+\/src\//u;
 /**
  * The paths of every stylesheet git tracks, from the repository root.
  */
-const trackedStylesheets = Effect.fn('trackedStylesheets')((root: string) => {
-  return ChildProcessSpawner.ChildProcessSpawner.use((childProcessSpawner) => {
-    return childProcessSpawner.lines(
-      ChildProcess.make('git', ['ls-files', '--', '*.css'], {
-        cwd: root,
-        forceKillAfter: GIT_SHUTDOWN_GRACE,
-        stdin: 'ignore',
-      }),
-    );
-  });
+const trackedStylesheets = Effect.fn('trackedStylesheets')(function* (root: string) {
+  const run = yield* toolRun(
+    ChildProcess.make('git', ['ls-files', '--', '*.css'], {
+      cwd: root,
+      forceKillAfter: GIT_SHUTDOWN_GRACE,
+      stdin: 'ignore',
+    }),
+  );
+
+  assert.strictEqual(run.exitCode, ChildProcessSpawner.ExitCode(0), run.stderr);
+
+  return String.split(run.stdout, '\n');
 });
 
 /**

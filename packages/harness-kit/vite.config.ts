@@ -4,7 +4,7 @@ import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 import { configDefaults } from 'vite-plus/test/config';
 
-import { PACKAGE_ENTRIES } from './tooling/pack/package-entries.ts';
+import { DECLARATIONS_TSCONFIG, PACKAGE_ENTRIES } from './tooling/pack/package-entries.ts';
 import { SHELL_SYNTAX_CHUNK } from './tooling/pack/shell-syntax-chunk.ts';
 
 /**
@@ -142,9 +142,11 @@ export default defineConfig({
     },
     // Each entry's declarations beside its bundle (`<name>.d.mts`), which the `types` condition of its export names.
     // They are emitted from `tsconfig.declarations.json`, whose program is `src/` alone: the package's type check also
-    // covers its tests, tooling and the repository's configuration, which lie outside the declarations' root.
+    // covers its tests, tooling and the repository's configuration, which lie outside the declarations' root, and the
+    // emit writes the declaration of a file outside the package beside that file, outside `dist/`
+    // (`tooling/pack/declaration-emit.ts`, checked by its test).
     dts: {
-      tsconfig: 'tsconfig.declarations.json',
+      tsconfig: DECLARATIONS_TSCONFIG,
     },
     entry: PACKAGE_ENTRIES,
     format: 'esm',
@@ -175,8 +177,8 @@ export default defineConfig({
     platform: 'node',
   },
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it but the
-    // bin's entry modules below.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
+    // it but the bin's entry modules below.
     coverage: {
       // The bin's entry modules run only in the built bundle, which the bundled-bin tests spawn (`tests/app/cli.test.ts`,
       // `cli.startup.test.ts` and the other `tests/app/cli.*.test.ts`, through `tests/helpers/bundled-bin.ts`), and V8
@@ -189,6 +191,7 @@ export default defineConfig({
       reportOnFailure: true,
       thresholds: {
         branches: 90,
+        functions: 90,
         lines: 90,
       },
     },

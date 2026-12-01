@@ -1,7 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, FileSystem, Path, Schema, Stream, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
+import { Duration, Effect, FileSystem, Path, Schema } from 'effect';
+
+import { oxlintRun } from '#tests/helpers/oxlint-probe.ts';
 
 /**
  * Oxlint configuration that enables only the spacing rule from the project's plugin entry point.
@@ -87,46 +88,12 @@ const makeProbe = Effect.fn('makeProbe')(function* ([firstText, secondText]: Pro
 });
 
 /**
- * How long Oxlint gets to stop before it is killed.
+ * Exit code and printed report of one Oxlint run on the probe files, with extra flags such as `--fix`. Each start loads
+ * the whole plugin, so a case runs Oxlint once.
  */
-const OXLINT_SHUTDOWN_GRACE = Duration.seconds(5);
-
-/**
- * Oxlint invocation on the probe files, with extra flags such as `--fix`.
- */
-const oxlint = (probe: Probe, flags: readonly string[]) => {
-  return ChildProcess.make('oxlint', ['--config', probe.config, ...flags, probe.first, probe.second], {
-    forceKillAfter: OXLINT_SHUTDOWN_GRACE,
-    stdin: 'ignore',
-  });
+const lintRun = (probe: Probe, flags: readonly string[]) => {
+  return oxlintRun(['--config', probe.config, ...flags, probe.first, probe.second]);
 };
-
-/**
- * Everything a stream of Oxlint output carried, as text.
- */
-const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) => {
-  return stream.pipe(Stream.decodeText, Stream.mkString);
-};
-
-/**
- * Exit code and printed report of one Oxlint run on the probe files. Each start loads the whole plugin, so a case runs
- * Oxlint once.
- */
-const lintRun = Effect.fn('lintRun')(function* (probe: Probe, flags: readonly string[]) {
-  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const handle = yield* childProcessSpawner.spawn(oxlint(probe, flags));
-
-  const [stdout, stderr] = yield* Effect.all([collectText(handle.stdout), collectText(handle.stderr)], {
-    concurrency: 2,
-  });
-
-  const exitCode = yield* handle.exitCode;
-
-  return {
-    exitCode,
-    output: String.concat(stdout, stderr),
-  };
-}, Effect.scoped);
 
 /**
  * Current contents of both probe files.

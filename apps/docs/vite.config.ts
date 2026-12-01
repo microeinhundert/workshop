@@ -54,7 +54,7 @@ export default defineConfig({
   lint: PACKAGE_LINT,
   plugins: [fumadocsMdx(), tailwindcss(), reactRouter()],
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's TypeScript modules; the
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's TypeScript modules; the
     // pages (`*.tsx`) are checked in the prerendered build instead.
     coverage: {
       // `src/app/cli.ts` only runs `writeGeneratedPages` on Node's file system, as `npm run build` does before the
@@ -65,11 +65,13 @@ export default defineConfig({
       reportOnFailure: true,
       thresholds: {
         branches: 90,
+        functions: 90,
         lines: 90,
       },
     },
     // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles `docs-source.ts` into the list of
-    // the content's files: a page the build generated since would stay missing from a cached list.
+    // the content's files, and a page's MDX with the `examples/` files its `<include>` embeds: a page the build generated
+    // since would stay missing from a cached list, and an edited example from a cached page (CONVENTIONS.md, "Tests").
     fsModuleCache: false,
     // The suites read the generated pages of `content/docs/` as the build does, so the setup writes them first.
     globalSetup: ['tests/helpers/generated-pages-setup.ts'],

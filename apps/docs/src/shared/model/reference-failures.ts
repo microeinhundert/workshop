@@ -12,3 +12,16 @@ export class HarnessKitReferenceMissing extends Schema.TaggedError<
 >()('HarnessKitReferenceMissing', {
   message: Schema.String,
 }) {}
+
+/**
+ * Two of the protocol's JSON Schemas give one definition name different shapes, so the protocol page cannot show the
+ * definition once; its message names the definitions.
+ */
+export class ProtocolDefinitionsConflict extends Schema.TaggedError<
+  ProtocolDefinitionsConflict,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ProtocolDefinitionsConflict', {
+  message: Schema.String,
+}) {}
