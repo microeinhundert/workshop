@@ -3,13 +3,18 @@ import { Array, Effect, MutableRef, type Schema } from 'effect';
 import type { BridgeWindow } from '#src/shared/client/mcp-apps/mcp-apps-window-bridge.ts';
 
 /**
+ * A value a host posts: JSON, or a value the structured clone of `postMessage` carries and JSON does not, `undefined`.
+ */
+type PostedValue = boolean | null | number | readonly PostedValue[] | string | undefined | { readonly [Key in string]: PostedValue };
+
+/**
  * A widget window in a host's frame, and the host that sends it messages.
  */
 interface HostedWindow {
   /**
    * Delivers a message to the widget as the host's frame would, from the origin given (none by default).
    */
-  readonly sendFromHost: (data: Schema.Json, origin?: string) => Effect.Effect<void>;
+  readonly sendFromHost: (data: PostedValue, origin?: string) => Effect.Effect<void>;
 
   /**
    * Delivers a message to the widget as a frame other than the host's would: with no source.

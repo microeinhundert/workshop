@@ -82,6 +82,62 @@ describe('MCP Apps window bridge', () => {
     });
   });
 
+  it.live('announces itself initialized when the host answers ui/initialize with undefined values', () => {
+    return Effect.gen(function* () {
+      const { host, posted } = yield* readingFirstResult;
+
+      yield* host.sendFromHost({
+        ...INITIALIZE_ANSWER,
+        result: {
+          hostContext: {
+            theme: undefined,
+          },
+        },
+      });
+      yield* settled('the bridge posted ui/notifications/initialized', () => {
+        return MutableRef.get(posted).includes('ui/notifications/initialized');
+      });
+
+      assert.deepStrictEqual(MutableRef.get(posted), ['ui/initialize', 'ui/notifications/initialized']);
+    });
+  });
+
+  it.live('hears a tool result with undefined values, without their keys', () => {
+    return Effect.gen(function* () {
+      const { first, host } = yield* readingFirstResult;
+
+      yield* host.sendFromHost({
+        ...TOOL_RESULT,
+        params: {
+          ...TOOL_RESULT.params,
+          _meta: undefined,
+          content: [
+            {
+              annotations: undefined,
+              text: 'draft-1',
+              type: 'text',
+            },
+          ],
+        },
+      });
+
+      const heard = yield* Fiber.join(first);
+
+      assert.deepStrictEqual(
+        heard,
+        Option.some({
+          ...TOOL_RESULT.params,
+          content: [
+            {
+              text: 'draft-1',
+              type: 'text',
+            },
+          ],
+        }),
+      );
+    });
+  });
+
   it.live('hears the tool result the host sends', () => {
     return Effect.gen(function* () {
       const { first, host } = yield* readingFirstResult;
