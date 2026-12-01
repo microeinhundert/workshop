@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Record } from 'effect';
+import { Array, Effect, Record } from 'effect';
 
 import { branchNameRule } from '#src/features/git/lib/branch-name-rule.ts';
 import { BranchNameOptionsSchema } from '#src/features/git/model/branch-name.ts';
-import { bashIn, guardRule, inOrder, judge, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
+import { bashIn, guardRule, inOrder, judge, readsOf, reasonOf, WORK } from '#tests/helpers/command-guards.ts';
 import { onBranch, REMOTE_HEAD, type ScriptedRepositories, type ScriptedRepository } from '#tests/helpers/scripted-git.ts';
 
 /**
@@ -63,6 +63,19 @@ layer(NodeServices.layer)('branchNameRule defaults', (it) => {
       });
 
       assert.deepStrictEqual(answers, ['Blocked: this commit would land on main, a shared branch.', 'Blocked: the branch name no-type-here does not follow <task type>/<issue key>-<slug>: it has no task-type prefix (chore, epic, feature, fix, refactor).']);
+    });
+  });
+
+  it.effect('reads the default branch once per commit, for both the shared branches and the base', () => {
+    return Effect.gen(function* () {
+      const reads = yield* readsOf(RULE, repositoryOn('no-type-here'), bashIn('git commit -m wip'));
+
+      assert.strictEqual(
+        Array.countBy(reads, (read) => {
+          return read === REMOTE_HEAD;
+        }),
+        1,
+      );
     });
   });
 });

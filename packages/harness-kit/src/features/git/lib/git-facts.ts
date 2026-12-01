@@ -102,13 +102,16 @@ export const defaultBranch = Effect.fnUntraced(function* (location: GitLocation,
 });
 
 /**
- * The shared branches of a location's repository: those a configuration names, else its default branch alone.
+ * The shared branches of a repository: those a configuration names, else its default branch alone, which the given
+ * read gives (`defaultBranch`, read once per decision by the caller and handed to every use).
  */
-export const sharedBranches = (location: GitLocation, remote: string, configured: Option.Option<readonly string[]>) => {
+export const sharedBranches = <Failure, Requirements>(configured: Option.Option<readonly string[]>, repositoryDefault: Effect.Effect<string, Failure, Requirements>) => {
   return Option.match(configured, {
     onNone: () => {
-      return Effect.map(defaultBranch(location, remote), Array.of);
+      return Effect.map(repositoryDefault, Array.of);
     },
-    onSome: Effect.succeed,
+    onSome: (branches) => {
+      return Effect.succeed(branches);
+    },
   });
 };

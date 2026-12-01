@@ -66,9 +66,8 @@ const isNamed = (touch: Touch, options: PrExistsOptions, globs: readonly string[
  * The remote branches a work branch may be cut from: the shared ones, then the integration branches other than its
  * own, in that order.
  */
-const baseCandidates = Effect.fnUntraced(function* (touch: Touch, options: PrExistsOptions) {
+const baseCandidates = Effect.fnUntraced(function* (touch: Touch, options: PrExistsOptions, shared: readonly string[]) {
   const remotes = yield* remoteBranches(touch.root, options.remote);
-  const shared = yield* sharedBranchesAt(touch.root, options);
 
   return [...Array.filter(remotes, isNamed(touch, options, shared)), ...Array.filter(remotes, isNamed(touch, options, options.integrationBranches))];
 });
@@ -255,8 +254,8 @@ const siblingAnswer = Effect.fnUntraced(function* (touched: TouchedTip) {
  * The bases and dependencies of a work branch, when it holds a commit beyond them; none when it holds none or has no
  * base fetched.
  */
-const pendingCandidates = Effect.fnUntraced(function* (touch: Touch, options: PrExistsOptions) {
-  const bases = yield* baseCandidates(touch, options);
+const pendingCandidates = Effect.fnUntraced(function* (touch: Touch, options: PrExistsOptions, shared: readonly string[]) {
+  const bases = yield* baseCandidates(touch, options, shared);
   const beyondBases = yield* commitBeyond(touch.root, touch.branch, bases);
 
   if (!Array.isReadonlyArrayNonEmpty(bases) || Option.isNone(beyondBases)) {
@@ -273,9 +272,7 @@ const pendingCandidates = Effect.fnUntraced(function* (touch: Touch, options: Pr
 /**
  * Whether a touched branch is never asked: a shared or deploy branch, gone, or found with a pull request lately.
  */
-const spared = Effect.fnUntraced(function* (context: ExistsContext, touch: Touch) {
-  const shared = yield* sharedBranchesAt(touch.root, context.options);
-
+const spared = Effect.fnUntraced(function* (context: ExistsContext, touch: Touch, shared: readonly string[]) {
   if (listed([...shared, ...context.deploy], touch.branch)) {
     return true;
   }
@@ -340,11 +337,13 @@ const owedRequest = Effect.fnUntraced(function* (context: ExistsContext, touch: 
  * What one touched branch owes; none when it is spared or holds no commit beyond its bases.
  */
 const owedBy = Effect.fnUntraced(function* (context: ExistsContext, touch: Touch) {
-  if (yield* spared(context, touch)) {
+  const shared = yield* sharedBranchesAt(touch.root, context.options);
+
+  if (yield* spared(context, touch, shared)) {
     return Option.none<OwedRequest>();
   }
 
-  const candidates = yield* pendingCandidates(touch, context.options);
+  const candidates = yield* pendingCandidates(touch, context.options, shared);
 
   if (Option.isNone(candidates)) {
     return Option.none<OwedRequest>();

@@ -2,6 +2,7 @@ import { LookupTable } from '@studio/effect-kit';
 import type { Location } from '@studio/shell-syntax';
 import { Array, Effect, Function, Match, Option, Predicate } from 'effect';
 
+import type { GitReadFailed, GitReads } from '#src/features/git/api/git-reads.ts';
 import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { deployBranchesWith, folderLocation } from '#src/features/git/lib/command-start.ts';
 import { commitsSince, currentBranch, defaultBranch, firstCommit, hasRemote, namesCommit, sharedBranches, toplevel } from '#src/features/git/lib/git-facts.ts';
@@ -84,6 +85,14 @@ const openedBefore = Effect.fnUntraced(function* ({ call, commands, commit, loca
 });
 
 /**
+ * A commit as the guard judges it once it is on a branch: its context and the read of the repository's default branch
+ * on the forge remote, made at most once for the commit however many of its checks use it.
+ */
+interface BranchCommit extends CommitContext {
+  readonly repositoryDefault: Effect.Effect<string, GitReadFailed, GitReads>;
+}
+
+/**
  * The refusal of a commit on a shared branch, unless a merge is in progress or the line opened a branch first.
  */
 const protectedBranchDecision = Effect.fnUntraced(function* (options: BranchNameOptions, context: CommitContext, branch: string) {
@@ -102,12 +111,12 @@ const protectedBranchDecision = Effect.fnUntraced(function* (options: BranchName
  * The revisions a branch's own commits are counted from: the configured candidates, else the repository's default
  * branch on the forge remote, then locally.
  */
-const baseCandidates = (options: BranchNameOptions, location: GitLocation) => {
+const baseCandidates = (options: BranchNameOptions, commit: BranchCommit) => {
   if (Predicate.isNotUndefined(options.baseCandidates)) {
     return Effect.succeed(options.baseCandidates);
   }
 
-  return Effect.map(defaultBranch(location, options.forgeRemote), (branch) => {
+  return Effect.map(commit.repositoryDefault, (branch) => {
     return [`${options.forgeRemote}/${branch}`, branch];
   });
 };
@@ -116,15 +125,15 @@ const baseCandidates = (options: BranchNameOptions, location: GitLocation) => {
  * Whether the branch has no commit of its own yet, counted from the first base candidate that exists; false without a
  * base.
  */
-const firstCommitPending = Effect.fnUntraced(function* (options: BranchNameOptions, location: GitLocation) {
-  const candidates = yield* baseCandidates(options, location);
-  const base = yield* firstCommit(location, candidates);
+const firstCommitPending = Effect.fnUntraced(function* (options: BranchNameOptions, commit: BranchCommit) {
+  const candidates = yield* baseCandidates(options, commit);
+  const base = yield* firstCommit(commit.location, candidates);
 
   if (Option.isNone(base)) {
     return false;
   }
 
-  const count = yield* commitsSince(location, base.value);
+  const count = yield* commitsSince(commit.location, base.value);
 
   return Option.contains(count, 0);
 });
@@ -133,11 +142,11 @@ const firstCommitPending = Effect.fnUntraced(function* (options: BranchNameOptio
  * Whether the branch's name is judged now: at every commit, or only while the branch has no commit of its own since
  * the first base that exists (none: judged never).
  */
-const judgedNow = (options: BranchNameOptions, location: GitLocation) => {
+const judgedNow = (options: BranchNameOptions, commit: BranchCommit) => {
   return Match.value(options.checkOn).pipe(
     Match.when('every_commit', Function.constant(Effect.succeed(true))),
     Match.orElse(() => {
-      return firstCommitPending(options, location);
+      return firstCommitPending(options, commit);
     }),
   );
 };
@@ -145,10 +154,10 @@ const judgedNow = (options: BranchNameOptions, location: GitLocation) => {
 /**
  * The refusal of a first commit on a branch whose name does not follow the convention.
  */
-const nameDecision = Effect.fnUntraced(function* (options: BranchNameOptions, location: GitLocation, branch: string) {
+const nameDecision = Effect.fnUntraced(function* (options: BranchNameOptions, commit: BranchCommit, branch: string) {
   const deployBranches = yield* deployBranchesWith(options.deployBranches);
 
-  if (exemptBranch(branch, options.exempt, deployBranches) || !(yield* judgedNow(options, location))) {
+  if (exemptBranch(branch, options.exempt, deployBranches) || !(yield* judgedNow(options, commit))) {
     return Option.none();
   }
 
@@ -168,13 +177,20 @@ const commitDecision = Effect.fnUntraced(function* (options: BranchNameOptions, 
     return Option.none();
   }
 
-  const shared = yield* sharedBranches(context.location, options.forgeRemote, Option.fromUndefinedOr(options.protectedBranches));
+  const repositoryDefault = yield* Effect.cached(defaultBranch(context.location, options.forgeRemote));
+
+  const commit: BranchCommit = {
+    ...context,
+    repositoryDefault,
+  };
+
+  const shared = yield* sharedBranches(Option.fromUndefinedOr(options.protectedBranches), repositoryDefault);
 
   if (listed(shared, branch.value)) {
     return yield* protectedBranchDecision(options, context, branch.value);
   }
 
-  return yield* nameDecision(options, context.location, branch.value);
+  return yield* nameDecision(options, commit, branch.value);
 });
 
 /**

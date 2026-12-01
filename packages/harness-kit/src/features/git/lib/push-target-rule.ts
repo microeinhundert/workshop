@@ -3,7 +3,7 @@ import { Array, Effect, Option } from 'effect';
 
 import { bashRule } from '#src/features/git/lib/bash-guard.ts';
 import { deployBranchesWith, folderLocation } from '#src/features/git/lib/command-start.ts';
-import { sharedBranches } from '#src/features/git/lib/git-facts.ts';
+import { defaultBranch, sharedBranches } from '#src/features/git/lib/git-facts.ts';
 import { pushBranch, type PushContext, sharedBranchGate } from '#src/features/git/lib/protected-push-gate.ts';
 import { pullRequestHeadGate } from '#src/features/git/lib/pull-request-head-gate.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
@@ -32,7 +32,7 @@ const pushContext = Effect.fnUntraced(function* (options: PushTargetOptions, pus
     location: push.location,
     push,
     remote,
-    sharedBranches: yield* sharedBranches(place, remote, Option.fromUndefinedOr(options.protectedBranches)),
+    sharedBranches: yield* sharedBranches(Option.fromUndefinedOr(options.protectedBranches), defaultBranch(place, remote)),
   };
 
   return context;
