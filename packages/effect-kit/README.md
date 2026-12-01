@@ -6,7 +6,7 @@ Primitives the Studio builds from Effect's own parts where Effect has no single 
 import { LookupTable } from '@studio/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` runs in the Worker and in Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). It is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
+The package has no runtime dependency but `effect`. `LookupTable` runs in the Worker and in Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `runProcess` and `ProcessSignalled` out, and the Site's `BROWSER_KEPT_OUT` fails its build when they come back. It is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -82,5 +82,5 @@ class ClipboardRefused extends Schema.TaggedError<ClipboardRefused>()('Clipboard
 ## Adding a module
 
 1. Write it in `src/shared/lib/<module>.ts`, exporting what the module is named for: a namespace-like value (`LookupTable`) or the function and the types it takes and returns (`runProcess`, `ProcessRun`); its failure classes go in a `<concern>-failures.ts` module beside it (`ProcessSignalled` in `process-failures.ts`).
-2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at.
+2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at, and in `src/app/effect-kit-browser.ts` too unless it runs only in Node.js (`tests/app/effect-kit-browser.test.ts` lists what the browser entry may leave out).
 3. Test it in `tests/shared/lib/<module>.test.ts`; the package keeps 90% of its lines, branches and functions (`npm run test:coverage`).
