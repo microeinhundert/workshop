@@ -34,7 +34,7 @@ export interface StopCheck<Failure, Requirements> {
 export type StopInput = Extract<
   HookInput,
   {
-    readonly event: 'Stop' | 'SubagentStop';
+    readonly _tag: 'Stop' | 'SubagentStop';
   }
 >;
 

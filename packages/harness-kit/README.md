@@ -85,7 +85,7 @@ The constructor `format-on-edit` (P10, `src/features/format/lib/format-on-edit-c
 
 ## Only the codec knows Claude Code's wire format
 
-`src/features/hook/model/claude-code/` holds the Schema codecs and nothing else does: `hook-input-codec.ts` decodes the payloads of `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` and `SubagentStop` into `HookInput` (camelCase, told apart by `event`, optional fields as `Option`s, unknown fields ignored; a field a Policy needs is added there with its Claude Code name), and `hook-answer-codec.ts` encodes a Verdict per event (`encodeAnswer`):
+`src/features/hook/model/claude-code/` holds the Schema codecs and nothing else does: `hook-input-codec.ts` decodes the payloads of `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop` and `SubagentStop` into `HookInput` (camelCase, tagged with `_tag` (the event, written as `hook_event_name`), optional fields as `Option`s, unknown fields ignored; a field a Policy needs is added there with its Claude Code name), and `hook-answer-codec.ts` encodes a Verdict per event (`encodeAnswer`):
 
 | Event                  | Refusal (exit 2, standard error)   | Standard output, exit 0                                                                                                     |
 | ---------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |

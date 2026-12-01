@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, Schema, String } from 'effect';
+import { Array, Effect, Function, Option, Schema, String, Struct } from 'effect';
 
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import type { BashRule } from '#src/features/git/lib/bash-guard.ts';
@@ -44,7 +44,7 @@ export const guardRule = <Options, Encoded>(schema: Schema.Codec<Options, Encode
  */
 export const bashIn = (command: string, cwd = WORK.repository): HookInput => {
   return HookInputSchema.cases.PreToolUse.make({
-    ...preToolUse(command),
+    ...Struct.omit(preToolUse(command), ['_tag']),
     cwd,
   });
 };
@@ -54,7 +54,7 @@ export const bashIn = (command: string, cwd = WORK.repository): HookInput => {
  */
 export const bashFromSubagent = (command: string, agentType: string, cwd = WORK.repository): HookInput => {
   return HookInputSchema.cases.PreToolUse.make({
-    ...preToolUse(command),
+    ...Struct.omit(preToolUse(command), ['_tag']),
     agentId: Option.some(AgentIdSchema.make('agent-1')),
     agentType: Option.some(agentType),
     cwd,
@@ -67,7 +67,7 @@ export const bashFromSubagent = (command: string, agentType: string, cwd = WORK.
  */
 export const bashFromAgentSession = (command: string, agentType: string): HookInput => {
   return HookInputSchema.cases.PreToolUse.make({
-    ...preToolUse(command),
+    ...Struct.omit(preToolUse(command), ['_tag']),
     agentType: Option.some(agentType),
     cwd: WORK.repository,
   });
@@ -79,9 +79,8 @@ export const bashFromAgentSession = (command: string, agentType: string): HookIn
  */
 export const bashRan = (command: string, cwd = WORK.repository): HookInput => {
   return HookInputSchema.cases.PostToolUse.make({
-    ...preToolUse(command),
+    ...Struct.omit(preToolUse(command), ['_tag']),
     cwd,
-    event: 'PostToolUse',
   });
 };
 

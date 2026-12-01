@@ -97,6 +97,18 @@ layer(SESSION_STATE_LAYER, {
     });
   });
 
+  it.effect('prints the hook call an external Policy decides in Claude Code names, told apart by hook_event_name', () => {
+    return Effect.gen(function* () {
+      const schemas = yield* printedSchemas;
+
+      assert.deepNestedPropertyVal(schemas, 'contracts.policy.decide.request.properties.input.anyOf[0].properties.hook_event_name', {
+        enum: ['SessionStart'],
+        type: 'string',
+      });
+      assert.deepNestedPropertyVal(schemas, 'contracts.policy.decide.request.properties.input.anyOf[0].required', ['hook_event_name', 'cwd', 'session_id', 'transcript_path']);
+    });
+  });
+
   it.effect('prints the Decision of an external Policy, a Deny needing its fix', () => {
     return Effect.gen(function* () {
       const schemas = yield* printedSchemas;

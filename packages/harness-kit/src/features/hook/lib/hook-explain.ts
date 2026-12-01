@@ -36,7 +36,7 @@ const callLine = (input: HookInput) => {
     }),
   );
 
-  return `${input.event}${tool} in session ${input.sessionId}`;
+  return `${input._tag}${tool} in session ${input.sessionId}`;
 };
 
 /**
@@ -134,7 +134,7 @@ const answerLine = (input: HookInput, outcomes: readonly PolicyOutcome[]) => {
     }),
   );
 
-  return encodeAnswer(input.event, verdict).pipe(
+  return encodeAnswer(input._tag, verdict).pipe(
     Effect.match({
       onFailure: (refused) => {
         return `The hook exits with 2 and writes to standard error:\n${refused.message}`;

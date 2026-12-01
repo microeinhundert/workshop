@@ -1,6 +1,6 @@
 import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Function, Option, Predicate, Record, Ref, type Schema } from 'effect';
+import { Array, Effect, Function, Option, Predicate, Record, Ref, type Schema, Struct } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import type { PolicyRule } from '#src/features/config/model/policy-constructor.ts';
@@ -81,7 +81,7 @@ export const touchBranch = Effect.fnUntraced(function* (root: string, branch: st
  */
 export const bashBefore = (command: string, cwd: string): HookInput => {
   return HookInputSchema.cases.PreToolUse.make({
-    ...preToolUse(command),
+    ...Struct.omit(preToolUse(command), ['_tag']),
     cwd,
   });
 };
@@ -91,9 +91,8 @@ export const bashBefore = (command: string, cwd: string): HookInput => {
  */
 export const bashAfter = (command: string, cwd: string, response: Schema.Json = NOTHING_PRINTED): HookInput => {
   return HookInputSchema.cases.PostToolUse.make({
-    ...preToolUse(command),
+    ...Struct.omit(preToolUse(command), ['_tag']),
     cwd,
-    event: 'PostToolUse',
     toolResponse: Option.some(response),
   });
 };
@@ -103,9 +102,8 @@ export const bashAfter = (command: string, cwd: string, response: Schema.Json = 
  */
 export const mcpCall = (call: McpCall, cwd: string): HookInput => {
   return HookInputSchema.cases.PostToolUse.make({
-    ...preToolUse(''),
+    ...Struct.omit(preToolUse(''), ['_tag']),
     cwd,
-    event: 'PostToolUse',
     toolInput: {
       command: Option.none(),
       filePath: Option.none(),

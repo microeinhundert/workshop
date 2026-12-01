@@ -1,5 +1,5 @@
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Function, Match, Option, Path, Record, type Schema } from 'effect';
+import { Effect, FileSystem, Function, Match, Option, Path, Record, type Schema, Struct } from 'effect';
 
 import type { RuleEntry } from '#src/features/config/model/policy-constructor.ts';
 import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -103,8 +103,7 @@ export const toolchainPrompt = Effect.fnUntraced(function* (options: Schema.Json
   const rule = yield* toolchainRule(options, session);
 
   const input = HookInputSchema.cases.UserPromptSubmit.make({
-    ...sessionStartIn(session.cwd),
-    event: 'UserPromptSubmit',
+    ...Struct.omit(sessionStartIn(session.cwd), ['_tag']),
     prompt: 'Fix the build',
     sessionId: SessionIdSchema.make(sessionId),
   });

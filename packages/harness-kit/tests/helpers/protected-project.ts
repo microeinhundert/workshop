@@ -51,7 +51,7 @@ export type SessionVariables = {
 type ToolCall = Extract<
   HookInput,
   {
-    readonly event: 'PreToolUse';
+    readonly _tag: 'PreToolUse';
   }
 >;
 
@@ -96,7 +96,6 @@ const callFields = (cwd: string) => {
 export const bashIn = (cwd: string, command: string): ToolCall => {
   return HookInputSchema.cases.PreToolUse.make({
     ...callFields(cwd),
-    event: 'PreToolUse',
     toolInput: {
       command: Option.some(command),
       filePath: Option.none(),
@@ -133,7 +132,6 @@ export const editIn = (cwd: string, toolName: string, file: string): ToolCall =>
 
   return HookInputSchema.cases.PreToolUse.make({
     ...callFields(cwd),
-    event: 'PreToolUse',
     toolInput,
     toolName,
     toolResponse: Option.none(),

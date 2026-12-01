@@ -12,7 +12,6 @@ export const stopIn = (root: string, transcriptFolder: string) => {
     agentId: Option.none(),
     agentType: Option.none(),
     cwd: root,
-    event: 'Stop',
     lastAssistantMessage: Option.none(),
     sessionId: SessionIdSchema.make('session-1'),
     stopHookActive: false,

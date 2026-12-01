@@ -14,7 +14,6 @@ describe('Hook input codec', () => {
           agentId: Option.none(),
           agentType: Option.none(),
           cwd: '/work/repo',
-          event: 'PreToolUse',
           sessionId: SessionIdSchema.make('abc-123'),
           toolInput: {
             command: Option.some('git push'),
@@ -43,7 +42,6 @@ describe('Hook input codec', () => {
           agentId: Option.none(),
           agentType: Option.none(),
           cwd: '/work/repo',
-          event: 'PostToolUse',
           sessionId: SessionIdSchema.make('abc-123'),
           toolInput: {
             command: Option.none(),
@@ -91,7 +89,6 @@ describe('Hook input codec', () => {
           agentId: Option.none(),
           agentType: Option.none(),
           cwd: '/work/repo',
-          event: 'PreToolUse',
           sessionId: SessionIdSchema.make('abc-123'),
           toolInput: {
             command: Option.some('git status'),
@@ -108,6 +105,7 @@ describe('Hook input codec', () => {
         }),
       );
 
+      assert.include(written, '"hook_event_name":"PreToolUse"');
       assert.include(written, '"tool_input":{"command":"git status","description":"Status"}');
     });
   });
@@ -119,7 +117,6 @@ describe('Hook input codec', () => {
           agentId: Option.none(),
           agentType: Option.none(),
           cwd: '/work/repo',
-          event: 'PreToolUse',
           sessionId: SessionIdSchema.make('abc-123'),
           toolInput: {
             command: Option.none(),
@@ -158,7 +155,7 @@ describe('Hook input codec', () => {
     return Effect.gen(function* () {
       const input = yield* decodeHookInput(payload);
 
-      assert.strictEqual(input.event, event);
+      assert.strictEqual(input._tag, event);
     });
   });
 
@@ -172,7 +169,6 @@ describe('Hook input codec', () => {
           agentId: Option.some(AgentIdSchema.make('a1')),
           agentType: Option.some('verifier'),
           cwd: '/work/repo',
-          event: 'SubagentStop',
           lastAssistantMessage: Option.some('Done.'),
           sessionId: SessionIdSchema.make('abc-123'),
           stopHookActive: true,

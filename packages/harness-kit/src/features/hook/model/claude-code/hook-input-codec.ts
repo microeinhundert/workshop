@@ -109,12 +109,11 @@ const CALL_FIELDS = {
 };
 
 /**
- * Claude Code's names of {@link CALL_FIELDS}, and of the event, which tags the input.
+ * Claude Code's names of {@link CALL_FIELDS}; the `_tag`, the event, is written as `hook_event_name` beside them.
  */
 const CALL_KEYS = {
   agentId: 'agent_id',
   agentType: 'agent_type',
-  event: 'hook_event_name',
   sessionId: 'session_id',
   transcriptPath: 'transcript_path',
 };
@@ -159,38 +158,52 @@ const STOP_KEYS = {
 };
 
 /**
- * One hook call as a Policy reads it, told apart by its `event`: Claude Code's payload with camelCase names and
- * optional fields as `Option`s; branch on it with `HookInputSchema.match` or `HookInputSchema.guards`. Decoding ignores
- * the fields it does not name, but for a tool call's input, kept whole in `toolInput.raw`; a field a Policy needs is
- * added here, with its Claude Code name in the keys.
+ * One hook call as a Policy reads it, told apart by its `_tag`, the event: Claude Code's payload with camelCase names
+ * and optional fields as `Option`s; branch on it with `Match.tag`, `HookInputSchema.match` or `HookInputSchema.guards`.
+ * Decoding ignores the fields it does not name, but for a tool call's input, kept whole in `toolInput.raw`; a field a
+ * Policy needs is added here, with its Claude Code name in the keys.
  */
 export const HookInputSchema = Schema.Union([
-  Schema.Struct({
+  Schema.TaggedStruct('SessionStart', CALL_FIELDS).pipe(
+    Schema.encodeKeys({
+      ...CALL_KEYS,
+      _tag: 'hook_event_name',
+    }),
+  ),
+  Schema.TaggedStruct('UserPromptSubmit', {
     ...CALL_FIELDS,
-    event: Schema.Literal('SessionStart'),
-  }).pipe(Schema.encodeKeys(CALL_KEYS)),
-  Schema.Struct({
-    ...CALL_FIELDS,
-    event: Schema.Literal('UserPromptSubmit'),
     prompt: Schema.String,
-  }).pipe(Schema.encodeKeys(CALL_KEYS)),
-  Schema.Struct({
-    ...TOOL_FIELDS,
-    event: Schema.Literal('PreToolUse'),
-  }).pipe(Schema.encodeKeys(TOOL_KEYS)),
-  Schema.Struct({
-    ...TOOL_FIELDS,
-    event: Schema.Literal('PostToolUse'),
-  }).pipe(Schema.encodeKeys(TOOL_KEYS)),
-  Schema.Struct({
-    ...STOP_FIELDS,
-    event: Schema.Literal('Stop'),
-  }).pipe(Schema.encodeKeys(STOP_KEYS)),
-  Schema.Struct({
-    ...STOP_FIELDS,
-    event: Schema.Literal('SubagentStop'),
-  }).pipe(Schema.encodeKeys(STOP_KEYS)),
-]).pipe(Schema.toTaggedUnion('event'));
+  }).pipe(
+    Schema.encodeKeys({
+      ...CALL_KEYS,
+      _tag: 'hook_event_name',
+    }),
+  ),
+  Schema.TaggedStruct('PreToolUse', TOOL_FIELDS).pipe(
+    Schema.encodeKeys({
+      ...TOOL_KEYS,
+      _tag: 'hook_event_name',
+    }),
+  ),
+  Schema.TaggedStruct('PostToolUse', TOOL_FIELDS).pipe(
+    Schema.encodeKeys({
+      ...TOOL_KEYS,
+      _tag: 'hook_event_name',
+    }),
+  ),
+  Schema.TaggedStruct('Stop', STOP_FIELDS).pipe(
+    Schema.encodeKeys({
+      ...STOP_KEYS,
+      _tag: 'hook_event_name',
+    }),
+  ),
+  Schema.TaggedStruct('SubagentStop', STOP_FIELDS).pipe(
+    Schema.encodeKeys({
+      ...STOP_KEYS,
+      _tag: 'hook_event_name',
+    }),
+  ),
+]).pipe(Schema.toTaggedUnion('_tag'));
 
 /**
  * One hook call as a Policy reads it.
