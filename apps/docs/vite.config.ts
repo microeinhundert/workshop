@@ -5,6 +5,8 @@ import { fumadocsMdx } from 'fumadocs-mdx/vite';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
+import { SITE_BASE } from '#src/shared/model/docs-site.ts';
+
 /**
  * Where a house rule does not apply in this package, with its reason.
  */
@@ -37,6 +39,8 @@ const PACKAGE_LINT: OxlintConfig = {
 };
 
 export default defineConfig({
+  // The build's asset URLs start with the path the site is served under, as React Router's `basename` does for routes.
+  base: SITE_BASE,
   lint: PACKAGE_LINT,
   plugins: [fumadocsMdx(), tailwindcss(), reactRouter()],
   test: {

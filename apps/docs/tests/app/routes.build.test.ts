@@ -1,15 +1,24 @@
 import { NodeHttpServer } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Cause, Effect, Layer, String } from 'effect';
+import { Array, Cause, Effect, Layer, Option, pipe, String } from 'effect';
 import { HttpClient, HttpRouter, HttpServer, HttpStaticServer } from 'effect/http';
 import { staticClient } from 'fumadocs-core/search/client/orama-static';
 
+import { SITE_BASE } from '#src/shared/model/docs-site.ts';
+
 /**
- * The prerendered site the build wrote, served as a static host serves it: files only, no server code.
+ * A URL the built HTML references below the base path, in an attribute or a module import: a page, a script, a
+ * stylesheet.
+ */
+const SITE_URL = /"(?<url>\/flux-person-compose-studio\/[^"#]*)"/gu;
+
+/**
+ * The site the build laid out for GitHub Pages, served as Pages serves it: files only, below the base path.
  */
 const builtSiteLayer = HttpRouter.serve(
   HttpStaticServer.layer({
-    root: 'dist/client',
+    prefix: pipe(SITE_BASE, String.slice(0, -1)),
+    root: 'dist/pages',
   }),
   {
     disableListenLog: true,
@@ -18,15 +27,40 @@ const builtSiteLayer = HttpRouter.serve(
 ).pipe(Layer.provideMerge(NodeHttpServer.layerTest));
 
 /**
- * The text of the file the built site serves at a path, failing the test unless it is there.
+ * The status the built site answers a path with.
  */
-const servedText = Effect.fn('servedText')(function* (path: string) {
+const servedStatus = Effect.fn('servedStatus')(function* (path: string) {
   const response = yield* HttpClient.get(path);
 
-  assert.strictEqual(response.status, 200, path);
+  return response.status;
+});
+
+/**
+ * The text of the file the built site serves at a path below the base path, failing the test unless it is there.
+ */
+const servedText = Effect.fn('servedText')(function* (path: string) {
+  const url = String.concat(SITE_BASE, path);
+  const response = yield* HttpClient.get(url);
+
+  assert.strictEqual(response.status, 200, url);
 
   return yield* response.text;
 });
+
+/**
+ * The URLs below the base path a page's HTML references.
+ */
+const referencedUrls = (html: string): readonly string[] => {
+  return pipe(
+    html,
+    String.matchAll(SITE_URL),
+    Array.fromIterable,
+    Array.flatMap((match) => {
+      return Option.toArray(Option.fromUndefinedOr(match.groups?.url));
+    }),
+    Array.dedupe,
+  );
+};
 
 /**
  * The URLs of the results the browser's search finds for a query in the index the build exported.
@@ -35,7 +69,7 @@ const searchedUrls = Effect.fn('searchedUrls')(function* (query: string) {
   const client = yield* HttpServer.addressFormattedWith((origin) => {
     return Effect.succeed(
       staticClient({
-        from: String.concat(origin, '/api/search'),
+        from: pipe(origin, String.concat(SITE_BASE), String.concat('api/search')),
       }),
     );
   });
@@ -52,32 +86,55 @@ const searchedUrls = Effect.fn('searchedUrls')(function* (query: string) {
   });
 });
 
-layer(builtSiteLayer)('The prerendered site', (it) => {
-  it.effect('has a landing page that links into the docs', () => {
+layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
+  it.effect('has a landing page that links into the docs below the base path', () => {
     return Effect.gen(function* () {
-      const html = yield* servedText('/');
+      const html = yield* servedText('');
 
       assert.include(html, '<title>harness-kit</title>');
-      assert.include(html, 'href="/docs"');
+      assert.include(html, 'href="/flux-person-compose-studio/docs"');
     });
   });
 
   it.effect('has the guide in the docs layout, with the sidebar linking it and the search button', () => {
     return Effect.gen(function* () {
-      const html = yield* servedText('/docs/');
+      const html = yield* servedText('docs/');
 
       assert.include(html, '<title>How harness-kit answers a hook | harness-kit</title>');
       assert.include(html, 'The dispatcher merges the Decisions');
-      assert.include(html, 'href="/docs"');
+      assert.include(html, 'href="/flux-person-compose-studio/docs"');
       assert.include(html, 'aria-label="Open Search"');
+    });
+  });
+
+  it.effect('serves every page, script and stylesheet the pages reference below the base path', () => {
+    return Effect.gen(function* () {
+      const landing = yield* servedText('');
+      const guide = yield* servedText('docs/');
+      const urls = Array.dedupe([...referencedUrls(landing), ...referencedUrls(guide)]);
+
+      const statuses = yield* Effect.forEach(urls, servedStatus, {
+        concurrency: 'unbounded',
+      });
+
+      assert.isAbove(urls.length, 10);
+      assert.deepStrictEqual(statuses, Array.replicate(200, urls.length));
     });
   });
 
   it.effect('has the data a navigation in the browser loads for the guide', () => {
     return Effect.gen(function* () {
-      const data = yield* servedText('/docs.data');
+      const data = yield* servedText('docs.data');
 
       assert.include(data, 'index.mdx');
+    });
+  });
+
+  it.effect('answers a path with no page with the page that routes it in the browser', () => {
+    return Effect.gen(function* () {
+      const html = yield* servedText('404.html');
+
+      assert.include(html, '/flux-person-compose-studio/assets/entry.client-');
     });
   });
 
@@ -85,6 +142,7 @@ layer(builtSiteLayer)('The prerendered site', (it) => {
     return Effect.gen(function* () {
       const urls = yield* searchedUrls('dispatcher');
 
+      // A result links through React Router, which puts the base path in front of the route.
       assert.include(urls, '/docs#the-dispatcher-merges-the-decisions');
     });
   });

@@ -1,12 +1,20 @@
 # @studio/docs
 
-The documentation site of harness-kit ([`packages/harness-kit/`](../../packages/harness-kit/README.md)): [fumadocs](https://fumadocs.dev) on React Router and Vite, prerendered to static HTML with a static search index, so any static host serves it ([ADR 0014](../../docs/adr/0014-harness-kit-docs-are-a-static-fumadocs-site.md)). `npm run dev` serves it with hot reload; `npm run build` writes the site into `dist/client/`.
+The documentation site of harness-kit ([`packages/harness-kit/`](../../packages/harness-kit/README.md)): [fumadocs](https://fumadocs.dev) on React Router and Vite, prerendered to static HTML with a static search index, and served by GitHub Pages at <https://microeinhundert.github.io/flux-person-compose-studio/> ([ADR 0014](../../docs/adr/0014-harness-kit-docs-are-a-static-fumadocs-site.md)). `npm run dev` serves it with hot reload below the base path, at `http://localhost:5173/flux-person-compose-studio/`; `npm run build` writes the site, laid out as Pages serves it, into `dist/pages/`.
 
 ## Every page is prerendered, and search runs in the browser
 
-`react-router.config.ts` turns server rendering off and lists what the build prerenders (`prerenderPaths`, `src/app/vite/prerender-paths.ts`): the routes without parameters of `src/app/routes.ts` (the landing page and the search index) and one docs page per MDX file of `content/docs/`. Each page is written as HTML, with the `.data` file a navigation in the browser loads in its place, and `dist/client/__spa-fallback.html` answers any other path in the browser. The search index route (`src/app/http/search-index.ts`) is prerendered to the file `api/search`, which the search dialog (`src/shared/ui/search-dialog.tsx`) downloads once and searches in the browser. A docs URL that names no page fails its prerender, and so the build (`docsPageData`, `src/pages/docs/docs-page/docs-page-queries.ts`).
+`react-router.config.ts` turns server rendering off and lists what the build prerenders (`prerenderPaths`, `src/app/vite/prerender-paths.ts`): the routes without parameters of `src/app/routes.ts` (the landing page and the search index) and one docs page per MDX file of `content/docs/`. Each page is written as HTML, with the `.data` file a navigation in the browser loads in its place, and the fallback page answers any other path in the browser. The search index route (`src/app/http/search-index.ts`) is prerendered to the file `api/search`, which the search dialog (`src/shared/ui/search-dialog.tsx`) downloads once and searches in the browser. A docs URL that names no page fails its prerender, and so the build (`docsPageData`, `src/pages/docs/docs-page/docs-page-queries.ts`).
 
-`tests/app/routes.build.test.ts` serves `dist/client/` as a static host does, with files only, and checks the landing page, the guide with its sidebar and search button, the data a navigation loads and a search of the exported index; turbo builds the site before the tests (`turbo.json`).
+## Every URL starts with the Pages base path
+
+GitHub Pages serves the repository's site below its name, so `SITE_BASE` (`src/shared/model/docs-site.ts`, `/flux-person-compose-studio/`) is React Router's `basename` and Vite's `base`: links, scripts, stylesheets and the search index's address start with it. React Router writes the prerendered pages into `dist/client/flux-person-compose-studio/` and the assets beside them; when the build ends, `layOutForPages` (`src/app/vite/pages-layout.ts`) copies both to the top of `dist/pages/`, the folder Pages serves under the base path, with the fallback page as `404.html`, which Pages answers a path with no file with.
+
+`tests/app/routes.build.test.ts` serves `dist/pages/` below the base path as Pages does, with files only, and checks the landing page, the guide with its sidebar and search button, every page, script and stylesheet they reference, the data a navigation loads, the fallback page and a search of the exported index; turbo builds the site before the tests (`turbo.json`).
+
+## Deploying to GitHub Pages
+
+`.github/workflows/docs.yml` builds and tests the site on every pull request and push that changes `apps/docs/`, harness-kit or shell-syntax (the code its reference pages are generated from), or the lockfile, and on a push to `main` deploys `dist/pages/` with the Pages actions. Before it first deploys, a repository admin sets **Settings → Pages → Build and deployment → Source** to **GitHub Actions**; the workflow's `github-pages` environment is created on the first run. The deploy job stops when Pages serves the repository under another path than `SITE_BASE` (a renamed repository or a custom domain), since every link of the build starts with it.
 
 ## Where the content goes
 

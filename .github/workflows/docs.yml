@@ -1,0 +1,85 @@
+name: Docs
+
+# Builds harness-kit's documentation site (apps/docs) and, for a push to main, deploys it to GitHub Pages; a pull request
+# only builds it. It runs when the docs change or the code their reference pages are generated from does. Pages must
+# serve this repository from GitHub Actions (Settings, Pages, Source: GitHub Actions); see apps/docs/README.md.
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/docs/**
+      - packages/harness-kit/**
+      - packages/shell-syntax/**
+      - package-lock.json
+      - .github/workflows/docs.yml
+  pull_request:
+    paths:
+      - apps/docs/**
+      - packages/harness-kit/**
+      - packages/shell-syntax/**
+      - package-lock.json
+      - .github/workflows/docs.yml
+  workflow_dispatch:
+
+permissions: {}
+
+# One deployment at a time, and a deployment that has started finishes: a newer push waits for it.
+concurrency:
+  group: docs-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      # The suites include the one that serves the built site below the Pages base path, as Pages serves it.
+      - name: Build and test the site
+        run: npx turbo run build test --filter=@studio/docs --output-logs=new-only --ui=stream
+      - name: Upload the site for Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: apps/docs/dist/pages
+
+  deploy:
+    name: Deploy
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # The site's links and assets start with the base path `SITE_BASE` (apps/docs/src/shared/model/docs-site.ts);
+      # this stops the deployment when Pages serves the repository under another path.
+      - name: Read the Pages configuration
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Require the base path the site was built for
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: test "$BASE_PATH" = /flux-person-compose-studio || { echo "::error::Pages serves the site under '$BASE_PATH', but it was built for /flux-person-compose-studio"; exit 1; }
+      - name: Deploy to Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -4,6 +4,11 @@
 export const DOCS_TITLE = 'harness-kit';
 
 /**
+ * The path every URL of the site starts with: GitHub Pages serves a repository's site under the repository's name.
+ */
+export const SITE_BASE = '/flux-person-compose-studio/';
+
+/**
  * The repository the kit and its documentation live in, linked from the navigation bar.
  */
 export const REPOSITORY_URL = 'https://github.com/microeinhundert/flux-person-compose-studio';
