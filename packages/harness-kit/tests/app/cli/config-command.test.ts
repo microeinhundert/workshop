@@ -4,11 +4,10 @@ import { Effect, FileSystem, Path } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
-import { inProject } from '#tests/helpers/config-files.ts';
 import { fixtureExecutable } from '#tests/helpers/fixture-executables.ts';
-import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { ghFailure, ghJson, scriptedGh } from '#tests/helpers/scripted-gh.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+import { failureMessage, harnessKitIn } from '#tests/helpers/settings-project.ts';
 
 /**
  * A script that answers a tracker's `capabilities` with two tracker operations.
@@ -24,13 +23,6 @@ const MISSING_CLI = `echo 'tracker-cli: not installed' >&2; exit 2`;
  * Read, write and execute for the owner.
  */
 const EXECUTABLE_MODE = 0o700;
-
-/**
- * The command line run in the project in the given folder, on the given arguments.
- */
-const harnessKitIn = (root: string, args: readonly string[]) => {
-  return runHarnessKit(args, Effect.succeed('')).pipe(inProject(root));
-};
 
 /**
  * A project whose JSON configuration names a tracker adapter running the given script, and whose settings are synced.
@@ -75,17 +67,6 @@ const projectWithGitHubForge = Effect.fn('projectWithGitHubForge')(function* () 
   yield* harnessKitIn(root, ['settings', 'sync']);
 
   return root;
-});
-
-/**
- * What the failed command line printed to standard error.
- */
-const failureMessage = Effect.fn('failureMessage')(function* <Failure, Requirements>(run: Effect.Effect<void, Failure, Requirements>) {
-  yield* Effect.flip(run);
-
-  const lines = yield* TestConsole.errorLines;
-
-  return String(lines);
 });
 
 // A test console per case, so each reads only what its own run printed.

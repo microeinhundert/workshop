@@ -4,6 +4,7 @@ import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 import { type FunctionLike, isFunctionLike } from '../../shared/lib/local-definitions.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
+import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { type Keyed, staticKeyName } from '../../shared/lib/static-name.ts';
 import { BROAD_EFFECT_CATCH_METHODS, isStringLiteral } from '../../shared/lib/tagged-values.ts';
@@ -114,29 +115,55 @@ const isMissingValueEffect = (references: References, node: ESTree.Node): boolea
 };
 
 /**
+ * Whether a pipe step makes an effect that fails only when a value is missing: a call of such a constructor, or the
+ * constructor itself passed as the step (`option.pipe(Effect.fromOption, …)`).
+ */
+const isMissingValueStep = (references: References, node: ESTree.Node): boolean => {
+  return isMissingValueEffect(references, node) || isReferenceTo(references, unwrapSyntax(node), MISSING_VALUE_CONSTRUCTORS);
+};
+
+/**
+ * The step a pipe runs right before a handler call: the step before it, or the value piped when the handler is the
+ * first step. None when the handler is not a step of a `pipe` call.
+ */
+const previousStep = (references: References, call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  return pipe(
+    Option.liftPredicate(call.parent, isNodeOfType('CallExpression')),
+    Option.flatMap((parent) => {
+      return pipeCall(references, parent);
+    }),
+    Option.flatMap(({ steps, value }) => {
+      return Option.flatMap(
+        Array.findFirstIndex(steps, (step) => {
+          return step === call;
+        }),
+        (index): Option.Option<ESTree.Node> => {
+          if (index === 0) {
+            return Option.some(value);
+          }
+
+          return Array.get(steps, index - 1);
+        },
+      );
+    }),
+  );
+};
+
+/**
  * Whether a handler call maps the failure of such an effect directly: given it as its first argument (data-first), or
- * called as the first step of its `.pipe(…)`.
+ * run as the pipe step right after the effect is made, whether the effect is piped (`Effect.fromOption(option).pipe(…)`)
+ * or made by an earlier step (`option.pipe(Effect.fromOption, …)`, `pipe(option, Effect.fromOption, …)`).
  */
 const mapsMissingValue = (references: References, call: ESTree.CallExpression): boolean => {
   const dataFirst = Option.exists(Array.head(call.arguments), (argument) => {
     return isMissingValueEffect(references, argument);
   });
 
-  const pipeHead = Option.exists(Option.liftPredicate(call.parent, isNodeOfType('CallExpression')), (pipeCall) => {
-    const isFirstStep = Option.exists(Array.head(pipeCall.arguments), (first) => {
-      return first === call;
-    });
-
-    if (!isFirstStep) {
-      return false;
-    }
-
-    return Option.exists(Option.liftPredicate(unwrapSyntax(pipeCall.callee), isNodeOfType('MemberExpression')), (member) => {
-      return isMemberNamed(member, 'pipe') && isMissingValueEffect(references, member.object);
-    });
+  const piped = Option.exists(previousStep(references, call), (step) => {
+    return isMissingValueStep(references, step);
   });
 
-  return dataFirst || pipeHead;
+  return dataFirst || piped;
 };
 
 /**
@@ -284,7 +311,7 @@ const discardsFailure = (references: References, handler: FunctionLike): boolean
  * `cause`. Only the handler's own returned expressions are looked at; a failure built in a nested function, or from a
  * handler that takes the failure, is left alone, as are the handlers of failures that carry nothing (`catchTag` and
  * `catchTags` of `NoSuchElementError` or `TimeoutError`, and a handler mapping the failure of an effect built directly
- * with `Effect.fromNullishOr`, `fromNullOr`, `fromUndefinedOr` or `fromOption`).
+ * with `Effect.fromNullishOr`, `fromNullOr`, `fromUndefinedOr` or `fromOption`, called or passed as the pipe step before it).
  */
 export const noDiscardedFailureCause = defineRule({
   create: (context) => {

@@ -93,6 +93,10 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
       family: 'a command the parser reads only in part',
     },
     {
+      commands: ['a=([n]=1)', 'declare -a a=([$i]=1)', 'local -ai a=(n)', `x=(a); echo hi > "\${x[0]}"`],
+      family: 'an array subscript or integer element over a variable with no known value, and a write target an array element names',
+    },
+    {
       commands: ['sh -c \'d=out; echo hi > "$d/x.txt"\'', 'bash -c \'rm "$1"\' _ x'],
       family: 'a write target inside sh -c that reads a variable of its own shell',
     },
@@ -119,6 +123,9 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
         'export d=.claude; rm "$d/settings.json"',
         'sh -c "let \'a[\\$(id)]\'"',
         'echo {} > "$(echo .claude)/settings.json"',
+        'x=(a "$(echo {} > .claude/settings.json)")',
+        'declare -a x=($(rm .claude/settings.json))',
+        'select f in a b; do echo {} > .claude/settings.json; done',
       ];
 
       const found = yield* answered(commands);
@@ -226,6 +233,11 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
         'echo "elapsed: $(( $(date +%s) - 5 ))"',
         "python3 - <<'EOF'\nprint(1)\nEOF",
         'mkdir -p /tmp/scratch/sub && cp a.ts /tmp/scratch/sub/',
+        `files=(a.txt "b c.txt"); cat "\${files[@]}"`,
+        `args=(--verbose); args+=(--bail); npm test -- "\${args[@]}"`,
+        'declare -a xs=(1 2 [5]=6); typeset -A m=([key]=v [other]="$HOME")',
+        `f() { local -a ys=("$@"); echo "\${ys[@]}"; }`,
+        'select f in a.txt b.txt; do cat "$f"; break; done',
       ];
 
       const found = yield* answered(commands);

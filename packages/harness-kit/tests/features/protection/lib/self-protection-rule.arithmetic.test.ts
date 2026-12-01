@@ -24,11 +24,11 @@ layer(SESSION_STATE_LAYER)('self-protection over arithmetic', (it) => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
       const list = yield* projectPolicies(project);
-      const commands = ['i=0; let i=i+1', 'x=1; (( x ))', 'unset a', 'declare -i n=2', 'echo "[$(date)]"', 'let i=i+1'];
+      const commands = ['i=0; let i=i+1', 'x=1; (( x ))', 'unset a', 'declare -i n=2', 'echo "[$(date)]"', 'let i=i+1', 'REPLY=1; select d in a; do (( REPLY )); done'];
 
       const found = yield* outcomes(list, project.root, commands);
 
-      assert.deepStrictEqual(found, ['allow', 'allow', 'allow', 'allow', 'allow', 'ask']);
+      assert.deepStrictEqual(found, ['allow', 'allow', 'allow', 'allow', 'allow', 'ask', 'ask']);
     });
   });
 

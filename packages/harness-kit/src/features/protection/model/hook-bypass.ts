@@ -1,4 +1,4 @@
-import { invocations, type Location, parse, programName } from '@studio/shell-syntax';
+import { invocations, liveText, type Location, parse, programName } from '@studio/shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, Record, Result, String } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
@@ -322,7 +322,7 @@ const RAW_BYPASS: HookBypass = {
  * (`commit`, `push`, `merge`, `rebase`, `am`), `--no-verify` (`-n` for a commit), `-c core.hooksPath=…` or a hook-disable
  * variable such as `HUSKY=0` before it; and in a line that runs one, `git config core.hooksPath <path>`, an `export` of a
  * hook-disable variable, or that variable in the session's environment. Text the parser cannot read completely is
- * matched as raw text, and the route says so.
+ * matched as raw text (the text it runs as code, `liveText`), and the route says so.
  */
 export const hookBypass = (command: string, location: Location, context: BypassContext): Option.Option<HookBypass> => {
   const result = parse(command);
@@ -346,8 +346,8 @@ export const hookBypass = (command: string, location: Location, context: BypassC
 
   return Option.orElse(Array.head(parsed), () => {
     return Option.as(
-      Option.liftPredicate(command, (raw) => {
-        return Predicate.isTagged(result, 'Partial') && rawBypass(raw, context);
+      Option.liftPredicate(result, (read) => {
+        return Predicate.isTagged(read, 'Partial') && rawBypass(liveText(read), context);
       }),
       RAW_BYPASS,
     );

@@ -26,6 +26,7 @@ export {
   ArithmeticCommand,
   ArithmeticFor,
   ArithmeticPart,
+  ArrayValue,
   Assignment,
   Branch,
   Case,

@@ -94,6 +94,12 @@ describe('liveText: heredoc bodies (lib.sh strip_heredocs)', () => {
     assert.strictEqual(live('cat <<EOF > deploy.sh\nk apply -f x\nEOF'), 'cat <<EOF > deploy.sh\n');
   });
 
+  it('keeps the substitutions and expansions of an unquoted body, each on a line of its own, and none of a quoted one', () => {
+    const body = '\nwritten $(rm -rf .claude) and `touch x`\nto $HOME at $((1 + 2))\nEOF\nls';
+
+    assert.deepStrictEqual(Array.map([`cat <<EOF > out${body}`, `cat <<'EOF' > out${body}`, `cat <<"EOF"${body}`], live), ['cat <<EOF > out\n$(rm -rf .claude)\n`touch x`\n$HOME\n$((1 + 2))\nls', "cat <<'EOF' > out\nls", 'cat <<"EOF"\nls']);
+  });
+
   it('drops the bodies of heredocs nested in a substitution', () => {
     assert.strictEqual(live('echo "$(cat <<EOF\ngit push\nEOF\n)"'), 'echo "$(cat <<EOF\n)"');
   });

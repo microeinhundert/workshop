@@ -181,11 +181,7 @@ const protectionQuestion = (places: ProtectedPlaces, guarded: readonly Protected
     }),
   );
 
-  return Option.map(unresolvedQuestion(found, pattern, guardedText(guarded)), (reason) => {
-    return DecisionSchema.cases.Ask.make({
-      reason,
-    });
-  });
+  return unresolvedQuestion(found, pattern, guardedText(guarded));
 };
 
 /**

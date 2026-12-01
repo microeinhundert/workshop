@@ -1,3 +1,4 @@
+import { ModuleSizesSchema } from '@studio/vite-plugins/bundle-modules';
 import { Schema } from 'effect';
 
 /**
@@ -71,9 +72,21 @@ export const CapturedCheckSchema = Schema.TaggedStruct('Check', {
 export type CapturedCheck = typeof CapturedCheckSchema.Type;
 
 /**
- * What a capture spec measured of one page or state, under its name `<state>/<page>`, or checked of it at one width.
+ * The size of every module of the Site's browser bundle a page loaded, by its name, under the name
+ * `<state>/bundle-modules`: the length of its rendered code before minifying, as the dev server serves it (`moduleSizes`
+ * of `@studio/vite-plugins/bundle-modules`). Every load of a state writes it again, since every page loads the same
+ * bundle.
  */
-const CapturedPageSchema = Schema.Union([CapturedLoadSchema, CapturedInteractionSchema, CapturedCheckSchema]);
+export const CapturedModulesSchema = Schema.TaggedStruct('Modules', {
+  name: Schema.NonEmptyString,
+  sizes: ModuleSizesSchema,
+});
+
+/**
+ * What a capture spec measured of one page or state, under its name `<state>/<page>`, or checked of it at one width,
+ * and the module sizes of the bundle its pages loaded.
+ */
+const CapturedPageSchema = Schema.Union([CapturedLoadSchema, CapturedInteractionSchema, CapturedCheckSchema, CapturedModulesSchema]);
 
 /**
  * What a capture spec measured of one page or state.

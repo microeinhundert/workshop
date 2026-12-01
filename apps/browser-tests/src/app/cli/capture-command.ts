@@ -5,6 +5,7 @@ import { portFlag } from '#src/app/cli/port-flag.ts';
 import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { CAPTURE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { readCapturedPages } from '#src/features/capture/api/capture-files.ts';
+import { measuredModules, MODULES_FILE, ModuleSizesFileSchema } from '#src/features/capture/model/bundle-modules.ts';
 import { CAPTURE_STATES, captureSpec } from '#src/features/capture/model/capture-states.ts';
 import type { CapturedPage } from '#src/features/capture/model/captured-page.ts';
 import { BUDGET_FILE, mergedBudget, type PerformanceBudget, performanceBudget, PerformanceBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
@@ -42,6 +43,11 @@ const encodeBudget = Schema.encodeEffect(PerformanceBudgetFileSchema);
  * Reads the budget file.
  */
 const decodeBudget = Schema.decodeEffect(PerformanceBudgetFileSchema);
+
+/**
+ * Writes the module sizes file.
+ */
+const encodeModuleSizes = Schema.encodeEffect(ModuleSizesFileSchema);
 
 /**
  * Options of {@link captureState}: the folder its run's outputs go to, the dev server's port, and the variables that
@@ -144,6 +150,23 @@ const writeBudget = Effect.fnUntraced(function* (folder: string, captured: reado
   yield* fileSystem.writeFileString(budgetFile, `${budget}\n`);
 
   return budgetFile;
+});
+
+/**
+ * Writes the module sizes of the bundle the capture measured into the capture folder, ended by a line break, so
+ * `verify` can name the modules that grew; writes nothing when the capture measured none.
+ */
+const writeModuleSizes = Effect.fnUntraced(function* (folder: string, captured: readonly CapturedPage[]) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  yield* Effect.transposeOption(
+    Option.map(measuredModules(captured), (sizes) => {
+      return Effect.flatMap(encodeModuleSizes(sizes), (text) => {
+        return fileSystem.writeFileString(path.join(folder, MODULES_FILE), `${text}\n`);
+      });
+    }),
+  );
 });
 
 /**
@@ -282,7 +305,8 @@ const capture = Effect.fn('capture')(
 
     const budgetFile = yield* writeBudget(folder, captured, isWhole ? Option.none() : Option.some(Array.map(states, Struct.get('name'))));
 
-    yield* Console.log(`Wrote the screenshots to ${baseline} and the performance budget to ${budgetFile}.`);
+    yield* writeModuleSizes(folder, captured);
+    yield* Console.log(`Wrote the screenshots to ${baseline}, and the performance budget to ${budgetFile} with the module sizes of the bundle beside it.`);
   },
   Effect.scoped,
   Effect.catchTag(['BadArgument', 'IllegalArgumentError', 'PlatformError', 'SchemaError'], commandFailed('capture')),

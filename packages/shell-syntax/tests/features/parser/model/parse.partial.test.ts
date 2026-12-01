@@ -80,6 +80,14 @@ describe('parse: text it cannot read completely', () => {
       source: '{ git push;',
     },
     {
+      message: 'Expected `)` to close the array value.',
+      source: 'x=(a b',
+    },
+    {
+      message: 'Expected `)` to close the array value.',
+      source: 'x=(a; b)',
+    },
+    {
       message: 'Expected `esac` to close the `case`.',
       source: 'case x in a) git push;;',
     },

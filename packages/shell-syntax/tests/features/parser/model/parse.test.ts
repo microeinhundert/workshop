@@ -1,61 +1,17 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Function, Option, pipe, Predicate, Result, Schema, String, Struct } from 'effect';
+import { Array, Function, Option, pipe, Predicate, Schema, String, Struct } from 'effect';
 
 import { parse } from '#src/features/parser/model/parse.ts';
 import type { Span } from '#src/features/syntax/model/span.ts';
-import { type AnyRedirection, Arithmetic, ArithmeticCommand, ArithmeticFor, type Command, CommandSubstitution, Heredoc, type Pipeline, type Script, SimpleCommand, type Word } from '#src/features/syntax/model/syntax-tree.ts';
+import { type AnyRedirection, Arithmetic, ArithmeticCommand, ArithmeticFor, CommandSubstitution, Heredoc, type Script, SimpleCommand, type Word } from '#src/features/syntax/model/syntax-tree.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
-
-/**
- * The pipelines of a script's statements, flattened.
- */
-const pipelinesOf = (script: Script): readonly Pipeline[] => {
-  return Array.flatMap(script.statements, ({ body }) => {
-    return body.pipelines;
-  });
-};
-
-/**
- * The commands of a script's pipelines, flattened.
- */
-const commandsOf = (script: Script): readonly Command[] => {
-  return Array.flatMap(pipelinesOf(script), ({ commands }) => {
-    return commands;
-  });
-};
+import { commandsOf, simpleCommandTexts, simpleCommandWords, textsOf } from '#tests/helpers/script-nodes.ts';
 
 /**
  * The first command of a parsed text, which the test expects to be simple.
  */
 const firstSimple = (source: string): SimpleCommand => {
   return Option.getOrThrow(Array.findFirst(commandsOf(parse(source).script), Schema.is(SimpleCommand)));
-};
-
-/**
- * The texts of some words.
- */
-const textsOf = (words: readonly Word[]) => {
-  return Array.map(words, wordText);
-};
-
-/**
- * The words of each of a script's simple commands.
- */
-const simpleCommandWords = (script: Script) => {
-  return Array.filterMap(commandsOf(script), (command) => {
-    if (Schema.is(SimpleCommand)(command)) {
-      return Result.succeed(command.words);
-    }
-
-    return Result.failVoid;
-  });
-};
-
-/**
- * The words of each of a script's simple commands, as text.
- */
-const simpleCommandTexts = (script: Script) => {
-  return Array.map(simpleCommandWords(script), textsOf);
 };
 
 /**

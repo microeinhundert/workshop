@@ -4,10 +4,9 @@ import { Array, Effect, FileSystem, Option, Path, Record, Schema } from 'effect'
 import { TestConsole } from 'effect/testing';
 
 import { hookCommand, type HookTarget, PROJECT_TARGET, SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
-import { inProject } from '#tests/helpers/config-files.ts';
-import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { managerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+import { failureMessage, harnessKitIn } from '#tests/helpers/settings-project.ts';
 
 /**
  * The hook entries of a project whose kit's bin lies at the given path below it and whose install command is given.
@@ -42,13 +41,6 @@ const JSON_GUARD_CONFIG = {
  * The lockfile pnpm writes.
  */
 const PNPM_LOCK = "lockfileVersion: '9.0'\n";
-
-/**
- * The command line run as a hook of the project in the given folder, on the given arguments.
- */
-const harnessKitIn = (root: string, args: readonly string[]) => {
-  return runHarnessKit(args, Effect.succeed('')).pipe(inProject(root));
-};
 
 /**
  * Reads a settings file's JSON.
@@ -123,10 +115,7 @@ layer(SESSION_STATE_LAYER, {
         'pnpm-lock.yaml': PNPM_LOCK,
       });
 
-      yield* Effect.flip(harnessKitIn(root, ['settings', 'sync']));
-
-      const lines = yield* TestConsole.errorLines;
-      const message = String(lines);
+      const message = yield* failureMessage(harnessKitIn(root, ['settings', 'sync']));
       assert.include(message, 'holds the lockfiles of several package managers (package-lock.json, pnpm-lock.yaml)');
       assert.include(message, 'Fix: Remove the lockfiles');
     });

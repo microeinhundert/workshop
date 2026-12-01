@@ -197,7 +197,8 @@ const isExempt = (filename: string): boolean => {
  * writes every size with an `effect/ByteSize` constructor (`ByteSize.mebibytes(9)`, converted with
  * `ByteSize.toNumberUnsafe` where an API takes a number of bytes), compares it with `ByteSize.isLessThanOrEqualTo` and
  * prints it with `ByteSize.format`, so a size reads, converts and is labelled the same way everywhere (`KiB`, never a
- * `KB` or `MB` that means a power of 1024). A 1024 that is no factor, such as a width of 1024 pixels, passes. A chain
+ * `KB` or `MB` that means a power of 1024). Code the browser loads labels sizes with the Site's `byteSizeLabel` instead,
+ * since `effect/ByteSize` adds about 1.3 KB gzipped to the browser bundle, and is listed in `EXEMPT_FILES`. A 1024 that is no factor, such as a width of 1024 pixels, passes. A chain
  * such as `9 * 1024 * 1024` is reported once, at its outermost step.
  */
 export const noByteArithmetic = defineRule({
@@ -240,7 +241,7 @@ export const noByteArithmetic = defineRule({
     },
     messages: {
       byteArithmetic:
-        "Write this size with an `effect/ByteSize` constructor, such as `ByteSize.mebibytes(9)` (`ByteSize.toNumberUnsafe` where an API takes a number of bytes), compare it with `ByteSize.isLessThanOrEqualTo` and print it with `ByteSize.format` (`system: 'binary'` labels it `KiB`, `MiB`, `GiB`), not arithmetic on 1024, a shift or a hand-made `KB`, `MB` or `GB` label.",
+        "Write this size with an `effect/ByteSize` constructor, such as `ByteSize.mebibytes(9)` (`ByteSize.toNumberUnsafe` where an API takes a number of bytes), compare it with `ByteSize.isLessThanOrEqualTo` and print it with `ByteSize.format` (`system: 'binary'` labels it `KiB`, `MiB`, `GiB`), not arithmetic on 1024, a shift or a hand-made `KB`, `MB` or `GB` label. Code the browser loads is the exception: `effect/ByteSize` adds about 1.3 KB gzipped to the Site's browser bundle, so there a size is a count of bytes printed with `byteSizeLabel` (`apps/site/src/shared/lib/byte-size-label.ts`), and the file joins this rule's exemptions with its reason.",
     },
     type: 'suggestion',
   },
