@@ -62,6 +62,13 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {
+    // The `harness-kit` command npm links is a committed stand-in for the bundled bin, since `npm ci` links executables
+    // before the `prepare` script builds `dist/`: it may import nothing but a Node builtin, which exists before the
+    // install, and runs on whatever Node starts it, so it is held to the same rules as the bin's own check.
+    files: ['bin/harness-kit.mjs'],
+    rules: PRE_EFFECT_MODULE_RULES,
+  },
+  {
     // `checkedRegExp` compiles the regular expressions of the configuration, whose texts `RegExpTextSchema` refuses at
     // decoding unless they compile, and `compilesAsRegExp` is that check: the one place a pattern from configuration
     // becomes a `RegExp`.
