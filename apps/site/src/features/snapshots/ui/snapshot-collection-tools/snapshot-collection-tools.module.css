@@ -1,13 +1,13 @@
 /**
- * The rename form and the delete button sit in a row that wraps on a narrow screen: renaming at the start, the
- * destructive delete at the end.
+ * The rename form and the delete button sit together in a row that wraps on a narrow screen: renaming first, the
+ * destructive delete after it.
  */
 .tools {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
   align-items: end;
-  justify-content: space-between;
+  justify-content: flex-start;
   padding-block: var(--space-4);
 }
 
@@ -25,4 +25,11 @@
 
 .rename > :first-child {
   flex: 1 1 12rem;
+}
+
+/**
+ * The button that saves the name is as tall as the name box beside it.
+ */
+.save {
+  min-height: var(--size-round);
 }

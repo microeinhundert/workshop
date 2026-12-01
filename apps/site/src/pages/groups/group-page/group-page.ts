@@ -185,6 +185,13 @@ export const GroupPageNoDeps = Html.component({
         isFollowing: true,
       }).run(RefreshGroup.make($.props.route.params));
     },
+    ClickedRetry: ($) => {
+      if ($.queries.saved.waiting || $.queries.progress.waiting) {
+        return $.model;
+      }
+
+      return $.run(RefreshGroup.make($.props.route.params));
+    },
     ClosedViewer: ($) => {
       return $.evolve({
         opener: Option.none(),

@@ -22,7 +22,6 @@ export const groupsCount = (page: ListingPage) => {
  * What the groups page shows while it lists none.
  */
 export const EMPTY_GROUPS_COPY = {
-  note: 'Ask for several at once.',
   text: 'When you ask for several images of one composition in ChatGPT, they are collected in a group here.',
   title: 'No groups yet',
 };

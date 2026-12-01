@@ -1,8 +1,8 @@
 import type { AlertDialogParts } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
 import { AlertIcon } from '@studio/icons/shared/ui/alert.ts';
-import { CloseIcon } from '@studio/icons/shared/ui/close.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
+import { ModalHead } from '@studio/ui/shared/ui/modal-head/modal-head.ts';
 import { Modal, ModalIdSchema, ModalPanel } from '@studio/ui/shared/ui/modal/modal.ts';
 import { Array, Number, Option, pipe } from 'effect';
 
@@ -27,32 +27,19 @@ interface SnapshotNoticesDialogPanelOptions {
 }
 
 /**
- * The panel's head: the title that names the dialog and the button that closes it.
- */
-const SnapshotNoticesDialogHead = (h: Html.H<typeof SnapshotNoticesDialogMessage.Type>, options: SnapshotNoticesDialogPanelOptions) => {
-  return h.div.class(styles.head).children(
-    options.parts.title(h.h2.class(styles.title)).children('About this search'),
-    options.parts
-      .close(
-        IconButton(h, {
-          props: {
-            label: 'Close search notices',
-            type: 'button',
-          },
-        }),
-      )
-      .children(CloseIcon(h)),
-  );
-};
-
-/**
  * The panel of the dialog: its head, the providers that could not answer, and what else the search says about itself.
  */
 const SnapshotNoticesDialogPanel = (h: Html.H<typeof SnapshotNoticesDialogMessage.Type>, options: SnapshotNoticesDialogPanelOptions) => {
   return ModalPanel(h, {
     parts: options.parts,
     view: [
-      SnapshotNoticesDialogHead(h, options),
+      ModalHead(h, {
+        parts: options.parts,
+        props: {
+          closeLabel: 'Close search notices',
+          title: 'About this search',
+        },
+      }),
       h.div.class(styles.groups).children(
         ...SnapshotNoticesDialogNotices(h, {
           props: {

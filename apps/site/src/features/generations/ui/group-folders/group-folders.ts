@@ -16,11 +16,11 @@ import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import type { EmptyListingCopy } from '#src/shared/model/empty-listing-copy.ts';
 import type { ListingStart } from '#src/shared/model/listing-start.ts';
 import { ListingContent } from '#src/shared/ui/listing-content/listing-content.ts';
-import { ListingEmptyState } from '#src/shared/ui/listing-empty-state/listing-empty-state.ts';
-import { ListingFailure } from '#src/shared/ui/listing-failure/listing-failure.ts';
 import { groupsPageHref, libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { ListingPagination } from '#src/shared/ui/listing-pagination/listing-pagination.ts';
+import { PageFailure } from '#src/shared/ui/page-failure/page-failure.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { PageState } from '#src/shared/ui/page-state/page-state.ts';
 import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 import { TileGrid } from '#src/shared/ui/tile-grid/tile-grid.ts';
 
@@ -85,9 +85,17 @@ export const groupFoldersProps = (result: AsyncResult.AsyncResult<ListingPage, S
 };
 
 /**
- * Options of {@link GroupFolders} and {@link GroupFoldersCount}: their `props`.
+ * Options of {@link GroupFoldersCount}: its `props`.
  */
-export interface GroupFoldersOptions {
+export interface GroupFoldersCountOptions {
+  readonly props: GroupFoldersProps;
+}
+
+/**
+ * Options of {@link GroupFolders}: the press on "Try again" of a failed listing, and its `props`.
+ */
+export interface GroupFoldersOptions<Msg> {
+  readonly onRetry: Msg;
   readonly props: GroupFoldersProps;
 }
 
@@ -95,7 +103,7 @@ export interface GroupFoldersOptions {
  * The groups count for the page header: the loaded page's count, a shimmering bar while it loads and nothing once the
  * listing failed.
  */
-export const GroupFoldersCount = <Msg>(h: Html.H<Msg>, options: GroupFoldersOptions) => {
+export const GroupFoldersCount = <Msg>(h: Html.H<Msg>, options: GroupFoldersCountOptions) => {
   return GROUP_FOLDERS.$match(options.props, {
     Empty: ({ page }) => {
       return [groupsCount(page)];
@@ -228,7 +236,7 @@ const GroupFoldersGrid = <Msg>(h: Html.H<Msg>, options: GroupFoldersGridOptions)
  * The empty state of the groups listing, pointing to the library.
  */
 const GroupFoldersEmptyState = <Msg>(h: Html.H<Msg>, options: GroupFoldersEmptyStateOptions) => {
-  return ListingEmptyState(h, {
+  return PageState(h, {
     action: [
       ButtonLink(h, {
         props: {
@@ -277,9 +285,11 @@ const GroupFoldersEmpty = <Msg>(h: Html.H<Msg>, options: GroupFoldersEmptyOption
         },
       }),
     ),
-    GroupFoldersEmptyState(h, {
-      props: copy,
-    }),
+    PageInset(h, PAGE_INSET.full).children(
+      GroupFoldersEmptyState(h, {
+        props: copy,
+      }),
+    ),
   ];
 };
 
@@ -288,7 +298,7 @@ const GroupFoldersEmpty = <Msg>(h: Html.H<Msg>, options: GroupFoldersEmptyOption
  * sits below the page header; a failure shows its copy there as an alert, and an empty listing follows it with its
  * empty state.
  */
-export const GroupFolders = <Msg>(h: Html.H<Msg>, options: GroupFoldersOptions) => {
+export const GroupFolders = <Msg>(h: Html.H<Msg>, options: GroupFoldersOptions<Msg>) => {
   return GROUP_FOLDERS.$match(options.props, {
     Empty: (empty) => {
       return GroupFoldersEmpty(h, {
@@ -297,9 +307,14 @@ export const GroupFolders = <Msg>(h: Html.H<Msg>, options: GroupFoldersOptions) 
     },
     Failed: (failed) => {
       return [
-        ListingFailure(h, {
-          props: failed,
-        }),
+        ListingContent(h).children(
+          PageInset(h, PAGE_INSET.full).children(
+            PageFailure(h, {
+              onRetry: options.onRetry,
+              props: failed,
+            }),
+          ),
+        ),
       ];
     },
     Listed: (listed) => {

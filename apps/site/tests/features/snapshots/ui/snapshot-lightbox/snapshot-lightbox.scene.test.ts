@@ -2,6 +2,7 @@
 
 import { Dialog, DialogEvents, Drawer, DrawerEvents } from '@effect/ui-kit';
 import { HtmlLocator } from '@effect/ui/html/testing';
+import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
@@ -45,7 +46,27 @@ const DETAILS = HtmlLocator.role('button', {
   name: 'Details',
 });
 
+/**
+ * The arrow to the next snapshot, which the open details sheet lies over.
+ */
+const NEXT_ARROW = HtmlLocator.role('button', {
+  name: 'Next snapshot',
+});
+
+/**
+ * The position of the snapshot among the gallery's, as the fixture reads it.
+ */
+const POSITION = Locator.text('1 of 3');
+
 describe('Snapshot lightbox scene', () => {
+  it.effect('keeps the next arrow in the dialog while its details sheet is open, the sheet lying over it', () => {
+    return Effect.gen(function* () {
+      const scene = yield* lightboxScene(OPEN_AT_FIRST);
+
+      scene.keepPending('detail').expect(DETAILS_SHEET).toExist().expect(NEXT_ARROW).toExist();
+    });
+  });
+
   it.effect('draws a dialog while it is open and none once its snapshot is closed', () => {
     return Effect.gen(function* () {
       const open = yield* lightboxScene(OPEN_AT_FIRST);
@@ -57,6 +78,20 @@ describe('Snapshot lightbox scene', () => {
 
       open.keepPending('detail').expect(DIALOG).toExist();
       closed.keepPending('detail').expect(DIALOG).toBeAbsent();
+    });
+  });
+
+  it.effect('tells the position of the snapshot among the gallery’s, and none while the gallery does not hold it', () => {
+    return Effect.gen(function* () {
+      const held = yield* lightboxScene(OPEN_AT_FIRST);
+
+      const unheld = yield* lightboxScene({
+        ...OPEN_AT_FIRST,
+        position: Option.none(),
+      });
+
+      held.keepPending('detail').expect(POSITION).toExist();
+      unheld.keepPending('detail').expect(POSITION).toBeAbsent();
     });
   });
 

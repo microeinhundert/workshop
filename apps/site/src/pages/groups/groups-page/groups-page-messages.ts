@@ -4,12 +4,13 @@ import { Schema } from 'effect';
 import { ListingAnswersSchema } from '#src/shared/ui/listing-answers.ts';
 
 /**
- * What the groups page is told: its listing query wrote a result. A settled page after the first one swaps in under a
+ * What the groups page is told: its listing query wrote a result, and "Try again" was pressed after the listing failed. A settled page after the first one swaps in under a
  * view transition, so a folder that left the listing fades out while the others glide to their new places; the
  * browser host skips it under reduced motion.
  */
 export const GroupsPageMessage = UiSchema.TaggedEnum({
   ChangedGroups: {},
+  ClickedRetry: {},
 });
 
 /**

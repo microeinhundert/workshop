@@ -8,9 +8,9 @@ import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.
 import { Effect } from 'effect';
 
 import { EMPTY_GROUPS_COPY } from '#src/features/generations/model/group-folders.ts';
-import { ListingEmptyState } from '#src/shared/ui/listing-empty-state/listing-empty-state.ts';
+import { PageState } from '#src/shared/ui/page-state/page-state.ts';
 
-import styles from '#src/shared/ui/listing-empty-state/listing-empty-state.module.css';
+import styles from '#src/shared/ui/page-state/page-state.module.css';
 
 /**
  * The empty groups listing, pointing to the library.
@@ -18,7 +18,7 @@ import styles from '#src/shared/ui/listing-empty-state/listing-empty-state.modul
 const renderedEmptyState = () => {
   return renderedView((h) => {
     return h.main.children(
-      ListingEmptyState(h, {
+      PageState(h, {
         action: [h.a.attr('href', '/library').children('Open library')],
         icon: [GroupsIcon(h)],
         props: EMPTY_GROUPS_COPY,
@@ -34,15 +34,12 @@ const textIn = (root: ParentNode, selector: string) => {
   return root.querySelector(selector)?.textContent;
 };
 
-layer(TestHost.layer())('Listing empty state', (it) => {
-  it.effect('says why the listing is empty, under its icon over the ghost tiles, and offers the way on', () => {
+layer(TestHost.layer())('Page state', (it) => {
+  it.effect('says why the page is empty, under its icon over the ghost tiles, and offers the way on', () => {
     return Effect.gen(function* () {
       const view = yield* renderedEmptyState();
 
-      assert.deepStrictEqual(
-        [textIn(view, '#empty-state h2'), textIn(view, `#empty-state .${styles.text}`), textIn(view, `#empty-state .${styles.note}`), view.querySelector('#empty-state a')?.getAttribute('href')],
-        [EMPTY_GROUPS_COPY.title, EMPTY_GROUPS_COPY.text, EMPTY_GROUPS_COPY.note, '/library'],
-      );
+      assert.deepStrictEqual([textIn(view, '#empty-state h2'), textIn(view, `#empty-state .${styles.text}`), view.querySelector('#empty-state a')?.getAttribute('href')], [EMPTY_GROUPS_COPY.title, EMPTY_GROUPS_COPY.text, '/library']);
       assert.strictEqual(view.querySelectorAll(`#empty-state .${styles.ghost}`).length, 9);
       assert.isNotNull(view.querySelector(`#empty-state .${styles.art} svg`));
     });
@@ -54,7 +51,7 @@ layer(TestHost.layer())('Listing empty state', (it) => {
 
       const below = yield* renderedView((h) => {
         return h.main.children(
-          ListingEmptyState(h, {
+          PageState(h, {
             icon: [GroupsIcon(h)],
             props: {
               ...EMPTY_GROUPS_COPY,

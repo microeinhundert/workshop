@@ -132,8 +132,27 @@
   outline: none;
 }
 
+.words {
+  display: grid;
+  min-width: 0;
+}
+
 .text {
   min-width: 0;
+}
+
+/**
+ * The detail of a choice, which the trigger leaves out, wraps under its label in the quiet colour.
+ */
+.detail {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+  transition: color var(--spring-snappy);
+}
+
+.item[aria-selected='true'] .detail {
+  color: inherit;
 }
 
 .tick {

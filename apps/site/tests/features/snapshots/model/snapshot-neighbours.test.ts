@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import { Array, Option } from 'effect';
 
-import { neighboursOf } from '#src/features/snapshots/model/snapshot-neighbours.ts';
+import { neighboursOf, positionOf } from '#src/features/snapshots/model/snapshot-neighbours.ts';
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
@@ -38,5 +38,17 @@ describe('Snapshot neighbours', () => {
 
   it('finds no neighbours for a snapshot the gallery does not hold', () => {
     assert.deepStrictEqual(idsAround('commons:9'), [Option.none(), Option.none(), Option.none()]);
+  });
+
+  it('reads the position of a snapshot among the gallery’s', () => {
+    assert.deepStrictEqual(positionOf(GALLERY, SnapshotIdSchema.make('commons:2'), false), Option.some('2 of 3'));
+  });
+
+  it('marks the total as still growing while the gallery has a next page', () => {
+    assert.deepStrictEqual(positionOf(GALLERY, SnapshotIdSchema.make('commons:3'), true), Option.some('3 of 3+'));
+  });
+
+  it('has no position for a snapshot the gallery does not hold', () => {
+    assert.deepStrictEqual(positionOf(GALLERY, SnapshotIdSchema.make('commons:9'), false), Option.none());
   });
 });

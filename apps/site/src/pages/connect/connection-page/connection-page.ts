@@ -240,9 +240,9 @@ export const ConnectionPageNoDeps = Html.component({
       ],
       heading: [
         PageHeader(h, {
-          facts: ['Connect Black Forest Labs. Keep creating in chat.'],
           props: {
             sticky: true,
+            subline: 'Connect Black Forest Labs. Keep creating in chat.',
             title: 'Connection',
           },
         }),

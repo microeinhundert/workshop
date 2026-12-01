@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 
-import { libraryLabel } from '#src/features/generations/model/library-display.ts';
+import { libraryLabel, librarySubline } from '#src/features/generations/model/library-display.ts';
 import { LibraryFilterSwitch } from '#src/features/results/ui/library-filter-switch/library-filter-switch.ts';
 import { LibraryImagesCount, type LibraryImagesProps } from '#src/features/results/ui/library-images/library-images.ts';
 import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
@@ -39,6 +39,7 @@ export const LibraryPageHeader = <Msg>(h: Html.H<Msg>, options: LibraryPageHeade
       props: libraryImages,
     }),
     props: {
+      subline: librarySubline(filter),
       title: libraryLabel(filter),
     },
   });

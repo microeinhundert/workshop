@@ -1,9 +1,11 @@
 import type { SnapshotFilterName } from '#src/shared/model/snapshot-query.ts';
 
 /**
- * One choice of a filter: the value its address carries, empty for no value, and how it reads.
+ * One choice of a filter: the value its address carries, empty for no value, how it reads in short, and, when the
+ * short label leaves out what the choice means, the detail the list of choices adds below it.
  */
 export interface SnapshotFilterOption {
+  readonly detail?: string;
   readonly label: string;
   readonly value: string;
 }

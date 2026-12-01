@@ -32,7 +32,7 @@ export interface SnapshotsPageHeadingOptions {
 }
 
 /**
- * The heading of the favorites page: its title and a button back to the search.
+ * The heading of the favorites page: its title, its subline and a button back to the search.
  */
 const SnapshotsPageFavoritesHeading = <Msg>(h: Html.H<Msg>) => {
   return [
@@ -40,6 +40,7 @@ const SnapshotsPageFavoritesHeading = <Msg>(h: Html.H<Msg>) => {
       props: {
         back: StudioRoute.print(StudioRoute.Snapshots()),
         sticky: true,
+        subline: 'The snapshots you starred, ready to set a scene.',
         title: 'Favorite snapshots',
       },
     }),
@@ -47,7 +48,7 @@ const SnapshotsPageFavoritesHeading = <Msg>(h: Html.H<Msg>) => {
 };
 
 /**
- * The heading of the list of the collections: its title and a button back to the search.
+ * The heading of the list of the collections: its title, its subline and a button back to the search.
  */
 const SnapshotsPageCollectionsHeading = <Msg>(h: Html.H<Msg>) => {
   return [
@@ -55,6 +56,7 @@ const SnapshotsPageCollectionsHeading = <Msg>(h: Html.H<Msg>) => {
       props: {
         back: StudioRoute.print(StudioRoute.Snapshots()),
         sticky: true,
+        subline: 'Keep the snapshots that belong together.',
         title: 'Collections',
       },
     }),
@@ -175,7 +177,7 @@ const SnapshotsPageSearchControls = (h: Html.H<typeof SnapshotsPageMessage.Type>
 };
 
 /**
- * The heading of the search page: its title, its controls, and a chip for each filter that narrows the search under the
+ * The heading of the search page: its title, its subline, its controls, and a chip for each filter that narrows the search under the
  * title.
  */
 const SnapshotsPageSearchHeading = (h: Html.H<typeof SnapshotsPageMessage.Type>, options: SnapshotsPageHeadingOptions) => {
@@ -185,6 +187,7 @@ const SnapshotsPageSearchHeading = (h: Html.H<typeof SnapshotsPageMessage.Type>,
       facts: SnapshotsPageActiveFilters(h, options),
       props: {
         sticky: true,
+        subline: 'Find a real photograph to set your scene.',
         title: 'Snapshots',
       },
     }),

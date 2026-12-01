@@ -1,12 +1,18 @@
+@value tablet from '#breakpoints';
+
+/**
+ * The head: the title always starts at the top gutter, whatever copy lies below it, with the back button on the title's
+ * line. A floating head is as tall as `--size-topbar`, which the content below starts under; on a phone its controls
+ * wrap to a row of their own, which that token's height holds.
+ */
 .topbar {
   flex-wrap: wrap;
   position: fixed;
   z-index: var(--layer-topbar);
   inset: 0 0 auto;
-  min-height: var(--size-topbar);
   padding: var(--space-gutter-top) var(--space-gutter-right) var(--space-8) var(--space-gutter-left);
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--space-3);
   pointer-events: none;
 }
@@ -39,7 +45,7 @@
   flex: 1 1 10rem;
   min-width: 0;
   display: grid;
-  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr);
   pointer-events: none;
 }
 
@@ -56,12 +62,25 @@
   text-shadow: 0 2px 24px var(--color-shadow-soft);
 }
 
+/**
+ * The short line under the title that says what the page is for, quieter than the title and closer to it than the facts;
+ * it keeps to one line, so the head's height never depends on its copy.
+ */
+.subline {
+  margin-block-start: var(--space-1);
+  overflow: hidden;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   min-height: 1lh;
+  margin-block-start: var(--space-2);
   color: var(--color-muted);
   font-size: var(--font-size-label);
   font-variant-numeric: tabular-nums;
@@ -73,8 +92,8 @@
 
 /**
  * The page's controls sit in the top right corner, as far from the top as from the right edge, like the viewer's
- * position counter: the bar's top padding is the top gutter. On a narrow screen they wrap to a row of their own, at the
- * right.
+ * position counter: the bar's top padding is the top gutter. On a phone they wrap to a row of their own under the
+ * heading, starting at the left gutter.
  */
 .controls {
   align-self: flex-start;
@@ -82,6 +101,13 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+@media tablet {
+  .controls {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
 }
 
 .controls:empty {

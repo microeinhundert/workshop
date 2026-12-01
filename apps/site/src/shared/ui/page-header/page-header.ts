@@ -7,12 +7,13 @@ import { Predicate } from 'effect';
 import styles from '#src/shared/ui/page-header/page-header.module.css';
 
 /**
- * Props of {@link PageHeader}: the page's title, on a page opened from another one where its back button leads, and
- * whether the head sticks in the page's flow.
+ * Props of {@link PageHeader}: the page's title and the short line under it that says what the page is for, on a page
+ * opened from another one where its back button leads, and whether the head sticks in the page's flow.
  */
 export interface PageHeaderProps {
   readonly back?: string;
   readonly sticky?: boolean;
+  readonly subline?: string;
   readonly title: string;
 }
 
@@ -71,6 +72,26 @@ const backOf = <Msg>(h: Html.H<Msg>, options: BackOfOptions) => {
 };
 
 /**
+ * Options of {@link sublineOf}: the props of the head it states the subline of.
+ */
+interface SublineOfOptions {
+  readonly props: PageHeaderProps;
+}
+
+/**
+ * The line under the title of a head whose props give one, or nothing.
+ */
+const sublineOf = <Msg>(h: Html.H<Msg>, options: SublineOfOptions) => {
+  const { subline } = options.props;
+
+  if (Predicate.isUndefined(subline)) {
+    return [];
+  }
+
+  return [h.p.class(styles.subline).children(subline)];
+};
+
+/**
  * Options of {@link PageHeader}: its controls, facts and props.
  */
 export interface PageHeaderOptions<Msg, Facts extends View.Children<Msg> = readonly [], Controls extends View.Children<Msg> = readonly []> {
@@ -80,7 +101,7 @@ export interface PageHeaderOptions<Msg, Facts extends View.Children<Msg> = reado
 }
 
 /**
- * The head of a page, floating above its content: the title and the line of `facts` under it on the left, the page's
+ * The head of a page, floating above its content: the title, its subline and the line of `facts` under it on the left, the page's
  * `controls` on the right. It lies on a scrim that darkens what scrolls beneath it, without blurring it, and fades out
  * towards its bottom edge; a sticky head, for a page of text, takes its own room in the page so the text starts below
  * it.
@@ -90,5 +111,5 @@ export const PageHeader = <Msg, const Facts extends View.Children<Msg> = readonl
 
   return h.header
     .class(styles.topbar, sticky === true && styles.sticky)
-    .children(...backOf(h, options), h.div.class(styles.heading).children(h.h1.children(title), h.p.class(styles.facts).children(options.facts ?? [])), h.div.class(styles.controls).children(options.controls ?? []));
+    .children(...backOf(h, options), h.div.class(styles.heading).children(h.h1.children(title), ...sublineOf(h, options), h.p.class(styles.facts).children(options.facts ?? [])), h.div.class(styles.controls).children(options.controls ?? []));
 };

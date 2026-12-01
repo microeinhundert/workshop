@@ -77,7 +77,6 @@
 .label {
   display: grid;
   gap: var(--space-hairline);
-  padding: 0 var(--space-1);
 }
 
 .label strong {

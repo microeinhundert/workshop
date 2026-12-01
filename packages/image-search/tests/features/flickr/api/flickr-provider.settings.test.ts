@@ -29,14 +29,17 @@ const OFF = [
 ];
 
 layer(NodeServices.layer)('Flickr provider while it is off', (it) => {
-  it.effect.each(OFF)('fails a search with a configuration failure that names the setting, and makes no request: $name', ({ mentions, settings }) => {
+  it.effect.each(OFF)('fails a search with a configuration failure that tells the person Flickr is off and keeps the setting in its cause, and makes no request: $name', ({ mentions, settings }) => {
     return Effect.gen(function* () {
       const answers = yield* flickrAnswers();
       const fetch = flickrFetch(answers);
 
       const failure = yield* flickrSearchThrough(fetch, settings).pipe(Effect.flip);
 
-      assert.deepStrictEqual([failure.provider, failure.reason._tag, pipe(failure.message, String.includes(mentions)), recordedCalls(fetch).length], ['flickr', 'ProviderNotConfigured', true, 0]);
+      assert.deepStrictEqual(
+        [failure.provider, failure.reason._tag, failure.message, pipe(`${failure.cause}`, String.includes(mentions)), recordedCalls(fetch).length],
+        ['flickr', 'ProviderNotConfigured', 'Flickr is off in this Studio, so its photographs are not searched.', true, 0],
+      );
     });
   });
 

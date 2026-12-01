@@ -4,12 +4,3 @@
 .list {
   padding-block: var(--space-4);
 }
-
-/**
- * A list that could not be read says why in its place.
- */
-.failure {
-  padding-block: var(--space-4);
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
-}

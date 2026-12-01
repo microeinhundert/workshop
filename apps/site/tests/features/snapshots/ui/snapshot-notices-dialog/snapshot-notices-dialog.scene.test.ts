@@ -27,7 +27,7 @@ const dialogScene = HtmlScene.make(SnapshotNoticesDialog, {
   issues: [
     {
       key: 'flickr',
-      text: 'Set FLICKR_API_KEY to turn on the Flickr adapter',
+      text: 'Flickr is off in this Studio, so its photographs are not searched.',
     },
   ],
 });
@@ -112,6 +112,28 @@ describe('Snapshot notices dialog scene', () => {
     });
   });
 
+  it.effect('draws its title with the button that closes it', () => {
+    return Effect.gen(function* () {
+      const scene = yield* dialogScene;
+
+      scene
+        .childEmit(Dialog, REQUESTED_OPEN)
+        .expectMount(INERT)
+        .expect(
+          HtmlLocator.role('heading', {
+            name: 'About this search',
+          }),
+        )
+        .toExist()
+        .expect(
+          HtmlLocator.role('button', {
+            name: 'Close search notices',
+          }),
+        )
+        .toExist();
+    });
+  });
+
   it.effect('lists the providers that could not answer, then the notes about the search', () => {
     return Effect.gen(function* () {
       const scene = yield* dialogScene;
@@ -120,7 +142,7 @@ describe('Snapshot notices dialog scene', () => {
         .childEmit(Dialog, REQUESTED_OPEN)
         .expectMount(INERT)
         .expect(groupOf('Providers that could not answer'))
-        .toHaveText('Set FLICKR_API_KEY to turn on the Flickr adapter')
+        .toHaveText('Flickr is off in this Studio, so its photographs are not searched.')
         .expect(groupOf('Notes on this search'))
         .toHaveText('Openverse states no capture date.Filters may limit coverage.');
     });
@@ -133,7 +155,7 @@ describe('Snapshot notices dialog scene', () => {
         issues: [
           {
             key: 'flickr',
-            text: 'Set FLICKR_API_KEY to turn on the Flickr adapter',
+            text: 'Flickr is off in this Studio, so its photographs are not searched.',
           },
         ],
       });

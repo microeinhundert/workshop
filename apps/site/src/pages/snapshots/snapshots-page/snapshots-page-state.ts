@@ -1,7 +1,7 @@
 import type { Component } from '@effect/ui';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import type { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
+import { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
 import { Array, Boolean, Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
@@ -327,13 +327,17 @@ export const favoriteChoiceOf = (id: SnapshotId, page: SnapshotsPageUpdate) => {
  * no failure of the page, it asks the person to copy the ID by hand.
  */
 export const copiedId = (clipboard: Pick<Clipboard['Service'], 'writeText'>, id: SnapshotId) => {
-  return clipboard.writeText(id).pipe(
-    Effect.as(SnapshotsPageMessage.SucceededCopySnapshotId()),
-    Effect.catchTag('ClipboardRefused', () => {
-      return Effect.succeed(SnapshotsPageMessage.FailedCopySnapshotId());
-    }),
-  );
+  return clipboard.writeText(id).pipe(Effect.as(SnapshotsPageMessage.SucceededCopySnapshotId()), Effect.catchTag('ClipboardRefused', Function.constant(Effect.succeed(SnapshotsPageMessage.FailedCopySnapshotId()))));
 };
+
+/**
+ * The copy of a snapshot's ID through the Studio's clipboard, the body of the page's `CopySnapshotId` command.
+ */
+export const copyingSnapshotId = Clipboard.use((clipboard) => {
+  return Effect.succeed(({ id }: { readonly id: SnapshotId }) => {
+    return copiedId(clipboard, id);
+  });
+});
 
 /**
  * Why the next page could not be loaded, while the lightbox that waited for it is released without a snapshot to move to.

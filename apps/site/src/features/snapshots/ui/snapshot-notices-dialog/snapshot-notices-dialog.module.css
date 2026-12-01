@@ -7,21 +7,6 @@
 }
 
 /**
- * The head names the dialog and holds its close button in the top right corner.
- */
-.head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
-}
-
-.title {
-  font-size: var(--font-size-heading);
-}
-
-/**
  * The groups of notices, one under the other.
  */
 .groups {

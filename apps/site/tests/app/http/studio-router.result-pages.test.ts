@@ -66,7 +66,7 @@ const resultPageAnswer = Effect.fn('resultPageAnswer')(function* (response: Resp
   const html = yield* responseText(response);
 
   const answer: ResultPageAnswer = {
-    alert: /<main\b[^]*?role="alert">(?<alert>[^<]*)</u.exec(html)?.groups?.alert,
+    alert: /<main\b[^]*?role="alert"[^>]*>(?<alert>[^<]*)</u.exec(html)?.groups?.alert,
     status: response.status,
   };
 

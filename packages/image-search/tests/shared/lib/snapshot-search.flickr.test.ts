@@ -45,7 +45,7 @@ layer(NodeServices.layer)('Snapshot search with the Flickr provider', (it) => {
         flickrStatusOf(page),
         Option.some(
           ProviderStatusSchema.cases.Failed.make({
-            message: 'Set FLICKR_API_KEY to turn on the Flickr adapter',
+            message: 'Flickr is off in this Studio, so its photographs are not searched.',
             reason: ProviderNotConfigured.make(),
           }),
         ),

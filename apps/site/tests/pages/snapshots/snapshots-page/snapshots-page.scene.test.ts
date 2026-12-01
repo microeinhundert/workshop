@@ -195,7 +195,7 @@ describe('Snapshots page scene', () => {
           }),
         )
         .toHaveText(
-          'Capture date: in the last five yearsCountry: Any countryPlace: AnywhereLocation evidence: Strict: the camera’s coordinates or capture-location metadataLicence: Commercial use with changes (CC0, public domain, CC BY, CC BY-SA)Original size: At least 24 MPOrientation: Any orientationAspect ratio: Any aspect ratioCamera: Any cameraSetting: Indoors or outdoorsPhotos with no setting evidence: Keep themAuthenticity: Reviewable: no AI, stylized or heavily processed photos',
+          'Capture date: in the last five yearsCountry: Any countryPlace: AnywhereLocation evidence: StrictLicence: Commercial useOriginal size: At least 24 MPOrientation: Any orientationAspect ratio: Any aspect ratioCamera: Any cameraSetting: Indoors or outdoorsPhotos with no setting evidence: Keep themAuthenticity: Reviewable',
         )
         .expect(
           HtmlLocator.role('list', {

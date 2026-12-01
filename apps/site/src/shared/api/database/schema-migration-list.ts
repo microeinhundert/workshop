@@ -12,6 +12,7 @@ import { correctionAttemptsMigration } from '#src/shared/api/migrations/0007-cor
 import { imageAndGroupListingsMigration } from '#src/shared/api/migrations/0008-image-and-group-listings.ts';
 import { snapshotChoicesMigration } from '#src/shared/api/migrations/0009-snapshot-choices.ts';
 import { snapshotCollectionsMigration } from '#src/shared/api/migrations/0010-snapshot-collections.ts';
+import { projectionSubmissionTimesMigration } from '#src/shared/api/migrations/0011-projection-submission-times.ts';
 import type { Migration } from '#src/shared/model/schema-migrations.ts';
 
 /**
@@ -75,5 +76,10 @@ export const SCHEMA_MIGRATIONS: readonly MigrationModule[] = [
     id: 10,
     name: 'snapshot-collections',
     statements: snapshotCollectionsMigration,
+  },
+  {
+    id: 11,
+    name: 'projection-submission-times',
+    statements: projectionSubmissionTimesMigration,
   },
 ];

@@ -1,12 +1,14 @@
 import { Subscription } from '@effect/ui';
-import { Duration, Function, Option, pipe, Stream } from 'effect';
+import { Duration, Function, Match, Option, pipe, Stream } from 'effect';
 
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
+import { type SnapshotRetryTarget, SnapshotRetryTargetSchema } from '#src/features/snapshots/client/snapshot-retry.ts';
 import { namedSnapshotId, snapshotAddress } from '#src/features/snapshots/model/snapshot-address.ts';
 import { SnapshotsPageMessage, type SnapshotsPageModel, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { isCollectionRoute, searchedQueryOf, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
+import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 
 /**
@@ -115,4 +117,96 @@ export const snapshotsPathChange = (route: typeof SnapshotsPageProps.Type.route)
       }),
     );
   });
+};
+
+/**
+ * The list a route's "Try again" would load again, and whether its query is fetching already.
+ */
+interface RetryAttempt {
+  readonly isWaiting: boolean;
+  readonly target: SnapshotRetryTarget;
+}
+
+/**
+ * What the retry reads of the page: its route, its Model and its query results.
+ */
+interface RetryPage extends SnapshotsPageQueryArgs {
+  readonly queries: SnapshotsPageResults;
+}
+
+/**
+ * A retry of a list, with whether the query that lists it is fetching.
+ */
+const attemptOn = (result: { readonly waiting: boolean }, target: SnapshotRetryTarget): RetryAttempt => {
+  return {
+    isWaiting: result.waiting,
+    target,
+  };
+};
+
+/**
+ * The search's retry, once its filters are known.
+ */
+const searchAttemptOf = ({ model, props, queries }: RetryPage) => {
+  return Option.map(searchedQueryOf(props, model, queries), (filters) => {
+    return attemptOn(
+      queries.snapshots,
+      SnapshotRetryTargetSchema.cases.Search.make({
+        filters,
+      }),
+    );
+  });
+};
+
+/**
+ * The retry of one collection's snapshots.
+ */
+const collectionAttemptOf = ({ queries }: RetryPage, id: SnapshotCollectionId) => {
+  return attemptOn(
+    queries.collectionMembers,
+    SnapshotRetryTargetSchema.cases.Collection.make({
+      id,
+    }),
+  );
+};
+
+/**
+ * The list the route shows, with whether its query is fetching: one collection's snapshots, the favorites, the
+ * collections, or the search once its filters are known; none while they are not. Every route of the page names one.
+ */
+const retryAttemptOf = (page: RetryPage): Option.Option<RetryAttempt> => {
+  return Match.value(page.props.route).pipe(
+    Match.tagsExhaustive({
+      SnapshotCollection: ({ params }) => {
+        return Option.some(collectionAttemptOf(page, params.collectionId));
+      },
+      SnapshotCollections: () => {
+        return Option.some(attemptOn(page.queries.collections, SnapshotRetryTargetSchema.cases.Collections.make({})));
+      },
+      SnapshotFavorites: () => {
+        return Option.some(attemptOn(page.queries.favorites, SnapshotRetryTargetSchema.cases.Favorites.make({})));
+      },
+      Snapshots: () => {
+        return searchAttemptOf(page);
+      },
+    }),
+  );
+};
+
+/**
+ * The list the route shows, which a press on "Try again" loads again: none while that list's query is fetching already,
+ * so a second press does not restart it, or while the search's filters are not known.
+ */
+export const retryOf = (page: RetryPage) => {
+  return pipe(
+    retryAttemptOf(page),
+    Option.filter(({ isWaiting }) => {
+      return !isWaiting;
+    }),
+    Option.map(({ target }) => {
+      return {
+        target,
+      };
+    }),
+  );
 };

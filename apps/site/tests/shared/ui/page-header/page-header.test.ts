@@ -20,7 +20,7 @@ const HeaderModel = Schema.Struct({
 });
 
 /**
- * A component that renders the head of a page titled "Connection" with its facts and one control.
+ * A component that renders the head of a page titled "Connection" with its subline, its facts and one control.
  */
 const HeaderHost = Html.component({
   message: Schema.Never,
@@ -38,9 +38,10 @@ const HeaderHost = Html.component({
     return h.div(
       PageHeader(h, {
         controls: [h.button.attr('type', 'button').children('Select')],
-        facts: ['Keep creating in chat.'],
+        facts: ['Connected'],
         props: {
           ...model,
+          subline: 'Keep creating in chat.',
           title: 'Connection',
         },
       }),
@@ -58,13 +59,16 @@ const renderedHeader = Effect.fn('renderedHeader')(function* (model: typeof Head
 });
 
 layer(TestHost.layer())('Page header', (it) => {
-  it.effect('shows the title, the facts and the controls of the page', () => {
+  it.effect('shows the title, the subline, the facts and the controls of the page', () => {
     return Effect.gen(function* () {
       const header = yield* renderedHeader({
         sticky: false,
       });
 
-      assert.deepStrictEqual([header?.querySelector('h1')?.textContent, header?.querySelector('p')?.textContent, header?.querySelector('button')?.textContent], ['Connection', 'Keep creating in chat.', 'Select']);
+      assert.deepStrictEqual(
+        [header?.querySelector('h1')?.textContent, header?.querySelector(`.${styles.subline}`)?.textContent, header?.querySelector(`.${styles.facts}`)?.textContent, header?.querySelector('button')?.textContent],
+        ['Connection', 'Keep creating in chat.', 'Connected', 'Select'],
+      );
     });
   });
 

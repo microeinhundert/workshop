@@ -52,6 +52,7 @@ const GroupPageBodyContent = (h: Html.H<typeof GroupPageMessage.Type>, options: 
     onDelete: GroupPageMessage.ClickedDeleteGroup(),
     onOpen: openedAt,
     onRefresh: GroupPageMessage.ClickedRefresh(),
+    onRetry: GroupPageMessage.ClickedRetry(),
     props: {
       content,
       state: imageGridState('none', openerOf(model)),

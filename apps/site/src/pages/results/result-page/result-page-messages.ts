@@ -5,10 +5,11 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 import { LookupFailureSchema } from '#src/shared/model/lookup-failure.ts';
 
 /**
- * What the result's page is told: its query of the result wrote a result, and its viewer deleted the image.
+ * What the result's page is told: its query of the result wrote a result, "Try again" was pressed after it failed, and its viewer deleted the image.
  */
 export const ResultPageMessage = UiSchema.TaggedEnum({
   ChangedResult: {},
+  ClickedRetry: {},
   DeletedImageViewer: {},
 });
 

@@ -60,6 +60,7 @@ const SheetClose = <Msg>(h: Html.H<Msg>, options: SheetCloseOptions) => {
       IconButton(h, {
         props: {
           label,
+          quiet: true,
         },
       }),
     )

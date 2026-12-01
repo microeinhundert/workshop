@@ -4,6 +4,7 @@ import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { AmbientBackdrop } from '@studio/ui/shared/ui/ambient-backdrop/ambient-backdrop.ts';
 import { PanZoom } from '@studio/ui/shared/ui/pan-zoom/pan-zoom.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
+import { ViewerPosition } from '@studio/ui/shared/ui/viewer-position/viewer-position.ts';
 import { ViewerTitle } from '@studio/ui/shared/ui/viewer-title/viewer-title.ts';
 import { Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
@@ -14,11 +15,12 @@ import type { CallFailure } from '#src/shared/model/call-failure.ts';
 import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.module.css';
 
 /**
- * Props of {@link SnapshotLightboxStage}: the gallery's own record of the snapshot shown, if it holds it, and the
- * snapshot's detail as its query holds it.
+ * Props of {@link SnapshotLightboxStage}: the gallery's own record of the snapshot shown, if it holds it, where it sits
+ * among the gallery's snapshots, as the counter reads it, and the snapshot's detail as its query holds it.
  */
 export interface SnapshotLightboxStageProps {
   readonly card: Option.Option<Snapshot>;
+  readonly position: Option.Option<string>;
   readonly result: AsyncResult.AsyncResult<SnapshotDetail, CallFailure>;
 }
 
@@ -37,13 +39,14 @@ interface SnapshotLightboxStagePictureOptions {
 }
 
 /**
- * Options of {@link SnapshotLightboxStageShown}: the gallery's record of the snapshot and the picture it shows, as its
- * `props`.
+ * Options of {@link SnapshotLightboxStageShown}: the gallery's record of the snapshot, the picture it shows and its
+ * position among the gallery's, as its `props`.
  */
 interface SnapshotLightboxStageShownOptions {
   readonly props: {
     readonly card: Option.Option<Snapshot>;
     readonly picture: LightboxPicture;
+    readonly position: Option.Option<string>;
   };
 }
 
@@ -90,7 +93,7 @@ const zoomKeyOf = (card: Option.Option<Snapshot>) => {
  * and panned in place over it, and its title at the top.
  */
 const SnapshotLightboxStageShown = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxStageShownOptions) => {
-  const { card, picture } = options.props;
+  const { card, picture, position } = options.props;
 
   return [
     AmbientBackdrop(h, {
@@ -105,6 +108,16 @@ const SnapshotLightboxStageShown = <Msg>(h: Html.H<Msg>, options: SnapshotLightb
     }).key(zoomKeyOf(card)),
     ViewerTitle(h, {
       view: [h.strong.children(picture.alt)],
+    }),
+    ...Option.match(position, {
+      onNone: Function.constant([]),
+      onSome: (words) => {
+        return [
+          ViewerPosition(h, {
+            props: words,
+          }),
+        ];
+      },
     }),
   ];
 };
@@ -126,6 +139,7 @@ export const SnapshotLightboxStage = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
           props: {
             card: options.props.card,
             picture,
+            position: options.props.position,
           },
         });
       },
