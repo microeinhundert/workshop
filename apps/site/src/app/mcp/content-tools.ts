@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Effect, flow, Layer } from 'effect';
+import { Array, Effect, flow, Layer, Struct } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '#src/app/mcp/attachment-diagnostics.ts';
@@ -22,8 +22,10 @@ import {
   ComposePoll,
   ComposePollGroup,
   ComposeRead,
+  ComposeRemoveReference,
   ComposeResult,
   ComposeResultChunk,
+  ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
 import type { ContentToolkit } from '#src/app/mcp/tool-registry.ts';
 import { withDraftCard } from '#src/app/views/draft-card-view.ts';
@@ -158,19 +160,20 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     view: withResultCard(LINKED_VIEWS.pollGroup, groupSubjects),
   }),
   compose_read: contentTool({
-    blocks: ({ view }) => {
-      return referenceImages(view);
-    },
+    blocks: flow(Struct.get('view'), referenceImages),
     failure: failureResult,
     meta: draftCardMeta,
-    structured: ({ view }) => {
-      return encodeWith(ComposeRead.successSchema)(referenceOutput(view));
-    },
-    summary: ({ view }) => {
-      return encodeJsonWith(DraftReadSummarySchema)(view);
-    },
+    structured: flow(Struct.get('view'), referenceOutput, encodeWith(ComposeRead.successSchema)),
+    summary: flow(Struct.get('view'), encodeJsonWith(DraftReadSummarySchema)),
     tool: ComposeRead,
     view: withDraftCard(LINKED_VIEWS.read),
+  }),
+  compose_remove_reference: contentTool({
+    ...draftCardOutputs(ComposeRemoveReference.successSchema),
+    blocks: withoutBlocks,
+    failure: failureResult,
+    tool: ComposeRemoveReference,
+    view: withDraftCard(LINKED_VIEWS.removeReference),
   }),
   compose_result: contentTool({
     ...resultCardOutputs(ComposeResult.successSchema),
@@ -188,6 +191,13 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     summary: encodeJsonWith(ResultChunkPositionSchema),
     tool: ComposeResultChunk,
     view: LINKED_VIEWS.resultChunk,
+  }),
+  compose_update: contentTool({
+    ...draftCardOutputs(ComposeUpdate.successSchema),
+    blocks: withoutBlocks,
+    failure: failureResult,
+    tool: ComposeUpdate,
+    view: withDraftCard(LINKED_VIEWS.update),
   }),
   snapshot_inspect: contentTool({
     blocks: snapshotImages,

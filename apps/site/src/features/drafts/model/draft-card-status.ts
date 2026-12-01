@@ -1,7 +1,8 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Tuple } from 'effect';
+import { Array } from 'effect';
 
 import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';
+import { UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { STAGE_TITLES } from '#src/features/drafts/model/stage-title.ts';
 
 /**
@@ -16,15 +17,10 @@ export interface DraftCardStatus {
 }
 
 /**
- * The images every draft needs, in the order they are asked.
- */
-const IMAGE_ROLES = Tuple.make('scene', 'person');
-
-/**
- * The images a draft still needs, by the title of the stage that asks for each.
+ * The images a draft still needs, by the title of the stage that asks for each, in the order the images are asked.
  */
 const missingImages = ({ attachments }: DraftCard) => {
-  const absent = Array.filter(IMAGE_ROLES, (role) => {
+  const absent = Array.filter(UploadStageIdSchema.literals, (role) => {
     return !attachments[role];
   });
 

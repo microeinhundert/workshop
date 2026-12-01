@@ -1,4 +1,4 @@
-import { Context } from 'effect';
+import { Context, type Option } from 'effect';
 
 import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
 import type { ImageBytes } from '#src/shared/model/images.ts';
@@ -49,10 +49,12 @@ export const CARD_THUMBNAIL: PreviewSize = {
 
 /**
  * Port that renders a bounded preview of a stored reference: the whole image, scaled down so its longest side is at
- * most `maxSide`, so reading a draft never delivers the stored originals.
+ * most `maxSide`, so reading a draft never delivers the stored originals. The renderer runs `isNeeded` and reads the
+ * original only once it holds the codec permit, so a request that waited renders nothing another request cached
+ * meanwhile, and answers none then.
  */
 export interface ReferencePreviewRenderer {
-  readonly render: (image: ImageBytes, maxSide: number) => Operation<ImageBytes>;
+  readonly render: (original: Operation<ImageBytes>, maxSide: number, isNeeded: Operation<boolean>) => Operation<Option.Option<ImageBytes>>;
 }
 
 /**

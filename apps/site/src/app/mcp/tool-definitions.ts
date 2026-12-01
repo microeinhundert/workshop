@@ -142,7 +142,9 @@ export const ComposeRemoveReference = Tool.make('compose_remove_reference', {
   failure: ToolFailureSchema,
   parameters: ReferenceRemovalSchema,
   success: DraftViewSchema,
-}).annotateMerge(STUDIO_TOOL);
+})
+  .annotateMerge(STUDIO_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Reads the stage catalog that orders the questionnaire.
@@ -163,7 +165,9 @@ export const ComposeUpdate = Tool.make('compose_update', {
   failure: ToolFailureSchema,
   parameters: DraftRevisionSchema,
   success: DraftViewSchema,
-}).annotateMerge(STUDIO_TOOL);
+})
+  .annotateMerge(STUDIO_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Lists the saved generations of one draft.

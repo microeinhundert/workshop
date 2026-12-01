@@ -1,9 +1,8 @@
 import { Array, Option, Predicate, Result, Schema, Struct } from 'effect';
-import { Base64 } from 'effect/encoding';
 
 import type { DraftViewSchema } from '#src/features/drafts/model/draft-views.ts';
 import { ResolutionSchema } from '#src/features/drafts/model/resolution.ts';
-import { STAGE_CATALOG, StageDefinitionSchema } from '#src/features/drafts/model/stage-catalog.ts';
+import { STAGE_CATALOG, StageDefinitionSchema, UploadStageIdSchema } from '#src/features/drafts/model/stage-catalog.ts';
 import { STAGE_TITLES } from '#src/features/drafts/model/stage-title.ts';
 import { AwaitingSchema } from '#src/features/drafts/model/stage-turn.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
@@ -11,14 +10,19 @@ import type { ImageBytes } from '#src/shared/model/images.ts';
 import { SceneCreditSchema } from '#src/shared/model/scene-credit.ts';
 
 /**
- * A thumbnail on the card: the image an attachment role shows, as base64 with its media type, which the widget draws
- * as a data URL since a sandboxed frame cannot load the Site's image routes.
+ * A thumbnail on the card: the image an attachment role shows, its bytes travelling as base64 with its media type. The
+ * widget draws them as a data URL, since a sandboxed frame cannot load the Site's image routes.
  */
 const DraftCardThumbnailSchema = Schema.Struct({
-  data: Schema.String,
+  data: Schema.Uint8ArrayFromBase64,
   mime: Schema.String,
-  role: Schema.Literals(['scene', 'person']),
+  role: UploadStageIdSchema,
 });
+
+/**
+ * The image an attachment role holds, which the card shows as a thumbnail: the scene or the person.
+ */
+export type DraftCardRole = typeof UploadStageIdSchema.Type;
 
 /**
  * What the draft card of the chat shows, and the whole of what travels to it in the tool result's `_meta`: the draft's
@@ -74,10 +78,10 @@ export interface DraftThumbnails {
 /**
  * The thumbnail a role shows on the card, when the role has one.
  */
-const thumbnailOf = (role: 'person' | 'scene', image: Option.Option<ImageBytes>) => {
+const thumbnailOf = (role: DraftCardRole, image: Option.Option<ImageBytes>) => {
   return Option.map(image, ({ data, mime }) => {
     return {
-      data: Base64.encode(data),
+      data,
       mime,
       role,
     };

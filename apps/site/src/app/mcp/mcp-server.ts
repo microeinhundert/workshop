@@ -34,9 +34,6 @@ const jsonToolHandlers = JsonTools.toLayer({
   compose_open: (input) => {
     return respond(LINKED_VIEWS.status, input);
   },
-  compose_remove_reference: (input) => {
-    return respond(LINKED_VIEWS.removeReference, input);
-  },
   compose_repeat: (input) => {
     return respond(LINKED_VIEWS.repeat, input);
   },
@@ -45,9 +42,6 @@ const jsonToolHandlers = JsonTools.toLayer({
   },
   compose_status: (input) => {
     return respond(LINKED_VIEWS.status, input);
-  },
-  compose_update: (input) => {
-    return respond(LINKED_VIEWS.update, input);
   },
   snapshot_saved: (input) => {
     return respond(SNAPSHOT_TOOL_VIEWS.savedSnapshots, input);

@@ -212,7 +212,7 @@ Outbound wire shapes: return domain values from use cases and encode them at the
 - A view narrows a nested domain value by its field schema (`input: Schema.optionalKey(Schema.Struct(Struct.pick(
   GenerationInputSchema.fields, ['prompt'])))`), so the card is `Struct.pick(record, [...])` and keeps the record's
   layout; nothing is copied out of `input`.
-- Absent stays absent: MCP and RPC encode with `Schema.toCodecJson`, which writes a `Schema.optional` key holding
+- Absent stays absent: MCP results (`structuredContent`, `_meta`, the text summary's JSON) encode with `Schema.toCodecJson` (`encodeWith` of `content-tool.ts`), which writes a `Schema.optional` key holding
   `undefined` as `null`; own schemas use `Schema.optionalKey`, whose Type admits no `undefined`. Never set an optional key to `undefined` (`Struct.pick` copies only present keys); a value
   that can be cleared is an `Option` stored as `Schema.OptionFromOptionalKey(X).pipe(Schema.withConstructorDefault(
   Effect.succeedNone))`, which omits the key for `None` and lets `make` leave it out.

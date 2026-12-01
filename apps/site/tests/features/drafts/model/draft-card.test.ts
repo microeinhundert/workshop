@@ -70,7 +70,7 @@ describe('Draft card', () => {
 
     assert.deepStrictEqual(card.thumbnails, [
       {
-        data: 'AQID',
+        data: Uint8Array.of(1, 2, 3),
         mime: 'image/jpeg',
         role: 'scene',
       },

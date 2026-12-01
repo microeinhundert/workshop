@@ -1,10 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
 import { structuredLogs } from '@studio/test-kit/features/logs/lib/structured-logs.ts';
-import { Array, Effect, ErrorReporter, Layer, Predicate } from 'effect';
+import { Array, Effect, ErrorReporter, Layer, Option, Predicate } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { ignoreCauseLogged, ignoreLogged } from '#src/shared/lib/logged-failures.ts';
+import { ignoreCauseLogged, ignoreLogged, optionalCauseLogged } from '#src/shared/lib/logged-failures.ts';
 import { NotFoundError } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -94,6 +94,62 @@ layer(Layer.merge(structuredLogs, loggingReporter))('Logged failures', (it) => {
           interrupted: false,
         },
         message: 'summary_unsaved',
+      });
+      assert.strictEqual(reportedCount(lines), before);
+    });
+  });
+
+  it.effect('answers the value of an effect that succeeds as some and logs nothing', () => {
+    return Effect.gen(function* () {
+      const before = yield* TestConsole.logLines;
+
+      const answer = yield* Effect.succeed(7).pipe(optionalCauseLogged(Effect.logWarning('value_unread')));
+
+      const after = yield* TestConsole.logLines;
+      assert.deepStrictEqual([answer, after.length], [Option.some(7), before.length]);
+    });
+  });
+
+  it.effect('answers none for a defect, logging it as a defect and reporting it', () => {
+    return Effect.gen(function* () {
+      const linesBefore = yield* TestConsole.logLines;
+      const before = reportedCount(linesBefore);
+
+      const answer = yield* Effect.die('broken').pipe(optionalCauseLogged(Effect.logWarning('value_unread')));
+
+      const lines = yield* TestConsole.logLines;
+      assert.isTrue(Option.isNone(answer));
+      assertSome(Array.last(lines), {
+        annotations: {
+          defect: true,
+          interrupted: false,
+        },
+        message: 'value_unread',
+      });
+      assert.strictEqual(reportedCount(lines), before + 1);
+    });
+  });
+
+  it.effect('answers none for a typed failure, logging its tag and reporting nothing', () => {
+    return Effect.gen(function* () {
+      const linesBefore = yield* TestConsole.logLines;
+      const before = reportedCount(linesBefore);
+
+      const answer = yield* Effect.fail(
+        NotFoundError.make({
+          message: 'Draft draft-1 is gone',
+        }),
+      ).pipe(optionalCauseLogged(Effect.logWarning('value_unread')));
+
+      const lines = yield* TestConsole.logLines;
+      assert.isTrue(Option.isNone(answer));
+      assertSome(Array.last(lines), {
+        annotations: {
+          defect: false,
+          failure: 'NotFoundError',
+          interrupted: false,
+        },
+        message: 'value_unread',
       });
       assert.strictEqual(reportedCount(lines), before);
     });

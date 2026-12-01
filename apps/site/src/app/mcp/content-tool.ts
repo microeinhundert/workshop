@@ -1,5 +1,5 @@
 import { Array, Context, Effect, flow, Function, JsonPointer, type JsonSchema, Layer, Option, pipe, Predicate, Record, Schema, String } from 'effect';
-import { McpSchema, McpServer, Tool } from 'effect/ai';
+import { AiError, McpSchema, McpServer, Tool } from 'effect/ai';
 
 import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
 import { respond } from '#src/app/mcp/mcp-caller.ts';
@@ -256,7 +256,7 @@ const completeResult = Effect.fnUntraced(function* <Input, Value, Presented>(spe
 });
 
 /**
- * Answers one call: undecodable input is an invalid-params error, and a failed call an error result.
+ * Answers one call: undecodable input is an invalid-params error worded as the toolkit tools word it, and a failed call an error result.
  */
 const handleWith = <Input, Value, Presented>(spec: ContentSpec<Input, Value, Presented>) => {
   const decode = Schema.decodeUnknownEffect(spec.view.input);
@@ -264,7 +264,10 @@ const handleWith = <Input, Value, Presented>(spec: ContentSpec<Input, Value, Pre
   return Effect.fnUntraced(function* (payload: Schema.Json) {
     const input = yield* Effect.mapError(decode(payload, CLOSED), (error) => {
       return McpSchema.InvalidParams.make({
-        message: `Invalid parameters for tool '${spec.tool.name}': ${error.message}`,
+        message: AiError.ToolParameterValidationError.make({
+          description: error.message,
+          toolName: spec.tool.name,
+        }).message,
       });
     });
 

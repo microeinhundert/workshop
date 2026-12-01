@@ -1,7 +1,8 @@
 import type { Html } from '@effect/ui/html';
 import { Array, Option } from 'effect';
+import { Base64 } from 'effect/encoding';
 
-import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';
+import type { DraftCard, DraftCardRole } from '#src/features/drafts/model/draft-card.ts';
 import { STAGE_TITLES } from '#src/features/drafts/model/stage-title.ts';
 
 import styles from '#src/features/drafts/ui/draft-card/draft-card.module.css';
@@ -21,14 +22,14 @@ export interface DraftCardMediaOptions {
 interface DraftCardFigureOptions {
   readonly props: {
     readonly card: DraftCard;
-    readonly role: 'person' | 'scene';
+    readonly role: DraftCardRole;
   };
 }
 
 /**
  * What a stand-in says: the image is attached but could not be previewed, or it is not attached yet.
  */
-const emptyNote = ({ attachments }: DraftCard, role: 'person' | 'scene') => {
+const emptyNote = ({ attachments }: DraftCard, role: DraftCardRole) => {
   if (attachments[role]) {
     return 'Preview unavailable';
   }
@@ -52,7 +53,10 @@ const DraftCardPicture = <Msg>(h: Html.H<Msg>, options: DraftCardFigureOptions) 
       return h.div.class(styles.empty).children(emptyNote(card, role));
     },
     onSome: ({ data, mime }) => {
-      return h.img.attr('src', `data:${mime};base64,${data}`).attr('alt', STAGE_TITLES.get(role)).class(styles.picture);
+      return h.img
+        .attr('src', `data:${mime};base64,${Base64.encode(data)}`)
+        .attr('alt', STAGE_TITLES.get(role))
+        .class(styles.picture);
     },
   });
 };

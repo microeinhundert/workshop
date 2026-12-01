@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
 import { BoundedReferencePreview } from '#src/features/drafts/api/bounded-reference-preview.ts';
 import { MAX_PREVIEW_SIDE, MAX_THUMBNAIL_SIDE } from '#src/features/drafts/model/reference-preview.ts';
@@ -37,13 +37,16 @@ const SMALL = png({
  */
 const previewOf = (data: Uint8Array, maxSide = MAX_PREVIEW_SIDE) => {
   return Effect.flatMap(CodecPermit.make, (permit) => {
-    return new BoundedReferencePreview(permit).render(
-      {
-        data,
-        mime: 'image/png',
-      },
-      maxSide,
-    );
+    return new BoundedReferencePreview(permit)
+      .render(
+        Effect.succeed({
+          data,
+          mime: 'image/png',
+        }),
+        maxSide,
+        Effect.succeed(true),
+      )
+      .pipe(Effect.map(Option.getOrThrow));
   });
 };
 
