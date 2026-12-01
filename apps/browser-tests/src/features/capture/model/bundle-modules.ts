@@ -17,7 +17,7 @@ export const ModuleSizesFileSchema = Schema.fromJsonString(ModuleSizesSchema, {
 });
 
 /**
- * Name of the module sizes file in the capture folder, next to the budget.
+ * Name of the module sizes file in the performance folder of the capture folder, next to the budget.
  */
 export const MODULES_FILE = 'bundle-modules.json';
 

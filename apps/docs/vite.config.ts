@@ -71,6 +71,8 @@ export default defineConfig({
     // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles `docs-source.ts` into the list of
     // the content's files: a page the build generated since would stay missing from a cached list.
     fsModuleCache: false,
+    // The suites read the generated pages of `content/docs/` as the build does, so the setup writes them first.
+    globalSetup: ['tests/helpers/generated-pages-setup.ts'],
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,
