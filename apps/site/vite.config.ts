@@ -54,14 +54,24 @@ const BROWSER_ENTRIES = {
 const WIDGET_ENTRY = 'src/app/ui/widget-entry.ts';
 
 /**
+ * The most the widget's script may weigh, raw and gzipped, which the build fails above. The script inlines its own copy
+ * of Effect and Effect UI and travels inside the Worker module, so it counts against the Worker's size limit
+ * (`tests/app/worker.artifact-size.test.ts`).
+ */
+const WIDGET_BUDGET = {
+  gzipBytes: 100_000,
+  rawBytes: 300_000,
+};
+
+/**
  * Whether Vitest loads this configuration, as its `VITEST` environment variable signals.
  */
 const IS_VITEST = Config.String('VITEST').pipe(Config.option, Effect.runSync, Option.isSome);
 
 /**
- * The suite that loads the built Worker from `dist/server/index.js`.
+ * The suites that load the built Worker from `dist/server/index.js`: its behavior, and its size against the Workers limit.
  */
-const ARTIFACT_SUITE = 'tests/app/worker.artifact.test.ts';
+const ARTIFACT_SUITES = ['tests/app/worker.artifact.test.ts', 'tests/app/worker.artifact-size.test.ts'];
 
 /**
  * The part of the artifact suite's path that every command-line filter naming it holds: Vitest runs the files whose path
@@ -97,7 +107,7 @@ const UNBUILT_SUITES = IS_VITEST
 
       if (named) {
         return yield* ArtifactSuiteUnbuilt.make({
-          message: `${ARTIFACT_SUITE} needs dist/server/index.js: run npm run test:artifact (builds first), or npx turbo run build`,
+          message: `${Array.join(ARTIFACT_SUITES, ', ')} need dist/server/index.js: run npm run test:artifact (builds first), or npx turbo run build`,
         });
       }
 
@@ -105,11 +115,11 @@ const UNBUILT_SUITES = IS_VITEST
         Effect.annotateLogs({
           reason: 'dist/server/index.js is not built',
           run: 'npx turbo run build, or npx turbo run test:artifact to build and run the suite',
-          suite: ARTIFACT_SUITE,
+          suites: Array.join(ARTIFACT_SUITES, ', '),
         }),
       );
 
-      return [ARTIFACT_SUITE];
+      return ARTIFACT_SUITES;
     }).pipe(Effect.provide(Layer.merge(NodeFileSystem.layer, NodeStdio.layer)), Effect.runPromise)
   : [];
 
@@ -182,6 +192,7 @@ export default defineConfig({
     studioAssets({
       entries: BROWSER_ENTRIES,
       widget: WIDGET_ENTRY,
+      widgetBudget: WIDGET_BUDGET,
     }),
     studioClock({
       start: CLOCK_START,

@@ -2,7 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Array, Effect, Schema } from 'effect';
 import { McpSchema } from 'effect/ai';
 
-import { WIDGET_RESOURCE_META } from '#src/app/mcp/widget-meta.ts';
+import { WIDGET_LISTING_META, widgetContentsMeta } from '#src/app/mcp/widget-meta.ts';
+import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
 import { decodeReplyResult } from '#tests/helpers/mcp-replies.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
@@ -33,7 +34,7 @@ describe('MCP transport', () => {
     });
   });
 
-  it.effect('lists the widget resource with its MIME type, content security policy and origin', () => {
+  it.effect('lists the widget resource with its MIME type and content security policy', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
 
@@ -50,7 +51,7 @@ describe('MCP transport', () => {
         }),
         [
           {
-            _meta: WIDGET_RESOURCE_META,
+            _meta: WIDGET_LISTING_META,
             mimeType: 'text/html;profile=mcp-app',
             uri: 'ui://studio/widget-v1.html',
           },
@@ -78,13 +79,52 @@ describe('MCP transport', () => {
         }),
         [
           {
-            _meta: WIDGET_RESOURCE_META,
+            _meta: widgetContentsMeta(STUDIO_ORIGIN),
             mimeType: 'text/html;profile=mcp-app',
             uri: 'ui://studio/widget-v1.html',
           },
         ],
       );
       assert.match(contents[0]?.text ?? '', /<div id="app"><\/div><script type="module">.+<\/script>/su);
+    });
+  });
+
+  it.effect('reads the widget with the origin the STUDIO_ORIGIN setting names', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio({
+        bindings: {
+          STUDIO_ORIGIN: 'https://studio.example.org',
+        },
+      });
+
+      const reply = yield* fixture.mcp('resources/read', {
+        uri: 'ui://studio/widget-v1.html',
+      });
+
+      const { contents } = yield* decodeReplyResult(reply, TextResourceReply);
+      assert.deepStrictEqual(
+        Array.map(contents, ({ _meta }) => {
+          return _meta;
+        }),
+        [widgetContentsMeta('https://studio.example.org')],
+      );
+    });
+  });
+
+  it.effect('refuses to read the widget for a STUDIO_ORIGIN that is no https origin', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio({
+        bindings: {
+          STUDIO_ORIGIN: 'http://studio.example.org/path',
+        },
+      });
+
+      const reply = yield* fixture.mcp('resources/read', {
+        uri: 'ui://studio/widget-v1.html',
+      });
+
+      const error = yield* Effect.fromNullishOr(reply.error);
+      assert.match(error.message, /STUDIO_ORIGIN/u);
     });
   });
 

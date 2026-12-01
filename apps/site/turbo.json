@@ -14,12 +14,12 @@
       "dependsOn": ["$TURBO_EXTENDS$", "css:types"]
     },
     "test": {
-      "description": "Runs every suite, including the one that loads the built Worker from dist/.",
+      "description": "Runs every suite, including the ones that load the built Worker from dist/.",
       "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/apps/plugin/skills/flux-person-compose-studio/references/image-inspection.md"],
       "dependsOn": ["$TURBO_EXTENDS$", "build"]
     },
     "test:artifact": {
-      "description": "Runs only the suite that loads the built Worker from dist/.",
+      "description": "Runs only the suites that load the built Worker from dist/.",
       "dependsOn": ["build"]
     },
     "dev": {

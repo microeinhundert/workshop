@@ -34,7 +34,7 @@
     "lint": "effect-tsgo --tsrs-lint vp lint",
     "prepare": "effect-tsgo patch --typescript && npm run css:types",
     "test": "vp test",
-    "test:artifact": "vp test tests/app/worker.artifact.test.ts",
+    "test:artifact": "vp test tests/app/worker.artifact",
     "test:coverage": "vp test --coverage --testTimeout=30000",
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
