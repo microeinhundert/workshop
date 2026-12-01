@@ -45,6 +45,16 @@ ruleTester.run('studio/no-redundant-suspend', noRedundantSuspend, {
       errors: [ERROR],
       name: 'the Effect module under another name',
     },
+    {
+      code: "import { Effect } from 'effect'; const page = Effect.suspend(() => { return Effect.tryPromise({ catch: (cause) => { return cause; }, try: () => { return fetch('/'); } }); });",
+      errors: [ERROR],
+      name: 'Effect.tryPromise with an object of functions',
+    },
+    {
+      code: "import { Effect } from 'effect'; const page = Effect.suspend(() => { return Effect.tryPromise(() => { return fetch('/'); }).pipe(Effect.catch(Effect.failCause), Effect.withSpan('page')); });",
+      errors: [ERROR],
+      name: 'a pipe of Effect combinators given functions, references and literals',
+    },
   ],
   valid: [
     "import { Effect } from 'effect'; const page = Effect.tryPromise(() => { return fetch('/'); });",
@@ -55,5 +65,11 @@ ruleTester.run('studio/no-redundant-suspend', noRedundantSuspend, {
     "import { Effect } from 'effect'; const run = Effect.suspend(() => { return Effect.provideService(testCase, Registry, freshRegistry()); });",
     "import { Effect } from 'effect'; const page = Effect.suspend(() => { const url = current(); return Effect.tryPromise(() => { return fetch(url); }); });",
     "import { Effect } from 'other'; const page = Effect.suspend(() => { return Effect.tryPromise(() => { return fetch('/'); }); });",
+    "import { Effect } from 'effect'; const loop = (n: number) => Effect.suspend(() => { return Effect.sync(tick).pipe(Effect.andThen(loop(n + 1))); });",
+    "import { Effect } from 'effect'; const run = Effect.suspend(() => { return Effect.sync(() => { return read(); }).pipe(Effect.provideService(Registry, freshRegistry())); });",
+    "import { Effect } from 'effect'; const now = Effect.suspend(() => { return Effect.sync(tick); });",
+    "import { Effect } from 'effect'; const page = Effect.suspend(() => { return Effect.tryPromise({ catch: toFailure(), try: () => { return fetch('/'); } }); });",
+    "import { Effect } from 'effect'; const page = Effect.suspend(() => { return Effect.tryPromise(() => { return fetch('/'); }).pipe(retried()); });",
+    "import { Effect } from 'effect'; const page = Effect.suspend(() => { return Effect.tryPromise(() => { return fetch('/'); }).pipe(Effect.timeout(limit())); });",
   ],
 });
