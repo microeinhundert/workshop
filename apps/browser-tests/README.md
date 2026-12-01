@@ -122,7 +122,7 @@ The Snapshot Finder searches Wikimedia Commons and Openverse from the Worker. Un
 
 ## In continuous integration
 
-The `browser` job of `.github/workflows/ci.yml` runs on every push and pull request: it installs Chromium and runs `run` (the fixed case, whose verdict must be `passed`), the seeding tests (`tests/features/seeding/`), `e2e` and `verify` without `--timings`, and uploads the results folder when a step fails. The screenshots are compared with the committed baseline, so a runner whose fonts render differently from the machine that captured it shows as a screenshot difference.
+The `browser` job of `.github/workflows/ci.yml` runs on every push to `main`: it installs Chromium and runs `run` (the fixed case, whose verdict must be `passed`), the seeding tests (`tests/features/seeding/`), `e2e` and `verify` without `--timings`, and uploads the results folder when a step fails. The screenshots are compared with the committed baseline, so a runner whose fonts render differently from the machine that captured it shows as a screenshot difference.
 
 ## How results are reported
 
@@ -144,7 +144,7 @@ The `browser` job of `.github/workflows/ci.yml` runs on every push and pull requ
 
 ## In pull requests
 
-`.github/workflows/browser-tests.yml` ties the CLI to pull requests. It runs when the `browser-test` label is added to a pull request that changes `apps/site/`, on every push while the label is set (a new push cancels the run in progress; an event the test job skips, such as another label, cancels nothing), and manually for a chosen pull request of this repository, never a fork's, with the case cap, the time limit (at most 30 minutes) and the model as inputs. Pull requests that change only other paths, and Dependabot's, do not run.
+`.github/workflows/browser-tests.yml` ties the CLI to pull requests. It runs only when started by hand (Actions, Browser tests, Run workflow): for the pull request whose number is given, or, with the number left empty, for the open pull request of the branch the run is started on. It refuses the default branch (started there without a number, or a pull request whose head is the default branch), a branch without an open pull request and a fork's pull request. The case cap, the time limit (at most 30 minutes) and the model are inputs. A new run for the same pull request or branch cancels the one in progress.
 
 | Job      | Checks out         | Access                               | Does                                                                               |
 | -------- | ------------------ | ------------------------------------ | ---------------------------------------------------------------------------------- |
@@ -153,7 +153,7 @@ The `browser` job of `.github/workflows/ci.yml` runs on every push and pull requ
 
 The `report` job runs no code of the pull request: its CLI comes from the default branch and reads the results as data, through the manifest's schema. In the `test` job, the dev server, the seeding and Playwright run without the CLI's secrets (`WITHHELD_SECRETS`, `src/shared/model/withheld-secrets.ts`: `ANTHROPIC_API_KEY`, `GH_TOKEN`, `GITHUB_TOKEN`), so a spec steered by the pull request cannot read them. The result is advisory: a failed or inconclusive case shows in the comment and both jobs succeed; a job fails only when the run could not be carried out.
 
-`BROWSER_TESTS_TOKEN` is a repository secret holding a fine-grained personal access token limited to this repository, with Contents and Pull requests: read and write. Only the `report` job sees it; it uploads the recordings and posts the comment, which therefore appears under the token owner's name. The run needs the `browser-test` label and the `ANTHROPIC_API_KEY` and `BROWSER_TESTS_TOKEN` secrets to exist; without `BROWSER_TESTS_TOKEN` the `report` job cannot post and fails.
+`BROWSER_TESTS_TOKEN` is a repository secret holding a fine-grained personal access token limited to this repository, with Contents and Pull requests: read and write. Only the `report` job sees it; it uploads the recordings and posts the comment, which therefore appears under the token owner's name. The run needs the `ANTHROPIC_API_KEY` and `BROWSER_TESTS_TOKEN` secrets to exist; without `BROWSER_TESTS_TOKEN` the `report` job cannot post and fails.
 
 ## How the Worker is kept off the internet
 

@@ -1,18 +1,17 @@
 name: CI
 
+# Runs only for main: on every push to it, and when the release workflow calls it for a tag that is on main.
+# Pull requests and other branches run nothing here; the browser tests of a pull request are started by hand.
 on:
-  pull_request:
   push:
     branches: [main]
-  merge_group:
   workflow_call:
-  workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   TURBO_TELEMETRY_DISABLED: '1'
@@ -27,11 +26,8 @@ jobs:
       # The coverage-matrix check below reads the states of the issues its rows are planned on.
       issues: read
     steps:
-      # Full history without file contents lets `--affected` find the merge base with the pull request's base branch.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -50,10 +46,9 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-tasks-
       - name: Install dependencies
         run: npm ci
-      # Pull requests run only the tasks whose inputs their changes touch; every other event runs every task, which
-      # the restored cache answers for unchanged inputs.
+      # Every task runs; the restored cache answers for unchanged inputs.
       - name: Format check, lint, type check, build and validate the plugin
-        run: npx turbo run fmt:check fmt:root:check lint typecheck build ${{ github.event_name == 'pull_request' && '--affected' || '' }} --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
+        run: npx turbo run fmt:check fmt:root:check lint typecheck build --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
       # Restores dist/ from the cache when the tasks above built it.
       - name: Build the Site
         run: npx turbo run build --filter=@studio/site --output-logs=new-only --ui=stream
@@ -112,8 +107,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -133,7 +126,7 @@ jobs:
         run: npx playwright install --with-deps --only-shell chromium
         working-directory: packages/ui
       - name: Test
-        run: npx turbo run test ${{ github.event_name == 'pull_request' && '--affected' || '' }} --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream -- --shard=${{ matrix.shard }}/4 --passWithNoTests
+        run: npx turbo run test --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream -- --shard=${{ matrix.shard }}/4 --passWithNoTests
       - name: Save the Turborepo cache
         if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
