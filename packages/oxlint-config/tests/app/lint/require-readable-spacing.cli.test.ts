@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, FileSystem, Path, Schema, Stream, String } from 'effect';
+import { Duration, Effect, FileSystem, Path, Schema, Stream, String, Tuple } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 /**
@@ -40,7 +40,7 @@ interface Probe {
 /**
  * Probe directory with a spacing-only Oxlint configuration and two modules that violate it.
  */
-const makeProbe = Effect.fn('makeProbe')(function* () {
+const makeProbe = Effect.fn('makeProbe')(function* (contents: readonly [string, string]) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -66,8 +66,8 @@ const makeProbe = Effect.fn('makeProbe')(function* () {
   });
 
   yield* fileSystem.writeFileString(config, configText);
-  yield* fileSystem.writeFileString(first, DOCUMENTED_BINDINGS);
-  yield* fileSystem.writeFileString(second, GROUPED_BINDINGS);
+  yield* fileSystem.writeFileString(first, contents[0]);
+  yield* fileSystem.writeFileString(second, contents[1]);
 
   return {
     config,
@@ -124,18 +124,26 @@ const lintRun = Effect.fn('lintRun')(function* (probe: Probe, flags: readonly st
 const probeContents = Effect.fn('probeContents')(function* (probe: Probe) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  return [yield* fileSystem.readFileString(probe.first), yield* fileSystem.readFileString(probe.second)];
+  const first = yield* fileSystem.readFileString(probe.first);
+  const second = yield* fileSystem.readFileString(probe.second);
+
+  return Tuple.make(first, second);
 });
 
 /**
  * Probe contents after the spacing fix.
  */
-const FIXED_CONTENTS = ['export const a = 1;\n\n/** Attached to b. */\nexport const b = 2;\n', 'export function f() {\nconst a = 1;\nconst b = 2;\n\nreturn a + b;\n}\n'];
+const FIXED_CONTENTS = Tuple.make('export const a = 1;\n\n/** Attached to b. */\nexport const b = 2;\n', 'export function f() {\nconst a = 1;\nconst b = 2;\n\nreturn a + b;\n}\n');
+
+/**
+ * Probe contents that violate the rule.
+ */
+const UNFIXED_CONTENTS = Tuple.make(DOCUMENTED_BINDINGS, GROUPED_BINDINGS);
 
 layer(NodeServices.layer)('studio/require-readable-spacing through the Oxlint CLI', (it) => {
   it.effect('rejects unspaced statements in multiple files', () => {
     return Effect.gen(function* () {
-      const probe = yield* makeProbe();
+      const probe = yield* makeProbe(UNFIXED_CONTENTS);
       const run = yield* lintRun(probe, []);
 
       assert.strictEqual(run.exitCode, 1);
@@ -143,16 +151,23 @@ layer(NodeServices.layer)('studio/require-readable-spacing through the Oxlint CL
     });
   });
 
-  it.effect('fixes multiple files and leaves them stable', () => {
+  it.effect('fixes multiple files', () => {
     return Effect.gen(function* () {
-      const probe = yield* makeProbe();
+      const probe = yield* makeProbe(UNFIXED_CONTENTS);
       const fix = yield* lintRun(probe, ['--fix']);
       const fixedContents = yield* probeContents(probe);
-      const refix = yield* lintRun(probe, ['--fix']);
-      const refixedContents = yield* probeContents(probe);
 
       assert.strictEqual(fix.exitCode, 0);
       assert.deepStrictEqual(fixedContents, FIXED_CONTENTS);
+    });
+  });
+
+  it.effect('leaves fixed files stable', () => {
+    return Effect.gen(function* () {
+      const probe = yield* makeProbe(FIXED_CONTENTS);
+      const refix = yield* lintRun(probe, ['--fix']);
+      const refixedContents = yield* probeContents(probe);
+
       assert.strictEqual(refix.exitCode, 0);
       assert.deepStrictEqual(refixedContents, FIXED_CONTENTS);
     });
