@@ -1,0 +1,48 @@
+---
+title: Introduction
+description: What harness-kit is, what it guards against, and where to start.
+---
+
+harness-kit puts guardrails around a coding agent. Claude Code calls a **hook** before and after the agent uses a tool, when a session starts, when the person sends a prompt and when the agent wants to stop. harness-kit answers every one of those hooks with one command line, `harness-kit hook <event>`, and decides each call from a configuration you write in TypeScript: `harness.config.ts` at the root of your repository.
+
+## Why use it
+
+Hand-written hook scripts are easy to start and hard to get right. Each one parses the payload itself, has to know which exit codes Claude Code reads, and lets the tool call through when it crashes. harness-kit gives you instead:
+
+- **Guardrails you configure, not write.** Around thirty built-in Policies cover what teams keep writing by hand: refusing writes to the harness's own files, keeping `kubectl` read-only, guarding shared git branches, running lint before the agent stops, formatting edited files, checking the toolchain when a session starts.
+- **A hook that fails closed.** A Policy that crashes or runs out of time is answered by its fail mode, and the hook process never ends with an exit code that would let a tool call through by accident.
+- **Answers the agent can act on.** Every refusal carries a reason and the fix that clears it, so the agent corrects course instead of retrying.
+- **Your own rules, in TypeScript or any language.** A Policy written in code sits beside the built-in ones, and an executable in any language can decide calls over a small JSON protocol.
+- **Shared configurations a repository can only tighten.** A team's central configuration is extended by each repository, which may add rules and make them stricter, never looser.
+
+## What it looks like
+
+A configuration lists Policies. This one keeps `kubectl` read-only, guards git the way most teams work, and formats every edited TypeScript file:
+
+<include meta='title="harness.config.ts"'>../../examples/getting-started/quick-start.config.ts</include>
+
+When the agent then runs `kubectl delete pod web-1`, the hook refuses the call, and the agent reads:
+
+```text
+`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
+Fix: Do not run it; if it is needed, ask the developer to run it by hand.
+```
+
+## Where to start
+
+<Cards>
+  <Card title="Installation" href="/docs/getting-started/installation">
+    Add the package from GitHub Packages and check that it runs.
+  </Card>
+  <Card title="Quick start" href="/docs/getting-started/quick-start">
+    Write a first configuration and turn the hooks on in five minutes.
+  </Card>
+  <Card title="Built-in Policies" href="/docs/policies">
+    What each guardrail guards against, its options, and what the agent sees.
+  </Card>
+  <Card title="How-to guides" href="/docs/guides/migrating">
+    Migrate hand-written hooks, write your own Policy, test and debug a configuration.
+  </Card>
+</Cards>
+
+harness-kit runs on macOS and Linux with Node.js 26 or newer, in projects that install with npm, pnpm or bun. The [reference](/docs/reference/cli) is generated from the kit's code, so it always matches the version you install.

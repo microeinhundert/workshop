@@ -73,7 +73,8 @@ export default defineConfig({
     fsModuleCache: false,
     // The suites read the generated pages of `content/docs/` as the build does, so the setup writes them first.
     globalSetup: ['tests/helpers/generated-pages-setup.ts'],
-    include: ['tests/**/*.test.ts'],
+    // The guides' example tests run beside the suites, as a reader's project would run them.
+    include: ['tests/**/*.test.ts', 'examples/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,
     unstubGlobals: true,

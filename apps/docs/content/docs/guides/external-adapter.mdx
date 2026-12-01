@@ -1,0 +1,78 @@
+---
+title: Writing an external Policy or adapter
+description: Decide hook calls, or stand in for an issue tracker, with an executable in any language that speaks harness-kit's protocol.
+---
+
+An executable can do two jobs for harness-kit: decide hook calls as an **external Policy**, or answer for a forge, a tracker or a project catalog as an **adapter**. Both read one JSON object on standard input and write one on standard output, as the [protocol](/docs/integrations/protocol) describes. This guide builds one of each as a shell script; any language works the same way.
+
+## An external Policy
+
+The kit runs the executable as `<executable> decide` for every call the Policy applies to, with the call on standard input. This one refuses a forced push and allows everything else:
+
+<include lang="sh" meta='title="adapters/no-force-push"'>
+  ../../../examples/guides/adapters/no-force-push
+</include>
+
+1. **It answers `capabilities`** with the operations it supports. `harness-kit config check` calls it, so a broken script shows up before a hook needs it.
+2. **It answers `decide`** with `{"decision": …}`, a [Decision](/docs/concepts/policies-and-decisions#decisions) tagged by `_tag`: `Allow`, `Deny` with `reason` and `fix`, `Ask` with `reason`, `Context` with `text`, or `BlockStop` with `reason` and `fix`.
+3. **Anything else exits with 2**, a setup problem, with the reason on standard error.
+
+The configuration names the script under `adapters`, with a path relative to the configuration, and runs it with the built-in `external` Policy for `Bash` calls before they run:
+
+<include meta='title="harness.config.ts"'>../../../examples/guides/external-policy.config.ts</include>
+
+Make the script executable (`chmod +x adapters/no-force-push`), then try it:
+
+```sh
+npx harness-kit config check
+npx harness-kit explain < payload.json
+```
+
+When the agent tries `git push --force origin main`, it reads:
+
+```text
+A forced push rewrites history others build on.
+Fix: Push without --force, or ask a person to.
+```
+
+The `external` Policy fails closed: a script that crashes, prints something that is not a Decision, or outlasts its time limit (the entry's `timeoutMillis`, 10 seconds by default, or the adapter's own when that is shorter) refuses the call and names the problem. Open it with the entry's `failMode: 'open'` for a check that should never block.
+
+## A tracker adapter
+
+An adapter stands in for one of the kit's contracts. This tracker answers `capabilities` and `get_issue` from a fixed list; a real one would ask your tracker's API, with a token read from its environment:
+
+<include lang="sh" meta='title="adapters/tracker"'>
+  ../../../examples/guides/adapters/tracker
+</include>
+
+Its `capabilities` tells the kit the key pattern of its issues, the URL of each issue and which command lines and MCP tools write to it (none here). `get_issue` answers with the issue's fields, or exits with 1 and the error kind `not_found`, which the kit tells apart from every other failure. `harness-kit protocol schema` prints the exact shape of every request and answer.
+
+The configuration names it `tracker`, which makes it the tracker every Policy and `harness-kit tracker` use:
+
+<include meta='title="harness.config.ts"'>../../../examples/guides/external-tracker.config.ts</include>
+
+```sh
+npx harness-kit tracker show OPS-1
+```
+
+```text
+# OPS-1 Rotate the staging certificates
+
+| Field | Value |
+| --- | --- |
+| URL | https://tracker.example.com/browse/OPS-1 |
+| Type | Task |
+| Status | In Progress (in_progress) |
+| Assignee | Sam Lee |
+
+## Description
+
+The certificates expire on Friday.
+```
+
+An operation the adapter does not list is never called: the kit fails it as unsupported, or falls back where it can (a `count` by paging through `search`). So start with the operations the Policies you use need, and add more as you go.
+
+## Related
+
+- [External Policies and adapters](/docs/integrations/protocol): the protocol in full.
+- [Protocol reference](/docs/reference/protocol): every message's schema.

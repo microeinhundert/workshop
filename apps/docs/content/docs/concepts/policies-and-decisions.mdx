@@ -1,0 +1,54 @@
+---
+title: Policies and Decisions
+description: A Policy is one guardrail; a Decision is what it answers for one hook call.
+---
+
+Everything harness-kit does is done by **Policies**. Each one guards one thing, such as "no writes to Claude Code's settings" or "lint must pass before the agent stops", and answers each hook call it applies to with a **Decision**. This page explains both, so you can read a configuration and predict what a call gets.
+
+## What a Policy is made of
+
+| Part         | What it means                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`         | The entry's name, unique in the configuration. Messages, logs, overrides and stop-check markers use it.                                                      |
+| `events`     | The hook events it runs for: `PreToolUse`, `Stop` and so on. A built-in Policy brings its own.                                                               |
+| `tools`      | Optional: the tools it runs for, by exact name (`Bash`, `Write`) or a prefix ending in `*` (`mcp__tracker__*`). Read on `PreToolUse` and `PostToolUse` only. |
+| `agentTypes` | Optional: the subagent types it runs for (`verifier`, `Explore`); a Policy without them runs for every agent.                                                |
+| fail mode    | What happens when it fails or runs out of time: `closed` refuses the call, `open` lets it through. An entry sets it with `failMode`.                         |
+| timeout      | How long it may take. An entry sets it with `timeoutMillis`.                                                                                                 |
+
+A Policy comes from one of three places:
+
+- **A built-in Policy**, named by an entry's `use`. The [Built-in Policies](/docs/policies) section describes each one.
+- **A Policy written in code**, in TypeScript beside the entries. See [Writing a custom Policy](/docs/guides/custom-policy).
+- **An external Policy**, an executable in any language that answers over the kit's protocol. See [External Policies and adapters](/docs/integrations/protocol).
+
+Two built-in Policies run in every configuration without an entry: [`self-protection` and `hook-bypass`](/docs/policies/protection). Every other one runs only when an entry names it.
+
+## Decisions
+
+| Decision   | What the agent sees                                                                          |
+| ---------- | -------------------------------------------------------------------------------------------- |
+| Allow      | Nothing; the call goes ahead.                                                                |
+| Deny       | The call is refused, with the reason and the fix that clears it.                             |
+| Ask        | Claude Code asks the person whether the call may go ahead, with the reason the Policy gives. |
+| Context    | Text added to what the agent reads.                                                          |
+| Block-stop | The agent may not stop yet, with the reason and the fix that clears it.                      |
+
+A deny or block-stop cannot be made without its fix. The agent reads the reason, then `Fix:` and what to do, so it can correct course instead of trying the same thing again.
+
+**Ask** is for calls a Policy cannot judge. The shell guards, for instance, ask when a command writes to a path built from a variable they cannot resolve: the person sees what was unclear and decides. Several questions about one call become one prompt.
+
+## Acting after the answer
+
+Some Policies decide nothing and act once the call is answered. `format-on-edit` formats the file an edit changed, and `keep-awake` holds the machine awake while a turn runs. They see the merged answer, cannot change it, and a failure of theirs never blocks the agent. Because they act after the answer, [`harness-kit explain`](/docs/guides/debugging) does not run them.
+
+## Fail modes and timeouts in practice
+
+Choose `closed` for a guard whose whole point is to refuse: if it cannot decide, it should not let the call through. Choose `open` for a helper or a check that depends on something outside (a network call, a slow command), where blocking the agent would cost more than missing one check. Every built-in Policy has a default that follows this rule, listed in the [Policies reference](/docs/reference/policies).
+
+A timeout bounds how long a Policy may take; the hook's own time limit in `.claude/settings.json` is derived from the longest one, so raise an entry's `timeoutMillis` and run `harness-kit settings sync` again when a check needs longer.
+
+## Related
+
+- [How a hook call is decided](/docs/getting-started/how-a-hook-call-is-decided): how Decisions are merged into one answer.
+- [The configuration](/docs/concepts/configuration): writing entries.

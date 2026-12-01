@@ -1,0 +1,64 @@
+---
+title: GitHub
+description: Use GitHub as the forge and GitHub Issues as the tracker, through the GitHub CLI, for the hand-off checks and harness-kit tracker.
+---
+
+Several Policies need to ask about pull requests and issues: whether a branch has a pull request, which base it targets, whether an issue's status matches. harness-kit asks through two **adapters**: a **forge** (pull requests) and a **tracker** (issues). The kit's own GitHub adapters answer both through the GitHub CLI, `gh`, signed in as the person running the session.
+
+## Setting it up
+
+1. Install `gh` and sign in: `gh auth login`, or set `GH_TOKEN` in the environment Claude Code starts with.
+2. Name the adapters in the configuration, `forge` and `tracker`, each `{ use: 'github', options }`:
+
+<include meta='title="harness.config.ts"'>../../../examples/integrations/github.config.ts</include>
+
+3. Check them: `harness-kit config check` asks each adapter what it can do and which account it is signed in as, which proves the credentials.
+
+```sh
+npx harness-kit config check
+```
+
+## Forge options
+
+| Option          | What it holds                                                                       |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `repository`    | `owner/name`                                                                        |
+| `host`          | a GitHub Enterprise Server's host name; `github.com` when absent                    |
+| `timeoutMillis` | how long one `gh` call may take (10 seconds)                                        |
+| `finishMarker`  | the marker of the comment that says a pull request is finished (for `pull-request`) |
+
+The forge reads pull requests, their review threads, files and commits, the repository's default branch, and classifies `gh` command lines as reading, writing, merging or approving, which [`forge-guard`](/docs/policies/git-and-forge) and `readonly-agents` use. Whatever it cannot read for sure counts as a write.
+
+## Tracker options
+
+| Option          | What it holds                                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `repository`    | `owner/name`                                                                                                                                    |
+| `host`          | as for the forge                                                                                                                                |
+| `timeoutMillis` | as for the forge                                                                                                                                |
+| `statuses`      | the statuses between `Open` and `Closed`, each `{ name, state, labels, category }`: an issue has the first status whose state and labels it has |
+| `mcpWriteTools` | the MCP tools that write issues, for `tracker-fields`                                                                                           |
+
+An issue key is its number, `12` or `#12`. Moving an issue to a status sets its state and labels. Two link types are known: `parent` (a sub-issue) and `blocks` (an issue dependency). GitHub Issues has no board, so ranking, sprints and custom fields are not supported, and the checks that need them say so.
+
+## Using the tracker from the command line
+
+`harness-kit tracker` gives the agent, and you, the configured tracker with checked arguments and script-friendly exit codes (0 done, 1 refused by the tracker, 2 a usage or setup problem):
+
+```sh
+npx harness-kit tracker show 12 --comments
+npx harness-kit tracker count "is:open label:bug"
+npx harness-kit tracker transition 12 "In Review"
+```
+
+`create` never creates an issue twice: it looks for one with exactly the same title created within the last hour first, and after a failed create it looks again before reporting a failure.
+
+## What goes wrong
+
+A failing `gh` is reported as one of the protocol's kinds: not found (404), not allowed (401, 403), invalid, or a network problem. A `gh` that is missing or signed out is a setup failure, which names the problem; a Policy that needed the answer then follows its fail mode. Under `harness-kit explain`, the tracker refuses every operation that would change an issue, so explaining a call never writes.
+
+## Related
+
+- [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): the checks that read the forge and the tracker.
+- [Jira](/docs/integrations/jira): Jira Cloud as the tracker.
+- [Internals: Forge and tracker](/docs/internals/forge-and-tracker).

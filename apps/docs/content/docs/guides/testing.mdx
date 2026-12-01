@@ -1,0 +1,45 @@
+---
+title: Testing a configuration
+description: Prove what your configuration refuses and lets through with runHook, in-process tests that answer calls exactly as the hook does.
+---
+
+A configuration is code that guards your repository, so test it like code: the calls it must refuse, and the everyday calls it must let through. `@studio/harness-kit/testing` answers a hook call in-process, as the real hook would, and hands you its exit code, standard output and standard error.
+
+## What the testing module gives you
+
+| Export                                                        | What it does                                                                                                         |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `runHook(config, input)`                                      | answers one call from a configuration file's path (or a list of Policies) and returns `{ exitCode, stdout, stderr }` |
+| `preToolUse(command)`                                         | a `PreToolUse` call of Bash with the given command                                                                   |
+| `postToolUseEdit(file)`                                       | a `PostToolUse` call of `Edit` on the given file                                                                     |
+| `stop(stopHookActive)`                                        | a `Stop` call                                                                                                        |
+| `sessionStartIn(cwd)`                                         | a `SessionStart` call of a session in the given folder                                                               |
+| `hookInputOf(event)`, `hookPayloadOf(input)`                  | a stand-in call of any event, and the JSON Claude Code would send for a call                                         |
+| `inMemorySessionState(checkouts)`, `checkoutAt(root, branch)` | a session state in memory, so a test writes nothing to disk                                                          |
+
+The stand-in calls come from a session working in `/work/repository`. `runHook` runs every Policy of the configuration, the kit's own protection Policies included, and the Policies that act after the answer.
+
+## An example
+
+This test proves the [custom `.env` Policy](/docs/guides/custom-policy): it refuses a write of `.env` with its reason and fix, and lets a write of `.env.example` through. It uses [`@effect/vitest`](https://www.npmjs.com/package/@effect/vitest), whose `it.effect` runs an Effect as a test:
+
+<include meta='title="custom-policy.test.ts"'>../../../examples/guides/custom-policy.test.ts</include>
+
+The configuration is loaded from its file, just as the hook loads it, so the test also catches an option the configuration does not accept.
+
+## What to test
+
+- **Each refusal you rely on**, with the text the agent reads. When an upgrade of the kit changes a message, the test tells you.
+- **The everyday commands of your team** (`git status`, `npm test`, your build), which must pass. A guard that refuses the routine is worse than none.
+- **The configuration loads.** A call that every Policy allows, such as `preToolUse('touch notes.txt')`, exits with 0 and writes nothing to standard error only when the configuration is valid; a broken one refuses it.
+
+Keep a test of a stop check or a session-start check close to the real thing: `runHook` runs commands and git where the call says, so give such a test a temporary repository of its own.
+
+## A note on reloading
+
+Node loads a `harness.config.ts` once per process and serves later loads from its cache. A test that rewrites a configuration file in place keeps running the old one. Write each variant to a file of its own instead.
+
+## Related
+
+- [Writing a custom Policy](/docs/guides/custom-policy).
+- [Debugging a configuration](/docs/guides/debugging): try a call by hand.

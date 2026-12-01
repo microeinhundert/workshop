@@ -1,0 +1,80 @@
+---
+title: Git and forge
+description: Eight guards that read the git and forge commands a Bash call would run, and refuse commits and pushes to shared branches, lost stashes, merges only people should make.
+---
+
+An agent works fast and in many places at once: subagents, worktrees, background tasks. These guards keep its git habits safe: work happens on a branch of its own with a name that links its issue, nothing is pushed to a shared branch, a stash is never lost, and merging and approving stay with people. Each guard reads the commands a Bash call would actually run, including after `cd`, with `git -C`, behind wrappers and in `sh -c`, and asks the repository with git itself.
+
+None is on by default. The guards that refuse fail closed; `commit-subject`, which only objects afterwards, fails open.
+
+## The guards
+
+| Guard             | Refuses                                                                                                                                                 | Main options                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `branch-name`     | a commit on a shared branch; a branch's first commit unless it is named `<task type>/<issue key>-<slug>`                                                | `protectedBranches`, `taskTypes`, `slugPattern`, `exempt`, `deployBranches` |
+| `push-target`     | a push that writes a shared branch (also `--mirror`, `--all`, a bare push from one); a push to a copy of a branch that already has an open pull request | `protectedBranches`, `allowDryRun`, `pullRequestHead`                       |
+| `stash-safety`    | the stash commands that drop entries: `pop`, `drop`, `clear`, `branch`                                                                                  | `refuse`                                                                    |
+| `commit-subject`  | after the fact, a new commit whose subject repeats an earlier one of the branch or only restates its slug                                               | `rules`, `skipPrefixes`                                                     |
+| `merge-method`    | a `git merge` or `gh pr merge` whose method a rule forbids onto its target branch                                                                       | `rules: [{ onto, forbid }]`                                                 |
+| `readonly-agents` | `git add`, `commit`, `push` and any forge write from agents that should only read                                                                       | `agentTypes` (default `Explore`)                                            |
+| `branch-switch`   | `git switch` and a `git checkout` that moves `HEAD`, from subagents, which share the session's checkout                                                 | `forbid`: `subagents` (default), `all`, `none`                              |
+| `forge-guard`     | a forge command that merges or approves a pull request, and one it cannot read                                                                          | `refuse`, `unreadable`                                                      |
+
+`protectedBranches` defaults to the repository's default branch, the one `origin/HEAD` names (else `main`). Deploy branches of the repository's [project](/docs/concepts/projects-and-stacks#projects) are left alone. A commit on a shared branch is allowed while a merge is in progress, or when the same line first opens a branch of its own (`git switch -c fix/abc-12-typo && git commit …`).
+
+`push-target` and `forge-guard` ask the configured [forge](/docs/integrations/github) about pull requests; without one, `forge-guard` reads `gh` commands itself, and `push-target`'s pull request check passes.
+
+## The git conventions preset
+
+`GIT_CONVENTIONS` holds `branch-name`, `push-target`, `stash-safety`, `commit-subject`, `readonly-agents` and `branch-switch` with their defaults. Spread it into `policies`, and change an entry's options by mapping over it, since one id may appear only once. `merge-method` and `forge-guard` depend on a team's branches and process, so add them yourself:
+
+<include meta='title="harness.config.ts"'>../../../examples/policies/git.config.ts</include>
+
+## What the agent sees
+
+```text
+Blocked: this commit would land on main, a shared branch.
+Fix: Move the work onto a branch of its own first: git switch -c <task type>/<issue key>-<slug>, then commit.
+```
+
+```text
+Blocked: the branch name feature/x does not follow <task type>/<issue key>-<slug>: its slug x does not open with a lowercased issue key, such as abc-123.
+Fix: Rename the branch while it has no commits of its own: git branch -m <task type>/<issue key>-<slug>, then commit as a separate command.
+```
+
+```text
+Blocked: this push writes to main, a shared branch.
+Fix: Move the work onto a branch of its own: git switch -c <task type>/<issue key>-<slug> --no-track origin/main, then push that branch. If you genuinely need to move a shared branch, run the push yourself, outside the agent.
+```
+
+```text
+Blocked: git stash pop applies the newest entry and drops it. This main checkout shares its stack with every worktree of the repository, which holds no entries.
+Fix: Look first: git stash list; use an entry without dropping it: git stash apply stash@{0}. If it must go, run git stash pop yourself, outside the agent.
+```
+
+```text
+Blocked: git switch from the worker agent switches the branch of the checkout the session shares.
+Fix: Work in a worktree of your own instead: use EnterWorktree, or have the agent spawned with isolation: "worktree".
+```
+
+```text
+Blocked by the forge guard: this command would merge a pull request, which only a person does here.
+Fix: Leave the merge or approval to a person: say in your answer that the pull request is ready for them.
+```
+
+`commit-subject` cannot refuse a commit that already happened; it shows the agent an objection after the call:
+
+```text
+The commit subject “Add docs” needs another wording: it repeats the subject of an earlier commit on this branch.
+Fix: Say what this commit does: git commit --amend -m "<issue key> - <what this commit does>".
+```
+
+## Turning a guard off
+
+Leave its entry out, or filter it out of `GIT_CONVENTIONS`. A guard that cannot ask git (git missing, too slow, killed) fails by its fail mode: closed for all but `commit-subject`.
+
+## Related
+
+- [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): pull requests and issue status at the end of a turn.
+- [GitHub](/docs/integrations/github): the forge the guards ask.
+- [Internals: Git, agent and forge guards](/docs/internals/guards).

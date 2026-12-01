@@ -1,4 +1,23 @@
 {
   "title": "harness-kit",
-  "pages": ["index", "guides", "reference", "how-it-works"]
+  "pages": [
+    "index",
+    "---Getting started---",
+    "...getting-started",
+    "---Concepts---",
+    "...concepts",
+    "---Built-in Policies---",
+    "...policies",
+    "---Integrations---",
+    "...integrations",
+    "---How-to guides---",
+    "...guides",
+    "---Reference---",
+    "...reference",
+    "---Help---",
+    "troubleshooting",
+    "faq",
+    "---Internals---",
+    "...internals"
+  ]
 }

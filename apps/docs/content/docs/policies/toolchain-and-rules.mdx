@@ -1,0 +1,60 @@
+---
+title: Toolchain and rules
+description: toolchain checks the tools and versions a session runs on; rules copies your team's rules into the session where Claude Code reads them.
+---
+
+Two checks run when a session starts and make sure the agent works in the right environment: with the tools the project needs, on the versions it pins, and with the rules your team wrote for it in context. Neither can refuse a session, so the toolchain check moves its refusal to the prompts. Both fail open; neither is on by default.
+
+## `toolchain`
+
+Names each `required` tool missing from the session's `PATH`, with its install hint, and checks each pinned version:
+
+| Option        | What it holds                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `required`    | `{ name, hint }` for each tool that must be installed                                                                |
+| `pins`        | `{ name, versionCommand, expect or expectFromFile, match?, blocking?, hint? }` for each tool whose version is pinned |
+| `overrideEnv` | the variable that lets a session go on despite a mismatch: `HARNESS_ALLOW_ENV_SKEW`                                  |
+
+A pin runs `versionCommand` without a shell and compares the first version it prints with `expect`, or with the nearest `expectFromFile` (`.nvmrc`, `.ruby-version`) from the session's folder up to the repository root. `match` is `exact` (the default), `prefix` (`3.3` takes `3.3.6`, not `3.30.1`) or `major`. A tool that is not installed, a missing pin file or one that names no version (`lts/jod`) adds nothing.
+
+At the session start the agent reads:
+
+```text
+`jq` is not installed: no program of that name is on PATH. Install it: brew install jq
+
+node 26.13.1 is installed, but /work/repository/.nvmrc pins node 22. This session refuses every prompt: install node 22, then start a new session.
+```
+
+A mismatch of a **blocking** pin (the default) is remembered for the session, and every prompt is then refused until a session starts on the pinned version:
+
+```text
+node 26.13.1 is installed, but /work/repository/.nvmrc pins node 22. This session refuses every prompt: install node 22, then start a new session.
+Fix: Start a new session on the pinned version. If your shell sets the version up in its init file and the check misread it, start Claude Code with HARNESS_ALLOW_ENV_SKEW=1 to go on.
+```
+
+**To go on anyway**, start Claude Code with `HARNESS_ALLOW_ENV_SKEW=1`, or set `blocking: false` on the pin to only warn.
+
+## `rules`
+
+Copies your team's rules, Markdown files Claude Code reads from `.claude/rules/`, into the session's folder at every start, so every repository gets the current version without committing a copy.
+
+| Option    | What it holds                                                                                                                                      |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sources` | folders to copy `*.md` files from, each `{ from, scope, into? }`: `always`, `stack` (`{stack}` in the path) or `group` (`{group}`)                 |
+| `target`  | where they go, below `.claude/rules/` (default `.claude/rules/harness`)                                                                            |
+| `ignore`  | how the target is kept out of git: `info-exclude` (the default) adds it to the repository's `info/exclude`; `warn` only warns; `none` does neither |
+
+A `from` is relative to the configuration file that names it, so a central configuration can ship its rules beside it. `{stack}` and `{group}` are the repository's [stack and project group](/docs/concepts/projects-and-stacks). Sources are copied in order (always, then stack, then group), so a group's rule replaces the stack rule of the same name. Each start empties the target first, so a rule dropped from its source disappears, and nothing outside the target is touched.
+
+## Example
+
+<include meta='title="harness.config.ts"'>../../../examples/policies/toolchain-and-rules.config.ts</include>
+
+## Turning them off
+
+Remove the entry. A repository that extends a central configuration may not drop a required tool or a pin, change a pin, stop it blocking or change `overrideEnv`.
+
+## Related
+
+- [Session start](/docs/policies/session-start): the checkout checks.
+- [Internals: Session start](/docs/internals/session-start#a-session-start-brings-the-rules-and-checks-the-toolchain).

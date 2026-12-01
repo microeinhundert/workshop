@@ -7,17 +7,17 @@ Hand-written hooks are shell or Node scripts registered one by one in `.claude/s
 
 ## 1. List what each hook decides
 
-For each hook script, write down the event and tools it is registered for, what it refuses or adds to the context, and what happens when it fails. Most hook scripts map to a [built-in Policy](/docs/reference/policies):
+For each hook script, write down the event and tools it is registered for, what it refuses or adds to the context, and what happens when it fails. Most hook scripts map to a [built-in Policy](/docs/policies):
 
-| A hook script that…                                   | becomes                                                  |
-| ----------------------------------------------------- | -------------------------------------------------------- |
-| refuses commands a subagent may not run               | `command-policy`, with `agentTypes` and an allow-list    |
-| keeps edits out of generated or protected files       | `protected-paths`, `generated-paths` or `allowed-paths`  |
-| runs lint or tests before the agent stops             | `stop-command`, scoped to the files that changed         |
-| checks the checkout or the toolchain at session start | `workspace-links`, `worktree-health`, `toolchain`        |
-| formats an edited file                                | `format-on-edit`, with a formatter preset                |
-| guards git: branch names, pushes, stashes, commits    | the entries of `GIT_CONVENTIONS`                         |
-| anything else                                         | a Policy in code, or an external Policy in your language |
+| A hook script that…                                   | becomes                                                                                                                 |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| refuses commands a subagent may not run               | `command-policy`, with `agentTypes` and an allow-list                                                                   |
+| keeps edits out of generated or protected files       | `protected-paths`, `generated-paths` or `allowed-paths`                                                                 |
+| runs lint or tests before the agent stops             | `stop-command`, scoped to the files that changed                                                                        |
+| checks the checkout or the toolchain at session start | `workspace-links`, `worktree-health`, `toolchain`                                                                       |
+| formats an edited file                                | `format-on-edit`, with a formatter preset                                                                               |
+| guards git: branch names, pushes, stashes, commits    | the entries of `GIT_CONVENTIONS`                                                                                        |
+| anything else                                         | a [Policy in code](/docs/guides/custom-policy), or an [external Policy](/docs/guides/external-adapter) in your language |
 
 ## 2. Write the configuration
 
@@ -39,4 +39,4 @@ It writes one entry per event a Policy runs for, matching only the tools the Pol
 
 ## 4. Check it
 
-`harness-kit config check` names every problem of the configuration with its fix. To see what a call would get, save a payload and run `harness-kit explain < payload.json`: it prints each Policy that runs with its Decision and timing, and the merged answer with its exit code. A configuration's own tests answer calls in-process with `runHook` of `@studio/harness-kit/testing`.
+`harness-kit config check` names every problem of the configuration with its fix. To see what a call would get, save a payload and run `harness-kit explain < payload.json`: it prints each Policy that runs with its Decision and timing, and the merged answer with its exit code ([Debugging a configuration](/docs/guides/debugging)). Port the cases your old hook scripts were written for into tests of the new configuration ([Testing a configuration](/docs/guides/testing)), so the migration keeps every guard it replaced.
