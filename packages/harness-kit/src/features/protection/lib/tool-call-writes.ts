@@ -4,6 +4,7 @@ import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
+import type { Unresolved } from '#src/features/protection/model/write-resolution.ts';
 import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
@@ -113,8 +114,11 @@ export const callWrites = Effect.fnUntraced(function* (call: ToolUse) {
 
     const writes: ShellWrites = {
       hidden: Option.none<string>(),
+      patterns: [],
+      resolved: [],
       substituted: [],
       unparsed: Option.none<string>(),
+      unresolved: [],
       writes: Option.toArray(edited),
     };
 
@@ -141,3 +145,42 @@ export const hiddenCodeReason = (text: string) => {
  * The step that clears the refusal of a command that hides a command substitution in text bash evaluates.
  */
 export const HIDDEN_CODE_FIX = 'Run the command inside the substitution as a command of its own and use its result, so harness-kit can read what runs.';
+
+/**
+ * How many unresolved constructs a question lists before it counts the rest.
+ */
+const LISTED_UNRESOLVED = 4;
+
+/**
+ * The unresolved constructs of a Bash command and the given ones, as a question lists them: each as its text and why,
+ * the first few, then how many more; and the parser's failure to read the command completely.
+ */
+const unresolvedItems = (found: ShellWrites, extra: readonly Unresolved[]) => {
+  const all = Array.dedupeWith([...extra, ...found.unresolved], (left, right) => {
+    return left.text === right.text && left.why === right.why;
+  });
+
+  const listed = Array.map(Array.take(all, LISTED_UNRESOLVED), ({ text, why }) => {
+    return `\`${text}\` (${why})`;
+  });
+
+  const rest = all.length - LISTED_UNRESOLVED;
+  const more = rest > 0 ? [`${rest} more`] : [];
+  const unparsed = Option.isSome(found.unparsed) ? ['the command as a whole, which the shell parser could not read completely'] : [];
+
+  return [...unparsed, ...listed, ...more];
+};
+
+/**
+ * The question a guard asks the user about a Bash command whose writes or evaluated code it cannot resolve (`found`
+ * and `extra`, such as a pattern that may name a guarded file): what it could not resolve, and what it guards; none when
+ * it resolved everything. A guard lets a Bash call through on its own only when every write it can make resolves to a
+ * literal path outside what it guards and the command evaluates no data as code.
+ */
+export const unresolvedQuestion = (found: ShellWrites, extra: readonly Unresolved[], guards: string): Option.Option<string> => {
+  const items = unresolvedItems(found, extra);
+
+  return Option.map(Option.liftPredicate(items, Array.isReadonlyArrayNonEmpty), (listed) => {
+    return `harness-kit cannot tell what this command writes or runs: ${Array.join(listed, '; ')}. It lets a Bash call through on its own only when every write resolves to a literal path outside ${guards} and the command runs no data as code, so it asks you: allow it only if none of this touches ${guards}.`;
+  });
+};

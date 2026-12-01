@@ -1,48 +1,34 @@
-import { invocations, type Location, parse } from '@studio/shell-syntax';
-import { Array, Function, Match, Option, pipe, Predicate, Record, RegExp, Result, String } from 'effect';
+import { commandLineWalk, type Location, parse } from '@studio/shell-syntax';
+import { Array, Function, Option, pipe, Predicate, Record, RegExp, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
-import { hiddenCode } from '#src/features/protection/model/hidden-code.ts';
+import { lineResolution } from '#src/features/protection/model/line-resolution.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import { candidateText, type LineValues, lineValues, type SubstitutedWrite, substitutedWrites, type WritingRedirection, writingRedirections } from '#src/features/protection/model/redirection-targets.ts';
+import { resolvePath, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
- * What the hook reads of a Bash command: the files it would write, the redirections whose target a substitution
- * builds, text it evaluates that hides a command substitution (`hiddenCode`), and, when the
- * parser could not read all of it, the raw text, which a guard then matches and says so.
+ * What the hook reads of a Bash command:
+ *
+ * - `writes`: the files it would write, as the walk names them, a target it cannot resolve as written.
+ * - `resolved`: every path a write whose target resolves (`write-resolution.ts`) may land on, from its own folder and
+ *   from each folder the line visits; `patterns`: those that are patterns the shell expands (`rm dist/*`).
+ * - `unresolved`: what it writes or runs that the guards cannot resolve, which they ask the user about.
+ * - `substituted`: the writes whose target an expansion builds, with the text a guard matches instead.
+ * - `hidden`: text a script of it evaluates that hides a command substitution (`hiddenCode`).
+ * - `unparsed`: when the parser could not read all of it, the raw text, which a guard then matches and says so.
  */
 export interface ShellWrites {
   readonly hidden: Option.Option<string>;
+  readonly patterns: readonly FileWrite[];
+  readonly resolved: readonly FileWrite[];
   readonly substituted: readonly SubstitutedWrite[];
   readonly unparsed: Option.Option<string>;
+  readonly unresolved: readonly Unresolved[];
   readonly writes: readonly FileWrite[];
 }
-
-/**
- * A path joined onto a folder and normalised, as the shell resolves a relative path: `.` and `..` resolved, slashes
- * collapsed.
- */
-const resolvePath = (folder: string, file: string) => {
-  const joined = pipe(file, String.startsWith('/')) ? file : `${folder}/${file}`;
-
-  const written = pipe(joined, String.split('/'));
-
-  const kept = Array.reduce(written, Array.empty<string>(), (parts, segment) => {
-    return Match.value(segment).pipe(
-      Match.when('..', () => {
-        return Array.dropRight(parts, 1);
-      }),
-      Match.whenOr('', '.', Function.constant(parts)),
-      Match.orElse(() => {
-        return Array.append(parts, segment);
-      }),
-    );
-  });
-
-  return `/${Array.join(kept, '/')}`;
-};
 
 /**
  * An argument with a leading `~` and the variables of the line's environment (`$NAME`, `${NAME}`) expanded; a variable
@@ -133,30 +119,34 @@ const commandSubstitutedWrites = (command: ChildProcess.Command, values: LineVal
 };
 
 /**
- * The files a Bash command would write when run from `location`: through redirections (`>`, `>>`, `&>`, `>|`, also in
- * substitutions, groups and the scripts of `sh -c` and `eval`), `tee`, an in-place edit (`sed -i`, `perl -pi`), a copy or
- * move (`cp`, `mv`, `install`, `rsync`, `ln`, `dd of=`) and a removal (`rm`, `truncate`, `shred`), and the
- * redirections whose target a substitution builds. Text the parser cannot read completely gives what it recovered and
- * the raw text.
+ * What the hook reads of a Bash command run from `location` (`ShellWrites`), from one walk of its syntax tree: the
+ * files it writes through redirections (`>`, `>>`, `&>`, `>|`, also in substitutions, groups and the scripts of `sh -c`
+ * and `eval`), `tee`, an in-place edit (`sed -i`, `perl -pi`), a copy or move (`cp`, `mv`, `install`, `rsync`, `ln`,
+ * `dd of=`) and a removal (`rm`, `truncate`, `shred`), where each may land, and what the guards cannot resolve
+ * (`lineResolution`). Text the parser cannot read completely gives what it recovered and the raw text.
  */
 export const shellWrites = (command: string, location: Location): ShellWrites => {
   const result = parse(command);
-  const redirections = writingRedirections(result.script, location);
-  const found = invocations(result.script, location);
+  const walk = commandLineWalk(result.script, location);
+  const redirections = writingRedirections(walk.redirections);
   const values = lineValues(result.script, location.environment);
+  const resolution = lineResolution(result.script, walk, location);
 
   return {
-    hidden: hiddenCode(result.script),
+    hidden: resolution.hidden,
+    patterns: resolution.patterns,
+    resolved: resolution.resolved,
     substituted: [
       ...substitutedWrites(redirections, values),
-      ...Array.flatMap(found, ({ command: run }) => {
+      ...Array.flatMap(walk.invocations, ({ command: run }) => {
         return commandSubstitutedWrites(run, values);
       }),
     ],
     unparsed: Option.as(Option.liftPredicate(result, Predicate.isTagged('Partial')), command),
+    unresolved: resolution.unresolved,
     writes: [
       ...redirectionWrites(redirections, location),
-      ...Array.flatMap(found, ({ command: run }) => {
+      ...Array.flatMap(walk.invocations, ({ command: run }) => {
         return commandWrites(run, location);
       }),
     ],

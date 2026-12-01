@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Path } from 'effect';
 
-import { answerTo, bashIn, EMPTY_CONFIG, projectPolicies, protectedProject, refusals, refuses } from '#tests/helpers/protected-project.ts';
+import { answerTo, bashIn, EMPTY_CONFIG, outcomes, projectPolicies, protectedProject, questionTo, refusals, refuses } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -128,15 +128,15 @@ layer(SESSION_STATE_LAYER)('self-protection', (it) => {
     });
   });
 
-  it.effect('resolves a redirect target from a variable the line assigned a plain value, refusing it only when it names a protected file', () => {
+  it.effect('resolves a redirect target from a variable the line assigned a plain value, refusing it only when it names a protected file, and asks about one a substitution builds', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
       const list = yield* projectPolicies(project);
       const commands = ['d=.claude; echo {} > "$d/settings.json"', 'd=notes; echo {} > "$d/out.json"', 'd=$(mktemp -d); echo {} > "$d/out.json"'];
 
-      const refused = yield* refusals(list, project.root, commands);
+      const found = yield* outcomes(list, project.root, commands);
 
-      assert.deepStrictEqual(refused, [true, false, false]);
+      assert.deepStrictEqual(found, ['refuse', 'allow', 'ask']);
     });
   });
 
@@ -175,15 +175,15 @@ layer(SESSION_STATE_LAYER)('self-protection', (it) => {
     });
   });
 
-  it.effect('lets a redirect into a command substitution that names no protected file through', () => {
+  it.effect('asks about a redirect into a command substitution that names no protected file, which it cannot resolve', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
       const list = yield* projectPolicies(project);
       const commands = ['echo {} > "$(mktemp)"', 'echo {} > "$(mktemp -d)/out.json"', 'cat .claude/settings.json > "$(mktemp)"'];
 
-      const refused = yield* refusals(list, project.root, commands);
+      const found = yield* outcomes(list, project.root, commands);
 
-      assert.deepStrictEqual(refused, Array.replicate(false, commands.length));
+      assert.deepStrictEqual(found, Array.replicate('ask', commands.length));
     });
   });
 
@@ -275,15 +275,15 @@ layer(SESSION_STATE_LAYER)('self-protection', (it) => {
     });
   });
 
-  it.effect('matches the raw text of a command it cannot parse, saying so, and lets an unparseable read through', () => {
+  it.effect('matches the raw text of a command it cannot parse, saying so, and asks about an unparseable read', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
       const list = yield* projectPolicies(project);
       const write = yield* answerTo(list, bashIn(project.root, 'echo "{} > .claude/settings.json'));
-      const read = yield* refuses(list, bashIn(project.root, 'cat .claude/settings.json "'));
+      const read = yield* questionTo(list, bashIn(project.root, 'cat .claude/settings.json "'));
 
       assert.include(write, 'harness-kit could not parse the command completely and matched its raw text');
-      assert.isFalse(read);
+      assert.include(read, 'the command as a whole, which the shell parser could not read completely');
     });
   });
 });

@@ -5,10 +5,11 @@ import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { ProtectedPathsOptions } from '#src/features/paths/lib/protected-paths-constructor.ts';
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
-import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, type ToolCall, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
+import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, type ToolCall, unresolvedQuestion, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
-import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
+import type { Unresolved } from '#src/features/protection/model/write-resolution.ts';
+import { matchesAnyGlob, nameSegments, PathSegment, patternSegments, segmentsMeet } from '#src/shared/model/glob-match.ts';
 
 /**
  * A character that makes a glob segment match more than its own text.
@@ -39,13 +40,51 @@ const refusalFix = (options: ProtectedPathsOptions) => {
 };
 
 /**
- * Whether a write lands in a protected path inside the folder the Policy works in.
+ * Any number of segments, none included: what a removal of a folder reaches below it.
+ */
+const BELOW = PathSegment.AnyDepth();
+
+/**
+ * The protected paths as absolute path patterns in the folder the Policy works in.
+ */
+const protectedPatterns = (options: ProtectedPathsOptions, root: string) => {
+  return Array.map(options.paths, (glob) => {
+    return [...nameSegments(root), ...patternSegments(glob)];
+  });
+};
+
+/**
+ * Whether a write, its path read into segments by `segmentsOf`, may reach a protected path: name one, or, for a
+ * removal, name a folder that holds one.
+ */
+const mayReach = (options: ProtectedPathsOptions, root: string, segmentsOf: (path: string) => readonly PathSegment[]) => {
+  const patterns = protectedPatterns(options, root);
+
+  return (write: FileWrite) => {
+    const written = segmentsOf(write.path);
+    const reached = write.removal ? [...written, BELOW] : written;
+
+    return Array.some(patterns, (pattern) => {
+      return segmentsMeet(reached, pattern);
+    });
+  };
+};
+
+/**
+ * Whether a write lands in a protected path inside the folder the Policy works in, or removes a folder that holds one.
  */
 const isProtected = (options: ProtectedPathsOptions, root: string) => {
   const protectedPath = matchesAnyGlob(options.paths);
+  const removesHolder = mayReach(options, root, nameSegments);
 
   return (write: FileWrite) => {
-    return Effect.map(rootRelative(root, write.path), Option.exists(protectedPath));
+    return Effect.map(rootRelative(root, write.path), (relative) => {
+      if (Option.exists(relative, protectedPath)) {
+        return true;
+      }
+
+      return write.removal && removesHolder(write);
+    });
   };
 };
 
@@ -56,6 +95,25 @@ const protectedWrite = Effect.fnUntraced(function* (options: ProtectedPathsOptio
   const { root } = yield* PolicyRoot;
 
   return yield* Effect.findFirst(writes, isProtected(options, root));
+});
+
+/**
+ * The first write of a call whose path is a pattern the shell expands that may name a protected path, as an unresolved
+ * construct.
+ */
+const patternReach = Effect.fnUntraced(function* (options: ProtectedPathsOptions, patterns: readonly FileWrite[]) {
+  const { root } = yield* PolicyRoot;
+
+  return pipe(
+    Array.findFirst(patterns, mayReach(options, root, patternSegments)),
+    Option.map((write): Unresolved => {
+      return {
+        text: `${write.form} ${write.path}`,
+        why: 'a pattern the shell expands, which may name a protected path',
+      };
+    }),
+    Option.toArray,
+  );
 });
 
 /**
@@ -142,13 +200,15 @@ const unresolvedRefusal = (options: ProtectedPathsOptions, found: ShellWrites) =
 };
 
 /**
- * The Decision of `protected-paths` for a Bash call: a deny for its first write into a protected path, else for a write
- * or raw text it cannot resolve that names one (`unresolvedRefusal`).
+ * The Decision of `protected-paths` for a Bash call: a deny for its first write into a protected path (from any folder
+ * it may run in, or a removal of a folder holding one), else for a write or raw text it cannot resolve that names one
+ * (`unresolvedRefusal`); else a question for a write or evaluated code it cannot resolve, or a pattern that may name a
+ * protected path; else an allow.
  */
 const protectedPathsDecision = (options: ProtectedPathsOptions) => {
   return Effect.fnUntraced(function* (call: ToolCall) {
     const found = yield* callWrites(call);
-    const write = yield* protectedWrite(options, found.writes);
+    const write = yield* protectedWrite(options, [...found.writes, ...found.resolved]);
 
     if (Option.isSome(write)) {
       return DecisionSchema.cases.Deny.make({
@@ -157,7 +217,21 @@ const protectedPathsDecision = (options: ProtectedPathsOptions) => {
       });
     }
 
-    return Option.getOrElse(unresolvedRefusal(options, found), () => {
+    const refusal = unresolvedRefusal(options, found);
+
+    if (Option.isSome(refusal)) {
+      return refusal.value;
+    }
+
+    const pattern = yield* patternReach(options, found.patterns);
+
+    const question = Option.map(unresolvedQuestion(found, pattern, `the paths this configuration protects (${Array.join(options.paths, ', ')})`), (reason) => {
+      return DecisionSchema.cases.Ask.make({
+        reason,
+      });
+    });
+
+    return Option.getOrElse(question, () => {
       return DecisionSchema.cases.Allow.make({});
     });
   });
