@@ -1,78 +1,78 @@
 {
   "interactions": {
     "connected-empty/connect-disconnected": {
-      "inp": 104
+      "inp": 96
     },
     "connected-empty/snapshot-collection": {
-      "inp": 32
+      "inp": 48
     },
     "connected-empty/snapshot-collection-delete-dialog": {
-      "inp": 48
+      "inp": 96
     }
   },
   "loads": {
     "connected-empty/connect": {
       "cls": 0,
-      "fcp": 188,
-      "lcp": 188,
-      "tbt": 0,
-      "ttfb": 43
-    },
-    "connected-empty/connect-connected-notice": {
-      "cls": 0,
-      "fcp": 196,
-      "lcp": 196,
-      "tbt": 0,
-      "ttfb": 46
-    },
-    "connected-empty/connect-removed-notice": {
-      "cls": 0,
-      "fcp": 188,
-      "lcp": 188,
+      "fcp": 180,
+      "lcp": 180,
       "tbt": 0,
       "ttfb": 48
     },
-    "connected-empty/favorites": {
+    "connected-empty/connect-connected-notice": {
       "cls": 0,
-      "fcp": 148,
-      "lcp": 148,
+      "fcp": 160,
+      "lcp": 160,
       "tbt": 0,
-      "ttfb": 54
+      "ttfb": 38
     },
-    "connected-empty/groups": {
-      "cls": 0,
-      "fcp": 120,
-      "lcp": 120,
-      "tbt": 0,
-      "ttfb": 44
-    },
-    "connected-empty/home": {
-      "cls": 0,
-      "fcp": 140,
-      "lcp": 140,
-      "tbt": 20,
-      "ttfb": 53
-    },
-    "connected-empty/library": {
-      "cls": 0,
-      "fcp": 172,
-      "lcp": 172,
-      "tbt": 0,
-      "ttfb": 103
-    },
-    "connected-empty/snapshot-collections": {
+    "connected-empty/connect-removed-notice": {
       "cls": 0,
       "fcp": 152,
       "lcp": 152,
       "tbt": 0,
-      "ttfb": 41
+      "ttfb": 43
+    },
+    "connected-empty/favorites": {
+      "cls": 0,
+      "fcp": 116,
+      "lcp": 116,
+      "tbt": 0,
+      "ttfb": 55
+    },
+    "connected-empty/groups": {
+      "cls": 0,
+      "fcp": 108,
+      "lcp": 108,
+      "tbt": 0,
+      "ttfb": 39
+    },
+    "connected-empty/home": {
+      "cls": 0,
+      "fcp": 168,
+      "lcp": 168,
+      "tbt": 0,
+      "ttfb": 85
+    },
+    "connected-empty/library": {
+      "cls": 0,
+      "fcp": 156,
+      "lcp": 156,
+      "tbt": 0,
+      "ttfb": 98
+    },
+    "connected-empty/snapshot-collections": {
+      "cls": 0,
+      "fcp": 728,
+      "lcp": 728,
+      "tbt": 0,
+      "ttfb": 652
     },
     "connected-empty/snapshot-favorites": {
       "cls": 0,
-      "fcp": 136,
-      "lcp": 136,
-      "tbt": 0,
-      "ttfb": 40
+      "fcp": 236,
+      "lcp": 236,
+      "tbt": 37,
+      "ttfb": 146
     }
   }
 }
