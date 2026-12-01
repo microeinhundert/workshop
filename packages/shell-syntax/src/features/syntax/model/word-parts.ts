@@ -53,18 +53,3 @@ export class AnsiCQuoted extends Schema.TaggedClass<
   span: Span,
   text: Schema.String,
 }) {}
-
-/**
- * A parameter expansion (`$HOME`, `${HOME}`, `${name:-default}`, `$1`, `$?`): the variable it reads, and its source
- * text.
- */
-export class Parameter extends Schema.TaggedClass<
-  Parameter,
-  {
-    readonly brand: unique symbol;
-  }
->()('Parameter', {
-  name: Schema.String,
-  span: Span,
-  text: Schema.String,
-}) {}

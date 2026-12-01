@@ -1,9 +1,9 @@
-import { Array, Function, Number, Option, pipe, String } from 'effect';
+import { Array, Function, Option, pipe, String } from 'effect';
 
 import { type ExpansionReader, lexArithmeticParts } from '#src/features/lexer/model/arithmetic-lexer.ts';
+import { closingIndex, consumeBracketed } from '#src/features/lexer/model/bracket-closing.ts';
 import { advance, consume, isAt, type Lexer, makeLexer, moveTo, position, reportFailure, rest, spanFrom } from '#src/features/lexer/model/lexer.ts';
-import { Arithmetic, CommandSubstitution, ProcessSubstitution, Word } from '#src/features/syntax/model/syntax-tree.ts';
-import { Parameter } from '#src/features/syntax/model/word-parts.ts';
+import { Arithmetic, CommandSubstitution, Parameter, ProcessSubstitution, Word } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
  * A parameter without braces: a name, a positional parameter or a special one (`$?`, `$@`, `$$`).
@@ -54,59 +54,12 @@ const backtickOffsets = (lexer: Lexer, start: number, inner: string) => {
 };
 
 /**
- * The offset of the character that closes a bracket the text is already `depth` brackets inside, or nothing when it
- * never closes.
+ * Where the parts of a braced parameter expansion start, right after its name, and its source text.
  */
-const closingIndex = (text: string, brackets: string, depth: number) => {
-  const characters = pipe(text, String.split(''));
-
-  const depths = Array.scan(characters, depth, (open, character) => {
-    if (character === brackets[0]) {
-      return Number.increment(open);
-    }
-
-    if (character === brackets[1]) {
-      return Number.decrement(open);
-    }
-
-    return open;
-  });
-
-  return pipe(
-    Array.findFirstIndex(depths, (open) => {
-      return open === 0;
-    }),
-    Option.map(Number.decrement),
-  );
-};
-
-/**
- * How an expansion in brackets opens: its two brackets and how many of them it opens with, two for `$((`.
- */
-interface Bracketing {
-  readonly brackets: string;
-  readonly depth: number;
+interface BracedRange {
+  readonly afterName: number;
+  readonly text: string;
 }
-
-/**
- * Consumes text up to the bracket that closes it, recording a failure when it never closes, and gives the source text
- * from `start`.
- */
-const consumeBracketed = (lexer: Lexer, start: number, { brackets, depth }: Bracketing) => {
-  const opened = position(lexer);
-
-  Option.match(closingIndex(rest(lexer), brackets, depth), {
-    onNone: () => {
-      moveTo(lexer, lexer.source.length);
-      reportFailure(lexer, `The ${pipe(lexer.source, String.slice(start, opened))} that starts here is never closed.`, start);
-    },
-    onSome: (index) => {
-      advance(lexer, index + 1);
-    },
-  });
-
-  return pipe(lexer.source, String.slice(start, position(lexer)));
-};
 
 /**
  * An arithmetic expansion, `$((…))`, with the expansions and substitutions inside it, which `readExpansion` reads.
@@ -157,16 +110,52 @@ const lexDollarSubstitution = (lexer: Lexer, start: number) => {
 };
 
 /**
- * A braced parameter expansion, `${…}`.
+ * The parts of a braced parameter expansion after its name, read from `afterName` to the closing brace of its `text`,
+ * which the lexer has consumed; `readExpansion` reads their expansions and substitutions.
  */
-const lexBracedParameter = (lexer: Lexer, start: number) => {
-  const name = pipe(
-    rest(lexer),
-    String.match(BRACED_NAME),
+const bracedParts = (lexer: Lexer, { afterName, text }: BracedRange, readExpansion: ExpansionReader) => {
+  const resume = position(lexer);
+
+  moveTo(lexer, afterName);
+
+  return lexArithmeticParts(
+    lexer,
+    {
+      end: pipe(text, String.endsWith('}')) ? resume - 1 : resume,
+      resume,
+    },
+    readExpansion,
+  );
+};
+
+/**
+ * The variable a braced parameter expansion reads, from the match of its name, or nothing when it names none.
+ */
+const bracedName = (named: Option.Option<RegExpMatchArray>) => {
+  return pipe(
+    named,
     Option.flatMapNullishOr((match) => {
       return match[1];
     }),
+    Option.getOrElse(Function.constant('')),
   );
+};
+
+/**
+ * A braced parameter expansion, `${…}`, with the expansions and substitutions after its name (in a default, a
+ * subscript, an offset or a pattern), which `readExpansion` reads.
+ */
+const lexBracedParameter = (lexer: Lexer, start: number, readExpansion: ExpansionReader) => {
+  const named = pipe(rest(lexer), String.match(BRACED_NAME));
+
+  const afterName =
+    start +
+    Option.match(named, {
+      onNone: Function.constant(2),
+      onSome: (match) => {
+        return match[0].length;
+      },
+    });
 
   advance(lexer, 2);
 
@@ -176,7 +165,15 @@ const lexBracedParameter = (lexer: Lexer, start: number) => {
   });
 
   return Parameter.make({
-    name: Option.getOrElse(name, Function.constant('')),
+    name: bracedName(named),
+    parts: bracedParts(
+      lexer,
+      {
+        afterName,
+        text,
+      },
+      readExpansion,
+    ),
     span: spanFrom(lexer, start),
     text,
   });
@@ -189,6 +186,7 @@ const lexBareParameter = (lexer: Lexer, start: number) => {
   return Option.map(consume(lexer, BARE_PARAMETER), (match) => {
     return Parameter.make({
       name: match[1] ?? '',
+      parts: [],
       span: spanFrom(lexer, start),
       text: match[0],
     });
@@ -248,7 +246,7 @@ export const lexExpansion = (lexer: Lexer): Option.Option<Arithmetic | CommandSu
   }
 
   if (isAt(lexer, '${')) {
-    return Option.some(lexBracedParameter(lexer, start));
+    return Option.some(lexBracedParameter(lexer, start, lexExpansion));
   }
 
   if (isAt(lexer, '`') && lexer.backticks === 'substitution') {

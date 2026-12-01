@@ -1,8 +1,8 @@
 import { Array, Number, Option, pipe, Predicate, String } from 'effect';
 
 import { advance, collectUntilNone, isAt, type Lexer, moveTo, position, spanFrom } from '#src/features/lexer/model/lexer.ts';
-import type { Arithmetic, ArithmeticPart, CommandSubstitution } from '#src/features/syntax/model/syntax-tree.ts';
-import { Literal, type Parameter } from '#src/features/syntax/model/word-parts.ts';
+import type { Arithmetic, ArithmeticPart, CommandSubstitution, Parameter } from '#src/features/syntax/model/syntax-tree.ts';
+import { Literal } from '#src/features/syntax/model/word-parts.ts';
 
 /**
  * Where an arithmetic expression ends, an offset of the lexer's own text, and where the lexer resumes after it (past

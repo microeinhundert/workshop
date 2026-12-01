@@ -81,6 +81,39 @@ describe('invocations', () => {
       assert.deepStrictEqual(commandsOf(source), commands);
     });
 
+    it.each([
+      {
+        commands: ['id', `echo '\${x:-$(id)}'`],
+        source: `echo \${x:-$(id)}`,
+      },
+      {
+        commands: ['id', `echo '\${a[$(id)]}'`],
+        source: `echo \${a[$(id)]}`,
+      },
+      {
+        commands: ['id', `echo '\${x:$(id)}'`],
+        source: `echo \${x:$(id)}`,
+      },
+      {
+        commands: ['date', 'id', `echo '\${x/\`date\`/\${y:-$(id)}}'`],
+        source: `echo "\${x/\`date\`/\${y:-$(id)}}"`,
+      },
+      {
+        commands: ['id', 'git status'],
+        source: `(( \${x:-$(id)} )) && git status`,
+      },
+      {
+        commands: ['id', `echo '$(( \${a[$(id)]} + 1 ))'`],
+        source: `echo $(( \${a[$(id)]} + 1 ))`,
+      },
+      {
+        commands: ['id', `echo '$(( \${x:$(id)} ))'`],
+        source: `echo $(( \${x:$(id)} ))`,
+      },
+    ])(`a command substituted inside \${…} after the name matches: $source`, ({ commands, source }) => {
+      assert.deepStrictEqual(commandsOf(source), commands);
+    });
+
     it('a command inside zsh -ic, sh -c, bash -lc and zsh -i -c matches', () => {
       const sources = ["zsh -ic 'git push'", 'sh -c "git push"', "bash -lc 'git push'", "zsh -i -c 'git push'"];
 
