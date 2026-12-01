@@ -1,11 +1,13 @@
 import { assert, layer } from '@effect/vitest';
 import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Exit, FileSystem, Option, Order, Path } from 'effect';
+import { Array, Effect, Exit, FileSystem, Number, Option, Order, Path, Ref } from 'effect';
+import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { latestGeneration, type NextBuild, startIndexBuild } from '#src/features/codegraph/api/codegraph-build.ts';
-import { interruptedAfterClaim } from '#tests/helpers/claim-interruption.ts';
+import { interruptedWhilePaused, PAUSE, pausingListing, pausingOpen } from '#tests/helpers/claim-interruption.ts';
 import { awaitRecordedBuilds, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
+import { pausingSpawner, signalledSpawner, unspawnableSpawner } from '#tests/helpers/scripted-spawner.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
@@ -46,29 +48,101 @@ const secondBuild = (log: string): NextBuild => {
 };
 
 /**
- * The names in the folder of the build logs, sorted.
+ * The logs in the build logs' folder, by name, with their text, sorted by name.
  */
-const logNames = Effect.fnUntraced(function* (folder: string) {
+const logsIn = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
   const names = yield* fileSystem.readDirectory(folder);
-  const sorted: readonly string[] = Array.sort(names, Order.String);
 
-  return sorted;
+  return yield* Effect.forEach(
+    Array.sort(names, Order.String),
+    (name) => {
+      return Effect.map(fileSystem.readFileString(path.join(folder, name)), (text) => {
+        return `${name}: ${text}`;
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+});
+
+/**
+ * Whether the stand-in `codegraph` of the checkout at `root` started a build.
+ */
+const buildStarted = Effect.fnUntraced(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  return yield* fileSystem.exists(path.join(root, 'codegraph-builds'));
 });
 
 layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) => {
-  it.effect('leaves no log behind when the start of a build is interrupted between claiming its generation and starting the build', () => {
+  it.effect('keeps the claimed log, which reads as stale later, when the call is interrupted right after claiming its generation', () => {
     return Effect.gen(function* () {
       const { bin, folder, log, root } = yield* checkout();
+      const fileSystem = yield* pausingOpen;
 
-      yield* interruptedAfterClaim(startIndexBuild(bin, root, firstBuild(log)));
-      const names = yield* logNames(folder);
+      yield* interruptedWhilePaused(startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem)));
+      const logs = yield* logsIn(folder);
+      const started = yield* buildStarted(root);
 
-      assert.deepStrictEqual(names, []);
+      assert.deepStrictEqual(logs, ['codegraph-index.log.1: ']);
+      assert.isFalse(started);
     });
   });
 
-  it.effect('leaves no log behind when closing the log it created dies', () => {
+  it.effect('keeps the claimed log when the call is interrupted after listing the generations again, before the build starts', () => {
+    return Effect.gen(function* () {
+      const { bin, folder, log, root } = yield* checkout();
+      const fileSystem = yield* pausingListing;
+
+      yield* interruptedWhilePaused(startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem)));
+      const logs = yield* logsIn(folder);
+      const started = yield* buildStarted(root);
+
+      assert.deepStrictEqual(logs, ['codegraph-index.log.1: ']);
+      assert.isFalse(started);
+    });
+  });
+
+  it.effect('keeps the log of a build whose start is interrupted while its process runs', () => {
+    return Effect.gen(function* () {
+      const { bin, folder, log, root } = yield* checkout();
+
+      yield* interruptedWhilePaused(startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, pausingSpawner(PAUSE))));
+      const logs = yield* logsIn(folder);
+
+      assert.deepStrictEqual(logs, ['codegraph-index.log.1: ']);
+    });
+  });
+
+  it.effect('keeps the log of a build whose start a signal ended, since its process ran', () => {
+    return Effect.gen(function* () {
+      const { bin, folder, log, root } = yield* checkout();
+
+      const exit = yield* startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, signalledSpawner), Effect.exit);
+      const logs = yield* logsIn(folder);
+
+      assert.isTrue(Exit.isFailure(exit));
+      assert.deepStrictEqual(logs, ['codegraph-index.log.1: ']);
+    });
+  });
+
+  it.effect('removes the claimed log when the build’s process cannot be started, and fails', () => {
+    return Effect.gen(function* () {
+      const { bin, folder, log, root } = yield* checkout();
+
+      const exit = yield* startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner), Effect.exit);
+      const logs = yield* logsIn(folder);
+
+      assert.isTrue(Exit.isFailure(exit));
+      assert.deepStrictEqual(logs, []);
+    });
+  });
+
+  it.effect('keeps the claim and starts the build when closing the log it created dies', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const { bin, folder, log, root } = yield* checkout();
@@ -86,11 +160,45 @@ layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) =>
         },
       });
 
-      const exit = yield* startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(FileSystem.FileSystem, dyingClose), Effect.exit);
-      const names = yield* logNames(folder);
+      const started = yield* startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(FileSystem.FileSystem, dyingClose));
+      // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
+      const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
+      const names = yield* fileSystem.readDirectory(folder);
 
-      assert.isTrue(Exit.isFailure(exit));
-      assert.deepStrictEqual(names, []);
+      assert.isTrue(started);
+      assert.deepStrictEqual(builds, [`init --yes ${root}`]);
+      assert.deepStrictEqual(names, ['codegraph-index.log.1']);
+    });
+  });
+
+  it.effect('starts the build even when the older generations cannot be listed for removal once it runs', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const { bin, folder, log, root } = yield* checkout();
+      yield* writeFiles(folder, {
+        'codegraph-index.log': 'Indexing\n',
+      });
+
+      const listings = yield* Ref.make(0);
+
+      const unlistable = FileSystem.make({
+        ...fileSystem,
+        readDirectory: Effect.fnUntraced(function* (path: string, options?: Parameters<FileSystem.FileSystem['readDirectory']>[1]) {
+          const earlier = yield* Ref.getAndUpdate(listings, Number.increment);
+
+          if (earlier > 0) {
+            return yield* Effect.die('the listing died');
+          }
+
+          return yield* fileSystem.readDirectory(path, options);
+        }),
+      });
+
+      const started = yield* startIndexBuild(bin, root, firstBuild(log)).pipe(Effect.provideService(FileSystem.FileSystem, unlistable));
+      const names = yield* fileSystem.readDirectory(folder);
+
+      assert.isTrue(started);
+      assert.deepStrictEqual(Array.sort(names, Order.String), ['codegraph-index.log', 'codegraph-index.log.1']);
     });
   });
 
@@ -105,7 +213,8 @@ layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) =>
       const second = yield* startIndexBuild(bin, root, secondBuild(log));
       // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
       const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
-      const names = yield* logNames(folder);
+      const fileSystem = yield* FileSystem.FileSystem;
+      const names = yield* fileSystem.readDirectory(folder);
 
       assert.deepStrictEqual([first, second], [true, false]);
       assert.deepStrictEqual(builds, [`init --yes ${root}`]);
@@ -113,7 +222,7 @@ layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) =>
     });
   });
 
-  it.effect('gives a claim up, starting nothing, when a newer generation exists by then', () => {
+  it.effect('gives a claim up, removing its log and starting nothing, when a newer generation exists by then', () => {
     return Effect.gen(function* () {
       const { bin, folder, log, root } = yield* checkout();
       yield* writeFiles(folder, {
@@ -121,10 +230,10 @@ layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) =>
       });
 
       const started = yield* startIndexBuild(bin, root, secondBuild(log));
-      const names = yield* logNames(folder);
+      const logs = yield* logsIn(folder);
 
       assert.isFalse(started);
-      assert.deepStrictEqual(names, ['codegraph-index.log.3']);
+      assert.deepStrictEqual(logs, ['codegraph-index.log.3: Indexing\n']);
     });
   });
 
@@ -162,13 +271,14 @@ layer(SESSION_STATE_LAYER)('The build logs the codegraph Policy claims', (it) =>
 
   it.effect('replaces the log the kit wrote before generations with generation 1, removing it once the build runs', () => {
     return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
       const { bin, folder, log, root } = yield* checkout();
       yield* writeFiles(folder, {
         'codegraph-index.log': 'Indexing\n',
       });
 
       const started = yield* startIndexBuild(bin, root, firstBuild(log));
-      const names = yield* logNames(folder);
+      const names = yield* fileSystem.readDirectory(folder);
 
       assert.isTrue(started);
       assert.deepStrictEqual(names, ['codegraph-index.log.1']);

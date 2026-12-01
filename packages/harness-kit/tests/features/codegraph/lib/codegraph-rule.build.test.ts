@@ -8,7 +8,7 @@ import { TestClock } from 'effect/testing';
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
 import { BUILD_IDLE_LIMIT } from '#src/features/codegraph/model/codegraph-build.ts';
 import { awaitEndedBuildLog, awaitRecordedBuilds, recordedArguments, releaseBuild, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
-import { hangingSpawner, signalledSpawner } from '#tests/helpers/scripted-spawner.ts';
+import { hangingSpawner, signalledSpawner, unspawnableSpawner } from '#tests/helpers/scripted-spawner.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
@@ -177,11 +177,11 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR in a checkout without an index
     });
   });
 
-  it.effect('starts a build at the next session start where the start of one failed', () => {
+  it.effect('starts a build at the next session start where the build’s process could not be started', () => {
     return Effect.gen(function* () {
       const root = yield* unindexedCheckout(0);
 
-      const failed = yield* startIn(root).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, signalledSpawner));
+      const failed = yield* startIn(root).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, unspawnableSpawner));
       const context = yield* startIn(root);
       // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
       const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
@@ -192,8 +192,32 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR in a checkout without an index
     });
   });
 
-  it.effect('starts a build at the next session start where the start of one was interrupted at the deadline', () => {
+  it.effect('reads a build whose start a signal ended as running, and builds the next generation once its log is stale', () => {
     return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* unindexedCheckout(0);
+      const log = yield* buildLogIn(root);
+
+      const failed = yield* startIn(root).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, signalledSpawner));
+      const again = yield* startIn(root);
+      yield* fileSystem.utimes(log, 0, 0);
+      yield* TestClock.adjust(STALE);
+      const context = yield* startIn(root);
+      // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
+      const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
+
+      assert.include(failed, `CodeGraph could not sync its index of ${root} at session start`);
+      assert.include(again, `CodeGraph is still building its index of ${root} in the background`);
+      assert.include(context, `its output goes to ${path.join(root, '.git', 'harness-kit', 'codegraph-index.log.2')}.`);
+      assert.deepStrictEqual(builds, [`init --yes ${root}`]);
+    });
+  });
+
+  it.effect('reads a build whose start was interrupted at the deadline as running, and builds the next generation once its log is stale', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
       const root = yield* unindexedCheckout(0);
       const log = yield* buildLogIn(root);
 
@@ -208,12 +232,16 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR in a checkout without an index
       yield* TestClock.withLive(awaitLog(log));
       yield* TestClock.adjust(Duration.millis(300));
       const interrupted = yield* Fiber.join(session);
+      const again = yield* startIn(root);
+      yield* fileSystem.utimes(log, 0, 0);
+      yield* TestClock.adjust(STALE);
       const context = yield* startIn(root);
       // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
       const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
 
       assert.include(interrupted, 'the check took longer than 300ms');
-      assert.include(context, `CodeGraph has no index of ${root} yet, so harness-kit started`);
+      assert.include(again, `CodeGraph is still building its index of ${root} in the background`);
+      assert.include(context, `its output goes to ${path.join(root, '.git', 'harness-kit', 'codegraph-index.log.2')}.`);
       assert.deepStrictEqual(builds, [`init --yes ${root}`]);
     });
   });

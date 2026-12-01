@@ -57,4 +57,17 @@ layer(NodeServices.layer)('BuildGenerations', (it) => {
     },
     CHECK_TIMEOUT,
   );
+
+  it.effect(
+    'a build that still runs but prints nothing for 15 minutes reads as stale, and the next call builds beside it, as the design accepts',
+    () => {
+      return Effect.gen(function* () {
+        const run = yield* modelCheck('BuildGenerationsQuiet.cfg');
+
+        assert.strictEqual(run.exitCode, 12, run.stdout);
+        assert.include(run.stdout, 'Invariant OneBuild is violated');
+      });
+    },
+    CHECK_TIMEOUT,
+  );
 });
