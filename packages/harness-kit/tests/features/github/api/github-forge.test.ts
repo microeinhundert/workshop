@@ -17,6 +17,7 @@ const REPOSITORY = 'acme/app';
  */
 const FORGE = gitHubForge({
   finishMarker: Option.none(),
+  host: Option.none(),
   repository: REPOSITORY,
   timeout: Duration.seconds(5),
 });

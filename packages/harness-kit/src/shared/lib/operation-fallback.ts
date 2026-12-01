@@ -44,11 +44,11 @@ export const listedOrFallback = Effect.fn('listedOrFallback')(function* <Output,
 });
 
 /**
- * A call of an adapter's operation: the executable that answers it, the operation's name and the call itself.
+ * A call of an adapter's operation: the adapter that answers it, the operation's name and the call itself.
  */
 export interface AdapterOperationCall<Output, Requirements> {
+  readonly adapter: string;
   readonly call: Effect.Effect<Output, ExternalFailure, Requirements>;
-  readonly executable: string;
   readonly operation: OperationName;
 }
 
@@ -59,7 +59,7 @@ export interface AdapterOperationCall<Output, Requirements> {
 export const listedCall = <Output, Requirements, CapabilitiesRequirements>(capabilities: Effect.Effect<ListedOperations, ExternalFailure, CapabilitiesRequirements>, call: AdapterOperationCall<Output, Requirements>) => {
   return listedOrFallback(capabilities, call.operation, {
     call: call.call,
-    fallback: Effect.fail(ExternalUnsupported.make(callFailureFields(call.executable, call.operation, 'unsupported: its capabilities do not list it'))),
+    fallback: Effect.fail(ExternalUnsupported.make(callFailureFields(call.adapter, call.operation, 'unsupported: its capabilities do not list it'))),
   });
 };
 

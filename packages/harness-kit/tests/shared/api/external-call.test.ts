@@ -44,12 +44,12 @@ const REFUSALS: readonly {
 ];
 
 /**
- * The fields of a failure of the stand-in operation on the given executable, with the given problem.
+ * The fields of a failure of the stand-in operation on the given adapter, with the given problem.
  */
-const callFailure = (executable: string, problem: string) => {
+const callFailure = (adapter: string, problem: string) => {
   return {
-    executable,
-    message: `${executable} count_with_token: ${problem}`,
+    adapter,
+    message: `${adapter} count_with_token: ${problem}`,
     operation: 'count_with_token',
   };
 };
@@ -145,7 +145,7 @@ layer(NodeServices.layer, {
         },
       });
 
-      assert.deepStrictEqual(failure, ExternalNotFound.make(callFailure(failure.executable, 'not found: No issue T-1.')));
+      assert.deepStrictEqual(failure, ExternalNotFound.make(callFailure(failure.adapter, 'not found: No issue T-1.')));
     });
   });
 
@@ -164,7 +164,7 @@ layer(NodeServices.layer, {
       assert.deepStrictEqual(
         failure,
         ExternalRefused.make({
-          ...callFailure(failure.executable, `refused (${kind}): No.`),
+          ...callFailure(failure.adapter, `refused (${kind}): No.`),
           kind,
         }),
       );
@@ -191,7 +191,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const failure = yield* failureOf(`cat > /dev/null; echo 'jq is not installed' >&2; exit 2`);
 
-      assert.deepStrictEqual(failure, ExternalSetupFailed.make(callFailure(failure.executable, 'setup failed: jq is not installed')));
+      assert.deepStrictEqual(failure, ExternalSetupFailed.make(callFailure(failure.adapter, 'setup failed: jq is not installed')));
     });
   });
 
@@ -276,7 +276,7 @@ layer(NodeServices.layer, {
     return Effect.gen(function* () {
       const failure = yield* failureOf(`exec sleep 10`, {}, Duration.millis(300));
 
-      assert.deepStrictEqual(failure, ExternalTimedOut.make(callFailure(failure.executable, 'no answer within 300ms')));
+      assert.deepStrictEqual(failure, ExternalTimedOut.make(callFailure(failure.adapter, 'no answer within 300ms')));
     });
   });
 });

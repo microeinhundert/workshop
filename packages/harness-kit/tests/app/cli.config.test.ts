@@ -20,8 +20,8 @@ const editIn = (cwd: string, file: string) => {
     toolInput: {
       command: Option.none(),
       filePath: Option.some(file),
-      issueIdOrKey: Option.none(),
       notebookPath: Option.none(),
+      raw: {},
     },
     toolName: 'Edit',
   });

@@ -240,6 +240,6 @@ export const FIELDS_OPERATION = defineOperation(
 
 /**
  * `whoami` of a tracker: the account the tracker acts as, `{}` → `{account_id, name}`; the same messages as a forge's
- * `whoami`, so `protocol schema` lists the operation once.
+ * `whoami`.
  */
 export const TRACKER_WHOAMI_OPERATION = defineOperation('whoami', NothingSchema, PersonSchema);

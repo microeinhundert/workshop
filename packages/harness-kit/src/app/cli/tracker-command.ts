@@ -5,7 +5,7 @@ import { ConfigFlag } from '#src/app/cli/config-flag.ts';
 import { createIssueOnce } from '#src/features/tracker/lib/issue-create.ts';
 import { printCount, printIssue } from '#src/features/tracker/lib/tracker-reads.ts';
 import { TrackerSource } from '#src/features/tracker/lib/tracker-source.ts';
-import { linkIssues, rankIssues } from '#src/features/tracker/lib/tracker-writes.ts';
+import { linkIssues, rankIssues, transitionIssue } from '#src/features/tracker/lib/tracker-writes.ts';
 import { issueFieldValues } from '#src/features/tracker/model/issue-field-values.ts';
 import type { TrackerSettings } from '#src/features/tracker/model/tracker-settings.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
@@ -129,11 +129,27 @@ const rankCommand = Command.make(
 ).pipe(Command.withDescription('Rank issues on the board: put KEYS, in their order, right after ANCHOR'));
 
 /**
+ * `tracker transition KEY STATUS`: an issue moved to another status.
+ */
+const transitionCommand = Command.make(
+  'transition',
+  {
+    key: issueKey('key', 'The key of the issue to move'),
+    to: Argument.String('status').pipe(Argument.withSchema(NamedValueSchema), Argument.withDescription('The status to move the issue to, by the name the tracker or its configuration gives it, such as "In Progress"')),
+  },
+  (move) => {
+    return onConfiguredTracker(() => {
+      return transitionIssue(move);
+    });
+  },
+).pipe(Command.withDescription("Move an issue to a status through the tracker's transition, and print the status it then has"));
+
+/**
  * `tracker`: reads and writes the configured issue tracker for an agent, with printed reports and the exit codes of a
  * script: 0 when done, 1 when the tracker refused or its answer cannot be trusted, 2 for a usage error or a failure on
  * this machine.
  */
 export const trackerCommand = Command.make('tracker').pipe(
-  Command.withDescription('Read and write the configured issue tracker: count, show, create, link and rank issues'),
-  Command.withSubcommands([countCommand, showCommand, createCommand, linkCommand, rankCommand]),
+  Command.withDescription('Read and write the configured issue tracker: count, show, create, link, rank and transition issues'),
+  Command.withSubcommands([countCommand, showCommand, createCommand, linkCommand, rankCommand, transitionCommand]),
 );

@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Function, Option, type Schema } from 'effect';
+import { Array, Effect, Function, type Schema } from 'effect';
 
 import { Forge } from '#src/features/forge/model/forge.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -204,7 +204,7 @@ layer(SESSION_STATE_LAYER)('pull request body', (it) => {
       const other = yield* bodyAnswer((cwd) => {
         return mcpCall(
           {
-            issue: Option.none(),
+            input: {},
             response: CREATED,
             tool: 'mcp__forge__create',
           },

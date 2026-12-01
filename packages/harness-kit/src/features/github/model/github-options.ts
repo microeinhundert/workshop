@@ -11,10 +11,12 @@ import { StatusCategorySchema } from '#src/features/tracker/model/tracker-record
 export const GITHUB_DEFAULT_TIMEOUT = Duration.seconds(10);
 
 /**
- * The repository and call timeout every GitHub adapter is configured with: `repository` as `owner/name`, and
- * `timeoutMillis`, how long one `gh` call may take (10 seconds when absent).
+ * The host, repository and call timeout every GitHub adapter is configured with: `host`, a GitHub Enterprise Server's
+ * host name (`gh`'s default, `github.com`, when absent), `repository` as `owner/name`, and `timeoutMillis`, how long
+ * one `gh` call may take (10 seconds when absent).
  */
 const CONNECTION_FIELDS = {
+  host: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[^/\s]+$/u))),
   repository: Schema.String.check(Schema.isPattern(/^[^/\s]+\/[^/\s]+$/u)),
   timeoutMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
 };
@@ -64,6 +66,7 @@ const timeoutOf = (timeoutMillis: number | undefined) => {
 export const gitHubForgeConfig = (options: typeof GitHubForgeOptionsSchema.Type): GitHubForgeConfig => {
   return {
     finishMarker: Option.fromUndefinedOr(options.finishMarker),
+    host: Option.fromUndefinedOr(options.host),
     repository: options.repository,
     timeout: timeoutOf(options.timeoutMillis),
   };
@@ -74,6 +77,7 @@ export const gitHubForgeConfig = (options: typeof GitHubForgeOptionsSchema.Type)
  */
 export const gitHubIssuesConfig = (options: typeof GitHubIssuesOptionsSchema.Type): GitHubIssuesConfig => {
   return {
+    host: Option.fromUndefinedOr(options.host),
     mcpWriteTools: options.mcpWriteTools ?? [],
     repository: options.repository,
     statuses: options.statuses ?? [],

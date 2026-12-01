@@ -18,7 +18,7 @@ const TWG = globalThis.String.raw`twg(?: +-{1,2}[a-z-]+(?: +[a-z]+)?)* +jira wor
 /**
  * What the stand-in Jira tracker reports as a write.
  */
-const CAPABILITIES = {
+export const CAPABILITIES = {
   cliWritePatterns: [
     RegExpTextSchema.make(globalThis.String.raw`jira issue (?:create|move|edit|assign)\b`),
     RegExpTextSchema.make(globalThis.String.raw`pnpm run jira:write\b`),

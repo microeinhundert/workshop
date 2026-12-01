@@ -4,12 +4,14 @@ import { Duration, Effect, Function, Option, type Schema } from 'effect';
 import { gitHubIssues } from '#src/features/github/api/github-issues-tracker.ts';
 import { LinkIdSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
+import { gqlIssue } from '#tests/helpers/github-graphql-answers.ts';
 import { argsOf, ghFailure, ghJson, type GhReply, runOnScriptedGh } from '#tests/helpers/scripted-gh.ts';
 
 /**
  * The GitHub Issues tracker of a stand-in repository, with one labelled status.
  */
 const TRACKER = gitHubIssues({
+  host: Option.none(),
   mcpWriteTools: ['mcp__github__create_issue'],
   repository: 'acme/app',
   statuses: [
@@ -28,36 +30,6 @@ const TRACKER = gitHubIssues({
  */
 const withTracker = <Success, Failure>(reply: Effect.Effect<GhReply, Schema.SchemaError>, use: (tracker: Tracker['Service']) => Effect.Effect<Success, Failure>) => {
   return runOnScriptedGh(Function.constant(reply), TRACKER, Tracker.use(use));
-};
-
-/**
- * An issue as GitHub's GraphQL API answers it, with the given changes.
- */
-const gqlIssue = (changes: { readonly [Key in string]: Schema.Json }) => {
-  return ghJson({
-    data: {
-      repository: {
-        issue: {
-          assignees: {
-            nodes: [],
-          },
-          body: 'Steps to reproduce.',
-          issueType: null,
-          labels: {
-            nodes: [],
-          },
-          number: 12,
-          parent: null,
-          state: 'OPEN',
-          subIssues: {
-            nodes: [],
-          },
-          title: 'Flaky test',
-          ...changes,
-        },
-      },
-    },
-  });
 };
 
 /**

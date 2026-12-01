@@ -37,18 +37,79 @@ const nodesOf = <Node extends Schema.Top>(node: Node) => {
 };
 
 /**
- * The review threads of a pull request as GitHub's GraphQL API reads them.
+ * Where a page of a list read forward ends: whether a page follows, and the cursor to ask for it with.
  */
-export const GqlThreadsSchema = nodesOf(
-  Schema.Struct({
-    comments: nodesOf(GqlCommentSchema),
-    id: ThreadIdSchema,
-    isOutdated: Schema.Boolean,
-    isResolved: Schema.Boolean,
-    line: Schema.NullOr(Schema.Int),
-    path: Schema.String,
+const ForwardPageSchema = Schema.Struct({
+  endCursor: Schema.NullOr(Schema.String),
+  hasNextPage: Schema.Boolean,
+});
+
+/**
+ * A page of a list of GitHub's GraphQL API read forward (`first`, `after`): its nodes and where it ends.
+ */
+const forwardPageOf = <Node extends Schema.Top>(node: Node) => {
+  return Schema.Struct({
+    nodes: Schema.Array(node),
+    pageInfo: ForwardPageSchema,
+  });
+};
+
+/**
+ * The cursor of the page after a page read forward; none on the last page.
+ */
+export const nextCursor = (page: typeof ForwardPageSchema.Type) => {
+  return Option.filter(Option.fromNullOr(page.endCursor), () => {
+    return page.hasNextPage;
+  });
+};
+
+/**
+ * A page of the comments of a review thread, read forward.
+ */
+export const GqlThreadCommentsSchema = forwardPageOf(GqlCommentSchema);
+
+/**
+ * A review thread as GitHub's GraphQL API reads it, with the first page of its comments.
+ */
+const GqlThreadSchema = Schema.Struct({
+  comments: GqlThreadCommentsSchema,
+  id: ThreadIdSchema,
+  isOutdated: Schema.Boolean,
+  isResolved: Schema.Boolean,
+  line: Schema.NullOr(Schema.Int),
+  path: Schema.String,
+});
+
+/**
+ * A review thread as GitHub's GraphQL API reads it.
+ */
+export type GqlThread = typeof GqlThreadSchema.Type;
+
+/**
+ * A page of the review threads of a pull request as GitHub's GraphQL API reads them, read forward.
+ */
+export const GqlThreadsSchema = forwardPageOf(GqlThreadSchema);
+
+/**
+ * A page of the comments of a pull request, read backward from the newest (`last`, `before`): its nodes, oldest first,
+ * whether an older page precedes it and the cursor to ask for that with.
+ */
+export const GqlPullRequestCommentsSchema = Schema.Struct({
+  nodes: Schema.Array(GqlCommentSchema),
+  pageInfo: Schema.Struct({
+    hasPreviousPage: Schema.Boolean,
+    startCursor: Schema.NullOr(Schema.String),
   }),
-);
+});
+
+/**
+ * The cursor of the page before a page of comments read backward; none on the oldest page.
+ */
+export const previousCursor = (page: typeof GqlPullRequestCommentsSchema.Type) => {
+  return Option.filter(Option.fromNullOr(page.pageInfo.startCursor), () => {
+    return page.pageInfo.hasPreviousPage;
+  });
+};
 
 /**
  * A pull request as GitHub's GraphQL API lists it.
@@ -71,7 +132,7 @@ export const GqlPullRequestSchema = Schema.Struct({
   ...GqlSummarySchema.fields,
   author: GqlActorSchema,
   body: Schema.String,
-  comments: nodesOf(GqlCommentSchema),
+  comments: GqlPullRequestCommentsSchema,
   commits: nodesOf(
     Schema.Struct({
       commit: Schema.Struct({
@@ -93,7 +154,7 @@ type GqlSummary = typeof GqlSummarySchema.Type;
 /**
  * A comment as GitHub's GraphQL API reads it.
  */
-type GqlComment = typeof GqlCommentSchema.Type;
+export type GqlComment = typeof GqlCommentSchema.Type;
 
 /**
  * The login of an account, or `ghost` for a deleted one.
@@ -121,19 +182,17 @@ const toComment = (comment: GqlComment): ForgeComment => {
 };
 
 /**
- * The review threads of a pull request as the forge's records read them.
+ * A review thread as the forge's records read it, with every one of its comments.
  */
-export const toThreads = (threads: typeof GqlThreadsSchema.Type): readonly ReviewThread[] => {
-  return Array.map(threads.nodes, (thread) => {
-    return {
-      comments: Array.map(thread.comments.nodes, toComment),
-      id: thread.id,
-      line: Option.fromNullOr(thread.line),
-      outdated: thread.isOutdated,
-      path: thread.path,
-      resolved: thread.isResolved,
-    };
-  });
+export const toReviewThread = (thread: GqlThread, comments: readonly GqlComment[]): ReviewThread => {
+  return {
+    comments: Array.map(comments, toComment),
+    id: thread.id,
+    line: Option.fromNullOr(thread.line),
+    outdated: thread.isOutdated,
+    path: thread.path,
+    resolved: thread.isResolved,
+  };
 };
 
 /**
@@ -153,9 +212,9 @@ export const toSummary = (pullRequest: GqlSummary): typeof PullRequestSummarySch
 };
 
 /**
- * The newest comment that carries the given finish marker, if a marker is configured.
+ * The newest of the comments that carries the given finish marker, if a marker is configured.
  */
-const finishOf = (comments: readonly GqlComment[], finishMarker: Option.Option<string>) => {
+export const finishOf = (comments: readonly GqlComment[], finishMarker: Option.Option<string>) => {
   return Option.flatMap(finishMarker, (marker) => {
     return Array.findLast(comments, (comment) => {
       return pipe(comment.body, String.includes(marker));
@@ -164,22 +223,31 @@ const finishOf = (comments: readonly GqlComment[], finishMarker: Option.Option<s
 };
 
 /**
- * A pull request as `pr_get` reads it, its finish comment found by the given marker.
+ * What `pr_get` reads of a pull request beyond its first answer: every review thread with every comment, and the
+ * newest comment that carries the finish marker, however old.
  */
-export const toPullRequest = (pullRequest: typeof GqlPullRequestSchema.Type, finishMarker: Option.Option<string>): PullRequest => {
+export interface PullRequestPages {
+  readonly finish: Option.Option<ForgeComment>;
+  readonly threads: readonly ReviewThread[];
+}
+
+/**
+ * A pull request as `pr_get` reads it, with every review thread and its finish comment.
+ */
+export const toPullRequest = (pullRequest: typeof GqlPullRequestSchema.Type, pages: PullRequestPages): PullRequest => {
   return {
     ...toSummary(pullRequest),
     author: loginOf(pullRequest.author),
     body: pullRequest.body,
     createdAt: pullRequest.createdAt,
     editedAt: Option.fromNullOr(pullRequest.lastEditedAt),
-    finish: finishOf(pullRequest.comments.nodes, finishMarker),
+    finish: pages.finish,
     fork: pullRequest.isCrossRepository,
     headCommittedAt: Array.last(pullRequest.commits.nodes).pipe(
       Option.map((node) => {
         return node.commit.committedDate;
       }),
     ),
-    threads: toThreads(pullRequest.reviewThreads),
+    threads: pages.threads,
   };
 };

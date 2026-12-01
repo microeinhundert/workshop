@@ -16,9 +16,16 @@ const GH = 'gh';
 const GH_SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
- * Where a GitHub adapter works: the repository (`owner/name`) and how long one `gh` call may take before it is stopped.
+ * GitHub's own host, where a connection without a host of its own works.
+ */
+export const GITHUB_HOST = 'github.com';
+
+/**
+ * Where a GitHub adapter works: the host (a GitHub Enterprise Server's, or none for `gh`'s default, `github.com` unless
+ * `GH_HOST` says otherwise), the repository (`owner/name`) and how long one `gh` call may take before it is stopped.
  */
 export interface GitHubConnection {
+  readonly host: Option.Option<string>;
   readonly repository: string;
   readonly timeout: Duration.Duration;
 }
@@ -60,10 +67,22 @@ export const unreadableAnswer = (operation: string, problem: string) => {
 };
 
 /**
- * The `gh` command of a request, with its body on standard input or none.
+ * The `gh` arguments that send a request to the connection's host: `--hostname` with a host of its own, none without.
  */
-const ghCommand = (request: GhRequest) => {
-  return ChildProcess.make(GH, request.args, {
+const hostArgs = (connection: GitHubConnection) => {
+  return Option.match(connection.host, {
+    onNone: Array.empty<string>,
+    onSome: (host) => {
+      return ['--hostname', host];
+    },
+  });
+};
+
+/**
+ * The `gh` command of a request on the connection's host, with its body on standard input or none.
+ */
+const ghCommand = (connection: GitHubConnection, request: GhRequest) => {
+  return ChildProcess.make(GH, [...request.args, ...hostArgs(connection)], {
     forceKillAfter: GH_SHUTDOWN_GRACE,
     stdin: Option.match(request.input, {
       onNone: Function.constant<ChildProcess.CommandInput>('ignore'),
@@ -75,14 +94,14 @@ const ghCommand = (request: GhRequest) => {
 };
 
 /**
- * Runs `gh` with a request made for the given operation and returns what it printed. A `gh` that cannot be started fails
+ * Runs `gh` with a request made for the given operation, on the connection's host, and returns what it printed. A `gh` that cannot be started fails
  * with `ExternalSetupFailed`, one a signal ends with `ExternalProtocolViolated`, one still running after the
  * connection's timeout with `ExternalTimedOut`, and a failing one with the protocol failure of its kind
  * (`ghFailureKind`): `ExternalNotFound`, `ExternalRefused` or `ExternalSetupFailed`.
  */
 export const runGh = Effect.fn('runGh')(
-  function* (_connection: GitHubConnection, operation: string, request: GhRequest) {
-    const run = yield* runProcess(ghCommand(request)).pipe(
+  function* (connection: GitHubConnection, operation: string, request: GhRequest) {
+    const run = yield* runProcess(ghCommand(connection, request)).pipe(
       Effect.catchTags({
         PlatformError: (error) => {
           return Effect.fail(

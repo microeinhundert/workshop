@@ -22,8 +22,8 @@ const bashCall = (command: string) => {
     toolInput: {
       command: Option.some(command),
       filePath: Option.none(),
-      issueIdOrKey: Option.none(),
       notebookPath: Option.none(),
+      raw: {},
     },
     toolName: 'Bash',
     toolResponse: Option.none(),
@@ -61,8 +61,8 @@ export const postToolUseEdit = (file: string) => {
     toolInput: {
       command: Option.none(),
       filePath: Option.some(file),
-      issueIdOrKey: Option.none(),
       notebookPath: Option.none(),
+      raw: {},
     },
     toolName: 'Edit',
     toolResponse: Option.none(),
