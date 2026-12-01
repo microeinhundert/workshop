@@ -15,15 +15,40 @@ export interface BrowserEntries {
 }
 
 /**
- * One browser build: the expressions it replaces, its entries and the project root it resolves from.
+ * Source of the widget entry, relative to the project root or resolvable from it: the module that mounts the MCP Apps
+ * widget, which the MCP server inlines into the HTML of its `ui://` resource. It builds apart from the page entries, to
+ * a script and a stylesheet of its own.
+ */
+export interface WidgetEntry {
+  readonly widget: string;
+}
+
+/**
+ * One browser build: the expressions it replaces, its entries, the project root it resolves from and whether its output
+ * is one script, with every dynamic import inlined, because the HTML it is embedded in has no URL to load chunks from.
  */
 interface BrowserBuild {
   readonly define: {
     readonly [key: string]: string;
   };
-  readonly entries: BrowserEntries;
+  readonly entries: BrowserEntries | WidgetEntry;
+  readonly isSingleScript: boolean;
   readonly root: string;
 }
+
+/**
+ * The part of the bundler's output options that keeps a build to one script, or nothing for a build that splits shared
+ * chunks.
+ */
+const singleScriptOutput = (isSingleScript: boolean) => {
+  if (isSingleScript) {
+    return {
+      codeSplitting: false,
+    };
+  }
+
+  return {};
+};
 
 /**
  * File name pattern of the page stylesheet, content-hashed so that its URL changes whenever its rules do.
@@ -48,7 +73,7 @@ export type BundleFile = Rolldown.OutputAsset | Rolldown.OutputChunk;
 /**
  * Name of a browser build entry.
  */
-export type BrowserEntry = keyof BrowserEntries;
+export type BrowserEntry = keyof BrowserEntries | keyof WidgetEntry;
 
 /**
  * The Vite config of one browser build: minified ES modules, stable entry names that keep their exports,
@@ -57,7 +82,7 @@ export type BrowserEntry = keyof BrowserEntries;
  * from the assets path the Worker serves them on. The build ignores the project config, so the Worker's plugins never
  * apply to browser code; the defines it needs are handed to it.
  */
-const browserBuildConfig = ({ define, entries, root }: BrowserBuild) => {
+const browserBuildConfig = ({ define, entries, isSingleScript, root }: BrowserBuild) => {
   const config: InlineConfig = {
     base: './',
     build: {
@@ -71,6 +96,7 @@ const browserBuildConfig = ({ define, entries, root }: BrowserBuild) => {
           assetFileNames: STYLESHEET_FILE_NAMES,
           chunkFileNames: 'shared-[hash].js',
           entryFileNames: '[name].js',
+          ...singleScriptOutput(isSingleScript),
         },
         preserveEntrySignatures: 'exports-only',
       },
@@ -105,9 +131,9 @@ const buildBrowserEntries = (browserBuild: BrowserBuild) => {
 };
 
 /**
- * Output files of the browser build; only a watch-mode build would return no output.
+ * Output files of a browser build; only a watch-mode build would return no output.
  */
-export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* (browserBuild: BrowserBuild) {
+const bundleFiles = Effect.fn('bundleFiles')(function* (browserBuild: BrowserBuild) {
   const result = yield* buildBrowserEntries(browserBuild);
 
   if (!Predicate.hasProperty(result, 'output') || Array.isArray(result)) {
@@ -118,3 +144,42 @@ export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* 
 
   return result.output;
 });
+
+/**
+ * The page's browser build: what it replaces, its entries and the project root it resolves from.
+ */
+interface PageBundle {
+  readonly define: BrowserBuild['define'];
+  readonly entries: BrowserEntries;
+  readonly root: string;
+}
+
+/**
+ * The widget's browser build: what it replaces, its entry and the project root it resolves from.
+ */
+interface WidgetBundle {
+  readonly define: BrowserBuild['define'];
+  readonly entries: WidgetEntry;
+  readonly root: string;
+}
+
+/**
+ * Output files of the page build: the entries, the content-hashed shared chunks and the page stylesheet.
+ */
+export const bundleBrowserEntries = (pageBundle: PageBundle) => {
+  return bundleFiles({
+    ...pageBundle,
+    isSingleScript: false,
+  });
+};
+
+/**
+ * Output files of the widget build: one script, `widget.js`, and the stylesheet of the CSS modules it imports, apart
+ * from the page's files, since the MCP server inlines both into one HTML document.
+ */
+export const bundleWidgetEntry = (widgetBundle: WidgetBundle) => {
+  return bundleFiles({
+    ...widgetBundle,
+    isSingleScript: true,
+  });
+};

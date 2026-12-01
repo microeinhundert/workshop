@@ -2,7 +2,7 @@ import { Effect, FileSystem, Option, Path } from 'effect';
 import { createServer, type Plugin, type ViteDevServer } from 'vite-plus';
 
 import { studioAssets } from '#src/app/vite/studio-assets.ts';
-import { BROWSER_ENTRIES, projectOf } from '#tests/helpers/browser-projects.ts';
+import { BROWSER_ENTRIES, projectOf, WIDGET_ENTRY } from '#tests/helpers/browser-projects.ts';
 import { StudioAssetsLoadError } from '#tests/helpers/studio-assets-failures.ts';
 
 /**
@@ -56,6 +56,7 @@ const startedServer = (root: string, counter: Plugin, define: { readonly [key: s
           counter,
           studioAssets({
             entries: BROWSER_ENTRIES,
+            widget: WIDGET_ENTRY.widget,
           }),
         ],
         root,
