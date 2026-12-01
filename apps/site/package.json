@@ -31,7 +31,7 @@
     "dev": "vp dev",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "lint": "effect-tsgo --tsrs-lint vp lint",
+    "lint": "studio-lint",
     "prepare": "effect-tsgo patch --typescript && npm run css:types",
     "test": "vp test",
     "test:artifact": "vp test tests/app/worker.artifact.test.ts",

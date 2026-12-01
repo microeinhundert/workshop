@@ -10,7 +10,7 @@
   "scripts": {
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "lint": "effect-tsgo --tsrs-lint vp lint",
+    "lint": "studio-lint",
     "test": "vp test",
     "test:coverage": "vp test --coverage",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"

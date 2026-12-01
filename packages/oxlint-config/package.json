@@ -2,6 +2,9 @@
   "name": "@studio/oxlint-config",
   "private": true,
   "description": "The Studio's Oxlint configuration: the house rules (the `studio` plugin) and the shared preset every package lints with.",
+  "bin": {
+    "studio-lint": "./src/app/lint-cli.ts"
+  },
   "type": "module",
   "imports": {
     "#scripts/*": "./scripts/*",
@@ -21,7 +24,7 @@
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "generate:effect-helpers": "node scripts/generate-effect-helpers.ts && vp fmt src/shared/lib/effect-helper-names.ts",
-    "lint": "effect-tsgo --tsrs-lint vp lint",
+    "lint": "studio-lint",
     "lint:fix": "node scripts/lint-fix.ts",
     "lint:rule": "node scripts/lint-rule.ts",
     "test": "vp test",
@@ -29,6 +32,7 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@effect/platform-node": "4.1.6",
     "@effect/tsgo": "0.73.4",
     "effect": "4.1.6",
     "eslint-plugin-perfectionist": "5.14.0",
@@ -37,7 +41,6 @@
   },
   "devDependencies": {
     "@effect/ai-anthropic": "4.1.6",
-    "@effect/platform-node": "4.1.6",
     "@effect/platform-node-shared": "4.1.6",
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/vitest": "4.1.6",

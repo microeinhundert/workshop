@@ -9,7 +9,7 @@ Run them from this directory through the scripts, not the bare tools: a bare `vp
 ```sh
 npx turbo run lint typecheck test # harness-kit's build, then this package's lint, type check and tests
 npm run fmt:check                 # vp fmt --check
-npm run lint                      # effect-tsgo --tsrs-lint vp lint
+npm run lint                      # studio-lint: effect-tsgo --tsrs-lint vp lint, then one summary line
 npm run typecheck                 # effect-tsgo tsc -p tsconfig.json
 npm test                          # vp test; the build suite reads dist/pages, which npm run build writes
 npm run test:coverage             # vp test --coverage
