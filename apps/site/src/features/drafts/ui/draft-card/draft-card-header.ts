@@ -29,8 +29,8 @@ const dotTone = (isComplete: boolean) => {
 };
 
 /**
- * The head of the card, read first: the eyebrow and the draft's id, who the draft waits for as a pill, and the line it
- * leads with, what is still needed or the step that comes next.
+ * The head of the card, read first: the eyebrow and who the draft waits for as a pill on one row, the line it leads
+ * with, what is still needed or the step that comes next, and the draft's id on one quiet line beneath it.
  */
 export const DraftCardHeader = <Msg>(h: Html.H<Msg>, options: DraftCardHeaderOptions) => {
   const { id, status } = options.props;
@@ -38,7 +38,6 @@ export const DraftCardHeader = <Msg>(h: Html.H<Msg>, options: DraftCardHeaderOpt
   return h.header.class(styles.header).children(
     h.div.class(styles.topline).children(
       Eyebrow(h).children('Draft'),
-      h.span.class(styles.id).children(id),
       Chip(h, {
         element: h.span.class(styles.pill),
         leading: [
@@ -56,5 +55,6 @@ export const DraftCardHeader = <Msg>(h: Html.H<Msg>, options: DraftCardHeaderOpt
       }),
     ),
     h.h2.class(styles.summary).children(status.summary),
+    h.p.class(styles.id).children(id),
   );
 };

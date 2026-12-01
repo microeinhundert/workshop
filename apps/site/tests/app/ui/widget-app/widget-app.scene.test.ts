@@ -8,9 +8,9 @@ import { ATTACHED_DRAFT_CARD, EMPTY_DRAFT_CARD, SHARE_ALIKE_DRAFT_CARD, toolResu
 import { waitingWidgetScene, widgetSceneShowing } from '#tests/helpers/widget-scenes.ts';
 
 /**
- * The status line of a widget the host has told nothing a card shows.
+ * The busy stand-in card of a widget the host has told nothing a card shows.
  */
-const WAITING = Locator.text('Waiting for the Studio…');
+const WAITING = Locator.attr('aria-busy', 'true');
 
 /**
  * The draft card of the widget.
@@ -23,11 +23,11 @@ const DRAFT = Locator.attr('aria-label', 'Draft');
 const PICTURE = Locator.tag('img');
 
 describe('Widget app scenes', () => {
-  it.effect('waits for the tool result of the host', () => {
+  it.effect('shows a loading card that announces what loads until the host sends its tool result', () => {
     return Effect.gen(function* () {
       const scene = yield* waitingWidgetScene;
 
-      scene.expect(WAITING).toExist().expect(DRAFT).toBeAbsent();
+      scene.expect(WAITING).toExist().expect(Locator.text('Loading the Studio card')).toExist().expect(DRAFT).toBeAbsent();
     });
   });
 

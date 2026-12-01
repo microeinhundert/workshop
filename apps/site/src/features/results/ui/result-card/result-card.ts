@@ -4,11 +4,13 @@ import { DownloadIcon } from '@studio/icons/shared/ui/download.ts';
 import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
 import { Eyebrow } from '@studio/ui/shared/ui/eyebrow/eyebrow.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
+import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';
 import { Spinner } from '@studio/ui/shared/ui/spinner/spinner.ts';
-import { Array, Function, Option, Predicate, String } from 'effect';
+import { Array, Function, Option, Predicate } from 'effect';
 
-import { actionName, cardEyebrow, imageName, imageSummary, isGenerating, pictureNote, type ResultCardPlace } from '#src/features/results/model/result-card-summary.ts';
+import { actionName, cardEyebrow, imageName, isGenerating, pictureNote, type ResultCardPlace } from '#src/features/results/model/result-card-summary.ts';
 import type { ResultCardImageSchema, ResultCardSchema } from '#src/features/results/model/result-card.ts';
+import { ResultCardFooter } from '#src/features/results/ui/result-card/result-card-footer.ts';
 
 import styles from '#src/features/results/ui/result-card/result-card.module.css';
 
@@ -106,8 +108,8 @@ const ResultCardLink = <Msg>(h: Html.H<Msg>, options: ResultCardLinkOptions<Msg>
 };
 
 /**
- * The Download and Details icon buttons of a finished image, each asking the host to open its URL; nothing for an image
- * that has neither.
+ * The Download and Details icon buttons of a finished image of a group, each asking the host to open its URL, laid
+ * over its tile; nothing for an image that has neither.
  */
 const ResultCardActions = <Msg>(h: Html.H<Msg>, options: ResultCardImageOptions<Msg>) => {
   const { image, ...place } = options.props;
@@ -151,7 +153,7 @@ const ResultCardNote = <Msg>(h: Html.H<Msg>, options: ResultCardPictureOptions) 
   if (isGenerating(image)) {
     return h.div
       .attr('role', 'status')
-      .class(styles.note)
+      .class(styles.note, styles.generating, IMAGE_SHEEN)
       .children(Spinner(h), h.span.children(pictureNote(image)));
   }
 
@@ -180,26 +182,16 @@ const ResultCardPicture = <Msg>(h: Html.H<Msg>, options: ResultCardPictureOption
 };
 
 /**
- * The line under a finished image's picture: its size and day, on one line; none for an image that has neither.
- */
-const ResultCardSummary = <Msg>(h: Html.H<Msg>, options: ResultCardPictureOptions) => {
-  return Option.match(Option.liftPredicate(imageSummary(options.props.image), String.isNonEmpty), {
-    onNone: Function.constant([]),
-    onSome: (summary) => {
-      return [h.p.class(styles.summary).children(summary)];
-    },
-  });
-};
-
-/**
- * One image of the card: its picture with its Download and Details icon buttons laid over its corner, so the line of its
- * size and day beneath keeps the image's whole width.
+ * One image of the card: its picture, in a group with its Download and Details icon buttons laid over its corner, and
+ * beneath it its footer, which holds a single image's buttons as full-size tap targets.
  */
 const ResultCardImage = <Msg>(h: Html.H<Msg>, options: ResultCardImageOptions<Msg>) => {
+  const overlay = options.props.count === 1 ? [] : ResultCardActions(h, options);
+
   return h.article
     .attr('aria-label', imageName(options.props))
     .class(styles.image)
-    .children(h.div.class(styles.frame).children(ResultCardPicture(h, options), ...ResultCardActions(h, options)), ...ResultCardSummary(h, options));
+    .children(h.div.class(styles.frame).children(ResultCardPicture(h, options), ...overlay), ...ResultCardFooter(h, options));
 };
 
 /**

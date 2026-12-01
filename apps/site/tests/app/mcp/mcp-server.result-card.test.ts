@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
+import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Array, Effect, Number, Option, Predicate } from 'effect';
 
-import { MAX_CARD_PREVIEW_BYTES, MAX_CARD_PREVIEW_TOTAL_BYTES } from '#src/features/results/model/result-card-budget.ts';
+import { MAX_CARD_PREVIEW_BYTES, MAX_CARD_PREVIEW_TOTAL_BYTES, MAX_SINGLE_CARD_PREVIEW_BYTES } from '#src/features/results/model/result-card-budget.ts';
 import type { ResultCardSchema } from '#src/features/results/model/result-card.ts';
 import { generationPath, ORIGIN, type WireRef } from '#tests/helpers/addresses.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
@@ -18,6 +19,16 @@ const cardOfCall = Effect.fnUntraced(function* (fixture: Studio, name: 'compose_
   const result = yield* fixture.call(name, ref);
 
   return yield* resultCardOf(result);
+});
+
+/**
+ * A square of RGB noise: its dense-screen tile preview is over the cap of a single result, and its plain one over the
+ * cap of a group's image.
+ */
+const NOISY_SQUARE = png({
+  height: 700,
+  noise: true,
+  width: 700,
 });
 
 /**
@@ -79,6 +90,23 @@ describe(
         const image = yield* Effect.fromNullishOr(card.images[0]);
 
         assert.isDefined(image.preview);
+      });
+    });
+
+    it.effect('shows a single detailed result with a preview within the cap of a single result', () => {
+      return Effect.gen(function* () {
+        const fixture = yield* studio({
+          result: NOISY_SQUARE,
+        });
+
+        const { ref } = yield* fixture.completed;
+
+        const card = yield* cardOfCall(fixture, 'compose_result', ref);
+        const sizes = previewBytesOf(card);
+
+        assert.lengthOf(sizes, 1);
+        assert.isAbove(Array.reduce(sizes, 0, Number.max), MAX_CARD_PREVIEW_BYTES);
+        assert.isAtMost(Array.reduce(sizes, 0, Number.max), MAX_SINGLE_CARD_PREVIEW_BYTES);
       });
     });
 

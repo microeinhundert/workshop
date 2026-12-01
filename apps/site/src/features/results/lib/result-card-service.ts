@@ -1,9 +1,9 @@
-import { Array, Context, Effect, Function, Layer, Number, Option, Predicate } from 'effect';
+import { Array, Context, Effect, Function, Layer, Option, Result } from 'effect';
 import { Base64 } from 'effect/encoding';
 
 import { type ReadyResult, StoredResult } from '#src/features/generations/lib/stored-result.ts';
 import { PreviewService } from '#src/features/results/lib/preview-service.ts';
-import { GROUP_CARD_PREVIEW_WIDTH, MAX_CARD_PREVIEW_BYTES, MAX_CARD_PREVIEW_TOTAL_BYTES, SINGLE_CARD_PREVIEW_WIDTH } from '#src/features/results/model/result-card-budget.ts';
+import { type CardPreviewPlan, cardPreviewPlan, MAX_CARD_PREVIEW_TOTAL_BYTES } from '#src/features/results/model/result-card-budget.ts';
 import type { ResultCardFacts } from '#src/features/results/model/result-card.ts';
 import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
 import { withReleasedAsset } from '#src/shared/lib/released-asset-body.ts';
@@ -28,10 +28,10 @@ interface CardPreview {
 }
 
 /**
- * The preview of a stored asset as the card carries it, none when the asset is larger than the room left.
+ * The preview of a stored asset as the card carries it, none when the asset is larger than `maxBytes`.
  */
-const cardPreview = Effect.fnUntraced(function* (asset: StoredAsset, room: number) {
-  if (asset.size > Number.min(MAX_CARD_PREVIEW_BYTES, room)) {
+const cardPreview = Effect.fnUntraced(function* (asset: StoredAsset, maxBytes: number) {
+  if (asset.size > maxBytes) {
     return Option.none<CardPreview>();
   }
 
@@ -67,17 +67,6 @@ const logUnavailableGeneration = (error: StudioFailure) => {
       failure: error._tag,
     }),
   );
-};
-
-/**
- * The width a card's previews are read at: a single image's larger, since it fills the card.
- */
-const previewWidth = (refs: readonly GenerationRef[]) => {
-  if (Predicate.isTupleOf(refs, 1)) {
-    return SINGLE_CARD_PREVIEW_WIDTH;
-  }
-
-  return GROUP_CARD_PREVIEW_WIDTH;
 };
 
 /**
@@ -128,24 +117,20 @@ interface CardDependencies {
 }
 
 /**
- * A tile preview to read: the stored result already read, the width and the room left of the result's preview budget.
+ * A tile preview to read: the stored result already read, the card's preview plan and the room left of the result's
+ * preview budget.
  */
 interface PreviewRequest {
+  readonly plan: CardPreviewPlan;
   readonly ready: ReadyResult;
   readonly room: number;
-  readonly width: number;
 }
 
 /**
- * The tile preview of a ready generation when it fits in the room left of the result's budget; a preview that cannot
- * be read is none, and none is rendered once the room left is below
- * `MAX_CARD_PREVIEW_BYTES`, the most one image carries, since a preview rendered past the budget reaches no one.
+ * The tile preview of a ready generation at one width, none when it is larger than the plan's cap; a preview that
+ * cannot be read is none.
  */
-const previewWithin = ({ preview }: CardDependencies, { ready, room, width }: PreviewRequest) => {
-  if (room < MAX_CARD_PREVIEW_BYTES) {
-    return Effect.succeed(Option.none<CardPreview>());
-  }
-
+const previewAt = ({ preview }: CardDependencies, { plan, ready }: PreviewRequest, width: number) => {
   return withReleasedAsset(
     preview.imageOfReady(ready, {
       version: PREVIEW_VERSION,
@@ -153,24 +138,47 @@ const previewWithin = ({ preview }: CardDependencies, { ready, room, width }: Pr
       width,
     }),
     (asset) => {
-      return cardPreview(asset, room);
+      return cardPreview(asset, plan.maxBytes);
     },
   ).pipe(Effect.catch(logUnavailablePreview));
+};
+
+/**
+ * The tile preview of the largest of the plan's widths that fits, tried largest first; a smaller width is read only
+ * while no larger one fit, and none when none fits.
+ */
+const firstFitting = (dependencies: CardDependencies, request: PreviewRequest) => {
+  return Effect.findFirstFilter(request.plan.widths, (width) => {
+    return previewAt(dependencies, request, width).pipe(Effect.map(Result.fromOption(Function.constVoid)));
+  });
+};
+
+/**
+ * The tile preview of a ready generation when it fits in the room left of the result's budget, at the largest of the
+ * plan's widths that fits its cap; none is rendered once the room left is below the plan's cap, since a preview
+ * rendered past the budget reaches no one.
+ */
+const previewWithin = (dependencies: CardDependencies, request: PreviewRequest) => {
+  if (request.room < request.plan.maxBytes) {
+    return Effect.succeedNone;
+  }
+
+  return firstFitting(dependencies, request);
 };
 
 /**
  * Adds one generation to a run: its facts and, if the budget has room for it, its preview. A generation that cannot be
  * read leaves the run as it was.
  */
-const withGeneration = (dependencies: CardDependencies, width: number) => {
+const withGeneration = (dependencies: CardDependencies, plan: CardPreviewPlan) => {
   return Effect.fnUntraced(
     function* (run: CardRun, ref: GenerationRef) {
       const ready = yield* dependencies.storedResult.ready(ref);
 
       const loaded = yield* previewWithin(dependencies, {
+        plan,
         ready,
         room: MAX_CARD_PREVIEW_TOTAL_BYTES - run.previewBytes,
-        width,
       });
 
       return extended(run, factsOf(ref, ready, loaded), loaded);
@@ -197,7 +205,7 @@ const factsOperation = (dependencies: CardDependencies) => {
           previewBytes: 0,
         };
       },
-      withGeneration(dependencies, previewWidth(refs)),
+      withGeneration(dependencies, cardPreviewPlan(refs.length)),
     );
 
     return run.facts;

@@ -99,6 +99,15 @@ describe('Widget result card scenes', () => {
     });
   });
 
+  it.effect('shows a single result without a preview as its note beside labelled Download and Details buttons', () => {
+    return Effect.gen(function* () {
+      const { preview: _preview, ...withoutPreview } = finishedImage('request-1');
+      const scene = yield* widgetSceneShowing(toolResultOf([withoutPreview]));
+
+      scene.expect(Locator.text('Preview not included')).toExist().expect(Locator.text('Download')).toExist().expect(Locator.text('Details')).toExist().expect(Locator.tag('img')).toBeAbsent();
+    });
+  });
+
   it.effect('shows a pending poll as a status without buttons', () => {
     return Effect.gen(function* () {
       const scene = yield* widgetSceneShowing(toolResultOf([pendingImage('request-1')]));
@@ -111,7 +120,7 @@ describe('Widget result card scenes', () => {
     return Effect.gen(function* () {
       const scene = yield* widgetSceneShowing(toolResultOf([finishedImage('request-1')]));
 
-      scene.click(Locator.attr('aria-label', 'Download')).resolve(opening(`${STUDIO_ORIGIN}/download/draft-1/request-1`), Component.noop);
+      scene.click(Locator.text('Download')).resolve(opening(`${STUDIO_ORIGIN}/download/draft-1/request-1`), Component.noop);
     });
   });
 
