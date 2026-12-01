@@ -6,7 +6,7 @@ import type { Browser, BrowserContext } from 'playwright';
 import { SITE_BASE } from '#src/shared/model/docs-site.ts';
 import { scopedBrowser } from '#tests/helpers/accessibility.ts';
 import { builtPagePaths } from '#tests/helpers/built-site.ts';
-import { type MarkerInsets, measureMarkerInsets, measurePageWidth, measureWideElements, type PageWidth, type WideElement } from '#tests/helpers/in-page.ts';
+import { type MarkerInsets, measureMarkerInsets, measurePageWidth, measureStepLeading, measureWideElements, type PageWidth, type StepLeading, type WideElement } from '#tests/helpers/in-page.ts';
 import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 
 /**
@@ -142,6 +142,18 @@ const markerInsets = Effect.fn('markerInsets')(function* (context: BrowserContex
 }, Effect.scoped);
 
 /**
+ * The space between the wrapped lines of each step's title and detail in the diagram of a hook call, on the page at the
+ * URL in the context.
+ */
+const stepLeading = Effect.fn('stepLeading')(function* (context: BrowserContext, url: string) {
+  const page = yield* scopedPage(context, url);
+
+  return yield* Effect.promise((): Promise<readonly StepLeading[]> => {
+    return page.evaluate(measureStepLeading);
+  });
+}, Effect.scoped);
+
+/**
  * What is wrong with the padding of the card of a hook call at a viewport width: any other than the site's cards'.
  */
 const paddingProblems = (width: number, padding: number): readonly string[] => {
@@ -219,6 +231,28 @@ layer(builtSiteLayer)('The built site on a phone', (it) => {
       );
 
       assert.deepStrictEqual(Array.flatten(problems), []);
+    });
+  });
+
+  it.effect("spaces a wrapped step title of the diagram of a hook call no wider than the step's text, as the site's headings are", () => {
+    return Effect.gen(function* () {
+      const browser = yield* scopedBrowser;
+      const context = yield* scopedWidthContext(browser, PHONE_WIDTH);
+
+      const url = yield* HttpServer.addressFormattedWith((origin) => {
+        return Effect.succeed(pipe(origin, String.concat(SITE_BASE), String.concat(HOOK_FLOW_PAGE)));
+      });
+
+      const steps = yield* stepLeading(context, url);
+
+      assert.lengthOf(steps, 4);
+
+      assert.deepStrictEqual(
+        Array.filter(steps, (step) => {
+          return step.title > step.detail + SUBPIXEL;
+        }),
+        [],
+      );
     });
   });
 });

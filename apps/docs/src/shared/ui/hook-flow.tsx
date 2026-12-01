@@ -74,7 +74,9 @@ const FLOW_OUTCOMES: readonly FlowOutcome[] = [
 /**
  * One step of the diagram, numbered: a grid row of its marker and a text column that may shrink below its longest word
  * (`minmax(0, 1fr)`) and breaks a word wider than itself, so no step reaches past the card on a phone. The marker takes
- * its place in the row instead of hanging into the card's padding, and a line joins it to the next step's.
+ * its place in the row instead of hanging into the card's padding, and a line joins it to the next step's. The title
+ * sets its own leading, as the prose's headings do: a paragraph would inherit the prose's 1.75rem, which spaces a
+ * wrapped title's lines twice as far apart as the step's text.
  */
 const FlowStepItem = ({ number, step }: { readonly number: number; readonly step: FlowStep }): ReactElement => {
   return (
@@ -82,7 +84,7 @@ const FlowStepItem = ({ number, step }: { readonly number: number; readonly step
       <span aria-hidden className="row-span-2 flex size-6 items-center justify-center rounded-full bg-fd-primary text-xs font-semibold text-fd-primary-foreground" data-step-marker>
         {number}
       </span>
-      <p className="font-medium wrap-break-word text-fd-foreground">{step.title}</p>
+      <p className="leading-snug font-medium wrap-break-word text-fd-foreground">{step.title}</p>
       <p className="text-sm wrap-break-word text-fd-muted-foreground">{step.detail}</p>
     </li>
   );
