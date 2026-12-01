@@ -109,6 +109,16 @@ const rawRefusal = (area: ProtectedArea) => {
 };
 
 /**
+ * The refusal of a command that evaluates as arithmetic a value hiding a command substitution in an array subscript.
+ */
+const hiddenRefusal = (text: string) => {
+  return DecisionSchema.cases.Deny.make({
+    fix: 'Run the command inside the subscript as a command of its own, and give the arithmetic its result, so harness-kit can read what runs.',
+    reason: `The command evaluates as arithmetic \`${text}\`, whose array subscript runs a command substitution bash expands although no parser reads it as one, so harness-kit cannot tell what it writes.`,
+  });
+};
+
+/**
  * The refusal of a redirection whose target a substitution builds from text that names a protected area.
  */
 const substitutedRefusal = ({ area, write }: { readonly area: ProtectedArea; readonly write: SubstitutedWrite }) => {
@@ -159,6 +169,10 @@ const protectionDecision = (options: SelfProtectionOptions) => {
   return Effect.fnUntraced(function* (call: ToolCall) {
     const places = yield* protectedPlaces(call);
     const found = yield* callWrites(call);
+
+    if (Option.isSome(found.hidden) && Array.isReadonlyArrayNonEmpty(guarded)) {
+      return hiddenRefusal(found.hidden.value);
+    }
 
     return Option.match(protectedWrite(places, guarded, found.writes), {
       onNone: () => {

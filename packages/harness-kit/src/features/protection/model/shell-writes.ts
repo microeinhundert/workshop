@@ -4,6 +4,7 @@ import { ChildProcess } from 'effect/process';
 
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import { type SubstitutedWrite, substitutedWrites, type WritingRedirection, writingRedirections } from '#src/features/protection/model/redirection-targets.ts';
+import { hiddenArithmetic } from '#src/shared/model/hidden-arithmetic.ts';
 import { launchedCommand } from '#src/shared/model/package-launchers.ts';
 
 /**
@@ -38,9 +39,11 @@ const INTERPRETER_IN_PLACE = /^-[a-hj-zA-Z]*i/u;
 
 /**
  * What the hook reads of a Bash command: the files it would write, the redirections whose target a substitution
- * builds, and, when the parser could not read all of it, the raw text, which a guard then matches and says so.
+ * builds, a value it evaluates as arithmetic that hides a command substitution (`hiddenArithmetic`), and, when the
+ * parser could not read all of it, the raw text, which a guard then matches and says so.
  */
 export interface ShellWrites {
+  readonly hidden: Option.Option<string>;
   readonly substituted: readonly SubstitutedWrite[];
   readonly unparsed: Option.Option<string>;
   readonly writes: readonly FileWrite[];
@@ -331,13 +334,15 @@ const redirectionWrites = (redirections: readonly WritingRedirection[], location
 export const shellWrites = (command: string, location: Location): ShellWrites => {
   const result = parse(command);
   const redirections = writingRedirections(result.script, location);
+  const found = invocations(result.script, location);
 
   return {
+    hidden: hiddenArithmetic(result.script, result.source, found),
     substituted: substitutedWrites(result.script, redirections),
     unparsed: Option.as(Option.liftPredicate(result, Predicate.isTagged('Partial')), command),
     writes: [
       ...redirectionWrites(redirections, location),
-      ...Array.flatMap(invocations(result.script, location), ({ command: run }) => {
+      ...Array.flatMap(found, ({ command: run }) => {
         return commandWrites(run, location);
       }),
     ],

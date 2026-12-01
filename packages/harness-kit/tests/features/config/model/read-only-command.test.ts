@@ -128,6 +128,12 @@ describe('Read-only commands', () => {
     {
       command: "cat 'unterminated",
     },
+    {
+      command: "printf -v 'a[$(id)]' %s 1",
+    },
+    {
+      command: "x='a[$(id)]'; echo $(( x ))",
+    },
   ])('does not only read: $command', ({ command }) => {
     assert.isFalse(isReadOnlyCommand(command, CWD));
   });
