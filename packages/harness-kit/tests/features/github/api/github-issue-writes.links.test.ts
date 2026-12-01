@@ -11,6 +11,7 @@ import { argsOf, type GhCall, ghJson, runOnScriptedGh } from '#tests/helpers/scr
  * The GitHub Issues tracker of a stand-in repository, with one labelled status.
  */
 const TRACKER = gitHubIssues({
+  host: Option.none(),
   mcpWriteTools: [],
   repository: 'acme/app',
   statuses: [
@@ -102,20 +103,52 @@ describe('GitHub issue links', () => {
     });
   });
 
+  it.effect('links an issue as blocking another through GitHub’s issue dependencies', () => {
+    return Effect.gen(function* () {
+      const { calls } = yield* withTracker((tracker) => {
+        return tracker.link({
+          from: '12',
+          to: '10',
+          type: 'blocks',
+        });
+      });
+
+      assert.deepStrictEqual(argsOf(calls, 0), ['api', 'repos/acme/app/issues/12']);
+      assert.deepStrictEqual(argsOf(calls, 1), ['api', '-X', 'POST', 'repos/acme/app/issues/10/dependencies/blocked_by', '--input', '-']);
+      const secondBody = yield* bodyOf(calls, 1);
+      assert.deepStrictEqual(secondBody, {
+        issue_id: 9012,
+      });
+    });
+  });
+
+  it.effect('removes a blocks link by the id get_issue gave it', () => {
+    return Effect.gen(function* () {
+      const { calls } = yield* withTracker((tracker) => {
+        return tracker.link({
+          remove: LinkIdSchema.make('blocks:12:10'),
+        });
+      });
+
+      assert.deepStrictEqual(argsOf(calls, 0), ['api', 'repos/acme/app/issues/12']);
+      assert.deepStrictEqual(argsOf(calls, 1), ['api', '-X', 'DELETE', 'repos/acme/app/issues/10/dependencies/blocked_by/9012']);
+    });
+  });
+
   it.effect.each([
     {
       link: {
         from: '12',
         to: '10',
-        type: 'blocks',
+        type: 'duplicates',
       },
-      problem: 'GitHub Issues links only as parent, not blocks',
+      problem: 'GitHub Issues links only as parent or blocks, not duplicates',
     },
     {
       link: {
-        remove: LinkIdSchema.make('blocks:12:10'),
+        remove: LinkIdSchema.make('relates:12:10'),
       },
-      problem: 'blocks:12:10 is not the id of a GitHub sub-issue link',
+      problem: 'relates:12:10 is not the id of a GitHub sub-issue or blocks link',
     },
   ])('refuses a link GitHub Issues does not have: $problem', ({ link, problem }) => {
     return Effect.gen(function* () {

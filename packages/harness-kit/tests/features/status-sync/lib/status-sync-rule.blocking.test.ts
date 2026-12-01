@@ -25,7 +25,7 @@ layer(SESSION_STATE_LAYER)('status-sync blocking', (it) => {
 
         assert.strictEqual(world.decision._tag, 'BlockStop');
         assert.include(blockText(world.decision), 'Pull request #7 is open as a draft, and HAP-12 still reads `Next up`');
-        assert.include(blockText(world.decision), 'move HAP-12 to "In Progress" in the tracker');
+        assert.include(blockText(world.decision), 'harness-kit tracker transition HAP-12 "In Progress"');
         assert.include(blockText(world.decision), 'say why in your hand-off');
         assert.strictEqual(again._tag, 'Allow');
       }).pipe(withEnvironment({}));
@@ -54,7 +54,7 @@ layer(SESSION_STATE_LAYER)('status-sync blocking', (it) => {
         );
 
         assert.include(blockText(ready.decision), 'is open and ready for review, and HAP-12 still reads `In Progress`; it belongs in the first_review role, `In Review`');
-        assert.include(blockText(backInDraft.decision), 'move HAP-12 to "In Progress"');
+        assert.include(blockText(backInDraft.decision), 'harness-kit tracker transition HAP-12 "In Progress"');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,
@@ -84,8 +84,8 @@ layer(SESSION_STATE_LAYER)('status-sync blocking', (it) => {
         );
 
         assert.include(blockText(merged.decision), 'is merged into `develop`');
-        assert.include(blockText(merged.decision), 'move HAP-12 to "Deploying"');
-        assert.include(blockText(selected.decision), 'move HAP-12 to "In Progress"');
+        assert.include(blockText(merged.decision), 'harness-kit tracker transition HAP-12 "Deploying"');
+        assert.include(blockText(selected.decision), 'harness-kit tracker transition HAP-12 "In Progress"');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,
@@ -115,7 +115,7 @@ layer(SESSION_STATE_LAYER)('status-sync blocking', (it) => {
           touched: false,
         });
 
-        assert.include(blockText(world.decision), 'move HAP-12 to "Deploying"');
+        assert.include(blockText(world.decision), 'harness-kit tracker transition HAP-12 "Deploying"');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,
@@ -140,7 +140,7 @@ layer(SESSION_STATE_LAYER)('status-sync blocking', (it) => {
         });
 
         assert.deepStrictEqual(world.asked, ['feature/hap-12-login-2', 'feature/hap-12-login']);
-        assert.include(blockText(world.decision), 'move HAP-12 to "In Progress"');
+        assert.include(blockText(world.decision), 'harness-kit tracker transition HAP-12 "In Progress"');
       }).pipe(withEnvironment({}));
     },
     GIT_SCENARIO_TIMEOUT,

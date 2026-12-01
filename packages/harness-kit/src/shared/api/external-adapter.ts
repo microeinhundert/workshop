@@ -69,8 +69,8 @@ export const externalAdapterCalls = Effect.fn('externalAdapterCalls')(function* 
     listed: <Input, Encoded, Output, OutputEncoded>(operation: Operation<Input, Encoded, Output, OutputEncoded>) => {
       return (input: Input) => {
         return listedCall(capabilities, {
+          adapter: external.executable,
           call: call(operation)(input),
-          executable: external.executable,
           operation: operation.name,
         });
       };

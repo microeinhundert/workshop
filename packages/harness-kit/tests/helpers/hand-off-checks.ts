@@ -24,10 +24,10 @@ const NOTHING_PRINTED = {
 };
 
 /**
- * A finished call of an MCP tool: the tool, the issue its input names (Atlassian's `issueIdOrKey`) and its answer.
+ * A finished call of an MCP tool: the tool, its input (such as Atlassian's `{"issueIdOrKey": "T-1"}`) and its answer.
  */
 interface McpCall {
-  readonly issue: Option.Option<string>;
+  readonly input: { readonly [Field in string]: Schema.Json };
   readonly response: Schema.Json;
   readonly tool: string;
 }
@@ -109,8 +109,8 @@ export const mcpCall = (call: McpCall, cwd: string): HookInput => {
     toolInput: {
       command: Option.none(),
       filePath: Option.none(),
-      issueIdOrKey: call.issue,
       notebookPath: Option.none(),
+      raw: call.input,
     },
     toolName: call.tool,
     toolResponse: Option.some(call.response),

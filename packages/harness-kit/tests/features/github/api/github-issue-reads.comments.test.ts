@@ -11,6 +11,7 @@ import { utcTime } from '#tests/helpers/utc-time.ts';
  * The GitHub Issues tracker of a stand-in repository.
  */
 const TRACKER = gitHubIssues({
+  host: Option.none(),
   mcpWriteTools: [],
   repository: 'acme/app',
   statuses: [],

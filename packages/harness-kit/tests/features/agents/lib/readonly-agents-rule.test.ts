@@ -225,7 +225,7 @@ layer(NodeServices.layer)('readonlyAgentRule', (it) => {
         classifyCommand: () => {
           return Effect.fail(
             ExternalTimedOut.make({
-              executable: './forge',
+              adapter: './forge',
               message: './forge classify_command: no answer within 10 seconds',
               operation: 'classify_command',
             }),
@@ -246,7 +246,7 @@ layer(NodeServices.layer)('readonlyAgentRule', (it) => {
         classifyCommand: () => {
           return Effect.fail(
             ExternalSetupFailed.make({
-              executable: 'forge',
+              adapter: 'forge',
               message: 'forge classify_command: no forge adapter is configured',
               operation: 'classify_command',
             }),
@@ -258,7 +258,7 @@ layer(NodeServices.layer)('readonlyAgentRule', (it) => {
         classifyCommand: () => {
           return Effect.fail(
             ExternalUnsupported.make({
-              executable: './forge',
+              adapter: './forge',
               message: './forge classify_command: unsupported',
               operation: 'classify_command',
             }),
