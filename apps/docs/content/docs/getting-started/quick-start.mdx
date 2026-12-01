@@ -8,7 +8,7 @@ description: Write a first harness.config.ts, turn the hooks on, and watch a cal
 <Steps>
 <Step>
 
-### Write the configuration
+## Write the configuration
 
 Create `harness.config.ts` at the root of the repository:
 
@@ -19,7 +19,7 @@ Each entry turns on one [built-in Policy](/docs/policies): `use` names it, `id` 
 </Step>
 <Step>
 
-### Check it
+## Check it
 
 ```npm
 npx harness-kit config check
@@ -36,7 +36,7 @@ Fix: Correct harness.config.ts, then run `harness-kit config check` until it pas
 </Step>
 <Step>
 
-### Turn the hooks on
+## Turn the hooks on
 
 ```npm
 npx harness-kit settings sync
@@ -47,7 +47,7 @@ This writes the hook entries into `.claude/settings.json`, leaving every other s
 </Step>
 <Step>
 
-### See it work
+## See it work
 
 Start Claude Code in the repository and ask the agent to delete a pod. The hook refuses, and the agent reads why and what to do instead:
 
@@ -59,7 +59,7 @@ Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 </Step>
 <Step>
 
-### Keep it in step in CI
+## Keep it in step in CI
 
 Add a CI step that fails when the configuration and the settings drift apart, say after someone adds a Policy for a new hook event but forgets to sync:
 

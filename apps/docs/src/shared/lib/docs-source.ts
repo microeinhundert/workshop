@@ -3,6 +3,7 @@ import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { defineDocs } from 'fumadocs-mdx/macro';
 
 import { DOCS_ROUTE } from '#src/shared/model/docs-site.ts';
+import { GLOSSARY_TERMS, remarkGlossaryLinks } from '#src/shared/model/glossary-links.ts';
 import { HARNESS_GRAMMAR } from '#src/shared/model/harness-language.ts';
 import { PACKAGE_MANAGER_TABS } from '#src/shared/model/package-managers.ts';
 
@@ -20,6 +21,13 @@ export const docs = defineDocs({
         // The class names a block's language, which `app.css` wraps harness-kit's long message lines by.
         addLanguageClass: true,
         langs: [HARNESS_GRAMMAR],
+        // GitHub's themes whose every token keeps WCAG AA contrast on the site's code-block backgrounds; the default
+        // `github-light` and `github-dark` grey their comments and redden their keywords below it
+        // (`tests/app/routes.accessibility.build.test.ts`).
+        themes: {
+          dark: 'github-dark-default',
+          light: 'github-light-high-contrast',
+        },
       },
       remarkNpmOptions: {
         packageManagers: [...PACKAGE_MANAGER_TABS],
@@ -27,7 +35,24 @@ export const docs = defineDocs({
           id: 'package-manager',
         },
       },
+      // Each page links the first use of each glossary term to its entry on the Glossary page.
+      remarkPlugins: (plugins) => {
+        return [
+          ...plugins,
+          [
+            remarkGlossaryLinks,
+            {
+              terms: GLOSSARY_TERMS,
+            },
+          ],
+        ];
+      },
     }),
+    // The Markdown of each page, its embedded examples written out, which the files for agents and the "Copy
+    // Markdown" button serve (`docs-llms.ts`).
+    postprocess: {
+      includeProcessedMarkdown: true,
+    },
   },
 });
 

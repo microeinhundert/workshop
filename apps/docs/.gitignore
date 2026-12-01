@@ -3,8 +3,10 @@ dist/
 # The route typings React Router generates in every build and dev server start.
 .react-router/
 
-# The pages the build generates from harness-kit (`src/app/cli.ts`): the reference, the option tables the Policy pages
-# embed, and the kit's own docs.
+# The pages the build generates from harness-kit (`src/app/cli.ts`): the reference, the option tables and "At a glance"
+# cards the Policy pages embed, and the kit's own docs; and the Glossary page, from the repository's GLOSSARY.md.
 content/docs/reference/
 content/policy-options/
+content/policy-glance/
 content/docs/internals/
+content/docs/glossary.mdx

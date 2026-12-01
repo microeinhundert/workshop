@@ -7,7 +7,9 @@ Some commands should never come from an agent: deleting pods, deploying with Hel
 
 `command-policy` screens every Bash command line against a **command table**, and answers <Decision kind="deny" />, <Decision kind="ask" /> or <Decision kind="allow" />. It reads the line the way the shell does: a command behind `sudo`, `sh -c`, a pipe into a shell or a heredoc is screened, one merely quoted in text is not.
 
-<Callout title="Off by default, fails closed">Add an entry per table. A table that cannot decide refuses.</Callout>
+<include>../../policy-glance/commands.mdx</include>
+
+Add an entry per command table; a table that cannot decide refuses.
 
 <Cards>
   <Card title="Recipe: keep kubectl read-only" href="/docs/recipes/kubectl-read-only" />

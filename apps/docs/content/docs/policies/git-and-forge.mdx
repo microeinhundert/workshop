@@ -12,7 +12,7 @@ An agent works fast and in many places at once: subagents, worktrees, background
 
 Each guard reads the commands a Bash call would actually run (after `cd`, with `git -C`, behind wrappers, in `sh -c`) and asks the repository with git itself.
 
-<Callout title="Off by default">The guards that refuse fail closed; `commit-subject`, which only objects afterwards, fails open.</Callout>
+<include>../../policy-glance/git-and-forge.mdx</include>
 
 <Cards>
   <Card title="Recipe: stop force-pushes to shared branches" href="/docs/recipes/stop-force-pushes" />

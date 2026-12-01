@@ -11,7 +11,7 @@ layer(NodeServices.layer)('The links of the built site', (it) => {
     return Effect.gen(function* () {
       const { files, pages } = yield* builtSite;
 
-      assert.isAbove(pages.size, 40);
+      assert.isAbove(pages.length, 40);
       assert.deepStrictEqual(brokenLinks(pages, SITE_BASE, files), []);
     });
   });

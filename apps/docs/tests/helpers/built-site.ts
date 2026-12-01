@@ -1,4 +1,6 @@
-import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Path, pipe, Result, String } from 'effect';
+
+import type { BuiltPage } from '#src/shared/model/site-links.ts';
 
 /**
  * The folder the build lays the site out in, as GitHub Pages serves it below the base path.
@@ -23,11 +25,12 @@ export const builtPagePaths = Effect.gen(function* () {
 
   return pipe(
     files,
-    Array.filter((file) => {
-      return file === INDEX_FILE || pipe(file, String.endsWith(`/${INDEX_FILE}`));
-    }),
-    Array.map((file) => {
-      return pipe(file, String.slice(0, -INDEX_FILE.length), String.replace(/\/$/u, ''));
+    Array.filterMap((file) => {
+      if (file !== INDEX_FILE && !pipe(file, String.endsWith(`/${INDEX_FILE}`))) {
+        return Result.failVoid;
+      }
+
+      return Result.succeed(pipe(file, String.slice(0, -INDEX_FILE.length), String.replace(/\/$/u, '')));
     }),
     Array.sort(String.Order),
   );
@@ -51,7 +54,12 @@ export const builtSite = Effect.gen(function* () {
     Effect.fn(function* (page: string) {
       const html = yield* fileSystem.readFileString(path.join(BUILT_SITE, page, INDEX_FILE));
 
-      return [page, html] as const;
+      const built: BuiltPage = {
+        html,
+        path: page,
+      };
+
+      return built;
     }),
     {
       concurrency: 8,
@@ -60,6 +68,6 @@ export const builtSite = Effect.gen(function* () {
 
   return {
     files,
-    pages: new Map(pages),
+    pages,
   };
 });

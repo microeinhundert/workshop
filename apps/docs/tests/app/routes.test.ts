@@ -5,7 +5,7 @@ import { Array, Effect, FileSystem, Path } from 'effect';
 import ROUTES from '#src/app/routes.ts';
 
 layer(NodeServices.layer)('The route table', (it) => {
-  it.effect('routes the landing page, the docs, the search index and every other path, each to a module that exists', () => {
+  it.effect('routes the landing page, the docs, the search index, the sitemap, the files for agents and every other path, each to a module that exists', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -28,9 +28,9 @@ layer(NodeServices.layer)('The route table', (it) => {
         Array.map(routes, (route) => {
           return route.path;
         }),
-        [undefined, 'docs/*', 'api/search', '*'],
+        [undefined, 'docs/*', 'api/search', 'sitemap.xml', 'llms.txt', 'llms-full.txt', 'markdown/*', '*'],
       );
-      assert.deepStrictEqual(modulesExist, [true, true, true, true]);
+      assert.deepStrictEqual(modulesExist, Array.replicate(true, 8));
     });
   });
 });

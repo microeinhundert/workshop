@@ -31,10 +31,24 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // React Router calls the prerender list of its configuration and a route's loader itself, outside any application
-    // runtime: each starts its own effect and hands React Router the promise it awaits.
-    files: ['react-router.config.ts', 'src/pages/**/*-page.tsx'],
+    // runtime, and fumadocs calls the page renderer of the files for agents (`docs-llms.ts`) the same way: each starts
+    // its own effect and hands its caller the promise it awaits.
+    files: ['react-router.config.ts', 'src/pages/**/*-page.tsx', 'src/app/http/*.ts', 'src/shared/lib/docs-llms.ts'],
     rules: {
       'studio/no-detached-effect-run': 'off',
+    },
+  },
+  {
+    // A remark plugin changes the page's syntax tree in place, and must: fumadocs keys what it knows of a node (the
+    // source of an embedded example, which the Markdown for agents reads) by the node itself, so linking a glossary term
+    // replaces a node's children rather than copying the node.
+    // Its patterns are built from the fixed glossary terms (`GLOSSARY_TERMS`), each letter escaped, never from input.
+    files: ['src/shared/model/glossary-links.ts'],
+    rules: {
+      'no-param-reassign': 'off',
+      'studio/no-mutation': 'off',
+      'studio/no-unchecked-dynamic-regexp': 'off',
+      'studio/readonly-types': 'off',
     },
   },
 ];

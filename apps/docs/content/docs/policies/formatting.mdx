@@ -5,7 +5,9 @@ description: format-on-edit formats each file the agent edits with the project's
 
 Agents write code that is almost formatted: noise in every diff, or a lint failure at the end of the turn. `format-on-edit` runs the project's formatter on the one file an `Edit`, `MultiEdit` or `Write` changed, right after the change.
 
-<Callout title="Off by default, never blocking">It allows every call and formats once the call is answered; it fails open.</Callout>
+<include>../../policy-glance/formatting.mdx</include>
+
+<Callout title="Never blocking">It allows every call and formats once the call is answered.</Callout>
 
 <Cards>
   <Card title="Recipe: format every edited file" href="/docs/recipes/format-edited-files" />

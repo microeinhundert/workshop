@@ -1,52 +1,17 @@
-import { NodeHttpServer } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Layer, Option, pipe, String } from 'effect';
-import { HttpClient, HttpRouter, HttpServer, HttpStaticServer } from 'effect/http';
+import { Array, Effect, Option, pipe, String } from 'effect';
+import { HttpServer } from 'effect/http';
 import { staticClient } from 'fumadocs-core/search/client/orama-static';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
 import { SITE_BASE } from '#src/shared/model/docs-site.ts';
+import { builtSiteLayer, htmlText, servedStatus, servedText } from '#tests/helpers/served-site.ts';
 
 /**
  * A URL the built HTML references below the base path, in an attribute or a module import: a page, a script, a
  * stylesheet.
  */
 const SITE_URL = /"(?<url>\/flux-person-compose-studio\/[^"#]*)"/gu;
-
-/**
- * The site the build laid out for GitHub Pages, served as Pages serves it: files only, below the base path.
- */
-const builtSiteLayer = HttpRouter.serve(
-  HttpStaticServer.layer({
-    prefix: pipe(SITE_BASE, String.slice(0, -1)),
-    root: 'dist/pages',
-  }),
-  {
-    disableListenLog: true,
-    disableLogger: true,
-  },
-).pipe(Layer.provideMerge(NodeHttpServer.layerTest));
-
-/**
- * The status the built site answers a path with.
- */
-const servedStatus = Effect.fn('servedStatus')(function* (path: string) {
-  const response = yield* HttpClient.get(path);
-
-  return response.status;
-});
-
-/**
- * The text of the file the built site serves at a path below the base path, failing the test unless it is there.
- */
-const servedText = Effect.fn('servedText')(function* (path: string) {
-  const url = String.concat(SITE_BASE, path);
-  const response = yield* HttpClient.get(url);
-
-  assert.strictEqual(response.status, 200, url);
-
-  return yield* response.text;
-});
 
 /**
  * The URLs below the base path a page's HTML references.
@@ -61,13 +26,6 @@ const referencedUrls = (html: string): readonly string[] => {
     }),
     Array.dedupe,
   );
-};
-
-/**
- * HTML with the entities React writes in text, an apostrophe, a quote and an ampersand, read back as characters.
- */
-const htmlText = (html: string) => {
-  return pipe(html, String.replaceAll('&#x27;', "'"), String.replaceAll('&quot;', '"'), String.replaceAll('&amp;', '&'));
 };
 
 /**
@@ -92,17 +50,22 @@ const searchedUrls = Effect.fn('searchedUrls')(function* (query: string) {
 });
 
 layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
-  it.effect('has a landing page that links into the docs and each of its main paths below the base path', () => {
+  it.effect('has a landing page with the demo, the two ways through the docs and links to each main path below the base path', () => {
     return Effect.gen(function* () {
       const html = yield* servedText('');
 
       assert.include(html, '<title>harness-kit</title>');
+      assert.include(htmlText(html), 'is refused: `delete` is on the deny list of the kubectl command table.');
+      assert.include(html, '>Set it up</h2>');
+      assert.include(html, '>Learn how it works</h2>');
       assert.includeMembers(
         [...referencedUrls(html)],
         [
           '/flux-person-compose-studio/docs',
           '/flux-person-compose-studio/docs/getting-started/installation',
           '/flux-person-compose-studio/docs/getting-started/quick-start',
+          '/flux-person-compose-studio/docs/getting-started/how-a-hook-call-is-decided',
+          '/flux-person-compose-studio/docs/recipes',
           '/flux-person-compose-studio/docs/concepts/policies-and-decisions',
           '/flux-person-compose-studio/docs/policies',
           '/flux-person-compose-studio/docs/guides/migrating',

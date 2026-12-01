@@ -1,4 +1,13 @@
-import { Array, Option, pipe, String } from 'effect';
+import { Array, Function, Option, pipe, Record, String } from 'effect';
+
+/**
+ * A page of the built site: its path below the base path, without a trailing slash (the landing page's is empty), and
+ * its HTML.
+ */
+export interface BuiltPage {
+  readonly html: string;
+  readonly path: string;
+}
 
 /**
  * The address of each link of a page's HTML: the `href` of its anchors.
@@ -33,7 +42,7 @@ const groupValues = (html: string, pattern: RegExp, group: string) => {
 };
 
 /**
- * A path below the base path without its trailing slash, as the pages are keyed.
+ * A path below the base path without its trailing slashes, as the pages are keyed.
  */
 const pageKey = (path: string) => {
   return pipe(path, String.replace(/\/+$/u, ''));
@@ -54,61 +63,92 @@ const decodedFragment = (fragment: string) => {
  * How a page is named in a report: its path, or the landing page's name for the empty one.
  */
 const pageName = (key: string) => {
-  return String.isEmpty(key) ? '(landing page)' : key;
+  if (String.isEmpty(key)) {
+    return '(landing page)';
+  }
+
+  return key;
 };
 
 /**
- * The page and heading a link names: the page's key (the linking page's own for a bare fragment) and its fragment;
- * none for a link that leaves the site.
+ * The page and heading a link names: the page's key and its fragment.
  */
-const linkTarget = (href: string, from: string, base: string) => {
-  const [address = '', fragment = ''] = String.split(href, '#');
+interface LinkTarget {
+  readonly fragment: string;
+  readonly page: string;
+}
+
+/**
+ * The page and heading a link names, the linking page's own for a bare fragment; none for a link that leaves the site.
+ */
+const linkTarget = (href: string, from: string, base: string): Option.Option<LinkTarget> => {
+  const [address, ...fragments] = String.split(href, '#');
   const path = pipe(address, String.split('?'), Array.headNonEmpty);
+  const fragment = Array.join(fragments, '#');
 
   if (String.isEmpty(path)) {
-    return Option.some({ fragment, page: from });
+    return Option.some({
+      fragment,
+      page: from,
+    });
   }
 
   if (!pipe(path, String.startsWith(base)) && path !== pageKey(base)) {
     return Option.none();
   }
 
-  return Option.some({ fragment, page: pageKey(pipe(path, String.slice(base.length))) });
+  return Option.some({
+    fragment,
+    page: pageKey(pipe(path, String.slice(base.length))),
+  });
+};
+
+/**
+ * What is wrong with one link, given the ids of every page by its key and the other files the site serves: no such
+ * page or file, or no such heading on its page; nothing for a link that leads somewhere.
+ */
+const linkProblem = (ids: { readonly [page: string]: readonly string[] }, files: readonly string[], from: string) => {
+  return (href: string, target: LinkTarget): readonly string[] => {
+    const headings = Record.get(ids, target.page);
+
+    if (Option.isNone(headings)) {
+      if (Array.contains(files, target.page)) {
+        return [];
+      }
+
+      return [`${pageName(from)} links ${href}: no such page`];
+    }
+
+    const id = decodedFragment(target.fragment);
+
+    if (String.isEmpty(id) || Array.contains(headings.value, id)) {
+      return [];
+    }
+
+    return [`${pageName(from)} links ${href}: ${pageName(target.page)} has no heading ${id}`];
+  };
 };
 
 /**
  * Every link of the built site that leads nowhere: to a page or file the site does not serve, or to a heading (an
- * element id) its page does not have. `pages` holds each page's HTML by its path below `base`, without a trailing
- * slash (the landing page is the empty path); `files` the paths of the other files the site serves. A link off the
- * site is not followed.
+ * element id) its page does not have. `files` holds the paths, below `base`, of the files the site serves besides its
+ * pages. A link off the site is not followed.
  */
-export const brokenLinks = (pages: ReadonlyMap<string, string>, base: string, files: readonly string[]): readonly string[] => {
-  const ids = new Map(
-    Array.map(Array.fromIterable(pages), ([key, html]) => {
-      return [key, groupValues(html, ELEMENT_ID, 'id')] as const;
+export const brokenLinks = (pages: readonly BuiltPage[], base: string, files: readonly string[]): readonly string[] => {
+  const ids = Record.fromEntries(
+    Array.map(pages, (page) => {
+      return [page.path, groupValues(page.html, ELEMENT_ID, 'id')];
     }),
   );
 
-  return Array.flatMap(Array.fromIterable(pages), ([from, html]) => {
-    return Array.flatMap(groupValues(html, LINK, 'href'), (href) => {
-      return Option.match(linkTarget(href, from, base), {
-        onNone: () => {
-          return [];
-        },
-        onSome: ({ fragment, page }) => {
-          const headings = ids.get(page);
+  return Array.flatMap(pages, (page) => {
+    const problem = linkProblem(ids, files, page.path);
 
-          if (headings === undefined) {
-            return Array.contains(files, page) ? [] : [`${pageName(from)} links ${href}: no such page`];
-          }
-
-          const id = decodedFragment(fragment);
-
-          if (String.isEmpty(id) || Array.contains(headings, id)) {
-            return [];
-          }
-
-          return [`${pageName(from)} links ${href}: ${pageName(page)} has no heading ${id}`];
+    return Array.flatMap(groupValues(page.html, LINK, 'href'), (href) => {
+      return Option.match(linkTarget(href, page.path, base), {
+        onNone: Function.constant(Array.empty<string>()),
+        onSome: (target) => {
+          return problem(href, target);
         },
       });
     });

@@ -5,12 +5,14 @@ description: protected-paths, generated-paths, allowed-paths and new-file keep f
 
 Every repository has files the agent should leave alone, folders code belongs in, and files that must be named a certain way. These four Policies judge the files a tool call would write, by an editing tool or the shell:
 
-| Policy            | Refuses                                                         | Fails  |
-| ----------------- | --------------------------------------------------------------- | ------ |
-| `protected-paths` | a shell write to a path you list, such as a lockfile            | closed |
-| `generated-paths` | any write into a folder generated from another source           | closed |
-| `allowed-paths`   | a change outside the folders you allow                          | closed |
-| `new-file`        | a new file, such as a migration, named with a made-up timestamp | open   |
+| Policy            | Refuses                                                         |
+| ----------------- | --------------------------------------------------------------- |
+| `protected-paths` | a shell write to a path you list, such as a lockfile            |
+| `generated-paths` | any write into a folder generated from another source           |
+| `allowed-paths`   | a change outside the folders you allow                          |
+| `new-file`        | a new file, such as a migration, named with a made-up timestamp |
+
+<include>../../policy-glance/paths.mdx</include>
 
 <Cards>
   <Card title="Recipe: protect secrets and the harness itself" href="/docs/recipes/protect-secrets" />
