@@ -13,9 +13,15 @@ export const WidgetAppMessage = UiSchema.TaggedEnum({
     result: ToolResultSchema,
   },
   RequestedOpenLink: {
-    origin: Schema.String,
     url: Schema.String,
   },
+});
+
+/**
+ * What the widget is mounted with: the origin it opens links on, which the server wrote into the HTML it was served.
+ */
+export const WidgetAppProps = Schema.Struct({
+  origin: Schema.String,
 });
 
 /**

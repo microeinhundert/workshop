@@ -99,7 +99,6 @@ export const withResultCard = <Input, Value, View>(linked: LinkedView<Input, Val
             images: Array.map(subjectsOf(value), (subject) => {
               return imageOf(subject, facts, links);
             }),
-            origin: links.origin,
           },
           view,
         };

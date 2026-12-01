@@ -28,12 +28,10 @@ export const ResultCardImageSchema = Schema.Struct({
 });
 
 /**
- * The result card: its images in order, one for a single result and several for a group's grid, and the origin the
- * links of its images are on, which the widget opens links on and no other.
+ * The result card: its images in order, one for a single result and several for a group's grid.
  */
 export const ResultCardSchema = Schema.Struct({
   images: Schema.Array(ResultCardImageSchema),
-  origin: Schema.String,
 });
 
 /**

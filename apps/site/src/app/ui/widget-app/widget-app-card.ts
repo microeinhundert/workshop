@@ -12,7 +12,7 @@ import styles from '#src/app/ui/widget-app/widget-app.module.css';
  * message that asks the host to open a link.
  */
 interface WidgetAppCardOptions<Msg> {
-  readonly onOpenLink: (origin: string, url: string) => Msg;
+  readonly onOpenLink: (url: string) => Msg;
   readonly props: Option.Option<typeof WidgetCard.Type>;
 }
 
@@ -36,9 +36,7 @@ export const WidgetAppCard = <Msg>(h: Html.H<Msg>, options: WidgetAppCardOptions
         },
         ResultCard: ({ card: resultCard }) => {
           return ResultCard(h, {
-            onOpenLink: (url) => {
-              return options.onOpenLink(resultCard.origin, url);
-            },
+            onOpenLink: options.onOpenLink,
             props: resultCard,
           });
         },

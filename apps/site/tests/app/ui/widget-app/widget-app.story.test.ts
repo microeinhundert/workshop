@@ -25,7 +25,9 @@ const LINK = 'https://studio.example/a';
 /**
  * The widget as a story, before any tool result arrives: a story runs no Subscription, so each result is delivered by key.
  */
-const widgetStory = Story.make(WidgetApp, {});
+const widgetStory = Story.make(WidgetApp, {
+  origin: STUDIO_ORIGIN,
+});
 
 describe('Widget app story', () => {
   it.effect('holds no tool result until the host sends one', () => {
@@ -61,7 +63,6 @@ describe('Widget app story', () => {
       story
         .send(
           WidgetAppMessage.RequestedOpenLink({
-            origin: STUDIO_ORIGIN,
             url: LINK,
           }),
         )

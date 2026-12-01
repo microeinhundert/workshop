@@ -140,7 +140,10 @@ configure any missing hosted secrets:
 (`_meta.ui.domain` of the widget resource). Set it as a hosted setting to the URL
 of this installation, such as `https://<site>.chatgpt.site`; without it the Worker
 uses the URL of the first deployment, so a separate installation must set it. A
-value that is not an `https://` origin fails `resources/read` of the widget.
+value that is not an `https://` origin fails `resources/read` of the widget. The
+widget opens the Download and Details links of a result card only on this origin,
+and the server builds them on the origin of the request, so the two must be equal
+(they are on Sites).
 
 The Snapshot Finder's provider settings are optional. The Worker starts and
 serves every other page without them, and the gallery names each missing one

@@ -108,6 +108,7 @@ describe('MCP transport', () => {
         }),
         [widgetContentsMeta('https://studio.example.org')],
       );
+      assert.include(contents[0]?.text ?? '', '<meta content="https://studio.example.org" name="studio-origin" />');
     });
   });
 

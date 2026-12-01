@@ -1,6 +1,6 @@
 import { Config, Schema } from 'effect';
 
-import { STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
+import { OriginSchema, STUDIO_ORIGIN } from '#src/shared/model/studio-origin.ts';
 
 /**
  * The URI of the widget resource, which the tools that show a card link to with `_meta.ui.resourceUri`. The host
@@ -53,11 +53,6 @@ export const TOOL_WIDGET_META = ToolWidgetMetaSchema.make({
  * The name of the setting that holds the origin the widget's frame runs on.
  */
 const WIDGET_ORIGIN_SETTING = 'STUDIO_ORIGIN';
-
-/**
- * An origin the widget's frame can run on: an https URL with a host and nothing after it.
- */
-const OriginSchema = Schema.String.check(Schema.isPattern(/^https:\/\/[^\s/?#@]+$/u));
 
 /**
  * The origin the widget's frame runs on, from the Worker's settings (`STUDIO_ORIGIN`, `docs/sites-deployment.md`):

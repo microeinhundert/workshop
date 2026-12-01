@@ -5,7 +5,7 @@ import type { McpAppsBridgePort } from '#src/shared/client/mcp-apps/mcp-apps-bri
 
 /**
  * Asks the MCP Apps host to open a URL in the user's browser, refusing any URL that is not an https URL on the origin
- * the result card names, without userinfo (`siteLink`) and asking for its parsed `href`: the one place the widget opens a link.
+ * the widget was served with, without userinfo (`siteLink`) and asking for its parsed `href`: the one place the widget opens a link.
  */
 export const openSiteLink = (bridge: McpAppsBridgePort, origin: string, url: string) => {
   return Option.match(siteLink(origin, url), {

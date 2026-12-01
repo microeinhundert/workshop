@@ -4,7 +4,7 @@ import { Function, Option, Schema, Stream } from 'effect';
 
 import { WidgetAppCard } from '#src/app/ui/widget-app/widget-app-card.ts';
 import { openSiteLink } from '#src/app/ui/widget-app/widget-app-commands.ts';
-import { WidgetAppMessage, WidgetAppModel } from '#src/app/ui/widget-app/widget-app-messages.ts';
+import { WidgetAppMessage, WidgetAppModel, WidgetAppProps } from '#src/app/ui/widget-app/widget-app-messages.ts';
 import { cardOf } from '#src/app/ui/widget-app/widget-app-state.ts';
 import { McpAppsBridge } from '#src/shared/client/mcp-apps/mcp-apps-bridge.ts';
 
@@ -36,7 +36,7 @@ const TOOL_RESULTS = Subscription.make(
 
 /**
  * Asks the MCP Apps host to open a URL in the user's browser, through `openSiteLink`, which refuses any URL off the
- * origin of the result card the link belongs to. The widget takes no action on the host's answer, so the command is silent.
+ * origin the widget was served with. The widget takes no action on the host's answer, so the command is silent.
  */
 export class OpenLink extends Command.Service<OpenLink>()('@studio/site/app/ui/widget-app/widget-app/OpenLink', {
   args: {
@@ -65,6 +65,7 @@ export const WidgetApp = Html.component({
   message: WidgetAppMessage,
   model: WidgetAppModel,
   name: 'WidgetApp',
+  props: WidgetAppProps,
 })
   .make({
     init: Function.constant({
@@ -79,10 +80,10 @@ export const WidgetApp = Html.component({
           result: Option.some(result),
         });
       },
-      RequestedOpenLink: ($, { origin, url }) => {
+      RequestedOpenLink: ($, { url }) => {
         return $.run(
           OpenLink.make({
-            origin,
+            origin: $.props.origin,
             url,
           }),
         );
@@ -91,13 +92,12 @@ export const WidgetApp = Html.component({
     view: (h, model) => {
       return h.main.class(styles.widget).children(
         WidgetAppCard(h, {
-          onOpenLink: (origin, url) => {
+          onOpenLink: (url) => {
             return WidgetAppMessage.RequestedOpenLink({
-              origin,
               url,
             });
           },
-          props: cardOf(model),
+          props: cardOf(model, h.props.origin),
         }),
       );
     },

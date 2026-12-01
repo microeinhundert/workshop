@@ -29,18 +29,17 @@ const draftCardOf = ({ _meta }: typeof ToolResultSchema.Type) => {
 
 /**
  * The result card of a tool result, none unless its `_meta` carries one; the host's data is untrusted, so an image
- * keeps only the links that are https URLs on the origin the result card names.
+ * keeps only the links that are https URLs on the origin the widget was served with (`origin`).
  */
-const resultCardOf = ({ _meta }: typeof ToolResultSchema.Type) => {
+const resultCardOf = (origin: string, { _meta }: typeof ToolResultSchema.Type) => {
   return Option.map(decodeResultCardMeta(_meta), (meta) => {
-    const { images, origin } = meta['studio/resultCard'];
+    const { images } = meta['studio/resultCard'];
 
     return WidgetCard.ResultCard({
       card: {
         images: Array.map(images, (image) => {
           return withSiteLinks(origin, image);
         }),
-        origin,
       },
     });
   });
@@ -48,12 +47,12 @@ const resultCardOf = ({ _meta }: typeof ToolResultSchema.Type) => {
 
 /**
  * The card the tool result the widget holds is shown as, none while the widget holds no result or one that no card
- * shows. A result is tried against each kind of card in turn; the first that decodes it is the card.
+ * shows. The origin is the one the widget opens links on. A result is tried against each kind of card in turn; the first that decodes it is the card.
  */
-export const cardOf = (model: typeof WidgetAppModel.Type) => {
+export const cardOf = (model: typeof WidgetAppModel.Type, origin: string) => {
   return Option.flatMap(model.result, (result) => {
     return Option.orElse(draftCardOf(result), () => {
-      return resultCardOf(result);
+      return resultCardOf(origin, result);
     });
   });
 };

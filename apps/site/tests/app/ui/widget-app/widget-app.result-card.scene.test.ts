@@ -22,7 +22,6 @@ const toolResultOf = (images: readonly Schema.Json[]) => {
     _meta: {
       'studio/resultCard': {
         images,
-        origin: STUDIO_ORIGIN,
       },
     },
     structuredContent: {

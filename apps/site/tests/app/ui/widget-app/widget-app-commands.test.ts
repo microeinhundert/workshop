@@ -43,9 +43,9 @@ describe('Opening a widget link', () => {
     });
   });
 
-  it.effect('opens a link on the origin a result card names', () => {
+  it.effect('opens a link on the configured origin and none on the Studio origin the widget was not served with', () => {
     return Effect.gen(function* () {
-      const opened = yield* openedFor('https://studio.example.org', ['https://studio.example.org/download/draft-1/request-1']);
+      const opened = yield* openedFor('https://studio.example.org', ['https://studio.example.org/download/draft-1/request-1', `${STUDIO_ORIGIN}/download/draft-1/request-1`]);
 
       assert.deepStrictEqual(opened, ['https://studio.example.org/download/draft-1/request-1']);
     });
