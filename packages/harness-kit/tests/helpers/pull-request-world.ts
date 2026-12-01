@@ -1,10 +1,11 @@
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Function, Option, pipe, type Schema, String } from 'effect';
 
 import { CommentIdSchema, type ForgeComment, type PullRequest, type ReviewThread, ThreadIdSchema } from '#src/features/forge/model/forge-records.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { clonedRepository, commitAll, git } from '#tests/helpers/git-repositories.ts';
+import { clonedRepository, commitAll } from '#tests/helpers/git-repositories.ts';
 import { handOffRule, pullRequestForge, pullRequestOf, stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 

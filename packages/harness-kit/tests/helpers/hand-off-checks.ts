@@ -1,3 +1,4 @@
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Function, Option, Predicate, Record, Ref, type Schema } from 'effect';
 
@@ -12,7 +13,6 @@ import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import type { IssueDetails } from '#src/features/tracker/model/tracker-records.ts';
 import { callFailureFields, ExternalNotFound } from '#src/shared/model/protocol-failures.ts';
-import { git } from '#tests/helpers/git-repositories.ts';
 import { standInForge } from '#tests/helpers/stand-in-forge.ts';
 import { stopIn } from '#tests/helpers/stop-answers.ts';
 

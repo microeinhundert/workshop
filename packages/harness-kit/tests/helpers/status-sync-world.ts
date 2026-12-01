@@ -1,3 +1,4 @@
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { Array, Effect, Predicate, type Schema } from 'effect';
 
 import type { ConstructorServices } from '#src/features/config/model/policy-constructor.ts';
@@ -8,7 +9,7 @@ import type { StopInput } from '#src/features/session/lib/stop-check.ts';
 import type { IssueDetails, IssueStatus } from '#src/features/tracker/model/tracker-records.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { recordingTracker } from '#tests/helpers/fake-tracker.ts';
-import { clonedRepository, git } from '#tests/helpers/git-repositories.ts';
+import { clonedRepository } from '#tests/helpers/git-repositories.ts';
 import { bashAfter, handOffRule, issueOf, issuesByKey, pullRequestForge, pullRequestOf, stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 

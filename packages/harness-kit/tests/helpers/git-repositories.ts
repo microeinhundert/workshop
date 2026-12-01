@@ -1,6 +1,6 @@
 import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Path } from 'effect';
+import { Duration, Effect, Path } from 'effect';
 
 /**
  * Commits every change of the working copy with the given message at the given date, and returns the new commit.

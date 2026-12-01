@@ -1,8 +1,9 @@
 import { assert, layer } from '@effect/vitest';
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Option, pipe, String } from 'effect';
 
-import { commitAll, git, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
+import { commitAll, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { comment, currentAnswer, currentRequest, pushedWork } from '#tests/helpers/pull-request-world.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
