@@ -59,6 +59,24 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // A git hook that runs the tests sets `GIT_DIR` in the test process's own environment; the test of `git` sets it the
+    // same way, for its scope, to show the helper does not inherit it.
+    files: ['tests/shared/lib/hermetic-git.test.ts'],
+    rules: {
+      'effecttsgo/process-env-in-effect': 'off',
+      'eslint/no-restricted-properties': 'off',
+      'studio/no-mutation': 'off',
+    },
+  },
+  {
+    // The test clock that `forkUntilSleeping` watches implements Effect's `Clock`, whose interface has the unsafe
+    // readers of the time, and forwards them to the test clock it wraps.
+    files: ['src/shared/lib/sleeping-fiber.ts'],
+    rules: {
+      'studio/no-unsafe-effect-apis': 'off',
+    },
+  },
+  {
     // Test PNGs need synchronous deflate and CRC-32, which neither Effect nor purejsimage exposes.
     files: ['src/features/images/lib/png-images.ts'],
     rules: {

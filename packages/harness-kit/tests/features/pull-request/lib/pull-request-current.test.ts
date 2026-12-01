@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Option } from 'effect';
 
@@ -6,7 +7,7 @@ import { ThreadIdSchema } from '#src/features/forge/model/forge-records.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
 import { sessionTouches } from '#src/features/session/lib/touches.ts';
 import { callFailureFields, ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
-import { clonedRepository, commitAll, git, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
+import { clonedRepository, commitAll, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { bashAfter, handOffRule, stopWith } from '#tests/helpers/hand-off-checks.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { BRANCH, comment, CURRENT, currentAnswer, currentRequest, pushedWork, thread } from '#tests/helpers/pull-request-world.ts';

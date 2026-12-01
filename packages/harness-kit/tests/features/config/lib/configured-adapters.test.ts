@@ -1,7 +1,8 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@studio/effect-kit';
+import { forkUntilSleeping } from '@studio/test-kit/shared/lib/sleeping-fiber.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect, Layer, Option, Result, type Schema } from 'effect';
+import { Array, Duration, Effect, Fiber, Layer, Option, Result, type Schema } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { configuredAdapterLayer } from '#src/features/config/lib/configured-adapters.ts';
@@ -290,11 +291,13 @@ layer(SESSION_STATE_LAYER)('Configured adapters', (it) => {
         return Result.succeed(policy.timeout.pipe(Duration.toMillis));
       });
 
-      const verdict = yield* dispatchHook(list.policies, preToolUse('git push'));
+      const dispatch = yield* forkUntilSleeping(dispatchHook(list.policies, preToolUse('git push')), Duration.millis(300));
+
+      yield* TestClock.adjust(Duration.millis(300));
+      const verdict = yield* Fiber.join(dispatch);
 
       assert.deepStrictEqual(timeouts, [2300]);
       assert.include(Option.getOrElse(verdict.denial, String), 'decide: no answer within 300ms');
-      // A real process's deadline never comes on the test clock.
-    }).pipe(TestClock.withLive);
+    });
   });
 });

@@ -1,7 +1,6 @@
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path, type Schema } from 'effect';
-
-import { runTool } from '#src/shared/api/tool-run.ts';
 
 /**
  * A manifest's fields.
@@ -54,17 +53,8 @@ export const fakeWorkspace = Effect.gen(function* () {
     'packages/alpha/stale.js': 'stale\n',
   });
 
-  yield* runTool({
-    args: ['init', '--quiet'],
-    cwd: repository,
-    tool: 'git',
-  });
-
-  yield* runTool({
-    args: ['add', 'packages/alpha/index.js', 'packages/alpha/stale.js'],
-    cwd: repository,
-    tool: 'git',
-  });
+  yield* git(repository, ['init', '--quiet']);
+  yield* git(repository, ['add', 'packages/alpha/index.js', 'packages/alpha/stale.js']);
 
   yield* fileSystem.remove(path.join(repository, 'packages/alpha/stale.js'));
 

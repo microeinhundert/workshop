@@ -30,7 +30,10 @@ const e2e = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'installed')
   );
 };
 
-layer(NodeServices.layer)('E2e command', (it) => {
+// A test console per case, so each reads only what its own run printed.
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('E2e command', (it) => {
   it.effect('passes when every critical flow works', () => {
     return Effect.gen(function* () {
       const siteSpecs = yield* siteSpecsStub(() => {
@@ -55,7 +58,7 @@ layer(NodeServices.layer)('E2e command', (it) => {
         return Predicate.isString(line) && pipe(line, String.includes(': grid'));
       });
 
-      assert.deepStrictEqual(Array.takeRight(flowLines, 2), ['Walking: grid', 'Passed: grid in 12s']);
+      assert.deepStrictEqual(flowLines, ['Walking: grid', 'Passed: grid in 12s']);
     });
   });
 

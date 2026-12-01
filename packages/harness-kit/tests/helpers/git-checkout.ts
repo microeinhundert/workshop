@@ -1,27 +1,6 @@
-import { runProcess } from '@studio/effect-kit';
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, ByteSize, Duration, Effect, Path, pipe, String } from 'effect';
-import { ChildProcess, ChildProcessSpawner } from 'effect/process';
-
-/**
- * Runs git in `cwd` with a fixed identity, so a commit needs no configuration, and returns its trimmed standard output.
- * A git that exits with an error fails the test at its setup, with what git wrote to standard error.
- */
-export const git = Effect.fnUntraced(function* (cwd: string, args: readonly string[]) {
-  const { exitCode, stderr, stdout } = yield* runProcess(
-    ChildProcess.make('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], {
-      cwd,
-      forceKillAfter: Duration.seconds(1),
-      stdin: 'ignore',
-    }),
-  );
-
-  if (exitCode !== ChildProcessSpawner.ExitCode(0)) {
-    return yield* Effect.die(`git ${Array.join(args, ' ')} exited with ${exitCode} in ${cwd}: ${String.trim(stderr)}`);
-  }
-
-  return String.trim(stdout);
-});
+import { ByteSize, Effect, Path, pipe, String } from 'effect';
 
 /**
  * A temporary git repository with two commits, removed with the scope, and a linked worktree below

@@ -1,4 +1,5 @@
 import { assert, layer } from '@effect/vitest';
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { Effect } from 'effect';
 
 import { Forge } from '#src/features/forge/model/forge.ts';
@@ -7,7 +8,7 @@ import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
 import { callFailureFields, ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
-import { git, GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
+import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
 import { handOffRule, pullRequestForge, pullRequestOf, stopWith, touchBranch } from '#tests/helpers/hand-off-checks.ts';
 import { catalogSettings, placedAt } from '#tests/helpers/project-repositories.ts';
 import { commitOn, EXISTS, existsAnswer, sharedBranches, workBranch } from '#tests/helpers/pull-request-world.ts';

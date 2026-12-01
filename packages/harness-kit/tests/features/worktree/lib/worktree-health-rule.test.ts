@@ -1,16 +1,18 @@
 import { assert, layer } from '@effect/vitest';
 import { dyingFileSystem } from '@studio/test-kit/shared/lib/failing-file-system.ts';
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
+import { forkUntilSleeping } from '@studio/test-kit/shared/lib/sleeping-fiber.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, ByteSize, Deferred, Duration, Effect, Fiber, FileSystem, Option, pipe, Result, String } from 'effect';
+import { Array, ByteSize, Duration, Effect, Fiber, FileSystem, Option, pipe, Result, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health-constructor.ts';
 import type { WrittenWorktreeHealthOptions } from '#src/features/worktree/model/worktree-health.ts';
-import { git, installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
+import { installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { writeManagerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
-import { signalledSpawner, startedHangingSpawner } from '#tests/helpers/scripted-spawner.ts';
+import { hangingSpawner, signalledSpawner } from '#tests/helpers/scripted-spawner.ts';
 import { sessionStartContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
@@ -221,11 +223,8 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory();
 
-      const started = yield* Deferred.make<void>();
+      const session = yield* forkUntilSleeping(startIn(root, NO_LIMIT).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hangingSpawner)), Duration.seconds(6));
 
-      const session = yield* startIn(root, NO_LIMIT).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, startedHangingSpawner(started)), Effect.forkScoped);
-
-      yield* Deferred.await(started);
       yield* TestClock.adjust(Duration.seconds(6));
       const context = yield* Fiber.join(session);
 
@@ -238,14 +237,14 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory();
 
-      const started = yield* Deferred.make<void>();
+      const session = yield* forkUntilSleeping(
+        startIn(root, {
+          ...NO_LIMIT,
+          deadlineMillis: 2000,
+        }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hangingSpawner)),
+        Duration.seconds(2),
+      );
 
-      const session = yield* startIn(root, {
-        ...NO_LIMIT,
-        deadlineMillis: 2000,
-      }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, startedHangingSpawner(started)), Effect.forkScoped);
-
-      yield* Deferred.await(started);
       yield* TestClock.adjust(Duration.seconds(2));
       const context = yield* Fiber.join(session);
 

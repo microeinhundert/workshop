@@ -1,12 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Path, type Schema, Stream } from 'effect';
-import { ChildProcess } from 'effect/process';
 
 import { fileToolHandlers } from '#src/features/claude/api/file-tool-handlers.ts';
 import { FileContentSchema, FileToolRefused, FileTools } from '#src/features/claude/model/file-tools.ts';
-import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 
 /**
  * The first bytes of every PNG file.
@@ -40,17 +39,7 @@ const makeFolders = Effect.fnUntraced(function* () {
  * Makes the checkout a Git repository that ignores the given file, which it holds.
  */
 const ignoredFile = Effect.fnUntraced(function* (checkout: string, name: string) {
-  yield* Effect.flatMap(
-    runTool(
-      'git init',
-      ChildProcess.make('git', ['init', '--quiet'], {
-        cwd: checkout,
-        forceKillAfter: TOOL_SHUTDOWN_GRACE,
-        stdin: 'ignore',
-      }),
-    ),
-    checkSuccess,
-  );
+  yield* git(checkout, ['init', '--quiet']);
 
   yield* writeFiles(checkout, {
     '.gitignore': `${name}\n`,

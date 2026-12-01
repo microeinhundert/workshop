@@ -1,6 +1,7 @@
 import { assert, layer } from '@effect/vitest';
+import { forkUntilSleeping } from '@studio/test-kit/shared/lib/sleeping-fiber.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect, Fiber, Function, Layer, Option } from 'effect';
+import { Array, Effect, Fiber, Function, Layer, Option } from 'effect';
 import { TestClock } from 'effect/testing';
 
 import { CONFIG_LOAD_DEADLINE, configuredPolicies, PolicySource } from '#src/features/config/lib/policy-source.ts';
@@ -31,19 +32,6 @@ const denialOf = Effect.fn('denialOf')(function* (list: HookPolicyList) {
 
   return Option.getOrElse(verdict.denial, Function.constant(''));
 });
-
-/**
- * How long the test waits on the real clock between two advances of the test clock, while the configuration is looked
- * up on the real file system.
- */
-const POLL_INTERVAL = Duration.millis(5);
-
-/**
- * Advances the test clock past the load deadline again and again: the deadline starts only once the configuration has
- * been found on the real file system, which takes an unknown time, so one advance could come too early. Raced against
- * the fiber that waits for the deadline, it stops as soon as that fiber ends.
- */
-const advancing = TestClock.adjust(CONFIG_LOAD_DEADLINE).pipe(Effect.andThen(POLL_INTERVAL.pipe(Effect.sleep, TestClock.withLive)), Effect.forever);
 
 /**
  * The Policies of a broken configuration.
@@ -159,8 +147,10 @@ layer(SESSION_STATE_LAYER)('Policy source', (it) => {
         'harness.config.ts': 'await new Promise(() => {});\nexport default { policies: [] };\n',
       });
 
-      const fiber = yield* configuredPolicies(STAND_IN_CONSTRUCTORS, Option.none()).pipe(inProject(root), Effect.forkChild);
-      const list = yield* Effect.race(Fiber.join(fiber), advancing);
+      const fiber = yield* forkUntilSleeping(configuredPolicies(STAND_IN_CONSTRUCTORS, Option.none()).pipe(inProject(root)), CONFIG_LOAD_DEADLINE);
+
+      yield* TestClock.adjust(CONFIG_LOAD_DEADLINE);
+      const list = yield* Fiber.join(fiber);
 
       const denial = yield* denialOf(list);
 

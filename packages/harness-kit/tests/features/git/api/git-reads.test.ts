@@ -1,13 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { forkUntilSleeping } from '@studio/test-kit/shared/lib/sleeping-fiber.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Deferred, Duration, Effect, Fiber, Layer, Option } from 'effect';
+import { Duration, Effect, Fiber, Layer, Option } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { GitReads, outputLines } from '#src/features/git/api/git-reads.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
-import { signalledSpawner, startedHangingSpawner } from '#tests/helpers/scripted-spawner.ts';
+import { hangingSpawner, signalledSpawner } from '#tests/helpers/scripted-spawner.ts';
 
 /**
  * A repository's minimal files, which git reads as a repository with `HEAD` on `develop`.
@@ -62,11 +63,9 @@ layer(GitReads.layerNoDeps.pipe(Layer.provideMerge(NodeServices.layer)))('GitRea
   it.effect('fails with GitReadFailed when git runs out of time, naming the read', () => {
     return Effect.gen(function* () {
       const folder = yield* temporaryDirectory({});
-      const started = yield* Deferred.make<void>();
-      const gitReads = yield* GitReads.make.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, startedHangingSpawner(started)));
-      const fiber = yield* gitReads.read(folderLocation(folder), ['status']).pipe(Effect.flip, Effect.forkChild);
+      const gitReads = yield* GitReads.make.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, hangingSpawner));
+      const fiber = yield* forkUntilSleeping(Effect.flip(gitReads.read(folderLocation(folder), ['status'])), Duration.seconds(5));
 
-      yield* Deferred.await(started);
       yield* TestClock.adjust(Duration.seconds(5));
       const failure = yield* Fiber.join(fiber);
 

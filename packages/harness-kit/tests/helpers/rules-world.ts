@@ -1,3 +1,4 @@
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
 import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Function, Match, Order, Path, type Schema, String } from 'effect';
 
@@ -8,7 +9,6 @@ import { ProjectResolver } from '#src/features/project/model/project-resolver.ts
 import { DEFAULT_PROJECT_SETTINGS, type ProjectSettings } from '#src/features/project/model/project-settings.ts';
 import { RULES_CONSTRUCTOR } from '#src/features/rules/lib/rules-constructor.ts';
 import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
-import { git } from '#tests/helpers/git-checkout.ts';
 import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
