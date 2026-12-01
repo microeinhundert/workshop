@@ -174,7 +174,15 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // when hydration cannot go on, before and beneath every component. The reload stays here and in no `@studio/ui`
     // primitive: the primitives are components of the hydrated tree, which exists only once hydration has succeeded,
     // and `page-lifecycle.ts` and `first-paint.ts` need the page's events and frames in the same place anyway.
-    files: ['src/app/ui/first-paint.ts', 'src/app/ui/hydrate-entry.ts', 'src/app/ui/page-lifecycle.ts', 'src/app/ui/studio-hydrate.ts', 'src/app/ui/widget-entry.ts', 'src/app/ui/widget-origin.ts', 'src/shared/client/mcp-apps/mcp-apps-window-bridge.ts'],
+    files: ['src/app/ui/first-paint.ts', 'src/app/ui/hydrate-entry.ts', 'src/app/ui/page-lifecycle.ts', 'src/app/ui/studio-hydrate.ts', 'src/app/ui/widget-entry.ts', 'src/shared/client/mcp-apps/mcp-apps-window-bridge.ts'],
+    rules: {
+      'studio/no-dom-outside-primitives': 'off',
+    },
+  },
+  {
+    // `widget-origin.ts` is no boot module: a pure reader that queries the `Document` its caller passes in for the
+    // studio-origin meta, and touches no global, event or frame.
+    files: ['src/app/ui/widget-origin.ts'],
     rules: {
       'studio/no-dom-outside-primitives': 'off',
     },
