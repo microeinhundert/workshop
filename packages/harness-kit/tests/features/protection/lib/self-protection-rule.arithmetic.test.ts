@@ -70,4 +70,35 @@ layer(SESSION_STATE_LAYER)('self-protection over arithmetic', (it) => {
       assert.deepStrictEqual(refused, Array.replicate(false, commands.length));
     });
   });
+
+  it.effect('refuses a command hidden in the words of a for … in list, a case subject or a case pattern, as in a simple command', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+
+      const commands = [
+        `x='a[$(id)]'; for i in "\${arr[x]}"; do echo "$i"; done`,
+        `x='$(id)'; for i in \${x@P}; do :; done`,
+        `x='a[$(id)]'; case "\${arr[x]}" in *) ;; esac`,
+        `x='$(id)'; case \${x@P} in *) ;; esac`,
+        `x='a[$(id)]'; case y in "\${arr[x]}") ;; esac`,
+      ];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
+    });
+  });
+
+  it.effect('lets a for … in list or a case over plain values through', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['for f in *.ts "$HOME"; do echo "$f"; done', `x='a[$(id)]'; for i in "\${x}"; do :; done`, 'case "$1" in a|b) echo "$1" ;; esac', `x='a[$(id)]'; case \${x:-z} in *) ;; esac`];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, Array.replicate(false, commands.length));
+    });
+  });
 });

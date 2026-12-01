@@ -84,7 +84,8 @@ const partsEvaluated = (parts: readonly (ArithmeticPart | DoubleQuotedPart | Wor
         Match.tag('Parameter', (parameter) => {
           return merged([parameterEvaluated(parameter), partsEvaluated(parameter.parts)]);
         }),
-        Match.orElse(Function.constant(NOTHING)),
+        Match.tag('AnsiCQuoted', 'CommandSubstitution', 'Escaped', 'Literal', 'ProcessSubstitution', 'SingleQuoted', Function.constant(NOTHING)),
+        Match.exhaustive,
       );
     }),
   );
@@ -119,8 +120,16 @@ const simpleEvaluated = ({ assignments, words }: SimpleCommand) => {
 };
 
 /**
- * What a command evaluates itself, outside the scripts it nests: a simple command's, and the arithmetic of an arithmetic
- * command or a C-style `for` header.
+ * What the expansions of some words evaluate.
+ */
+const wordsEvaluated = (words: readonly Word[]) => {
+  return merged(Array.map(words, wordEvaluated));
+};
+
+/**
+ * What a command evaluates itself, outside the scripts it nests: a simple command's, the arithmetic of an arithmetic
+ * command or a C-style `for` header, and the expansions of the words a `for … in` list, a `case` subject and its
+ * patterns expand, as in a simple command's words.
  */
 const commandEvaluated = (command: Command): Evaluated => {
   return Match.value(command).pipe(
@@ -131,7 +140,14 @@ const commandEvaluated = (command: Command): Evaluated => {
     Match.tag('ArithmeticFor', ({ header }) => {
       return wordEvaluated(header);
     }),
-    Match.orElse(Function.constant(NOTHING)),
+    Match.tag('For', ({ items }) => {
+      return wordsEvaluated(Option.getOrElse(items, Array.empty<Word>));
+    }),
+    Match.tag('Case', ({ arms, subject }) => {
+      return wordsEvaluated([subject, ...Array.flatMap(arms, Struct.get('patterns'))]);
+    }),
+    Match.tag('FunctionDefinition', 'Group', 'If', 'Loop', 'Subshell', Function.constant(NOTHING)),
+    Match.exhaustive,
   );
 };
 

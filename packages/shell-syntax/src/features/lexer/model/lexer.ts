@@ -17,6 +17,13 @@ export type BacktickReading = 'substitution' | 'text';
 export type NestedEnd = 'brace' | 'parenthesis' | 'text';
 
 /**
+ * How a lexer parses a nested script with the lexer at its first character: where it ends, `end`, and the offset of
+ * `lexer`'s text where its opener starts (`$(`, `<(`, `${ ` or `${|`, the start of the text for a whole text), at which a
+ * script that never closes is reported.
+ */
+export type NestedParser = (lexer: Lexer, end: NestedEnd, opened: number) => Script;
+
+/**
  * The heredoc bodies waiting below the current line: where the first starts, right after the line's newline, and
  * where the lexer resumes after the last.
  */
@@ -37,7 +44,7 @@ export interface Lexer {
   readonly cursor: MutableRef.MutableRef<number>;
   readonly failures: MutableRef.MutableRef<readonly SyntaxFailure[]>;
   readonly heredocLine: MutableRef.MutableRef<Option.Option<HeredocLine>>;
-  readonly parseNested: (lexer: Lexer, end: NestedEnd) => Script;
+  readonly parseNested: NestedParser;
   readonly source: string;
 }
 
@@ -48,7 +55,7 @@ export interface Lexer {
 export interface LexerStart {
   readonly backticks: BacktickReading;
   readonly callerOffset: (offset: number) => number;
-  readonly parseNested: (lexer: Lexer, end: NestedEnd) => Script;
+  readonly parseNested: NestedParser;
   readonly source: string;
 }
 

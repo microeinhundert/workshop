@@ -6,16 +6,23 @@ import { Partial } from '#src/features/syntax/model/parse-result.ts';
 import { summarize } from '#tests/helpers/invocation-summary.ts';
 
 /**
- * The failure messages of a text the parser cannot read completely, or none for a text it reads.
+ * The failures of a text the parser cannot read completely, or none for a text it reads.
  */
-const failuresOf = (source: string) => {
+const syntaxFailures = (source: string) => {
   const result = parse(source);
 
   if (!Schema.is(Partial)(result)) {
     return [];
   }
 
-  return Array.map(result.failures, Struct.get('message'));
+  return result.failures;
+};
+
+/**
+ * The failure messages of a text the parser cannot read completely, or none for a text it reads.
+ */
+const failuresOf = (source: string) => {
+  return Array.map(syntaxFailures(source), Struct.get('message'));
 };
 
 describe('parse: text it cannot read completely', () => {
@@ -120,6 +127,32 @@ describe('parse: text it cannot read completely', () => {
     assert.strictEqual(result._tag, 'Partial');
     assert.strictEqual(result.source, source);
     assert.deepStrictEqual(failuresOf(source), ['The command is nested too deeply to parse.']);
+  });
+
+  it.each([
+    {
+      opener: '$(',
+      source: 'echo $(git push',
+    },
+    {
+      opener: '<(',
+      source: 'diff <(git show',
+    },
+    {
+      opener: '${ ',
+      source: 'echo ${ git push',
+    },
+    {
+      opener: '${|',
+      source: 'echo ${| git push',
+    },
+  ])('points the failure of a $opener that never closes at its opener', ({ opener, source }) => {
+    const starts = Array.map(syntaxFailures(source), ({ span }) => {
+      return span.start;
+    });
+
+    assert.deepStrictEqual(starts, [5]);
+    assert.strictEqual(pipe(source, String.slice(5, 5 + opener.length)), opener);
   });
 
   it('reads an empty text as an empty script', () => {
