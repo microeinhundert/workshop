@@ -91,6 +91,8 @@ const HARNESS_KIT_DOCS_CHECK = [
  * - At a session start, the checkout the session works in syncs its CodeGraph index, and is checked for workspace
  *   packages it would load from another checkout (`@studio/*` and the kit's own `@microeinhundert/harness-kit`) and,
  *   in a worktree, for a stale base and a full disk.
+ * - A worktree agent's call of the CodeGraph MCP tool, whose server serves the main checkout, must name the worktree
+ *   as `projectPath`; the worktree gets its own index, built in the background or synced before the call.
  * - The `verifier` subagent runs only the repository's checks, read-only git commands and `node -v`, writes no file and
  *   sets no variable. The project's `PreToolUse` hook screens its calls, as it screens those of every agent, by the
  *   payload's `agent_type`.

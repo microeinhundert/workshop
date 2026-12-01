@@ -32,7 +32,7 @@
             "timeout": 20
           }
         ],
-        "matcher": "Bash|Edit|MultiEdit|NotebookEdit|Write"
+        "matcher": "Bash|Edit|MultiEdit|NotebookEdit|Write|mcp__codegraph__codegraph_explore"
       }
     ],
     "Stop": [

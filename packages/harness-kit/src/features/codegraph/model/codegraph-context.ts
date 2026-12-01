@@ -142,11 +142,72 @@ export const buildingContext = (root: string, log: string, { ask, exec, started 
 
   const opening = started
     ? `CodeGraph has no index of ${root} yet, so harness-kit started \`${codegraph} init --yes\` there in the background, without waiting for it`
-    : `CodeGraph is still building its index of ${root} in the background, started at an earlier session start`;
+    : `CodeGraph is still building its index of ${root} in the background, started by an earlier hook call`;
 
   const steps = [`${opening}; its output goes to ${log}.`, `Until the log's last line reads "${endLine('0')}", CodeGraph cannot answer here: search the code without it.`];
 
   return Array.join(ask ? [...steps, howToAsk(root, Option.some(exec))] : steps, ' ');
+};
+
+/**
+ * The name Claude Code gives the CodeGraph MCP server's `codegraph_explore` tool, registered as the `codegraph` server.
+ */
+export const CODEGRAPH_EXPLORE_TOOL = 'mcp__codegraph__codegraph_explore';
+
+/**
+ * What a refusal of a call of `codegraph_explore` says: what is wrong and the step that clears it.
+ */
+export interface ExploreRefusal {
+  readonly fix: string;
+  readonly reason: string;
+}
+
+/**
+ * The step that ends with a call of `codegraph_explore` that reads the index of the checkout at `root`.
+ */
+const askAgain = (root: string) => {
+  return `call codegraph_explore again with \`projectPath: "${root}"\``;
+};
+
+/**
+ * The refusal of a call of `codegraph_explore` from an agent in the checkout at `root` that would read the index of
+ * `served`, the checkout its MCP server was started in.
+ */
+export const otherCheckoutRefusal = (served: string, root: string): ExploreRefusal => {
+  return {
+    fix: `Call codegraph_explore again with \`projectPath: "${root}"\`.`,
+    reason: `codegraph_explore answers from the index of ${served}, the checkout its MCP server was started in, not of ${root}, the checkout this agent works in.`,
+  };
+};
+
+/**
+ * The refusal of a call of `codegraph_explore` for the checkout at `root` while it has no index, which `context` says
+ * is being built or why it is not.
+ */
+export const unindexedRefusal = (root: string, context: string): ExploreRefusal => {
+  return {
+    fix: `Search the code without CodeGraph until the build ends, then ${askAgain(root)}.`,
+    reason: context,
+  };
+};
+
+/**
+ * The refusal of a call of `codegraph_explore` for the checkout at `root`, which has no `codegraph` at `bin` to build
+ * its own index with; `install` and `exec` are the project's install command and program runner.
+ */
+export const uninstalledRefusal = (root: string, bin: string, manager: { readonly exec: string; readonly install: string }): ExploreRefusal => {
+  return {
+    fix: `Run \`${manager.install}\` in ${root}, then \`${manager.exec} codegraph init --yes\` there.`,
+    reason: `${root} has no ${bin} to build its own CodeGraph index with, so codegraph_explore would answer from another checkout's index.`,
+  };
+};
+
+/**
+ * The context of a call of `codegraph_explore` let through although the index of the checkout at `root` could not be
+ * synced, for the given reason; `exec` runs the project's programs.
+ */
+export const staleIndexContext = (root: string, reason: string, exec: string) => {
+  return `CodeGraph could not sync its index of ${root} (${reason}). codegraph_explore answers from the index as its last sync left it: run \`${exec} codegraph sync\` in ${root} to bring it up to date.`;
 };
 
 /**

@@ -43,7 +43,7 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
         }),
         Option.some('open'),
       );
-      assert.deepStrictEqual(rule.events, ['SessionStart']);
+      assert.include(rule.events, 'SessionStart');
     });
   });
 

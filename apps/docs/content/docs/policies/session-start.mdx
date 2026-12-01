@@ -19,6 +19,11 @@ These checks look at the checkout the session actually works in, when it starts,
 
 Keeps a [CodeGraph](https://github.com/colbymchenry/codegraph) index of the checkout current, and tells the agent to ask it before reading files. It runs `codegraph sync`; a checkout without an index (a fresh worktree) gets `codegraph init` in the background, and the context names its log.
 
+It also screens calls of the `codegraph_explore` MCP tool, whose server answers from the index of the checkout the session started in. An agent in a git worktree would read another branch's code, so its call is refused until it passes the worktree as `projectPath`. The worktree then gets an index of its own:
+
+- built in the background where it has none, the call refused until it exists;
+- synced before each call, since no server watches it.
+
 <include>../../policy-options/codegraph.mdx</include>
 
 ```text title="What the agent reads"

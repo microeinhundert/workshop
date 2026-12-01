@@ -80,7 +80,7 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR in a checkout without an index
       // Live clock: the build runs in a real process, which records itself on real time, never on the test clock.
       const builds = yield* TestClock.withLive(awaitRecordedBuilds(root, 1));
 
-      assert.include(again, `CodeGraph is still building its index of ${root} in the background, started at an earlier session start`);
+      assert.include(again, `CodeGraph is still building its index of ${root} in the background, started by an earlier hook call`);
       assert.deepStrictEqual(builds, [`init --yes ${root}`]);
     });
   });
