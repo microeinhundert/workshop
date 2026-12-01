@@ -148,6 +148,24 @@ layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
     });
   });
 
+  it.effect('serves no data beside the files of the resource routes, which no navigation loads', () => {
+    return Effect.gen(function* () {
+      const paths = ['llms.txt.data', 'llms-full.txt.data', 'sitemap.xml.data', 'api/search.data', 'markdown/docs/faq.md.data'];
+
+      const statuses = yield* Effect.forEach(
+        paths,
+        (path) => {
+          return servedStatus(String.concat(SITE_BASE, path));
+        },
+        {
+          concurrency: 'unbounded',
+        },
+      );
+
+      assert.deepStrictEqual(statuses, Array.replicate(404, paths.length));
+    });
+  });
+
   it.effect('has the reference pages generated from harness-kit, linked from the sidebar, each with its sections', () => {
     return Effect.gen(function* () {
       const cli = yield* servedText('docs/reference/cli/');
