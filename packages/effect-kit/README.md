@@ -47,7 +47,7 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 ## gzippedSize
 
-`gzippedSize(bytes)` is the size of some bytes once gzipped, as a server compresses them for the wire: the Site's widget budget (`@studio/vite-plugins`) and the browser tests' performance budget measure their scripts with it. It fails with `GzipFailed` when the compression stream rejects, keeping the rejection as its never-encoded cause.
+`gzippedSize(bytes)` is the size of some bytes once gzipped, as a server compresses them for the wire: the Site's widget budget (`@studio/vite-plugins`) and the browser tests' performance budget measure their scripts with it. It fails with `GzipFailed` when the compression stream rejects, keeping the rejection as its never-encoded cause; its second argument, the platform's gzip `CompressionStream` by default, takes another compression, which is how a test makes it fail.
 
 ## unindent
 
