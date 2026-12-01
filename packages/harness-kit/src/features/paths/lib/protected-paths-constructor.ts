@@ -1,7 +1,6 @@
 import { Array, Duration, Function, Result, Schema } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { GlobSchema } from '#src/shared/model/glob-match.ts';
 
 /**
@@ -9,8 +8,14 @@ import { GlobSchema } from '#src/shared/model/glob-match.ts';
  * that clears a refusal, in place of the kit's own.
  */
 const ProtectedPathsOptionsSchema = Schema.Struct({
-  hint: Schema.optionalKey(Schema.NonEmptyString),
-  paths: Schema.NonEmptyArray(GlobSchema),
+  hint: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "The step that clears a refusal, in place of the kit's own.",
+    }),
+  ),
+  paths: Schema.NonEmptyArray(GlobSchema).annotate({
+    description: 'Globs, relative to the folder the Policy works in, of the files no tool may change.',
+  }),
 });
 
 /**
@@ -48,7 +53,7 @@ export const PROTECTED_PATHS = builtInConstructor({
     events: ['PreToolUse'],
     tools: ['Bash'],
   }),
-  name: PolicyConstructorNameSchema.make('protected-paths'),
+  name: 'protected-paths',
   options: ProtectedPathsOptionsSchema,
   rules: () => {
     return import('#src/features/paths/lib/protected-paths-rule.ts');

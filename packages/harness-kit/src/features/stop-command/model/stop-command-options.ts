@@ -41,25 +41,51 @@ const PositiveIntSchema = Schema.Int.check(Schema.isGreaterThan(0));
  * - `output`: how its output is shortened for the agent (`maxLines` 120, `maxLineChars` 300, `dedupe` `none`).
  */
 export const StopCommandOptionsSchema = Schema.Struct({
-  diffBase: DiffBaseSchema.pipe(Schema.Array, Schema.optionalKey),
-  envSetup: Schema.optionalKey(Schema.String),
-  fallbackRun: Schema.optionalKey(Schema.NonEmptyString),
+  diffBase: DiffBaseSchema.pipe(Schema.Array)
+    .annotate({
+      description: "The ways to find the diff base, the first found winning: `session-start` (the commit `HEAD` was on when the session began), `{ mergeBase }` or `{ ref }`; `['session-start']` when absent.",
+    })
+    .pipe(Schema.optionalKey),
+  envSetup: Schema.optionalKey(
+    Schema.String.annotate({
+      description: 'Shell text run before the command in the same shell, such as `source "$NVM_DIR/nvm.sh" && nvm use`.',
+    }),
+  ),
+  fallbackRun: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: 'The command to run on the whole tree when no diff base is found; without it the changes since `HEAD` are judged.',
+    }),
+  ),
   output: Schema.optionalKey(
     Schema.Struct({
       dedupe: Schema.optionalKey(Schema.Literals(['none', 'tsc'])),
       maxLineChars: Schema.optionalKey(PositiveIntSchema),
       maxLines: Schema.optionalKey(PositiveIntSchema),
+    }).annotate({
+      description: 'How the output is shortened for the agent: `maxLines` (120), `maxLineChars` (300) and `dedupe` (`none`, or `tsc` to show each TypeScript error once).',
     }),
   ),
   require: Schema.optionalKey(
     Schema.Struct({
       file: Schema.NonEmptyString,
       hint: Schema.NonEmptyString,
+    }).annotate({
+      description: 'A `file` the command needs, relative to the folder; while it is missing the stop blocks with `hint`.',
     }),
   ),
-  retryOnExit: Schema.Int.pipe(Schema.Array, Schema.optionalKey),
-  run: Schema.NonEmptyString,
-  whenChanged: Schema.String.pipe(Schema.Array, Schema.optionalKey),
+  retryOnExit: Schema.Int.pipe(Schema.Array)
+    .annotate({
+      description: 'Exit codes after which the command runs once more, such as 130 and 143 for an interruption.',
+    })
+    .pipe(Schema.optionalKey),
+  run: Schema.NonEmptyString.annotate({
+    description: 'The command, run by `bash` in the folder the Policy works in; `{diff_base}` stands for the diff base commit.',
+  }),
+  whenChanged: Schema.String.pipe(Schema.Array)
+    .annotate({
+      description: 'Globs, relative to that folder, of the changed files (committed since the diff base, uncommitted or untracked) that make it run; any change when absent.',
+    })
+    .pipe(Schema.optionalKey),
 });
 
 /**

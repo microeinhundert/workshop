@@ -124,6 +124,20 @@ describe('invocations: the folder and environment of each command (lib.sh comman
     assert.include(foldersOf(source), 'git push @ ?');
   });
 
+  it('walks the substitutions of an element assignment, loses the variable it sets and keeps it out of the environment', () => {
+    assert.deepStrictEqual(foldersOf('a[$(git push)]=1; m["$(git fetch)"]+=x; b[0]=$(git status)'), ['git push @ /work/repo', 'git fetch @ /work/repo', 'git status @ /work/repo']);
+    assert.include(foldersOf('DIR=/opt/app; DIR[1]=/x; cd $DIR; git push'), 'git push @ ?');
+    assert.deepStrictEqual(environmentOf('a[0]=x GIT_DIR=/x/.git git status'), [
+      {
+        cwd: '/work/repo',
+        env: {
+          GIT_DIR: '/x/.git',
+        },
+        extendEnv: true,
+      },
+    ]);
+  });
+
   it('reads a quoted "; cd x" as text, not as a hop, unlike the reference', () => {
     assert.deepStrictEqual(foldersOf('echo "done; cd /tmp"; git push'), ["echo 'done; cd /tmp' @ /work/repo", 'git push @ /work/repo']);
   });

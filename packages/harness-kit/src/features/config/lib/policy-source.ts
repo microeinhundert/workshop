@@ -12,6 +12,7 @@ import { ConfigChain, type ConfigChainFiles } from '#src/features/config/model/c
 import { ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 import type { ConstructorServices, PolicyConstructor } from '#src/features/config/model/policy-constructor.ts';
 import type { Forge } from '#src/features/forge/model/forge.ts';
+import type { ExplainedPolicies } from '#src/features/hook/lib/hook-explain.ts';
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import { HookPolicies } from '#src/features/hook/model/hook-policies.ts';
 import { type Policy, providePolicy } from '#src/features/hook/model/policy.ts';
@@ -214,17 +215,21 @@ export const activeConfig = Effect.fn('activeConfig')(function* (configFile: str
 });
 
 /**
- * The Policies a hook of the configuration `--config` names, or the one at the repository root, runs, configured and
- * the kit's own, each with the services of the context; `harness-kit explain` builds them on a session state that
- * writes nothing (`withoutStateWrites`), and their tracker refuses every operation that changes it.
+ * The Policies a hook of the configuration `--config` names, or the one at the repository root, runs: the configured
+ * ones, and the kit's own (`internal`, which run after them and which `explain` does not list), each with the services
+ * of the context; `harness-kit explain` builds them on a session state that writes nothing (`withoutStateWrites`), and
+ * their tracker refuses every operation that changes it.
  */
 export const explainedPolicies = Effect.fn('explainedPolicies')(function* (flag: Option.Option<string>) {
   const configured = yield* configuredPolicies(BUILT_IN_CONSTRUCTORS, flag, 'read-only');
-  const builtIn = yield* builtInPolicies;
+  const internal = yield* builtInPolicies;
 
-  const policies: readonly Policy[] = [...configured.policies, ...builtIn];
+  const explained: ExplainedPolicies = {
+    configured: configured.policies,
+    internal,
+  };
 
-  return policies;
+  return explained;
 });
 
 /**

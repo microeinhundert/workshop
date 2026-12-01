@@ -9,6 +9,16 @@ import { appliesTo, type Policy } from '#src/features/hook/model/policy.ts';
 import { mergeDecisions } from '#src/features/hook/model/verdict.ts';
 
 /**
+ * The Policies `explain` runs for a call: the configured ones, which it lists, and the kit's own (`touches`), which run
+ * after them as in a hook but which it leaves out of what it prints, since no configuration names them and they never
+ * object.
+ */
+export interface ExplainedPolicies<Requirements = never> {
+  readonly configured: readonly Policy<Requirements>[];
+  readonly internal: readonly Policy<Requirements>[];
+}
+
+/**
  * The call a payload on standard input describes; fails with `HookInputInvalid` when it cannot be read.
  */
 const explainedInput = Effect.gen(function* () {
@@ -150,16 +160,23 @@ const answerLine = (input: HookInput, outcomes: readonly PolicyOutcome[]) => {
 };
 
 /**
- * Explains what the hook would answer the call whose payload is on standard input: prints each Policy that runs with
- * its Decision and timing, the Policies that do not run, and the merged answer with its exit code. It runs the
- * Policies as the hook does, so give it Policies whose state writes go nowhere; it answers nothing itself.
+ * Explains what the hook would answer the call whose payload is on standard input: prints each configured Policy that
+ * runs with its Decision and timing, the configured Policies that do not run, and the merged answer with its exit code.
+ * It runs every Policy as the hook does, the kit's internal ones after the configured ones, so give it Policies whose
+ * state writes go nowhere; it answers nothing itself, and lists no internal Policy.
  */
-export const explainHook = Effect.fn('explainHook')(function* <Requirements>(policies: readonly Policy<Requirements>[]) {
+export const explainHook = Effect.fn('explainHook')(function* <Requirements>({ configured, internal }: ExplainedPolicies<Requirements>) {
   const input = yield* explainedInput;
-  const outcomes = yield* decideEach(policies, input);
+  const outcomes = yield* decideEach([...configured, ...internal], input);
   const answer = yield* answerLine(input, outcomes);
 
-  const lines = [callLine(input), ...Array.map(outcomes, outcomeLine), ...notRunLines(policies, input), answer];
+  const shown = Array.filter(outcomes, (outcome) => {
+    return Array.some(configured, (policy) => {
+      return policy.id === outcome.policy;
+    });
+  });
+
+  const lines = [callLine(input), ...Array.map(shown, outcomeLine), ...notRunLines(configured, input), answer];
 
   yield* Effect.forEach(
     lines,

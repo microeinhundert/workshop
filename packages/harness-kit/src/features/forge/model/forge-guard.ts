@@ -13,8 +13,16 @@ const VerdictKindSchema = CommandKindSchema.pick(['approve', 'merge']);
  * lets it run. Scope it to a stack with the entry's `stack`.
  */
 export const ForgeGuardOptionsSchema = Schema.Struct({
-  refuse: Schema.Array(VerdictKindSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(VerdictKindSchema.literals))),
-  unreadable: Schema.Literals(['allow', 'refuse']).pipe(Schema.withDecodingDefaultKey(Effect.succeed('refuse'))),
+  refuse: Schema.Array(VerdictKindSchema)
+    .annotate({
+      description: 'The verdicts no agent may give on a pull request.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(VerdictKindSchema.literals))),
+  unreadable: Schema.Literals(['allow', 'refuse'])
+    .annotate({
+      description: '`refuse` refuses a forge command whose effect cannot be read; `allow` lets it run.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed('refuse'))),
 });
 
 /**

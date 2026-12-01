@@ -2,6 +2,7 @@ import { Array, Effect, Function, Option, pipe } from 'effect';
 
 import type { HarnessKitReference, ReferencePolicy } from '#src/shared/model/harness-kit-reference.ts';
 import { frontMatter, type GeneratedPage, inlineCode, jsonBlock, pageText, table } from '#src/shared/model/markdown.ts';
+import { optionsTable } from '#src/shared/model/reference/option-tables.ts';
 
 /**
  * A list of a built-in Policy's rule as inline code, or what stands in for it when the rule has none.
@@ -30,10 +31,18 @@ const onByDefault = (policy: ReferencePolicy) => {
 };
 
 /**
- * One built-in Policy's section: its defaults as a table, then the JSON Schema of its options.
+ * One built-in Policy's section: its defaults as a table, its options as a table with their types, defaults and
+ * descriptions (`optionsTable`), then the JSON Schema of its options.
  */
 const policySection = Effect.fn('policySection')(function* (policy: ReferencePolicy) {
   const options = yield* jsonBlock(policy.options);
+
+  const optionRows = Option.match(optionsTable(policy), {
+    onNone: Function.constant(''),
+    onSome: (rows) => {
+      return `${rows}\n\n`;
+    },
+  });
 
   const defaults = table(
     ['Default', 'Value'],
@@ -47,7 +56,7 @@ const policySection = Effect.fn('policySection')(function* (policy: ReferencePol
     ],
   );
 
-  return `## ${inlineCode(policy.name)}\n\n${inlineCode(`{ use: '${policy.name}', id: '…', options: { … } }`)}\n\n${defaults}\n\nOptions:\n\n${options}`;
+  return `## ${inlineCode(policy.name)}\n\n${inlineCode(`{ use: '${policy.name}', id: '…', options: { … } }`)}\n\n${defaults}\n\nOptions:\n\n${optionRows}JSON Schema of the options:\n\n${options}`;
 });
 
 /**

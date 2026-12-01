@@ -49,6 +49,14 @@ layer(SESSION_STATE_LAYER)('protected-paths over what it cannot resolve', (it) =
     });
   });
 
+  it.effect('refuses a write to the protected path a variable holds, which an element assignment does not hide', () => {
+    return Effect.gen(function* () {
+      const found = yield* answered(['a=config/app.json; a[1]=x; echo hi > $a', `a=config/app.json; a[1]=x; echo hi > "\${a}"`]);
+
+      assert.deepStrictEqual(found, ['refuse', 'refuse']);
+    });
+  });
+
   it.effect('asks about a pattern that may name a protected path, lets one that cannot through and refuses one that lies in a protected folder or expands to a protected path', () => {
     return Effect.gen(function* () {
       const found = yield* answered(['rm -f secret*/token', 'rm -f config/*.json', 'echo k | tee config/{app,web}.json', 'rm -f dist/*.js', 'rm -f config/*.yaml', 'rm -f secrets/*.key']);

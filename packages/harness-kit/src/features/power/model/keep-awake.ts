@@ -38,8 +38,16 @@ export const DEFAULT_KEEP_AWAKE_COMMANDS: readonly [KeepAwakeCommand, ...KeepAwa
  *   (default `true`); when `false`, every stop releases it.
  */
 export const KeepAwakeOptionsSchema = Schema.Struct({
-  command: Schema.String.pipe(Schema.NonEmptyArray, Schema.optionalKey),
-  rearmOnStopBlock: Schema.optionalKey(Schema.Boolean),
+  command: Schema.String.pipe(Schema.NonEmptyArray)
+    .annotate({
+      description: 'The keep-awake command, its program and arguments; when absent, the first the machine has of `caffeinate -i -t 3600` and `systemd-inhibit --what=idle … sleep 3600`.',
+    })
+    .pipe(Schema.optionalKey),
+  rearmOnStopBlock: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description: 'Whether a stop that a stop check blocks keeps the machine awake for the turn that goes on (`true` when absent); `false` releases it at every stop.',
+    }),
+  ),
 });
 
 /**

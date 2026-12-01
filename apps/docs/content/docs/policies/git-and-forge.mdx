@@ -3,9 +3,21 @@ title: Git and forge
 description: Eight guards that read the git and forge commands a Bash call would run, and refuse commits and pushes to shared branches, lost stashes, merges only people should make.
 ---
 
-An agent works fast and in many places at once: subagents, worktrees, background tasks. These guards keep its git habits safe: work happens on a branch of its own with a name that links its issue, nothing is pushed to a shared branch, a stash is never lost, and merging and approving stay with people. Each guard reads the commands a Bash call would actually run, including after `cd`, with `git -C`, behind wrappers and in `sh -c`, and asks the repository with git itself.
+An agent works fast and in many places at once: subagents, worktrees, background tasks. These guards keep its git habits safe:
 
-None is on by default. The guards that refuse fail closed; `commit-subject`, which only objects afterwards, fails open.
+- work happens on a branch of its own, named after its issue;
+- nothing is pushed to a shared branch;
+- a stash is never lost;
+- merging and approving stay with people.
+
+Each guard reads the commands a Bash call would actually run (after `cd`, with `git -C`, behind wrappers, in `sh -c`) and asks the repository with git itself.
+
+<Callout title="Off by default">The guards that refuse fail closed; `commit-subject`, which only objects afterwards, fails open.</Callout>
+
+<Cards>
+  <Card title="Recipe: stop force-pushes to shared branches" href="/docs/recipes/stop-force-pushes" />
+  <Card title="Recipe: issue keys in branch names" href="/docs/recipes/issue-keys" />
+</Cards>
 
 ## The guards
 
@@ -26,45 +38,45 @@ None is on by default. The guards that refuse fail closed; `commit-subject`, whi
 
 ## The git conventions preset
 
-`GIT_CONVENTIONS` holds `branch-name`, `push-target`, `stash-safety`, `commit-subject`, `readonly-agents` and `branch-switch` with their defaults. Spread it into `policies`, and change an entry's options by mapping over it, since one id may appear only once. `merge-method` and `forge-guard` depend on a team's branches and process, so add them yourself:
+`GIT_CONVENTIONS` holds `branch-name`, `push-target`, `stash-safety`, `commit-subject`, `readonly-agents` and `branch-switch` with their defaults. Spread it into `policies`; to change an entry, map over the preset or filter it out and write your own: a second entry with the same id is an error. `merge-method` and `forge-guard` depend on a team's branches and process, so add them yourself:
 
 <include meta='title="harness.config.ts"'>../../../examples/policies/git.config.ts</include>
 
 ## What the agent sees
 
-```text
+```harness
 Blocked: this commit would land on main, a shared branch.
 Fix: Move the work onto a branch of its own first: git switch -c <task type>/<issue key>-<slug>, then commit.
 ```
 
-```text
+```harness
 Blocked: the branch name feature/x does not follow <task type>/<issue key>-<slug>: its slug x does not open with a lowercased issue key, such as abc-123.
 Fix: Rename the branch while it has no commits of its own: git branch -m <task type>/<issue key>-<slug>, then commit as a separate command.
 ```
 
-```text
+```harness
 Blocked: this push writes to main, a shared branch.
 Fix: Move the work onto a branch of its own: git switch -c <task type>/<issue key>-<slug> --no-track origin/main, then push that branch. If you genuinely need to move a shared branch, run the push yourself, outside the agent.
 ```
 
-```text
+```harness
 Blocked: git stash pop applies the newest entry and drops it. This main checkout shares its stack with every worktree of the repository, which holds no entries.
 Fix: Look first: git stash list; use an entry without dropping it: git stash apply stash@{0}. If it must go, run git stash pop yourself, outside the agent.
 ```
 
-```text
+```harness
 Blocked: git switch from the worker agent switches the branch of the checkout the session shares.
 Fix: Work in a worktree of your own instead: use EnterWorktree, or have the agent spawned with isolation: "worktree".
 ```
 
-```text
+```harness
 Blocked by the forge guard: this command would merge a pull request, which only a person does here.
 Fix: Leave the merge or approval to a person: say in your answer that the pull request is ready for them.
 ```
 
 `commit-subject` cannot refuse a commit that already happened; it shows the agent an objection after the call:
 
-```text
+```harness
 The commit subject “Add docs” needs another wording: it repeats the subject of an earlier commit on this branch.
 Fix: Say what this commit does: git commit --amend -m "<issue key> - <what this commit does>".
 ```

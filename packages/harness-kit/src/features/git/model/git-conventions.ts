@@ -1,8 +1,9 @@
-import type { PolicyEntrySchema } from '#src/features/config/model/harness-config.ts';
+import type { PolicyEntryInput } from '#src/features/config/model/define-config.ts';
 
 /**
  * The git-conventions preset: the git and agent guards with their default options, as configuration entries a
- * configuration spreads into its `policies` and overrides by id (`{ ...entry, options: { … } }`):
+ * configuration spreads into its `policies`. An id names one entry of a file, so a configuration changes an entry by
+ * mapping over the preset (`{ ...entry, options: { … } }` for its id), or filters it out and writes its own:
  *
  * - `branch-name`: no commit on the repository's default branch (the one `origin/HEAD` names, else `main`); a branch's
  *   first commit only once it is named `<task type>/<issue key>-<slug>`.
@@ -14,7 +15,7 @@ import type { PolicyEntrySchema } from '#src/features/config/model/harness-confi
  *
  * `merge-method` and `forge-guard` depend on a team's branches and stacks, so the preset leaves them out.
  */
-export const GIT_CONVENTIONS: readonly (typeof PolicyEntrySchema.Encoded)[] = [
+export const GIT_CONVENTIONS: readonly PolicyEntryInput[] = [
   {
     id: 'branch-name',
     use: 'branch-name',

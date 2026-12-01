@@ -1,7 +1,6 @@
 import { Array, Duration, Function, Result } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { type HookBypassOptions, HookBypassOptionsSchema, sameDisableEnv } from '#src/features/protection/model/hook-bypass-options.ts';
 
@@ -55,7 +54,7 @@ export const HOOK_BYPASS = builtInConstructor({
     events: ['PreToolUse'],
     tools: ['Bash'],
   }),
-  name: PolicyConstructorNameSchema.make('hook-bypass'),
+  name: 'hook-bypass',
   options: HookBypassOptionsSchema,
   rules: () => {
     return import('#src/features/protection/lib/hook-bypass-rule.ts');

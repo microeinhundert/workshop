@@ -3,7 +3,9 @@ title: Migrating hand-written hooks
 description: Replacing a project's hook scripts with harness-kit Policies, with this repository's own configuration as the worked example.
 ---
 
-Hand-written hooks are shell or Node scripts registered one by one in `.claude/settings.json`. Each reads the payload itself, decides on its own, and has to get Claude Code's exit codes right: a crash or an exit code other than 0 and 2 lets the tool call through. harness-kit replaces them with one command line and a list of Policies, and its hook fails closed.
+Hand-written hooks are scripts registered one by one in `.claude/settings.json`. Each reads the payload itself and has to get Claude Code's exit codes right: a crash, or an exit code other than 0 and 2, lets the tool call through.
+
+harness-kit replaces them with one command line and a list of Policies, and its hook fails closed.
 
 ## 1. List what each hook decides
 
@@ -39,4 +41,6 @@ It writes one entry per event a Policy runs for, matching only the tools the Pol
 
 ## 4. Check it
 
-`harness-kit config check` names every problem of the configuration with its fix. To see what a call would get, save a payload and run `harness-kit explain < payload.json`: it prints each Policy that runs with its Decision and timing, and the merged answer with its exit code ([Debugging a configuration](/docs/guides/debugging)). Port the cases your old hook scripts were written for into tests of the new configuration ([Testing a configuration](/docs/guides/testing)), so the migration keeps every guard it replaced.
+- `harness-kit config check` names every problem of the configuration with its fix.
+- `harness-kit explain < payload.json` prints each Policy that runs for a saved call, with its Decision and timing, and the merged answer ([Debugging a configuration](/docs/guides/debugging)).
+- Port the cases your old hook scripts were written for into tests of the new configuration ([Testing a configuration](/docs/guides/testing)), so the migration keeps every guard it replaced.

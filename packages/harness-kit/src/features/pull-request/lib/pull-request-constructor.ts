@@ -1,7 +1,6 @@
 import { Duration, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { PullRequestOptionsSchema } from '#src/features/pull-request/model/pull-request-options.ts';
 
 /**
@@ -20,7 +19,7 @@ export const PULL_REQUEST_CONSTRUCTOR = builtInConstructor({
     events: ['PostToolUse', 'Stop'],
     tools: ['Bash'],
   }),
-  name: PolicyConstructorNameSchema.make('pull-request'),
+  name: 'pull-request',
   options: PullRequestOptionsSchema,
   rules: () => {
     return import('#src/features/pull-request/lib/pull-request-rule.ts');

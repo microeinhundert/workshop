@@ -36,10 +36,12 @@ export type Variables = {
 };
 
 /**
- * A variable a command line assigns: its name, the source text of its value, and whether a command or process
- * substitution builds the value.
+ * A variable a command line assigns: its name, the source text of its value, whether a command or process
+ * substitution builds the value, and whether it sets one element of an array (`a[1]=x`), which leaves the rest of the
+ * variable as it was.
  */
 export interface LineAssignment {
+  readonly element: boolean;
   readonly name: string;
   readonly substituted: boolean;
   readonly text: string;
@@ -97,6 +99,7 @@ const builtinAssignment = (word: Word): Option.Option<LineAssignment> => {
         }),
         Option.map((name): LineAssignment => {
           return {
+            element: false,
             name,
             substituted: Array.some(word.parts, isSubstitution),
             text: pipe(first.text, String.slice(name.length + 1), String.concat(partsText(Array.drop(word.parts, 1)))),
@@ -111,8 +114,9 @@ const builtinAssignment = (word: Word): Option.Option<LineAssignment> => {
  * The variables a simple command assigns: its assignments, and the `name=value` arguments of an assigning builtin.
  */
 const commandAssignments = (command: SimpleCommand): readonly LineAssignment[] => {
-  const own = Array.map(command.assignments, ({ name, value }): LineAssignment => {
+  const own = Array.map(command.assignments, ({ name, subscript, value }): LineAssignment => {
     return {
+      element: Option.isSome(subscript),
       name,
       substituted: Array.some(value.parts, isSubstitution),
       text: partsText(value.parts),
@@ -146,12 +150,35 @@ export const lineAssignments = (script: Script): readonly LineAssignment[] => {
 };
 
 /**
- * The values of some assignments by name; a later assignment of a name replaces an earlier one.
+ * The values of some assignments by name, as text a guard scans for what a variable may hold: a later assignment of a
+ * name replaces an earlier one, but an element assignment (`a[1]=x`) adds its value to the one before, which `$a` (the
+ * array's first element) may still be.
  */
 export const assignedValues = (assignments: readonly LineAssignment[]): Variables => {
+  const names = Array.dedupe(
+    Array.map(assignments, ({ name }) => {
+      return name;
+    }),
+  );
+
   return Record.fromEntries(
-    Array.map(assignments, ({ name, text }) => {
-      return [name, text];
+    Array.map(names, (name) => {
+      const own = Array.filter(assignments, (assignment) => {
+        return assignment.name === name;
+      });
+
+      const whole = Option.getOrElse(
+        Array.findLastIndex(own, ({ element }) => {
+          return !element;
+        }),
+        Function.constant(0),
+      );
+
+      const texts = Array.map(Array.drop(own, whole), ({ text }) => {
+        return text;
+      });
+
+      return [name, Array.join(texts, ' ')];
     }),
   );
 };

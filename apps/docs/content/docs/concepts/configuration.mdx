@@ -3,11 +3,15 @@ title: The configuration
 description: Where harness-kit finds its configuration, how entries are written, how a repository extends a central configuration, and how a person loosens one Policy on purpose.
 ---
 
-The configuration is the one file that says which guardrails a repository has. It is a TypeScript module whose default export is the configuration, typed by `defineConfig`, or the same object as JSON. The kit decodes it on every hook call and refuses a key it does not know, so a misspelt option fails loudly instead of leaving a Policy looser than written.
+The configuration is the one file that says which guardrails a repository has: a TypeScript module whose default export is typed by `defineConfig`, or the same object as JSON. `defineConfig` also types each entry's `options` by the built-in Policy its `use` names, so options of the wrong shape fail the type check.
+
+<Callout title="A typo fails loudly">The kit decodes the configuration on every hook call and refuses a key it does not know, so a misspelt option never leaves a Policy looser than written.</Callout>
 
 ## Where it is found
 
-harness-kit looks in the repository root, the top of the git working copy Claude Code runs in, for `harness.config.ts` or `harness.config.json`; having both is an error. Every command takes `--config <path>` to use another file, which is how a plugin passes its own. In a git worktree, the worktree's own root counts, so each worktree can be on its own version of the configuration.
+- harness-kit looks for `harness.config.ts` or `harness.config.json` in the repository root, the top of the git working copy Claude Code runs in. Having both is an error.
+- Every command takes `--config <path>` to use another file, which is how a plugin passes its own.
+- In a git worktree, the worktree's own root counts, so each worktree can be on its own version of the configuration.
 
 ## The keys of a configuration
 
@@ -52,7 +56,7 @@ A preset is ready-made data for a common tool. A preset is never code of its own
 
 - **Command tables** for `command-policy`: `preset: 'kubectl'`, `preset: 'helm'`, `preset: 'package-manager'` and more ([Commands](/docs/policies/commands)).
 - **Formatters** for `format-on-edit`: `preset: 'prettier'`, `preset: 'biome'`, `preset: 'gofmt'` and more ([Formatting](/docs/policies/formatting)).
-- **`GIT_CONVENTIONS`**, the git guards with their defaults, which you spread into `policies` and override by id ([Git and forge](/docs/policies/git-and-forge)).
+- **`GIT_CONVENTIONS`**, the git guards with their defaults, which you spread into `policies`. An id names one entry of a file, so change one of its entries by mapping over the preset, or filter it out and write your own ([Git and forge](/docs/policies/git-and-forge)); a second entry with the same id is an error, not an override.
 
 The [presets reference](/docs/reference/presets) lists them all with their values.
 
@@ -81,7 +85,7 @@ Sometimes a person needs to do what a Policy refuses: run a production `kubectl`
 
 The refused call then goes through, and the agent reads what was let through:
 
-```text
+```harness title="What the agent reads"
 Override: the environment variable ALLOW_KUBECTL lets through what Policy kubectl refuses (`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.).
 ```
 

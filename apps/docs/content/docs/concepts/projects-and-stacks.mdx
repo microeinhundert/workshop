@@ -21,7 +21,12 @@ A **stack** is the ecosystem a folder belongs to. Without configuration the kit 
 
 A folder's stack is the first one whose marker it holds. The configuration's `stacks` replaces the list; see the example below.
 
-An entry with `stack: 'ruby'` runs only where the nearest folder, up from each file the call touches to the repository root, holds the stack's marker, and works in that folder. So in a monorepo a Ruby formatter formats `api/app/models/user.rb` from `api/`, and stays out of `web/`. `whenFile: 'bin/rails'` does the same with any file as the marker. A call that touches files in two such folders runs the Policy once in each, and a refusal in either refuses the call.
+<Callout title="Keep the order">Write `stacks` as a list of `{ name, detect }`, which keeps its order. A map of `stacks.<name>.detect` works too, read in the order its keys are written, which a formatter or a lint that sorts keys can change.</Callout>
+
+An entry with `stack: 'ruby'` runs only where the nearest folder up from each touched file holds the stack's marker, and works in that folder. In a monorepo, a Ruby formatter formats `api/app/models/user.rb` from `api/` and stays out of `web/`.
+
+- `whenFile: 'bin/rails'` does the same with any file as the marker.
+- A call that touches files in two such folders runs the Policy once in each; a refusal in either refuses the call.
 
 ## Projects
 
@@ -33,17 +38,47 @@ The configuration's `projects` says where the catalog comes from:
 - `{ file: './projects.json' }`, the same catalog as JSON beside it;
 - `{ command: './bin/projects' }`, an executable of the [protocol](/docs/integrations/protocol) that answers `resolve_project`.
 
-A catalog has `groups`, `kinds` (each kind's stack, gates and deploy branches), `projects` (each with a `name`, `group` and `kind`, and anything of its own) and `excluded`. A repository is looked up by its **identity**, by default the last part of its `origin` remote's URL without `.git`; `projects.identity` can choose the folder name, the whole remote URL or a fixed name instead.
+| Catalog key | What it holds                                                   |
+| ----------- | --------------------------------------------------------------- |
+| `groups`    | the groups projects belong to, with their tracker projects      |
+| `kinds`     | each kind's stack, gates and deploy branches                    |
+| `projects`  | each with a `name`, `group` and `kind`, and anything of its own |
+| `excluded`  | repositories the catalog leaves out on purpose                  |
+
+A repository is looked up by its **identity**: by default the last part of its `origin` remote's URL without `.git`. `projects.identity` can choose the folder name, the whole remote URL or a fixed name instead.
 
 A catalog like this usually lives in the [central configuration](/docs/concepts/configuration#extending-a-central-configuration) every repository extends:
 
 <include meta='title="central.config.ts"'>../../../examples/concepts/projects.config.ts</include>
 
-A repository the catalog does not list is "not listed", never a project without fields: a Policy that needs the project says so, and its fail mode decides. A catalog with a problem (an undeclared group or kind, a name listed twice, a stack the configuration does not know) fails with every problem on its own line. Without `projects`, every repository is not listed.
+<Accordions>
+<Accordion title="A repository the catalog does not list">
+
+It is "not listed", never a project without fields: a Policy that needs the project says so, and its fail mode decides. Without `projects`, every repository is not listed.
+
+</Accordion>
+<Accordion title="A catalog with a problem">
+
+An undeclared group or kind, a name listed twice, or a stack the configuration does not know fails the catalog, with every problem on its own line.
+
+</Accordion>
+</Accordions>
 
 ## The package manager
 
-Several Policies run the project's install command or programs from `node_modules`, so the kit names the project's package manager: the configuration's `packageManager` (`npm`, `pnpm` or `bun`), else the `packageManager` field or the lockfile of the nearest folder that has one, else npm. From it follow the install command (`npm ci`, `pnpm install --frozen-lockfile`, `bun install --frozen-lockfile`), the program runner (`npx`, `pnpm exec`, `bunx`) and the folders packages are installed into. Lockfiles of two managers, or a yarn project, fail with the files to fix.
+Several Policies run the project's install command or programs from `node_modules`, so the kit names the project's package manager, first found wins:
+
+1. the configuration's `packageManager` (`npm`, `pnpm` or `bun`);
+2. the `packageManager` field or the lockfile of the nearest folder that has one;
+3. npm.
+
+| Manager | Install command                  | Program runner |
+| ------- | -------------------------------- | -------------- |
+| npm     | `npm ci`                         | `npx`          |
+| pnpm    | `pnpm install --frozen-lockfile` | `pnpm exec`    |
+| bun     | `bun install --frozen-lockfile`  | `bunx`         |
+
+Lockfiles of two managers, or a yarn project, fail with the files to fix.
 
 ## Related
 

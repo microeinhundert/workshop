@@ -17,7 +17,7 @@ describe('docsPageData', () => {
       });
 
       assert.strictEqual(sidebar.children[0]?.$id, 'index.mdx');
-      assert.lengthOf(sections, 8);
+      assert.lengthOf(sections, 9);
       assert.isTrue(
         Array.every(sidebar.children, (node) => {
           return node.type !== 'folder';

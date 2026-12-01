@@ -1,6 +1,7 @@
 import { Array, type Duration, Function, Match, Option, Order, pipe, Schema, String } from 'effect';
 
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
+import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 
 /**
  * Where a rules source applies: `always`, in a repository of any stack (`stack`), or in a repository of a project of
@@ -53,17 +54,22 @@ const isBelowRulesFolder = (target: string): boolean => {
  * A target folder: relative to the session's folder, below `.claude/rules/`, with no `.` or `..` segment.
  */
 const TargetSchema = Schema.NonEmptyString.check(
-  Schema.makeFilter((target) => {
-    const plain = Array.every(String.split(target, '/'), (segment) => {
-      return !Array.contains(UNPLAIN_SEGMENTS, segment);
-    });
+  Schema.makeFilter(
+    (target) => {
+      const plain = Array.every(String.split(target, '/'), (segment) => {
+        return !Array.contains(UNPLAIN_SEGMENTS, segment);
+      });
 
-    if (plain && isBelowRulesFolder(target)) {
-      return true;
-    }
+      if (plain && isBelowRulesFolder(target)) {
+        return true;
+      }
 
-    return `is not a folder below ${RULES_FOLDER} (no . or .. segment, no trailing /): ${target}`;
-  }),
+      return `is not a folder below ${RULES_FOLDER} (no . or .. segment, no trailing /): ${target}`;
+    },
+    {
+      toJsonSchema: unexpressedCheck,
+    },
+  ),
 );
 
 /**
@@ -87,10 +93,24 @@ export type IgnoreMode = typeof IgnoreModeSchema.Type;
  * - `deadlineMillis`: how long the sync may take before it says why it could not finish (default 6000).
  */
 export const RulesOptionsSchema = Schema.Struct({
-  deadlineMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
-  ignore: Schema.optionalKey(IgnoreModeSchema),
-  sources: Schema.Array(RuleSourceSchema),
-  target: Schema.optionalKey(TargetSchema),
+  deadlineMillis: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+      description: 'How long the sync may take, in milliseconds, before it says why it could not finish (6000 when absent).',
+    }),
+  ),
+  ignore: Schema.optionalKey(
+    IgnoreModeSchema.annotate({
+      description: "What it does when git does not ignore the target: `info-exclude` adds it to the repository's `info/exclude` and warns only if git still does not ignore it, `warn` only warns, `none` does neither; `info-exclude` when absent.",
+    }),
+  ),
+  sources: Schema.Array(RuleSourceSchema).annotate({
+    description: 'The folders to copy `*.md` rules from, each `{ from, scope, into? }`, `scope` being `always`, `stack` (`{stack}` in the path) or `group` (`{group}`).',
+  }),
+  target: Schema.optionalKey(
+    TargetSchema.annotate({
+      description: "The folder below `.claude/rules/`, relative to the session's folder, that the sync owns and refills at each start; `.claude/rules/harness` when absent.",
+    }),
+  ),
 });
 
 /**

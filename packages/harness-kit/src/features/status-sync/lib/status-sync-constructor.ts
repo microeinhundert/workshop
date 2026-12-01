@@ -1,7 +1,6 @@
 import { Duration, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { StatusSyncOptionsSchema } from '#src/features/status-sync/model/status-sync-options.ts';
 
 /**
@@ -19,7 +18,7 @@ export const STATUS_SYNC_CONSTRUCTOR = builtInConstructor({
     events: ['PreToolUse', 'PostToolUse', 'Stop'],
     tools: ['Bash'],
   }),
-  name: PolicyConstructorNameSchema.make('status-sync'),
+  name: 'status-sync',
   options: StatusSyncOptionsSchema,
   rules: () => {
     return import('#src/features/status-sync/lib/status-sync-rule.ts');

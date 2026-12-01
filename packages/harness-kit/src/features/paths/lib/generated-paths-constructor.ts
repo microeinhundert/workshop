@@ -1,7 +1,6 @@
 import { Array, Duration, Effect, Function, Option, pipe, Predicate, Result, Schema, String } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 
 /**
@@ -29,7 +28,9 @@ export type GeneratedMirror = typeof GeneratedMirrorSchema.Type;
  * The options of `generated-paths`: its `mirrors`.
  */
 const GeneratedPathsOptionsSchema = Schema.Struct({
-  mirrors: Schema.NonEmptyArray(GeneratedMirrorSchema),
+  mirrors: Schema.NonEmptyArray(GeneratedMirrorSchema).annotate({
+    description: 'The generated mirrors, each `{ path, stamp?, sourceField?, hint? }`: a folder whose files are written from a source, which an edit must change instead.',
+  }),
 });
 
 /**
@@ -88,7 +89,7 @@ export const GENERATED_PATHS = builtInConstructor({
     events: ['PreToolUse'],
     tools: ['Bash', ...EDITING_TOOLS],
   }),
-  name: PolicyConstructorNameSchema.make('generated-paths'),
+  name: 'generated-paths',
   options: GeneratedPathsOptionsSchema,
   rules: () => {
     return import('#src/features/paths/lib/generated-paths-rule.ts');

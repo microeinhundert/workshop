@@ -3,7 +3,13 @@ title: Jira
 description: Use Jira Cloud as the tracker, over Jira's REST API with an API token, for the hand-off checks and harness-kit tracker.
 ---
 
-Teams that plan in Jira can give harness-kit a Jira Cloud site as its **tracker**. The kit's Jira adapter talks to Jira's REST API directly, in the hook's own process, so it needs no CLI: only the site, an account's email address and an API token. It answers every tracker operation, including sprints, ranking and custom fields, which [`tracker-fields`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) and [`status-sync`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) use.
+Teams that plan in Jira can give harness-kit a Jira Cloud site as its **tracker**. The adapter talks to Jira's REST API directly, so it needs no CLI: only the site, an account's email address and an API token.
+
+It answers every tracker operation, including sprints, ranking and custom fields, which [`tracker-fields`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) and [`status-sync`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) use.
+
+<Cards>
+  <Card title="Recipe: issue keys in branch names, status synced" href="/docs/recipes/issue-keys" />
+</Cards>
 
 Jira is a tracker only; a configuration that names it as the forge is refused. Pair it with [GitHub](/docs/integrations/github) or an executable forge.
 

@@ -25,7 +25,11 @@ export const MergeMethodRuleSchema = Schema.Struct({
  * The options of `merge-method`: its rules, such as `[{ onto: ['staging', 'stage/*'], forbid: ['squash'] }]`.
  */
 export const MergeMethodOptionsSchema = Schema.Struct({
-  rules: Schema.Array(MergeMethodRuleSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  rules: Schema.Array(MergeMethodRuleSchema)
+    .annotate({
+      description: "The rules, each the merge methods it forbids onto the branches it names, such as `{ onto: ['staging'], forbid: ['squash'] }`.",
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
 });
 
 /**

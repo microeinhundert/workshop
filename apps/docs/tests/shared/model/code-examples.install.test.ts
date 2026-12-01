@@ -178,9 +178,33 @@ const npmrcFor = (npmrc: string, origin: string) => {
   return pipe(npmrc, String.replaceAll(`https://${GITHUB_PACKAGES}`, origin), String.replaceAll(`//${GITHUB_PACKAGES}/`, `${pipe(origin, String.replace(/^http:/u, ''))}/`));
 };
 
+/**
+ * The commands of a shell script, without its shebang, comments, `set` lines and blank lines.
+ */
+const scriptCommands = (script: string) => {
+  return Array.filter(String.split(script, '\n'), (line) => {
+    return String.isNonEmpty(line) && !/^(?:#|set )/u.test(line);
+  });
+};
+
+/**
+ * The lines of the page's install tabs: its `npm` code block that installs the kit.
+ */
+const INSTALL_TABS = /^```npm\n(?<commands>npm install[\s\S]*?)\n```$/mu;
+
 layer(NodeServices.layer, {
   excludeTestServices: true,
 })('The installation page', (it) => {
+  it.effect('shows in its install tabs the commands of the script the test installs with', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const page = yield* fileSystem.readFileString('content/docs/getting-started/installation.mdx');
+      const script = yield* fileSystem.readFileString('examples/getting-started/installation/install.sh');
+
+      assert.deepStrictEqual(String.split(INSTALL_TABS.exec(page)?.groups?.commands ?? '', '\n'), scriptCommands(script));
+    });
+  });
+
   it.effect(
     "installs the kit as it says, with its .npmrc and a token, and the quick start's settings sync turns the hooks on",
     () => {

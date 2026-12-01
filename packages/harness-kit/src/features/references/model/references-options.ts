@@ -20,9 +20,19 @@ export type ReferenceKind = typeof ReferenceKindSchema.Type;
  * - `ruleDoc`: a document the refusal names for how references are written.
  */
 export const ReferencesOptionsSchema = Schema.Struct({
-  keyPrefixes: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
-  kinds: ReferenceKindSchema.pipe(Schema.Array, Schema.optionalKey),
-  ruleDoc: Schema.NonEmptyString.pipe(Schema.optionalKey),
+  keyPrefixes: Schema.NonEmptyString.pipe(Schema.Array)
+    .annotate({
+      description: "The project prefixes of tracker keys; without it, the tracker projects of the repository's project, and without either no tracker key is looked for.",
+    })
+    .pipe(Schema.optionalKey),
+  kinds: ReferenceKindSchema.pipe(Schema.Array)
+    .annotate({
+      description: 'The kinds of reference it looks for; all four when absent.',
+    })
+    .pipe(Schema.optionalKey),
+  ruleDoc: Schema.NonEmptyString.annotate({
+    description: 'A document the refusal names for how references are written.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**

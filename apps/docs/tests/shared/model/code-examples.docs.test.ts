@@ -2,14 +2,15 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
 
-import { includedFiles, inlineCheckedExamples } from '#src/shared/model/code-examples.ts';
-import { handWrittenPages } from '#tests/helpers/docs-files.ts';
+import { includedFiles, inlineCheckedExamples, unhighlightedBlocks } from '#src/shared/model/code-examples.ts';
+import { everyContentPage, handWrittenPages } from '#tests/helpers/docs-files.ts';
 
 /**
- * The folders the type check of this package covers that a page may embed code from: its examples, and the repository's
- * own `harness.config.ts`, which harness-kit's type check covers.
+ * The files a page may embed: code from the folders the type check of this package covers (its examples, and the
+ * repository's own `harness.config.ts`, which harness-kit's type check covers), and the option tables the build
+ * generates from harness-kit's options Schemas (`content/policy-options/`), which hold no code.
  */
-const CHECKED_EXAMPLES = ['examples/', '../../harness.config.ts'];
+const CHECKED_EXAMPLES = ['examples/', '../../harness.config.ts', 'content/policy-options/'];
 
 layer(NodeServices.layer)('The code examples of the docs', (it) => {
   it.effect('come from files the type check covers, never written inline', () => {
@@ -49,6 +50,21 @@ layer(NodeServices.layer)('The code examples of the docs', (it) => {
       );
 
       assert.deepStrictEqual([...inline, ...unchecked, ...missing], []);
+    });
+  });
+
+  it.effect('name a language the site highlights, on every page, the generated ones included', () => {
+    return Effect.gen(function* () {
+      const pages = yield* everyContentPage;
+
+      const plain = Array.flatMap(pages, (page) => {
+        return Array.map(unhighlightedBlocks(page.text), (language) => {
+          return `${page.file}: a code block in ${language}`;
+        });
+      });
+
+      assert.isAbove(pages.length, 40);
+      assert.deepStrictEqual(plain, []);
     });
   });
 });

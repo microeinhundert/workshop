@@ -55,6 +55,25 @@ export const REFERENCE_FIXTURE: HarnessKitReference = {
       failMode: 'closed',
       name: 'gate',
       options: {
+        properties: {
+          globs: {
+            description: 'Globs.',
+            items: {
+              type: 'string',
+            },
+            type: 'array',
+          },
+          mode: {
+            default: 'a',
+            description: 'Which {mode} it | uses.',
+            enum: ['a', 'b'],
+            type: 'string',
+          },
+          run: {
+            type: 'string',
+          },
+        },
+        required: ['run'],
         type: 'object',
       },
       timeoutMillis: 1000,

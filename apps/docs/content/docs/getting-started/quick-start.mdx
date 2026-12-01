@@ -3,59 +3,83 @@ title: Quick start
 description: Write a first harness.config.ts, turn the hooks on, and watch a call being refused.
 ---
 
-This page takes a project that has [installed harness-kit](/docs/getting-started/installation) to working guardrails: a configuration, the hook entries Claude Code runs, and a check in CI that keeps the two in step.
+**You'll:** write a first configuration, turn the hooks on, and watch the agent being refused, in five minutes. You need a project that has [installed harness-kit](/docs/getting-started/installation).
 
-## 1. Write the configuration
+<Steps>
+<Step>
 
-Create `harness.config.ts` at the root of the repository. Its default export is the configuration, and `defineConfig` types it as you write, so your editor completes every key and the name of every built-in Policy; each Policy's options are checked when the configuration loads (step 2):
+### Write the configuration
+
+Create `harness.config.ts` at the root of the repository:
 
 <include meta='title="harness.config.ts"'>../../../examples/getting-started/quick-start.config.ts</include>
 
-Each entry of `policies` turns on one [built-in Policy](/docs/policies): `use` names it, `id` names this entry (in messages, logs and overrides), and `options` configures it. `GIT_CONVENTIONS` is a [preset](/docs/concepts/configuration#presets): a list of ready-made git guard entries you spread in. Two Policies run without an entry, `self-protection` and `hook-bypass`, which keep the agent from switching the guardrails off.
+Each entry turns on one [built-in Policy](/docs/policies): `use` names it, `id` names this entry, `options` configure it. `defineConfig` types the options by the `use`, so your editor completes them and the type check refuses a wrong shape. `GIT_CONVENTIONS` is a [preset](/docs/concepts/configuration#presets), ready-made git guard entries you spread in.
 
-A configuration may also be plain JSON, `harness.config.json`, with the same shape. TypeScript gives you type checking and lets you write [Policies in code](/docs/guides/custom-policy).
+</Step>
+<Step>
 
-## 2. Check it
+### Check it
 
-```sh
+```npm
 npx harness-kit config check
 ```
 
 It loads the configuration as a hook would and names every problem with its fix. A misspelt option is an error, not a silently looser guardrail:
 
-```text
+```harness title="What config check prints"
 The harness configuration harness.config.ts is invalid: the options of kubectl do not decode (Expected no excess property
   at ["bogus"]).
 Fix: Correct harness.config.ts, then run `harness-kit config check` until it passes.
 ```
 
-## 3. Turn the hooks on
+</Step>
+<Step>
 
-```sh
+### Turn the hooks on
+
+```npm
 npx harness-kit settings sync
 ```
 
-This writes the hook entries into `.claude/settings.json`: one entry per hook event a Policy of the configuration runs for, matching only the tools those Policies look at. Every other setting in the file stays as it was. Commit `harness.config.ts` and `.claude/settings.json` together.
+This writes the hook entries into `.claude/settings.json`, leaving every other setting as it was. Commit `harness.config.ts` and `.claude/settings.json` together.
 
-Each entry runs the kit's bundled command line, `harness-kit hook <event>`, with a time limit derived from the Policies' own. If the project's dependencies are not installed yet, the entry says so instead of failing; before a tool call it even then blocks everything but the install command, so a missing install never switches the guards off.
+</Step>
+<Step>
 
-## 4. See it work
+### See it work
 
-Start Claude Code in the repository and ask the agent to delete a pod. The hook refuses the call, and the agent reads why and what to do instead:
+Start Claude Code in the repository and ask the agent to delete a pod. The hook refuses, and the agent reads why and what to do instead:
 
-```text
+```harness title="What the agent reads"
 `kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ```
 
-You can see the same without an agent. Save a hook payload, the JSON Claude Code would send, and let `harness-kit explain` show which Policies run and what each decides:
+</Step>
+<Step>
+
+### Keep it in step in CI
+
+Add a CI step that fails when the configuration and the settings drift apart, say after someone adds a Policy for a new hook event but forgets to sync:
+
+```npm
+npx harness-kit settings check
+```
+
+</Step>
+</Steps>
+
+## Try it without an agent
+
+Save a hook payload, the JSON Claude Code would send, and let `harness-kit explain` show which Policies run and what each decides:
 
 ```sh
 echo '{"session_id":"try","transcript_path":"","cwd":"'"$PWD"'","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"kubectl delete pod web-1"}}' > payload.json
 npx harness-kit explain < payload.json
 ```
 
-```text
+```harness title="What explain prints"
 PreToolUse of Bash in session try
 - kubectl denies (20.9 ms): `kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
@@ -68,16 +92,39 @@ The hook exits with 2 and writes to standard error:
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ```
 
-## 5. Keep it in step in CI
+<Accordions>
+<Accordion title="What the hook entries do">
 
-Add a CI step that fails when the configuration and the settings drift apart, for example after someone adds a Policy for a new hook event but forgets to sync:
+There is one entry per hook event a Policy of the configuration runs for, matching only the tools those Policies look at. Each runs the kit's bundled command line, `harness-kit hook <event>`, with a time limit derived from the Policies' own.
 
-```sh
-npx harness-kit settings check
-```
+If the project's dependencies are not installed yet, the entry says so instead of failing. Before a tool call it even then blocks everything but the install command, so a missing install never switches the guards off.
+
+</Accordion>
+<Accordion title="Policies that run without an entry">
+
+`self-protection` and `hook-bypass` keep the agent from switching the guardrails off. They run in every configuration; see [Protection](/docs/policies/protection).
+
+</Accordion>
+<Accordion title="A configuration in JSON">
+
+A configuration may also be plain JSON, `harness.config.json`, with the same shape. TypeScript gives you type checking as you write, and lets you write [Policies in code](/docs/guides/custom-policy).
+
+</Accordion>
+</Accordions>
 
 ## Next
 
-- [How a hook call is decided](/docs/getting-started/how-a-hook-call-is-decided) explains what happens between Claude Code and the agent.
-- [Built-in Policies](/docs/policies) lists every guardrail by area.
-- [The configuration](/docs/concepts/configuration) covers extending a central configuration and letting a person loosen a Policy on purpose.
+<Cards>
+  <Card title="Recipes" href="/docs/recipes">
+    Stop force-pushes, protect secrets, lint before the agent stops, and more.
+  </Card>
+  <Card title="How a hook call is decided" href="/docs/getting-started/how-a-hook-call-is-decided">
+    What happens between Claude Code and the agent.
+  </Card>
+  <Card title="Built-in Policies" href="/docs/policies">
+    Every guardrail by area.
+  </Card>
+  <Card title="The configuration" href="/docs/concepts/configuration">
+    Extend a central configuration, and let a person loosen a Policy on purpose.
+  </Card>
+</Cards>

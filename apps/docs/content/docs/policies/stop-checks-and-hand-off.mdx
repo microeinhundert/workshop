@@ -3,28 +3,33 @@ title: Stop checks and hand-off
 description: stop-command, work-saved and the hand-off checks keep the agent working until lint passes, the work is saved and the pull request and issue tell the truth.
 ---
 
-"Done" from an agent should mean done: the checks pass, the work is committed and pushed, the pull request exists and describes it, and the issue's status matches. These Policies check that when the agent tries to end its turn, and keep it going, with the reason and fix, when something is missing.
+"Done" from an agent should mean done: the checks pass, the work is committed and pushed, and the pull request and issue tell the truth. These Policies check that when the agent tries to end its turn, and keep it going with the reason and fix: <Decision kind="deny">block-stop</Decision>
 
-They are [stop checks](/docs/concepts/sessions-and-stop-checks), so three rules hold for all of them: a session that touched nothing is never judged, a stop waits for background agents the session launched, and each check blocks only once for each state of what it objects to, so the agent is never stuck in a loop. None is on by default.
+<Callout title="Three rules every stop check follows">
+  A session that touched nothing is never judged; a stop waits for background agents the session launched; and each check blocks only once for each state of what it objects to, so the agent is never stuck in a loop. [Sessions and stop
+  checks](/docs/concepts/sessions-and-stop-checks) explains them.
+</Callout>
+
+None is on by default.
+
+<Cards>
+  <Card title="Recipe: run lint before the agent stops" href="/docs/recipes/lint-before-stop" />
+  <Card title="Recipe: status synced with the pull request" href="/docs/recipes/issue-keys" />
+</Cards>
+
+## Example
+
+<include meta='title="harness.config.ts"'>../../../examples/policies/stop-checks.config.ts</include>
 
 ## `stop-command`
 
 Runs a command, typically lint or tests, scoped to what the session changed, and blocks the stop when it fails. Fails closed, with a 5-minute timeout.
 
-| Option        | What it does                                                                                                                                                                     |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `run`         | the command, run with `bash -c` in the Policy's folder; `{diff_base}` is replaced by the base commit                                                                             |
-| `whenChanged` | globs; when no changed file matches, the stop passes without running                                                                                                             |
-| `diffBase`    | where "changed" starts: `session-start` (the commit `HEAD` was on when the session began, the default), `{ mergeBase: 'origin/main' }`, `{ ref }`; the first that git finds wins |
-| `fallbackRun` | the command to run on the whole tree when no base is found                                                                                                                       |
-| `require`     | `{ file, hint }`: a file that must exist first, such as `node_modules/.bin/turbo`, and what to run when it does not                                                              |
-| `envSetup`    | shell lines run before the command, such as selecting a Node version                                                                                                             |
-| `retryOnExit` | exit codes that run the command once more, such as an interrupted run                                                                                                            |
-| `output`      | how much output the agent reads: `maxLines`, `maxLineChars`, and `dedupe: 'tsc'` to show each TypeScript error once                                                              |
+<include>../../policy-options/stop-command.mdx</include>
 
 Changed means committed since the base, plus uncommitted, plus untracked. The full output is kept in the session state and named in the message:
 
-```text
+```harness title="What the agent reads"
 `npx turbo run lint --filter=...[origin/main]` failed (exit 1). Fix these issues:
 
 src/a.ts(1,1): error TS2322: Type 'string' is not assignable to type 'number'.
@@ -37,25 +42,16 @@ Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...
 
 Blocks a stop while a branch the session touched has uncommitted changes or commits no remote has. Fails open.
 
-| Option              | Default                                                               |
-| ------------------- | --------------------------------------------------------------------- |
-| `require`           | `['committed', 'pushed']`                                             |
-| `protectedBranches` | the repository's default branch, left alone                           |
-| `skipStates`        | `merge`, `rebase`, `cherry-pick`, `revert` in progress are left alone |
-| `remote`            | `origin`                                                              |
+<include>../../policy-options/work-saved.mdx</include>
 
 Deploy branches of the repository's project are left alone too.
 
-```text
+```harness
 `feat/abc-1-docs` in /work/repository holds work that is only on this machine: 2 changed file(s) not committed.
 Fix: Commit the 2 changed file(s) in /work/repository: the subject says what the commit does; leave out files that are not this session's work.
 Push: git push -u origin HEAD
 Commit and push without asking; if the work rightly stays local, say why in your hand-off.
 ```
-
-## Example
-
-<include meta='title="harness.config.ts"'>../../../examples/policies/stop-checks.config.ts</include>
 
 ## Hand-off checks
 

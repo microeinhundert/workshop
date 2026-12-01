@@ -4,7 +4,6 @@ import { Duration, Effect, Function, Layer, Option, pipe, Schema, String } from 
 import { TestConsole } from 'effect/testing';
 
 import { builtInConstructor, type RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { type FailMode, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
@@ -41,7 +40,7 @@ const unloadable = (failMode: FailMode) => {
       events: ['PreToolUse'],
       tools: ['Bash'],
     }),
-    name: PolicyConstructorNameSchema.make('stand-in'),
+    name: 'stand-in',
     options: Schema.Struct({}),
     rules: () => {
       return Promise.reject<StandInRules>(new Error(LOAD_FAILURE));

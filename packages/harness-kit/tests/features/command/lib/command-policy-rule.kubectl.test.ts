@@ -263,4 +263,12 @@ layer(SESSION_STATE_LAYER)('The kubectl preset', (it) => {
       assertTrue(pipe(decisionText(decision), String.includes('delete')));
     });
   });
+
+  it.effect('does not read a quoted heredoc body as commands in a line the parser cannot read completely', () => {
+    return Effect.gen(function* () {
+      const decision = yield* screen(KUBECTL, `cat <<'EOF'\nkubectl --context ${DEV} delete pod web-1\nEOF\necho "unterminated`);
+
+      assert.strictEqual(decision._tag, 'Allow');
+    });
+  });
 });

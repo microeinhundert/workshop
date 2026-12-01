@@ -1,4 +1,4 @@
-import { Array, Duration, Effect, Match, Option, pipe, Record, Result, Schema, Struct } from 'effect';
+import { Array, Duration, Effect, Function, Match, Option, pipe, Predicate, Record, Result, Schema, SchemaAST, Struct, Tuple } from 'effect';
 
 import { PROTOCOL_CONTRACTS } from '#src/app/cli/protocol-command.ts';
 import { COMMAND_PRESETS, PACKAGE_MANAGER_TABLES } from '#src/features/command/model/command-presets.ts';
@@ -83,6 +83,80 @@ const ruleList = (rule: Option.Option<PolicyRule>, list: (built: PolicyRule) => 
 };
 
 /**
+ * The JSON Schema of a constructor's options, read for its options' schemas.
+ */
+const decodeOptionsJsonSchema = Schema.decodeUnknownOption(
+  Schema.StructWithRest(
+    Schema.Struct({
+      properties: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Unknown)),
+    }),
+    [Schema.Record(Schema.String, Schema.Unknown)],
+  ),
+);
+
+/**
+ * The value an entry that leaves an option out gets, as an entry would write it: the option's Schema alone decodes an
+ * empty object to it (`withDecodingDefaultKey`) and encodes it back; none for an option without a default.
+ */
+const optionDefault = (signature: SchemaAST.PropertySignature) => {
+  const alone = Schema.make<Schema.Codec<Schema.Json, Schema.Json>>(new SchemaAST.Objects([signature], []));
+  const decodeAlone = Schema.decodeOption(alone);
+  const encodeAlone = Schema.encodeOption(alone);
+
+  return pipe(decodeAlone({}), Option.flatMap(encodeAlone), Option.flatMap(Option.liftPredicate(Predicate.isObject)), Option.flatMap(Record.get(globalThis.String(signature.name))));
+};
+
+/**
+ * The defaults of a constructor's options by name: those its options Schema decodes an empty object to.
+ */
+const optionDefaults = (options: Schema.Top) => {
+  if (!SchemaAST.isObjects(options.ast)) {
+    return {};
+  }
+
+  return Record.fromEntries(
+    Array.filterMap(options.ast.propertySignatures, (signature) => {
+      return Result.fromOption(
+        Option.map(optionDefault(signature), (value) => {
+          return Tuple.make(globalThis.String(signature.name), value);
+        }),
+        Function.constVoid,
+      );
+    }),
+  );
+};
+
+/**
+ * The JSON Schema of a constructor's options, each option with its description (its Schema's `description`
+ * annotation) and the default an entry that leaves it out gets, which the Schema holds as a decoding default rather
+ * than as an annotation, so it cannot drift from what the kit decodes.
+ */
+const optionsReference = (options: Schema.Top): StandaloneJsonSchema => {
+  const schema = standaloneSchema(options);
+  const defaults = optionDefaults(options);
+
+  return Option.match(decodeOptionsJsonSchema(schema), {
+    onNone: Function.constant(schema),
+    onSome: (read) => {
+      return {
+        ...schema,
+        properties: Record.map(read.properties, (option, name) => {
+          return Option.match(Record.get(defaults, name), {
+            onNone: Function.constant(option),
+            onSome: (value) => {
+              return {
+                ...option,
+                default: value,
+              };
+            },
+          });
+        }),
+      };
+    },
+  });
+};
+
+/**
  * A built-in Policy as its constructor describes it.
  */
 const policyReference = (constructor: PolicyConstructor): PolicyReference => {
@@ -94,7 +168,7 @@ const policyReference = (constructor: PolicyConstructor): PolicyReference => {
     events: ruleList(rule, Struct.get('events')),
     failMode: constructor.failMode,
     name: constructor.name,
-    options: standaloneSchema(constructor.options),
+    options: optionsReference(constructor.options),
     timeoutMillis: Duration.toMillis(constructor.timeoutFor({})),
     tools: ruleList(rule, Struct.get('tools')),
   };

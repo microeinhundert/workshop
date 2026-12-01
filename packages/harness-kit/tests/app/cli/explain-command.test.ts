@@ -119,7 +119,7 @@ layer(SESSION_STATE_LAYER, {
         '- release-notes adds context (n ms): Mind the release freeze.',
         '- self-protection allows (n ms)',
         '- hook-bypass allows (n ms)',
-        'Not run: stop-check, touches',
+        'Not run: stop-check',
         'The hook exits with 2 and writes to standard error:\nPushing is not allowed here.\nFix: Open a pull request instead.',
       ]);
     });
@@ -139,7 +139,7 @@ layer(SESSION_STATE_LAYER, {
     });
   });
 
-  it.effect('has no side effects: an edit it explains records no Touch', () => {
+  it.effect('has no side effects and hides the internal Policies of the kit: an edit it explains records no Touch and lists no touches', () => {
     return Effect.gen(function* () {
       const root = yield* configProject({
         'harness.config.ts': EXPLAINED_CONFIG,
@@ -158,7 +158,7 @@ layer(SESSION_STATE_LAYER, {
 
       const touches = yield* sessionTouches(edit).pipe(inProject(root));
       const printed = yield* TestConsole.logLines;
-      assert.include(globalThis.String(printed), '- touches allows');
+      assert.notInclude(globalThis.String(printed), 'touches');
       assert.deepStrictEqual(touches, []);
     });
   });

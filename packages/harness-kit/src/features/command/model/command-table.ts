@@ -138,26 +138,106 @@ export type CommandDefault = typeof CommandDefaultSchema.Type;
  * - `agentTypes`: the agent types the Policy runs for (`verifier`); every agent and the main session when absent.
  */
 const COMMAND_TABLE_FIELDS = {
-  agentTypes: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
-  aliases: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
-  allow: Schema.optionalKey(CommandListSchema),
-  alwaysDenyTokens: DenyTokenSchema.pipe(Schema.Array, Schema.optionalKey),
-  context: Schema.optionalKey(CommandContextSchema),
-  default: Schema.optionalKey(CommandDefaultSchema),
-  deny: Schema.optionalKey(CommandListSchema),
-  denyArgs: RegExpTextSchema.pipe(Schema.Array, Schema.optionalKey),
-  denyAssignments: Schema.optionalKey(Schema.Boolean),
-  denyBare: Schema.optionalKey(Schema.Boolean),
-  denyWrites: Schema.optionalKey(Schema.Boolean),
-  exemptWhen: Schema.optionalKey(CommandExemptionSchema),
-  globalValueFlags: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
-  launchers: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
-  local: Schema.optionalKey(CommandListSchema),
-  message: Schema.optionalKey(Schema.NonEmptyString),
-  production: Schema.optionalKey(ProductionListSchema),
-  subcommandAliases: Schema.optionalKey(Schema.Record(Schema.String, Schema.NonEmptyString)),
-  subcommandPrefix: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
-  tool: Schema.optionalKey(Schema.NonEmptyString),
+  agentTypes: Schema.NonEmptyString.pipe(Schema.Array)
+    .annotate({
+      description: 'The agent types the Policy runs for, such as `verifier`; every agent and the main session when absent.',
+    })
+    .pipe(Schema.optionalKey),
+  aliases: Schema.NonEmptyString.pipe(Schema.Array)
+    .annotate({
+      description: 'Other names of the tool, such as `k`.',
+    })
+    .pipe(Schema.optionalKey),
+  allow: Schema.optionalKey(
+    CommandListSchema.annotate({
+      description: "The commands allowed, each a prefix of the command's words (`rollout status`, `*` for every command), inline or `{ file }` with one item per line.",
+    }),
+  ),
+  alwaysDenyTokens: DenyTokenSchema.pipe(Schema.Array)
+    .annotate({
+      description: "Words refused before anything else, among the tool's arguments or, with `anywhere`, in any word of any command.",
+    })
+    .pipe(Schema.optionalKey),
+  context: Schema.optionalKey(
+    CommandContextSchema.annotate({
+      description: 'Where the context comes from: a flag (`context.flag`) or a command (`context.command`).',
+    }),
+  ),
+  default: Schema.optionalKey(
+    CommandDefaultSchema.annotate({
+      description: 'What a command on no list gets: `allow` (the default), `ask` or `deny`.',
+    }),
+  ),
+  deny: Schema.optionalKey(
+    CommandListSchema.annotate({
+      description: 'The commands refused, as `allow` writes them.',
+    }),
+  ),
+  denyArgs: RegExpTextSchema.pipe(Schema.Array)
+    .annotate({
+      description: 'Patterns an argument must match whole to be refused before anything else, such as `db:drop`.',
+    })
+    .pipe(Schema.optionalKey),
+  denyAssignments: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description: 'Refuses a line that sets a variable for what it runs (`PATH=… npm …`, `env NAME=…`, `env -i`, `export`), so no allowed command runs another program through `PATH` or `NODE_OPTIONS`.',
+    }),
+  ),
+  denyBare: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description: 'Refuses the tool run without words (a bare `yarn`, which installs), with the deny list.',
+    }),
+  ),
+  denyWrites: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description: 'Refuses a line that writes a file (a redirection, `tee`, an in-place edit, a copy, a move or a removal), `/dev/null` aside.',
+    }),
+  ),
+  exemptWhen: Schema.optionalKey(
+    CommandExemptionSchema.annotate({
+      description: 'When a refused command is let through: `outsideRepository`, when it surely runs in another repository.',
+    }),
+  ),
+  globalValueFlags: Schema.NonEmptyString.pipe(Schema.Array)
+    .annotate({
+      description: 'The options that take the next word as their value, such as `-n`; every other word that starts with `-` is an option on its own.',
+    })
+    .pipe(Schema.optionalKey),
+  launchers: Schema.NonEmptyString.pipe(Schema.Array)
+    .annotate({
+      description: 'Word sequences that run the tool, such as `bundle exec`.',
+    })
+    .pipe(Schema.optionalKey),
+  local: Schema.optionalKey(
+    CommandListSchema.annotate({
+      description: 'Commands allowed without the context being looked up, as `allow` writes them.',
+    }),
+  ),
+  message: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "The fix the agent reads with every refusal, in place of the table's own.",
+    }),
+  ),
+  production: Schema.optionalKey(
+    ProductionListSchema.annotate({
+      description: 'Patterns of production contexts, in which everything is refused.',
+    }),
+  ),
+  subcommandAliases: Schema.optionalKey(
+    Schema.Record(Schema.String, Schema.NonEmptyString).annotate({
+      description: 'A first word that stands for others, such as `kl` for `k8s logs`.',
+    }),
+  ),
+  subcommandPrefix: Schema.NonEmptyString.pipe(Schema.Array)
+    .annotate({
+      description: 'Words a command of the tool must start with to be screened, such as `k8s`; they are not part of its words.',
+    })
+    .pipe(Schema.optionalKey),
+  tool: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: 'The program the table screens, by the last part of its path, such as `kubectl`; without it the table screens every command.',
+    }),
+  ),
 };
 
 /**
@@ -199,8 +279,16 @@ export type CommandPresetName = typeof CommandPresetNameSchema.Type;
  */
 export const CommandPolicyOptionsSchema = Schema.Struct({
   ...COMMAND_TABLE_FIELDS,
-  packageManager: Schema.optionalKey(PackageManagerNameSchema),
-  preset: Schema.optionalKey(CommandPresetNameSchema),
+  packageManager: Schema.optionalKey(
+    PackageManagerNameSchema.annotate({
+      description: "With the preset `package-manager`, the repository's own package manager, whose commands are not refused; detected when absent.",
+    }),
+  ),
+  preset: Schema.optionalKey(
+    CommandPresetNameSchema.annotate({
+      description: 'A command table of the kit, whose fields the ones written beside it replace, such as `kubectl` or `package-manager`.',
+    }),
+  ),
 });
 
 /**

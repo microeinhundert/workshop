@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Path, pipe, Predicate, String } from 'effect';
 
 import { GENERATED_FOLDERS, harnessKitDocs } from '#src/shared/lib/generated-pages.ts';
 
@@ -25,9 +25,9 @@ const isGenerated = (file: string) => {
 };
 
 /**
- * The MDX pages of the content folder written by hand: every one but those of the folders the build generates.
+ * The MDX pages of the content folder whose path below it the given predicate keeps.
  */
-export const handWrittenPages = Effect.gen(function* () {
+const contentPages = Effect.fn('contentPages')(function* (keep: Predicate.Predicate<string>) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -36,7 +36,7 @@ export const handWrittenPages = Effect.gen(function* () {
   });
 
   const pages = Array.filter(files, (file) => {
-    return pipe(file, String.endsWith('.mdx')) && !isGenerated(file);
+    return pipe(file, String.endsWith('.mdx')) && keep(file);
   });
 
   return yield* Effect.forEach(
@@ -56,6 +56,16 @@ export const handWrittenPages = Effect.gen(function* () {
     },
   );
 });
+
+/**
+ * The MDX pages of the content folder written by hand: every one but those of the folders the build generates.
+ */
+export const handWrittenPages = contentPages(Predicate.not(isGenerated));
+
+/**
+ * Every MDX page of the content folder, the ones the build generates (reference and internals) included.
+ */
+export const everyContentPage = contentPages(Function.constTrue);
 
 /**
  * Every page of the docs written by hand: the site's own and the kit's README and `docs/` files the site renders.

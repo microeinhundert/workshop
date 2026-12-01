@@ -15,6 +15,8 @@ export { type BuiltInAdapter, ConfigAdapters, type ConfiguredAdapter, DEFAULT_AD
 
 export { type ConfigFailure, ConfigInvalid, ConfigLoosened, ConfigNotFound, ConfigUnloadable } from '#src/features/config/model/config-failures.ts';
 
+export { type ConfigEntryInput, type ConfigInput, defineConfig, type PolicyEntryInput } from '#src/features/config/model/define-config.ts';
+
 export {
   type AdapterEntry,
   AdapterEntrySchema,
@@ -23,7 +25,6 @@ export {
   type BuiltInAdapterName,
   BuiltInAdapterNameSchema,
   type ConfigEntry,
-  defineConfig,
   type ExternalAdapterEntry,
   ExternalAdapterEntrySchema,
   type HarnessConfig,
