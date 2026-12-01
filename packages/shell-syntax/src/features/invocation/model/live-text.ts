@@ -1,4 +1,4 @@
-import { Array, Option, Order, pipe, Predicate, Result, String } from 'effect';
+import { Array, Function, Match, Option, Order, pipe, Predicate, Result, String } from 'effect';
 
 import { unwrap, unwrappedProgram } from '#src/features/invocation/model/wrappers.ts';
 import type { ParseResult } from '#src/features/syntax/model/parse-result.ts';
@@ -44,11 +44,13 @@ const heredocBody = (redirection: AnyRedirection): readonly InertBody[] => {
   }
 
   const live = Array.filterMap(redirection.parts, (part) => {
-    if (Predicate.isTagged(part, 'Literal') || Predicate.isTagged(part, 'Escaped')) {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(String.concat(part.text, '\n'));
+    return Match.value(part).pipe(
+      Match.tag('Escaped', 'Literal', Function.constant(Result.failVoid)),
+      Match.tag('Arithmetic', 'CommandSubstitution', 'Parameter', ({ text }) => {
+        return Result.succeed(String.concat(text, '\n'));
+      }),
+      Match.exhaustive,
+    );
   });
 
   return Array.map(Option.toArray(redirection.bodySpan), (span) => {

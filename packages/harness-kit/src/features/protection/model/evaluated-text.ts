@@ -78,19 +78,22 @@ export const literalText = (parts: readonly (ArithmeticPart | DoubleQuotedPart |
 };
 
 /**
- * The names of the variables some parts expand, inside double quotes and parameter expansions too.
+ * The names of the variables some parts expand, inside double quotes and parameter expansions too; not those of an
+ * array value's elements, which bash does not evaluate (`arrayEvaluated` reads an element's index). Every kind of part
+ * is named, so that a new one fails the type check instead of reading as text.
  */
 const parameterNames = (parts: readonly (ArithmeticPart | DoubleQuotedPart | WordPart)[]): readonly string[] => {
-  return Array.flatMap(parts, (part) => {
-    if (Predicate.isTagged(part, 'DoubleQuoted')) {
-      return parameterNames(part.parts);
-    }
-
-    if (Predicate.isTagged(part, 'Parameter')) {
-      return [part.name, ...parameterNames(part.parts)];
-    }
-
-    return [];
+  return Array.flatMap(parts, (part): readonly string[] => {
+    return Match.value(part).pipe(
+      Match.tag('DoubleQuoted', ({ parts: inner }) => {
+        return parameterNames(inner);
+      }),
+      Match.tag('Parameter', ({ name, parts: inner }) => {
+        return [name, ...parameterNames(inner)];
+      }),
+      Match.tag('AnsiCQuoted', 'Arithmetic', 'ArrayValue', 'CommandSubstitution', 'Escaped', 'Literal', 'ProcessSubstitution', 'SingleQuoted', Function.constant([])),
+      Match.exhaustive,
+    );
   });
 };
 

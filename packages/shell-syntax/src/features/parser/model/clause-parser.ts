@@ -69,7 +69,7 @@ const parseForItems = (parser: Parser) => {
 /**
  * The keyword of a loop over words.
  */
-type WordLoopKeyword = 'for' | 'select';
+type WordLoopKeyword = typeof For.fields.keyword.Type;
 
 /**
  * The body of a `for` or `select` loop after its header, from `do` to `done`.

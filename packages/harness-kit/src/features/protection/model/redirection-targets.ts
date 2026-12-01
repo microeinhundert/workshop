@@ -1,5 +1,5 @@
 import type { DoubleQuotedPart, FileRedirection, Script, WordPart } from '@studio/shell-syntax';
-import { Array, pipe, Predicate, Record, RegExp, Result, String, Struct } from 'effect';
+import { Array, Function, Match, pipe, Record, RegExp, Result, String, Struct } from 'effect';
 
 import { assignedValues, lineAssignments, referencedValues, type Variables } from '#src/features/protection/model/line-variables.ts';
 import { writesFile } from '#src/shared/model/redirection-writes.ts';
@@ -44,22 +44,19 @@ export const writingRedirections = (redirections: readonly FileRedirection[]): r
 };
 
 /**
- * The word parts that are text as written.
- */
-const LITERAL_PARTS = ['AnsiCQuoted', 'Escaped', 'Literal', 'SingleQuoted'];
-
-/**
- * Whether a word part expands to text the hook may not know: a parameter, arithmetic or command or process
- * substitution, or one inside double quotes.
+ * Whether a word part expands to text the hook may not know: a parameter, arithmetic, a command or process
+ * substitution or an array value, or one inside double quotes; every kind of part is named, so that a new one fails the
+ * type check instead of reading as text.
  */
 const isExpansion = (part: DoubleQuotedPart | WordPart): boolean => {
-  if (Predicate.isTagged(part, 'DoubleQuoted')) {
-    return Array.some(part.parts, isExpansion);
-  }
-
-  return !Array.some(LITERAL_PARTS, (tag) => {
-    return Predicate.isTagged(part, tag);
-  });
+  return Match.value(part).pipe(
+    Match.tag('DoubleQuoted', ({ parts }) => {
+      return Array.some(parts, isExpansion);
+    }),
+    Match.tag('AnsiCQuoted', 'Escaped', 'Literal', 'SingleQuoted', Function.constFalse),
+    Match.tag('Arithmetic', 'ArrayValue', 'CommandSubstitution', 'Parameter', 'ProcessSubstitution', Function.constTrue),
+    Match.exhaustive,
+  );
 };
 
 /**
