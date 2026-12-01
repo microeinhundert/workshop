@@ -1,14 +1,8 @@
-import { Array, Effect, Function, HashSet, Option, Order, pipe, Predicate, Record, Schema, String, Struct } from 'effect';
-import { type MethodDefinition, type Node, parseSync, visitorKeys } from 'oxc-parser';
+import { Array, Effect, Function, HashSet, Option, Order, pipe, Record, Schema, String, Struct } from 'effect';
+import { type MethodDefinition, type Node, parseSync, type Program } from 'oxc-parser';
 
-/**
- * Where a function's text starts and ends in its file, as Node's coverage and the syntax tree count: UTF-16 code units
- * from the file's start.
- */
-export interface FunctionRange {
-  readonly end: number;
-  readonly start: number;
-}
+import { childNodes, type FunctionRange, rangeKey } from './chunk-syntax.ts';
+import { type DeclarationPlacement, type HoistedDeclaration, hoistedDeclarations } from './hoisted-declarations.ts';
 
 /**
  * One range of a function's coverage: where it starts and ends, and how often it ran. A function's first range is the
@@ -118,35 +112,6 @@ export const executedFunctions = Effect.fn('executedFunctions')(function* (bundl
 });
 
 /**
- * Whether a value is a node of the syntax tree.
- */
-const isNode = (value: unknown): value is Node => {
-  return Predicate.hasProperty(value, 'type') && Predicate.isString(value.type);
-};
-
-/**
- * The nodes one field of a node holds: the node itself, or the nodes among the elements of a list.
- */
-const nodesInField = (node: Node, key: string): readonly Node[] => {
-  if (!Predicate.hasProperty(node, key)) {
-    return [];
-  }
-
-  return Array.filter(Array.ensure(node[key]), isNode);
-};
-
-/**
- * The nodes right below a node, in source order, read through the visitor keys of its type.
- */
-const childNodes = (node: Node): readonly Node[] => {
-  const keys = Option.getOrElse(Record.get(visitorKeys, node.type), Function.constant([]));
-
-  return Array.flatMap(keys, (key) => {
-    return nodesInField(node, key);
-  });
-};
-
-/**
  * A property of an object literal, or of a pattern, whose function's text has no `function` keyword when it is a
  * method, getter or setter.
  */
@@ -242,24 +207,11 @@ interface Insertion {
 const BY_OFFSET: Order.Order<Insertion> = Order.combine(Order.mapInput(Order.Number, Struct.get('at')), Order.mapInput(Order.flip(Order.String), Struct.get('text')));
 
 /**
- * The key of a range, by which a set finds it.
+ * The function expressions and arrow functions of a chunk that ran, by {@link rangeKey}.
  */
-const rangeKey = (range: FunctionRange) => {
-  return `${range.start}:${range.end}`;
-};
-
-/**
- * The function expressions and arrow functions of a chunk that ran.
- */
-const hintedRanges = (source: string, executed: readonly FunctionRange[]): readonly FunctionRange[] => {
-  const keys = HashSet.fromIterable(Array.map(executed, rangeKey));
-
-  const { program } = parseSync('chunk.mjs', source, {
-    sourceType: 'module',
-  });
-
+const hintedRanges = (program: Program, executed: HashSet.HashSet<string>): readonly FunctionRange[] => {
   return Array.filter(wrappableFunctions(program), (range) => {
-    return HashSet.has(keys, rangeKey(range));
+    return HashSet.has(executed, rangeKey(range));
   });
 };
 
@@ -307,15 +259,96 @@ const inserted = (source: string, insertions: readonly Insertion[]) => {
 };
 
 /**
- * A chunk of the bundle with the given functions, which ran when a hook was answered, wrapped in parentheses where that
- * leaves the code as it is (a function expression or an arrow function): V8 compiles a function in parentheses as the
+ * How a chunk's text changes: the parentheses inserted, in the order they go into the text, and the declarations
+ * hoisted.
+ */
+interface ChunkEdits {
+  readonly hoisted: readonly HoistedDeclaration[];
+  readonly insertions: readonly Insertion[];
+}
+
+/**
+ * The text from one offset of the original text up to another, with the insertions made that fall in it.
+ */
+const insertedBetween = (source: string, insertions: readonly Insertion[], [from, to]: readonly [number, number]) => {
+  const shifted = Array.flatMap(insertions, (insertion): readonly Insertion[] => {
+    if (insertion.at < from || insertion.at >= to) {
+      return [];
+    }
+
+    return [
+      {
+        ...insertion,
+        at: insertion.at - from,
+      },
+    ];
+  });
+
+  return inserted(pipe(source, String.slice(from, to)), shifted);
+};
+
+/**
+ * The spans of the original text that stay where they are: from the chunk's first statement to the first hoisted
+ * declaration, between each hoisted declaration and the next, and from the last one to the end.
+ */
+const keptSpans = (first: number, hoisted: readonly HoistedDeclaration[]) => {
+  const ends = Array.map(hoisted, ({ range }) => {
+    return range.end;
+  });
+
+  const starts = Array.map(hoisted, ({ range }) => {
+    return range.start;
+  });
+
+  return Array.zip([first, ...ends], [...starts, Number.POSITIVE_INFINITY]);
+};
+
+/**
+ * The chunk's text with the edits made: the text before its first statement (a hashbang, comments), each hoisted
+ * declaration as the same function, with the insertions made in it, in parentheses (which V8 compiles eagerly)
+ * assigned to a `var` of its name, then the rest of the text, with a semicolon in place of each of them.
+ */
+const rewritten = (source: string, program: Program, { hoisted, insertions }: ChunkEdits) => {
+  const first = Option.match(Array.head(program.body), {
+    onNone: Function.constant(source.length),
+    onSome: Struct.get('start'),
+  });
+
+  const moved = Array.map(hoisted, ({ name, range }) => {
+    return `var ${name}=(${insertedBetween(source, insertions, [range.start, range.end])});`;
+  });
+
+  const rest = Array.map(keptSpans(first, hoisted), (span) => {
+    return insertedBetween(source, insertions, span);
+  });
+
+  // A semicolon where each hoisted declaration was keeps the statements around it apart: without one, a statement that
+  // ends at a line break could run on into the next (`x` then `(y)()` reads as `x(y)()`).
+  return Array.join([insertedBetween(source, insertions, [0, first]), ...moved, Array.join(rest, ';')], '');
+};
+
+/**
+ * A chunk of the bundle with the given functions, which ran when a hook was answered, made to compile with the chunk:
+ * a function expression or an arrow function is wrapped in parentheses, which leaves the code as it is, and a function
+ * declaration of the chunk's top level, which parentheses would turn into an expression, is hoisted unless the
+ * placement keeps it (`DeclarationPlacement`, hoisted-declarations.ts). V8 compiles a function in parentheses as the
  * chunk is compiled instead of when it is first called, so the code cache Node's compile cache writes for the chunk
  * then holds it and a warm hook no longer compiles it (docs/bin.md, "A warm hook answers within 200 ms of CPU time").
+ * Methods, accessors and declarations below the top level stay as they are.
  */
-export const withCompileHints = (source: string, executed: readonly FunctionRange[]): string => {
+export const withCompileHints = (source: string, executed: readonly FunctionRange[], placement: DeclarationPlacement): string => {
   if (Array.isReadonlyArrayEmpty(executed)) {
     return source;
   }
 
-  return inserted(source, insertionsAround(hintedRanges(source, executed)));
+  const keys = HashSet.fromIterable(Array.map(executed, rangeKey));
+
+  const { program } = parseSync('chunk.mjs', source, {
+    sourceType: 'module',
+  });
+
+  return rewritten(source, program, {
+    hoisted: hoistedDeclarations(program, keys, placement),
+    insertions: insertionsAround(hintedRanges(program, keys)),
+  });
 };
