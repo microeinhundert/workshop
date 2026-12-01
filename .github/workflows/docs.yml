@@ -10,6 +10,7 @@ on:
       - apps/docs/**
       - packages/harness-kit/**
       - packages/shell-syntax/**
+      - GLOSSARY.md
       - package-lock.json
       - .github/workflows/docs.yml
   pull_request:
@@ -17,6 +18,7 @@ on:
       - apps/docs/**
       - packages/harness-kit/**
       - packages/shell-syntax/**
+      - GLOSSARY.md
       - package-lock.json
       - .github/workflows/docs.yml
   workflow_dispatch:
@@ -49,9 +51,14 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci
+      # The accessibility suite runs axe on every built page in Playwright's Chromium, in the light and the dark theme.
+      - name: Install the browser
+        run: npx playwright install --with-deps --only-shell chromium
+        working-directory: apps/docs
       # The suites include the one that serves the built site below the Pages base path, as Pages serves it, and those
       # that fail when a page names a command, flag, key, built-in Policy, preset or operation harness-kit's code does
-      # not have, or a guide's example does not type-check (the type check covers apps/docs/examples).
+      # not have, a guide's example does not type-check (the type check covers apps/docs/examples), a link leads to no
+      # page or heading, or axe finds a violation.
       - name: Build, test and check the site
         run: npx turbo run build test lint typecheck fmt:check --filter=@studio/docs --output-logs=new-only --ui=stream
       - name: Upload the site for Pages

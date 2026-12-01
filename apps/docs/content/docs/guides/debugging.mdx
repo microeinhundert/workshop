@@ -37,7 +37,7 @@ The hook exits with 2 and writes to standard error:
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ```
 
-A payload is the JSON Claude Code sends: at least `session_id`, `transcript_path`, `cwd` and `hook_event_name`, and for a tool call `tool_name` and `tool_input`. The [quick start](/docs/getting-started/quick-start#4-see-it-work) shows a one-line way to write one.
+A payload is the JSON Claude Code sends: at least `session_id`, `transcript_path`, `cwd` and `hook_event_name`, and for a tool call `tool_name` and `tool_input`. The [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows a one-line way to write one.
 
 `explain` changes nothing: it records no session state, the tracker refuses every write, and the Policies that act after the answer, such as `format-on-edit`, do not run.
 

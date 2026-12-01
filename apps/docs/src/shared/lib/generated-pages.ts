@@ -1,11 +1,13 @@
 import { Array, Effect, FileSystem, Path, String } from 'effect';
 import { Url } from 'effect/http';
 
+import { GLOSSARY_FILE, glossaryPage } from '#src/shared/model/glossary.ts';
 import { decodeHarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 import { KIT_DOCS_FOLDER, type KitDoc, kitDocsPages } from '#src/shared/model/kit-docs-pages.ts';
 import type { GeneratedPage } from '#src/shared/model/markdown.ts';
 import { HarnessKitReferenceMissing } from '#src/shared/model/reference-failures.ts';
 import { OPTION_TABLES_FOLDER, optionTablePages } from '#src/shared/model/reference/option-tables.ts';
+import { GLANCE_FOLDER, glancePages } from '#src/shared/model/reference/policy-glance.ts';
 import { REFERENCE_FOLDER, referencePages } from '#src/shared/model/reference/reference-pages.ts';
 
 /**
@@ -95,23 +97,40 @@ export const harnessKitDocs = Effect.gen(function* () {
 });
 
 /**
- * The pages the build generates: the reference pages, from harness-kit's reference, the option tables of the built-in
- * Policies, which the Policy pages embed, and the kit's own docs.
+ * The repository's `GLOSSARY.md`, whose harness-kit terms the Glossary page shows.
+ */
+export const repositoryGlossary = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  // The repository's root, from this module's place in the package.
+  const url = yield* Effect.fromResult(Url.fromString('../../../../../GLOSSARY.md', import.meta.url));
+  const file = yield* path.fromFileUrl(url);
+
+  return yield* fileSystem.readFileString(file);
+});
+
+/**
+ * The pages the build generates: the reference pages, from harness-kit's reference, the option tables and "At a
+ * glance" cards of the built-in Policies, which the Policy pages embed, the kit's own docs, and the Glossary page from
+ * the repository's `GLOSSARY.md`.
  */
 export const generatedPages = Effect.gen(function* () {
   const reference = yield* harnessKitReference;
   const { docs, readme } = yield* harnessKitDocs;
   const references = yield* referencePages(reference);
   const optionTables = yield* optionTablePages(reference);
+  const glances = yield* glancePages(reference);
   const kitPages = yield* kitDocsPages(readme, docs);
+  const glossary = yield* repositoryGlossary;
+  const glossaryText = yield* glossaryPage(glossary);
 
-  return [...references, ...optionTables, ...kitPages];
+  return [...references, ...optionTables, ...glances, ...kitPages, glossaryText];
 });
 
 /**
- * The folders, relative to `content/docs/`, only the build writes, each replaced as a whole.
+ * The folders and files, relative to `content/docs/`, only the build writes, each replaced as a whole.
  */
-export const GENERATED_FOLDERS = [REFERENCE_FOLDER, OPTION_TABLES_FOLDER, KIT_DOCS_FOLDER];
+export const GENERATED_FOLDERS = [REFERENCE_FOLDER, OPTION_TABLES_FOLDER, GLANCE_FOLDER, KIT_DOCS_FOLDER, GLOSSARY_FILE];
 
 /**
  * Removes a folder with everything in it, and nothing when it is not there.

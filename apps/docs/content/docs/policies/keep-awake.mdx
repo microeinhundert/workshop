@@ -5,7 +5,9 @@ description: keep-awake holds the machine awake from a prompt to the stop that e
 
 A laptop that goes to sleep in the middle of a long agent turn stops the work until someone wakes it. `keep-awake` holds the machine awake while a turn runs, from the prompt that starts it to the stop that ends it, and only then.
 
-It is not on by default. It decides nothing and fails open, so a machine that cannot be held awake never blocks the agent.
+It decides nothing, so a machine that cannot be held awake never blocks the agent.
+
+<include>../../policy-glance/keep-awake.mdx</include>
 
 ## Example
 

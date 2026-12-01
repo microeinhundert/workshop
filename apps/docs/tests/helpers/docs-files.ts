@@ -16,11 +16,11 @@ export interface WrittenPage {
 export const CONTENT_FOLDER = 'content/docs';
 
 /**
- * Whether a path below the content folder lies in a folder only the build writes.
+ * Whether a path below the content folder is a file only the build writes, or lies in a folder only the build writes.
  */
 const isGenerated = (file: string) => {
-  return Array.some(GENERATED_FOLDERS, (folder) => {
-    return pipe(file, String.startsWith(`${folder}/`));
+  return Array.some(GENERATED_FOLDERS, (generated) => {
+    return file === generated || pipe(file, String.startsWith(`${generated}/`));
   });
 };
 

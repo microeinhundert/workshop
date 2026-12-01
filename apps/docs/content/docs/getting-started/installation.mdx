@@ -10,7 +10,7 @@ description: Add harness-kit to a project from GitHub Packages and check that it
 <Steps>
 <Step>
 
-### Point the scope at GitHub Packages
+## Point the scope at GitHub Packages
 
 Add an `.npmrc` at the root of the project. It holds no secret, so commit it:
 
@@ -23,7 +23,7 @@ The first line sends every `@microeinhundert/*` package to GitHub Packages; the 
 </Step>
 <Step>
 
-### Give the install a token
+## Give the install a token
 
 The token needs the `read:packages` scope. On your machine, the GitHub CLI's token works once it has that scope:
 
@@ -35,7 +35,7 @@ export GITHUB_TOKEN=$(gh auth token)
 </Step>
 <Step>
 
-### Install the package and check that it runs
+## Install the package and check that it runs
 
 ```npm
 npm install --save-dev @microeinhundert/harness-kit
@@ -47,7 +47,7 @@ It prints the installed version. On an unsupported platform or an older Node, it
 </Step>
 <Step>
 
-### Turn the hooks on
+## Turn the hooks on
 
 Write a first `harness.config.ts` with the [quick start](/docs/getting-started/quick-start), then write the hook entries Claude Code runs:
 

@@ -7,7 +7,9 @@ Agents often work in git worktrees, one per task. A fresh worktree has no instal
 
 These checks look at the checkout the session actually works in, when it starts, and add what they find to the agent's context with the command that fixes it: <Decision kind="context" />. A healthy checkout adds nothing.
 
-<Callout title="Off by default, never blocking">They fail open, and a check that cannot finish says why.</Callout>
+<include>../../policy-glance/session-start.mdx</include>
+
+<Callout title="Never blocking">A check that cannot finish says why, and the session starts anyway.</Callout>
 
 ## Example
 

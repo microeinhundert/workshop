@@ -5,10 +5,12 @@ import defaultMdxComponents from 'fumadocs-ui/mdx';
 
 import { Decision } from '#src/shared/ui/decision-badge.tsx';
 import { HookFlow } from '#src/shared/ui/hook-flow.tsx';
+import { PolicyGlance } from '#src/shared/ui/policy-glance.tsx';
 
 /**
  * The components a page of `content/docs/` may use without importing them: fumadocs' defaults (code blocks, cards,
- * callouts), its steps, tabs and accordions, and the site's own decision badge and diagram of a hook call.
+ * callouts), its steps, tabs and accordions, and the site's own decision badge, diagram of a hook call and the "At a
+ * glance" card of a page of Built-in Policies, which the build generates.
  */
 export const MDX_COMPONENTS = {
   ...defaultMdxComponents,
@@ -16,6 +18,7 @@ export const MDX_COMPONENTS = {
   Accordions,
   Decision,
   HookFlow,
+  PolicyGlance,
   Step,
   Steps,
   Tab,
