@@ -1,11 +1,13 @@
 import type { Html } from '@effect/ui/html';
 import { LookupTable } from '@studio/effect-kit';
 import { classNames } from '@studio/ui/shared/model/class-names.ts';
+import { AmbientBackdrop } from '@studio/ui/shared/ui/ambient-backdrop/ambient-backdrop.ts';
 import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PanZoom } from '@studio/ui/shared/ui/pan-zoom/pan-zoom.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 import { SlideIdSchema, SnapStripSlide } from '@studio/ui/shared/ui/snap-strip/snap-strip.ts';
 import { ThinkingAura } from '@studio/ui/shared/ui/thinking-aura/thinking-aura.ts';
+import { ViewerTitle } from '@studio/ui/shared/ui/viewer-title/viewer-title.ts';
 import { Function, Option } from 'effect';
 
 import { imageState, slideId, type ViewerImage, type ViewerImageState } from '#src/features/results/model/viewer-image.ts';
@@ -188,22 +190,13 @@ const ViewerSlideBackdrop = <Msg>(h: Html.H<Msg>, options: ViewerSlideBackdropOp
     onNone: Function.constant([]),
     onSome: (src) => {
       return [
-        h.span
-          .attr('aria-hidden', 'true')
-          .class(styles.backdrop)
-          .children(
-            PreviewImage(h, {
-              key: `slide-ambient-${src}`,
-              props: {
-                alt: '',
-                class: styles.ambient,
-                fallback: 'blank',
-                sizes: SLIDE_BACKDROP_SIZES,
-                src,
-                srcset: previewSourceSet(src, 'tile'),
-              },
-            }),
-          ),
+        AmbientBackdrop(h, {
+          props: {
+            sizes: SLIDE_BACKDROP_SIZES,
+            src,
+            srcset: previewSourceSet(src, 'tile'),
+          },
+        }),
       ];
     },
   });
@@ -216,8 +209,8 @@ const ViewerSlideBackdrop = <Msg>(h: Html.H<Msg>, options: ViewerSlideBackdropOp
 const ViewerSlideTitle = <Msg>(h: Html.H<Msg>, options: ViewerSlideOptions) => {
   const { image, isPlaceholder } = options.props;
 
-  return h.header.class(styles.title).children(
-    Option.match(image.day, {
+  return ViewerTitle(h, {
+    view: Option.match(image.day, {
       onNone: Function.constant([]),
       onSome: (day) => {
         return [
@@ -231,7 +224,7 @@ const ViewerSlideTitle = <Msg>(h: Html.H<Msg>, options: ViewerSlideOptions) => {
         ];
       },
     }),
-  );
+  });
 };
 
 /**

@@ -1,6 +1,7 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { StarIcon } from '@studio/icons/shared/ui/star.ts';
+import { ActionPillButton } from '@studio/ui/shared/ui/action-pill/action-pill.ts';
 import { Effect, Function, Option, Struct } from 'effect';
 
 import { favoriteLabel, isFavorite } from '#src/features/generations/model/favorite-display.ts';
@@ -10,8 +11,6 @@ import { shownFavorite } from '#src/features/results/ui/favorite-toggle/favorite
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { settleCall } from '#src/shared/model/call-failure.ts';
 import { GENERATION_REF_KEYS } from '#src/shared/model/identifiers.ts';
-
-import styles from '#src/features/results/ui/favorite-toggle/favorite-toggle.module.css';
 
 /**
  * The star's message once a save ended: saved, or failed with its message.
@@ -95,14 +94,15 @@ export const FavoriteToggleStar = <Msg>(h: Html.H<Msg>, options: FavoriteToggleS
   const { failure, isFavorite: isShownFavorite } = options.props;
   const label = favoriteLabel(isShownFavorite);
 
-  return h.button
+  return ActionPillButton(h, {
+    props: {
+      label,
+    },
+  })
     .attrs({
-      'aria-label': label,
       'aria-pressed': String(isShownFavorite),
       title: Option.getOrElse(failure, Function.constant(label)),
-      type: 'button',
     })
-    .class(styles.toggle)
     .on('click', options.onPress)
     .children(StarIcon(h));
 };

@@ -1,15 +1,8 @@
-@keyframes open {
-  from {
-    opacity: 0;
-    transform: scale(var(--scale-enter));
-  }
-}
-
 /**
- * The Effect UI viewer's layers on the kit dialog: the backdrop covers the page in the viewer's ground, and the popup
- * fills the screen with the stage. The popup grows and fades in on a smooth spring as it opens and back out as it
- * closes, accelerating out on `--motion-leave`, the backdrop fading with it; the dialog stays shown until the close has
- * played out.
+ * The layers of a full-screen viewer on the kit dialog: the backdrop covers the page in the viewer's ground, and the
+ * popup fills the screen. The popup grows and fades in on a smooth spring as it opens and back out as it closes,
+ * accelerating out on `--motion-leave`, the backdrop fading with it, without motion under reduced motion; the dialog
+ * stays shown until the close has played out.
  */
 .backdrop,
 .popup {
