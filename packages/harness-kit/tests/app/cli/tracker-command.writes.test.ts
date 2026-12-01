@@ -1,17 +1,25 @@
 import { assert, describe, layer } from '@effect/vitest';
 import { Array, Effect, Function } from 'effect';
 
-import { callFailureFields, ExternalRefused } from '#src/shared/model/protocol-failures.ts';
-import { FAKE_TRACKER } from '#tests/helpers/fake-tracker.ts';
+import { callFailureFields, ExternalRefused, ExternalSetupFailed } from '#src/shared/model/protocol-failures.ts';
+import { FAKE_TRACKER, type TrackerAnswers } from '#tests/helpers/fake-tracker.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { runTracker } from '#tests/helpers/tracker-run.ts';
 
 /**
- * A tracker that stores every link and order it is given.
+ * A tracker that stores every link, order and move it is given.
  */
-const STORING = {
+const STORING: TrackerAnswers = {
   link: Function.constant(Effect.succeed({})),
   rank: Function.constant(Effect.succeed({})),
+  transition: Function.constant(
+    Effect.succeed({
+      status: {
+        category: 'in_progress',
+        name: 'In Progress',
+      },
+    }),
+  ),
 };
 
 // A test console per case, so each reads only what its own run printed.
@@ -112,6 +120,68 @@ layer(SESSION_STATE_LAYER, {
 
         assert.deepStrictEqual([run.exitCode, run.calls], [2, []]);
         assert.include(Array.join(run.stderr, '\n'), 'Missing required argument: keys');
+      });
+    });
+  });
+
+  describe('transition', () => {
+    it.effect('a move the tracker makes exits 0 and names the status the issue then has, as the tracker names it', () => {
+      return Effect.gen(function* () {
+        const run = yield* runTracker(STORING, ['transition', 'T-1', 'in progress']);
+
+        assert.deepStrictEqual([run.exitCode, run.stdout], [0, ['moved: T-1 to "In Progress" (in_progress)']]);
+        assert.deepStrictEqual(run.calls, [
+          {
+            input: {
+              key: 'T-1',
+              to: 'in progress',
+            },
+            method: 'transition',
+          },
+        ]);
+      });
+    });
+
+    it.effect('a status the tracker refuses exits 1 with its reason', () => {
+      return Effect.gen(function* () {
+        const run = yield* runTracker(
+          {
+            transition: Function.constant(
+              Effect.fail(
+                ExternalRefused.make({
+                  ...callFailureFields(FAKE_TRACKER, 'transition', 'invalid: Shipped is not a status of T'),
+                  kind: 'invalid',
+                }),
+              ),
+            ),
+          },
+          ['transition', 'T-1', 'Shipped'],
+        );
+
+        assert.deepStrictEqual([run.exitCode, run.stderr], [1, ['\nERROR\n  fake-tracker transition: invalid: Shipped is not a status of T\nNothing was moved: check the key, and the status as the tracker names it.']]);
+      });
+    });
+
+    it.effect('a tracker that cannot be reached from this machine exits 2', () => {
+      return Effect.gen(function* () {
+        const run = yield* runTracker(
+          {
+            transition: Function.constant(Effect.fail(ExternalSetupFailed.make(callFailureFields(FAKE_TRACKER, 'transition', 'setup failed: gh is not installed')))),
+          },
+          ['transition', 'T-1', 'Done'],
+        );
+
+        assert.strictEqual(run.exitCode, 2);
+      });
+    });
+
+    it.effect('a missing or empty status exits 2 with usage, asking the tracker nothing', () => {
+      return Effect.gen(function* () {
+        const missing = yield* runTracker(STORING, ['transition', 'T-1']);
+        const empty = yield* runTracker(STORING, ['transition', 'T-1', '']);
+
+        assert.deepStrictEqual([missing.exitCode, empty.exitCode, missing.calls, empty.calls], [2, 2, [], []]);
+        assert.include(Array.join(missing.stderr, '\n'), 'Missing required argument: status');
       });
     });
   });
