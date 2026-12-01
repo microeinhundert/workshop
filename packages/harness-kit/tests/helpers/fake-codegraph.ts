@@ -188,14 +188,14 @@ export const awaitRecordedBuilds = Effect.fn('awaitRecordedBuilds')(function* (r
 });
 
 /**
- * The text of the log of the background build in the git checkout at the given root, once the build has ended: looks
+ * The text of the log of the first background build (generation 1) in the git checkout at the given root, once the build has ended: looks
  * every 50 milliseconds and fails after {@link BUILD_WAIT}.
  */
 export const awaitEndedBuildLog = Effect.fn('awaitEndedBuildLog')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  return yield* fileSystem.readFileString(path.join(root, '.git', 'harness-kit', 'codegraph-index.log')).pipe(
+  return yield* fileSystem.readFileString(path.join(root, '.git', 'harness-kit', 'codegraph-index.log.1')).pipe(
     Effect.filterOrFail(String.includes('ended with exit code')),
     Effect.retry(
       Schedule.spaced(Duration.millis(50)).pipe(

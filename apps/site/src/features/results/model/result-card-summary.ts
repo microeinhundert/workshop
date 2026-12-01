@@ -13,7 +13,7 @@ const RESULT_CARD_MODEL = 'FLUX 3 Image';
 /**
  * The space that keeps a size or a day on one line when the summary wraps between them.
  */
-const NO_BREAK_SPACE = ' ';
+const NO_BREAK_SPACE = '\u00A0';
 
 /**
  * Where an image stands in the card: its position, counted from one, and how many images the card holds.

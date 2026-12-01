@@ -90,7 +90,7 @@ const PREFIX_MARKER = '*';
 /**
  * Whether a tool matcher names the given tool: exactly, or as the prefix before its trailing `*`.
  */
-const namesTool = (toolName: string) => {
+export const namesTool = (toolName: string) => {
   return (matcher: string) => {
     if (pipe(matcher, String.endsWith(PREFIX_MARKER))) {
       return pipe(toolName, String.startsWith(pipe(matcher, String.slice(0, -PREFIX_MARKER.length))));

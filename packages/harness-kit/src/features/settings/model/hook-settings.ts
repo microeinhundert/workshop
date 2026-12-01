@@ -4,6 +4,7 @@ import { Array, Duration, Function, Number, Option, Order, pipe, Predicate, Reco
 import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
 import { missingBinStep, NOT_BUILT } from '#src/features/settings/model/missing-bin.ts';
+import { unguardedTools } from '#src/features/settings/model/unguarded-tools.ts';
 
 /**
  * Any other field of a settings object, kept as it is.
@@ -160,10 +161,11 @@ const kitFolder = (bin: HookBin) => {
 /**
  * The command a hook entry runs for the given event: the bundled bin, at its path below the settings' folder (or its
  * absolute path), with {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start; when the
- * bin is missing, {@link missingBinStep}. `settings check` reads an entry written in any other form, such as one
- * without the options, as one that differs.
+ * bin is missing, {@link missingBinStep}, which lets the calls of the `unguarded` tools through (see
+ * {@link unguardedTools}). `settings check` reads an entry written in any other form, such as one without the options,
+ * as one that differs.
  */
-export const hookCommand = (target: HookTarget, event: HookEvent) => {
+export const hookCommand = (target: HookTarget, event: HookEvent, unguarded: readonly string[] = []) => {
   const config = Option.match(target.config, {
     onNone: Function.constant(''),
     onSome: (file) => {
@@ -173,13 +175,17 @@ export const hookCommand = (target: HookTarget, event: HookEvent) => {
 
   const bin = target.bin.absolute ? `"${target.bin.path}"` : `"${target.root}/${target.bin.path}"`;
 
-  return `[ -f ${bin} ] || ${missingBinStep(target.install, kitFolder(target.bin), event)}; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
+  return `[ -f ${bin} ] || ${missingBinStep(event, {
+    folder: kitFolder(target.bin),
+    install: target.install,
+    unguarded,
+  })}; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
 };
 
 /**
  * What the hook entries take from a Policy: the events and tools it runs for, and how long it may take.
  */
-type HookedPolicy = Pick<Policy, 'events' | 'timeout' | 'tools'>;
+type HookedPolicy = Pick<Policy, 'events' | 'failMode' | 'timeout' | 'tools'>;
 
 /**
  * The events whose tool the settings match.
@@ -276,7 +282,7 @@ const wantedGroup = (target: HookTarget, policies: readonly HookedPolicy[]) => {
       return {
         hooks: [
           {
-            command: hookCommand(target, event),
+            command: hookCommand(target, event, Array.contains(TOOL_EVENTS, event) ? unguardedTools(eventPolicies) : []),
             timeout: eventTimeout(event, eventPolicies),
             type: 'command',
           },

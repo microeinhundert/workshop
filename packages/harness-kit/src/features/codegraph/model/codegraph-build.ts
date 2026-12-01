@@ -1,4 +1,4 @@
-import { Array, Data, Duration, Number, Option, pipe, String } from 'effect';
+import { Array, Data, Duration, Number, Option, Order, pipe, String } from 'effect';
 
 /**
  * The file a CodeGraph index lives in, relative to the checkout's root; a checkout without it has no index, which
@@ -7,12 +7,70 @@ import { Array, Data, Duration, Number, Option, pipe, String } from 'effect';
 export const INDEX_FILE = '.codegraph/codegraph.db';
 
 /**
- * The log of the index build the codegraph Policy starts in the background, in the kit's folder of the checkout's own
- * git dir (`<git dir>/harness-kit/`), so a linked worktree has its own: everything the build prints, then the line
- * {@link endLine} writes. Creating it is what starts a build, so a checkout gets one build however many sessions start
- * in it.
+ * The name of the logs of the index builds the codegraph Policy starts in the background, in the kit's folder of the
+ * checkout's own git dir (`<git dir>/harness-kit/`), so a linked worktree has its own. Each build writes a generation of
+ * its own, `<name>.<n>` ({@link generationName}): everything the build prints, then the line {@link endLine} writes.
+ * Readers take the highest generation; a log named without a generation, as the kit wrote before generations, is
+ * generation 0.
  */
 export const BUILD_LOG = 'codegraph-index.log';
+
+/**
+ * A generation of the build log: its number and its file's name.
+ */
+export interface LogGeneration {
+  readonly name: string;
+  readonly number: number;
+}
+
+/**
+ * The file name of the given generation of the build log.
+ */
+export const generationName = (number: number) => {
+  return `${BUILD_LOG}.${number}`;
+};
+
+/**
+ * The generation a file name of the build log's folder stands for: `<BUILD_LOG>.<n>` is generation n, `<BUILD_LOG>`
+ * generation 0; none for any other name.
+ */
+export const generationOf = (name: string): Option.Option<LogGeneration> => {
+  if (name === BUILD_LOG) {
+    return Option.some({
+      name,
+      number: 0,
+    });
+  }
+
+  return pipe(
+    Option.liftPredicate(name, String.startsWith(`${BUILD_LOG}.`)),
+    Option.map(String.slice(BUILD_LOG.length + 1)),
+    Option.filter((suffix) => {
+      return /^[1-9]\d*$/u.test(suffix);
+    }),
+    Option.flatMap(Number.parse),
+    Option.map((number) => {
+      return {
+        name,
+        number,
+      };
+    }),
+  );
+};
+
+/**
+ * Generations ordered by their number.
+ */
+const BY_NUMBER = Order.mapInput(Order.Number, (generation: LogGeneration) => {
+  return generation.number;
+});
+
+/**
+ * The highest generation among the file names of the build log's folder; none when there is none.
+ */
+export const latestOf = (names: readonly string[]): Option.Option<LogGeneration> => {
+  return pipe(Array.getSomes(Array.map(names, generationOf)), Array.sort(BY_NUMBER), Array.last);
+};
 
 /**
  * The arguments the background build runs `codegraph` with, before the checkout's root: it builds the index without
@@ -44,9 +102,10 @@ export const endLine = (exitCode: string) => {
  *
  * - `Running`: the log has no end line and changed `idle` ago, within {@link BUILD_IDLE_LIMIT}.
  * - `Failed`: the log ends with the end line, with `codegraph`'s exit code, within {@link BUILD_IDLE_LIMIT}; where it
- *   left no index, the session start says how to build one by hand.
+ *   left no index, a session start or a call of `codegraph_explore` says how to build one by hand.
  * - `Stale`: the log has not changed for longer than {@link BUILD_IDLE_LIMIT} (`idle`), whether the build ended or was
- *   stopped without finishing; where it left no index, the session start replaces it with a new build.
+ *   stopped without finishing; where it left no index, the next session start or call of `codegraph_explore` replaces
+ *   it with a new build.
  */
 export type IndexBuild = Data.TaggedEnum<{
   readonly Failed: {
@@ -105,9 +164,9 @@ export const indexBuildOf = (log: string, idle: Duration.Duration): IndexBuild =
 
 /**
  * Why a build left no index behind, for the context that says how to build it by hand: it ended with the given exit
- * code, its output in the log at `log`, which a session start replaces with a new build once it is older than
- * {@link BUILD_IDLE_LIMIT}.
+ * code, its output in the log at `log`, which a session start or a call of `codegraph_explore` replaces with a new
+ * build once it is older than {@link BUILD_IDLE_LIMIT}.
  */
 export const unbuiltReason = (exitCode: number, log: string) => {
-  return `the background \`codegraph init --yes\` exited with code ${exitCode} and left no index; its output is in ${log}, and a session start ${Duration.format(BUILD_IDLE_LIMIT)} after it ended builds again`;
+  return `the background \`codegraph init --yes\` exited with code ${exitCode} and left no index; its output is in ${log}, and a session start or CodeGraph query ${Duration.format(BUILD_IDLE_LIMIT)} after it ended builds again`;
 };

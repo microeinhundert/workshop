@@ -12,6 +12,7 @@ description: The configuration harness-kit's own repository runs on, part by par
 | Entries                                              | Event          | What it does                                                                                                                     |
 | ---------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `codegraph`, `workspace-links`, `worktree-health`    | `SessionStart` | <Decision kind="context" /> syncs the code index, warns about packages linked from another checkout, a stale base or a full disk |
+| `codegraph`                                          | `PreToolUse`   | <Decision kind="deny" /> keeps a `codegraph_explore` call from a worktree to that worktree's own index                           |
 | `verifier-commands`, `verifier-npm`, `verifier-node` | `PreToolUse`   | <Decision kind="deny" /> keeps the `verifier` subagent to the repository's checks and read-only git                              |
 | `harness-kit-docs`                                   | `Stop`         | <Decision kind="deny">block-stop</Decision> reminds an agent that changed the kit's public surface to update its docs            |
 | `self-protection`, `hook-bypass` (no entry)          | `PreToolUse`   | <Decision kind="deny" /> keep every agent from switching the guardrails off                                                      |

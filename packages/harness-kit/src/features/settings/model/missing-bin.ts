@@ -23,8 +23,10 @@ export const KIT_NAME = '@microeinhundert/harness-kit';
 
 /**
  * The Node program a `PreToolUse` hook runs when the bundled bin is not there, one line without a single quote, given
- * the project's install command, its package manager, the kit's package name and the kit's folder as its arguments. It
- * reads the call from standard input and exits 0, letting it run, only for a Bash call whose command holds nothing but
+ * the project's install command, its package manager, the kit's package name, the kit's folder and, if any, the
+ * comma-separated tools no fail-closed Policy runs for as its arguments. It reads the call from standard input and exits
+ * 0, letting it run, for a call of one of those tools, which no guard would judge anyway, and for a Bash call whose
+ * command holds nothing but
  * letters, digits, spaces and `._/@=-` (no shell syntax, so its words are what runs) and is, word for word, either the
  * install command or the package manager's `run build` of the kit (`-s` or `--silent` allowed): `-w`, `--workspace` or
  * `--filter` with the kit's name, or `--prefix` with the kit's folder, each also in the `=` form. Every other call is
@@ -35,9 +37,11 @@ const RESTORE_ONLY_PROGRAM = Array.join(
   [
     'let input="";',
     'process.stdin.setEncoding("utf8").on("data",(chunk)=>{input+=chunk;}).on("end",()=>{',
-    'const [install,manager,name,folder]=process.argv.slice(1);',
+    'const [install,manager,name,folder,unguarded=""]=process.argv.slice(1);',
     'let command="";',
-    'try{const call=JSON.parse(input);if(call.tool_name==="Bash"){command=String(call.tool_input.command);}}catch{}',
+    'let tool="";',
+    'try{const call=JSON.parse(input);tool=String(call.tool_name);if(tool==="Bash"){command=String(call.tool_input.command);}}catch{}',
+    'if(tool!==""&&unguarded.split(",").includes(tool)){process.exit(0);}',
     'const plain=!/[^A-Za-z0-9 ._/@=-]/.test(command);',
     'const words=command.split(" ").filter((word)=>word!=="");',
     'const rest=words.slice(2).filter((word)=>word!=="-s"&&word!=="--silent");',
@@ -54,19 +58,30 @@ const RESTORE_ONLY_PROGRAM = Array.join(
 );
 
 /**
+ * What the step for a missing bin needs beside the event: the project's install command, the kit's folder and the
+ * tools only fail-open Policies run for.
+ */
+export interface MissingBinGuard {
+  readonly folder: string;
+  readonly install: string;
+  readonly unguarded: readonly string[];
+}
+
+/**
  * What a hook does when the bundled bin is not there, given the project's install command and the kit's folder as the
  * hook entries name it (empty when they name a bin outside a package of the kit). Most events print {@link notBuiltNote} and let the session go
  * on, since nothing is guarded there. `PreToolUse` fails closed instead, so a deleted or unbuilt bin does not switch
  * the guards off: it blocks every call but the install and the build that restore the bin
- * ({@link RESTORE_ONLY_PROGRAM}), which a fresh checkout needs to run, and fails closed (`|| exit 2`) when Node cannot
- * start either.
+ * ({@link RESTORE_ONLY_PROGRAM}), which a fresh checkout needs to run, and the calls of the `unguarded` tools, which
+ * only fail-open Policies run for, and fails closed (`|| exit 2`) when Node cannot start either.
  */
-export const missingBinStep = (install: string, folder: string, event: HookEvent) => {
+export const missingBinStep = (event: HookEvent, { folder, install, unguarded }: MissingBinGuard) => {
   if (event !== 'PreToolUse') {
     return `{ echo "${notBuiltNote(install)}"; exit 0; }`;
   }
 
   const manager = pipe(install, String.split(' '), Array.headNonEmpty);
+  const tools = Array.isReadonlyArrayNonEmpty(unguarded) ? ` "${Array.join(unguarded, ',')}"` : '';
 
-  return `{ node -e '${RESTORE_ONLY_PROGRAM}' "${install}" "${manager}" "${KIT_NAME}" "${folder}" || exit 2; exit 0; }`;
+  return `{ node -e '${RESTORE_ONLY_PROGRAM}' "${install}" "${manager}" "${KIT_NAME}" "${folder}"${tools} || exit 2; exit 0; }`;
 };

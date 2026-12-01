@@ -139,9 +139,28 @@ const runBin = Effect.fn('runBin')(function* (config: string, input: HookInput) 
 });
 
 /**
- * How long the quoted messages' case may run: each quoted message runs the bundled bin once, a Node process per call.
+ * How many bundled bins run at once: about one per core of a CI runner, so the case stays near a second under coverage
+ * on a loaded machine instead of starting all of them together.
  */
-const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(1));
+const BIN_CONCURRENCY = 4;
+
+/**
+ * The quoted messages the bundled bin is run on: the first of each example configuration, one Node process each, so
+ * every configuration loads under the bundle while the messages themselves are checked in process.
+ */
+const BIN_MESSAGES: readonly QuotedMessage[] = Array.dedupeWith(QUOTED_MESSAGES, (first, second) => {
+  return first.config === second.config;
+});
+
+/**
+ * The call of a quoted message, from its agent type, if a subagent.
+ */
+const quotedCall = (quoted: QuotedMessage): HookInput => {
+  return {
+    ...preToolUse(quoted.command),
+    agentType: Option.fromUndefinedOr(quoted.agentType),
+  };
+};
 
 /**
  * Whether the bin's standard error is the refusal a page quotes, byte for byte: the quoted text and a line break, or,
@@ -190,54 +209,60 @@ const DECIDED_CALLS: readonly DecidedCall[] = [
 layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/repository', 'feat/abc-1-docs')])), {
   buildPerTest: true,
 })('What the pages say the agent reads', (it) => {
-  it.effect(
-    'is what the hook writes for the call, from the example configuration the page shows',
-    () => {
-      return Effect.gen(function* () {
-        const fileSystem = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
+  it.effect('is what the hook writes for the call, from the example configuration the page shows', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
 
-        const problems = yield* Effect.forEach(
-          QUOTED_MESSAGES,
-          Effect.fnUntraced(function* (quoted: QuotedMessage) {
-            const call = preToolUse(quoted.command);
+      const problems = yield* Effect.forEach(
+        QUOTED_MESSAGES,
+        Effect.fnUntraced(function* (quoted: QuotedMessage) {
+          const run = yield* runHook(path.resolve('examples', quoted.config), quotedCall(quoted));
+          const page = yield* fileSystem.readFileString(path.join(CONTENT_FOLDER, quoted.page));
 
-            const input: HookInput = {
-              ...call,
-              agentType: Option.fromUndefinedOr(quoted.agentType),
-            };
+          const answered = pipe(run.stderr, String.includes(quoted.text));
+          const quotedOnPage = pipe(page, String.includes(quoted.text));
 
-            const run = yield* runHook(path.resolve('examples', quoted.config), input);
-            const bin = yield* runBin(path.resolve('examples', quoted.config), input);
+          return [
+            ...Array.filter([`${quoted.config} answers \`${quoted.command}\` with: ${run.stderr}`], () => {
+              return !answered;
+            }),
+            ...Array.filter([`${quoted.page} does not quote: ${quoted.text}`], () => {
+              return !quotedOnPage;
+            }),
+          ];
+        }),
+        {
+          concurrency: 1,
+        },
+      );
 
-            const page = yield* fileSystem.readFileString(path.join(CONTENT_FOLDER, quoted.page));
+      assert.deepStrictEqual(Array.flatten(problems), []);
+    });
+  });
 
-            const answered = pipe(run.stderr, String.includes(quoted.text));
-            const answeredByBin = bin.exitCode === 2 && isRefusalQuoting(quoted.text)(bin.stderr);
-            const quotedOnPage = pipe(page, String.includes(quoted.text));
+  it.effect('is what the bundled bin writes on standard error, byte for byte, under each example configuration', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
 
-            return [
-              ...Array.filter([`${quoted.config} answers \`${quoted.command}\` with: ${run.stderr}`], () => {
-                return !answered;
-              }),
-              ...Array.filter([`the bin answers \`${quoted.command}\` under ${quoted.config} with exit ${bin.exitCode} and: ${bin.stderr}`], () => {
-                return !answeredByBin;
-              }),
-              ...Array.filter([`${quoted.page} does not quote: ${quoted.text}`], () => {
-                return !quotedOnPage;
-              }),
-            ];
-          }),
-          {
-            concurrency: 1,
-          },
-        );
+      const problems = yield* Effect.forEach(
+        BIN_MESSAGES,
+        Effect.fnUntraced(function* (quoted: QuotedMessage) {
+          const bin = yield* runBin(path.resolve('examples', quoted.config), quotedCall(quoted));
+          const answeredByBin = bin.exitCode === 2 && isRefusalQuoting(quoted.text)(bin.stderr);
 
-        assert.deepStrictEqual(Array.flatten(problems), []);
-      });
-    },
-    CASE_TIMEOUT,
-  );
+          return Array.filter([`the bin answers \`${quoted.command}\` under ${quoted.config} with exit ${bin.exitCode} and: ${bin.stderr}`], () => {
+            return !answeredByBin;
+          });
+        }),
+        {
+          concurrency: BIN_CONCURRENCY,
+        },
+      );
+
+      assert.deepStrictEqual(Array.flatten(problems), []);
+    });
+  });
 
   it.effect("answers each call of a recipe's table of what it catches as the table shows", () => {
     return Effect.gen(function* () {
