@@ -126,13 +126,14 @@ const buttonNamed = Effect.fnUntraced(function* (container: HTMLElement, name: s
 });
 
 describe('Widget result card', () => {
-  it.live('shows a single result with its picture, summary and two buttons', () => {
+  it.live('shows a single result with its header, picture, summary and two buttons', () => {
     return Effect.gen(function* () {
       const container = yield* widgetShowing([finishedImage('request-1')]);
 
       const picture = container.querySelector('img');
       assert.strictEqual(picture?.getAttribute('src'), `data:image/png;base64,${PREVIEW_DATA}`);
-      assert.include(container.textContent, '2.3\u00A0MB · FLUX\u00A03\u00A0Image · Nov\u00A030,\u00A02026');
+      assert.include(container.textContent, '2.3\u00A0MB · Nov\u00A030,\u00A02026');
+      assert.strictEqual(container.querySelector('header')?.textContent, 'Result · FLUX 3 Imagerequest-1');
       assert.strictEqual(container.querySelectorAll('button').length, 2);
     }).pipe(Effect.provideService(McpAppsBridge, hostFrame));
   });
@@ -141,6 +142,7 @@ describe('Widget result card', () => {
     return Effect.gen(function* () {
       const container = yield* widgetShowing([finishedImage('request-1'), finishedImage('request-2'), pendingImage('request-3')]);
 
+      assert.include(container.querySelector('header')?.textContent, 'Group · 3 images · FLUX 3 Image');
       assert.strictEqual(container.querySelectorAll('article').length, 3);
       assert.strictEqual(container.querySelectorAll('img').length, 2);
       assert.strictEqual(container.querySelectorAll('button').length, 4);
