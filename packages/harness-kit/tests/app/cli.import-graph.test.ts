@@ -25,10 +25,24 @@ const SHELL_PARSER_TEXT = 'The command is nested too deeply to parse.';
  * What a hook call never loads, each by a text only its modules hold: the command line (the descriptions of the root
  * command and of its `hook` subcommand), `effect/cli`'s command parser (its type id; `CliError` alone is allowed, the
  * failures annotate their user message with it), `effect/http`'s client, the kit's GitHub and Jira adapters, the shell
- * parser, which a Bash call loads with the rule or the kit's Policy that reads its command, and
- * the package-manager detection (its span), which the rules and commands that ask for it load.
+ * parser, which a Bash call loads with the rule or the kit's Policy that reads its command, the package-manager
+ * detection (its span), which the rules and commands that ask for it load, and Node's process spawner and terminal (their
+ * imports of `node:child_process` and `node:readline`), which the first spawn and the command line load
+ * (`src/app/cli/bin-platform.ts`).
  */
-const EXCLUDED_TEXTS = ['Agent-harness guardrails for Claude Code', 'Answer a Claude Code hook: read the payload', '~effect/cli/Command', '~effect/http/HttpClient', 'makeGitHubForge', 'gh issue create', '/rest/api/', SHELL_PARSER_TEXT, 'detectPackageManager'];
+const EXCLUDED_TEXTS = [
+  'Agent-harness guardrails for Claude Code',
+  'Answer a Claude Code hook: read the payload',
+  '~effect/cli/Command',
+  '~effect/http/HttpClient',
+  'makeGitHubForge',
+  'gh issue create',
+  '/rest/api/',
+  SHELL_PARSER_TEXT,
+  'detectPackageManager',
+  'from"node:child_process"',
+  'from"node:readline"',
+];
 
 /**
  * The most bytes the bundle's files a hook call loads may hold together. Node reads and deserializes every one of them
@@ -193,7 +207,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('loads a hook call without the command line, effect/cli, effect/http, the adapters, the shell parser or the package-manager detection, which the bundle still holds', () => {
+  it.effect("loads a hook call without the command line, effect/cli, effect/http, the adapters, the shell parser, the package-manager detection or Node's process spawner and terminal, which the bundle still holds", () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const dist = yield* bundleFolder;
