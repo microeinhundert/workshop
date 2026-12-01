@@ -6,12 +6,12 @@ import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
 /**
- * The top of what `protocol schema` prints: the JSON Schemas of each operation by name, beside the protocol version and
- * the refusal.
+ * The top of what `protocol schema` prints: the JSON Schemas of each contract's operations, by contract and operation
+ * name, beside the protocol version and the refusal.
  */
 const PrintedSchemasSchema = Schema.fromJsonString(
   Schema.Struct({
-    operations: Schema.Record(Schema.String, Schema.Json),
+    contracts: Schema.Record(Schema.String, Schema.Record(Schema.String, Schema.Json)),
     protocol: Schema.Json,
     refusal: Schema.Json,
   }),
@@ -53,41 +53,35 @@ layer(SESSION_STATE_LAYER, {
     return Effect.gen(function* () {
       const schemas = yield* printedSchemas;
 
-      assert.deepNestedPropertyVal(schemas, 'operations.capabilities.request.properties.input.type', 'object');
+      assert.deepNestedPropertyVal(schemas, 'contracts.adapter.capabilities.request.properties.input.type', 'object');
     });
   });
 
-  it.effect('prints the request and response of every operation the kit calls', () => {
+  it.effect('prints the request and response of every operation the kit calls, by the contract that answers it', () => {
     return Effect.gen(function* () {
       const schemas = yield* printedSchemas;
 
-      assert.deepStrictEqual(Record.keys(schemas.operations), [
-        'capabilities',
-        'decide',
-        'count',
-        'search',
-        'get_issue',
-        'get_comments',
-        'create_issue',
-        'update',
-        'transition',
-        'link',
-        'children',
-        'find_recent',
-        'rank',
-        'active_sprint',
-        'fields',
-        'pr_get',
-        'pr_list',
-        'pr_threads',
-        'pr_files',
-        'compare',
-        'pr_commits',
-        'repo_get',
-        'whoami',
-        'classify_command',
-        'resolve_project',
-      ]);
+      assert.deepStrictEqual(
+        Record.map(schemas.contracts, (operations) => {
+          return Record.keys(operations);
+        }),
+        {
+          adapter: ['capabilities'],
+          forge: ['capabilities', 'pr_get', 'pr_list', 'pr_threads', 'pr_files', 'compare', 'pr_commits', 'repo_get', 'whoami', 'classify_command'],
+          policy: ['decide'],
+          project: ['resolve_project'],
+          tracker: ['capabilities', 'count', 'search', 'get_issue', 'get_comments', 'create_issue', 'update', 'transition', 'link', 'children', 'find_recent', 'rank', 'active_sprint', 'fields', 'whoami'],
+        },
+      );
+    });
+  });
+
+  it.effect("prints the tracker's capabilities with the fields a tracker adds, beside the ones every adapter answers", () => {
+    return Effect.gen(function* () {
+      const schemas = yield* printedSchemas;
+
+      assert.deepNestedPropertyVal(schemas, 'contracts.adapter.capabilities.response.properties.output.required', ['operations']);
+      assert.deepNestedPropertyVal(schemas, 'contracts.tracker.capabilities.response.properties.output.required', ['cli_write_patterns', 'create_patterns', 'issue_url_template', 'key_pattern', 'mcp_write_tools', 'operations']);
     });
   });
 
@@ -95,8 +89,8 @@ layer(SESSION_STATE_LAYER, {
     return Effect.gen(function* () {
       const schemas = yield* printedSchemas;
 
-      assert.deepNestedPropertyVal(schemas, 'operations.count.request.required', ['input', 'protocol']);
-      assert.deepNestedPropertyVal(schemas, 'operations.count.response.properties.protocol', {
+      assert.deepNestedPropertyVal(schemas, 'contracts.tracker.count.request.required', ['input', 'protocol']);
+      assert.deepNestedPropertyVal(schemas, 'contracts.tracker.count.response.properties.protocol', {
         enum: [1],
         type: 'number',
       });
@@ -107,7 +101,7 @@ layer(SESSION_STATE_LAYER, {
     return Effect.gen(function* () {
       const schemas = yield* printedSchemas;
 
-      assert.deepNestedPropertyVal(schemas, 'operations.decide.response.properties.output.properties.decision.anyOf[4]', {
+      assert.deepNestedPropertyVal(schemas, 'contracts.policy.decide.response.properties.output.properties.decision.anyOf[4]', {
         additionalProperties: true,
         properties: {
           _tag: {

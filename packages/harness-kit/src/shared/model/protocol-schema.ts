@@ -25,22 +25,31 @@ const standaloneSchema = (message: Schema.Top) => {
 };
 
 /**
- * The JSON Schemas of the executable protocol, generated from its Effect Schemas: the protocol version, the refusal
- * every operation may answer with (exit 1) and the request and response of each of the given operations, by name.
+ * The operations of each contract of the protocol, by the contract's name (`tracker`, `forge` …): the same operation
+ * name may carry other messages in another contract, such as a tracker's `capabilities` with its key pattern.
  */
-export const protocolSchemas = (operations: readonly OperationMessages[]) => {
+export type ProtocolContracts = { readonly [Contract in string]: readonly OperationMessages[] };
+
+/**
+ * The JSON Schemas of the executable protocol, generated from its Effect Schemas: the protocol version, the refusal
+ * every operation may answer with (exit 1) and the request and response of each operation, by contract and operation
+ * name (`contracts.tracker.capabilities`).
+ */
+export const protocolSchemas = (contracts: ProtocolContracts) => {
   return {
-    operations: Record.fromEntries(
-      Array.map(operations, (operation) => {
-        return [
-          operation.name,
-          {
-            request: standaloneSchema(operation.request),
-            response: standaloneSchema(operation.response),
-          },
-        ];
-      }),
-    ),
+    contracts: Record.map(contracts, (operations) => {
+      return Record.fromEntries(
+        Array.map(operations, (operation) => {
+          return [
+            operation.name,
+            {
+              request: standaloneSchema(operation.request),
+              response: standaloneSchema(operation.response),
+            },
+          ];
+        }),
+      );
+    }),
     protocol: PROTOCOL_VERSION,
     refusal: standaloneSchema(RefusalResponseSchema),
   };
