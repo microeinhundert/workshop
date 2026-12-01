@@ -54,7 +54,8 @@ export const noTryCatchInTests = defineRule({
       description: 'Disallow `try` statements and Promise `.catch` calls in tests; read failures as values.',
     },
     messages: {
-      promiseCatch: 'A test reads a failure as a value, so one it did not expect still fails it. Wrap the Promise with `Effect.tryPromise` and read its outcome with `Effect.flip`, `Effect.result` or `Effect.exit` instead of catching the rejection.',
+      promiseCatch:
+        'A test reads a failure as a value, so one it did not expect still fails it. Wrap the Promise with `Effect.tryPromise({ catch, try })`, its `catch` mapping only the rejection the test expects to a typed failure, and read its outcome with `Effect.flip`, `Effect.result` or `Effect.exit` instead of catching the rejection; for whether it settled, `Effect.isSuccess(Effect.tryPromise({ catch, try }))`.',
       tryStatement:
         'A test reads a failure as a value, so one it did not expect still fails it: `Effect.flip` for a typed failure, `Effect.result` for an outcome that may fail, `Effect.exit` for a defect. Release what it acquires with its scope, not a `finally`.',
     },
