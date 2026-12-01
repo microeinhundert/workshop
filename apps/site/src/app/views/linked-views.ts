@@ -25,7 +25,7 @@ import {
   ComposeUpdate,
 } from '#src/app/mcp/tool-definitions.ts';
 import { loadDraftImages } from '#src/app/views/draft-image-loading.ts';
-import { linkedView, plainView } from '#src/app/views/linked-view.ts';
+import { linkedView, plainView, presentedView } from '#src/app/views/linked-view.ts';
 import { linkGroup, linkGroupDeletion, linkGroupSubmission, linkHistory, linkListing, linkOverview, linkPoll, linkResultInfo, linkStoredResult } from '#src/app/views/view-links.ts';
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';
 import { AttachmentRequestSchema, WebAttachmentRequestSchema } from '#src/features/drafts/model/attachment-request.ts';
@@ -173,13 +173,13 @@ export const LINKED_VIEWS = {
       return studio.pollGroup(input);
     },
   }),
-  read: {
+  read: presentedView({
     input: ComposeRead.parametersSchema,
     present: loadDraftImages,
     run: (studio: Studio, input: typeof ComposeRead.parametersSchema.Type) => {
       return studio.read(input);
     },
-  },
+  }),
   removeReference: plainView({
     input: ComposeRemoveReference.parametersSchema,
     run: (studio, input) => {

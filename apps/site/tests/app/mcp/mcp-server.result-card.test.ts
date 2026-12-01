@@ -14,7 +14,7 @@ import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 /**
  * How many members the large group holds.
  */
-const LARGE_GROUP = 12;
+const LARGE_GROUP = 15;
 
 /**
  * How many members one group call submits or polls.

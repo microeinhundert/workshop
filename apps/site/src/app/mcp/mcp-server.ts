@@ -13,20 +13,11 @@ import { PlatformRoute } from '#src/shared/model/routes/platform-route.ts';
  * Each JSON tool answers with the linked view of its query or command, for the caller of the request.
  */
 const jsonToolHandlers = JsonTools.toLayer({
-  compose_attach_snapshot: (input) => {
-    return respond(SNAPSHOT_TOOL_VIEWS.attachSnapshot, input);
-  },
-  compose_create: (input) => {
-    return respond(LINKED_VIEWS.create, input);
-  },
   compose_delete_generation: (input) => {
     return respond(LINKED_VIEWS.deleteGeneration, input);
   },
   compose_delete_group: (input) => {
     return respond(LINKED_VIEWS.deleteGroup, input);
-  },
-  compose_draft_state: (input) => {
-    return respond(LINKED_VIEWS.draftState, input);
   },
   compose_edit: (input) => {
     return respond(LINKED_VIEWS.edit, input);

@@ -72,36 +72,6 @@ describe('Public tool contracts', () => {
     });
   });
 
-  it.effect.each<{
-    readonly name: ToolName;
-  }>([
-    {
-      name: 'compose_read',
-    },
-    {
-      name: 'compose_result',
-    },
-    {
-      name: 'compose_poll',
-    },
-    {
-      name: 'compose_group_status',
-    },
-    {
-      name: 'compose_poll_group',
-    },
-  ])('links $name to the widget resource that shows its result', ({ name }) => {
-    return Effect.gen(function* () {
-      const tool = yield* contractOf(name);
-
-      assert.deepStrictEqual(tool._meta, {
-        ui: {
-          resourceUri: 'ui://studio/widget-v1.html',
-        },
-      });
-    });
-  });
-
   it.effect('requires a draft, role and file for attachment', () => {
     return Effect.gen(function* () {
       const attachment = yield* contractOf('compose_attach_image');

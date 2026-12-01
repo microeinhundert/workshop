@@ -6,6 +6,7 @@ import { DraftAccess } from '#src/features/drafts/lib/draft-access.ts';
 import { attachDraftImage, attachDraftScene } from '#src/features/drafts/lib/draft-attachment.ts';
 import { loadDraftReferences, previewDraftReferences } from '#src/features/drafts/lib/draft-references.ts';
 import { addDraft, changeDraft } from '#src/features/drafts/lib/draft-save.ts';
+import { draftThumbnails } from '#src/features/drafts/lib/draft-thumbnails.ts';
 import { loadSubmissionReferences } from '#src/features/drafts/lib/submission-references.ts';
 import { Attachments } from '#src/features/drafts/model/chat-images.ts';
 import { Compositions } from '#src/features/drafts/model/composition-repository.ts';
@@ -163,6 +164,7 @@ const make = Effect.gen(function* () {
     removeReference: perCall(dependencies, removeDraftReference),
     state: perCall(dependencies, readDraftState),
     status: perCall(dependencies, draftStatus),
+    thumbnails: perCall(dependencies, draftThumbnails),
     update: perCall(dependencies, updateDraft),
   };
 });

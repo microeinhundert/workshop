@@ -1,7 +1,7 @@
 import { Effect, Layer, Number } from 'effect';
 
 import { MAX_IMAGE_PIXELS } from '#src/features/drafts/model/image-size-limits.ts';
-import { MAX_PREVIEW_SIDE, type ReferencePreviewRenderer, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
+import { type ReferencePreviewRenderer, ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
 import { CodecPermit } from '#src/shared/api/image-codec-permit.ts';
 import { type OpenedImage, openImage } from '#src/shared/api/opened-image.ts';
 import type { Dimensions, ImageBytes } from '#src/shared/model/images.ts';
@@ -47,19 +47,19 @@ const previewBusy = () => {
 /**
  * The width that brings the longer side of an image down to the preview bound.
  */
-const boundedWidth = ({ height, width }: Dimensions) => {
+const boundedWidth = ({ height, width }: Dimensions, maxSide: number) => {
   if (width >= height) {
-    return MAX_PREVIEW_SIDE;
+    return maxSide;
   }
 
-  return Number.round((MAX_PREVIEW_SIDE * width) / height, 0);
+  return Number.round((maxSide * width) / height, 0);
 };
 
 /**
  * Whether a stored reference is already as small as its preview would be.
  */
-const fitsUnchanged = ({ height, width }: Dimensions, { data }: ImageBytes) => {
-  return Number.max(width, height) <= MAX_PREVIEW_SIDE && data.length <= MAX_PASSTHROUGH_BYTES;
+const fitsUnchanged = ({ height, width }: Dimensions, { data }: ImageBytes, maxSide: number) => {
+  return Number.max(width, height) <= maxSide && data.length <= MAX_PASSTHROUGH_BYTES;
 };
 
 /**
@@ -79,11 +79,11 @@ const uprightPipeline = ({ image, keepsMetadata }: OpenedImage) => {
 /**
  * Encodes an opened reference scaled down to the preview bound as a JPEG on white.
  */
-const encodeBounded = (opened: OpenedImage) => {
+const encodeBounded = (opened: OpenedImage, maxSide: number) => {
   const encoded = uprightPipeline(opened)
     .resize({
       kernel: 'lanczos3',
-      width: boundedWidth(opened.size),
+      width: boundedWidth(opened.size, maxSide),
       withoutEnlargement: true,
     })
     .jpeg({
@@ -104,7 +104,7 @@ const encodeBounded = (opened: OpenedImage) => {
 /**
  * Renders the preview of a stored reference, or returns the reference unchanged when it already fits.
  */
-const renderPreview = Effect.fnUntraced(function* (stored: ImageBytes) {
+const renderPreview = Effect.fnUntraced(function* (stored: ImageBytes, maxSide: number) {
   const opened = yield* openImage(
     stored.data,
     {
@@ -113,12 +113,12 @@ const renderPreview = Effect.fnUntraced(function* (stored: ImageBytes) {
     previewUnavailable,
   );
 
-  if (fitsUnchanged(opened.size, stored)) {
+  if (fitsUnchanged(opened.size, stored, maxSide)) {
     return stored;
   }
 
   return {
-    data: yield* encodeBounded(opened),
+    data: yield* encodeBounded(opened, maxSide),
     mime: 'image/jpeg',
   };
 });
@@ -150,7 +150,7 @@ export class BoundedReferencePreview implements ReferencePreviewRenderer {
    * Renders the preview under the shared codec permit; rendering is uninterruptible so codec memory is always
    * released.
    */
-  render(image: ImageBytes) {
-    return Effect.uninterruptible(renderPreview(image)).pipe(this.permit.withPermit(previewBusy));
+  render(image: ImageBytes, maxSide: number) {
+    return Effect.uninterruptible(renderPreview(image, maxSide)).pipe(this.permit.withPermit(previewBusy));
   }
 }
