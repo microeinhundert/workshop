@@ -3,7 +3,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { pageMeta, sitemap } from '#src/shared/model/page-meta.ts';
 
 describe('page meta', () => {
-  it("gives a docs page its title after the site's name, its description, Open Graph and card tags and its canonical URL", () => {
+  it("gives a docs page its title after the site's name, its description, Open Graph and card tags with the social card, and its canonical URL", () => {
     assert.deepStrictEqual(
       pageMeta({
         description: 'How a hook call is decided.',
@@ -39,7 +39,23 @@ describe('page meta', () => {
           property: 'og:type',
         },
         {
-          content: 'summary',
+          content: 'https://microeinhundert.github.io/flux-person-compose-studio/social-card.png',
+          property: 'og:image',
+        },
+        {
+          content: '1200',
+          property: 'og:image:width',
+        },
+        {
+          content: '630',
+          property: 'og:image:height',
+        },
+        {
+          content: 'harness-kit: guardrails for coding agents',
+          property: 'og:image:alt',
+        },
+        {
+          content: 'summary_large_image',
           name: 'twitter:card',
         },
         {
