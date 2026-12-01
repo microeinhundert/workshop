@@ -110,9 +110,29 @@ export class DoubleQuoted extends Schema.TaggedClass<
 }) {}
 
 /**
+ * The value of an array assignment (`x=(a "b c" [3]=d)`, `x+=(e)`, also an argument of `declare`, `local` or `typeset`):
+ * its source text and its elements, each a word the shell expands as it expands a command's arguments; an `[index]=`
+ * element keeps its index as text.
+ */
+export class ArrayValue extends Schema.TaggedClass<
+  ArrayValue,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ArrayValue', {
+  elements: Schema.Array(
+    Schema.suspend((): Schema.Codec<Word, unknown> => {
+      return Word;
+    }),
+  ),
+  span: Span,
+  text: Schema.String,
+}) {}
+
+/**
  * A part of a word.
  */
-export const WordPart = Schema.Union([Literal, Escaped, SingleQuoted, AnsiCQuoted, DoubleQuoted, Parameter, Arithmetic, CommandSubstitution, ProcessSubstitution]);
+export const WordPart = Schema.Union([Literal, Escaped, SingleQuoted, AnsiCQuoted, DoubleQuoted, Parameter, Arithmetic, CommandSubstitution, ProcessSubstitution, ArrayValue]);
 
 /**
  * A part of a word.
@@ -307,7 +327,8 @@ export class Loop extends Schema.TaggedClass<
 }) {}
 
 /**
- * A `for` loop: its variable, the words after `in` (none without `in`, which loops over the arguments) and its body.
+ * A `for` loop, or a `select` loop, which runs its body on the word the user picks from a menu of its words: its
+ * keyword, its variable, the words after `in` (none without `in`, which loops over the arguments) and its body.
  */
 export class For extends Schema.TaggedClass<
   For,
@@ -318,6 +339,7 @@ export class For extends Schema.TaggedClass<
   ...COMPOUND_FIELDS,
   body: NestedScript,
   items: Word.pipe(Schema.Array, Schema.OptionFromNullOr),
+  keyword: Schema.Literals(['for', 'select']),
   variable: Schema.String,
 }) {}
 

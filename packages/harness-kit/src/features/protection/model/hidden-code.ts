@@ -1,7 +1,7 @@
 import { allPipelines, type ArithmeticPart, type Command, commandWords, type DoubleQuotedPart, type Parameter, programName, type Script, type Word, type WordPart } from '@studio/shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, Record, String, Struct } from 'effect';
 
-import { type Evaluated, evaluatedArguments, evaluatedParts, identifiers, literalText, merged, NOTHING } from '#src/features/protection/model/evaluated-text.ts';
+import { arrayEvaluated, type Evaluated, evaluatedArguments, evaluatedParts, identifiers, literalText, merged, NOTHING } from '#src/features/protection/model/evaluated-text.ts';
 import { assignedValues, lineAssignments, type Variables } from '#src/features/protection/model/line-variables.ts';
 
 /**
@@ -86,6 +86,13 @@ const partsEvaluated = (parts: readonly (ArithmeticPart | DoubleQuotedPart | Wor
         Match.tag('Parameter', (parameter) => {
           return merged([parameterEvaluated(parameter), partsEvaluated(parameter.parts)]);
         }),
+        Match.tag('ArrayValue', ({ elements }) => {
+          return merged(
+            Array.map(elements, ({ parts: inner }) => {
+              return partsEvaluated(inner);
+            }),
+          );
+        }),
         Match.tag('AnsiCQuoted', 'CommandSubstitution', 'Escaped', 'Literal', 'ProcessSubstitution', 'SingleQuoted', Function.constant(NOTHING)),
         Match.exhaustive,
       );
@@ -102,23 +109,34 @@ const wordEvaluated = ({ parts }: Word) => {
 
 /**
  * What the program of a simple command evaluates among its arguments (`evaluatedArguments`), behind `builtin` or
- * `command` too; nothing for a compound command.
+ * `command` too, and what its array assignments (`x=([i]=a)`) evaluate; nothing for a compound command.
  */
 const programEvaluated = (command: Command): Evaluated => {
   if (!Predicate.isTagged(command, 'SimpleCommand')) {
     return NOTHING;
   }
 
+  const arrays = merged(
+    Array.map(command.assignments, ({ value }) => {
+      return arrayEvaluated(value.parts, {
+        associative: false,
+        integer: false,
+      });
+    }),
+  );
+
   const run = Array.dropWhile(command.words, ({ parts }) => {
     return Array.contains(BUILTIN_WRAPPERS, literalText(parts));
   });
 
-  return Option.match(Array.head(run), {
+  const program = Option.match(Array.head(run), {
     onNone: Function.constant(NOTHING),
     onSome: ({ parts }) => {
       return evaluatedArguments(programName(literalText(parts)), Array.drop(run, 1));
     },
   });
+
+  return merged([program, arrays]);
 };
 
 /**
