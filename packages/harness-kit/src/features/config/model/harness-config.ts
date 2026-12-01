@@ -1,4 +1,4 @@
-import { Predicate, Schema } from 'effect';
+import { Duration, Predicate, Schema } from 'effect';
 
 import { GatesConfigSchema } from '#src/features/gate/model/gate.ts';
 import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -65,6 +65,16 @@ const isPolicyRun = (value: unknown): value is Policy<PolicyServices>['run'] => 
 };
 
 /**
+ * A Policy's timeout: a finite duration, since the hook entries `settings sync` writes give Claude Code a timeout of
+ * whole seconds longer than the longest Policy of the event.
+ */
+const FiniteDurationSchema = Schema.Duration.check(
+  Schema.makeFilter((duration) => {
+    return Duration.isFinite(duration) || 'is not a finite duration';
+  }),
+);
+
+/**
  * A Policy written in code and placed in a TypeScript configuration beside the entries that name constructors. Its
  * `run` may read the kit's `PolicyRoot` and `ProjectResolver`, and it takes `stack` or `whenFile` as an entry does.
  */
@@ -78,7 +88,7 @@ export const CustomPolicySchema = Schema.Struct({
   run: Schema.declare(isPolicyRun, {
     title: 'a function from a hook call to an Effect of a Decision',
   }),
-  timeout: Schema.Duration,
+  timeout: FiniteDurationSchema,
   tools: Schema.String.pipe(Schema.Array, Schema.optionalKey),
 });
 
