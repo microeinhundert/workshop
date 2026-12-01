@@ -1,5 +1,7 @@
 import { Duration, Effect, Function, MutableRef, Schedule } from 'effect';
 
+import { SettledTimedOut } from '#src/features/views/lib/component-views-failures.ts';
+
 /**
  * How often a test looks at the page again while it waits for the outcome of an interaction.
  */
@@ -24,17 +26,27 @@ const pollUntil = (holds: () => boolean, attempts: number) => {
     schedule: SETTLE_SCHEDULE,
     times: attempts,
     until: Function.identity<boolean>,
-  }).pipe(Effect.asVoid);
+  });
 };
 
 /**
  * Waits until the page shows what the test expects, looking again shortly after each miss. A component's commands and
  * subscriptions run on their own fibers, so their outcome reaches the page after the interaction returns; after a
- * bounded number of looks the test continues and its assertions report what the page shows instead. It waits on the Clock, so a test drives it with
- * `TestClock.adjust` under `it.effect` or runs it live under `it.live`.
+ * bounded number of looks without the condition holding it fails with `SettledTimedOut`, naming the condition by its
+ * source text, so a wait on something that never happened fails there and not at a later assertion. It waits on the
+ * Clock, so a test drives it with `TestClock.adjust` under `it.effect` or runs it live under `it.live`.
  */
 export const settled = (shows: () => boolean) => {
-  return pollUntil(shows, SETTLE_ATTEMPTS);
+  return pollUntil(shows, SETTLE_ATTEMPTS).pipe(
+    Effect.filterOrFail(Function.identity<boolean>, () => {
+      return SettledTimedOut.make({
+        attempts: SETTLE_ATTEMPTS,
+        message: `The page never showed what the test waited for after ${SETTLE_ATTEMPTS} looks: ${shows.toString()}`,
+        waitedFor: shows.toString(),
+      });
+    }),
+    Effect.asVoid,
+  );
 };
 
 /**
@@ -44,7 +56,7 @@ export const settled = (shows: () => boolean) => {
  * `TestClock.adjust` or runs it live.
  */
 export const quiet = (happened: () => boolean) => {
-  return pollUntil(happened, QUIET_ATTEMPTS);
+  return pollUntil(happened, QUIET_ATTEMPTS).pipe(Effect.asVoid);
 };
 
 /**
