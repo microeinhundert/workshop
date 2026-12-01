@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@e0b7cec",
+    "@jridgewell/sourcemap-codec": "1.6.0",
     "@studio/effect-kit": "*",
     "effect": "4.1.6",
     "postcss": "8.5.33",

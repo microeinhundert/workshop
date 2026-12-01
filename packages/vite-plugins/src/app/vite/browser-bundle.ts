@@ -1,8 +1,8 @@
-import { Array, Effect, Predicate, Record } from 'effect';
+import { Array, Effect, pipe, Predicate, Record, String, Struct } from 'effect';
 import { build, type InlineConfig, type Rolldown } from 'vite-plus';
 
 import { BrowserBundleError, BrowserModuleKeptOut } from '#src/app/vite/browser-bundle-failures.ts';
-import { type ModuleSizes, moduleSizes } from '#src/app/vite/bundle-modules.ts';
+import { type ModuleSizes, moduleSizes, OUT_DIR } from '#src/app/vite/bundle-modules.ts';
 import { STUDIO_CSS, studioCssModules } from '#src/app/vite/css-modules.ts';
 
 /**
@@ -61,9 +61,20 @@ const singleScriptOutput = (isSingleScript: boolean) => {
 };
 
 /**
- * File name pattern of the page stylesheet, content-hashed so that its URL changes whenever its rules do.
+ * File names of the build's output: the entries by their names, the shared chunks and the page stylesheet
+ * content-hashed, so that their URLs change whenever their code or rules do.
  */
-const STYLESHEET_FILE_NAMES = 'studio-[hash][extname]';
+const OUTPUT_FILE_NAMES = {
+  assetFileNames: 'studio-[hash][extname]',
+  chunkFileNames: 'shared-[hash].js',
+  entryFileNames: '[name].js',
+};
+
+/**
+ * Source maps of the chunks, which the build hands over without naming them in the code, so the chunks the browser
+ * loads stay as they are; {@link moduleSizes} reads them, and the map files are dropped from the bundle's files.
+ */
+const MEASURED_SOURCE_MAPS = 'hidden';
 
 /**
  * Turns off the bundler's chunk optimizations, which move modules an entry shares with a chunk it imports lazily into
@@ -141,27 +152,25 @@ export type BrowserEntry = keyof BrowserEntries | keyof WidgetEntry;
  * content-hashed shared chunks and one content-hashed stylesheet of every CSS module the entries import, scoped like
  * the Worker's. A relative base resolves the chunks a dynamic import preloads against the importing module, so they load
  * from the assets path the Worker serves them on. The build ignores the project config, so the Worker's plugins never
- * apply to browser code; the defines it needs are handed to it.
+ * apply to browser code; the defines it needs are handed to it. Every chunk carries a hidden source map, by which the
+ * size of each module is measured in the final code.
  */
 const browserBuildConfig = ({ define, entries, isSingleScript, root }: BrowserBuild) => {
   const config: InlineConfig = {
     base: './',
     build: {
       cssCodeSplit: false,
+      outDir: OUT_DIR,
       rolldownOptions: {
         experimental: ENTRY_SAFE_CHUNKS,
         input: {
           ...entries,
         },
-        output: {
-          assetFileNames: STYLESHEET_FILE_NAMES,
-          chunkFileNames: 'shared-[hash].js',
-          entryFileNames: '[name].js',
-          ...singleScriptOutput(isSingleScript),
-        },
+        output: Struct.assign(OUTPUT_FILE_NAMES, singleScriptOutput(isSingleScript)),
         preserveEntrySignatures: 'exports-only',
         treeshake: BROWSER_TREESHAKE,
       },
+      sourcemap: MEASURED_SOURCE_MAPS,
       target: 'es2022',
       write: false,
     },
@@ -214,6 +223,20 @@ const refuseKeptOutModules = Effect.fn('refuseKeptOutModules')(function* (sizes:
 });
 
 /**
+ * Whether an output file is a source map, which only measures the bundle and is never served.
+ */
+const isSourceMap = (file: BundleFile) => {
+  return file.type === 'asset' && pipe(file.fileName, String.endsWith('.map'));
+};
+
+/**
+ * The output files a browser build serves: every file but the source maps.
+ */
+const servedOutput = (files: readonly BundleFile[]) => {
+  return Array.filter(files, Predicate.not(isSourceMap));
+};
+
+/**
  * A browser build: the files it emits and the size of every module they hold, by its name.
  */
 export interface BrowserBundle {
@@ -222,7 +245,8 @@ export interface BrowserBundle {
 }
 
 /**
- * Output files of a browser build; only a watch-mode build would return no output.
+ * Output files of a browser build, with its chunks' source maps, which only measure it; only a watch-mode build would
+ * return no output.
  */
 const bundleFiles = Effect.fn('bundleFiles')(function* (browserBuild: BrowserBuild) {
   const result = yield* buildBrowserEntries(browserBuild);
@@ -273,7 +297,7 @@ export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* 
   yield* refuseKeptOutModules(sizes, keptOut);
 
   const bundle: BrowserBundle = {
-    files,
+    files: servedOutput(files),
     sizes,
   };
 
@@ -288,5 +312,5 @@ export const bundleWidgetEntry = (widgetBundle: WidgetBundle) => {
   return bundleFiles({
     ...widgetBundle,
     isSingleScript: true,
-  });
+  }).pipe(Effect.map(servedOutput));
 };

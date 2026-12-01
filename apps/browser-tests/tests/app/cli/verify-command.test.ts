@@ -68,7 +68,7 @@ layer(NodeServices.layer, {
       const lines = yield* loggedLines;
       const logged = Array.join(lines, '\n');
 
-      assert.include(logged, 'Modules that grew since the capture (bytes of their code before minifying):\neffect/dist/ByteSize.js: new, 3400 B\nsrc/app/ui/hydrate-entry.ts: +40 B (900 B to 940 B)');
+      assert.include(logged, 'Modules that grew since the capture (bytes of their minified code):\neffect/dist/ByteSize.js: new, 3400 B\nsrc/app/ui/hydrate-entry.ts: +40 B (900 B to 940 B)');
     });
   });
 

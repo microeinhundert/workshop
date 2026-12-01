@@ -4,7 +4,7 @@
 
 - `screenshots/<state>/`: the screenshot of every page of the state at every capture width.
 - `performance/budget/`: the budget, in `bundle.json` the gzipped totals of all scripts (`jsGzipBytes`) and all stylesheets (`cssGzipBytes`) a page loads, and in `states/<state>.json` the Web Vitals of every page load and interaction of the state, one file per state so that two branches that capture different states merge without a conflict.
-- `performance/bundle-modules.json`: the size of every module of the browser bundle, by its path below `node_modules/` or relative to the Site, before minifying. It is no budget: `verify` compares with it to list the modules that grew.
+- `performance/bundle-modules.json`: the size of every module of the browser bundle, by its path below `node_modules/` or relative to the Site: the length of the final code of the chunks, tree-shaken and minified, that their source maps trace to it. It is no budget: `verify` compares with it to list the modules that grew.
 
 ## Budget policy
 
