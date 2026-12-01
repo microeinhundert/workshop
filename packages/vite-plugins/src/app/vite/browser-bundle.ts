@@ -89,15 +89,16 @@ const ENTRY_SAFE_CHUNKS = {
 /**
  * The constructors that only build a value from their arguments, which the bundler takes as free of side effects: a
  * top-level table, schema or constant of a module the browser imports that nothing reads is dropped instead of kept for
- * an effect the bundler cannot rule out (#853, #887). The bundler applies the list to every call of these names, in
- * function bodies too, so it holds exact constructors only, never a whole namespace: `Array` would take `Array.forEach`,
+ * an effect the bundler cannot rule out (#853, #887, #931): Effect's schema constructors, `flow`, and the Site's schema
+ * helpers `addressedInput` and `shownInput`. The bundler applies the list to every call of these names, in function
+ * bodies too, so it holds exact constructors only, never a whole namespace: `Array` would take `Array.forEach`,
  * whose calls are their side effects, and dropping those broke the snapshot gallery's layout. It matches a call by the
  * name it resolves to: `LookupTable.make` is a method of an object, but `Schema.Struct` of `effect`'s `Schema`
  * namespace resolves to the module's own `Struct`, so Effect's constructors are listed by their declared names too
  * (`ArraySchema` is `Schema.Array`). A listed name also covers the calls of its members (`Struct` would take
  * `Struct.map(…)`), so the Site's `tests/tooling/vite/browser-bundle.test.ts` fails on any declaration of a bare name in
  * its bundle that was not reviewed as a pure constructor, and on any call of a member of an object so named; today the
- * bundle declares each only in Effect's own modules and calls no such member, since a namespace's members are resolved
+ * bundle declares each only in Effect's own modules and the Site's two helpers and calls no such member, since a namespace's members are resolved
  * to their own names (`Struct.map` of `effect/Struct` is rendered as `map`); the same suite also fails on a call made
  * for its side effects alone in the source of a bundled module that a listed name would drop. `Struct` saves 148 B
  * gzipped. `Option` and `Record` stay out: a listed `Option` drops every `Option.match(…, { onSome: … })` statement,
@@ -106,11 +107,13 @@ const ENTRY_SAFE_CHUNKS = {
  * (`zoneMakeNamedUnsafe`) is dropped only where its value is never read.
  */
 export const PURE_CONSTRUCTORS = [
+  'addressedInput',
   'ArraySchema',
   'brand',
   'DateTime.zoneMakeNamedUnsafe',
   'decodeTo',
   'Duration.seconds',
+  'flow',
   'fromFormData',
   'fromJsonString',
   'Literal',
@@ -123,6 +126,7 @@ export const PURE_CONSTRUCTORS = [
   'Schema.Struct',
   'Schema.Union',
   'seconds',
+  'shownInput',
   'Struct',
   'TaggedError',
   'toType',

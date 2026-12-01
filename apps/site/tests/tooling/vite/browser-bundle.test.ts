@@ -22,7 +22,9 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(2));
  * read and found to be a constructor that only builds a value (#930). The bundler takes every call of the name as free
  * of side effects, so a new declaration of one of these names, from a dependency or the Site, is reviewed and added here
  * before it ships, or the name leaves the list. Each here is a constructor of Effect's `Schema`, `Duration`, `DateTime` or
- * `Data` (a class factory for `TaggedError`), or its counterpart on the AST, a transformation or a time zone.
+ * `Data` (a class factory for `TaggedError`), or its counterpart on the AST, a transformation or a time zone, `flow` of
+ * Effect's `Function`, which only composes functions, or one of the Site's schema helpers (`addressedInput`,
+ * `shownInput`), which only build a struct schema from their arguments (#931).
  */
 const REVIEWED_DECLARATIONS = [
   'ArraySchema effect/dist/Schema.js',
@@ -37,9 +39,11 @@ const REVIEWED_DECLARATIONS = [
   'TaggedError effect/dist/internal/core.js',
   'Union effect/dist/Schema.js',
   'Union effect/dist/SchemaAST.js',
+  'addressedInput src/shared/model/identifiers.ts',
   'brand effect/dist/Schema.js',
   'decodeTo effect/dist/Schema.js',
   'decodeTo effect/dist/SchemaAST.js',
+  'flow effect/dist/Function.js',
   'fromFormData effect/dist/Schema.js',
   'fromFormData effect/dist/SchemaTransformation.js',
   'fromJsonString effect/dist/Schema.js',
@@ -47,6 +51,7 @@ const REVIEWED_DECLARATIONS = [
   'optionalKey effect/dist/Schema.js',
   'optionalKey effect/dist/SchemaAST.js',
   'seconds effect/dist/Duration.js',
+  'shownInput src/features/generations/model/shown-input.ts',
   'toType effect/dist/Schema.js',
   'toType effect/dist/SchemaAST.js',
   'withConstructorDefault effect/dist/Schema.js',
