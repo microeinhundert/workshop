@@ -1,16 +1,16 @@
 ---
 title: Git and forge
-description: Eight guards that read the git and forge commands a Bash call would run, and refuse commits and pushes to shared branches, lost stashes, merges only people should make.
+description: Eight Policies that read the git and forge commands a Bash call would run, and refuse commits and pushes to shared branches, lost stashes, merges only people should make.
 ---
 
-An agent works fast and in many places at once: subagents, worktrees, background tasks. These guards keep its git habits safe:
+An agent works fast and in many places at once: subagents, worktrees, background tasks. These Policies keep its git habits safe:
 
 - work happens on a branch of its own, named after its issue;
 - nothing is pushed to a shared branch;
 - a stash is never lost;
 - merging and approving stay with people.
 
-Each guard reads the commands a Bash call would actually run (after `cd`, with `git -C`, behind wrappers, in `sh -c`) and asks the repository with git itself.
+Each one reads the commands a Bash call would actually run (after `cd`, with `git -C`, behind wrappers, in `sh -c`) and asks the repository with git itself.
 
 <include>../../policy-glance/git-and-forge.mdx</include>
 
@@ -19,9 +19,9 @@ Each guard reads the commands a Bash call would actually run (after `cd`, with `
   <Card title="Recipe: issue keys in branch names" href="/docs/recipes/issue-keys" />
 </Cards>
 
-## The guards
+## The Policies
 
-| Guard             | Refuses                                                                                                                                                 | Main options                                                                |
+| Policy            | Refuses                                                                                                                                                 | Main options                                                                |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | `branch-name`     | a commit on a shared branch; a branch's first commit unless it is named `<task type>/<issue key>-<slug>`                                                | `protectedBranches`, `taskTypes`, `slugPattern`, `exempt`, `deployBranches` |
 | `push-target`     | a push that writes a shared branch (also `--mirror`, `--all`, a bare push from one); a push to a copy of a branch that already has an open pull request | `protectedBranches`, `allowDryRun`, `pullRequestHead`                       |
@@ -81,12 +81,12 @@ The commit subject “Add docs” needs another wording: it repeats the subject 
 Fix: Say what this commit does: git commit --amend -m "<issue key> - <what this commit does>".
 ```
 
-## Turning a guard off
+## Turning one off
 
-Leave its entry out, or filter it out of `GIT_CONVENTIONS`. A guard that cannot ask git (git missing, too slow, killed) fails by its fail mode: closed for all but `commit-subject`.
+Leave its entry out, or filter it out of `GIT_CONVENTIONS`. A Policy that cannot ask git (git missing, too slow, killed) fails by its fail mode: closed for all but `commit-subject`.
 
 ## Related
 
 - [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): pull requests and issue status at the end of a turn.
-- [GitHub](/docs/integrations/github): the forge the guards ask.
+- [GitHub](/docs/integrations/github): the forge these Policies ask.
 - [Internals: Git, agent and forge guards](/docs/internals/guards).

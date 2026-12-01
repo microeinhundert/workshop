@@ -50,11 +50,11 @@ Fix: Commit with the hooks on: git commit -m "<message>", and fix what the hooks
 
 `self-protection` and [`protected-paths`](/docs/policies/paths#protected-paths) are built for an agent that might try to get around them. They let a Bash call through only when they can prove it harmless:
 
-| Answer                    | When                                                                                                        |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| <Decision kind="allow" /> | every write resolves to a literal path outside the guarded files, and no data runs as code                  |
-| <Decision kind="deny" />  | a write resolves into a guarded file, from any folder it may land in, or removes a folder that holds one    |
-| <Decision kind="ask" />   | the guards cannot resolve a write or tell what runs: Claude Code's permission prompt, so the person decides |
+| Answer                    | When                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| <Decision kind="allow" /> | every write resolves to a literal path outside the guarded files, and no data runs as code                    |
+| <Decision kind="deny" />  | a write resolves into a guarded file, from any folder it may land in, or removes a folder that holds one      |
+| <Decision kind="ask" />   | the Policies cannot resolve a write or tell what runs: Claude Code's permission prompt, so the person decides |
 
 ```harness title="What the person is asked"
 harness-kit cannot tell what this command writes or runs: `> $d/a` (`$d` has no value the line gives). It lets a Bash call through on its own only when every write resolves to a literal path outside a file of the harness configuration, Claude Code's settings, which register the hooks, a plugin's hook registration, the harness's session state and the command runs no data as code, so it asks you: allow it only if none of this touches a file of the harness configuration, Claude Code's settings, which register the hooks, a plugin's hook registration, the harness's session state.
@@ -84,12 +84,12 @@ A variable counts as known when the line assigns it a plain value once, before t
 - `xargs` or `find -exec` running a writing command on the files they feed it, and `find -delete`;
 - a program named by an expansion, and a line the parser reads only in part.
 
-A guard with nothing to guard (every `self-protection` area off) asks nothing.
+`self-protection` with every area off asks nothing.
 
 </Accordion>
-<Accordion title="What the guards do not see">
+<Accordion title="What the Policies do not see">
 
-What a program writes by itself: `git checkout -- <file>`, a script run by an interpreter, a build tool. The guards see the shell line and the file utilities it runs.
+What a program writes by itself: `git checkout -- <file>`, a script run by an interpreter, a build tool. The Policies see the shell line and the file utilities it runs.
 
 Keeping programs in check is the job of Claude Code's permission rules and of [`command-policy`](/docs/policies/commands).
 

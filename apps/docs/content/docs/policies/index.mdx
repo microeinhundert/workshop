@@ -37,6 +37,6 @@ Outside these areas, `external` runs an [external Policy](/docs/integrations/pro
 
 ## Defaults that hold everywhere
 
-- **Guards fail closed, helpers fail open.** A Policy whose job is to refuse refuses when it cannot decide; one that checks, formats or reminds lets the call through and logs why. An entry's `failMode` changes it.
+- **Policies that refuse fail closed, helpers fail open.** A Policy whose job is to refuse refuses when it cannot decide; one that checks, formats or reminds lets the call through and logs why. An entry's `failMode` changes it.
 - **Every refusal names its fix.** Many options include a `hint` or `message` that replaces the fix with your team's own words.
 - **Turning a Policy off** means removing its entry, or, for one option, setting it as the page says. A [central configuration](/docs/concepts/configuration#extending-a-central-configuration) can keep a repository from doing either, and an [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) lets a person loosen one Policy for a session.
