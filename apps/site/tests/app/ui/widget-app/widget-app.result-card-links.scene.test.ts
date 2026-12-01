@@ -10,24 +10,27 @@ import { widgetSceneShowing } from '#tests/helpers/widget-scenes.ts';
 /**
  * The scene of the widget showing a finished image whose links are the given ones.
  */
-const widgetShowingLinks = (detailsUrl: string, downloadUrl: string) => {
-  return widgetSceneShowing({
-    _meta: {
-      'studio/resultCard': {
-        images: [
-          {
-            detailsUrl,
-            downloadUrl,
-            requestId: 'request-1',
-            status: 'Ready',
-          },
-        ],
+const widgetShowingLinks = (detailsUrl: string, downloadUrl: string, origin: string = STUDIO_ORIGIN) => {
+  return widgetSceneShowing(
+    {
+      _meta: {
+        'studio/resultCard': {
+          images: [
+            {
+              detailsUrl,
+              downloadUrl,
+              requestId: 'request-1',
+              status: 'Ready',
+            },
+          ],
+        },
+      },
+      structuredContent: {
+        status: 'Ready',
       },
     },
-    structuredContent: {
-      status: 'Ready',
-    },
-  });
+    origin,
+  );
 };
 
 /**
@@ -36,6 +39,30 @@ const widgetShowingLinks = (detailsUrl: string, downloadUrl: string) => {
 const BUTTONS = Locator.tag('button');
 
 describe('Widget result card links scenes', () => {
+  it.effect('offers both buttons for links on the origin the widget was served with, and no result card field names one', () => {
+    return Effect.gen(function* () {
+      const scene = yield* widgetShowingLinks('https://studio.example.org/results/draft-1/request-1', 'https://studio.example.org/download/draft-1/request-1', 'https://studio.example.org');
+
+      scene.expect(BUTTONS).toHaveCount(2);
+    });
+  });
+
+  it.effect('offers no button for links on the Studio origin when the widget was served with another', () => {
+    return Effect.gen(function* () {
+      const scene = yield* widgetShowingLinks(`${STUDIO_ORIGIN}/results/draft-1/request-1`, `${STUDIO_ORIGIN}/download/draft-1/request-1`, 'https://studio.example.org');
+
+      scene.expect(BUTTONS).toBeAbsent();
+    });
+  });
+
+  it.effect('offers no button for http or userinfo links on the configured host', () => {
+    return Effect.gen(function* () {
+      const scene = yield* widgetShowingLinks('http://studio.example.org/results/draft-1/request-1', 'https://user:secret@studio.example.org/download/draft-1/request-1', 'https://studio.example.org');
+
+      scene.expect(BUTTONS).toBeAbsent();
+    });
+  });
+
   it.effect('offers no button for a link on another origin', () => {
     return Effect.gen(function* () {
       const scene = yield* widgetShowingLinks('https://evil.example/results/draft-1/request-1', `${STUDIO_ORIGIN}/download/draft-1/request-1`);

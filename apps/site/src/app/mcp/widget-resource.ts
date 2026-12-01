@@ -1,15 +1,15 @@
 import { Context, Effect, Layer } from 'effect';
 import { McpSchema, McpServer } from 'effect/ai';
 
-import { BrowserAssets } from '#src/app/http/frontend-assets.ts';
+import { BrowserAssets, type FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import { widgetHtml } from '#src/app/mcp/widget-html.ts';
 import { WIDGET_LISTING_META, WIDGET_MIME_TYPE, WIDGET_RESOURCE_URI, widgetContentsMeta, widgetOrigin } from '#src/app/mcp/widget-meta.ts';
 
 /**
- * Reads the widget: its HTML with the frame's policy and the origin from the request's `STUDIO_ORIGIN` setting. A
+ * Reads the widget: its HTML, which carries the origin the widget opens links on, with the frame's policy and that origin, from the request's `STUDIO_ORIGIN` setting. A
  * setting that is no https origin fails the read with an internal error that names it.
  */
-const readWidget = (html: string) => {
+const readWidget = (widget: FrontendAssets['widget']) => {
   return widgetOrigin.pipe(
     Effect.mapBoth({
       onFailure: (error) => {
@@ -23,7 +23,7 @@ const readWidget = (html: string) => {
             McpSchema.TextResourceContents.make({
               _meta: widgetContentsMeta(origin),
               mimeType: WIDGET_MIME_TYPE,
-              text: html,
+              text: widgetHtml(widget, origin),
               uri: WIDGET_RESOURCE_URI,
             }),
           ],
@@ -47,7 +47,7 @@ export const widgetResource = Layer.effectDiscard(
 
     yield* mcpServer.addResource({
       annotations: Context.empty(),
-      handle: readWidget(widgetHtml(browserAssets.widget)),
+      handle: readWidget(browserAssets.widget),
       resource: McpSchema.Resource.make({
         _meta: WIDGET_LISTING_META,
         description: 'The card the Studio shows in the chat for a draft or a result.',

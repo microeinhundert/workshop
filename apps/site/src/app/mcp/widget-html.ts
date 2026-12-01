@@ -1,6 +1,7 @@
 import { pipe, String } from 'effect';
 
 import type { FrontendAssets } from '#src/app/http/frontend-assets.ts';
+import { STUDIO_ORIGIN_META } from '#src/shared/model/studio-origin.ts';
 
 /**
  * The closing tags of the elements the widget's code is inlined in, in any case, which would end them early.
@@ -31,9 +32,17 @@ const escapedScript = (script: string) => {
 };
 
 /**
- * The HTML document of the widget resource: the widget's stylesheet and module script inlined, since a widget has no
- * URL of its own to load them from, and the `#app` element the script mounts the widget in.
+ * The text of an attribute value with the characters that would end the value or open a tag written as references.
  */
-export const widgetHtml = (widget: FrontendAssets['widget']) => {
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta content="width=device-width,initial-scale=1" name="viewport" /><meta content="dark" name="color-scheme" /><style>${escapedForInlining(widget.stylesheet)}</style></head><body><div id="app"></div><script type="module">${escapedScript(widget.script)}</script></body></html>`;
+const escapedAttribute = (value: string) => {
+  return pipe(value, String.replaceAll('&', '&amp;'), String.replaceAll('"', '&quot;'), String.replaceAll('<', '&lt;'), String.replaceAll('>', '&gt;'));
+};
+
+/**
+ * The HTML document of the widget resource: the widget's stylesheet and module script inlined, since a widget has no
+ * URL of its own to load them from, the `studio-origin` meta element that pins the origin the widget opens links on,
+ * and the `#app` element the script mounts the widget in.
+ */
+export const widgetHtml = (widget: FrontendAssets['widget'], origin: string) => {
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta content="${escapedAttribute(origin)}" name="${STUDIO_ORIGIN_META}" /><meta content="width=device-width,initial-scale=1" name="viewport" /><meta content="dark" name="color-scheme" /><style>${escapedForInlining(widget.stylesheet)}</style></head><body><div id="app"></div><script type="module">${escapedScript(widget.script)}</script></body></html>`;
 };

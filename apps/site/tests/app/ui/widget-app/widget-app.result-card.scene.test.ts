@@ -64,6 +64,7 @@ const pendingImage = (requestId: string) => {
  */
 const opening = (url: string) => {
   return OpenLink.make({
+    origin: STUDIO_ORIGIN,
     url,
   });
 };
