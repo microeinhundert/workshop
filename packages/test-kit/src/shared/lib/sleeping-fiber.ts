@@ -9,6 +9,12 @@ import { TestClock } from 'effect/testing';
 const SETTLING_TURNS = 16;
 
 /**
+ * How long, on the real clock, `forkUntilSleeping` waits for the timer before it fails the test, well within a test's
+ * own timeout.
+ */
+const WAIT_LIMIT = Duration.seconds(10);
+
+/**
  * The sleep of the test clock, which counts in `pending` each sleep no longer than `within` from its start until it
  * ends.
  */
@@ -18,15 +24,18 @@ const countedSleep = (clock: TestClock.TestClock, pending: MutableRef.MutableRef
       return clock.sleep(duration);
     }
 
-    return Effect.sync(() => {
-      MutableRef.increment(pending);
-    }).pipe(
-      Effect.andThen(clock.sleep(duration)),
-      Effect.ensuring(
-        Effect.sync(() => {
+    return Effect.acquireUseRelease(
+      Effect.sync(() => {
+        MutableRef.increment(pending);
+      }),
+      () => {
+        return clock.sleep(duration);
+      },
+      () => {
+        return Effect.sync(() => {
           MutableRef.decrement(pending);
-        }),
-      ),
+        });
+      },
     );
   };
 };
@@ -69,9 +78,10 @@ const watchedClock = (clock: TestClock.TestClock, pending: MutableRef.MutableRef
  * of its sleeps (no longer than `within`, when given) stays pending while the scheduler runs everything else it can; a
  * timer of work that finishes meanwhile does not count, but one of work that waits on real I/O does: where the effect
  * starts timers no longer than `within` for other work before the deadline's, a stand-in that signals when the
- * deadline's work starts stays the way to wait. The fiber is given at once when the effect ends first.
+ * deadline's work starts stays the way to wait. The fiber is given at once when the effect ends first. When no such
+ * timer is pending within `limit` on the real clock, the test fails with a defect naming the timer it waited for.
  */
-export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>, within: Duration.Duration = Duration.infinity) {
+export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>, within: Duration.Duration = Duration.infinity, limit: Duration.Duration = WAIT_LIMIT) {
   const clock = yield* TestClock.testClockWith(Effect.succeed);
   const pending = MutableRef.make(0);
   const ended = yield* Deferred.make<void>();
@@ -93,7 +103,15 @@ export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, 
 
   yield* Effect.repeat(settled, {
     until: Function.identity<boolean>,
-  });
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: limit,
+      orElse: () => {
+        return Effect.die(`forkUntilSleeping: no sleep of at most ${Duration.format(within)} was pending after ${Duration.format(limit)} of real time`);
+      },
+    }),
+    TestClock.withLive,
+  );
 
   return fiber;
 });

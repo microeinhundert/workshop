@@ -51,3 +51,16 @@ it.effect('gives the fiber of an effect that ends without sleeping', () => {
     assert.strictEqual(done, 'done');
   });
 });
+
+it.effect('fails the test, naming the timer it waited for, when no such timer is pending within the limit', () => {
+  return Effect.gen(function* () {
+    const defect = yield* forkUntilSleeping(Effect.never, Duration.seconds(5), Duration.millis(50)).pipe(
+      Effect.as(''),
+      Effect.catchDefect((cause) => {
+        return Effect.succeed(globalThis.String(cause));
+      }),
+    );
+
+    assert.strictEqual(defect, 'forkUntilSleeping: no sleep of at most 5s was pending after 50ms of real time');
+  });
+});

@@ -25,6 +25,25 @@ const scopesIn = Effect.fnUntraced(function* (root: string) {
   );
 });
 
+/**
+ * Sets `GIT_DIR` in the test process's own environment until the scope closes, as a git hook that runs the tests does.
+ */
+const parentGitDir = (gitDir: string) => {
+  return Effect.acquireRelease(
+    Effect.sync(() => {
+      const before = globalThis.process.env.GIT_DIR;
+      globalThis.process.env.GIT_DIR = gitDir;
+
+      return before;
+    }),
+    (before) => {
+      return Effect.sync(() => {
+        globalThis.process.env.GIT_DIR = before;
+      });
+    },
+  );
+};
+
 layer(NodeServices.layer)('Hermetic git', (it) => {
   it.effect('reads no configuration of the machine, only its own and the repository’s', () => {
     return Effect.gen(function* () {
@@ -51,6 +70,22 @@ layer(NodeServices.layer)('Hermetic git', (it) => {
       assert.notInclude(written, '/dev/null');
       assert.strictEqual(devNull.type, 'CharacterDevice');
       assert.notInclude(scopes, 'global');
+    });
+  });
+
+  it.effect('acts on its own folder when the test runs with `GIT_DIR` of another repository, as inside a git hook', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const other = yield* temporaryDirectory();
+      yield* git(other, ['init', '--quiet']);
+      const root = yield* temporaryDirectory();
+
+      yield* parentGitDir(`${other}/.git`);
+      yield* git(root, ['init', '--quiet']);
+      const topLevel = yield* git(root, ['rev-parse', '--show-toplevel']);
+      const realRoot = yield* fileSystem.realPath(root);
+
+      assert.strictEqual(topLevel, realRoot);
     });
   });
 
