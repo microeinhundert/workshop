@@ -44,7 +44,7 @@ export const guardRule = <Options, Encoded>(schema: Schema.Codec<Options, Encode
  */
 export const bashIn = (command: string, cwd = WORK.repository): HookInput => {
   return HookInputSchema.cases.PreToolUse.make({
-    ...Struct.omit(preToolUse(command), ['_tag']),
+    ...preToolUse(command),
     cwd,
   });
 };
@@ -54,7 +54,7 @@ export const bashIn = (command: string, cwd = WORK.repository): HookInput => {
  */
 export const bashFromSubagent = (command: string, agentType: string, cwd = WORK.repository): HookInput => {
   return HookInputSchema.cases.PreToolUse.make({
-    ...Struct.omit(preToolUse(command), ['_tag']),
+    ...preToolUse(command),
     agentId: Option.some(AgentIdSchema.make('agent-1')),
     agentType: Option.some(agentType),
     cwd,
@@ -67,7 +67,7 @@ export const bashFromSubagent = (command: string, agentType: string, cwd = WORK.
  */
 export const bashFromAgentSession = (command: string, agentType: string): HookInput => {
   return HookInputSchema.cases.PreToolUse.make({
-    ...Struct.omit(preToolUse(command), ['_tag']),
+    ...preToolUse(command),
     agentType: Option.some(agentType),
     cwd: WORK.repository,
   });

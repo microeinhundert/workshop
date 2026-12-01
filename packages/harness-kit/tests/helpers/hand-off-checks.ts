@@ -81,7 +81,7 @@ export const touchBranch = Effect.fnUntraced(function* (root: string, branch: st
  */
 export const bashBefore = (command: string, cwd: string): HookInput => {
   return HookInputSchema.cases.PreToolUse.make({
-    ...Struct.omit(preToolUse(command), ['_tag']),
+    ...preToolUse(command),
     cwd,
   });
 };
