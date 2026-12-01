@@ -1,7 +1,6 @@
 import { Duration, Effect, Function, Schema } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { GlobSchema } from '#src/shared/model/glob-match.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
@@ -46,7 +45,7 @@ export const NEW_FILE = builtInConstructor({
     events: ['PreToolUse'],
     tools: ['Bash', 'Write'],
   }),
-  name: PolicyConstructorNameSchema.make('new-file'),
+  name: 'new-file',
   options: NewFileOptionsSchema,
   rules: () => {
     return import('#src/features/paths/lib/new-file-rule.ts');

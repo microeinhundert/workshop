@@ -3,7 +3,7 @@ title: The configuration
 description: Where harness-kit finds its configuration, how entries are written, how a repository extends a central configuration, and how a person loosens one Policy on purpose.
 ---
 
-The configuration is the one file that says which guardrails a repository has. It is a TypeScript module whose default export is the configuration, typed by `defineConfig`, or the same object as JSON. The kit decodes it on every hook call and refuses a key it does not know, so a misspelt option fails loudly instead of leaving a Policy looser than written.
+The configuration is the one file that says which guardrails a repository has. It is a TypeScript module whose default export is the configuration, typed by `defineConfig`, or the same object as JSON. `defineConfig` types each entry's `options` by the built-in Policy its `use` names, so `disableEnvs: ['HUSKY=0']` where `hook-bypass` takes `{ name, value }` objects fails the type check, not only the load. The kit decodes it on every hook call and refuses a key it does not know, so a misspelt option fails loudly instead of leaving a Policy looser than written.
 
 ## Where it is found
 

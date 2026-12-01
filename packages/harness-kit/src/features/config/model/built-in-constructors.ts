@@ -34,9 +34,10 @@ import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree
 /**
  * The Policy constructors a configuration entry's `use` can name. Each built-in Policy adds its constructor here, built
  * with `builtInConstructor`, so a hook call loads its descriptor only and its rule on demand (docs/bin.md, "A hook call loads
- * only what answering it needs").
+ * only what answering it needs"). The list keeps each constructor's name and options as types, which `defineConfig`
+ * types an entry's `options` by.
  */
-export const BUILT_IN_CONSTRUCTORS: readonly BuiltInConstructor[] = [
+export const BUILT_IN_CONSTRUCTORS = [
   EXTERNAL_POLICY_CONSTRUCTOR,
   KEEP_AWAKE_CONSTRUCTOR,
   SELF_PROTECTION,
@@ -66,4 +67,4 @@ export const BUILT_IN_CONSTRUCTORS: readonly BuiltInConstructor[] = [
   TRACKER_FIELDS_CONSTRUCTOR,
   COMMAND_POLICY_CONSTRUCTOR,
   FORMAT_ON_EDIT,
-];
+] as const satisfies readonly BuiltInConstructor[];

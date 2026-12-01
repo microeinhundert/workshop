@@ -1,7 +1,6 @@
 import { Array, Duration, Function, Result, Schema } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { GlobSchema } from '#src/shared/model/glob-match.ts';
 
 /**
@@ -48,7 +47,7 @@ export const PROTECTED_PATHS = builtInConstructor({
     events: ['PreToolUse'],
     tools: ['Bash'],
   }),
-  name: PolicyConstructorNameSchema.make('protected-paths'),
+  name: 'protected-paths',
   options: ProtectedPathsOptionsSchema,
   rules: () => {
     return import('#src/features/paths/lib/protected-paths-rule.ts');

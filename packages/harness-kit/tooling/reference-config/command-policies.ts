@@ -1,4 +1,4 @@
-import type { HarnessConfigInput } from '@microeinhundert/harness-kit';
+import type { ConfigEntryInput } from '@microeinhundert/harness-kit';
 
 import { PRODUCTION_CONTEXTS } from './stand-ins.ts';
 
@@ -7,7 +7,7 @@ import { PRODUCTION_CONTEXTS } from './stand-ins.ts';
  * deploy-tool command; no task that drops or reloads the database, even when the guard cannot run; the repository's
  * package manager only. A person may allow a cluster command for themselves in their allow file.
  */
-export const COMMAND_POLICIES: HarnessConfigInput['policies'] = [
+export const COMMAND_POLICIES: readonly ConfigEntryInput[] = [
   {
     id: 'kubectl',
     options: {

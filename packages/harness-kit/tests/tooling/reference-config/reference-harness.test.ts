@@ -27,7 +27,7 @@ layer(SESSION_STATE_LAYER)('The reference configuration', (it) => {
         const config = yield* loadConfig(BUILT_IN_CONSTRUCTORS, world.config).pipe(world.environment);
 
         // The entries name their constructors; the Policies on by default are loaded under their constructors' names.
-        const used = Array.appendAll(
+        const used: readonly string[] = Array.appendAll(
           Array.filterMap(REFERENCE_HARNESS.policies, (entry) => {
             if (!Predicate.hasProperty(entry, 'use')) {
               return Result.failVoid;

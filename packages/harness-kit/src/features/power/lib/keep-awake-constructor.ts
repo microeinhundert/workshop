@@ -1,7 +1,6 @@
 import { Array, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { KEEP_AWAKE_EVENTS, KEEP_AWAKE_TIMEOUT, KeepAwakeOptionsSchema } from '#src/features/power/model/keep-awake.ts';
 
 /**
@@ -21,7 +20,7 @@ export const KEEP_AWAKE_CONSTRUCTOR = builtInConstructor({
   matchers: Function.constant({
     events: KEEP_AWAKE_EVENTS,
   }),
-  name: PolicyConstructorNameSchema.make('keep-awake'),
+  name: 'keep-awake',
   options: KeepAwakeOptionsSchema,
   rules: () => {
     return import('#src/features/power/lib/keep-awake-rule.ts');

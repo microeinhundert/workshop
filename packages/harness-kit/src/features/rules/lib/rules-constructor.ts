@@ -1,7 +1,6 @@
 import { Array, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { RulesOptionsSchema, rulesSettings } from '#src/features/rules/model/rules-options.ts';
 import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
 
@@ -27,7 +26,7 @@ export const RULES_CONSTRUCTOR = builtInConstructor({
   matchers: Function.constant({
     events: ['SessionStart'],
   }),
-  name: PolicyConstructorNameSchema.make('rules'),
+  name: 'rules',
   options: RulesOptionsSchema,
   rules: () => {
     return import('#src/features/rules/lib/rules-rule.ts');

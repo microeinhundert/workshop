@@ -7,7 +7,7 @@ This page takes a project that has [installed harness-kit](/docs/getting-started
 
 ## 1. Write the configuration
 
-Create `harness.config.ts` at the root of the repository. Its default export is the configuration, and `defineConfig` types it as you write, so your editor completes every key and the name of every built-in Policy; each Policy's options are checked when the configuration loads (step 2):
+Create `harness.config.ts` at the root of the repository. Its default export is the configuration, and `defineConfig` types it as you write, so your editor completes every key, the name of every built-in Policy and the options of the one an entry's `use` names, and the type check refuses options of the wrong shape; the configuration is checked again when it loads (step 2):
 
 <include meta='title="harness.config.ts"'>../../../examples/getting-started/quick-start.config.ts</include>
 

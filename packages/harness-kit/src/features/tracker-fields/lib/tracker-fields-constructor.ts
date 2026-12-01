@@ -1,7 +1,6 @@
 import { Duration, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { TrackerFieldsOptionsSchema } from '#src/features/tracker-fields/model/tracker-fields-options.ts';
 
 /**
@@ -19,7 +18,7 @@ export const TRACKER_FIELDS_CONSTRUCTOR = builtInConstructor({
     events: ['PostToolUse'],
     tools: ['Bash', 'mcp__*'],
   }),
-  name: PolicyConstructorNameSchema.make('tracker-fields'),
+  name: 'tracker-fields',
   options: TrackerFieldsOptionsSchema,
   rules: () => {
     return import('#src/features/tracker-fields/lib/tracker-fields-rule.ts');

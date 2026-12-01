@@ -2,7 +2,6 @@ import { Duration, Function, Option, Schema, Struct } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
 import { DEFAULT_ADAPTER_TIMEOUT } from '#src/features/config/model/config-adapters.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { externalPolicyTimeout } from '#src/features/hook/lib/external-policy.ts';
 import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
@@ -53,7 +52,7 @@ export const EXTERNAL_POLICY_CONSTRUCTOR = builtInConstructor({
   matchers: (options) => {
     return Struct.omit(options, ['adapter', 'timeoutMillis']);
   },
-  name: PolicyConstructorNameSchema.make('external'),
+  name: 'external',
   options: ExternalPolicyOptionsSchema,
   rules: () => {
     return import('#src/features/hook/lib/external-rule.ts');

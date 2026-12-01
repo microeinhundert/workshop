@@ -2,7 +2,6 @@ import { Array, Function } from 'effect';
 
 import { CodeGraphOptionsSchema, codeGraphSettings } from '#src/features/codegraph/model/codegraph-context.ts';
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
@@ -27,7 +26,7 @@ export const CODEGRAPH_CONSTRUCTOR = builtInConstructor({
   matchers: Function.constant({
     events: ['SessionStart'],
   }),
-  name: PolicyConstructorNameSchema.make('codegraph'),
+  name: 'codegraph',
   options: CodeGraphOptionsSchema,
   rules: () => {
     return import('#src/features/codegraph/lib/codegraph-rule.ts');

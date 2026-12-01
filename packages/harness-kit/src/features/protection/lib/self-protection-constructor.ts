@@ -1,7 +1,6 @@
 import { Array, Duration, Effect, Function, Match, Result, Schema } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
-import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
 import { type ProtectedArea, ProtectedAreaSchema } from '#src/features/protection/model/protected-areas.ts';
@@ -69,7 +68,7 @@ export const SELF_PROTECTION = builtInConstructor({
     events: ['PreToolUse'],
     tools: ['Bash', ...EDITING_TOOLS],
   }),
-  name: PolicyConstructorNameSchema.make('self-protection'),
+  name: 'self-protection',
   options: SelfProtectionOptionsSchema,
   rules: () => {
     return import('#src/features/protection/lib/self-protection-rule.ts');
