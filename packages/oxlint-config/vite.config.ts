@@ -166,6 +166,8 @@ export default defineConfig({
     coverage: {
       include: ['src/**/*.ts'],
       provider: 'v8',
+      // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
+      reportOnFailure: true,
       thresholds: {
         branches: 90,
         lines: 90,

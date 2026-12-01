@@ -67,8 +67,8 @@ const refusalOf = (args: readonly string[], text: string): EnvironmentRefusal =>
  * before it does any work.
  *
  * The bin runs this before it loads anything else, on whatever Node starts it, so this module imports nothing, not even
- * Effect, and keeps to syntax and built-ins that old versions of Node have (`vite.config.ts` exempts it from the rules
- * that ask for Effect's modules).
+ * Effect, and keeps to syntax and built-ins that old versions of Node have (`vite.config.ts` lints it with the
+ * pre-Effect module rules of `@studio/oxlint-config`, which turn off the rules that ask for Effect).
  */
 export const environmentRefusal = (args: readonly string[], platform: string, node: string): EnvironmentRefusal | undefined => {
   if (isSupported(platform, node)) {

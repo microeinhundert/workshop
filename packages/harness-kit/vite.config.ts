@@ -1,3 +1,4 @@
+import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -58,15 +59,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // cache, which only `node:module` offers, through `process.getBuiltinModule`, since an old Node fails to link a
     // static import of an export it lacks before any code runs.
     files: ['src/app/bin.ts', 'src/app/supported-environment.ts'],
-    rules: {
-      'effecttsgo/prefer-effect-array': 'off',
-      'effecttsgo/prefer-effect-string': 'off',
-      'no-restricted-properties': 'off',
-      'studio/no-mutation': 'off',
-      'studio/no-number-constructor': 'off',
-      'studio/prefer-effect-match': 'off',
-      'studio/prefer-predicate-guard': 'off',
-    },
+    rules: PRE_EFFECT_MODULE_RULES,
   },
   {
     // `checkedRegExp` compiles the regular expressions of the configuration, whose texts `RegExpTextSchema` and
@@ -121,6 +114,22 @@ export default defineConfig({
     format: 'esm',
     // Node parses less: a warm hook runs in about 130 ms minified against about 170 ms without.
     minify: true,
+    outputOptions: {
+      codeSplitting: {
+        groups: [
+          {
+            // The shell parser and the kit's modules that only read a command with it, in one chunk off the hook path,
+            // which a Bash call loads as one file with the rule or Policy that reads its command; left to the automatic
+            // chunking, the modules the rules share split into a chunk each, every one a file more on a Bash call
+            // (README, "A hook call loads only what answering it needs"). Their Effect dependencies stay in the chunks
+            // the hook path already loads.
+            includeDependenciesRecursively: false,
+            name: 'shell-syntax',
+            test: /packages[\\/]shell-syntax[\\/]|[\\/]src[\\/]shared[\\/]model[\\/](?:command-words|git-invocation|package-launchers)\.ts$|[\\/]shell-writes\.ts$/u,
+          },
+        ],
+      },
+    },
     platform: 'node',
   },
   test: {

@@ -11,6 +11,16 @@ const ERROR = {
 ruleTester.run('studio/require-readable-spacing', requireReadableSpacing, {
   invalid: [
     {
+      code: 'export const a = 1;\n/** Attached to b. */\nexport const b = 2;',
+      errors: [
+        {
+          message: 'Expected a blank line before this statement; `vp lint --fix` inserts it.',
+        },
+      ],
+      name: 'message that names the fix',
+      output: 'export const a = 1;\n\n/** Attached to b. */\nexport const b = 2;',
+    },
+    {
       code: 'class A {\nreadonly a = 1;\nrun() {\ngo();\n}\nstop() {}\n}',
       errors: [ERROR, ERROR],
       name: 'methods beside a field and each other',

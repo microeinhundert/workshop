@@ -75,3 +75,9 @@ export const clonedRepository = Effect.gen(function* () {
     root,
   };
 });
+
+/**
+ * How long a test that builds several clones and runs a check over them may take: git starts dozens of processes, which
+ * a machine loaded by other work slows past Vitest's default of 5 seconds.
+ */
+export const GIT_SCENARIO_TIMEOUT = Duration.toMillis(Duration.seconds(30));

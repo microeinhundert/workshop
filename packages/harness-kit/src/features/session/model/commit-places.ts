@@ -1,8 +1,8 @@
-import { invocations, parse } from '@studio/shell-syntax';
+import { invocations, parse, programName } from '@studio/shell-syntax';
 import { Array, Option, pipe } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
-import { commandArgv, programName, standardCommands } from '#src/shared/model/command-words.ts';
+import { commandArgv, standardCommands } from '#src/shared/model/command-words.ts';
 import { gitInvocation } from '#src/shared/model/git-invocation.ts';
 
 /**

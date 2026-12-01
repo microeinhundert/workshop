@@ -69,10 +69,11 @@ const JiraIssueFieldsSchema = Schema.Struct({
 });
 
 /**
- * A Jira issue as `GET /rest/api/3/issue/{key}` answers it.
+ * A Jira issue as `GET /rest/api/3/issue/{key}` answers it: the fields the adapter reads, and every other field it was
+ * asked for as Jira sends it, by its id.
  */
 export const JiraIssueSchema = Schema.Struct({
-  fields: JiraIssueFieldsSchema,
+  fields: Schema.StructWithRest(JiraIssueFieldsSchema, [Schema.Record(Schema.String, Schema.Unknown)]),
   key: Schema.String,
 });
 
@@ -107,6 +108,33 @@ export const JiraSearchPageSchema = Schema.Struct({
  * One page of a Jira search.
  */
 export type JiraSearchPage = typeof JiraSearchPageSchema.Type;
+
+/**
+ * A comment on a Jira issue: its author (absent for an anonymous one), its body (rich text, or a string from an older
+ * API) and when it was written.
+ */
+const JiraCommentSchema = Schema.Struct({
+  author: Schema.Struct({
+    accountId: AccountIdSchema,
+    displayName: Schema.String,
+  }).pipe(Schema.NullOr, Schema.optionalKey),
+  body: Schema.Union([Schema.String, AdfNodeSchema]).pipe(Schema.NullOr, Schema.optionalKey),
+  created: Schema.DateTimeUtcFromString,
+});
+
+/**
+ * A comment on a Jira issue.
+ */
+export type JiraComment = typeof JiraCommentSchema.Type;
+
+/**
+ * One page of `GET /rest/api/3/issue/{key}/comment`: its comments, where it starts and how many the issue has.
+ */
+export const JiraCommentPageSchema = Schema.Struct({
+  comments: Schema.Array(JiraCommentSchema),
+  startAt: Schema.Int,
+  total: Schema.Int,
+});
 
 /**
  * The issues of a search page whose summary the search asked for.

@@ -8,6 +8,13 @@ const ERROR = {
   messageId: 'columnZeroLine',
 };
 
+/**
+ * The diagnostic of a snippet built by joining an array of literal lines.
+ */
+const LINE_ARRAY_ERROR = {
+  messageId: 'lineArrayJoin',
+};
+
 ruleTester.run('studio/require-unindent', requireUnindent, {
   invalid: [
     {
@@ -35,6 +42,26 @@ ruleTester.run('studio/require-unindent', requireUnindent, {
       errors: [ERROR],
       name: 'tag that is a member named unindent',
     },
+    {
+      code: 'const fallback = `{\n"name": "studio"\n}`;',
+      errors: [
+        {
+          message:
+            'This template literal continues at column 0. Indent its lines with the surrounding code and tag it with `unindent` from `@studio/effect-kit`, which removes that indentation; where that package is unavailable (`@studio/oxlint-config`, which `@studio/effect-kit` lints with), indent the lines with the code where the indentation does not matter.',
+        },
+      ],
+      name: 'message that names the fallback where the tag is unavailable',
+    },
+    {
+      code: "const source = Array.join(['export const a = 1;', `export const b = ${b};`], '\\n');",
+      errors: [LINE_ARRAY_ERROR],
+      name: 'literal lines joined by the Array.join of effect',
+    },
+    {
+      code: "const source = ['first', 'second'].join(`\\n`);",
+      errors: [LINE_ARRAY_ERROR],
+      name: 'literal lines joined by the native join',
+    },
   ],
   valid: [
     'const config = unindent`\n  {\n    "name": "studio"\n  }\n`;',
@@ -44,5 +71,10 @@ ruleTester.run('studio/require-unindent', requireUnindent, {
     'const lines = `first\n`;',
     'const call = `${run(\n  value,\n)} done`;',
     String.raw`const text = 'one\ntwo';`,
+    "const state = Array.join(['missing', run.root, file], '\\n');",
+    "const words = Array.join(['first', 'second'], ' ');",
+    "const text = Array.join([...lines], '\\n');",
+    "const text = Array.join(['only line'], '\\n');",
+    "const text = Text.join(['first', 'second'], '\\n');",
   ],
 });

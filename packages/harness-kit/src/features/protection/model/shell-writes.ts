@@ -1,9 +1,8 @@
-import { fileRedirections, invocations, type Location, parse, type Script } from '@studio/shell-syntax';
+import { fileRedirections, invocations, type Location, parse, programName, type Script } from '@studio/shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, Record, RegExp, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
-import { programName } from '#src/shared/model/command-words.ts';
 import { launchedCommand } from '#src/shared/model/package-launchers.ts';
 
 /**

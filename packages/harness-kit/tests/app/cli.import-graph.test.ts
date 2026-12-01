@@ -17,11 +17,18 @@ const STATIC_IMPORT = /(?:from|import)\s*["']\.\/([^"']+\.mjs)["']/gu;
 const DYNAMIC_IMPORT = /import\(\s*["'`]\.\/([^"'`]+\.mjs)["'`]\s*\)/gu;
 
 /**
+ * A text only the shell parser holds: one of its refusals.
+ */
+const SHELL_PARSER_TEXT = 'The command is nested too deeply to parse.';
+
+/**
  * What a hook call never loads, each by a text only its modules hold: the command line (the descriptions of the root
  * command and of its `hook` subcommand), `effect/cli`'s command parser (its type id; `CliError` alone is allowed, the
- * failures annotate their user message with it), `effect/http`'s client, and the kit's GitHub and Jira adapters.
+ * failures annotate their user message with it), `effect/http`'s client, the kit's GitHub and Jira adapters, the shell
+ * parser, which a Bash call loads with the rule or the kit's Policy that reads its command, and
+ * the package-manager detection (its span), which the rules and commands that ask for it load.
  */
-const EXCLUDED_TEXTS = ['Agent-harness guardrails for Claude Code', 'Answer a Claude Code hook: read the payload', '~effect/cli/Command', '~effect/http/HttpClient', 'makeGitHubForge', 'gh issue create', '/rest/api/'];
+const EXCLUDED_TEXTS = ['Agent-harness guardrails for Claude Code', 'Answer a Claude Code hook: read the payload', '~effect/cli/Command', '~effect/http/HttpClient', 'makeGitHubForge', 'gh issue create', '/rest/api/', SHELL_PARSER_TEXT, 'detectPackageManager'];
 
 /**
  * The most bytes the bundle's files a hook call loads may hold together. Node reads and deserializes every one of them
@@ -186,7 +193,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('loads a hook call without the command line, effect/cli, effect/http or the adapters, which the bundle still holds', () => {
+  it.effect('loads a hook call without the command line, effect/cli, effect/http, the adapters, the shell parser or the package-manager detection, which the bundle still holds', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const dist = yield* bundleFolder;
@@ -215,10 +222,15 @@ layer(NodeServices.layer, {
 
       const measured = `hook path: ${bytes} bytes in ${sizes.length} files (budget ${HOOK_PATH_BUDGET} bytes, ${HOOK_PATH_FILES} files); largest: ${Array.join(largest, ', ')}`;
 
+      // A chunk split off a module the hook path shares with a rule is named after that module, so the full list shows it.
+      const files = Array.map(sizes, ({ file }) => {
+        return file;
+      });
+
       // Printed on every run, so a passing run can be compared with a failing one.
       yield* Console.log(measured);
       assert.isAtMost(bytes, HOOK_PATH_BUDGET, measured);
-      assert.isAtMost(sizes.length, HOOK_PATH_FILES, measured);
+      assert.isAtMost(sizes.length, HOOK_PATH_FILES, `${measured}; every file: ${Array.join(Array.sort(files, Order.String), ', ')}`);
     });
   });
 
@@ -249,6 +261,26 @@ layer(NodeServices.layer, {
       });
 
       assert.deepStrictEqual(misplaced, []);
+    });
+  });
+
+  it.effect('keeps the shell parser in one chunk of its own, shell-syntax-<hash>.mjs, which a Bash call loads as one file', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const dist = yield* bundleFolder;
+      const files = yield* fileSystem.readDirectory(dist);
+      const bundle = Array.filter(files, String.endsWith('.mjs'));
+      const texts = yield* bundleTexts(bundle);
+
+      const parserChunks = Array.filterMap(Array.zip(bundle, texts), ([file, text]) => {
+        if (!pipe(text, String.includes(SHELL_PARSER_TEXT))) {
+          return Result.failVoid;
+        }
+
+        return Result.succeed(file);
+      });
+
+      assert.deepStrictEqual(Array.map(parserChunks, String.replace(/-[\w-]{8}\.mjs$/u, '')), ['shell-syntax']);
     });
   });
 });

@@ -1,8 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Option, pipe, String } from 'effect';
+import { Duration, Effect, Fiber, Option, pipe, String } from 'effect';
+import { TestClock } from 'effect/testing';
 
-import { brokenConfigPolicies } from '#src/features/config/model/broken-config-policy.ts';
+import { BROKEN_CONFIG_TIMEOUT, brokenConfigPolicies, type CommandJudge } from '#src/features/config/lib/broken-config-policy.ts';
 import { ConfigInvalid } from '#src/features/config/model/config-failures.ts';
+import { isConfigCheckCommand, isReadOnlyCommand } from '#src/features/config/model/read-only-command.ts';
 import { dispatchHook, dispatchUnreadHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
@@ -37,6 +39,7 @@ const fileCall = (toolName: string, file: string) => {
     toolInput: {
       command: Option.none(),
       filePath: Option.some(file),
+      issueIdOrKey: Option.none(),
       notebookPath: Option.none(),
     },
     toolName,
@@ -52,11 +55,34 @@ const toolCall = (toolName: string) => {
     toolInput: {
       command: Option.none(),
       filePath: Option.none(),
+      issueIdOrKey: Option.none(),
       notebookPath: Option.none(),
     },
     toolName,
   });
 };
+
+/**
+ * How long the slow stand-in for the parser's chunk takes to load: longer than a second, as a cold disk may take.
+ */
+const SLOW_LOAD = Duration.millis(1500);
+
+/**
+ * The broken configuration's Policies with a judge of Bash commands that loads only after {@link SLOW_LOAD}.
+ */
+const SLOWLY_LOADED: readonly Policy[] = brokenConfigPolicies(
+  FAILURE,
+  (cwd, file) => {
+    return `${cwd}/${file}`;
+  },
+  Effect.delay(
+    Effect.succeed<CommandJudge>({
+      isConfigCheckCommand,
+      isReadOnlyCommand,
+    }),
+    SLOW_LOAD,
+  ),
+);
 
 /**
  * No Policies at all, which let every call through without a word.
@@ -77,6 +103,18 @@ describe('Broken configuration Policies', () => {
       const verdict = yield* dispatchHook(POLICIES, preToolUse('git log --oneline | head -5'));
 
       assert.isTrue(Option.isNone(verdict.denial));
+    });
+  });
+
+  it.effect('lets a read-only command through when the parser loads slowly, within its timeout', () => {
+    return Effect.gen(function* () {
+      const fiber = yield* dispatchHook(SLOWLY_LOADED, preToolUse('git log --oneline | head -5')).pipe(Effect.forkChild);
+
+      yield* TestClock.adjust(SLOW_LOAD);
+
+      const verdict = yield* Fiber.join(fiber);
+
+      assert.deepStrictEqual([Option.isNone(verdict.denial), Duration.isLessThan(SLOW_LOAD, BROKEN_CONFIG_TIMEOUT)], [true, true]);
     });
   });
 

@@ -20,9 +20,13 @@ import { PROTECTED_PATHS } from '#src/features/paths/lib/protected-paths-constru
 import { KEEP_AWAKE_CONSTRUCTOR } from '#src/features/power/lib/keep-awake-constructor.ts';
 import { HOOK_BYPASS } from '#src/features/protection/lib/hook-bypass-constructor.ts';
 import { SELF_PROTECTION } from '#src/features/protection/lib/self-protection-constructor.ts';
+import { PULL_REQUEST_CONSTRUCTOR } from '#src/features/pull-request/lib/pull-request-constructor.ts';
+import { REFERENCES_CONSTRUCTOR } from '#src/features/references/lib/references-constructor.ts';
 import { RULES_CONSTRUCTOR } from '#src/features/rules/lib/rules-constructor.ts';
+import { STATUS_SYNC_CONSTRUCTOR } from '#src/features/status-sync/lib/status-sync-constructor.ts';
 import { STOP_COMMAND_CONSTRUCTOR } from '#src/features/stop-command/lib/stop-command-constructor.ts';
 import { TOOLCHAIN_CONSTRUCTOR } from '#src/features/toolchain/lib/toolchain-constructor.ts';
+import { TRACKER_FIELDS_CONSTRUCTOR } from '#src/features/tracker-fields/lib/tracker-fields-constructor.ts';
 import { WORK_SAVED_CONSTRUCTOR } from '#src/features/work-saved/lib/work-saved-constructor.ts';
 import { WORKSPACE_LINKS_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-links-constructor.ts';
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health-constructor.ts';
@@ -56,6 +60,10 @@ export const BUILT_IN_CONSTRUCTORS: readonly BuiltInConstructor[] = [
   RULES_CONSTRUCTOR,
   STOP_COMMAND_CONSTRUCTOR,
   WORK_SAVED_CONSTRUCTOR,
+  PULL_REQUEST_CONSTRUCTOR,
+  REFERENCES_CONSTRUCTOR,
+  STATUS_SYNC_CONSTRUCTOR,
+  TRACKER_FIELDS_CONSTRUCTOR,
   COMMAND_POLICY_CONSTRUCTOR,
   FORMAT_ON_EDIT,
 ];
