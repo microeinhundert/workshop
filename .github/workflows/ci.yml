@@ -24,6 +24,8 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
+      # The coverage-matrix check below reads the states of the issues its rows are planned on.
+      issues: read
     steps:
       # Full history without file contents lets `--affected` find the merge base with the pull request's base branch.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,6 +64,13 @@ jobs:
       # loads the bin the root `prepare` script built), which proves the name works in a fresh checkout.
       - name: Check the Claude Code hook settings
         run: npx --no-install harness-kit settings check
+      # No row of the harness-kit coverage matrix may stay `planned` on an issue that has closed; a failure lists each
+      # closed issue with the ids still planned on it (packages/harness-kit/docs/coverage-matrix.md). It asks `gh api`
+      # for the issue states with the run's token, which may read issues and nothing more.
+      - name: Check the harness-kit coverage matrix
+        run: npm run -s coverage:matrix --prefix packages/harness-kit
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Save the Turborepo cache
         if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
