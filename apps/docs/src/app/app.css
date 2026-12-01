@@ -79,12 +79,14 @@ body {
   --decision-context-bg: hsla(210, 90%, 55%, 14%);
 }
 
-/* What harness-kit writes is prose on long lines: it wraps instead of scrolling sideways. */
-pre:has(> code.language-harness) {
+/* Plain text (the agent's messages, what a command prints) is prose on long lines: it wraps instead of scrolling sideways. */
+pre:has(> code.language-text) {
   width: 100%;
 }
 
-code.language-harness .line {
+/* A blank line of plain text holds an empty token, which fumadocs' `.line:empty` misses: it keeps a line's height. */
+code.language-text .line {
+  min-height: 1lh;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
