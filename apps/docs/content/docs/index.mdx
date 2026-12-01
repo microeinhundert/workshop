@@ -13,7 +13,7 @@ This configuration keeps `kubectl` read-only, guards git the way most teams work
 
 When the agent then runs `kubectl delete pod web-1`, the hook refuses the call, and the agent reads:
 
-```harness title="What the agent reads"
+```text title="What the agent reads"
 `kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ```

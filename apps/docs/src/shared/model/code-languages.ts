@@ -1,7 +1,11 @@
 import { Array, HashSet, pipe, String } from 'effect';
 import { bundledLanguagesInfo } from 'shiki';
 
-import { HARNESS_LANGUAGE } from '#src/shared/model/harness-language.ts';
+/**
+ * The language of a block that holds prose or plain output, such as the message the agent reads: Shiki shows it as
+ * written, with no token colours.
+ */
+const PLAIN_TEXT_LANGUAGE = 'text';
 
 /**
  * The languages fumadocs turns into something else before highlighting: an `npm` block (or `package-install`) becomes
@@ -10,19 +14,20 @@ import { HARNESS_LANGUAGE } from '#src/shared/model/harness-language.ts';
 const PACKAGE_MANAGER_LANGUAGES = ['npm', 'package-install'];
 
 /**
- * Every language a code block of the docs may name: Shiki's bundled languages by id and alias, harness-kit's own
- * message language, and the package manager blocks.
+ * Every language a code block of the docs may name: Shiki's bundled languages by id and alias, plain text, and the
+ * package manager blocks.
  */
 const KNOWN_LANGUAGES: HashSet.HashSet<string> = HashSet.fromIterable([
   ...Array.flatMap(bundledLanguagesInfo, (language) => {
     return [language.id, ...(language.aliases ?? [])];
   }),
-  HARNESS_LANGUAGE,
+  PLAIN_TEXT_LANGUAGE,
   ...PACKAGE_MANAGER_LANGUAGES,
 ]);
 
 /**
- * Whether the docs highlight a code block of the given language: an empty or unknown one would show as plain text.
+ * Whether a code block names a language the docs know: one Shiki highlights, plain text, or a package manager block.
+ * An empty or unknown one is not.
  */
 export const isKnownLanguage = (language: string) => {
   return HashSet.has(KNOWN_LANGUAGES, String.toLowerCase(language));

@@ -20,7 +20,7 @@ description: The configuration harness-kit's own repository runs on, part by par
 
 The `verifier` subagent tries to fix lint instead of reporting it:
 
-```harness title="What the verifier reads"
+```text title="What the verifier reads"
 `npm run lint -- --fix` is refused: the npm command table denies one of its arguments.
 Fix: The verifier only runs: npm run check|lint|typecheck|test|fmt:check|boundaries, with no option but --filter and --; git status|diff|log|show, without --output; node -v.
 ```
