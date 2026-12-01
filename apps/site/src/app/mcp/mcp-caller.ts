@@ -144,14 +144,22 @@ const currentCaller = Effect.gen(function* () {
 });
 
 /**
+ * Runs a Studio program as the caller of the current MCP request: the request's signed-in user, on the origin of the
+ * request.
+ */
+export const asCaller = Effect.fnUntraced(function* <Value, Failure>(program: Effect.Effect<Value, Failure, StudioRequirements | Viewer>) {
+  const caller = yield* currentCaller;
+
+  return yield* caller.provide(program);
+});
+
+/**
  * Answers a tool call with the linked view of its query or command, run as the caller of the current MCP request
  * and linked on the caller's origin.
  */
-export const respond = Effect.fnUntraced(function* <Input, Value, View>(linked: LinkedView<Input, Value, View>, input: Input) {
-  const caller = yield* currentCaller;
-
-  return yield* caller.provide(view(linked, input));
-});
+export const respond = <Input, Value, View>(linked: LinkedView<Input, Value, View>, input: Input) => {
+  return asCaller(view(linked, input));
+};
 
 /**
  * Runs one tool call as the caller of its HTTP request; a defect rejects the call as a reported internal error.

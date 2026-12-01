@@ -1,0 +1,71 @@
+/**
+ * The result card: one image, or a grid of them that holds two columns at the narrowest chat width and widens with the
+ * frame.
+ */
+.card {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--size-panel) / 2.5), 1fr));
+}
+
+.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/**
+ * One image: its picture, its summary and its two buttons, on a glass tile.
+ */
+.image {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-medium);
+  background: var(--glass-background-dense);
+  border: var(--glass-border);
+  min-width: 0;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-small);
+  background: var(--color-field);
+}
+
+/**
+ * Where a picture is not shown: the stand-in keeps a square, which is where a pending image will appear.
+ */
+.note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  aspect-ratio: 1;
+  padding: var(--space-3);
+  border-radius: var(--radius-small);
+  background: var(--color-field);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  text-align: center;
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-control);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--size-panel) / 3.5), 1fr));
+}
+
+.action {
+  min-width: 0;
+  padding-inline: var(--space-3);
+}

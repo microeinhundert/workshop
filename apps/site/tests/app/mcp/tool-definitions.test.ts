@@ -72,11 +72,29 @@ describe('Public tool contracts', () => {
     });
   });
 
-  it.effect('links compose_read to the widget resource that shows its result', () => {
+  it.effect.each<{
+    readonly name: ToolName;
+  }>([
+    {
+      name: 'compose_read',
+    },
+    {
+      name: 'compose_result',
+    },
+    {
+      name: 'compose_poll',
+    },
+    {
+      name: 'compose_group_status',
+    },
+    {
+      name: 'compose_poll_group',
+    },
+  ])('links $name to the widget resource that shows its result', ({ name }) => {
     return Effect.gen(function* () {
-      const read = yield* contractOf('compose_read');
+      const tool = yield* contractOf(name);
 
-      assert.deepStrictEqual(read._meta, {
+      assert.deepStrictEqual(tool._meta, {
         ui: {
           resourceUri: 'ui://studio/widget-v1.html',
         },

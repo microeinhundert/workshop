@@ -45,7 +45,6 @@ export const JsonTools = Toolkit.make(
   ComposeEdit,
   ComposeGenerate,
   ComposeRepeat,
-  ComposePoll,
   ComposeDeleteGroup,
   ComposeStageCatalog,
   ComposeAttachSnapshot,
@@ -57,7 +56,7 @@ export const JsonTools = Toolkit.make(
  * The tools whose results carry images, resource links, a narrower summary or a machine-readable failure. Each needs
  * its entry in the content tool table of `content-tools.ts`, which the compiler checks by tool name.
  */
-export const ContentToolkit = Toolkit.make(SnapshotInspect, ComposeInspectImage, ComposeAttachImage, ComposeAttachImageUrl, ComposeRead, ComposeResult, ComposeResultChunk, ComposeGenerateGroup, ComposeGroupStatus, ComposePollGroup);
+export const ContentToolkit = Toolkit.make(SnapshotInspect, ComposeInspectImage, ComposeAttachImage, ComposeAttachImageUrl, ComposeRead, ComposeResult, ComposeResultChunk, ComposePoll, ComposeGenerateGroup, ComposeGroupStatus, ComposePollGroup);
 
 /**
  * The one registry of public tools: adding a tool means listing it in one of the two toolkits above and writing its

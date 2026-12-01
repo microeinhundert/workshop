@@ -25,10 +25,16 @@ const BOUNDED_CHUNK = 68_000;
 const encodeResult = Schema.encodeEffect(Schema.fromJsonString(Schema.toCodecJson(McpSchema.CallToolResult)));
 
 /**
- * Size of a tool result on the wire, in JSON characters.
+ * Size of what a tool result tells the model on the wire, in JSON characters: its content and structured content,
+ * without the `_meta` that only the widget receives.
  */
 const encodedLength = Effect.fn('encodedLength')(function* (result: McpSchema.CallToolResult) {
-  const text = yield* encodeResult(result);
+  const text = yield* encodeResult(
+    McpSchema.CallToolResult.make({
+      content: result.content,
+      structuredContent: result.structuredContent,
+    }),
+  );
 
   return String.length(text);
 });

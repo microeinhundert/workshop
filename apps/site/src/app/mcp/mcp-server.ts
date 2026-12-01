@@ -43,9 +43,6 @@ const jsonToolHandlers = JsonTools.toLayer({
   compose_open: (input) => {
     return respond(LINKED_VIEWS.status, input);
   },
-  compose_poll: (input) => {
-    return respond(LINKED_VIEWS.waitForGeneration, input);
-  },
   compose_remove_reference: (input) => {
     return respond(LINKED_VIEWS.removeReference, input);
   },

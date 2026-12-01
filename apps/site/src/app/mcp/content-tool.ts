@@ -2,8 +2,10 @@ import { Array, Context, Effect, flow, Function, JsonPointer, type JsonSchema, L
 import { McpSchema, McpServer, Tool } from 'effect/ai';
 
 import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
-import { respond } from '#src/app/mcp/mcp-caller.ts';
+import type { StudioRequirements } from '#src/app/lib/studio-requirements.ts';
+import { asCaller, respond } from '#src/app/mcp/mcp-caller.ts';
 import type { LinkedView } from '#src/app/views/linked-view.ts';
+import type { Viewer } from '#src/app/views/viewer.ts';
 import { OperationError, type StudioFailure } from '#src/shared/model/studio-failures.ts';
 
 /**
@@ -47,6 +49,7 @@ type Encode<Presented, Encoded> = (presented: Presented) => Effect.Effect<Encode
 interface ContentSpec<Input, Value, Presented, Name extends string = string> {
   readonly blocks: (presented: Presented) => readonly McpSchema.ContentBlock[];
   readonly failure: (error: ToolFailure) => McpSchema.CallToolResult;
+  readonly meta?: (presented: Presented) => Effect.Effect<Schema.Json, StudioFailure, StudioRequirements | Viewer>;
   readonly structured: Encode<Presented, unknown>;
   readonly summary: Encode<Presented, string>;
   readonly tool: ContentTool<Name>;
@@ -76,6 +79,12 @@ const presentationFailure = (cause: Schema.SchemaError) => {
     message: 'Studio could not present the tool result',
   });
 };
+
+/**
+ * Reads the `_meta` a tool's meta step produced as the JSON object a result carries it as, which the host hands the
+ * widget and never the model; a value that is no object is one Studio cannot present.
+ */
+const decodeResultMeta = flow(Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Json)), Effect.mapError(presentationFailure));
 
 /**
  * Encodes values through a codec, reporting a failure as a value Studio cannot present.
@@ -217,14 +226,31 @@ const describeTool = Effect.fnUntraced(function* (tool: ContentTool) {
 });
 
 /**
+ * The `_meta` of a call's result, which reaches the widget alone: what the tool's meta step reads as the caller of the
+ * request, none for a tool without one.
+ */
+const metaOf = Effect.fnUntraced(function* <Input, Value, Presented>(spec: ContentSpec<Input, Value, Presented>, presented: Presented) {
+  if (Predicate.isUndefined(spec.meta)) {
+    return Option.none();
+  }
+
+  const meta = yield* asCaller(spec.meta(presented));
+  const decoded = yield* decodeResultMeta(meta);
+
+  return Option.some(decoded);
+});
+
+/**
  * Presents a successful call: the structured content, its summary, then the tool's extra content.
  */
 const completeResult = Effect.fnUntraced(function* <Input, Value, Presented>(spec: ContentSpec<Input, Value, Presented>, input: Input) {
   const presented = yield* respond(spec.view, input);
   const structuredContent = yield* spec.structured(presented);
   const text = yield* spec.summary(presented);
+  const meta = yield* metaOf(spec, presented);
 
   return McpSchema.CallToolResult.make({
+    _meta: Option.getOrUndefined(meta),
     content: [
       McpSchema.TextContent.make({
         text,
@@ -244,7 +270,7 @@ const handleWith = <Input, Value, Presented>(spec: ContentSpec<Input, Value, Pre
   return Effect.fnUntraced(function* (payload: Schema.Json) {
     const input = yield* Effect.mapError(decode(payload, CLOSED), (error) => {
       return McpSchema.InvalidParams.make({
-        message: error.message,
+        message: `Invalid parameters for tool '${spec.tool.name}': ${error.message}`,
       });
     });
 

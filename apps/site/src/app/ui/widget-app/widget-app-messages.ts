@@ -1,6 +1,7 @@
 import { UiSchema } from '@effect/ui';
 import { Schema } from 'effect';
 
+import { ResultCardSchema } from '#src/features/results/model/result-card.ts';
 import { ToolResultSchema } from '#src/shared/client/mcp-apps/mcp-apps-messages.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 
@@ -10,6 +11,9 @@ import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 export const WidgetAppMessage = UiSchema.TaggedEnum({
   ReceivedToolResult: {
     result: ToolResultSchema,
+  },
+  RequestedOpenLink: {
+    url: Schema.String,
   },
 });
 
@@ -22,12 +26,14 @@ export const WidgetAppModel = Schema.Struct({
 
 /**
  * The cards the widget can draw, one per kind of tool result it shows. The draft card shows a draft's id for now; the
- * result card of the generated images is the next member, with its own case in `WidgetAppCard` and its own decoder in
- * `cardOf`.
+ * result card shows the generated images a tool result's `_meta` carries.
  */
 export const WidgetCard = UiSchema.TaggedEnum({
   DraftCard: {
     draftId: DraftIdSchema,
+  },
+  ResultCard: {
+    card: ResultCardSchema,
   },
 });
 

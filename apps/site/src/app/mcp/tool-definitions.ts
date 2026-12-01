@@ -198,7 +198,9 @@ export const ComposeResult = Tool.make('compose_result', {
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: StoredResultSchema,
-}).annotateMerge(READING_TOOL);
+})
+  .annotateMerge(READING_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Gives the model actual pixels of a ready image for visual inspection.
@@ -230,7 +232,9 @@ export const ComposePoll = Tool.make('compose_poll', {
   failure: ToolFailureSchema,
   parameters: PollRequestSchema,
   success: PollOutcomeSchema,
-}).annotateMerge(STUDIO_TOOL);
+})
+  .annotateMerge(STUDIO_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Repeats one generation into its group as a new paid generation.
@@ -262,7 +266,9 @@ export const ComposeGroupStatus = Tool.make('compose_group_status', {
   failure: ToolFailureSchema,
   parameters: GenerationRefSchema,
   success: GroupProgressSchema,
-}).annotateMerge(READING_TOOL);
+})
+  .annotateMerge(READING_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Deletes a generation group with all its members.
@@ -284,4 +290,6 @@ export const ComposePollGroup = Tool.make('compose_poll_group', {
   failure: ToolFailureSchema,
   parameters: GroupPollRequestSchema,
   success: GroupProgressSchema,
-}).annotateMerge(STUDIO_TOOL);
+})
+  .annotateMerge(STUDIO_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);

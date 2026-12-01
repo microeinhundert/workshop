@@ -1,6 +1,6 @@
-import { Subscription } from '@effect/ui';
+import { Command, Component, Subscription } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Function, Option, Stream } from 'effect';
+import { Function, Option, Schema, Stream } from 'effect';
 
 import { WidgetAppCard } from '#src/app/ui/widget-app/widget-app-card.ts';
 import { WidgetAppMessage, WidgetAppModel } from '#src/app/ui/widget-app/widget-app-messages.ts';
@@ -29,33 +29,68 @@ const TOOL_RESULTS = Subscription.make(
 );
 
 /**
+ * Asks the MCP Apps host to open a URL in the user's browser. The widget takes no action on the host's answer, so the
+ * command is silent.
+ */
+export class OpenLink extends Command.Service<OpenLink>()('@studio/site/app/ui/widget-app/widget-app/OpenLink', {
+  args: {
+    url: Schema.String,
+  },
+}) {
+  /**
+   * The command answered by the MCP Apps bridge.
+   */
+  static readonly layer = this.toLayer(
+    McpAppsBridge.useSync((mcpAppsBridge) => {
+      return ({ url }) => {
+        return mcpAppsBridge.openLink(url);
+      };
+    }),
+  );
+}
+
+/**
  * The widget a ChatGPT conversation shows for a Studio tool result, mounted client-only in the host's sandboxed frame:
  * it hears the tool result over the MCP Apps bridge and draws it as a card (`WidgetAppCard`). It only shows; every
- * change goes through the conversation.
+ * change goes through the conversation, and the one thing it asks of the host is to open a link.
  */
 export const WidgetApp = Html.component({
   message: WidgetAppMessage,
   model: WidgetAppModel,
   name: 'WidgetApp',
-}).make({
-  init: Function.constant({
-    result: Option.none(),
-  }),
-  subscriptions: () => {
-    return [TOOL_RESULTS];
-  },
-  update: {
-    ReceivedToolResult: ($, { result }) => {
-      return $.evolve({
-        result: Option.some(result),
-      });
+})
+  .make({
+    init: Function.constant({
+      result: Option.none(),
+    }),
+    subscriptions: () => {
+      return [TOOL_RESULTS];
     },
-  },
-  view: (h, model) => {
-    return h.main.class(styles.widget).children(
-      WidgetAppCard(h, {
-        props: cardOf(model),
-      }),
-    );
-  },
-});
+    update: {
+      ReceivedToolResult: ($, { result }) => {
+        return $.evolve({
+          result: Option.some(result),
+        });
+      },
+      RequestedOpenLink: ($, { url }) => {
+        return $.run(
+          OpenLink.make({
+            url,
+          }),
+        );
+      },
+    },
+    view: (h, model) => {
+      return h.main.class(styles.widget).children(
+        WidgetAppCard(h, {
+          onOpenLink: (url) => {
+            return WidgetAppMessage.RequestedOpenLink({
+              url,
+            });
+          },
+          props: cardOf(model),
+        }),
+      );
+    },
+  })
+  .pipe(Component.provide([OpenLink.layer]));

@@ -7,9 +7,10 @@ import { groupLink, inspectionImage, referenceImages, resultLink, snapshotImages
 import { contentTool, encodeJsonWith, encodeWith, failureResult, outputs, type RegisteredContentTool, withoutBlocks } from '#src/app/mcp/content-tool.ts';
 import { inspectionOutput } from '#src/app/mcp/inspection-output.ts';
 import { referenceOutput } from '#src/app/mcp/reference-output.ts';
+import { type CardSubject, resultCardMeta } from '#src/app/mcp/result-card-meta.ts';
 import { snapshotInspectionOutput } from '#src/app/mcp/snapshot-inspection-output.ts';
 import { SnapshotInspect } from '#src/app/mcp/snapshot-tool-definitions.ts';
-import { ComposeAttachImage, ComposeAttachImageUrl, ComposeGenerateGroup, ComposeGroupStatus, ComposeInspectImage, ComposePollGroup, ComposeRead, ComposeResult, ComposeResultChunk } from '#src/app/mcp/tool-definitions.ts';
+import { ComposeAttachImage, ComposeAttachImageUrl, ComposeGenerateGroup, ComposeGroupStatus, ComposeInspectImage, ComposePoll, ComposePollGroup, ComposeRead, ComposeResult, ComposeResultChunk } from '#src/app/mcp/tool-definitions.ts';
 import type { ContentToolkit } from '#src/app/mcp/tool-registry.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
 import { SNAPSHOT_TOOL_VIEWS } from '#src/app/views/snapshot-tool-views.ts';
@@ -33,6 +34,21 @@ const attachImage = Effect.fnUntraced(function* (studio: Studio, request: Attach
  */
 const attachWebImage = (studio: Studio, request: WebAttachmentRequest) => {
   return LINKED_VIEWS.attachWebImage.run(studio, request).pipe(Effect.tapError(logAttachmentFailed));
+};
+
+/**
+ * The result card's `_meta` for a tool that shows one generation: its status, and its facts and preview once finished.
+ */
+const singleCardMeta = (shown: CardSubject) => {
+  return resultCardMeta([shown]);
+};
+
+/**
+ * The result card's `_meta` for a tool that shows a generation group: each member's status, and the facts and previews
+ * of the finished ones.
+ */
+const groupCardMeta = (group: { readonly items: readonly CardSubject[] }) => {
+  return resultCardMeta(group.items);
 };
 
 /**
@@ -76,6 +92,7 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     ...outputs(ComposeGroupStatus.successSchema),
     blocks: groupLink,
     failure: failureResult,
+    meta: groupCardMeta,
     tool: ComposeGroupStatus,
     view: LINKED_VIEWS.groupStatus,
   }),
@@ -87,10 +104,19 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     tool: ComposeInspectImage,
     view: LINKED_VIEWS.inspectImage,
   }),
+  compose_poll: contentTool({
+    ...outputs(ComposePoll.successSchema),
+    blocks: withoutBlocks,
+    failure: failureResult,
+    meta: singleCardMeta,
+    tool: ComposePoll,
+    view: LINKED_VIEWS.waitForGeneration,
+  }),
   compose_poll_group: contentTool({
     ...outputs(ComposePollGroup.successSchema),
     blocks: groupLink,
     failure: failureResult,
+    meta: groupCardMeta,
     tool: ComposePollGroup,
     view: LINKED_VIEWS.pollGroup,
   }),
@@ -106,6 +132,7 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     ...outputs(ComposeResult.successSchema),
     blocks: resultLink,
     failure: failureResult,
+    meta: singleCardMeta,
     tool: ComposeResult,
     view: LINKED_VIEWS.result,
   }),
