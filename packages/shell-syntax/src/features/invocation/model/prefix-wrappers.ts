@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Match, Option, Record, Struct } from 'effect';
+import { Array, Match, Option, pipe, Record, String, Struct } from 'effect';
 
 import { takeWrapper, type Unwrapped } from '#src/features/invocation/model/unwrapped.ts';
 import { dashOptions, hasOption, optionCount, optionValue } from '#src/features/invocation/model/wrapper-options.ts';
@@ -7,13 +7,14 @@ import { dashOptions, hasOption, optionCount, optionValue } from '#src/features/
 /**
  * How a prefix wrapper reads its words before the command it runs: the options that take the next word as their
  * value, how many operands come before the command (the duration of `timeout`, the host of `ssh`), whether
- * `NAME=value` words set the command's environment, and whether it runs the rest as a command or joins it into a
- * script.
+ * `NAME=value` words set the command's environment, whether it runs the rest as a command or joins it into a
+ * script, and whether an option of it splits a string into the command it runs (`env -S`).
  */
 interface PrefixRule {
   readonly assignments: boolean;
   readonly operands: number;
   readonly runs: 'command' | 'script';
+  readonly splits: boolean;
   readonly valueOptions: readonly string[];
 }
 
@@ -25,6 +26,7 @@ const commandRule = (valueOptions: readonly string[], operands = 0): PrefixRule 
     assignments: false,
     operands,
     runs: 'command',
+    splits: false,
     valueOptions,
   };
 };
@@ -50,12 +52,25 @@ const scriptRule = (valueOptions: readonly string[], operands = 0): PrefixRule =
 };
 
 /**
+ * The options of `env` that split their value into the words of the command it runs (`env -S 'git push'`).
+ */
+const SPLIT_STRING_OPTIONS: readonly string[] = ['-S', '--split-string'];
+
+/**
+ * The attached forms of the options of `env` that split their value: `-S'git push'`, `--split-string='git push'`.
+ */
+const ATTACHED_SPLIT_STRING = /^(?:-S|--split-string=)([\s\S]+)$/u;
+
+/**
  * The prefix wrappers, by program name.
  */
 const PREFIX_RULES = LookupTable.make({
   command: commandRule([]),
   doas: commandRule(['-u', '-C']),
-  env: assigningRule(['-u', '--unset', '-C', '--chdir', '-S', '--split-string']),
+  env: {
+    ...assigningRule(['-u', '--unset', '-C', '--chdir', ...SPLIT_STRING_OPTIONS]),
+    splits: true,
+  },
   exec: commandRule(['-a']),
   nice: commandRule(['-n', '--adjustment']),
   nohup: commandRule([]),
@@ -157,6 +172,41 @@ const scriptSettings = (unwrapped: Unwrapped, program: string, rest: readonly st
 };
 
 /**
+ * The text of the last split string among a wrapper's options, in its separate or attached form.
+ */
+const splitString = (options: readonly string[]) => {
+  const values = Array.map(options, (word, index) => {
+    if (Array.contains(SPLIT_STRING_OPTIONS, word)) {
+      return Array.get(options, index + 1);
+    }
+
+    return pipe(
+      word,
+      String.match(ATTACHED_SPLIT_STRING),
+      Option.flatMap((match) => {
+        return Array.get(match, 1);
+      }),
+    );
+  });
+
+  return Array.last(Array.getSomes(values));
+};
+
+/**
+ * The script a wrapper that splits a string runs (`env -S 'git push'`): its split string followed by the words after
+ * its options; none for a wrapper that splits none.
+ */
+const splitScript = (rule: PrefixRule, words: PrefixWords, rest: readonly string[]) => {
+  if (!rule.splits) {
+    return Option.none();
+  }
+
+  return Option.map(splitString(words.options), (script) => {
+    return Array.join([script, ...words.assignments, ...rest], ' ');
+  });
+};
+
+/**
  * The command after a prefix wrapper is taken off, or nothing when the program is no prefix wrapper or wraps no command
  * (`env` alone prints the environment, `command -v` looks a program up).
  */
@@ -164,6 +214,18 @@ export const takePrefix = (unwrapped: Unwrapped, program: string) => {
   return Option.flatMap(LookupTable.lookup(PREFIX_RULES, program), (rule) => {
     const words = prefixWords(unwrapped.argv, rule);
     const rest = Array.drop(unwrapped.argv, words.taken);
+    const script = splitScript(rule, words, rest);
+
+    if (Option.isSome(script)) {
+      return Option.some(
+        takeWrapper(unwrapped, words.taken, {
+          ...commandSettings(unwrapped, words),
+          argv: [script.value],
+          runs: 'script',
+        }),
+      );
+    }
+
     const looksUp = program === 'command' && hasOption(words.options, LOOKUP_OPTIONS);
 
     if (Array.isReadonlyArrayEmpty(rest) || looksUp) {

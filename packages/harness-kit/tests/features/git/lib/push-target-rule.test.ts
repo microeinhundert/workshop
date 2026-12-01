@@ -226,6 +226,14 @@ layer(NodeServices.layer)('pushTargetRule', (it) => {
     });
   });
 
+  it.effect('refuses a push env -S or --split-string runs, in its separate and attached forms', () => {
+    return Effect.gen(function* () {
+      const answers = yield* judgeAll(RULE, ON_FEATURE, ["env -S 'git push origin develop'", "env -S'git push origin develop'", 'env --split-string "git push origin develop"', "env --split-string='git push' origin develop", "env -S 'git push' origin develop"]);
+
+      assert.deepStrictEqual(reasonsOf(answers), Array.replicate('Blocked: this push writes to develop, a shared branch.', 5));
+    });
+  });
+
   it.effect('judges the push itself after an earlier "push" word, and passes "push" in echoed text', () => {
     return Effect.gen(function* () {
       const refused = yield* judgeAll(RULE, ON_FEATURE, ['git config push.default current && git push origin staging', 'echo push && git push origin develop', 'git log | grep push; git push origin main']);
