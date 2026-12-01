@@ -1,5 +1,12 @@
-import { allPipelines, type DoubleQuotedPart, Literal, type Script, type SimpleCommand, type Word, type WordPart } from '@studio/shell-syntax';
-import { Array, Option, pipe, Predicate, Record, Schema, String } from 'effect';
+import { allPipelines, type DoubleQuotedPart, type Literal, type Script, type SimpleCommand, type Word, type WordPart } from '@studio/shell-syntax';
+import { Array, Option, pipe, Predicate, Record, String } from 'effect';
+
+/**
+ * Whether a word part is unquoted text.
+ */
+const isLiteral = (node: WordPart): node is Literal => {
+  return Predicate.isTagged(node, 'Literal');
+};
 
 /**
  * The builtins whose `name=value` arguments assign variables of the shell, as an assignment before a command does.
@@ -71,7 +78,7 @@ export const partsText = (parts: readonly (DoubleQuotedPart | WordPart)[]): stri
 const builtinAssignment = (word: Word): Option.Option<LineAssignment> => {
   return pipe(
     Array.head(word.parts),
-    Option.filter(Schema.is(Literal)),
+    Option.filter(isLiteral),
     Option.flatMap((first) => {
       return pipe(
         first.text,

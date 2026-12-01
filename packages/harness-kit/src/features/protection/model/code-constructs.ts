@@ -1,5 +1,5 @@
-import { allPipelines, type AnyRedirection, type ArithmeticPart, type Command, commandWords, type DoubleQuotedPart, programName, type Script, SHELLS, SimpleCommand, type Word, type WordPart } from '@studio/shell-syntax';
-import { Array, Boolean, Function, Match, Option, pipe, Predicate, Result, Schema, String, Struct } from 'effect';
+import { allPipelines, type AnyRedirection, type ArithmeticPart, type Command, commandWords, type DoubleQuotedPart, programName, type Script, SHELLS, type SimpleCommand, type Word, type WordPart } from '@studio/shell-syntax';
+import { Array, Boolean, Function, Match, Option, pipe, Predicate, Result, String, Struct } from 'effect';
 
 import { literalText } from '#src/features/protection/model/evaluated-text.ts';
 import type { Binding } from '#src/features/protection/model/line-bindings.ts';
@@ -27,22 +27,26 @@ const CODE_VARIABLES = ['BASH_ENV', 'ENV', 'PROMPT_COMMAND', 'PS0', 'PS1', 'PS2'
 const TRAP_QUERIES = ['-', '-l', '-p', '--'];
 
 /**
- * The parts that are text as written.
+ * Whether a command is a simple command.
  */
-const LITERAL_PARTS = ['AnsiCQuoted', 'Escaped', 'Literal', 'SingleQuoted'];
+const isSimpleCommand = (node: Command): node is SimpleCommand => {
+  return Predicate.isTagged(node, 'SimpleCommand');
+};
 
 /**
- * Whether some word parts hold an expansion or a substitution, inside double quotes too.
+ * Whether some word parts hold an expansion or a substitution, inside double quotes too; every kind of part is named,
+ * so that a new one fails the type check instead of reading as text.
  */
 const holdsExpansion = (parts: readonly (ArithmeticPart | DoubleQuotedPart | WordPart)[]): boolean => {
   return Array.some(parts, (part) => {
-    if (Predicate.isTagged(part, 'DoubleQuoted')) {
-      return holdsExpansion(part.parts);
-    }
-
-    return !Array.some(LITERAL_PARTS, (tag) => {
-      return Predicate.isTagged(part, tag);
-    });
+    return Match.value(part).pipe(
+      Match.tag('DoubleQuoted', ({ parts: inner }) => {
+        return holdsExpansion(inner);
+      }),
+      Match.tag('AnsiCQuoted', 'Escaped', 'Literal', 'SingleQuoted', Function.constFalse),
+      Match.tag('Arithmetic', 'CommandSubstitution', 'Parameter', 'ProcessSubstitution', Function.constTrue),
+      Match.exhaustive,
+    );
   });
 };
 
@@ -186,9 +190,9 @@ const runBuiltinProblem = (command: SimpleCommand): Option.Option<Unresolved> =>
  */
 const pipeProblems = (commands: readonly Command[]): readonly Unresolved[] => {
   return Array.filterMap(commands, (command, index) => {
-    const fed = pipe(Array.get(commands, index - 1), Option.filter(Schema.is(SimpleCommand)), Option.exists(commandExpands));
+    const fed = pipe(Array.get(commands, index - 1), Option.filter(isSimpleCommand), Option.exists(commandExpands));
 
-    const shell = pipe(Option.liftPredicate(command, Schema.is(SimpleCommand)), Option.flatMap(fromShell), Option.filter(Function.constant(index > 0 && fed)));
+    const shell = pipe(Option.liftPredicate(command, isSimpleCommand), Option.flatMap(fromShell), Option.filter(Function.constant(index > 0 && fed)));
 
     return Result.map(Result.fromOption(shell, Function.constVoid), ({ shell: name }): Unresolved => {
       return {
@@ -212,7 +216,8 @@ const holdsShellSubstitution = (parts: readonly (ArithmeticPart | DoubleQuotedPa
       Match.tag('DoubleQuoted', 'Arithmetic', 'Parameter', ({ parts: inner }) => {
         return holdsShellSubstitution(inner);
       }),
-      Match.orElse(Function.constFalse),
+      Match.tag('AnsiCQuoted', 'Escaped', 'Literal', 'ProcessSubstitution', 'SingleQuoted', Function.constFalse),
+      Match.exhaustive,
     );
   });
 };
@@ -236,7 +241,7 @@ const substitutionProblem = (command: Command): Option.Option<Unresolved> => {
  * simple command a builtin that evaluates text or a shell that runs text an expansion builds.
  */
 const commandProblems = (command: Command): readonly Unresolved[] => {
-  const simple = Option.match(Option.liftPredicate(command, Schema.is(SimpleCommand)), {
+  const simple = Option.match(Option.liftPredicate(command, isSimpleCommand), {
     onNone: Function.constant([]),
     onSome: (found) => {
       return [runBuiltinProblem(found), shellProblem(found)];

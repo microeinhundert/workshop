@@ -199,12 +199,12 @@ const protectionDecision = (options: SelfProtectionOptions) => {
   const guarded = guardedAreas(options);
 
   return Effect.fnUntraced(function* (call: ToolCall) {
-    const places = yield* protectedPlaces(call);
-    const found = yield* callWrites(call);
-
     if (!Array.isReadonlyArrayNonEmpty(guarded)) {
       return DecisionSchema.cases.Allow.make({});
     }
+
+    const places = yield* protectedPlaces(call);
+    const found = yield* callWrites(call);
 
     if (Option.isSome(found.hidden)) {
       return hiddenRefusal(found.hidden.value);

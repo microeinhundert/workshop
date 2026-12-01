@@ -1,4 +1,4 @@
-import { commandLineWalk, type Location, parse } from '@studio/shell-syntax';
+import { type CommandLineWalk, commandLineWalk, type Location, parse } from '@studio/shell-syntax';
 import { Array, Function, Option, pipe, Predicate, Record, RegExp, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -119,6 +119,19 @@ const commandSubstitutedWrites = (command: ChildProcess.Command, values: LineVal
 };
 
 /**
+ * The writes of a line whose target an expansion builds, its redirections' and its commands', each with the text a guard
+ * matches instead.
+ */
+const lineSubstitutedWrites = (redirections: readonly WritingRedirection[], walk: CommandLineWalk, values: LineValues) => {
+  return [
+    ...substitutedWrites(redirections, values),
+    ...Array.flatMap(walk.invocations, ({ command: run }) => {
+      return commandSubstitutedWrites(run, values);
+    }),
+  ];
+};
+
+/**
  * What the hook reads of a Bash command run from `location` (`ShellWrites`), from one walk of its syntax tree: the
  * files it writes through redirections (`>`, `>>`, `&>`, `>|`, also in substitutions, groups and the scripts of `sh -c`
  * and `eval`), `tee`, an in-place edit (`sed -i`, `perl -pi`), a copy or move (`cp`, `mv`, `install`, `rsync`, `ln`,
@@ -129,19 +142,21 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
   const result = parse(command);
   const walk = commandLineWalk(result.script, location);
   const redirections = writingRedirections(walk.redirections);
-  const values = lineValues(result.script, location.environment);
-  const resolution = lineResolution(result.script, walk, location);
+
+  const resolution = lineResolution(
+    {
+      redirections,
+      script: result.script,
+      walk,
+    },
+    location,
+  );
 
   return {
     hidden: resolution.hidden,
     patterns: resolution.patterns,
     resolved: resolution.resolved,
-    substituted: [
-      ...substitutedWrites(redirections, values),
-      ...Array.flatMap(walk.invocations, ({ command: run }) => {
-        return commandSubstitutedWrites(run, values);
-      }),
-    ],
+    substituted: lineSubstitutedWrites(redirections, walk, lineValues(result.script, location.environment)),
     unparsed: Option.as(Option.liftPredicate(result, Predicate.isTagged('Partial')), command),
     unresolved: resolution.unresolved,
     writes: [

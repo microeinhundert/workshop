@@ -1,6 +1,17 @@
 import { assert, describe, it } from '@effect/vitest';
+import { Array, Glob, Schema } from 'effect';
 
 import { nameSegments, patternSegments, segmentsMeet } from '#src/shared/model/glob-match.ts';
+
+/**
+ * A plain path of a few short names from a small alphabet, so that patterns often match it.
+ */
+const PlainPath = Schema.NonEmptyArray(Schema.Literals(['a', 'b', '.c', 'ab'])).pipe(Schema.check(Schema.isMaxLength(6)));
+
+/**
+ * A path pattern of names, wildcards and `**`, from the same alphabet.
+ */
+const PatternPath = Schema.NonEmptyArray(Schema.Literals(['a', 'b', '.c', '*', '?', 'a*', '**'])).pipe(Schema.check(Schema.isMaxLength(6)));
 
 describe('segmentsMeet', () => {
   it.each([
@@ -61,6 +72,36 @@ describe('segmentsMeet', () => {
   ])('$case', ({ left, right, want }) => {
     assert.strictEqual(segmentsMeet(left, right), want);
     assert.strictEqual(segmentsMeet(right, left), want);
+  });
+
+  it.prop(
+    'agrees with Glob.match when one side is plain names, and answers the same either way round',
+    {
+      name: PlainPath,
+      other: PatternPath,
+      pattern: PatternPath,
+    },
+    ({ name, other, pattern }) => {
+      const glob = Array.join(pattern, '/');
+      const path = Array.join(name, '/');
+
+      assert.strictEqual(
+        segmentsMeet(patternSegments(glob), nameSegments(path)),
+        Glob.match(
+          Glob.make(glob, {
+            dot: true,
+          }),
+          path,
+        ),
+      );
+      assert.strictEqual(segmentsMeet(patternSegments(glob), patternSegments(Array.join(other, '/'))), segmentsMeet(patternSegments(Array.join(other, '/')), patternSegments(glob)));
+    },
+  );
+
+  it('answers at once for paths of many `**` that never meet, which a search without memory takes exponential time over', () => {
+    const many = Array.join(Array.replicate('**', 40), '/');
+
+    assert.isFalse(segmentsMeet(patternSegments(`${many}/x`), patternSegments(`${many}/y`)));
   });
 
   it('reads a shell brace sequence in a pattern as a wildcard, since it names any of its steps', () => {

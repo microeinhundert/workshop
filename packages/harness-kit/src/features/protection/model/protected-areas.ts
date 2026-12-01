@@ -170,18 +170,25 @@ const reachesPath = (written: readonly PathSegment[], removal: boolean) => {
 
 /**
  * The first of some writes that may reach one of the guarded areas, with the area, each path read into segments by
- * `segmentsOf`; none when every write stays out of them.
+ * `segmentsOf`; none when every write stays out of them. The areas' paths are read once per call, not per write.
  */
 const firstReaching = (segmentsOf: (path: string) => readonly PathSegment[]) => {
   return (places: ProtectedPlaces, guarded: readonly ProtectedArea[], writes: readonly FileWrite[]): Option.Option<ProtectedWrite> => {
+    const paths = Array.map(guarded, (area) => {
+      return {
+        area,
+        paths: areaPaths(places, area),
+      };
+    });
+
     return Array.findFirst(writes, (write) => {
       const reaches = reachesPath(segmentsOf(write.path), write.removal);
 
       return pipe(
-        Array.findFirst(guarded, (area) => {
-          return Array.some(areaPaths(places, area), reaches);
+        Array.findFirst(paths, ({ paths: held }) => {
+          return Array.some(held, reaches);
         }),
-        Option.map((area) => {
+        Option.map(({ area }) => {
           return {
             area,
             write,

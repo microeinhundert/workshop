@@ -57,7 +57,7 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
       family: 'a relative write after a cd the guard cannot follow, and a ~ form it does not expand',
     },
     {
-      commands: ['rm -f .claude/*.json', 'rm -rf *', 'echo {} | tee .claude/{settings,notes}.json', 'cp notes.json .cla*/settings.json', 'mv h*.json /tmp/'],
+      commands: ['rm -f .claude/*.json', 'rm -rf *', 'cp notes.json .cla*/settings.json', 'mv h*.json /tmp/', 'rm -f {.claude/*.json,x}', 'rm -f x{y,/.cla*/settings.json}'],
       family: 'a pattern the shell expands that may name a guarded file',
     },
     {
@@ -111,6 +111,11 @@ layer(SESSION_STATE_LAYER)('self-protection over what it cannot resolve', (it) =
         'd=.claude; echo {} > "$d/settings.json"',
         'cd /nonexistent-folder; echo {} > harness.config.json',
         'cd /tmp && rm harness.config.json',
+        'rm {.claude/settings.json,x}',
+        'echo {} | tee {x,.claude/settings.json}',
+        'echo {} | tee .claude/{settings,notes}.json',
+        'echo {} > {.claude/settings.json,}',
+        'rm -f {a,{b,.claude/settings.local.json}}',
         'export d=.claude; rm "$d/settings.json"',
         'sh -c "let \'a[\\$(id)]\'"',
         'echo {} > "$(echo .claude)/settings.json"',

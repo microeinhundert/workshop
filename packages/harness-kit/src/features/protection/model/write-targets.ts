@@ -3,15 +3,15 @@ import { Array, Function, Option, Predicate, Result, Struct } from 'effect';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
 import type { WritingRedirection } from '#src/features/protection/model/redirection-targets.ts';
-import { isPattern, requireTextValue, requireWordValue, resolvePath, type ScopedLookup, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
+import { isPattern, requireTextValue, requireWordValue, type ScopedLookup, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
- * A resolved write target: its text, and the path it names from its command's folder, when the walk knows the folder.
+ * A resolved write target: its text, and the folder its command runs in, when the walk knows it.
  */
 export interface ResolvedTarget {
   readonly file: string;
-  readonly own: Option.Option<string>;
+  readonly folder: Option.Option<string>;
 }
 
 /**
@@ -119,9 +119,7 @@ const requireArgumentTarget = (resolved: Result.Result<string, string>, folder: 
   return Result.map(resolved, (file): ResolvedTarget => {
     return {
       file,
-      own: Option.map(folder, (from) => {
-        return resolvePath(from, file);
-      }),
+      folder,
     };
   });
 };
@@ -205,7 +203,7 @@ export const redirectionTargets = (redirections: readonly WritingRedirection[], 
       target: Result.map(requireWordValue(found.redirection.target, redirectionLookup(scope, trustedOnly)), (file) => {
         return {
           file,
-          own: found.path,
+          folder: found.folder,
         };
       }),
       text: `${found.redirection.operator} ${found.target}`,

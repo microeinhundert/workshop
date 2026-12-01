@@ -121,6 +121,16 @@ const straightCommands = (script: Script): readonly Command[] => {
 };
 
 /**
+ * Whether a command is one of the given nodes of its syntax tree, compared by identity: two commands of the same text
+ * at the same offset of different scripts are different commands.
+ */
+const isAmong = (commands: readonly Command[], command: Command) => {
+  return Array.some(commands, (candidate) => {
+    return candidate === command;
+  });
+};
+
+/**
  * Every variable binding of a script, anywhere in it (compound commands, function bodies and substitutions included),
  * in the order the script holds them. The scripts its wrappers run (`sh -c`) are scripts of their own.
  */
@@ -136,7 +146,7 @@ export const lineBindings = (script: Script): readonly Binding[] => {
           ...binding,
           scope,
           span: command.span,
-          straight: Array.contains(straight, command),
+          straight: isAmong(straight, command),
         };
       });
     });

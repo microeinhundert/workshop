@@ -1,9 +1,16 @@
 import { LookupTable } from '@studio/effect-kit';
 import { type ArithmeticPart, type DoubleQuotedPart, Literal, type SimpleCommand, Word, type WordPart } from '@studio/shell-syntax';
-import { Array, Function, Match, Option, pipe, Predicate, Result, Schema, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Result, String } from 'effect';
 
 import { literalText } from '#src/features/protection/model/evaluated-text.ts';
 import { partsText } from '#src/features/protection/model/line-variables.ts';
+
+/**
+ * Whether a word part is unquoted text.
+ */
+const isLiteral = (node: WordPart): node is Literal => {
+  return Predicate.isTagged(node, 'Literal');
+};
 
 /**
  * How a command line binds a variable:
@@ -198,7 +205,7 @@ const assignedValue = (word: Word, first: Literal, name: string) => {
 const builtinArgument = (word: Word): Option.Option<FoundBinding> => {
   return pipe(
     Array.head(word.parts),
-    Option.filter(Schema.is(Literal)),
+    Option.filter(isLiteral),
     Option.flatMap((first) => {
       const assigned = ASSIGNED_NAME.exec(first.text);
 

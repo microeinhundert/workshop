@@ -9,7 +9,7 @@ import { callWrites, HIDDEN_CODE_FIX, hiddenCodeReason, type ToolCall, unresolve
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
 import type { Unresolved } from '#src/features/protection/model/write-resolution.ts';
-import { matchesAnyGlob, nameSegments, PathSegment, patternSegments, segmentsMeet } from '#src/shared/model/glob-match.ts';
+import { braceAlternatives, matchesAnyGlob, nameSegments, PathSegment, patternSegments, segmentsMeet } from '#src/shared/model/glob-match.ts';
 
 /**
  * A character that makes a glob segment match more than its own text.
@@ -45,11 +45,17 @@ const refusalFix = (options: ProtectedPathsOptions) => {
 const BELOW = PathSegment.AnyDepth();
 
 /**
- * The protected paths as absolute path patterns in the folder the Policy works in.
+ * The protected paths as absolute path patterns in the folder the Policy works in, a brace group that spans a slash
+ * (`{config/app.json,keys/*.pem}`) read as its alternatives; a glob of more alternatives than a guard reads protects
+ * every path below the folder.
  */
 const protectedPatterns = (options: ProtectedPathsOptions, root: string) => {
-  return Array.map(options.paths, (glob) => {
-    return [...nameSegments(root), ...patternSegments(glob)];
+  const folder = nameSegments(root);
+
+  return Array.flatMap(options.paths, (glob) => {
+    return Array.map(Option.getOrElse(braceAlternatives(glob), Function.constant(['**'])), (alternative) => {
+      return [...folder, ...patternSegments(alternative)];
+    });
   });
 };
 

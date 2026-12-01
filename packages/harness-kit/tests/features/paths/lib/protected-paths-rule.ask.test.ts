@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Array, Effect } from 'effect';
 
 import { bashIn, outcomes, projectPolicies, protectedProject, questionTo } from '#tests/helpers/protected-project.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
@@ -49,11 +49,11 @@ layer(SESSION_STATE_LAYER)('protected-paths over what it cannot resolve', (it) =
     });
   });
 
-  it.effect('asks about a pattern that may name a protected path, lets one that cannot through and refuses one that lies in a protected folder', () => {
+  it.effect('asks about a pattern that may name a protected path, lets one that cannot through and refuses one that lies in a protected folder or expands to a protected path', () => {
     return Effect.gen(function* () {
       const found = yield* answered(['rm -f secret*/token', 'rm -f config/*.json', 'echo k | tee config/{app,web}.json', 'rm -f dist/*.js', 'rm -f config/*.yaml', 'rm -f secrets/*.key']);
 
-      assert.deepStrictEqual(found, ['ask', 'ask', 'ask', 'allow', 'allow', 'refuse']);
+      assert.deepStrictEqual(found, ['ask', 'ask', 'refuse', 'allow', 'allow', 'refuse']);
     });
   });
 
@@ -62,6 +62,28 @@ layer(SESSION_STATE_LAYER)('protected-paths over what it cannot resolve', (it) =
       const found = yield* answered(['rm -rf config', 'cd /nonexistent-folder; echo k > secrets/token', 'rm -rf config/other.json']);
 
       assert.deepStrictEqual(found, ['refuse', 'refuse', 'allow']);
+    });
+  });
+
+  it.effect('reads a brace group that spans a slash, in a write target or in a protected glob, as its alternatives', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject({
+        policies: [
+          {
+            id: 'brace-writes',
+            options: {
+              paths: ['{config/app.json,keys/*.pem}'],
+            },
+            use: 'protected-paths',
+          },
+          ...Array.drop(PROTECTED_ALONE.policies, 1),
+        ],
+      });
+
+      const list = yield* projectPolicies(project);
+      const found = yield* outcomes(list, project.root, ['rm {config/app.json,x}', 'echo k > config/app.json', 'rm -f keys/a.pem', 'rm -f conf*/app.json', 'rm -f {k,n}eys/*.pem', 'rm -f other/x.pem', 'rm -f {other,dist}/x.pem']);
+
+      assert.deepStrictEqual(found, ['refuse', 'refuse', 'refuse', 'ask', 'ask', 'allow', 'allow']);
     });
   });
 
