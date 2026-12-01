@@ -1,7 +1,8 @@
-import { Array, Effect, Predicate } from 'effect';
+import { Array, Effect, HashSet, Predicate, Record } from 'effect';
 import { build, type InlineConfig, type Rolldown } from 'vite-plus';
 
-import { BrowserBundleError } from '#src/app/vite/browser-bundle-failures.ts';
+import { BrowserBundleError, BrowserModuleKeptOut } from '#src/app/vite/browser-bundle-failures.ts';
+import { moduleSizes } from '#src/app/vite/bundle-modules.ts';
 import { STUDIO_CSS, studioCssModules } from '#src/app/vite/css-modules.ts';
 
 /**
@@ -15,13 +16,24 @@ export interface BrowserEntries {
 }
 
 /**
- * One browser build: the expressions it replaces, its entries and the project root it resolves from.
+ * A module the browser bundle must not hold, and why: a dependency's by its path below `node_modules/`
+ * (`effect/dist/ByteSize.js`), one of the project's by its path relative to the project root.
+ */
+export interface KeptOutModule {
+  readonly module: string;
+  readonly reason: string;
+}
+
+/**
+ * One browser build: the expressions it replaces, its entries, the modules it must not hold and the project root it
+ * resolves from.
  */
 interface BrowserBuild {
   readonly define: {
     readonly [key: string]: string;
   };
   readonly entries: BrowserEntries;
+  readonly keptOut: readonly KeptOutModule[];
   readonly root: string;
 }
 
@@ -57,7 +69,7 @@ export type BrowserEntry = keyof BrowserEntries;
  * from the assets path the Worker serves them on. The build ignores the project config, so the Worker's plugins never
  * apply to browser code; the defines it needs are handed to it.
  */
-const browserBuildConfig = ({ define, entries, root }: BrowserBuild) => {
+const browserBuildConfig = ({ define, entries, root }: Omit<BrowserBuild, 'keptOut'>) => {
   const config: InlineConfig = {
     base: './',
     build: {
@@ -105,7 +117,32 @@ const buildBrowserEntries = (browserBuild: BrowserBuild) => {
 };
 
 /**
- * Output files of the browser build; only a watch-mode build would return no output.
+ * Fails naming every module kept out of the bundle that the bundle holds, with its reason.
+ */
+const refuseKeptOutModules = Effect.fn('refuseKeptOutModules')(function* (files: readonly BundleFile[], { keptOut, root }: BrowserBuild) {
+  const sizes = yield* moduleSizes(files, root);
+  const bundled = HashSet.fromIterable(Record.keys(sizes));
+
+  const held = Array.filter(keptOut, ({ module }) => {
+    return HashSet.has(bundled, module);
+  });
+
+  if (Array.isReadonlyArrayNonEmpty(held)) {
+    const lines = Array.map(held, ({ module, reason }) => {
+      return `${module}: ${reason}`;
+    });
+
+    return yield* BrowserModuleKeptOut.make({
+      message: `The browser bundle holds modules kept out of it:\n${Array.join(lines, '\n')}`,
+    });
+  }
+
+  return yield* Effect.void;
+});
+
+/**
+ * Output files of the browser build; only a watch-mode build would return no output. Fails when the bundle holds a
+ * module kept out of it.
  */
 export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* (browserBuild: BrowserBuild) {
   const result = yield* buildBrowserEntries(browserBuild);
@@ -115,6 +152,8 @@ export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* 
       cause: result,
     });
   }
+
+  yield* refuseKeptOutModules(result.output, browserBuild);
 
   return result.output;
 });

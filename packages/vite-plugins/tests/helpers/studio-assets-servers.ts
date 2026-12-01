@@ -1,6 +1,7 @@
 import { Effect, FileSystem, Option, Path } from 'effect';
 import { createServer, type Plugin, type ViteDevServer } from 'vite-plus';
 
+import type { KeptOutModule } from '#src/app/vite/browser-bundle.ts';
 import { studioAssets } from '#src/app/vite/studio-assets.ts';
 import { BROWSER_ENTRIES, projectOf } from '#tests/helpers/browser-projects.ts';
 import { StudioAssetsLoadError } from '#tests/helpers/studio-assets-failures.ts';
@@ -42,27 +43,29 @@ const loadCounter = () => {
 };
 
 /**
- * Starts a dev server over a project without a watcher of its own events (the test emits them), with the `studioAssets`
- * plugin, the given counter and the given project defines; closed when the test's scope closes.
+ * Starts a dev server over a project on a free loopback port, without a watcher of its own events (the test emits
+ * them), with the given plugins and project defines; closed when the test's scope closes.
  */
-const startedServer = (root: string, counter: Plugin, define: { readonly [key: string]: string }) => {
+const startedServer = (root: string, plugins: readonly Plugin[], define: { readonly [key: string]: string }) => {
   return Effect.acquireRelease(
-    Effect.promise(() => {
-      return createServer({
-        configFile: false,
-        define,
-        logLevel: 'silent',
-        plugins: [
-          counter,
-          studioAssets({
-            entries: BROWSER_ENTRIES,
-          }),
-        ],
-        root,
-        server: {
-          middlewareMode: true,
-          ws: false,
-        },
+    Effect.gen(function* () {
+      const created = yield* Effect.promise(() => {
+        return createServer({
+          configFile: false,
+          define,
+          logLevel: 'silent',
+          plugins: [...plugins],
+          root,
+          server: {
+            host: '127.0.0.1',
+            port: 0,
+            ws: false,
+          },
+        });
+      });
+
+      return yield* Effect.promise(() => {
+        return created.listen();
       });
     }),
     (started) => {
@@ -75,17 +78,30 @@ const startedServer = (root: string, counter: Plugin, define: { readonly [key: s
 
 /**
  * Starts a dev server over a project of the given files, with the `studioAssets` plugin and a count of the loads of its
- * virtual module; the project config carries the given defines, none by default.
+ * virtual module; the project config carries the given defines, none by default, and the plugin keeps the given modules
+ * out of the bundle, none by default.
  */
 export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (
   files: { readonly [key: string]: string },
   define: {
     readonly [key: string]: string;
   } = {},
+  keptOut: readonly KeptOutModule[] = [],
 ) {
   const root = yield* projectOf(files);
   const counter = loadCounter();
-  const server = yield* startedServer(root, counter.plugin, define);
+
+  const server = yield* startedServer(
+    root,
+    [
+      counter.plugin,
+      studioAssets({
+        entries: BROWSER_ENTRIES,
+        keptOut,
+      }),
+    ],
+    define,
+  );
 
   const served: StudioAssetsServer = {
     loads: counter.loads,

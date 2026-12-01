@@ -106,6 +106,21 @@ layer(NodeServices.layer)('Studio assets plugin', (it) => {
     });
   });
 
+  it.effect('fails to load when the bundle holds a module kept out of it, naming it with its reason', () => {
+    return Effect.gen(function* () {
+      const served = yield* studioAssetsServer(BROWSER_PROJECT, {}, [
+        {
+          module: 'greeting.ts',
+          reason: 'greet on the server',
+        },
+      ]);
+
+      const result = yield* Effect.flip(importStudioAssets(served));
+
+      assert.include(result.message, 'greeting.ts: greet on the server');
+    });
+  });
+
   it.effect('loads nothing for another module id', () => {
     return Effect.gen(function* () {
       const served = yield* studioAssetsServer(BROWSER_PROJECT);
