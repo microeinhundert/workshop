@@ -1,6 +1,7 @@
 import { Array, Function } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
+import { worktreeCheckPending } from '#src/features/session/api/worktree-marks.ts';
 import { SESSION_START_TIMEOUT, sessionStartTimeout, WORKTREE_CHECK_MATCHERS } from '#src/features/session/model/session-start-deadline.ts';
 import { WorktreeHealthOptionsSchema, worktreeHealthSettings } from '#src/features/worktree/model/worktree-health.ts';
 
@@ -13,6 +14,9 @@ import { WorktreeHealthOptionsSchema, worktreeHealthSettings } from '#src/featur
  * fails open, and no change of its options loosens a guardrail, since it guards nothing.
  */
 export const WORKTREE_HEALTH_CONSTRUCTOR = builtInConstructor({
+  admits: (_options, entry) => {
+    return worktreeCheckPending(entry.id);
+  },
   decide: ({ worktreeHealthRule }, options, entry) => {
     return worktreeHealthRule(options, entry.id);
   },

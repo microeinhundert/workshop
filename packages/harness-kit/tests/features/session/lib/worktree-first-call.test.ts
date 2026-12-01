@@ -1,10 +1,14 @@
 import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Path } from 'effect';
 
+import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
+import { worktreeCheckPending } from '#src/features/session/api/worktree-marks.ts';
+import { sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { WORKSPACE_LINKS_CONSTRUCTOR } from '#src/features/workspace/lib/workspace-links-constructor.ts';
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health-constructor.ts';
 import { repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
+import { bashIn } from '#tests/helpers/protected-project.ts';
 import { sessionStartContext, toolCallContext } from '#tests/helpers/session-start.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { worktreeOfInstalledCheckout } from '#tests/helpers/workspace-checkout.ts';
@@ -132,6 +136,21 @@ layer(SESSION_STATE_LAYER)('the session-start checks at a worktree agent’s fir
       const health = yield* toolCallContext(WORKTREE_HEALTH_CONSTRUCTOR, worktree, NO_LIMIT);
 
       assert.include(health, `This worktree (${worktree}) is at`);
+    });
+  });
+
+  it.effect('admit a session start and the first tool call of a worktree, and turn away the rest before the rule loads', () => {
+    return Effect.gen(function* () {
+      const { main, worktree } = yield* repositoryWithWorktree(true);
+      const pending = worktreeCheckPending(PolicyIdSchema.make('worktree-health'));
+
+      const before = yield* pending(bashIn(worktree, 'ls'));
+      const start = yield* pending(sessionStartIn(main));
+      const mainCall = yield* pending(bashIn(main, 'ls'));
+      yield* toolCallContext(WORKTREE_HEALTH_CONSTRUCTOR, worktree, NO_LIMIT);
+      const after = yield* pending(bashIn(worktree, 'ls'));
+
+      assert.deepStrictEqual([before, start, mainCall, after], [true, true, false, false]);
     });
   });
 

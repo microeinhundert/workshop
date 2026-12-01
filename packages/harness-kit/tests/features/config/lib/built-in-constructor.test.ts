@@ -50,9 +50,9 @@ const standInRules = (afterVerdicts: Ref.Ref<number>): StandInRules => {
 };
 
 /**
- * A stand-in built-in constructor over the given rule module, which counts each time it is loaded.
+ * The definition of a stand-in built-in constructor over the given rule module, which counts each time it is loaded.
  */
-const standIn = (loads: Ref.Ref<number>, afterVerdicts: Ref.Ref<number>, decides: boolean) => {
+const standInDefinition = (loads: Ref.Ref<number>, afterVerdicts: Ref.Ref<number>, decides: boolean): BuiltInConstructorDefinition<StandInOptions, StandInRules> => {
   /**
    * Loads the stand-in rule module, counting the load.
    */
@@ -76,15 +76,22 @@ const standIn = (loads: Ref.Ref<number>, afterVerdicts: Ref.Ref<number>, decides
   };
 
   if (!decides) {
-    return builtInConstructor(shared);
+    return shared;
   }
 
-  return builtInConstructor({
+  return {
     ...shared,
     decide: (module, options) => {
       return module.deny(options.reason);
     },
-  });
+  };
+};
+
+/**
+ * A stand-in built-in constructor over the given rule module, which counts each time it is loaded.
+ */
+const standIn = (loads: Ref.Ref<number>, afterVerdicts: Ref.Ref<number>, decides: boolean) => {
+  return builtInConstructor(standInDefinition(loads, afterVerdicts, decides));
 };
 
 /**
@@ -126,6 +133,32 @@ layer(SESSION_STATE_LAYER)('builtInConstructor', (it) => {
       const counts = [beforeVerdict, yield* Ref.get(loads), yield* Ref.get(afterVerdicts)];
 
       assert.deepStrictEqual([decision._tag, counts], ['Allow', [0, 1, 1]]);
+    });
+  });
+
+  it.effect('allows a call its gate turns away without loading the rule module, and decides one the gate lets in', () => {
+    return Effect.gen(function* () {
+      const loads = yield* Ref.make(0);
+      const afterVerdicts = yield* Ref.make(0);
+      const definition = standInDefinition(loads, afterVerdicts, true);
+
+      /**
+       * The stand-in behind a gate that admits every call, or none.
+       */
+      const constructor = (admitted: boolean) => {
+        return builtInConstructor({
+          ...definition,
+          admits: Function.constant(Function.constant(Effect.succeed(admitted))),
+        });
+      };
+
+      const turnedAway = yield* Effect.fromResult(constructor(false).requireRule(REFUSING));
+      const away = yield* turnedAway.run(CALL).pipe(placedAt(CALL.cwd));
+      const loadsAway = yield* Ref.get(loads);
+      const letIn = yield* Effect.fromResult(constructor(true).requireRule(REFUSING));
+      const inside = yield* letIn.run(CALL).pipe(placedAt(CALL.cwd));
+
+      assert.deepStrictEqual([away._tag, loadsAway, inside._tag, yield* Ref.get(loads)], ['Allow', 0, 'Deny', 1]);
     });
   });
 });

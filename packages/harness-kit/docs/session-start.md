@@ -14,9 +14,13 @@ Three built-in constructors (listed in `BUILT_IN_CONSTRUCTORS`) answer `SessionS
 
 An agent Claude Code starts in a linked git worktree (a subagent with `isolation: worktree`) gets no `SessionStart` of its own, so `workspace-links` and `worktree-health` also run at its first Bash or editing call (`Bash`, `EDITING_TOOLS`; `WORKTREE_CHECK_MATCHERS`) from the worktree, and add what they find to that call's context; the call goes ahead. Claude Code's `SubagentStart` hook is not used: its input documents no working directory of the subagent's own.
 
-A mark per Policy in the worktree's git dir, `harness-kit/session-start-checked/<entry id>`, created exclusively (`wx`) by a session start in the worktree or by that first call, keeps each check to once per worktree, also when two calls arrive at once (`worktreeFirstCallRule`, `worktree-first-call.ts`). A mark that cannot be written skips the call's check rather than run it on every call.
+A mark per Policy in the worktree's git dir, `harness-kit/session-start-checked/<entry id>`, created exclusively (`wx`) by a session start in the worktree or by that first call, keeps each check to once per worktree, also when two calls arrive at once (`worktreeFirstCallRule`, `worktree-first-call.ts`).
 
-A call from a main checkout, whose session start checked it, or from outside a repository is let through after a few file reads (`findCheckout`, the git dir's `commondir`), and the rules load the checks themselves (`worktree-contexts.ts`, `workspace-link-contexts.ts`), which run git, `df`, `du` and the package-manager detection, only when a check runs. Loading the rules still costs every Bash call about 2.5 % more instructions (`npm run measure:instructions`, median of 5: 503.7 M → 516.6 M).
+Marking never fails the rule: a `commondir` probe, folder or write that fails or dies, for any reason but the mark's being there, is logged (`worktree_check_mark_failed`) and reads as no mark made, so a tool call goes ahead unchecked whatever the entry's fail mode, rather than run the check on every call, and a session start checks all the same. The mark comes before the check, so a hook killed between the two (Claude Code's `timeout`) leaves that worktree marked and unchecked.
+
+Each Policy has a gate (`admits` of `builtInConstructor`, here `worktreeCheckPending` of `worktree-marks.ts`) that runs before its rule's module loads: it admits a session start and a tool call from a linked worktree without the Policy's mark, and lets every other call through after a few file reads (`findCheckout`, the git dir's `commondir`, the mark), so a call from a main checkout, from outside a repository or from a worktree already checked loads no rule. A read the gate cannot make admits the call, whose rule recovers. The rules load the checks themselves (`worktree-contexts.ts`, `workspace-link-contexts.ts`), which run git, `df`, `du` and the package-manager detection, only when a check runs.
+
+Measured against the kit before the worktree checks ran on tool calls (`npm run measure:instructions`, median of 5), a main-session Bash call ran 0.97 % more instructions (501.2 M → 506.1 M) and the verifier's 1.78 %, within the run's spread: the unchanged `PostToolUse` path moved 2.42 % in the same run. Without the gate the Bash call ran 2.55 % more.
 
 A healthy checkout adds nothing. None of them can block the session: they fail open, and a check that cannot finish (a command missing, a command a signal ended, a defect, its deadline) adds context that says why.
 
@@ -45,25 +49,28 @@ Paths are relative to `packages/harness-kit/`.
 
 ### Files named on this page
 
-| Symbol                                               | File                                                          |
-| ---------------------------------------------------- | ------------------------------------------------------------- |
-| `sessionCheckoutRoot`                                | `src/features/session/lib/session-start-check.ts`             |
-| `codegraph`                                          | `src/features/codegraph/lib/codegraph-constructor.ts`         |
-| `harness-kit: codegraph init ended with exit code N` | `src/features/codegraph/api/codegraph-build.ts`               |
-| its tests                                            | `tests/features/codegraph/lib/codegraph-rule.build.test.ts`   |
-| its `codegraph_explore` tests                        | `tests/features/codegraph/lib/codegraph-rule.explore.test.ts` |
-| `checkWithin`                                        | `src/features/session/lib/session-start-check.ts`             |
-| The model of the build generations                   | `tooling/models/BuildGenerations.tla`                         |
-| its tests                                            | `tests/app/cli.session-start.test.ts`                         |
-| `workspace-links`                                    | `src/features/workspace/lib/workspace-links-constructor.ts`   |
-| `worktree-health`                                    | `src/features/worktree/lib/worktree-health-constructor.ts`    |
-| `worktreeFirstCallRule`                              | `src/features/session/lib/worktree-first-call.ts`             |
-| `WORKTREE_CHECK_MATCHERS`                            | `src/features/session/model/session-start-deadline.ts`        |
-| its tests                                            | `tests/features/session/lib/worktree-first-call.test.ts`      |
-| `worktree-contexts.ts`                               | `src/features/worktree/lib/worktree-contexts.ts`              |
-| `workspace-link-contexts.ts`                         | `src/features/workspace/lib/workspace-link-contexts.ts`       |
-| `rules`                                              | `src/features/rules/lib/rules-constructor.ts`                 |
-| `.claude/rules/`                                     | `src/features/rules/model/rules-options.ts`                   |
-| `none`                                               | `src/features/rules/api/target-ignore.ts`                     |
-| `toolchain`                                          | `src/features/toolchain/lib/toolchain-constructor.ts`         |
-| `v`                                                  | `src/features/toolchain/model/version-pin.ts`                 |
+| Symbol                                               | File                                                              |
+| ---------------------------------------------------- | ----------------------------------------------------------------- |
+| `sessionCheckoutRoot`                                | `src/features/session/lib/session-start-check.ts`                 |
+| `codegraph`                                          | `src/features/codegraph/lib/codegraph-constructor.ts`             |
+| `harness-kit: codegraph init ended with exit code N` | `src/features/codegraph/api/codegraph-build.ts`                   |
+| its tests                                            | `tests/features/codegraph/lib/codegraph-rule.build.test.ts`       |
+| its `codegraph_explore` tests                        | `tests/features/codegraph/lib/codegraph-rule.explore.test.ts`     |
+| `checkWithin`                                        | `src/features/session/lib/session-start-check.ts`                 |
+| The model of the build generations                   | `tooling/models/BuildGenerations.tla`                             |
+| its tests                                            | `tests/app/cli.session-start.test.ts`                             |
+| `workspace-links`                                    | `src/features/workspace/lib/workspace-links-constructor.ts`       |
+| `worktree-health`                                    | `src/features/worktree/lib/worktree-health-constructor.ts`        |
+| `worktreeFirstCallRule`                              | `src/features/session/lib/worktree-first-call.ts`                 |
+| its failure tests                                    | `tests/features/session/lib/worktree-first-call.failures.test.ts` |
+| `worktreeCheckPending`                               | `src/features/session/api/worktree-marks.ts`                      |
+| `admits`                                             | `src/features/config/lib/built-in-constructor.ts`                 |
+| `WORKTREE_CHECK_MATCHERS`                            | `src/features/session/model/session-start-deadline.ts`            |
+| its tests                                            | `tests/features/session/lib/worktree-first-call.test.ts`          |
+| `worktree-contexts.ts`                               | `src/features/worktree/lib/worktree-contexts.ts`                  |
+| `workspace-link-contexts.ts`                         | `src/features/workspace/lib/workspace-link-contexts.ts`           |
+| `rules`                                              | `src/features/rules/lib/rules-constructor.ts`                     |
+| `.claude/rules/`                                     | `src/features/rules/model/rules-options.ts`                       |
+| `none`                                               | `src/features/rules/api/target-ignore.ts`                         |
+| `toolchain`                                          | `src/features/toolchain/lib/toolchain-constructor.ts`             |
+| `v`                                                  | `src/features/toolchain/model/version-pin.ts`                     |

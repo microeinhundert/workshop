@@ -1,7 +1,8 @@
-import { Brand, Effect, Function, Predicate, type Schema, Struct } from 'effect';
+import { Brand, Effect, type FileSystem, Function, type Path, Predicate, type Schema, Struct } from 'effect';
 
 import { PolicyConstructorNameSchema } from '#src/features/config/model/harness-config.ts';
 import { type ConstructedEntry, type PolicyConstructor, policyConstructor, type PolicyConstructorDefinition, type PolicyRule } from '#src/features/config/model/policy-constructor.ts';
+import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { loadChunk } from '#src/shared/lib/bundle-chunk.ts';
 
@@ -16,6 +17,12 @@ export type RuleMatchers = Pick<PolicyRule, 'agentTypes' | 'events' | 'tools'>;
 export type RuleRun = PolicyRule['run'];
 
 /**
+ * A built-in Policy's gate: whether a call its matchers name needs the rule at all, answered before the rule's module
+ * loads. It stays light (a few file reads, no process, nothing the rule's module imports) and cannot fail.
+ */
+export type RuleGate = (input: HookInput) => Effect.Effect<boolean, never, FileSystem.FileSystem | Path.Path>;
+
+/**
  * What a Policy does once the call's Verdict is known.
  */
 export type RuleAfterVerdict = NonNullable<PolicyRule['afterVerdict']>;
@@ -28,6 +35,8 @@ export type RuleAfterVerdict = NonNullable<PolicyRule['afterVerdict']>;
  * - The rule, loaded on demand: `rules` is the dynamic `import(…)` of its module, named `<constructor name>-rule.ts`,
  *   which `vp pack` writes into a chunk of its own. `decide` builds the rule's `run` from that module, the options and
  *   the entry; without it every call is allowed and the rule's work is its `afterVerdict`, built likewise.
+ * - The gate, `admits`, from the descriptor's own imports: where it gives one, a call it turns away is allowed before
+ *   the rule's module loads, so a Policy that has nothing to do on most calls its matchers name costs them no load.
  *
  * The module loads the first time a call the matchers name reaches the rule, so a configuration without the constructor,
  * and a call of an event it does not answer, never loads it.
@@ -37,6 +46,7 @@ export type RuleAfterVerdict = NonNullable<PolicyRule['afterVerdict']>;
  * `options` by its `use` from them.
  */
 export interface BuiltInConstructorDefinition<Options, Rules, Name extends string = string, Encoded = unknown> extends Omit<PolicyConstructorDefinition<Options>, 'make' | 'name' | 'options'> {
+  readonly admits?: (options: Options, entry: ConstructedEntry) => RuleGate;
   readonly afterVerdict?: (rules: Rules, options: Options, entry: ConstructedEntry) => RuleAfterVerdict;
   readonly decide?: (rules: Rules, options: Options, entry: ConstructedEntry) => RuleRun;
   readonly matchers: (options: Options) => RuleMatchers;
@@ -68,22 +78,40 @@ export type BuiltInConstructor<Name extends string = string, Encoded = unknown> 
 const allowEveryCall: RuleRun = Function.constant(Effect.succeed(DecisionSchema.cases.Allow.make({})));
 
 /**
+ * The `run` behind a gate: a call the gate admits goes to the given `run`; any other is allowed without it, so the rule's
+ * module does not load for it.
+ */
+const gatedRun = (gate: RuleGate, run: RuleRun): RuleRun => {
+  return (input) => {
+    return Effect.flatMap(gate(input), (admitted) => {
+      if (!admitted) {
+        return allowEveryCall(input);
+      }
+
+      return run(input);
+    });
+  };
+};
+
+/**
  * The rule a built-in constructor builds for an entry: the matchers at once, the `run` and `afterVerdict` from the rule's
- * module once a call reaches them, through the given load of it.
+ * module once a call reaches them (and its gate, where it has one, admits the call), through the given load of it.
  */
 const onDemandRule = <Options, Rules>(definition: BuiltInConstructorDefinition<Options, Rules>, loaded: Effect.Effect<Rules>) => {
-  const { afterVerdict, decide, matchers } = definition;
+  const { admits, afterVerdict, decide, matchers } = definition;
 
   return (options: Options, entry: ConstructedEntry): PolicyRule => {
+    const decided: RuleRun = Predicate.isUndefined(decide)
+      ? allowEveryCall
+      : (input) => {
+          return Effect.flatMap(loaded, (module) => {
+            return decide(module, options, entry)(input);
+          });
+        };
+
     const rule: PolicyRule = {
       ...matchers(options),
-      run: Predicate.isUndefined(decide)
-        ? allowEveryCall
-        : (input) => {
-            return Effect.flatMap(loaded, (module) => {
-              return decide(module, options, entry)(input);
-            });
-          },
+      run: Predicate.isUndefined(admits) ? decided : gatedRun(admits(options, entry), decided),
     };
 
     if (Predicate.isUndefined(afterVerdict)) {
@@ -110,7 +138,7 @@ export const builtInConstructor = <const Name extends string, Options, Encoded, 
 
   return markBuiltIn(
     policyConstructor({
-      ...Struct.omit(definition, ['afterVerdict', 'decide', 'matchers', 'name', 'rules']),
+      ...Struct.omit(definition, ['admits', 'afterVerdict', 'decide', 'matchers', 'name', 'rules']),
       make: onDemandRule(definition, loadChunk(definition.rules)),
       name: PolicyConstructorNameSchema.make(definition.name),
     }),
