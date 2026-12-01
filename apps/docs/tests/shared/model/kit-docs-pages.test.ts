@@ -35,7 +35,8 @@ describe('kitDocsPages', () => {
           }),
         );
 
-        assert.strictEqual(failure._tag, 'NoSuchElementError');
+        assert.strictEqual(failure._tag, 'KitDocUntitled');
+        assert.include(failure.message, 'packages/harness-kit/docs/untitled.md');
       });
     });
   });

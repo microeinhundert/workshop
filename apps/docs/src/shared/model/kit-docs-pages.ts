@@ -1,6 +1,7 @@
 import { Array, Effect, Option, Order, pipe, String } from 'effect';
 
 import { DOCS_ROUTE, REPOSITORY_URL } from '#src/shared/model/docs-site.ts';
+import { KitDocUntitled } from '#src/shared/model/kit-docs-failures.ts';
 import { encodeJson, frontMatter, type GeneratedPage, mdxText, pageText } from '#src/shared/model/markdown.ts';
 
 /**
@@ -53,7 +54,16 @@ const siteLinks = (text: string) => {
 export const kitDocPage = Effect.fn('kitDocPage')(function* (doc: KitDoc) {
   const lines = String.split(doc.text, '\n');
 
-  const title = yield* pipe(Array.head(lines), Option.filter(String.startsWith('# ')), Option.map(String.slice(2)), Effect.fromOption);
+  const title = yield* pipe(
+    Array.head(lines),
+    Option.filter(String.startsWith('# ')),
+    Option.map(String.slice(2)),
+    Effect.fromOption(() => {
+      return KitDocUntitled.make({
+        message: `packages/harness-kit/docs/${doc.name} does not start with a # heading, which the site takes as its title`,
+      });
+    }),
+  );
 
   const header = yield* frontMatter(title, `The kit's own documentation of this slice, rendered from packages/harness-kit/docs/${doc.name}.`);
 
