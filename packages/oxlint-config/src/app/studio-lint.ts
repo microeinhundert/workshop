@@ -6,6 +6,7 @@ import { FILE_EXEMPTIONS } from '../shared/model/file-exemptions.ts';
 import { RELATIVE_IMPORT_GLOBS } from '../shared/model/relative-imports.ts';
 import { checkWrapper } from './check-wrapper.ts';
 import { HOUSE_RULE_EXEMPTIONS, HOUSE_RULES } from './house-rules.ts';
+import { PERFECTIONIST_RULES } from './perfectionist-rules.ts';
 
 /**
  * Import pattern that bans relative paths in favor of the package's subpath imports (`#src/`, `#tests/`, and `#scripts/` or `#tooling/` for a package that has such a folder), which Node
@@ -166,33 +167,7 @@ export const STUDIO_LINT: OxlintConfig = {
     'oxc/no-async-await': 'off',
     'oxc/no-optional-chaining': 'off',
     'oxc/no-rest-spread-properties': 'off',
-    'perfectionist/sort-array-includes': 'error',
-    'perfectionist/sort-classes': 'error',
-    'perfectionist/sort-decorators': 'error',
-    'perfectionist/sort-enums': 'error',
-    'perfectionist/sort-export-attributes': 'error',
-    // A re-export carries no documentation of its own, so a block comment above one heads the module or a group of
-    // re-exports; as a partition it stays where it is, where the fix would otherwise move an entry's header comment down
-    // with the first re-export it sorts.
-    'perfectionist/sort-exports': [
-      'error',
-      {
-        partitionByComment: {
-          block: true,
-        },
-      },
-    ],
-    'perfectionist/sort-heritage-clauses': 'error',
-    'perfectionist/sort-import-attributes': 'error',
-    'perfectionist/sort-interfaces': 'error',
-    'perfectionist/sort-intersection-types': 'error',
-    'perfectionist/sort-named-exports': 'error',
-    'perfectionist/sort-named-imports': 'error',
-    'perfectionist/sort-object-types': 'error',
-    'perfectionist/sort-objects': 'error',
-    'perfectionist/sort-switch-case': 'error',
-    'perfectionist/sort-union-types': 'error',
-    'perfectionist/sort-variable-declarations': 'error',
+    ...PERFECTIONIST_RULES,
     'promise/avoid-new': 'off',
     // Matches the parameter name `callback` or `cb` and calls of it, whatever the function is: an AST visitor, a stream
     // `pull` or an Effect handler is flagged as much as a Node-style callback, and no option scopes it. The codebase has
