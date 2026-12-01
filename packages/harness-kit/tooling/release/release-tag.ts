@@ -1,11 +1,22 @@
-import { Effect, String } from 'effect';
+import { Effect, Schema, String } from 'effect';
 
 import { ReleaseTagMismatch } from './release-failures.ts';
 
 /**
  * What every release tag of the kit starts with, apart from the Site's `v*` tags (ADR 0013).
  */
-const RELEASE_TAG_PREFIX = 'harness-kit@';
+export const RELEASE_TAG_PREFIX = 'harness-kit@';
+
+/**
+ * Reads the version a package manifest states, the one source of the version (ADR 0013).
+ */
+export const decodeManifestVersion = Schema.decodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      version: Schema.String,
+    }),
+  ),
+);
 
 /**
  * The release tag pushed for a version: `harness-kit@0.1.0` for `0.1.0`.
