@@ -5,7 +5,7 @@ import { Option, type Redacted } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import { ConnectionStateSchema } from '#src/features/connections/model/connection-state.ts';
-import type { ConnectionView } from '#src/features/connections/model/connection-view.ts';
+import { CONNECTED_NOTICE, type ConnectionView, REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionCard } from '#src/features/connections/ui/connection-card/connection-card.ts';
 import { type CallFailure, causeFailureMessage } from '#src/shared/model/call-failure.ts';
 import type { PageNotice } from '#src/shared/model/page-notice.ts';
@@ -42,11 +42,29 @@ const NO_NOTICE: PageNotice = {
 };
 
 /**
- * The notice the card shows: the page's latest notice, else the failure of a status query that never held a value,
+ * Whether a notice confirms the opposite of the saved state the status query loaded, as a `?notice=removed` address
+ * reopened while a key is saved does: a confirmation never contradicts the state the card shows beside it.
+ */
+const contradictsStatus = (notice: PageNotice, status: StatusResult) => {
+  const loaded = Placeholder.of(status, STAND_IN_STATUS);
+
+  if (Placeholder.isPlaceholder(loaded)) {
+    return false;
+  }
+
+  if (loaded.value.connected) {
+    return notice.message === REMOVED_NOTICE;
+  }
+
+  return notice.message === CONNECTED_NOTICE;
+};
+
+/**
+ * The notice the card shows: the page's latest notice unless it contradicts the loaded status, else the failure of a status query that never held a value,
  * else none.
  */
 const shownNotice = (props: ConnectionStatusCardProps): PageNotice => {
-  if (Option.isSome(props.notice)) {
+  if (Option.isSome(props.notice) && !contradictsStatus(props.notice.value, props.status)) {
     return props.notice.value;
   }
 
