@@ -6,12 +6,15 @@ import { MAX_ATTACHMENT_BYTES, MAX_IMAGE_PIXELS } from '#src/features/drafts/mod
 import { DownloadTooLarge, SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';
 
 /**
- * A size in bytes in the largest binary unit below it, to one decimal (`9.2 MiB`).
+ * A size in bytes in whole mebibytes, rounded up, so that a size over the limit never reads as the limit itself
+ * (9 MiB and one byte is `10 MiB`).
  */
 const binarySize = (bytes: number) => {
-  return ByteSize.format(ByteSize.bytes(bytes), {
-    precision: 1,
-    system: 'binary',
+  const mebibytes = Math.ceil(ByteSize.toUnit(ByteSize.bytes(bytes), 'MiB'));
+
+  return ByteSize.format(ByteSize.mebibytes(mebibytes), {
+    precision: 0,
+    unit: 'MiB',
   });
 };
 
