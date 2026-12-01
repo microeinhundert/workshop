@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
-import { assetPaths, decodeObservedPerformance, interactionToNextPaint, loadVitals, medianVitals, type ObservedPerformance } from '#src/features/capture/model/observed-performance.ts';
+import { assetPaths, buildHash, decodeObservedPerformance, interactionToNextPaint, loadVitals, medianVitals, type ObservedPerformance } from '#src/features/capture/model/observed-performance.ts';
 
 /**
  * Origin of the Site in the observed entries.
@@ -224,6 +224,29 @@ describe('Observed performance', () => {
       const observed = yield* decodedObserved;
 
       assert.deepStrictEqual(assetPaths(observed, ORIGIN), ['/assets/boot.js', '/assets/studio.css', '/assets/studio.js']);
+    });
+  });
+
+  it.effect("reads the build hash from the query of the Site's entry script", () => {
+    return Effect.gen(function* () {
+      const observed = yield* decodedObserved;
+
+      assert.deepStrictEqual(buildHash(observed, ORIGIN), Option.none());
+      assert.deepStrictEqual(
+        buildHash(
+          {
+            ...observed,
+            resources: [
+              ...observed.resources,
+              {
+                name: `${ORIGIN}/assets/hydrate.js?v=AbCd1234`,
+              },
+            ],
+          },
+          ORIGIN,
+        ),
+        Option.some('AbCd1234'),
+      );
     });
   });
 

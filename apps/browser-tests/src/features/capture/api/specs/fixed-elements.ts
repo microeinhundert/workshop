@@ -17,10 +17,17 @@ export const withFixedAtPageEnd = (page: Page) => {
       }),
       Function.constant(shoot),
       () => {
-        return Effect.ignore(
-          attempt('put the fixed elements back', () => {
-            return page.evaluate(unpinFixedElements, PINNED_ATTRIBUTE);
+        return attempt('put the fixed elements back', () => {
+          return page.evaluate(unpinFixedElements, PINNED_ATTRIBUTE);
+        }).pipe(
+          Effect.tapError(({ _tag }) => {
+            return Effect.logWarning('fixed_elements_unpin_failed').pipe(
+              Effect.annotateLogs({
+                failure: _tag,
+              }),
+            );
           }),
+          Effect.ignore,
         );
       },
     );

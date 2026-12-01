@@ -304,6 +304,27 @@ export const assetPaths = (observed: ObservedPerformance, origin: string) => {
 };
 
 /**
+ * The query the Site puts on the address of its entry script, `hydrate.js`, to pin it to the build.
+ */
+const BUILD_QUERY = '/assets/hydrate.js?v=';
+
+/**
+ * The build hash of the Site the page loaded: the `?v=` of its `hydrate.js` address, a content hash of the whole build;
+ * none when the page loaded no `hydrate.js`.
+ */
+export const buildHash = (observed: ObservedPerformance, origin: string) => {
+  return pipe(
+    observed.resources,
+    Array.findFirst(({ name }) => {
+      return pipe(name, String.startsWith(pipe(origin, String.concat(BUILD_QUERY))));
+    }),
+    Option.map(({ name }) => {
+      return pipe(name, String.slice(origin.length + BUILD_QUERY.length));
+    }),
+  );
+};
+
+/**
  * Decimals a layout shift's score keeps; times keep whole milliseconds.
  */
 const SHIFT_PRECISION = 4;

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Record, Schema } from 'effect';
+import { Effect, Option, Record, Schema } from 'effect';
 
 import { CapturedInteractionSchema, CapturedLoadSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
 import { assetSizes, BundleBudgetFileSchema, joinedBudget, performanceBudget, stateBudget, StateBudgetFileSchema } from '#src/features/capture/model/performance-budget.ts';
@@ -32,6 +32,7 @@ const CAPTURED: readonly CapturedPage[] = [
         path: '/assets/studio.css',
       },
     ],
+    build: Option.none(),
     name: 'library/home',
     path: '/',
     vitals: VITALS,
@@ -58,6 +59,7 @@ const CAPTURED: readonly CapturedPage[] = [
         path: '/assets/studio.css',
       },
     ],
+    build: Option.none(),
     name: 'groups/groups',
     path: '/groups',
     vitals: {

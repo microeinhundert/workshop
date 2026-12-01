@@ -1,14 +1,20 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { Array, Effect, Option } from 'effect';
 
 import { CapturedLoadSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
-import { rebuiltChunks, requireNoRebuild } from '#src/features/capture/model/site-rebuild.ts';
+import { rebuiltBuilds, requireNoRebuild } from '#src/features/capture/model/site-rebuild.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 
 /**
- * A load of a page that loaded the given scripts and stylesheets.
+ * The scripts and stylesheet every page of a build loads.
  */
-const loadOf = (name: string, paths: readonly string[]): CapturedPage => {
+const COMMON = ['/assets/hydrate.js', '/assets/shared-D8CKAVSu.js', '/assets/studio-ZyXw9876.css'];
+
+/**
+ * A load of a page of the build with the given hash that loaded the given scripts and stylesheets, `hydrate.js` among
+ * them unless `build` is none.
+ */
+const loadOf = (name: string, build: string | undefined, paths: readonly string[] = COMMON): CapturedPage => {
   return CapturedLoadSchema.make({
     assets: Array.map(paths, (path) => {
       return {
@@ -17,6 +23,7 @@ const loadOf = (name: string, paths: readonly string[]): CapturedPage => {
         path,
       };
     }),
+    build: Option.fromUndefinedOr(build),
     name,
     path: '/',
     vitals: {
@@ -31,54 +38,43 @@ const loadOf = (name: string, paths: readonly string[]): CapturedPage => {
 
 describe('Site rebuild', () => {
   it('finds no rebuild when every page loaded the same build', () => {
-    const captured = [loadOf('library/home', ['/assets/shared-AbCd1234.js', '/assets/studio-ZyXw9876.css']), loadOf('groups/groups', ['/assets/shared-AbCd1234.js', '/assets/group-QwEr5678.js'])];
-
-    assert.deepStrictEqual(rebuiltChunks(captured), []);
+    assert.deepStrictEqual(rebuiltBuilds([loadOf('library/home', 'AbCd1234'), loadOf('groups/groups', 'AbCd1234')]), []);
   });
 
-  it('finds a chunk loaded under two hashes, by its name, however many pages loaded each', () => {
-    const captured = [loadOf('library/home', ['/assets/shared-AbCd1234.js', '/assets/studio-ZyXw9876.css']), loadOf('library/viewer', ['/assets/shared-AbCd1234.js']), loadOf('groups/groups', ['/assets/shared-Wx9Yz012.js', '/assets/studio-ZyXw9876.css'])];
+  it('finds a rebuild that changed only the entry, whose file name carries no hash', () => {
+    const captured = [loadOf('library/home', 'AbCd1234'), loadOf('groups/groups', 'Wx9Yz012')];
 
-    assert.deepStrictEqual(rebuiltChunks(captured), ['/assets/shared.js: /assets/shared-AbCd1234.js | /assets/shared-Wx9Yz012.js']);
+    assert.deepStrictEqual(rebuiltBuilds(captured), ['hydrate.js?v=AbCd1234: library/home', 'hydrate.js?v=Wx9Yz012: groups/groups']);
   });
 
-  it('does not take a script and a stylesheet of one name, or two chunks of different names, for one chunk', () => {
-    const captured = [loadOf('library/home', ['/assets/studio-AbCd1234.js', '/assets/studio-ZyXw9876.css', '/assets/group-QwEr5678.js'])];
+  it('does not take a page that loaded a lazy chunk the others did not for a rebuild', () => {
+    const captured = [loadOf('library/home', 'AbCd1234'), loadOf('groups/groups', 'AbCd1234', [...COMMON, '/assets/group-QwEr5678.js'])];
 
-    assert.deepStrictEqual(rebuiltChunks(captured), []);
+    assert.deepStrictEqual(rebuiltBuilds(captured), []);
   });
 
-  it('does not take several chunks of one name that every page loads together for a rebuild', () => {
-    const shared = ['/assets/shared-D8CKAVSu.js', '/assets/shared-DK3Fl9T5.js', '/assets/shared-La4pnNIA.js'];
+  it('finds a rebuild that renamed the chunks, naming every page of each build', () => {
+    const captured = [loadOf('library/home', 'AbCd1234'), loadOf('library/viewer', 'AbCd1234'), loadOf('groups/groups', 'Wx9Yz012', ['/assets/hydrate.js', '/assets/shared-La4pnNIA.js', '/assets/studio-Ab12Cd34.css'])];
 
-    const captured = [loadOf('library/home', shared), loadOf('groups/groups', Array.reverse(shared))];
-
-    assert.deepStrictEqual(rebuiltChunks(captured), []);
+    assert.deepStrictEqual(rebuiltBuilds(captured), ['hydrate.js?v=AbCd1234: library/home, library/viewer', 'hydrate.js?v=Wx9Yz012: groups/groups']);
   });
 
-  it('finds a rebuild that renamed one of several chunks of one name', () => {
-    const captured = [loadOf('library/home', ['/assets/shared-D8CKAVSu.js', '/assets/shared-La4pnNIA.js']), loadOf('groups/groups', ['/assets/shared-D8CKAVSu.js', '/assets/shared-Wx9Yz012.js'])];
-
-    assert.deepStrictEqual(rebuiltChunks(captured), ['/assets/shared.js: /assets/shared-D8CKAVSu.js, /assets/shared-La4pnNIA.js | /assets/shared-D8CKAVSu.js, /assets/shared-Wx9Yz012.js']);
+  it('says nothing of the build of a page that loaded no entry', () => {
+    assert.deepStrictEqual(rebuiltBuilds([loadOf('library/home', 'AbCd1234'), loadOf('groups/groups', undefined, [])]), []);
   });
 
-  it('ignores files without a hash', () => {
-    const captured = [loadOf('library/home', ['/assets/studio.js']), loadOf('groups/groups', ['/assets/studio.js'])];
-
-    assert.deepStrictEqual(rebuiltChunks(captured), []);
-  });
-
-  it.effect('fails saying the Site was rebuilt and not to edit it, naming the chunk', () => {
+  it.effect('fails saying the Site was rebuilt and not to edit it, naming both builds', () => {
     return Effect.gen(function* () {
-      const message = yield* toolFailureMessage(requireNoRebuild([loadOf('library/home', ['/assets/shared-AbCd1234.js']), loadOf('groups/groups', ['/assets/shared-Wx9Yz012.js'])]));
+      const message = yield* toolFailureMessage(requireNoRebuild([loadOf('library/home', 'AbCd1234'), loadOf('groups/groups', 'Wx9Yz012')]));
 
       assert.include(message, 'The Site was rebuilt while the capture ran');
       assert.include(message, 'Do not edit the Site while `capture` or `verify` run');
-      assert.include(message, '/assets/shared.js');
+      assert.include(message, 'hydrate.js?v=AbCd1234');
+      assert.include(message, 'hydrate.js?v=Wx9Yz012');
     });
   });
 
   it.effect('succeeds when nothing was rebuilt', () => {
-    return requireNoRebuild([loadOf('library/home', ['/assets/shared-AbCd1234.js'])]);
+    return requireNoRebuild([loadOf('library/home', 'AbCd1234')]);
   });
 });
