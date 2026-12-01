@@ -13,9 +13,36 @@ import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocat
 export const HOOK_SUBCOMMANDS = ['am', 'commit', 'merge', 'push', 'rebase'];
 
 /**
- * A short option cluster of `git commit` holding `-n`, its short `--no-verify` (`-n`, `-nm`, `-an`).
+ * A short option cluster: `-` and letters (`-an`, `-mfinal`).
  */
-const COMMIT_NO_VERIFY_CLUSTER = /^-[A-Za-z]*n[A-Za-z]*$/u;
+const SHORT_CLUSTER = /^-([A-Za-z]+)$/u;
+
+/**
+ * The short options of `git commit` that take a value, attached or as the next word (`-m`, `-F`, `-c`, `-C`, `-t`), or
+ * an optional attached one (`-u<mode>`, `-S<key id>`): the rest of a cluster after one is its value.
+ */
+const COMMIT_VALUE_LETTERS = ['m', 'F', 'c', 'C', 't', 'u', 'S'];
+
+/**
+ * Whether a short option cluster of `git commit` holds `-n`, its short `--no-verify` (`-n`, `-nm`, `-an`), before its
+ * first option that takes a value, whose value the rest is (`-mfinal`, `-amfixing`).
+ */
+const commitClusterSkipsHooks = (word: string) => {
+  return pipe(
+    word,
+    String.match(SHORT_CLUSTER),
+    Option.flatMap((match) => {
+      return Array.get(match, 1);
+    }),
+    Option.exists((letters) => {
+      const options = Array.takeWhile(String.split(letters, ''), (letter) => {
+        return !Array.contains(COMMIT_VALUE_LETTERS, letter);
+      });
+
+      return Array.contains(options, 'n');
+    }),
+  );
+};
 
 /**
  * What the hook-bypass judgement knows besides the command: the routes it refuses, the hook-disable variables that
@@ -140,7 +167,7 @@ const skipsHooks = (subcommand: string) => {
     return Match.value(word).pipe(
       Match.when('--no-verify', Function.constTrue),
       Match.orElse(() => {
-        return subcommand === 'commit' && COMMIT_NO_VERIFY_CLUSTER.test(word);
+        return subcommand === 'commit' && commitClusterSkipsHooks(word);
       }),
     );
   };
