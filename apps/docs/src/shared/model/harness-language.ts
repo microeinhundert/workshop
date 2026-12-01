@@ -8,8 +8,9 @@ export const HARNESS_LANGUAGE = 'harness';
 
 /**
  * The grammar of harness-kit's messages for Shiki: the refusal and its words in the colour of a keyword, the fix in the
- * colour of a tag, code the message quotes as a string, the hook event `explain` names as a function, a Policy's id
- * as a variable, timings and notes as comments. Each scope is one the bundled themes colour in light and dark.
+ * colour of a tag, code the message quotes as a string, the hook event `explain` names as a function, and on each of
+ * its lines a Policy's id as a variable with its Decision (denies red, asks purple, allows green), timings and notes as
+ * comments. Each scope is one the bundled themes colour in light and dark.
  */
 export const HARNESS_GRAMMAR: LanguageRegistration = {
   name: HARNESS_LANGUAGE,
@@ -46,20 +47,25 @@ export const HARNESS_GRAMMAR: LanguageRegistration = {
         '2': {
           name: 'variable.other.policy.harness',
         },
+        '3': {
+          name: 'keyword.control.refusal.harness',
+        },
+        '4': {
+          name: 'entity.name.function.ask.harness',
+        },
+        '5': {
+          name: 'entity.name.tag.allow.harness',
+        },
       },
-      match: '^(-) ([\\w-]+)',
+      match: '^(-) ([\\w-]+)(?: (?:(denies|blocks the stop)|(asks|adds context)|(allows)))?',
     },
     {
-      match: '\\b(?:is refused|denies|refuses|failed|exited [1-9]\\d*|did not pass|is invalid)\\b',
+      match: '\\b(?:is refused|is invalid|failed|did not pass|exited [1-9]\\d*)\\b',
       name: 'keyword.control.refusal.harness',
     },
     {
-      match: '\\b(?:asks|cannot tell)\\b',
+      match: '\\bcannot tell\\b',
       name: 'entity.name.function.ask.harness',
-    },
-    {
-      match: '\\b(?:allows|passes|loads|started)\\b',
-      name: 'entity.name.tag.allow.harness',
     },
     {
       match: '`[^`\\n]+`',

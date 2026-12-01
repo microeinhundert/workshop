@@ -17,6 +17,8 @@ export const docs = defineDocs({
     async: true,
     mdxOptions: applyMdxPreset({
       rehypeCodeOptions: {
+        // The class names a block's language, which `app.css` wraps harness-kit's long message lines by.
+        addLanguageClass: true,
         langs: [HARNESS_GRAMMAR],
       },
       remarkNpmOptions: {
