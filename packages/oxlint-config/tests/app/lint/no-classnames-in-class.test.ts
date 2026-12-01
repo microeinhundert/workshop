@@ -1,0 +1,40 @@
+import { noClassnamesInClass } from '#src/app/lint/no-classnames-in-class.ts';
+import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+
+/**
+ * The diagnostic each rejected case reports.
+ */
+const ERROR = {
+  messageId: 'classNamesInClass',
+};
+
+ruleTester.run('studio/no-classnames-in-class', noClassnamesInClass, {
+  invalid: [
+    {
+      code: "import { Html } from '@effect/ui/html';\nconst chip = element.class(Html.classNames(styles.chip, styles[tone]));",
+      errors: [ERROR],
+      name: 'the tokens joined by Html.classNames inside .class',
+    },
+    {
+      code: "import { Html as H } from '@effect/ui/html';\nconst dot = h.span.class(H.classNames(styles.dot));",
+      errors: [ERROR],
+      name: 'an aliased import',
+    },
+    {
+      code: "import { Html } from '@effect/ui/html';\nconst chip = element['class'](Html.classNames(styles.chip) as string);",
+      errors: [ERROR],
+      name: 'a string key and a type assertion',
+    },
+  ],
+  valid: [
+    "import { Html } from '@effect/ui/html';\nconst chip = element.class(styles.chip, styles[tone]);",
+    "import { Html } from '@effect/ui/html';\nconst look = { class: Html.classNames(styles.button, styles.wide) };",
+    "import { Html } from '@effect/ui/html';\nconst name = Html.classNames(styles.button);",
+    "import { Html } from 'other';\nconst chip = element.class(Html.classNames(styles.chip));",
+    "import { Html } from '@effect/ui/html';\nconst chip = element.attr(Html.classNames(styles.chip));",
+    "import { Html } from '@effect/ui/html';\nconst chip = element.class(Html.other(styles.chip));",
+    "import { Html } from '@effect/ui/html';\nconst chip = element.class();",
+    "import { Html } from '@effect/ui/html';\nconst chip = element.class(join(Html.classNames(styles.chip)));",
+    "import { Html } from '@effect/ui/html';\nconst chip = element[name](Html.classNames(styles.chip));",
+  ],
+});

@@ -45,7 +45,7 @@ layer(TestHost.layer())('Connection card', (it) => {
       assert.strictEqual(card.querySelector('section')?.getAttribute('aria-labelledby'), 'connection-title');
       assert.strictEqual(card.querySelector('#connection-title')?.textContent, 'Black Forest Labs');
       assert.strictEqual(card.querySelector('#connection-state')?.textContent, 'Not connected');
-      assert.strictEqual(card.querySelector<HTMLElement>('#connection-state')?.dataset.state, 'idle');
+      assert.isNull(card.querySelector('#connection-state [aria-hidden="true"]'));
       assert.isNotNull(card.querySelector('#connection-form'));
       assert.isNull(card.querySelector('#disconnect-row'));
     });
@@ -62,7 +62,7 @@ layer(TestHost.layer())('Connection card', (it) => {
       const status = card.querySelector<HTMLElement>('output#status');
 
       assert.strictEqual(card.querySelector('#connection-state')?.textContent, 'Connected');
-      assert.strictEqual(card.querySelector<HTMLElement>('#connection-state')?.dataset.state, 'ready');
+      assert.isNotNull(card.querySelector('#connection-state [aria-hidden="true"]'));
       assert.isNotNull(card.querySelector('#disconnect-row'));
       assert.strictEqual(status?.textContent, CONNECTED_NOTICE);
       assert.strictEqual(status?.dataset.state, 'success');

@@ -2,7 +2,7 @@ import type { Html } from '@effect/ui/html';
 import { Chip, ChipDot } from '@studio/ui/shared/ui/chip/chip.ts';
 import type { Option, Redacted } from 'effect';
 
-import { connectionLabel, connectionTone, type ConnectionView, noticeTone } from '#src/features/connections/model/connection-view.ts';
+import { connectionLabel, type ConnectionView, noticeTone } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionKeyForm } from '#src/features/connections/ui/connection-key-form/connection-key-form.ts';
 import { DisconnectRow } from '#src/features/connections/ui/disconnect-row/disconnect-row.ts';
 
@@ -76,7 +76,7 @@ const ConnectionCardTop = <Msg>(h: Html.H<Msg>, options: ConnectionCardTopOption
   return h.div.class(styles.top).children(
     h.span.attr('aria-hidden', 'true').class(styles.monogram).children('BFL'),
     Chip(h, {
-      element: h.span.attr('data-state', connectionTone(view)).id('connection-state'),
+      element: h.span.id('connection-state'),
       leading: connectionDot(h, {
         props: view,
       }),

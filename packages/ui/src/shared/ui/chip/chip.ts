@@ -1,5 +1,5 @@
 import type { View } from '@effect/ui';
-import { Html } from '@effect/ui/html';
+import type { Html } from '@effect/ui/html';
 import { CloseIcon } from '@studio/icons/shared/ui/close.ts';
 import { Predicate } from 'effect';
 
@@ -19,7 +19,8 @@ export type ChipSize = 'compact' | 'control' | 'inline';
 
 /**
  * Props of {@link Chip}: its words, its look, whether a press takes the chip off, which a trailing cross tells, and
- * the name it states the words of, if it is a name and its value (`term`).
+ * the name it states the words of, if it is a name and its value (`term`). A `term` renders a `dt` and a `dd`, so the
+ * chip's `element` is then an `h.div` inside an `h.dl`.
  */
 export interface ChipProps {
   readonly label: string;
@@ -72,7 +73,7 @@ const ChipWords = <Msg>(h: Html.H<Msg>, options: ChipWordsOptions) => {
  */
 export const Chip = <Msg, Events, Node, Tag extends string, const Leading extends View.Children<Msg> = readonly []>(h: Html.H<Msg>, options: ChipOptions<Msg, Events, Node, Tag, Leading>) => {
   const { removable, size, tone } = options.props;
-  const chip = options.element.class(Html.classNames(styles.chip, styles[tone], styles[size]));
+  const chip = options.element.class(styles.chip, styles[tone], styles[size]);
 
   const words = ChipWords(h, {
     props: options.props,
@@ -103,5 +104,5 @@ export interface ChipDotOptions {
  * The status dot a chip leads with, hidden from assistive technology, since the chip's words tell the state.
  */
 export const ChipDot = <Msg>(h: Html.H<Msg>, options: ChipDotOptions) => {
-  return h.span.attr('aria-hidden', 'true').class(Html.classNames(styles.dot, styles[options.props.tone]));
+  return h.span.attr('aria-hidden', 'true').class(styles.dot, styles[options.props.tone]);
 };

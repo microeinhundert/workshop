@@ -17,8 +17,8 @@ export interface SnapshotSourceBadgeOptions {
 
 /**
  * The badge that names where a snapshot comes from: a small glyph of the provider that listed it first and its short
- * name, with a count of the other providers that list it. The tile shows it over the photograph and the lightbox over its
- * details; the caller chains the class that places it.
+ * name, with a count of the other providers that list it. The tile shows it over the photograph; the caller chains the
+ * class that places it.
  */
 export const SnapshotSourceBadge = <Msg>(h: Html.H<Msg>, options: SnapshotSourceBadgeOptions) => {
   const { snapshot, tone } = options.props;

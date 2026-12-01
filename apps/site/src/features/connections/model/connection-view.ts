@@ -90,17 +90,6 @@ export const connectionLabel = (view: ConnectionNotice) => {
 };
 
 /**
- * The visual state of the connection pill.
- */
-export const connectionTone = (view: ConnectionNotice) => {
-  if (view.connected) {
-    return 'ready';
-  }
-
-  return 'idle';
-};
-
-/**
  * The visual state of the latest notice.
  */
 export const noticeTone = (view: ConnectionNotice) => {
