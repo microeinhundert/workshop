@@ -56,9 +56,10 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The bin checks the platform and Node version before it loads anything else, on whatever Node starts it, so neither
     // it nor its check may import Effect or a module that does: they read Node's `process` global and use the language's
     // own arrays, strings, numbers and comparisons. Only once the check has passed does the bin turn on Node's compile
-    // cache, which only `node:module` offers, through `process.getBuiltinModule`, since an old Node fails to link a
-    // static import of an export it lacks before any code runs.
-    files: ['src/app/bin.ts', 'src/app/supported-environment.ts'],
+    // cache and registers its resolution of the bundle's chunks (`bundle-resolution.ts`), which only `node:module` offers,
+    // through `process.getBuiltinModule`, since an old Node fails to link a static import of an export it lacks before
+    // any code runs.
+    files: ['src/app/bin.ts', 'src/app/bundle-resolution.ts', 'src/app/supported-environment.ts'],
     rules: PRE_EFFECT_MODULE_RULES,
   },
   {

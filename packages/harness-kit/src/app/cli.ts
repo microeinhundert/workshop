@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-import { NodeRuntime, NodeServices } from '@effect/platform-node';
+import { NodeRuntime } from '@effect/platform-node';
 import { Effect, Layer, Logger } from 'effect';
 import { Digest } from 'effect/crypto';
 
+import { BIN_PLATFORM } from '#src/app/cli/bin-platform.ts';
 import { harnessKitProgram } from '#src/app/cli/harness-kit-program.ts';
 import { exitProcess } from '#src/app/process-exit.ts';
 import { PolicySource } from '#src/features/config/lib/policy-source.ts';
@@ -19,7 +20,7 @@ import { withFailureReport } from '#src/shared/lib/failure-report.ts';
  */
 harnessKitProgram.pipe(
   withFailureReport,
-  Effect.provide(PolicySource.layerNoDeps.pipe(Layer.provideMerge(SessionState.layerNoDeps), Layer.provideMerge(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto, Logger.layer([CONSOLE_LOGGER]))))),
+  Effect.provide(PolicySource.layerNoDeps.pipe(Layer.provideMerge(SessionState.layerNoDeps), Layer.provideMerge(Layer.mergeAll(BIN_PLATFORM, Digest.layerWebCrypto, Logger.layer([CONSOLE_LOGGER]))))),
   NodeRuntime.runMain({
     disableErrorReporting: true,
     teardown: exitingTeardown(failClosedTeardown, exitProcess),

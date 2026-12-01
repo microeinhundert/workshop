@@ -93,7 +93,7 @@ const buildBase = Effect.fn('buildBase')(function* (repository: string, revision
 
   yield* fileSystem.symlink(path.join(repository, 'node_modules'), path.join(checkout, 'node_modules'));
   yield* Console.error(`building ${revision} and the working tree...`);
-  yield* run('npx', ['vp', 'pack'], basePackage);
+  yield* run('npm', ['run', '-s', 'build'], basePackage);
 
   return basePackage;
 });
@@ -107,7 +107,7 @@ export const prepareBuilds = Effect.fn('prepareBuilds')(function* (revision: str
   const repository = path.join(packageRoot, '..', '..');
   const basePackage = yield* buildBase(repository, revision, scratch);
 
-  yield* run('npx', ['vp', 'pack'], packageRoot);
+  yield* run('npm', ['run', '-s', 'build'], packageRoot);
 
   const builds: readonly [Build, Build] = [
     {

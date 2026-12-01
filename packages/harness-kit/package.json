@@ -59,7 +59,7 @@
     }
   },
   "scripts": {
-    "build": "vp pack && node tooling/pack/write-source-hashes.ts",
+    "build": "vp pack && node tooling/compile-hints/apply-compile-hints.ts && node tooling/pack/write-source-hashes.ts",
     "coverage:matrix": "node tooling/coverage-matrix/check-coverage-matrix.ts",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
