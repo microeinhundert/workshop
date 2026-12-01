@@ -1,4 +1,4 @@
 {
-  "title": "Integrations",
+  "title": "Adapters",
   "pages": ["github", "jira", "protocol"]
 }

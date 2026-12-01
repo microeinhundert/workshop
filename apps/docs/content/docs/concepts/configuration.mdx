@@ -15,17 +15,17 @@ The configuration is the one file that says which guardrails a repository has: a
 
 ## The keys of a configuration
 
-| Key              | What it holds                                                                                       |
-| ---------------- | --------------------------------------------------------------------------------------------------- |
-| `policies`       | The entries, each turning on one Policy. The only key most configurations need.                     |
-| `extend`         | A configuration this one tightens (below).                                                          |
-| `adapters`       | The forge, the tracker and executables of the protocol ([Integrations](/docs/integrations/github)). |
-| `projects`       | Where the [project catalog](/docs/concepts/projects-and-stacks#projects) comes from.                |
-| `stacks`         | How a folder's [stack](/docs/concepts/projects-and-stacks#stacks) is detected.                      |
-| `gates`          | Extra [gates](/docs/policies/gates) derived from the repository's files.                            |
-| `packageManager` | The project's package manager, when detecting it is not wanted.                                     |
-| `tracker`        | Settings of `harness-kit tracker`: the title rule and the duplicate window.                         |
-| `hookBin`        | Where the hook entries find the kit, when it is not in the project's own `node_modules`.            |
+| Key              | What it holds                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| `policies`       | The entries, each turning on one Policy. The only key most configurations need.             |
+| `extend`         | A configuration this one tightens (below).                                                  |
+| `adapters`       | The forge, the tracker and executables of the protocol ([Adapters](/docs/adapters/github)). |
+| `projects`       | Where the [project catalog](/docs/concepts/projects-and-stacks#projects) comes from.        |
+| `stacks`         | How a folder's [stack](/docs/concepts/projects-and-stacks#stacks) is detected.              |
+| `gates`          | Extra [gates](/docs/policies/gates) derived from the repository's files.                    |
+| `packageManager` | The project's package manager, when detecting it is not wanted.                             |
+| `tracker`        | Settings of `harness-kit tracker`: the title rule and the duplicate window.                 |
+| `hookBin`        | Where the hook entries find the kit, when it is not in the project's own `node_modules`.    |
 
 The [configuration reference](/docs/reference/configuration) lists each with its schema.
 

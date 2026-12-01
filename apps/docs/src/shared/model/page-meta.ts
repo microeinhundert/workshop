@@ -2,6 +2,7 @@ import { Array, String } from 'effect';
 import type { MetaDescriptor } from 'react-router';
 
 import { DOCS_TITLE, SITE_URL } from '#src/shared/model/docs-site.ts';
+import { SOCIAL_CARD_ALT, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_PATH, SOCIAL_CARD_WIDTH } from '#src/shared/model/social-card.ts';
 
 /**
  * What a page says about itself: its title, its description and its path below the site's base (the landing page's is
@@ -21,8 +22,35 @@ const pageUrl = (path: string) => {
 };
 
 /**
- * The Open Graph and card tags a link preview reads: the page's title, description and URL, the site's name, and
- * whether it is the site itself or one of its articles.
+ * The tags of the social card every page's link preview shows, as a large card: its absolute URL, size and what it
+ * shows.
+ */
+const SOCIAL_CARD_TAGS: readonly MetaDescriptor[] = [
+  {
+    content: pageUrl(SOCIAL_CARD_PATH),
+    property: 'og:image',
+  },
+  {
+    content: `${SOCIAL_CARD_WIDTH}`,
+    property: 'og:image:width',
+  },
+  {
+    content: `${SOCIAL_CARD_HEIGHT}`,
+    property: 'og:image:height',
+  },
+  {
+    content: SOCIAL_CARD_ALT,
+    property: 'og:image:alt',
+  },
+  {
+    content: 'summary_large_image',
+    name: 'twitter:card',
+  },
+];
+
+/**
+ * The Open Graph and card tags a link preview reads: the page's title, description and URL, the site's name, whether
+ * it is the site itself or one of its articles, and the social card.
  */
 const previewTags = ({ description, path, title }: PageSummary): readonly MetaDescriptor[] => {
   return [
@@ -46,10 +74,7 @@ const previewTags = ({ description, path, title }: PageSummary): readonly MetaDe
       content: String.isEmpty(path) ? 'website' : 'article',
       property: 'og:type',
     },
-    {
-      content: 'summary',
-      name: 'twitter:card',
-    },
+    ...SOCIAL_CARD_TAGS,
   ];
 };
 

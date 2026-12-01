@@ -48,11 +48,11 @@ A configuration names the executable under `adapters` and runs it with the built
 
 `adapters` names each adapter. Three names have a meaning to the kit: `forge` (pull requests), `tracker` (issues) and, through `projects.source.command`, the project catalog. Any other name is for an external Policy.
 
-| Contract  | Operations (beyond `capabilities`)                                                                                                                                     | Kit's own                                                                   |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `forge`   | `pr_get`, `pr_list`, `pr_threads`, `pr_files`, `pr_commits`, `compare`, `repo_get`, `whoami`, `classify_command`                                                       | [GitHub](/docs/integrations/github)                                         |
-| `tracker` | `get_issue`, `get_comments`, `search`, `count`, `create_issue`, `update`, `transition`, `link`, `children`, `find_recent`, `rank`, `active_sprint`, `fields`, `whoami` | [GitHub Issues](/docs/integrations/github), [Jira](/docs/integrations/jira) |
-| `project` | `resolve_project`                                                                                                                                                      | the catalog in the configuration                                            |
+| Contract  | Operations (beyond `capabilities`)                                                                                                                                     | Kit's own                                                           |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `forge`   | `pr_get`, `pr_list`, `pr_threads`, `pr_files`, `pr_commits`, `compare`, `repo_get`, `whoami`, `classify_command`                                                       | [GitHub](/docs/adapters/github)                                     |
+| `tracker` | `get_issue`, `get_comments`, `search`, `count`, `create_issue`, `update`, `transition`, `link`, `children`, `find_recent`, `rank`, `active_sprint`, `fields`, `whoami` | [GitHub Issues](/docs/adapters/github), [Jira](/docs/adapters/jira) |
+| `project` | `resolve_project`                                                                                                                                                      | the catalog in the configuration                                    |
 
 An executable adapter is `{ executable, timeoutMillis? }`; a path starting with `.` is relative to the configuration's folder, and a call takes at most 10 seconds unless `timeoutMillis` says otherwise. An adapter only needs to answer the operations the Policies you use call; `capabilities` tells the kit which.
 

@@ -1,16 +1,30 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, pipe, Result, String } from 'effect';
+import { Array, Effect, Option, pipe, Result, String } from 'effect';
+import { HttpClient } from 'effect/http';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
-import { SITE_URL } from '#src/shared/model/docs-site.ts';
+import { SITE_BASE, SITE_URL } from '#src/shared/model/docs-site.ts';
+import { pngSize } from '#tests/helpers/png-size.ts';
 import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
 
 /**
- * What every page's head holds, given the page's absolute URL: a description that is not empty, its Open Graph title
- * and URL, and its canonical URL.
+ * The tag of a page's head that names the social card a link preview shows, by its absolute URL.
+ */
+const SOCIAL_CARD_TAG = new RegExp(RegExp.escape(`<meta content="${SITE_URL}social-card.png" property="og:image"/>`), 'u');
+
+/**
+ * What every page's head holds, given the page's absolute URL: a description that is not empty, its Open Graph title,
+ * URL and image, the large card, and its canonical URL.
  */
 const pageTags = (url: string) => {
-  return [/<meta content="[^"]+" name="description"\/>/u, /<meta content="[^"]+" property="og:title"\/>/u, new RegExp(RegExp.escape(`<meta content="${url}" property="og:url"/>`), 'u'), new RegExp(RegExp.escape(`<link href="${url}" rel="canonical"/>`), 'u')];
+  return [
+    /<meta content="[^"]+" name="description"\/>/u,
+    /<meta content="[^"]+" property="og:title"\/>/u,
+    new RegExp(RegExp.escape(`<meta content="${url}" property="og:url"/>`), 'u'),
+    SOCIAL_CARD_TAG,
+    /<meta content="summary_large_image" name="twitter:card"\/>/u,
+    new RegExp(RegExp.escape(`<link href="${url}" rel="canonical"/>`), 'u'),
+  ];
 };
 
 layer(builtSiteLayer)('The site built for GitHub Pages, for search engines, link previews and agents', (it) => {
@@ -35,7 +49,26 @@ layer(builtSiteLayer)('The site built for GitHub Pages, for search engines, link
         },
       );
 
+      const landing = yield* servedText('');
+
       assert.deepStrictEqual(Array.flatten(missing), []);
+      assert.match(landing, SOCIAL_CARD_TAG);
+    });
+  });
+
+  it.effect('serves the social card every page names as a 1200 by 630 PNG', () => {
+    return Effect.gen(function* () {
+      const response = yield* HttpClient.get(`${SITE_BASE}social-card.png`);
+      const bytes = yield* response.arrayBuffer;
+
+      assert.strictEqual(response.status, 200);
+      assert.deepStrictEqual(
+        pngSize(new Uint8Array(bytes)),
+        Option.some({
+          height: 630,
+          width: 1200,
+        }),
+      );
     });
   });
 
