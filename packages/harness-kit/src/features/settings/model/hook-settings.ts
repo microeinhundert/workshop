@@ -2,6 +2,7 @@ import { Array, Function, Option, Order, pipe, Predicate, Record, Result, Schema
 
 import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
+import { missingBinStep, NOT_BUILT } from '#src/features/settings/model/missing-bin.ts';
 
 /**
  * Any other field of a settings object, kept as it is.
@@ -127,11 +128,6 @@ export const pluginTarget = (config: string): HookTarget => {
 };
 
 /**
- * How the note a hook prints when the bin is not built ({@link notBuiltNote}) begins.
- */
-const NOT_BUILT = 'harness-kit is not built';
-
-/**
  * What tells a handler the kit wrote from every other: its command runs the kit's installed bundled bin, or holds the
  * note for a bin that is not built, as every entry written for a bin the configuration names (`hookBin`) does.
  */
@@ -146,21 +142,10 @@ const OWN_MARKERS = ['harness-kit/dist/cli.mjs', NOT_BUILT];
 export const HOOK_NODE_OPTIONS = ['--min-semi-space-size=16'];
 
 /**
- * What a hook prints, and then allows the call, when the bundled bin is not there: a checkout installed without its
- * build (the kit's `dist/` is built on install), where failing closed would block every tool call, the install that
- * builds the bin included. It names the project's install command. Claude Code adds it to the context at a session
- * start and a prompt.
- */
-const notBuiltNote = (install: string) => {
-  return `${NOT_BUILT}, so its hooks do not run: install the dependencies with ${install}.`;
-};
-
-/**
  * The command a hook entry runs for the given event: the bundled bin, at its path below the settings' folder (or its
- * absolute path), with
- * {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start; when the bin is missing, it
- * prints {@link notBuiltNote} and allows the call instead. `settings check` reads an entry written in any other form,
- * such as one without the options, as one that differs.
+ * absolute path), with {@link HOOK_NODE_OPTIONS}, which fails closed (`|| exit 2`) when it cannot even start; when the
+ * bin is missing, {@link missingBinStep}. `settings check` reads an entry written in any other form, such as one
+ * without the options, as one that differs.
  */
 export const hookCommand = (target: HookTarget, event: HookEvent) => {
   const config = Option.match(target.config, {
@@ -172,7 +157,7 @@ export const hookCommand = (target: HookTarget, event: HookEvent) => {
 
   const bin = target.bin.absolute ? `"${target.bin.path}"` : `"${target.root}/${target.bin.path}"`;
 
-  return `[ -f ${bin} ] || { echo "${notBuiltNote(target.install)}"; exit 0; }; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
+  return `[ -f ${bin} ] || ${missingBinStep(target.install, event)}; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
 };
 
 /**

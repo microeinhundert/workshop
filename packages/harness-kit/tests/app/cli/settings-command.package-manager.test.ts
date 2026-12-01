@@ -3,11 +3,25 @@ import { readJson, temporaryDirectory } from '@studio/test-kit/shared/lib/tempor
 import { Array, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
+import { hookCommand, type HookTarget, PROJECT_TARGET, SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
 import { inProject } from '#tests/helpers/config-files.ts';
 import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
 import { managerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
+
+/**
+ * The hook entries of a project whose kit's bin lies at the given path below it and whose install command is given.
+ */
+const projectTarget = (bin: string, install: string): HookTarget => {
+  return {
+    ...PROJECT_TARGET,
+    bin: {
+      absolute: false,
+      path: bin,
+    },
+    install,
+  };
+};
 
 /**
  * A JSON configuration with a Policy on Bash before a tool call, which a project needs no installed kit to load.
@@ -82,9 +96,7 @@ layer(SESSION_STATE_LAYER, {
 
       const commands = yield* preToolUseCommands(root);
       const printed = yield* TestConsole.logLines;
-      assert.deepStrictEqual(commands, [
-        '[ -f "$CLAUDE_PROJECT_DIR/node_modules/.pnpm/node_modules/@studio/harness-kit/dist/cli.mjs" ] || { echo "harness-kit is not built, so its hooks do not run: install the dependencies with pnpm install --frozen-lockfile."; exit 0; }; node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/.pnpm/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2',
-      ]);
+      assert.deepStrictEqual(commands, [hookCommand(projectTarget('node_modules/.pnpm/node_modules/@studio/harness-kit/dist/cli.mjs', 'pnpm install --frozen-lockfile'), 'PreToolUse')]);
       assert.notInclude(String(printed), 'yet, which the hook entries run');
     });
   });
@@ -100,9 +112,7 @@ layer(SESSION_STATE_LAYER, {
       const printed = yield* TestConsole.logLines;
       const commands = yield* preToolUseCommands(root);
       assert.include(String(printed), `${root} has no node_modules/@studio/harness-kit/dist/cli.mjs yet, which the hook entries run: run \`bun install --frozen-lockfile\` there before the hooks run.`);
-      assert.deepStrictEqual(commands, [
-        '[ -f "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" ] || { echo "harness-kit is not built, so its hooks do not run: install the dependencies with bun install --frozen-lockfile."; exit 0; }; node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2',
-      ]);
+      assert.deepStrictEqual(commands, [hookCommand(projectTarget('node_modules/@studio/harness-kit/dist/cli.mjs', 'bun install --frozen-lockfile'), 'PreToolUse')]);
     });
   });
 
