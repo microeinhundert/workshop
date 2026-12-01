@@ -99,7 +99,7 @@ const lexArithmetic = (lexer: Lexer, start: number, readExpansion: ExpansionRead
 const lexDollarSubstitution = (lexer: Lexer, start: number) => {
   advance(lexer, 2);
 
-  const script = lexer.parseNested(lexer, 'parenthesis');
+  const script = lexer.parseNested(lexer, 'parenthesis', start);
 
   return CommandSubstitution.make({
     backtick: false,
@@ -154,7 +154,7 @@ const BRACE_SUBSTITUTION = /^\$\{(?:\||[ \t\n])/u;
 const lexBraceSubstitution = (lexer: Lexer, start: number) => {
   advance(lexer, isAt(lexer, '${|') ? 3 : 2);
 
-  const script = lexer.parseNested(lexer, 'brace');
+  const script = lexer.parseNested(lexer, 'brace', start);
 
   return CommandSubstitution.make({
     backtick: false,
@@ -258,7 +258,7 @@ const lexBacktickSubstitution = (lexer: Lexer, start: number) => {
 
   return CommandSubstitution.make({
     backtick: true,
-    script: lexer.parseNested(nested, 'text'),
+    script: lexer.parseNested(nested, 'text', 0),
     span: spanFrom(lexer, start),
     text: pipe(lexer.source, String.slice(start, position(lexer))),
   });
@@ -357,7 +357,7 @@ export const lexProcessSubstitution = (lexer: Lexer) => {
 
   advance(lexer, 2);
 
-  const script = lexer.parseNested(lexer, 'parenthesis');
+  const script = lexer.parseNested(lexer, 'parenthesis', start);
 
   return ProcessSubstitution.make({
     direction,

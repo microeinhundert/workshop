@@ -3,6 +3,7 @@ import { Effect, FileSystem, Function, Layer, Option, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 import type { TestProject } from 'vitest/node';
 
+import { runGlobalSetup } from '#tests/helpers/global-setup.ts';
 import { BUNDLED_SOURCES, changedSource, SOURCE_HASHES_FILE, sourceHashes } from '#tooling/pack/source-hashes.ts';
 
 /**
@@ -74,23 +75,24 @@ export const bundleProblem = Effect.fn('bundleProblem')(function* (root: string,
 });
 
 /**
+ * Hands the tests what is wrong with the bundle of the project's package, or an empty text when nothing is.
+ */
+const handedBundleProblem = Effect.fnUntraced(function* (project: TestProject) {
+  const problem = yield* bundleProblem(project.config.root, BUNDLED_SOURCES);
+
+  yield* Effect.sync(() => {
+    project.provide('staleBundle', Option.getOrElse(problem, Function.constant('')));
+  });
+});
+
+/**
  * Vitest's global setup (`globalSetup` in `vite.config.ts`), run once before the test files load: it hands the tests
  * what is wrong with the bundle, if anything (`staleBundle`, empty when nothing is), so that a bundled-bin test run by
  * the package's own `test` script, which builds nothing, stops on a bundle built from other sources
  * (`tests/helpers/bundled-bin.ts`) instead of failing like a regression of the code.
  */
 export const setup = (project: TestProject) => {
-  const handed = bundleProblem(project.config.root, BUNDLED_SOURCES).pipe(
-    Effect.map(Option.getOrElse(Function.constant(''))),
-    Effect.tap((problem) => {
-      return Effect.sync(() => {
-        project.provide('staleBundle', problem);
-      });
-    }),
-    Effect.asVoid,
-  );
-
-  return Effect.runPromise(handed.pipe(Effect.provide(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))));
+  return runGlobalSetup(handedBundleProblem(project), Layer.merge(NodeServices.layer, Digest.layerWebCrypto));
 };
 
 declare module 'vitest' {

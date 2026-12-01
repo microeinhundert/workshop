@@ -53,7 +53,8 @@ export const literalText = (parts: readonly (ArithmeticPart | DoubleQuotedPart |
         Match.tag('DoubleQuoted', ({ parts: inner }) => {
           return literalText(inner);
         }),
-        Match.orElse(Function.constant(' ')),
+        Match.tag('Arithmetic', 'CommandSubstitution', 'Parameter', 'ProcessSubstitution', Function.constant(' ')),
+        Match.exhaustive,
       );
     }),
     '',
