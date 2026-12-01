@@ -57,6 +57,21 @@ test('captures the groups and a group in progress', async ({ capture, page }) =>
 test('captures a completed group, made by repeating a result, and its addition dialog', async ({ capture, page }) => {
   const groupPath = await completedGroup(page);
 
+  // The groups page reads each group's saved summary, which a poll of its images refreshes and the listing never makes:
+  // the group's own page polls, so it is opened first and the card then says "N ready" like the group does.
+  await page.goto(groupPath);
+  await expect(page.locator('main')).toContainText('2 ready', { timeout: 30_000 });
+  await expect
+    .poll(
+      async () => {
+        await page.goto('/groups');
+
+        return await page.locator(`main a[href="${groupPath}"]`).innerText();
+      },
+      { timeout: 30_000 },
+    )
+    .not.toContain(' of ');
+
   await capture.load('groups-with-completed', '/groups');
   await capture.load('group-completed', groupPath);
 

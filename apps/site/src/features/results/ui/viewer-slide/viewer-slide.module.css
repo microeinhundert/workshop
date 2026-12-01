@@ -27,7 +27,8 @@
 
 /**
  * What fills the screen of an image without a picture: its state, centered over the aura behind it, or on a red
- * ground when its preview could not be loaded, between the slide's header and the viewer's action bar.
+ * ground when its preview could not be loaded, between the slide's header and the viewer's action bar, and between the
+ * lanes of the arrows at either side, so its text never runs under one.
  */
 .placeholder {
   position: absolute;
@@ -36,7 +37,7 @@
   place-content: center;
   justify-items: center;
   gap: var(--space-3);
-  padding: var(--size-viewer-header) var(--space-gutter-right) calc(var(--space-gutter-bottom) + var(--space-16)) var(--space-gutter-left);
+  padding: var(--size-viewer-header) calc(var(--space-gutter-right) + var(--size-round) + var(--space-3)) calc(var(--space-gutter-bottom) + var(--space-16)) calc(var(--space-gutter-left) + var(--size-round) + var(--space-3));
   overflow: hidden;
   isolation: isolate;
   text-align: center;

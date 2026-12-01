@@ -7,6 +7,7 @@ import { renderedSendingView } from '@studio/test-kit/features/views/lib/rendere
 import { Effect, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
+import { REMOVED_NOTICE } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionStatusCard, type ConnectionStatusCardProps } from '#src/features/connections/ui/connection-status-card/connection-status-card.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 
@@ -65,6 +66,21 @@ layer(TestHost.layer())('Connection status card', (it) => {
       assert.isNull(card.querySelector('[inert]'));
       assert.strictEqual(card.querySelector('#connection-state')?.textContent, 'Connected');
       assert.notInclude(card.textContent, 'Loading connection');
+    });
+  });
+
+  it.effect('drops a removed notice while the loaded status holds a saved key', () => {
+    return Effect.gen(function* () {
+      const card = yield* cardFor({
+        ...CONNECTED,
+        notice: Option.some({
+          failed: false,
+          message: REMOVED_NOTICE,
+        }),
+      });
+
+      assert.strictEqual(card.querySelector('#connection-state')?.textContent, 'Connected');
+      assert.notInclude(card.textContent, REMOVED_NOTICE);
     });
   });
 

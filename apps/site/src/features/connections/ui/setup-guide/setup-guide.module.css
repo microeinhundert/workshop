@@ -12,7 +12,8 @@
   min-height: var(--size-touch);
   color: var(--color-muted);
   font-size: var(--font-size-small);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
   transition: color var(--spring-snappy);
 }
 
