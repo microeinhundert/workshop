@@ -52,12 +52,21 @@ const decodeInitializeResponse = Schema.decodeUnknownOption(InitializeResponseSc
 const decodeToolResult = Schema.decodeUnknownOption(ToolResultNotificationSchema);
 
 /**
+ * Whether the widget sits in a host's frame: opened top-level, a window is its own parent, and its own messages are not
+ * a host's.
+ */
+const hasParentFrame = (viewWindow: BridgeWindow) => {
+  return !Object.is(viewWindow.parent, viewWindow);
+};
+
+/**
  * Reads the messages the host sends: the answer to `ui/initialize` is met with `ui/notifications/initialized`, and a
- * tool result is offered to the stream. Anything else, from the host or from another frame, is not for the widget.
+ * tool result is offered to the stream. Anything else, from the host or from another frame, is not for the widget, and
+ * a widget with no parent frame has no host to hear.
  */
 const hearHost = (viewWindow: BridgeWindow, hostOrigin: HostOrigin, queue: Queue.Queue<typeof ToolResultSchema.Type, Cause.Done>) => {
   return (event: MessageEvent) => {
-    if (event.source !== viewWindow.parent) {
+    if (!hasParentFrame(viewWindow) || event.source !== viewWindow.parent) {
       return;
     }
 

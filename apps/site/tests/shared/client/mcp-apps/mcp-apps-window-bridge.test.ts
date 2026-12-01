@@ -5,9 +5,9 @@ import { settled } from '@studio/test-kit/features/views/lib/component-views.ts'
 import { Array, Effect, Fiber, MutableRef, Option, Stream } from 'effect';
 
 import { windowBridge } from '#src/shared/client/mcp-apps/mcp-apps-window-bridge.ts';
+import { hostedWindow } from '#tests/helpers/hosted-window.ts';
 import { postedMethods } from '#tests/helpers/posted-methods.ts';
 import { postedOpenLinks } from '#tests/helpers/posted-open-links.ts';
-import { sendFromHost } from '#tests/helpers/sent-from-host.ts';
 
 /**
  * A `ui/initialize` answer of the host.
@@ -32,26 +32,32 @@ const TOOL_RESULT = {
 };
 
 /**
- * Starts reading the first tool result of the bridge and waits until the bridge listens, which its `ui/initialize`
- * request shows.
+ * Starts reading the first tool result of a bridge over a hosted window and waits until the bridge listens, which its
+ * `ui/initialize` request shows.
  */
 const readingFirstResult = Effect.gen(function* () {
+  const host = yield* hostedWindow;
   const posted = yield* postedMethods;
-  const first = yield* Stream.runHead(windowBridge(globalThis).toolResults).pipe(Effect.forkScoped);
+  const first = yield* Stream.runHead(windowBridge(host.viewWindow).toolResults).pipe(Effect.forkScoped);
 
   yield* settled(() => {
     return MutableRef.get(posted).includes('ui/initialize');
   });
 
-  return first;
+  return {
+    first,
+    host,
+    posted,
+  };
 });
 
 describe('MCP Apps window bridge', () => {
   it.live('opens the conversation with ui/initialize when its tool results are read', () => {
     return Effect.gen(function* () {
+      const { viewWindow } = yield* hostedWindow;
       const posted = yield* postedMethods;
 
-      const reading = yield* Stream.runDrain(windowBridge(globalThis).toolResults).pipe(Effect.forkScoped);
+      const reading = yield* Stream.runDrain(windowBridge(viewWindow).toolResults).pipe(Effect.forkScoped);
 
       yield* settled(() => {
         return MutableRef.get(posted).includes('ui/initialize');
@@ -65,13 +71,9 @@ describe('MCP Apps window bridge', () => {
 
   it.live('announces itself initialized once the host answers ui/initialize', () => {
     return Effect.gen(function* () {
-      const posted = yield* postedMethods;
+      const { host, posted } = yield* readingFirstResult;
 
-      yield* Stream.runDrain(windowBridge(globalThis).toolResults).pipe(Effect.forkScoped);
-      yield* settled(() => {
-        return MutableRef.get(posted).includes('ui/initialize');
-      });
-      yield* sendFromHost(INITIALIZE_ANSWER);
+      yield* host.sendFromHost(INITIALIZE_ANSWER);
       yield* settled(() => {
         return MutableRef.get(posted).includes('ui/notifications/initialized');
       });
@@ -82,9 +84,9 @@ describe('MCP Apps window bridge', () => {
 
   it.live('hears the tool result the host sends', () => {
     return Effect.gen(function* () {
-      const first = yield* readingFirstResult;
+      const { first, host } = yield* readingFirstResult;
 
-      yield* sendFromHost(TOOL_RESULT);
+      yield* host.sendFromHost(TOOL_RESULT);
 
       const heard = yield* Fiber.join(first);
 
@@ -95,7 +97,8 @@ describe('MCP Apps window bridge', () => {
   it.live('asks the host to open each link it is given, as ui/open-link requests with their own ids', () => {
     return Effect.gen(function* () {
       const opened = yield* postedOpenLinks;
-      const bridge = windowBridge(globalThis);
+      const { viewWindow } = yield* hostedWindow;
+      const bridge = windowBridge(viewWindow);
 
       yield* bridge.openLink('https://studio.example/a');
       yield* bridge.openLink('https://studio.example/b');
@@ -120,23 +123,14 @@ describe('MCP Apps window bridge', () => {
 
   it.live('ignores a message that is no tool result and a tool result from another frame', () => {
     return Effect.gen(function* () {
-      const first = yield* readingFirstResult;
+      const { first, host } = yield* readingFirstResult;
 
-      yield* sendFromHost({
+      yield* host.sendFromHost({
         jsonrpc: '2.0',
         method: 'ui/notifications/tool-input',
       });
-
-      yield* Effect.sync(() => {
-        globalThis.dispatchEvent(
-          new MessageEvent('message', {
-            data: TOOL_RESULT,
-            source: null,
-          }),
-        );
-      });
-
-      yield* sendFromHost(TOOL_RESULT);
+      yield* host.sendFromOtherFrame(TOOL_RESULT);
+      yield* host.sendFromHost(TOOL_RESULT);
 
       const heard = yield* Fiber.join(first);
 
