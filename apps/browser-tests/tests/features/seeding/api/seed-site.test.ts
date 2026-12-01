@@ -8,7 +8,7 @@ import { seedSite } from '#src/features/seeding/api/seed-site.ts';
 import { SIGN_IN_COOKIE } from '#src/features/seeding/api/site-handler.ts';
 import { freePort } from '#src/features/site/api/free-port.ts';
 import { siteDevServer } from '#src/features/site/api/site-dev-server.ts';
-import { freshSiteState } from '#src/features/site/api/site-state.ts';
+import { freshSiteCache, freshSiteState } from '#src/features/site/api/site-state.ts';
 import { standInOrigin, standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
 
 /**
@@ -71,6 +71,7 @@ const seeded = Effect.fnUntraced(function* (scenario: Scenario) {
   const stateFolder = yield* freshSiteState;
 
   const site = yield* siteDevServer({
+    cacheFolder: yield* freshSiteCache,
     devTools: false,
     fixedClock: true,
     port: yield* freePort,

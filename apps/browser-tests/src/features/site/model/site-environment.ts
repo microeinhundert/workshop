@@ -7,6 +7,12 @@ import { WITHHELD_SECRETS } from '#src/shared/model/withheld-secrets.ts';
 export const STAND_IN_ORIGIN_VARIABLE = 'BROWSER_TESTS_STAND_IN_ORIGIN';
 
 /**
+ * Environment variable that carries the folder the dev server keeps its optimized dependencies in (Vite's `cacheDir`)
+ * from the CLI to the Site overlay configuration.
+ */
+export const CACHE_FOLDER_VARIABLE = 'BROWSER_TESTS_CACHE_FOLDER';
+
+/**
  * Credential encryption key of the browser-testing dev server: a fixed test value that only ever seals fake keys in
  * local storage.
  */
@@ -31,10 +37,11 @@ export const FIXED_CLOCK_START = '2026-11-28T12:00:00.000Z';
 
 /**
  * What the Site's environment under browser testing depends on: the stand-in's origin, whether the Effect UI DevTools
- * run, whether the Site's clock starts at {@link FIXED_CLOCK_START} and the folder the dev server keeps its local R2
- * bucket and D1 database in.
+ * run, whether the Site's clock starts at {@link FIXED_CLOCK_START}, the folder the dev server keeps its local R2
+ * bucket and D1 database in and the one it keeps its optimized dependencies in.
  */
 export interface SiteEnvironmentOptions {
+  readonly cacheFolder: string;
   readonly devTools: boolean;
   readonly fixedClock: boolean;
   readonly standInOrigin: string;
@@ -50,13 +57,15 @@ export interface SiteEnvironmentOptions {
  * {@link FIXED_CLOCK_START} when the dev server starts, from where it advances in real time across Worker reloads;
  * without it, as for `serve`, the Site keeps the real clock, whatever the caller's environment says.
  * `STUDIO_STATE_FOLDER` names the folder the Site's local storage is kept in (`persistState` of its Cloudflare plugin),
- * so two dev servers at once each open a database of their own. It never carries
- * `VITEST`: the Site's configuration leaves the Worker out when Vitest loads it, and a suite of this package that
- * starts the dev server would otherwise pass its own on.
+ * so two dev servers at once each open a database of their own; {@link CACHE_FOLDER_VARIABLE} names the folder Vite keeps
+ * its optimized dependencies in, so a dev server that re-optimizes them never deletes the files another one loads. It
+ * never carries `VITEST`: the Site's configuration leaves the Worker out when Vitest loads it, and a suite of this
+ * package that starts the dev server would otherwise pass its own on.
  */
-export const siteEnvironment = ({ devTools, fixedClock, standInOrigin, stateFolder }: SiteEnvironmentOptions) => {
+export const siteEnvironment = ({ cacheFolder, devTools, fixedClock, standInOrigin, stateFolder }: SiteEnvironmentOptions) => {
   return {
     ...WITHHELD_SECRETS,
+    [CACHE_FOLDER_VARIABLE]: cacheFolder,
     CLOUDFLARE_INCLUDE_PROCESS_ENV: 'true',
     CREDENTIAL_ENCRYPTION_KEY: TEST_ENCRYPTION_KEY,
     MIGRATION_TOKEN: TEST_MIGRATION_TOKEN,
