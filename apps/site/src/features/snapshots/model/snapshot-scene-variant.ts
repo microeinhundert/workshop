@@ -12,7 +12,7 @@ import { DownloadTooLarge, SnapshotDownloadRefusedError } from '#src/shared/mode
 const binarySize = (bytes: number) => {
   const mebibytes = Math.ceil(ByteSize.toUnit(ByteSize.bytes(bytes), 'MiB'));
 
-  return ByteSize.format(ByteSize.mebibytes(mebibytes), {
+  return ByteSize.format(ByteSize.mebibytes(BigInt(mebibytes)), {
     precision: 0,
     unit: 'MiB',
   });
