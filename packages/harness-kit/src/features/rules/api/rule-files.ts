@@ -1,6 +1,7 @@
-import { Array, Effect, FileSystem, Function, Option, Order, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Order, Path, String } from 'effect';
 
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
+import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
  * A rule file to write: where it is copied from and its path below the target.
@@ -19,19 +20,6 @@ const realOrGiven = Effect.fnUntraced(function* (folder: string) {
 
   return yield* fileSystem.realPath(folder).pipe(Effect.orElseSucceed(Function.constant(path.resolve(folder))));
 });
-
-/**
- * Whether a folder is the given one or lies below it.
- */
-const within = (path: Path.Path, folder: string, parent: string): boolean => {
-  const relative = path.relative(parent, folder);
-
-  if (String.isEmpty(relative)) {
-    return true;
-  }
-
-  return !pipe(relative, String.startsWith('..')) && !path.isAbsolute(relative);
-};
 
 /**
  * The real paths of the home folder and of the Claude Code configuration folder (`CLAUDE_CONFIG_DIR`, else
@@ -87,7 +75,7 @@ export const skipReason = Effect.fn('skipReason')(function* (folder: string) {
 
   if (
     Option.exists(config, (found) => {
-      return within(path, real, found);
+      return liesWithin(path, real, found);
     })
   ) {
     return Option.some(`${folder} is the Claude Code configuration folder or lies inside it`);
