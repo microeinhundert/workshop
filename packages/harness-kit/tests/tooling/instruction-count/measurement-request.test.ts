@@ -159,10 +159,7 @@ layer(NodeServices.layer)('Measurement request', (it) => {
   });
 
   it('labels each build by what it was built from', () => {
-    assert.strictEqual(
-      labelOf(WORKING_TREE),
-      'working tree',
-    );
+    assert.strictEqual(labelOf(WORKING_TREE), 'working tree');
     assert.strictEqual(
       labelOf(
         BuildSource.Revision({
