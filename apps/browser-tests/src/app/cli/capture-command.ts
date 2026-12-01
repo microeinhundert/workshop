@@ -139,6 +139,34 @@ const writeModuleSizes = Effect.fnUntraced(function* (folder: string, captured: 
 });
 
 /**
+ * What {@link writePerformance} writes: what the capture measured, the states it captured and whether those are all of
+ * them.
+ */
+interface WritePerformanceOptions {
+  readonly captured: readonly CapturedPage[];
+  readonly isWhole: boolean;
+  readonly states: readonly string[];
+}
+
+/**
+ * Writes the performance budget and the module sizes of the bundle the capture measured into the performance folder of
+ * the capture folder, and returns the budget folder.
+ */
+const writePerformance = Effect.fnUntraced(function* (folder: string, { captured, isWhole, states }: WritePerformanceOptions) {
+  const path = yield* Path.Path;
+
+  const budgetFolder = yield* writeBudget(path.join(folder, PERFORMANCE_FOLDER), {
+    isWhole,
+    measured: performanceBudget(captured),
+    states,
+  });
+
+  yield* writeModuleSizes(folder, captured);
+
+  return budgetFolder;
+});
+
+/**
  * The capture folder: the one given, or the Site's browser references.
  */
 export const captureFolder = Effect.fnUntraced(function* (out: Option.Option<string>) {
@@ -302,7 +330,6 @@ const capture = Effect.fn('capture')(
   function* ({ out, port, state }: CaptureCommandOptions) {
     yield* requireFfmpegBuild;
 
-    const path = yield* Path.Path;
     const states = yield* selectedStates(state);
     const folder = yield* captureFolder(out);
     const staging = yield* stagingFolder(folder);
@@ -322,13 +349,12 @@ const capture = Effect.fn('capture')(
       staging,
     });
 
-    const budgetFolder = yield* writeBudget(path.join(folder, PERFORMANCE_FOLDER), {
+    const budgetFolder = yield* writePerformance(folder, {
+      captured,
       isWhole,
-      measured: performanceBudget(captured),
       states: Array.map(states, Struct.get('name')),
     });
 
-    yield* writeModuleSizes(folder, captured);
     yield* Console.log(`Wrote the screenshots to ${screenshots}, and the performance budget to ${budgetFolder} with the module sizes of the bundle beside it.`);
   },
   Effect.scoped,
