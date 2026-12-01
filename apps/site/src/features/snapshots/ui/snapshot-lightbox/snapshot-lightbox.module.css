@@ -61,15 +61,6 @@
 }
 
 /**
- * The details panel: a column of blocks in the order a person weighs a photograph, the blocks a step apart.
- */
-.panel {
-  display: grid;
-  gap: var(--space-6);
-  color: var(--color-ink);
-}
-
-/**
  * The snapshot's ID, which the person selects and copies by hand, in a well with its hint beneath.
  */
 .idBlock {
@@ -94,27 +85,6 @@
   color: var(--color-muted);
   font-size: var(--font-size-small);
   line-height: var(--line-height-body);
-}
-
-/**
- * The source tile's value: the provider's glyph before its name, cut short with an ellipsis like every other value.
- */
-.source {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.source svg {
-  flex: none;
-  width: var(--size-icon-small);
-  height: var(--size-icon-small);
-}
-
-.source > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .description {
@@ -228,24 +198,4 @@
 
 .rows dd {
   overflow-wrap: anywhere;
-}
-
-.shortcuts {
-  display: grid;
-  gap: var(--space-2);
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
-  list-style: none;
-}
-
-.shortcuts kbd {
-  display: inline-block;
-  min-width: var(--space-6);
-  padding: 0 var(--space-1);
-  text-align: center;
-  border: var(--size-border) solid var(--color-line);
-  border-radius: var(--radius-small);
-  background: var(--color-field);
-  color: var(--color-ink);
-  font-family: inherit;
 }

@@ -7,6 +7,7 @@ import { Button, ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
 import { LoadingRegion, LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
 import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
 import { SheetActions } from '@studio/ui/shared/ui/sheet-actions/sheet-actions.ts';
+import { SheetDetails } from '@studio/ui/shared/ui/sheet-details/sheet-details.ts';
 import { SheetHead } from '@studio/ui/shared/ui/sheet-head/sheet-head.ts';
 import { Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
@@ -192,11 +193,11 @@ const ResultDetailsSections = <Msg>(h: Html.H<Msg>, options: ResultDetailsConten
 };
 
 /**
- * The details of an image: its format and size at a glance under their title, download and repeat side by side, then
- * the sections about the image.
+ * The details of an image in the column of a sheet's details: its format and size at a glance under their title,
+ * download and repeat side by side, then the sections about the image.
  */
 const ResultDetailsContent = <Msg>(h: Html.H<Msg>, options: ResultDetailsActionsOptions<Msg>) => {
-  return [ResultDetailsHead(h, options), ResultDetailsActions(h, options), ...ResultDetailsSections(h, options)];
+  return [SheetDetails(h).children(ResultDetailsHead(h, options), ResultDetailsActions(h, options), ...ResultDetailsSections(h, options))];
 };
 
 /**
@@ -304,7 +305,7 @@ export const ResultDetailsNoDeps = Html.component({
           },
         },
       }),
-    }).class(styles.content);
+    });
   },
 });
 

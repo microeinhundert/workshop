@@ -22,3 +22,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/**
+ * A value led by its mark: the mark keeps its size before the words, which are cut short with an ellipsis like every
+ * other value.
+ */
+.marked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.marked > :first-child {
+  flex: none;
+}
+
+.marked > svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+}
+
+.marked > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
