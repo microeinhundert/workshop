@@ -69,6 +69,28 @@ layer(NodeServices.layer)('Verify command', (it) => {
     });
   });
 
+  it.effect('fails saying the Site was rebuilt, not with a budget overrun, when two builds of a chunk were loaded', () => {
+    return Effect.gen(function* () {
+      const folder = yield* capturedFolder();
+
+      const siteSpecs = yield* siteSpecsStub(
+        capturedHome([], (state) => {
+          if (state !== 'no-key') {
+            return '/assets/studio-BBBBBBBB.js';
+          }
+
+          return '/assets/studio-AAAAAAAA.js';
+        }),
+      );
+
+      const message = yield* toolFailureMessage(verify(['--baseline', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
+
+      assert.include(message, 'The Site was rebuilt while the capture ran');
+      assert.include(message, 'Do not edit the Site while `capture` or `verify` run');
+      assert.notInclude(message, 'over the budget');
+    });
+  });
+
   it.effect('fails when the capture folder has no budget', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

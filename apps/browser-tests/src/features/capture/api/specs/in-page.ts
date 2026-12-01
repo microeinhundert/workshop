@@ -29,6 +29,11 @@ export const OBSERVED_MARK_PREFIX = 'capture:observed';
 export const IMAGE_MARK = 'capture:image';
 
 /**
+ * Name of the attribute {@link pinFixedElementsToPageEnd} keeps an element's original `style` in.
+ */
+export const PINNED_ATTRIBUTE = 'data-capture-pinned';
+
+/**
  * Options of {@link observePage}: the prefix of its marks, the shortest event it records and the entry types it observes.
  */
 interface ObservePageOptions {
@@ -172,4 +177,73 @@ export const settleImages = async () => {
       return image.decode();
     }),
   );
+};
+
+/**
+ * Moves every element fixed to the bottom of the viewport (the dock and its scrim) to where it sits when a person has
+ * scrolled to the bottom of the page: from fixed to absolute, at the page's end. A full-page screenshot draws a fixed
+ * element once, over the first viewport, whatever lies there; at the page's end it shows the layout a person at the
+ * bottom sees. An element counts as fixed to the bottom when it is fixed, visible, shorter than half the viewport and
+ * centred in its lower half; the original `style` of each moved element is kept in the attribute `attribute`, for
+ * {@link unpinFixedElements}. Runs inside the page.
+ */
+export const pinFixedElementsToPageEnd = (attribute: string) => {
+  const viewportHeight = window.innerHeight;
+  const reach = document.documentElement.scrollHeight - viewportHeight;
+
+  /**
+   * Whether the element is fixed, visible, shorter than half the viewport and centred in its lower half.
+   */
+  const isBottomFixed = (element: HTMLElement) => {
+    const style = getComputedStyle(element);
+
+    if (style.position !== 'fixed' || style.opacity === '0') {
+      return false;
+    }
+
+    const rect = element.getBoundingClientRect();
+
+    if (rect.height === 0 || rect.height >= viewportHeight / 2) {
+      return false;
+    }
+
+    return rect.top + rect.height / 2 > viewportHeight / 2 && rect.bottom <= viewportHeight;
+  };
+
+  const fixed = [...document.body.querySelectorAll<HTMLElement>('*')].filter(isBottomFixed);
+
+  const tops = fixed.map((element) => {
+    return element.getBoundingClientRect().top;
+  });
+
+  fixed.forEach((element) => {
+    element.setAttribute(attribute, element.getAttribute('style') ?? '');
+    element.style.setProperty('position', 'absolute');
+    element.style.setProperty('bottom', 'auto');
+    element.style.setProperty('top', '0px');
+  });
+
+  fixed.forEach((element, index) => {
+    const origin = element.getBoundingClientRect().top + window.scrollY;
+
+    element.style.setProperty('top', `${reach + (tops[index] ?? 0) - origin}px`);
+  });
+};
+
+/**
+ * Puts back the elements {@link pinFixedElementsToPageEnd} moved: their original `style` and their fixed position.
+ * Runs inside the page.
+ */
+export const unpinFixedElements = (attribute: string) => {
+  document.querySelectorAll<HTMLElement>(`[${attribute}]`).forEach((element) => {
+    const style = element.getAttribute(attribute) ?? '';
+
+    if (style === '') {
+      element.removeAttribute('style');
+    } else {
+      element.setAttribute('style', style);
+    }
+
+    element.removeAttribute(attribute);
+  });
 };

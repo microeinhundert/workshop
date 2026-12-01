@@ -1,0 +1,40 @@
+{
+  "interactions": {
+    "no-key/connect-accepted": {
+      "inp": 72
+    },
+    "no-key/connect-rejected": {
+      "inp": 40
+    }
+  },
+  "loads": {
+    "no-key/connect": {
+      "cls": 0,
+      "fcp": 152,
+      "lcp": 152,
+      "tbt": 0,
+      "ttfb": 54
+    },
+    "no-key/groups": {
+      "cls": 0,
+      "fcp": 100,
+      "lcp": 100,
+      "tbt": 0,
+      "ttfb": 32
+    },
+    "no-key/home": {
+      "cls": 0,
+      "fcp": 140,
+      "lcp": 140,
+      "tbt": 6,
+      "ttfb": 69
+    },
+    "no-key/library": {
+      "cls": 0,
+      "fcp": 112,
+      "lcp": 112,
+      "tbt": 0,
+      "ttfb": 61
+    }
+  }
+}
