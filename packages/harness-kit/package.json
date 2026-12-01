@@ -74,6 +74,7 @@
     "fmt:check": "vp fmt --check",
     "lint": "effect-tsgo --tsrs-lint vp lint",
     "measure:instructions": "node tooling/instruction-count/measure-hook-instructions.ts",
+    "release:check-tag": "node tooling/release/check-release-tag.ts",
     "test": "vp test",
     "test:coverage": "vp test --coverage",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
