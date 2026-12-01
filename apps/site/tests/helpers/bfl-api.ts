@@ -1,3 +1,5 @@
+import type { Schema } from 'effect';
+
 /**
  * BFL account endpoint that verifies a key.
  */
@@ -43,15 +45,15 @@ export const imageResponse = (bytes: Uint8Array<ArrayBuffer>) => {
 };
 
 /**
- * BFL status answer for a job that is still running: its full `get_result` answer, which reports the result,
- * progress, details and preview as `null`.
+ * BFL status answer for a job that is still running: its full `get_result` answer, which reports the given progress
+ * and the result, details and preview as `null`.
  */
-export const pendingStatus = () => {
+export const pendingStatus = (progress: Schema.Json = null) => {
   return Response.json({
     details: null,
     id: 'bfl-test',
     preview: null,
-    progress: null,
+    progress,
     result: null,
     status: 'Pending',
   });
