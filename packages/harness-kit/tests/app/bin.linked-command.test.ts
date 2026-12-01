@@ -5,6 +5,8 @@ import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.
 import { Duration, Effect, FileSystem, Path, Schema } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { binEnvironment } from '#tests/helpers/bundled-bin.ts';
+
 /**
  * The executables the package manifest links.
  */
@@ -33,6 +35,8 @@ const EXECUTABLE_BITS = 0o111;
 const runBin = (bin: string, args: readonly string[]) => {
   return runProcess(
     ChildProcess.make('node', [bin, ...args], {
+      env: binEnvironment(),
+      extendEnv: true,
       forceKillAfter: Duration.seconds(1),
       stdin: 'ignore',
     }),
