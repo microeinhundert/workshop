@@ -47,6 +47,7 @@ const SnapshotLightboxDialogContent = (h: Html.H<typeof SnapshotLightboxMessage.
       props: {
         hasNext,
         hasPrevious,
+        isDocked: sheet.isOpen,
       },
     }),
     SnapshotLightboxSheet(h, {

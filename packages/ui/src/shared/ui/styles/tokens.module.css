@@ -218,6 +218,7 @@
     --size-thumbnail: 44px;
     --size-folder-peek: 14px;
     --size-sheet: 420px;
+    --size-sheet-wide: var(--size-sheet);
     --size-panel: 360px;
     --size-dialog: 440px;
     --size-dialog-wide: 760px;
@@ -228,6 +229,7 @@
     --size-sheet-handle-thickness: 5px;
     --size-empty-state: 56dvh;
     --size-empty-ghosts: 240px;
+    --size-empty-ghosts-compact: 180px;
     --size-shimmer: 300%;
     --size-orb: 70%;
     --size-orb-screen: 70cqmax;

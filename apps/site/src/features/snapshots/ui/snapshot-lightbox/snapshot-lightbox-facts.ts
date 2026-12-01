@@ -50,8 +50,8 @@ const SnapshotLightboxFactsSection = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
   return h.section.class(styles.facts).children(
     SectionTitle(h).children(title),
     h.dl.class(styles.rows).children(
-      ...Array.flatMap(rows, (row, index) => {
-        return [h.dt.key(`label-${index}`).children(row.label), h.dd.key(`value-${index}`).children(row.value)];
+      ...Array.flatMap(rows, (row) => {
+        return [h.dt.key(row.label).children(row.label), h.dd.key(`${row.label}-value`).children(row.value)];
       }),
     ),
   );
@@ -96,6 +96,6 @@ export const SnapshotLightboxFacts = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
   return Array.map(detailSections(options.props), (section) => {
     return SnapshotLightboxFactsSection(h, {
       props: section,
-    });
+    }).key(section.title);
   });
 };

@@ -50,12 +50,12 @@ export const SnapshotLightboxModel = Schema.Struct({
  * ID or to download the original, its close played out, or the details panel was opened or closed.
  */
 export const SnapshotLightboxMessage = UiSchema.TaggedEnum({
-  OpenedPanel: {},
   RequestedClosePanel: {},
   RequestedCloseSnapshot: {},
   RequestedCopyId: {},
   RequestedDownload: {},
   RequestedNext: {},
+  RequestedOpenPanel: {},
   RequestedPrevious: {},
   RequestedReject: {},
   RequestedSaveAssessment: SnapshotAssessmentDraftSchema.fields,

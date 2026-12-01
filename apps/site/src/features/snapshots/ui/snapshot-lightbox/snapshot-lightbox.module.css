@@ -1,4 +1,4 @@
-@value tablet, from-tablet from '#breakpoints';
+@value from-tablet, from-laptop from '#breakpoints';
 
 /**
  * The lightbox's layers on the kit dialog: the backdrop covers the page in the viewer's ground, and the popup fills the
@@ -44,10 +44,15 @@
 }
 
 /**
- * The photograph's frame fills the screen, fitted; while the details sheet is docked beside it on a wide screen the
- * frame stops short of the sheet, and on a phone the sheet is a drawer over its lower part. The frame eases to its new
- * width as the sheet opens or closes.
+ * The photograph's frame fills the screen on a phone, beneath the sheet drawer. From a tablet up it is a framed card, a
+ * gutter from every screen edge and the radius of the gallery's tiles, and stops short of the sheet docked beside it; the
+ * sheet is narrower to just below a laptop. From a laptop up the frame also leaves a column for each arrow beside it,
+ * so the arrows never cover the photograph. The frame eases to its new width as the sheet opens or closes.
  */
+.popup {
+  --lightbox-arrow-column: calc(var(--size-touch) + var(--space-3));
+}
+
 .stage {
   position: absolute;
   inset: 0;
@@ -56,8 +61,34 @@
 }
 
 @media from-tablet {
+  .popup {
+    --size-sheet: var(--size-panel);
+  }
+
+  .stage {
+    inset: var(--space-gutter-top) var(--space-gutter-right) var(--space-gutter-bottom) var(--space-gutter-left);
+    border-radius: var(--radius-large);
+    background: var(--color-tile);
+    box-shadow: inset 0 0 0 var(--size-border) var(--color-divider);
+  }
+
   .docked {
     right: calc(var(--size-sheet) + 2 * var(--space-gutter-right));
+  }
+}
+
+@media from-laptop {
+  .popup {
+    --size-sheet: var(--size-sheet-wide);
+  }
+
+  .stage {
+    left: calc(var(--space-gutter-left) + var(--lightbox-arrow-column));
+    right: calc(var(--space-gutter-right) + var(--lightbox-arrow-column));
+  }
+
+  .docked {
+    right: calc(var(--size-sheet) + var(--space-gutter-right) + var(--lightbox-arrow-column) + var(--space-3));
   }
 }
 
@@ -77,7 +108,9 @@
 }
 
 /**
- * The controls float over the photograph: the close button top left, the arrows at the vertical middle on either side.
+ * The controls float over the screen: the close button top left, level with the details panel's top, and the arrows at
+ * the vertical middle. A phone has them over the photograph and a tablet inside its frame's edges; from a laptop up each
+ * stands in the column beside the frame, the next one in the gap before the docked sheet.
  */
 .controls {
   position: absolute;
@@ -107,16 +140,34 @@
 }
 
 .next {
-  left: var(--space-gutter-left);
-  translate: 0 -50%;
-  margin-left: var(--size-touch);
+  right: var(--space-gutter-right);
 }
 
-@media tablet {
+@media from-tablet {
+  .previous {
+    left: calc(var(--space-gutter-left) + var(--space-3));
+  }
+
   .next {
-    margin-left: 0;
-    left: auto;
+    right: calc(var(--space-gutter-right) + var(--space-3));
+  }
+
+  .controls.docked .next {
+    right: calc(var(--size-sheet) + 2 * var(--space-gutter-right) + var(--space-3));
+  }
+}
+
+@media from-laptop {
+  .previous {
+    left: var(--space-gutter-left);
+  }
+
+  .next {
     right: var(--space-gutter-right);
+  }
+
+  .controls.docked .next {
+    right: calc(var(--size-sheet) + var(--space-gutter-right) + var(--space-3));
   }
 }
 

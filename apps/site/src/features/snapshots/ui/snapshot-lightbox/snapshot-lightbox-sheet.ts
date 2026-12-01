@@ -60,7 +60,7 @@ export const SnapshotLightboxSheet = (h: Html.H<typeof SnapshotLightboxMessage.T
     key: LIGHTBOX_SHEET_KEY,
     onClose: SnapshotLightboxMessage.RequestedClosePanel(),
     onEscape: SnapshotLightboxMessage.RequestedCloseSnapshot(),
-    onOpen: SnapshotLightboxMessage.OpenedPanel(),
+    onOpen: SnapshotLightboxMessage.RequestedOpenPanel(),
     props: {
       open: isOpen,
     },

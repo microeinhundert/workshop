@@ -93,11 +93,6 @@ export const SnapshotLightboxNoDeps = Html.component({
     return [$.props.isOpen && HtmlSubscription.shortcuts(LIGHTBOX_KEYS)];
   },
   update: {
-    OpenedPanel: ($) => {
-      return $.evolve({
-        isPanelOpen: true,
-      });
-    },
     RequestedClosePanel: ($) => {
       return $.evolve({
         isPanelOpen: false,
@@ -134,6 +129,11 @@ export const SnapshotLightboxNoDeps = Html.component({
       }
 
       return $.emit(SnapshotLightboxEvents.RequestedNext());
+    },
+    RequestedOpenPanel: ($) => {
+      return $.evolve({
+        isPanelOpen: true,
+      });
     },
     RequestedPrevious: ($) => {
       if (!$.props.hasPrevious) {
