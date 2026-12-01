@@ -16,6 +16,19 @@ import { builtSiteLayer } from '#tests/helpers/served-site.ts';
 const PHONE_WIDTH = 375;
 
 /**
+ * The widths every page must fit, in CSS pixels: the narrowest phone still sold (320 px, an iPhone SE of the first
+ * generation, or a larger phone with its text zoomed), and the common one.
+ */
+const PHONE_WIDTHS = [
+  {
+    width: 320,
+  },
+  {
+    width: PHONE_WIDTH,
+  },
+];
+
+/**
  * The width of a laptop's browser window, in CSS pixels.
  */
 const DESKTOP_WIDTH = 1280;
@@ -186,13 +199,13 @@ const markerProblems = Effect.fn('markerProblems')(function* (browser: Browser, 
 }, Effect.scoped);
 
 layer(builtSiteLayer)('The built site on a phone', (it) => {
-  it.effect(
-    `fits every page into a ${PHONE_WIDTH} px viewport, with nothing wider than the screen`,
-    () => {
+  it.effect.each(PHONE_WIDTHS)(
+    'fits every page into a $width px viewport, with nothing wider than the screen',
+    ({ width }) => {
       return Effect.gen(function* () {
         const paths = yield* builtPagePaths;
         const browser = yield* scopedBrowser;
-        const context = yield* scopedWidthContext(browser, PHONE_WIDTH);
+        const context = yield* scopedWidthContext(browser, width);
         const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
 
         const problems = yield* Effect.forEach(
