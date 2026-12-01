@@ -2,7 +2,7 @@ import { Clock, Duration, Effect, type FileSystem, Function, Option, Path, type 
 import type { ChildProcessSpawner } from 'effect/process';
 
 import { isAlive } from '#src/features/gate/api/gate-processes.ts';
-import { type GateStore, mutexAge, readHolder, readText, removeEntry, runFilesIn, takeMutex, tryLock } from '#src/features/gate/api/gate-store.ts';
+import { type GateStore, mutexAge, readHolder, readLock, readText, removeEntry, runFilesIn, takeMutex, tryLock } from '#src/features/gate/api/gate-store.ts';
 import type { GateFailed } from '#src/features/gate/model/gate-failures.ts';
 import { pidOf, type RunId, runnerPidOf } from '#src/features/gate/model/gate-run-id.ts';
 
@@ -47,21 +47,24 @@ export const isRunAlive = Effect.fn('isRunAlive')(function* (store: GateStore, r
 });
 
 /**
- * Under the mutex: removes the lock only while it names the same holder and that holder is still dead.
+ * Under the mutex: whether the lock still names the same holder and that holder is still dead.
  */
-const removeIfStill = Effect.fnUntraced(function* (store: GateStore, lock: string, holder: RunId) {
+const stillDead = Effect.fnUntraced(function* (store: GateStore, lock: string, holder: RunId) {
   const current = yield* readHolder(lock);
 
   if (!Option.contains(current, holder)) {
-    return;
+    return false;
   }
 
-  if (yield* isRunAlive(store, holder)) {
-    return;
-  }
-
-  yield* removeEntry(lock);
+  return !(yield* isRunAlive(store, holder));
 });
+
+/**
+ * Under the mutex: whether the lock still cannot be read.
+ */
+const stillUnreadable = (lock: string) => {
+  return Effect.map(readLock(lock), Option.exists(Option.isNone));
+};
 
 /**
  * Breaks a clearing mutex older than {@link MUTEX_STALE_AGE}, which a runner killed while it cleared left behind.
@@ -75,12 +78,12 @@ const breakDeadMutex = Effect.fnUntraced(function* (mutex: string) {
 });
 
 /**
- * Clears the lock of a dead holder: takes the mutex (`<lock>.clearing`), so two waiters never both remove a lock, reads
- * the holder again and removes the lock only while it is the same dead run, then releases the mutex. True when it held
- * the mutex; false when another waiter does, after breaking a mutex a dead clearer left. It runs uninterruptibly, so a
- * stopped runner never leaves the mutex behind.
+ * Clears a stale lock: takes the mutex (`<lock>.clearing`), so two waiters never both remove a lock, checks again that
+ * the lock is stale and removes it only then, then releases the mutex. True when it held the mutex; false when another
+ * waiter does, after breaking a mutex a dead clearer left. It runs uninterruptibly, so a stopped runner never leaves
+ * the mutex behind.
  */
-const clearStale = Effect.fnUntraced(function* (store: GateStore, lock: string, holder: RunId) {
+const clearStale = Effect.fnUntraced(function* <Requirements>(lock: string, stale: Effect.Effect<boolean, GateFailed | PlatformError.PlatformError, Requirements>) {
   const mutex = `${lock}.clearing`;
   const taken = yield* takeMutex(mutex);
 
@@ -90,7 +93,11 @@ const clearStale = Effect.fnUntraced(function* (store: GateStore, lock: string, 
     return false;
   }
 
-  yield* removeIfStill(store, lock, holder).pipe(Effect.ensuring(Effect.ignore(removeEntry(mutex))));
+  yield* Effect.gen(function* () {
+    if (yield* stale) {
+      yield* removeEntry(lock);
+    }
+  }).pipe(Effect.ensuring(Effect.ignore(removeEntry(mutex))));
 
   return true;
 }, Effect.uninterruptible);
@@ -122,7 +129,7 @@ type LockServices = ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSys
 const afterHeld = Effect.fnUntraced(function* (wait: LockWait, announced: Ref.Ref<boolean>, holder: RunId) {
   const alive = yield* isRunAlive(wait.store, holder);
 
-  if (!alive && (yield* clearStale(wait.store, wait.lock, holder))) {
+  if (!alive && (yield* clearStale(wait.lock, stillDead(wait.store, wait.lock, holder)))) {
     return true;
   }
 
@@ -134,39 +141,69 @@ const afterHeld = Effect.fnUntraced(function* (wait: LockWait, announced: Ref.Re
 });
 
 /**
- * Takes the lock for the run, waiting while a live run holds it and clearing it when its holder is dead. True once the
- * run holds the lock, false when its deadline passed first.
+ * One step after the lock was found held by an entry that names no run: the run sleeps the first time, and clears the
+ * entry once it is still unreadable on the next try. True to try again, false once the deadline passed.
  */
-const acquireWith = Effect.fnUntraced(function* (wait: LockWait, announced: Ref.Ref<boolean>): Effect.fn.Return<boolean, GateFailed | PlatformError.PlatformError, LockServices> {
+const afterUnreadable = Effect.fnUntraced(function* (wait: LockWait, unreadable: Ref.Ref<boolean>) {
+  if ((yield* Ref.getAndSet(unreadable, true)) && (yield* clearStale(wait.lock, stillUnreadable(wait.lock)))) {
+    return true;
+  }
+
+  return yield* waitForTurn(wait);
+});
+
+/**
+ * What a run waiting for a lock remembers between tries: whether it announced a holder, and whether the lock could not
+ * be read on its last try.
+ */
+interface LockWatch {
+  readonly announced: Ref.Ref<boolean>;
+  readonly unreadable: Ref.Ref<boolean>;
+}
+
+/**
+ * Takes the lock for the run, waiting while a live run holds it, clearing it when its holder is dead or it stays
+ * unreadable. True once the run holds the lock, false when its deadline passed first.
+ */
+const acquireWith = Effect.fnUntraced(function* (wait: LockWait, watch: LockWatch): Effect.fn.Return<boolean, GateFailed | PlatformError.PlatformError, LockServices> {
   if (yield* tryLock(wait.lock, wait.runId)) {
     return true;
   }
 
-  const holder = yield* readHolder(wait.lock);
+  const entry = yield* readLock(wait.lock);
 
-  const again = yield* Option.match(holder, {
+  const again = yield* Option.match(entry, {
     onNone: Function.constant(Effect.succeed(true)),
-    onSome: (found) => {
-      return afterHeld(wait, announced, found);
-    },
+    onSome: Option.match({
+      onNone: () => {
+        return afterUnreadable(wait, watch.unreadable);
+      },
+      onSome: (holder) => {
+        return Effect.andThen(Ref.set(watch.unreadable, false), afterHeld(wait, watch.announced, holder));
+      },
+    }),
   });
 
   if (!again) {
     return false;
   }
 
-  return yield* acquireWith(wait, announced);
+  return yield* acquireWith(wait, watch);
 });
 
 /**
  * Takes the lock of the run's repository root (`tryLock`), waiting while a live run holds it and clearing it once both
- * its holder's runner and command group are dead (`isRunAlive`); announces the first holder it waits behind with
+ * its holder's runner and command group are dead (`isRunAlive`) or, after one more wait, while it stays unreadable (an
+ * entry that is no link to a run); announces the first holder it waits behind with
  * `onQueued`. True once the run holds the lock, false when its deadline passed while it waited.
  */
 export const acquireLock = Effect.fn('acquireLock')(function* (wait: LockWait) {
-  const announced = yield* Ref.make(false);
+  const watch: LockWatch = {
+    announced: yield* Ref.make(false),
+    unreadable: yield* Ref.make(false),
+  };
 
-  return yield* acquireWith(wait, announced);
+  return yield* acquireWith(wait, watch);
 });
 
 /**
