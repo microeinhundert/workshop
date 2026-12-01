@@ -19,11 +19,11 @@ import type { StreamFailure } from '#src/shared/model/call-failure.ts';
 import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
 import { type LibraryQuery, libraryStart } from '#src/shared/model/library-query.ts';
 import { ListingContent } from '#src/shared/ui/listing-content/listing-content.ts';
-import { ListingEmptyState } from '#src/shared/ui/listing-empty-state/listing-empty-state.ts';
 import { libraryPageHref } from '#src/shared/ui/listing-pages.ts';
 import { ListingPagination } from '#src/shared/ui/listing-pagination/listing-pagination.ts';
 import { PageFailure, type PageFailureOptions } from '#src/shared/ui/page-failure/page-failure.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
+import { PageState } from '#src/shared/ui/page-state/page-state.ts';
 import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 
 /**
@@ -105,10 +105,11 @@ export interface LibraryImagesViewProps {
 }
 
 /**
- * Options of {@link LibraryImages}: the press that opens an image at its position, and its `props`.
+ * Options of {@link LibraryImages}: the press that opens an image at its position, the press on "Try again" of a failed listing, and its `props`.
  */
 export interface LibraryImagesOptions<Msg> {
   readonly onOpen: (index: number) => Msg;
+  readonly onRetry: Msg;
   readonly props: LibraryImagesViewProps;
 }
 
@@ -233,12 +234,11 @@ const LibraryImagesGrid = <Msg>(h: Html.H<Msg>, options: LibraryImagesGridOption
  * composes them.
  */
 const LibraryImagesEmptyState = <Msg>(h: Html.H<Msg>, options: LibraryImagesEmptyStateOptions) => {
-  const filter = options.props;
-  const copy = emptyLibraryCopy(filter);
+  const copy = emptyLibraryCopy(options.props);
 
-  return Match.value(filter).pipe(
+  return Match.value(options.props).pipe(
     Match.when('favorites', () => {
-      return ListingEmptyState(h, {
+      return PageState(h, {
         action: [
           ButtonLink(h, {
             props: {
@@ -252,7 +252,7 @@ const LibraryImagesEmptyState = <Msg>(h: Html.H<Msg>, options: LibraryImagesEmpt
       });
     }),
     Match.orElse(() => {
-      return ListingEmptyState(h, {
+      return PageState(h, {
         icon: [LibraryIcon(h)],
         props: copy,
       });
@@ -295,16 +295,18 @@ const LibraryImagesEmpty = <Msg>(h: Html.H<Msg>, options: LibraryImagesEmptyOpti
         },
       }),
     ),
-    LibraryImagesEmptyState(h, {
-      props: query.filter,
-    }),
+    PageInset(h, PAGE_INSET.full).children(
+      LibraryImagesEmptyState(h, {
+        props: query.filter,
+      }),
+    ),
   ];
 };
 
 /**
- * A listing that failed: the failure's copy.
+ * A listing that failed: the failure's copy, and "Try again".
  */
-const LibraryImagesFailed = <Msg>(h: Html.H<Msg>, options: PageFailureOptions) => {
+const LibraryImagesFailed = <Msg>(h: Html.H<Msg>, options: PageFailureOptions<Msg>) => {
   return [ListingContent(h).children(PageInset(h, PAGE_INSET.full).children(PageFailure(h, options)))];
 };
 
@@ -336,6 +338,7 @@ export const LibraryImages = <Msg>(h: Html.H<Msg>, options: LibraryImagesOptions
     },
     Failed: (failed) => {
       return LibraryImagesFailed(h, {
+        onRetry: options.onRetry,
         props: failed,
       });
     },

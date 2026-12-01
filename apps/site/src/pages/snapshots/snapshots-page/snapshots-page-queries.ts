@@ -1,9 +1,11 @@
 import { Subscription } from '@effect/ui';
+import { LookupTable } from '@studio/effect-kit';
 import { Duration, Function, Option, pipe, Stream } from 'effect';
 
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
+import type { SnapshotRetryListSchema } from '#src/features/snapshots/client/snapshot-retry.ts';
 import { namedSnapshotId, snapshotAddress } from '#src/features/snapshots/model/snapshot-address.ts';
 import { SnapshotsPageMessage, type SnapshotsPageModel, type SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { isCollectionRoute, searchedQueryOf, type SnapshotsPageResults } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
@@ -115,4 +117,23 @@ export const snapshotsPathChange = (route: typeof SnapshotsPageProps.Type.route)
       }),
     );
   });
+};
+
+/**
+ * The list each route of the page shows, which its "Try again" loads again.
+ */
+const RETRIED_LISTS = LookupTable.make<(typeof SnapshotsPageProps.Type.route)['_tag'], typeof SnapshotRetryListSchema.Type>({
+  SnapshotCollection: 'collection',
+  SnapshotCollections: 'collections',
+  SnapshotFavorites: 'favorites',
+  Snapshots: 'search',
+});
+
+/**
+ * The args of the retry of the list the route shows, whose query a press on "Try again" loads again.
+ */
+export const retryOf = (route: typeof SnapshotsPageProps.Type.route) => {
+  return {
+    list: RETRIED_LISTS.get(route._tag),
+  };
 };

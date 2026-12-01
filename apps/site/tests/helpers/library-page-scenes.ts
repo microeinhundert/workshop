@@ -7,7 +7,7 @@ import type { LibraryRoute } from '#src/app/ui/studio-page-props.ts';
 import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import type { ListingPage } from '#src/features/generations/model/listing-views.ts';
 import type { LibraryPageProps } from '#src/pages/library/library-page/library-page-messages.ts';
-import { LibraryPageNoDeps } from '#src/pages/library/library-page/library-page.ts';
+import { LibraryPageNoDeps, RetryLibrary } from '#src/pages/library/library-page/library-page.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import type { LibraryFilter } from '#src/shared/model/library-filter.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
@@ -78,7 +78,7 @@ export const newest = (filter?: LibraryFilter, image?: string): typeof LibraryPa
  * The library page with both listings answered by the given fetch, each page marked with the listing it came from.
  */
 export const libraryPageAnswering = (fetch: Effect.Effect<ListingPage, OperationError>) => {
-  return LibraryPageNoDeps.pipe(Component.provide([ListImages.toLayer(fetch.pipe(Function.constant, Effect.succeed)), ListFavorites.toLayer(fetch.pipe(Function.constant, Effect.succeed))]));
+  return LibraryPageNoDeps.pipe(Component.provide([ListImages.toLayer(fetch.pipe(Function.constant, Effect.succeed)), ListFavorites.toLayer(fetch.pipe(Function.constant, Effect.succeed)), RetryLibrary.layer]));
 };
 
 /**

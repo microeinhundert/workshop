@@ -154,13 +154,14 @@ export interface GroupPageContentViewProps {
 
 /**
  * Options of {@link GroupPageContent}: what the content reports (the addition submitted every image it asked for, the
- * hero's "Delete group" and "Refresh status", and an image of the grid was pressed), and its `props`.
+ * hero's "Delete group" and "Refresh status", "Try again" of a failed page, and an image of the grid was pressed), and its `props`.
  */
 export interface GroupPageContentOptions<Msg> {
   readonly onAdded: Msg;
   readonly onDelete: Msg;
   readonly onOpen: (index: number) => Msg;
   readonly onRefresh: Msg;
+  readonly onRetry: Msg;
   readonly props: GroupPageContentViewProps;
 }
 
@@ -306,6 +307,7 @@ export const GroupPageContent = <Msg>(h: Html.H<Msg>, options: GroupPageContentO
     Failed: (failed) => {
       return PageInset(h, PAGE_INSET.full).children(
         PageFailure(h, {
+          onRetry: options.onRetry,
           props: failed,
         }),
       );

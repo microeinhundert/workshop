@@ -13,8 +13,8 @@ import { countedNoun } from '#src/shared/lib/counted-noun.ts';
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
 import type { SnapshotCollectionId } from '#src/shared/model/identifiers.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
-import { ListingEmptyState, type ListingEmptyStateProps } from '#src/shared/ui/listing-empty-state/listing-empty-state.ts';
 import { PageFailureCause } from '#src/shared/ui/page-failure/page-failure-cause.ts';
+import { PageState, type PageStateProps } from '#src/shared/ui/page-state/page-state.ts';
 
 import styles from '#src/features/snapshots/ui/snapshot-collections/snapshot-collections.module.css';
 
@@ -24,11 +24,13 @@ import styles from '#src/features/snapshots/ui/snapshot-collections/snapshot-col
 type CollectionsResult = AsyncResult.AsyncResult<typeof ListSnapshotCollections.success.Type, CallFailure>;
 
 /**
- * Options of {@link SnapshotCollections}: the message a request to make a collection sends (`onRequest`), and
+ * Options of {@link SnapshotCollections}: the message a request to make a collection sends (`onRequest`), the message a
+ * press on "Try again" sends when the collections failed to load (`onRetry`), and
  * the collections as their query holds them, as its `props`.
  */
 export interface SnapshotCollectionsOptions<Msg> {
   readonly onRequest: (change: SnapshotCollectionChoice) => Msg;
+  readonly onRetry: Msg;
   readonly props: {
     readonly lastCreatedId: Option.Option<SnapshotCollectionId>;
     readonly result: CollectionsResult;
@@ -57,9 +59,8 @@ interface SnapshotCollectionsItemOptions {
 /**
  * What the placeholder says while there is no collection.
  */
-const EMPTY_COPY: ListingEmptyStateProps = {
+const EMPTY_COPY: PageStateProps = {
   isBelowContent: true,
-  note: 'Name one above',
   text: 'Make a collection above, then add snapshots to it from a snapshot’s details.',
   title: 'No collections yet',
 };
@@ -103,12 +104,12 @@ const SnapshotCollectionsItem = <Msg>(h: Html.H<Msg>, options: SnapshotCollectio
 };
 
 /**
- * The collections as a list of links, or a note while there is none.
+ * The collections as a list of links, or its empty state while there is none.
  */
 const SnapshotCollectionsList = <Msg>(h: Html.H<Msg>, options: SnapshotCollectionsRowsOptions<Msg>) => {
   return Array.match(options.props.collections, {
     onEmpty: () => {
-      return ListingEmptyState(h, {
+      return PageState(h, {
         icon: [GroupsIcon(h)],
         props: EMPTY_COPY,
       });
@@ -141,6 +142,7 @@ export const SnapshotCollections = <Msg>(h: Html.H<Msg>, options: SnapshotCollec
 
   if (AsyncResult.isFailure(result) && result.pipe(AsyncResult.value, Option.isNone)) {
     return PageFailureCause(h, {
+      onRetry: options.onRetry,
       props: result,
     });
   }

@@ -12,7 +12,7 @@ import { GroupProgress } from '#src/features/generations/client/progress-queries
 import { groupTitle } from '#src/features/generations/model/group-display.ts';
 import type { GroupStateSchema } from '#src/features/generations/model/group-views.ts';
 import { COMPOSITION_COPY } from '#src/features/results/model/group-composition.ts';
-import { DeleteGroup, GroupPage, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
+import { DeleteGroup, GroupPage, GroupPageNoDeps, RefreshGroup, RetryGroup } from '#src/pages/groups/group-page/group-page.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
@@ -52,7 +52,7 @@ const PAGE = groupAt(ADDRESS);
  * never, and its commands issued through the Studio RPC client.
  */
 const groupPageAnswering = (fetch: Effect.Effect<typeof GroupStateSchema.Type, OperationError>, progress: Stream.Stream<typeof GroupStateSchema.Type> = Stream.never) => {
-  return GroupPageNoDeps.pipe(Component.provide([DeleteGroup.layer, RefreshGroup.layer, GroupStatus.toLayer(fetch.pipe(Function.constant, Effect.succeed)), GroupProgress.toLayer(progress.pipe(Function.constant, Effect.succeed))]));
+  return GroupPageNoDeps.pipe(Component.provide([DeleteGroup.layer, RefreshGroup.layer, RetryGroup.layer, GroupStatus.toLayer(fetch.pipe(Function.constant, Effect.succeed)), GroupProgress.toLayer(progress.pipe(Function.constant, Effect.succeed))]));
 };
 
 /**
@@ -101,7 +101,7 @@ describe('Group page play', () => {
       return Effect.gen(function* () {
         const play = yield* HtmlPlay.make(groupPageAnswering(Effect.succeed(finishedGroup(ADDRESS))), PAGE);
 
-        yield* play.expect(heading('1 image')).toExist();
+        yield* play.expect(heading('Nov 18, 2026')).toExist();
         assert.strictEqual(play.root.head().title, 'Group');
       });
     });
@@ -112,7 +112,7 @@ describe('Group page play', () => {
 
         const play = yield* HtmlPlay.make(GroupPage, groupAt(address));
 
-        yield* play.expect(heading('2 images')).toExist();
+        yield* play.expect(heading('Jan 1, 1970')).toExist();
 
         yield* play.click(button('Delete group'));
         yield* play.click(inDeleteDialog('Delete group'));
@@ -228,13 +228,13 @@ describe('Group page play', () => {
 
         const play = yield* HtmlPlay.make(GroupPage, groupAt(address));
 
-        yield* play.expect(heading('1 image')).toExist();
+        yield* play.expect(Locator.attr('id', 'group-summary')).toHaveText('1 image · 0 ready · 2k resolution');
 
         yield* play.click(button('Add images'));
         yield* play.click(button('Submit 1 paid image'));
         yield* settledRuns(play.root.pending);
 
-        yield* play.expect(heading('2 images')).toExist();
+        yield* play.expect(Locator.attr('id', 'group-summary')).toHaveText('2 images · 0 ready · 2k resolution');
       });
     });
   });

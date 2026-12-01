@@ -12,17 +12,19 @@ export interface PageFailureCauseProps {
 }
 
 /**
- * Options of {@link PageFailureCause}: its `props`.
+ * Options of {@link PageFailureCause}: the message that asks the page to load again, and its `props`.
  */
-export interface PageFailureCauseOptions {
+export interface PageFailureCauseOptions<Msg> {
+  readonly onRetry: Msg;
   readonly props: PageFailureCauseProps;
 }
 
 /**
  * The {@link PageFailure} of a query that failed with the cause, under the message the cause is told as.
  */
-export const PageFailureCause = <Msg>(h: Html.H<Msg>, options: PageFailureCauseOptions) => {
+export const PageFailureCause = <Msg>(h: Html.H<Msg>, options: PageFailureCauseOptions<Msg>) => {
   return PageFailure(h, {
+    onRetry: options.onRetry,
     props: {
       message: causeFailureMessage(options.props.cause),
     },

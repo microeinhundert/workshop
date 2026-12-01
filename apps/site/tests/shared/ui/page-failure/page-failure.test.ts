@@ -3,7 +3,7 @@
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
+import { renderedSendingView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
 import { Effect } from 'effect';
 
 import { PageFailure } from '#src/shared/ui/page-failure/page-failure.ts';
@@ -12,9 +12,10 @@ import { PageFailure } from '#src/shared/ui/page-failure/page-failure.ts';
  * A page whose query failed with the message.
  */
 const renderedFailure = () => {
-  return renderedView((h) => {
+  return renderedSendingView((h, sent) => {
     return h.main.children(
       PageFailure(h, {
+        onRetry: sent('retry'),
         props: {
           message: 'The listing could not load.',
         },
@@ -24,12 +25,12 @@ const renderedFailure = () => {
 };
 
 layer(TestHost.layer())('Page failure', (it) => {
-  it.effect('announces the failure as an alert under its title and icon, and offers the way back to the library', () => {
+  it.effect('announces the failure as an alert under its title and icon, and offers to try again', () => {
     return Effect.gen(function* () {
       const view = yield* renderedFailure();
       const failure = view.querySelector('#failure-state');
 
-      assert.deepStrictEqual([failure?.querySelector('h2')?.textContent, failure?.querySelector('p[role="alert"]')?.textContent, failure?.querySelector('a')?.getAttribute('href')], ['Something went wrong', 'The listing could not load.', '/library']);
+      assert.deepStrictEqual([failure?.querySelector('h2')?.textContent, failure?.querySelector('p[role="alert"]')?.textContent, failure?.querySelector('button')?.textContent], ['Something went wrong', 'The listing could not load.', 'Try again']);
       assert.isNotNull(failure?.querySelector('svg'));
     });
   });
