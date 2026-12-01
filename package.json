@@ -16,7 +16,7 @@
     "fmt:root": "vp fmt . '!apps/**' '!packages/**'",
     "fmt:root:check": "vp fmt --check . '!apps/**' '!packages/**'",
     "lint": "turbo run lint",
-    "prepare": "turbo run build --filter=@studio/harness-kit --output-logs=errors-only --ui=stream",
+    "prepare": "sh scripts/prepare.sh",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage --concurrency=1",
     "typecheck": "turbo run typecheck",
