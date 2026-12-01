@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, pipe, Record, String } from 'effect';
 
 import { harnessKitReference } from '#src/shared/lib/generated-pages.ts';
+import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 import type { GeneratedPage } from '#src/shared/model/markdown.ts';
 import { operationHeading } from '#src/shared/model/reference/protocol-page.ts';
 import { referencePages } from '#src/shared/model/reference/reference-pages.ts';
@@ -91,6 +92,47 @@ layer(NodeServices.layer)('referencePages', (it) => {
 
       assert.includeMembers(operations, ['policy decide', 'tracker get_issue', 'forge pr_get', 'adapter capabilities', 'tracker capabilities']);
       assert.deepStrictEqual(missing, []);
+    });
+  });
+
+  it.effect('lists each definition the operations share once, which their Schemas reference instead of repeating it', () => {
+    return Effect.gen(function* () {
+      const { pages } = yield* generated;
+      const text = yield* pageText(pages, 'reference/protocol.mdx');
+
+      const sections = Array.map(['ChangedFileEncoded', 'ForgeCommentEncoded', 'ForgeCommitEncoded', 'ReviewThread'], (name) => {
+        return Array.length(String.split(text, `\n### \`${name}\`\n`)) - 1;
+      });
+
+      assert.deepStrictEqual(sections, [1, 1, 1, 1]);
+      assert.include(text, '"$ref": "#/$defs/ReviewThread"');
+      assert.notInclude(text, '"$defs":');
+      assert.notInclude(text, '"$schema":');
+    });
+  });
+
+  it.effect('stops on two definitions of one name that differ, which one shared section cannot show', () => {
+    return Effect.gen(function* () {
+      const { reference } = yield* generated;
+
+      const conflicting: HarnessKitReference = {
+        ...reference,
+        protocol: {
+          ...reference.protocol,
+          refusal: {
+            $defs: {
+              ReviewThread: {
+                type: 'string',
+              },
+            },
+            type: 'object',
+          },
+        },
+      };
+
+      const failure = yield* Effect.flip(referencePages(conflicting));
+
+      assert.include(failure.message, 'ReviewThread');
     });
   });
 

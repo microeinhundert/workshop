@@ -53,6 +53,9 @@ export const ForgeCommentSchema = Schema.Struct({
   Schema.encodeKeys({
     createdAt: 'created_at',
   }),
+  Schema.annotate({
+    identifier: 'ForgeComment',
+  }),
 );
 
 /**
@@ -71,6 +74,8 @@ export const ReviewThreadSchema = Schema.Struct({
   outdated: Schema.Boolean,
   path: Schema.String,
   resolved: Schema.Boolean,
+}).annotate({
+  identifier: 'ReviewThread',
 });
 
 /**
@@ -122,6 +127,9 @@ export const ChangedFileSchema = Schema.Struct({
   Schema.encodeKeys({
     previousPath: 'previous_path',
   }),
+  Schema.annotate({
+    identifier: 'ChangedFile',
+  }),
 );
 
 /**
@@ -140,6 +148,9 @@ export const ForgeCommitSchema = Schema.Struct({
 }).pipe(
   Schema.encodeKeys({
     committedAt: 'committed_at',
+  }),
+  Schema.annotate({
+    identifier: 'ForgeCommit',
   }),
 );
 
