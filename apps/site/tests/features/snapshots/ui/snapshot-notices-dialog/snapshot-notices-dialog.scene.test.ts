@@ -119,9 +119,17 @@ describe('Snapshot notices dialog scene', () => {
       scene
         .childEmit(Dialog, REQUESTED_OPEN)
         .expectMount(INERT)
-        .expect(HtmlLocator.role('heading', { name: 'About this search' }))
+        .expect(
+          HtmlLocator.role('heading', {
+            name: 'About this search',
+          }),
+        )
         .toExist()
-        .expect(HtmlLocator.role('button', { name: 'Close search notices' }))
+        .expect(
+          HtmlLocator.role('button', {
+            name: 'Close search notices',
+          }),
+        )
         .toExist();
     });
   });
