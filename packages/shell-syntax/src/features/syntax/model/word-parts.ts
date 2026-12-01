@@ -68,16 +68,3 @@ export class Parameter extends Schema.TaggedClass<
   span: Span,
   text: Schema.String,
 }) {}
-
-/**
- * An arithmetic expansion (`$((1 + 2))`), kept as its source text.
- */
-export class Arithmetic extends Schema.TaggedClass<
-  Arithmetic,
-  {
-    readonly brand: unique symbol;
-  }
->()('Arithmetic', {
-  span: Span,
-  text: Schema.String,
-}) {}

@@ -82,7 +82,7 @@ const parseForBody = (parser: Parser) => {
 /**
  * A C-style `for` loop after its `for`: its `((…))` header and its body.
  */
-const parseArithmeticFor = (parser: Parser, start: number, header: string): Command => {
+const parseArithmeticFor = (parser: Parser, start: number, header: Word): Command => {
   takeOperator(parser, [';']);
   skipNewlines(parser);
 

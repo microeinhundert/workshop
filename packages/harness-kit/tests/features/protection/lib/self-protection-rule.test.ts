@@ -140,6 +140,18 @@ layer(SESSION_STATE_LAYER)('self-protection', (it) => {
     });
   });
 
+  it.effect('refuses a write a command substitution inside arithmetic runs', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['for ((i=$(rm -rf .claude); i<1; i++)); do :; done', '(( $(echo {} > .claude/settings.json) ))', 'echo $(( $(rm -rf .claude) + 1 ))'];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
+    });
+  });
+
   it.effect('lets a redirect into a command substitution that names no protected file through', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);

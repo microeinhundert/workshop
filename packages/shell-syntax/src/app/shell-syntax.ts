@@ -20,8 +20,10 @@ export { Span } from '#src/features/syntax/model/span.ts';
 export {
   AndOr,
   AnyRedirection,
+  Arithmetic,
   ArithmeticCommand,
   ArithmeticFor,
+  ArithmeticPart,
   Assignment,
   Branch,
   Case,
@@ -50,4 +52,4 @@ export {
 
 export { allPipelines } from '#src/features/syntax/model/traverse.ts';
 
-export { AnsiCQuoted, Arithmetic, Escaped, Literal, Parameter, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';
+export { AnsiCQuoted, Escaped, Literal, Parameter, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';

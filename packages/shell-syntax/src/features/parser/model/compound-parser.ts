@@ -17,8 +17,8 @@ export const scriptUntil = (parser: Parser, words: readonly string[]) => {
 };
 
 /**
- * The `((…))` at the head of the stream, taken, as its text: nothing when the head is no `(`, or its parentheses
- * close as nested subshells.
+ * The `((…))` at the head of the stream, taken, as a word of one `Arithmetic` part: nothing when the head is no `(`,
+ * or its parentheses close as nested subshells.
  */
 export const takeArithmetic = (parser: Parser) => {
   return pipe(
@@ -37,11 +37,11 @@ export const takeArithmetic = (parser: Parser) => {
 export const parseArithmeticCommand = (parser: Parser) => {
   const start = peek(parser).span.start;
 
-  return Option.map(takeArithmetic(parser), (text) => {
+  return Option.map(takeArithmetic(parser), (expression) => {
     return ArithmeticCommand.make({
+      expression,
       redirections: parseRedirections(parser),
       span: spanSince(parser, start),
-      text,
     });
   });
 };

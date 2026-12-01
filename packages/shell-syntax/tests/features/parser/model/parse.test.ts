@@ -3,7 +3,7 @@ import { Array, Function, Option, pipe, Predicate, Result, Schema, String, Struc
 
 import { parse } from '#src/features/parser/model/parse.ts';
 import type { Span } from '#src/features/syntax/model/span.ts';
-import { type AnyRedirection, ArithmeticCommand, ArithmeticFor, type Command, CommandSubstitution, Heredoc, type Pipeline, type Script, SimpleCommand, type Word } from '#src/features/syntax/model/syntax-tree.ts';
+import { type AnyRedirection, Arithmetic, ArithmeticCommand, ArithmeticFor, type Command, CommandSubstitution, Heredoc, type Pipeline, type Script, SimpleCommand, type Word } from '#src/features/syntax/model/syntax-tree.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
@@ -150,7 +150,7 @@ describe('parse', () => {
     assert.deepStrictEqual(Array.map(commands, Struct.get('_tag')), ['ArithmeticCommand', 'SimpleCommand']);
     const arithmetic = Option.getOrThrow(Array.findFirst(commands, Schema.is(ArithmeticCommand)));
 
-    assert.deepStrictEqual([arithmetic.text, Array.map(arithmetic.redirections, redirectionText)], ['(( i += 2 ))', ['>/dev/null']]);
+    assert.deepStrictEqual([wordText(arithmetic.expression), Array.map(arithmetic.redirections, redirectionText)], ['(( i += 2 ))', ['>/dev/null']]);
   });
 
   it('reads a C-style for loop, for ((…)), with its header and body', () => {
@@ -158,13 +158,25 @@ describe('parse', () => {
     const loops = Array.filter(commandsOf(result.script), Schema.is(ArithmeticFor));
 
     assert.strictEqual(result._tag, 'Parsed');
-    assert.deepStrictEqual(Array.map(loops, Struct.get('header')), ['((i = 0; i < (3); i++))', '((;;))']);
+    assert.deepStrictEqual(
+      Array.map(loops, ({ header }) => {
+        return wordText(header);
+      }),
+      ['((i = 0; i < (3); i++))', '((;;))'],
+    );
     assert.deepStrictEqual(
       Array.flatMap(loops, ({ body }) => {
         return simpleCommandTexts(body);
       }),
       [['git', 'push'], [':']],
     );
+  });
+
+  it('reads the substitutions and expansions inside arithmetic as parts, a nested $((…)) by its own parts', () => {
+    const command = firstSimple('echo $(( $(cat x) + `date` * $((y + $n)) ))');
+    const arithmetic = pipe(command.words, Array.flatMap(Struct.get('parts')), Array.findFirst(Schema.is(Arithmetic)), Option.getOrThrow);
+
+    assert.deepStrictEqual(Array.map(arithmetic.parts, Struct.get('_tag')), ['Literal', 'CommandSubstitution', 'Literal', 'CommandSubstitution', 'Literal', 'Literal', 'Parameter', 'Literal']);
   });
 
   it('reads (( as nested subshells when its parentheses do not close as a pair', () => {

@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 
 import { Span } from '#src/features/syntax/model/span.ts';
-import { AnsiCQuoted, Arithmetic, Escaped, Literal, Parameter, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';
+import { AnsiCQuoted, Escaped, Literal, Parameter, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';
 
 /**
  * A command substitution, `$(…)` or a backtick pair, with the script it runs and its source text.
@@ -34,6 +34,33 @@ export class ProcessSubstitution extends Schema.TaggedClass<
   script: Schema.suspend((): Schema.Codec<Script, unknown> => {
     return Script;
   }),
+  span: Span,
+  text: Schema.String,
+}) {}
+
+/**
+ * A part of an arithmetic expression: its text, or an expansion or substitution in it; the parts of an arithmetic
+ * expansion nested in it stand in its place.
+ */
+export const ArithmeticPart = Schema.Union([Literal, Parameter, CommandSubstitution]);
+
+/**
+ * A part of an arithmetic expression.
+ */
+export type ArithmeticPart = typeof ArithmeticPart.Type;
+
+/**
+ * An arithmetic expansion (`$((1 + 2))`), or the arithmetic of an arithmetic command or a C-style `for` header
+ * (`((i++))`): its source text, and its parts, the text between the expansions and substitutions it runs (`$i`, `$(…)`,
+ * a backtick pair, those of a nested `$((…))`), which the shell runs before it computes.
+ */
+export class Arithmetic extends Schema.TaggedClass<
+  Arithmetic,
+  {
+    readonly brand: unique symbol;
+  }
+>()('Arithmetic', {
+  parts: Schema.Array(ArithmeticPart),
   span: Span,
   text: Schema.String,
 }) {}
@@ -271,7 +298,7 @@ export class For extends Schema.TaggedClass<
 }) {}
 
 /**
- * A C-style `for` loop, `for ((init; test; step))`: its header as its source text, and its body.
+ * A C-style `for` loop, `for ((init; test; step))`: its header, a word of one `Arithmetic` part, and its body.
  */
 export class ArithmeticFor extends Schema.TaggedClass<
   ArithmeticFor,
@@ -281,11 +308,11 @@ export class ArithmeticFor extends Schema.TaggedClass<
 >()('ArithmeticFor', {
   ...COMPOUND_FIELDS,
   body: NestedScript,
-  header: Schema.String,
+  header: Word,
 }) {}
 
 /**
- * An arithmetic command, `((…))`, kept as its source text.
+ * An arithmetic command, `((…))`: its expression, a word of one `Arithmetic` part.
  */
 export class ArithmeticCommand extends Schema.TaggedClass<
   ArithmeticCommand,
@@ -294,7 +321,7 @@ export class ArithmeticCommand extends Schema.TaggedClass<
   }
 >()('ArithmeticCommand', {
   ...COMPOUND_FIELDS,
-  text: Schema.String,
+  expression: Word,
 }) {}
 
 /**
