@@ -49,6 +49,22 @@ describe('brokenLinks', () => {
     );
   });
 
+  it('reads a fragment that does not percent-decode as it is written', () => {
+    assert.deepStrictEqual(
+      brokenLinks(
+        [
+          {
+            html: '<h2 id="100%zz">100%</h2><a href="#100%zz">x</a><a href="#50%zz">y</a>',
+            path: 'docs',
+          },
+        ],
+        '/flux-person-compose-studio/',
+        [],
+      ),
+      ['docs links #50%zz: docs has no heading 50%zz'],
+    );
+  });
+
   it('reads the entities React writes in an href and a percent-encoded fragment', () => {
     assert.deepStrictEqual(
       brokenLinks(

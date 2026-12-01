@@ -49,14 +49,15 @@ const pageKey = (path: string) => {
 };
 
 /**
+ * A fragment percent-decoded, none when it does not decode.
+ */
+const decodeFragment = Option.liftThrowable(decodeURIComponent);
+
+/**
  * A fragment as the id it names: percent-decoded, or as written when it does not decode.
  */
 const decodedFragment = (fragment: string) => {
-  try {
-    return decodeURIComponent(fragment);
-  } catch {
-    return fragment;
-  }
+  return Option.getOrElse(decodeFragment(fragment), Function.constant(fragment));
 };
 
 /**

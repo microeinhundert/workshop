@@ -33,7 +33,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // React Router calls the prerender list of its configuration and a route's loader itself, outside any application
     // runtime, and fumadocs calls the page renderer of the files for agents (`docs-llms.ts`) the same way: each starts
     // its own effect and hands its caller the promise it awaits.
-    files: ['react-router.config.ts', 'src/pages/**/*-page.tsx', 'src/app/http/*.ts', 'src/shared/lib/docs-llms.ts'],
+    files: ['react-router.config.ts', 'src/pages/**/*-page.tsx', 'src/app/http/llms-full.ts', 'src/app/http/page-markdown.ts', 'src/shared/lib/docs-llms.ts'],
     rules: {
       'studio/no-detached-effect-run': 'off',
     },
