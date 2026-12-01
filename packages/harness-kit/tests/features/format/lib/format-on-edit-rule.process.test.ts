@@ -33,6 +33,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit formatter processes', (it) => {
         `,
       );
 
+      // Live clock: the formatter is a real child process, whose deadline never comes on the test clock.
       const outcome = yield* formatOutcome(project, editedIn(project.root, 'app.ts')).pipe(TestClock.withLive);
 
       assert.deepStrictEqual(outcome.stderr, ['format-on-edit: tidy did not finish within 200ms and was stopped; the edited file may be formatted in part.']);
@@ -72,6 +73,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit formatter processes', (it) => {
         `,
       );
 
+      // Live clock: the formatter is a real child process, which must end before its real 3s deadline, not hang the test.
       const outcome = yield* formatOutcome(project, editedIn(project.root, 'app.ts')).pipe(TestClock.withLive);
 
       assert.deepStrictEqual(outcome.stderr, []);

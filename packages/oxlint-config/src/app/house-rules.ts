@@ -46,6 +46,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-instanceof': 'error',
   'studio/no-interpolated-json': 'error',
   'studio/no-known-value-widening': 'error',
+  'studio/no-live-clock-in-effect-tests': 'error',
   'studio/no-long-boolean-expression': 'error',
   'studio/no-loops': 'error',
   'studio/no-manual-effect-error-tag': 'error',

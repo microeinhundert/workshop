@@ -257,6 +257,7 @@ layer(SESSION_STATE_LAYER)('Configured adapters', (it) => {
   });
 
   it.effect('times an external Policy out by its own decide timeout, so the call’s ExternalTimedOut answers a slow executable', () => {
+    // Live clock: the external Policy is a real child process, whose deadline never comes on the test clock.
     return Effect.gen(function* () {
       const guard = yield* fixtureExecutable('cat > /dev/null; exec sleep 5');
 
@@ -294,7 +295,6 @@ layer(SESSION_STATE_LAYER)('Configured adapters', (it) => {
 
       assert.deepStrictEqual(timeouts, [2300]);
       assert.include(Option.getOrElse(verdict.denial, String), 'decide: no answer within 300ms');
-      // A real process's deadline never comes on the test clock.
     }).pipe(TestClock.withLive);
   });
 });

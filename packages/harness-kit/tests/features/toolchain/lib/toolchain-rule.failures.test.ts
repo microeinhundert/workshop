@@ -37,6 +37,7 @@ layer(SESSION_STATE_LAYER)('TOOLCHAIN_CONSTRUCTOR when the check cannot finish',
 
       yield* fileSystem.chmod(path.join(tools, 'tracker-cli'), 0o755);
 
+      // Live clock: the version command is a real child process, whose deadline never comes on the test clock.
       const context = yield* toolchainStart(trackerPin(200), {
         cwd,
         tools: `${tools}:/usr/bin:/bin`,

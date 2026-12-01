@@ -150,6 +150,7 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
     return Effect.gen(function* () {
       const root = yield* hangingCodeGraphRoot;
 
+      // Live clock: the sync is a real child process, whose deadline never comes on the test clock.
       const context = yield* startIn(root, {
         deadlineMillis: 300,
       }).pipe(TestClock.withLive);
