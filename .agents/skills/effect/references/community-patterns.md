@@ -503,7 +503,7 @@ it.effect('reuses the stored result', () => {
 **Rationale.** Barake RULES.md and beep `.patterns/testing-patterns.md`:
 
 - No `it.live` + `sleep` in a node or `TestHost` test, where the work under test runs on Effect's clock: drive it with `TestClock` under `it.effect`.
-- A browser suite on a real host (`BROWSER_SUITES` of `packages/ui/vite.config.ts`) waits for the browser itself (its frames, transitions and pointer events), which no `TestClock` advances: it runs under `it.live` and polls the DOM with `settled` of `@studio/test-kit/features/views/lib/component-views.ts`, then asserts the outcome, so a poll that gave up still fails the test.
+- A browser suite on a real host (`BROWSER_SUITES` of `packages/ui/vite.config.ts`) waits for the browser itself (its frames, transitions and pointer events), which no `TestClock` advances: it runs under `it.live` and polls the DOM with `settled(description, shows)` of `@studio/test-kit/features/views/lib/component-views.ts`, which fails by itself with `SettledTimedOut` naming the description when the page never shows it.
 - Fork the timed work, call `TestClock.adjust` ✅, then `Fiber.join`.
 - Rendezvous on `Deferred`, `Latch` or `Queue`.
 

@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Cause, Deferred, Effect, ErrorReporter, Fiber, Layer, MutableRef, Predicate } from 'effect';
+import { Array, Cause, Deferred, Duration, Effect, ErrorReporter, Fiber, Layer, MutableRef, Predicate } from 'effect';
 
 import { MAX_CARD_PREVIEW_TOTAL_BYTES } from '#src/features/results/model/result-card-budget.ts';
+import { MAX_PERMIT_IO } from '#src/shared/api/image-codec-permit.ts';
 import { abortableToolCall, clientConnection } from '#tests/helpers/client-disconnect.ts';
 import { encodeResult } from '#tests/helpers/encoded-result.ts';
 import { forgetPreviews } from '#tests/helpers/forgotten-previews.ts';
@@ -9,6 +10,12 @@ import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
 import { LARGE_GROUP, largeReadyGroup } from '#tests/helpers/large-ready-group.ts';
 import { probedPreviews } from '#tests/helpers/probed-previews.ts';
 import { resultCardOf } from '#tests/helpers/result-card-meta.ts';
+
+/**
+ * How long the abort of a card read may take to end it: a second less than {@link MAX_PERMIT_IO}, past which the
+ * read's own I/O timeout would end it, so a read that ends sooner ended by the abort.
+ */
+const ABORT_ENDS_READ = Duration.millis(Duration.toMillis(MAX_PERMIT_IO) - 1000);
 
 /**
  * The tile previews a group's card reads, which a group whose standard previews are prepared does not render again
@@ -99,8 +106,7 @@ describe(
         yield* Deferred.await(probe.entered);
         client.disconnect();
 
-        // The read ends when its render does; a render that never ends fails the case at its timeout.
-        yield* Fiber.join(reading);
+        yield* Fiber.join(reading).pipe(Effect.timeout(ABORT_ENDS_READ));
 
         MutableRef.set(probe.mode, 'real');
         const answered = yield* fixture.call('compose_group_status', groupRef);

@@ -8,9 +8,15 @@ import { SettledTimedOut } from '#src/features/views/lib/component-views-failure
 const SETTLE_SCHEDULE = Schedule.spaced(Duration.millis(5));
 
 /**
- * How many times a test looks again before `settled` gives up and fails with `SettledTimedOut`, naming what it waited for.
+ * How many times a test looks again after its first look before `settled` gives up and fails with `SettledTimedOut`,
+ * naming what it waited for.
  */
 const SETTLE_ATTEMPTS = 200;
+
+/**
+ * How many times `settled` looks at the page in all: the first look and every look again.
+ */
+const SETTLE_LOOKS = SETTLE_ATTEMPTS + 1;
 
 /**
  * How many times a test looks for an event that must not happen before it accepts that it did not: twenty looks
@@ -33,15 +39,15 @@ const pollUntil = (holds: () => boolean, attempts: number) => {
  * Waits until the page shows what the test expects, looking again shortly after each miss. A component's commands and
  * subscriptions run on their own fibers, so their outcome reaches the page after the interaction returns; after a
  * bounded number of looks without the condition holding it fails with `SettledTimedOut`, naming the short `description`
- * of what it waited for, so a wait on something that never happened fails there and not at a later assertion. It waits on the
- * Clock, so a test drives it with `TestClock.adjust` under `it.effect` or runs it live under `it.live`.
+ * of what it waited for, so a wait on something that never happened fails there and not at a later assertion. It waits
+ * on the Clock, so a test drives it with `TestClock.adjust` under `it.effect` or runs it live under `it.live`.
  */
 export const settled = (description: string, shows: () => boolean) => {
   return pollUntil(shows, SETTLE_ATTEMPTS).pipe(
     Effect.filterOrFail(Function.identity<boolean>, () => {
       return SettledTimedOut.make({
-        attempts: SETTLE_ATTEMPTS,
-        message: `The page never showed what the test waited for after ${SETTLE_ATTEMPTS} looks: ${description}`,
+        attempts: SETTLE_LOOKS,
+        message: `The page never showed what the test waited for after ${SETTLE_LOOKS} looks: ${description}`,
         waitedFor: description,
       });
     }),
@@ -52,8 +58,8 @@ export const settled = (description: string, shows: () => boolean) => {
 /**
  * Gives an event that must not happen, such as a request on mount, a bounded time to show itself, and stops as soon
  * as it does. This is the only waiting a test does before asserting that something did not happen: a condition that
- * already holds would let `settled` return before the unwanted event had a chance. It waits on the Clock, so a test drives it with
- * `TestClock.adjust` or runs it live.
+ * already holds would let `settled` return before the unwanted event had a chance. It waits on the Clock, so a test
+ * drives it with `TestClock.adjust` or runs it live.
  */
 export const quiet = (happened: () => boolean) => {
   return pollUntil(happened, QUIET_ATTEMPTS).pipe(Effect.asVoid);
