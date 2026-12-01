@@ -1,6 +1,6 @@
-import { Function, Option, pipe, Predicate } from 'effect';
+import { Function, Option, pipe, Predicate, Struct } from 'effect';
 
-import { readHeredocBody } from '#src/features/lexer/model/heredoc-reader.ts';
+import { type HeredocBody, readHeredocBody } from '#src/features/lexer/model/heredoc-reader.ts';
 import { collectUntilNone } from '#src/features/lexer/model/lexer.ts';
 import { nextLineStart } from '#src/features/lexer/model/token-lexer.ts';
 import type { Operator, Token } from '#src/features/lexer/model/token.ts';
@@ -50,17 +50,29 @@ const parseTarget = (parser: Parser, operator: Token) => {
 };
 
 /**
+ * The parts of a heredoc's body, none when its delimiter never arrives.
+ */
+const bodyParts = (body: Option.Option<HeredocBody>) => {
+  return Option.match(body, {
+    onNone: Function.constant([]),
+    onSome: Struct.get('parts'),
+  });
+};
+
+/**
  * A heredoc: its delimiter and the body the lexer reads below the line.
  */
 const parseHeredoc = (parser: Parser, operator: Token, descriptor: Option.Option<number>) => {
   const stripTabs = Option.isSome(matchOperator(operator, ['<<-']));
   const target = parseTarget(parser, operator);
   const delimiter = wordText(target);
+  const quoted = isQuotedWord(target);
 
   const body = readHeredocBody(
     parser.lexer,
     {
       delimiter,
+      quoted,
       stripTabs,
     },
     nextLineStart(parser.lexer),
@@ -75,7 +87,8 @@ const parseHeredoc = (parser: Parser, operator: Token, descriptor: Option.Option
     }),
     delimiter,
     descriptor,
-    quoted: isQuotedWord(target),
+    parts: bodyParts(body),
+    quoted,
     span: spanSince(parser, operator.span.start),
     stripTabs,
   });
