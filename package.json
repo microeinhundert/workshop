@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@colbymchenry/codegraph": "1.6.4",
+    "@studio/oxlint-config": "*",
     "everystate": "0.4.2",
     "turbo": "2.11.13",
     "vite-plus": "1.7.0"
