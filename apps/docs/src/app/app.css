@@ -92,6 +92,16 @@ pre:has(> code.language-text) {
 }
 
 /**
+ * A heading's text, the link beside fumadocs' copy-anchor button, may shrink below its longest word and breaks it: a
+ * name such as `TrackerCapabilitiesEncoded` otherwise pushes the button, and its label positioned outside every
+ * clipping box, past the right edge of a 320 px phone.
+ */
+:is(h1, h2, h3, h4, h5, h6) > a[data-card] {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/**
  * A blank line of plain text holds an empty token, which fumadocs' `.line:empty` misses: it keeps a line's height.
  */
 code.language-text .line {
