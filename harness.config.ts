@@ -3,7 +3,7 @@ import { defineConfig } from '@studio/harness-kit';
 /**
  * What the verifier reads when a command is refused: the commands it may run.
  */
-const VERIFIER_COMMANDS = 'The verifier only runs: npm run check|lint|typecheck|test|fmt:check|boundaries; git status|diff|log|show, without --output; node -v.';
+const VERIFIER_COMMANDS = 'The verifier only runs: npm run check|lint|typecheck|test|fmt:check|boundaries, with no option but --filter and --; git status|diff|log|show, without --output; node -v.';
 
 /**
  * The repository's Claude Code hooks, which `harness-kit settings sync` writes into `.claude/settings.json`:
@@ -43,6 +43,19 @@ export default defineConfig({
         denyAssignments: true,
         denyWrites: true,
         message: VERIFIER_COMMANDS,
+      },
+      use: 'command-policy',
+    },
+    {
+      // The allow-list above admits `npm run <check>` by its words, which leave options out: this table refuses every
+      // option but `--` and turbo's `--filter`, so no argument passed on to a check writes files (`--fix`, `-u`,
+      // `--graph=…`, `--write`).
+      id: 'verifier-npm',
+      options: {
+        agentTypes: ['verifier'],
+        denyArgs: ['-(?!-$|-filter(?:=.*)?$).*'],
+        message: VERIFIER_COMMANDS,
+        tool: 'npm',
       },
       use: 'command-policy',
     },

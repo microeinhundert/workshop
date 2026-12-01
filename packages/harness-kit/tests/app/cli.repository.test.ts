@@ -23,7 +23,7 @@ const REPOSITORY = '/work/repository';
 /**
  * What the verifier reads when a command is refused.
  */
-const VERIFIER_FIX = 'Fix: The verifier only runs: npm run check|lint|typecheck|test|fmt:check|boundaries; git status|diff|log|show, without --output; node -v.';
+const VERIFIER_FIX = 'Fix: The verifier only runs: npm run check|lint|typecheck|test|fmt:check|boundaries, with no option but --filter and --; git status|diff|log|show, without --output; node -v.';
 
 /**
  * A temporary project holding the repository's configuration, which imports the kit's build as the repository does.
@@ -80,6 +80,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
         'npm run fmt:check',
         'npm run boundaries',
         'npm run test -- --filter=@studio/site',
+        'npm run test -- --filter @studio/harness-kit -- tests/app/cli.test.ts',
         '  npm run check\n',
         'git status',
         'git diff --stat HEAD~1',
@@ -107,6 +108,13 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
         'npm run check && git commit -am checked',
         'npm run check > checks.txt',
         'npm run test -- --filter=$(touch marker)',
+        'npm run lint -- -- --fix',
+        'npm run lint -- --fix',
+        'npm run test -- -- -u',
+        'npm run test -- --update',
+        'npm run check -- --graph=graph.svg',
+        'npm run check -- --graph',
+        'npm run -s fmt:check -- --write',
         'git diff --output=changes.txt',
         'git diff --output changes.txt',
         'git checkout main',
