@@ -1,4 +1,4 @@
-import { type CommandLineWalk, commandLineWalk, type Location, parse } from '@studio/shell-syntax';
+import { type CommandLineWalk, commandLineWalk, liveText, type Location, parse } from '@studio/shell-syntax';
 import { Array, Function, Option, pipe, Predicate, Record, RegExp, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -18,7 +18,9 @@ import { standardCommands } from '#src/shared/model/command-words.ts';
  * - `unresolved`: what it writes or runs that the guards cannot resolve, which they ask the user about.
  * - `substituted`: the writes whose target an expansion builds, with the text a guard matches instead.
  * - `hidden`: text a script of it evaluates that hides a command substitution (`hiddenCode`).
- * - `unparsed`: when the parser could not read all of it, the raw text, which a guard then matches and says so.
+ * - `unparsed`: when the parser could not read all of it, the raw text a guard then matches and says so: the text it
+ *   runs as code (`liveText`), without the bodies of heredocs that feed no interpreter, an unquoted body's
+ *   substitutions kept.
  */
 export interface ShellWrites {
   readonly hidden: Option.Option<string>;
@@ -157,7 +159,9 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
     patterns: resolution.patterns,
     resolved: resolution.resolved,
     substituted: lineSubstitutedWrites(redirections, walk, lineValues(result.script, location.environment)),
-    unparsed: Option.as(Option.liftPredicate(result, Predicate.isTagged('Partial')), command),
+    unparsed: Option.map(Option.liftPredicate(result, Predicate.isTagged('Partial')), () => {
+      return liveText(result);
+    }),
     unresolved: resolution.unresolved,
     writes: [
       ...redirectionWrites(redirections, location),

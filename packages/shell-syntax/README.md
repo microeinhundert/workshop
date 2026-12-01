@@ -35,7 +35,7 @@ Commands are read from the tree, so a mention inside a quoted string (`git commi
 
 An unquoted heredoc's body (`<<EOF`, `<<-EOF`) is expanded as the shell expands it, like text in double quotes: its `Heredoc` node holds the body's parts, and the commands its substitutions run are invocations like any other (`cat <<EOF` over a body holding `$(rm -rf x)` runs `rm -rf x`). A quoted opener (`<<'EOF'`, `<<"EOF"`, `<<\EOF`) keeps its body as one literal part, which runs nothing.
 
-`liveText` drops a heredoc's body unless the heredoc feeds an interpreter (a shell, `ssh`, `python`, `ruby`, `node`, `perl`, `source`, `xargs`, `eval`), directly or through the rest of a pipe. A here-string opens no body, and a heredoc whose delimiter never arrives keeps its lines, which the parser reads as commands. Unlike the reference harness, every opener of a line has its body.
+`liveText` drops a heredoc's body unless the heredoc feeds an interpreter (a shell, `ssh`, `python`, `ruby`, `node`, `perl`, `source`, `xargs`, `eval`), directly or through the rest of a pipe; the substitutions and expansions of an unquoted body stay in its place, one per line, since the shell runs them as it expands the body. A here-string opens no body, and a heredoc whose delimiter never arrives keeps its lines, which the parser reads as commands. Unlike the reference harness, every opener of a line has its body.
 
 ## The tests hold the reference harness's edge cases
 
