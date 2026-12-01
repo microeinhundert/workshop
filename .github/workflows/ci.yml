@@ -53,7 +53,7 @@ jobs:
       # Pull requests run only the tasks whose inputs their changes touch; every other event runs every task, which
       # the restored cache answers for unchanged inputs.
       - name: Format check, lint, type check, build and validate the plugin
-        run: npx turbo run fmt:check lint typecheck build ${{ github.event_name == 'pull_request' && '--affected' || '' }} --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
+        run: npx turbo run fmt:check fmt:root:check lint typecheck build ${{ github.event_name == 'pull_request' && '--affected' || '' }} --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
       # Restores dist/ from the cache when the tasks above built it.
       - name: Build the Site
         run: npx turbo run build --filter=@studio/site --output-logs=new-only --ui=stream

@@ -1,29 +1,16 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Option, Order, Path, pipe, Record, Ref, String } from 'effect';
-import { Command } from 'effect/cli';
 
-import { captureCommand, captureFolder, PERFORMANCE_FOLDER, SCREENSHOTS_FOLDER } from '#src/app/cli/capture-command.ts';
+import { captureFolder, PERFORMANCE_FOLDER, SCREENSHOTS_FOLDER } from '#src/app/cli/capture-command.ts';
 import { CAPTURE_FOLDER_VARIABLE, REFERENCE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { readBudget } from '#src/features/capture/api/budget-files.ts';
 import { CAPTURE_STATES } from '#src/features/capture/model/capture-states.ts';
-import { BUDGET_FOLDER, BUNDLE_FILE, STATE_BUDGETS_FOLDER } from '#src/features/capture/model/performance-budget.ts';
+import { BUNDLE_FILE, STATE_BUDGETS_FOLDER } from '#src/features/capture/model/performance-budget.ts';
 import { type SiteSpec, SiteSpecs } from '#src/features/run/lib/site-specs.ts';
-import { type PlaywrightBehaviour, withPlaywright } from '#tests/helpers/fake-playwright.ts';
+import { budgetFolder, capture, performanceFolder, statesFolder } from '#tests/helpers/capture-cli.ts';
 import { capturedHome, failedFor, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
-
-/**
- * The `capture` command line, run on the given arguments.
- */
-const capture = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'installed') => {
-  return withPlaywright(
-    ffmpeg,
-    Command.runWith(captureCommand, {
-      version: '0.0.0',
-    })(args),
-  );
-};
 
 /**
  * Specs whose first state loaded one build and the others another, as when the Site rebuilt midway.
@@ -37,27 +24,6 @@ const rebuiltAfterFirstState = capturedHome([], {
     return 'AAAAAAAA';
   },
 });
-
-/**
- * The performance folder of a capture folder.
- */
-const performanceFolder = (path: Path.Path, folder: string) => {
-  return path.join(folder, PERFORMANCE_FOLDER);
-};
-
-/**
- * The budget folder of a capture folder.
- */
-const budgetFolder = (path: Path.Path, folder: string) => {
-  return path.join(performanceFolder(path, folder), BUDGET_FOLDER);
-};
-
-/**
- * The folder of the state budget files in a capture folder.
- */
-const statesFolder = (path: Path.Path, folder: string) => {
-  return path.join(budgetFolder(path, folder), STATE_BUDGETS_FOLDER);
-};
 
 layer(NodeServices.layer)('Capture command', (it) => {
   it.effect('writes the budget of what every state measured as a bundle file and a file per state, and a screenshots folder per state', () => {

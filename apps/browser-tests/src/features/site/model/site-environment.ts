@@ -31,12 +31,14 @@ export const FIXED_CLOCK_START = '2026-11-28T12:00:00.000Z';
 
 /**
  * What the Site's environment under browser testing depends on: the stand-in's origin, whether the Effect UI DevTools
- * run and whether the Site's clock starts at {@link FIXED_CLOCK_START}.
+ * run, whether the Site's clock starts at {@link FIXED_CLOCK_START} and the folder the dev server keeps its local R2
+ * bucket and D1 database in.
  */
 export interface SiteEnvironmentOptions {
   readonly devTools: boolean;
   readonly fixedClock: boolean;
   readonly standInOrigin: string;
+  readonly stateFolder: string;
 }
 
 /**
@@ -46,11 +48,13 @@ export interface SiteEnvironmentOptions {
  * off for every run that measures it, so their overlay stays out of the screenshots, the axe results and the bundle
  * budgets. With `fixedClock`, as every run that measures the Site has, `STUDIO_CLOCK_START` sets the Site's clock to
  * {@link FIXED_CLOCK_START} when the dev server starts, from where it advances in real time across Worker reloads;
- * without it, as for `serve`, the Site keeps the real clock, whatever the caller's environment says. It never carries
+ * without it, as for `serve`, the Site keeps the real clock, whatever the caller's environment says.
+ * `STUDIO_STATE_FOLDER` names the folder the Site's local storage is kept in (`persistState` of its Cloudflare plugin),
+ * so two dev servers at once each open a database of their own. It never carries
  * `VITEST`: the Site's configuration leaves the Worker out when Vitest loads it, and a suite of this package that
  * starts the dev server would otherwise pass its own on.
  */
-export const siteEnvironment = ({ devTools, fixedClock, standInOrigin }: SiteEnvironmentOptions) => {
+export const siteEnvironment = ({ devTools, fixedClock, standInOrigin, stateFolder }: SiteEnvironmentOptions) => {
   return {
     ...WITHHELD_SECRETS,
     CLOUDFLARE_INCLUDE_PROCESS_ENV: 'true',
@@ -59,6 +63,7 @@ export const siteEnvironment = ({ devTools, fixedClock, standInOrigin }: SiteEnv
     [STAND_IN_ORIGIN_VARIABLE]: standInOrigin,
     STUDIO_CLOCK_START: fixedClock ? FIXED_CLOCK_START : undefined,
     STUDIO_DEVTOOLS: devTools ? 'true' : 'false',
+    STUDIO_STATE_FOLDER: stateFolder,
     VITEST: undefined,
     WIKIMEDIA_USER_AGENT: TEST_WIKIMEDIA_USER_AGENT,
   };

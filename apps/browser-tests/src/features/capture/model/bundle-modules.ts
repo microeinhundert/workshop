@@ -4,8 +4,8 @@ import { Array, Option, Order, pipe, Record, Schema, Tuple } from 'effect';
 import { CapturedModulesSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
 
 /**
- * The size of every module of the Site's browser bundle, by its name: the length of its rendered code before minifying,
- * as the dev server serves it (`moduleSizes` of `@studio/vite-plugins/bundle-modules`).
+ * The size of every module of the Site's browser bundle, by its name: the length of its final code, tree-shaken and
+ * minified, as the dev server serves it (`moduleSizes` of `@studio/vite-plugins/bundle-modules`).
  */
 export type ModuleSizes = typeof ModuleSizesSchema.Type;
 

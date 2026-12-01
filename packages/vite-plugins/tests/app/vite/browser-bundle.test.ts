@@ -47,8 +47,8 @@ const UNUSED_SCHEMA_PROJECT = {
  */
 const HEAVY_MODULE_PROJECT = {
   'document.ts': 'export const page = 1;\n',
-  'heavy.ts': "export const heavy = 'heavy';\n",
-  'hydrate.ts': "import { label } from 'sizes';\n\nimport { heavy } from './heavy.ts';\n\ndocument.title = label(heavy);\n",
+  'heavy.ts': "export const heavy = (text: string): string => {\n  return text.concat(' is heavy');\n};\n",
+  'hydrate.ts': "import { label } from 'sizes';\n\nimport { heavy } from './heavy.ts';\n\ndocument.title = heavy(label(document.title));\n",
   'node_modules/sizes/index.js': 'export const label = (text) => {\n  return text.toUpperCase();\n};\n',
   'node_modules/sizes/package.json': '{ "name": "sizes", "type": "module", "main": "index.js" }\n',
 };
@@ -85,6 +85,25 @@ layer(NodeServices.layer)('Browser bundle', (it) => {
       const files = yield* builtBrowserProject;
 
       assert.match(Array.join(sharedNames(files), ','), /^shared-[\w-]+\.js$/u);
+    });
+  });
+
+  it.effect('serves no source map from the page or the widget build, neither as a file nor named in the code of a chunk', () => {
+    return Effect.gen(function* () {
+      const page = yield* builtBrowserProject;
+      const widget = yield* builtWidgetProject;
+      const files = [...page, ...widget];
+
+      const names = Array.map(files, ({ fileName }) => {
+        return fileName;
+      });
+
+      const code = Array.map(chunksOf(files), ({ code: chunkCode }) => {
+        return chunkCode;
+      });
+
+      assert.notInclude(Array.join(names, ','), '.map');
+      assert.notInclude(Array.join(code, '\n'), 'sourceMappingURL');
     });
   });
 
@@ -238,6 +257,31 @@ layer(NodeServices.layer)('Browser bundle', (it) => {
     });
   });
 
+  it.effect('fails naming a module kept out of the browser bundle that the widget holds, with its reason', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectOf({
+        ...HEAVY_MODULE_PROJECT,
+        'widget.ts': HEAVY_MODULE_PROJECT['hydrate.ts'],
+      });
+
+      const failure = yield* Effect.flip(
+        bundleWidgetEntry({
+          define: {},
+          entries: WIDGET_ENTRY,
+          keptOut: [
+            {
+              module: 'heavy.ts',
+              reason: 'it is too heavy',
+            },
+          ],
+          root,
+        }),
+      );
+
+      assert.include(failure.message, 'heavy.ts: it is too heavy');
+    });
+  });
+
   it.effect('fails when the widget entry does not exist', () => {
     return Effect.gen(function* () {
       const root = yield* projectOf({});
@@ -246,6 +290,7 @@ layer(NodeServices.layer)('Browser bundle', (it) => {
         bundleWidgetEntry({
           define: {},
           entries: WIDGET_ENTRY,
+          keptOut: [],
           root,
         }),
       );

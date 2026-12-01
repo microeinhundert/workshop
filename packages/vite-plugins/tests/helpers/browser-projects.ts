@@ -86,6 +86,7 @@ export const builtWidgetProject = Effect.gen(function* () {
   return yield* bundleWidgetEntry({
     define: {},
     entries: WIDGET_ENTRY,
+    keptOut: [],
     root,
   });
 });

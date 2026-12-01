@@ -3,10 +3,23 @@ import { Effect, Inspectable } from 'effect';
 import { GzipFailed } from '#src/shared/lib/gzip-failures.ts';
 
 /**
- * The size of some bytes once gzipped, as a server compresses a script or stylesheet it sends. It fails with
- * `GzipFailed` when the platform's compression stream rejects.
+ * A stream that compresses bytes, as the platform's gzip `CompressionStream` does.
  */
-export const gzippedSize = (bytes: Uint8Array<ArrayBuffer>) => {
+type Compression = () => Pick<CompressionStream, 'readable' | 'writable'>;
+
+/**
+ * The platform's gzip compression, as a server compresses what it sends.
+ */
+const PLATFORM_GZIP: Compression = () => {
+  return new CompressionStream('gzip');
+};
+
+/**
+ * The size of some bytes once gzipped, as a server compresses a script or stylesheet it sends. It fails with
+ * `GzipFailed` when the compression stream rejects; `compression` is the platform's gzip unless a caller, such as a test
+ * of that failure, hands it another.
+ */
+export const gzippedSize = (bytes: Uint8Array<ArrayBuffer>, compression: Compression = PLATFORM_GZIP) => {
   return Effect.tryPromise({
     catch: (cause) => {
       return GzipFailed.make({
@@ -15,7 +28,7 @@ export const gzippedSize = (bytes: Uint8Array<ArrayBuffer>) => {
       });
     },
     try: () => {
-      return new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+      return new Response(new Blob([bytes]).stream().pipeThrough(compression())).arrayBuffer();
     },
   }).pipe(
     Effect.map((compressed) => {
