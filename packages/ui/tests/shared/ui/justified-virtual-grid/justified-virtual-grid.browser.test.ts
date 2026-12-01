@@ -1,10 +1,11 @@
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { documentContainer } from '@studio/test-kit/features/views/lib/document-container.ts';
 import { Array, Effect, Function, Option, Schema } from 'effect';
 
 import { JustifiedVirtualGrid } from '#src/shared/ui/justified-virtual-grid/justified-virtual-grid.ts';
-import { documentContainer, studioTokens } from '#tests/helpers/document-container.ts';
+import { studioTokens } from '#tests/helpers/studio-tokens.ts';
 
 /**
  * Eight square photos in rows aiming at 200px on a grid taken to be 1000px wide, so five fill a row until the grid is

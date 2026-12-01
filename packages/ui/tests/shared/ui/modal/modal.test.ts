@@ -3,11 +3,11 @@ import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { heldAtAnyMoment, settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { documentContainer } from '@studio/test-kit/features/views/lib/document-container.ts';
 import { Effect, Function, Option, pipe, Predicate, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Modal, ModalIdSchema, ModalPanel } from '#src/shared/ui/modal/modal.ts';
-import { documentContainer } from '#tests/helpers/document-container.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 
 import styles from '#src/shared/ui/modal/modal.module.css';

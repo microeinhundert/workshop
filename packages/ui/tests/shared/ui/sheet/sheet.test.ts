@@ -4,13 +4,14 @@ import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
 import { quiet, settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { documentContainer } from '@studio/test-kit/features/views/lib/document-container.ts';
 import { Effect, Function, Number, Option, pipe, Predicate, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Sheet, SheetPanel } from '#src/shared/ui/sheet/sheet.ts';
 import { StudioToasts, ToastIdSchema, Toasts } from '#src/shared/ui/studio-toasts/studio-toasts.ts';
-import { documentContainer, studioTokens } from '#tests/helpers/document-container.ts';
 import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
+import { studioTokens } from '#tests/helpers/studio-tokens.ts';
 import { swipeDown } from '#tests/helpers/swipe.ts';
 
 import styles from '#src/shared/ui/sheet/sheet.module.css';
