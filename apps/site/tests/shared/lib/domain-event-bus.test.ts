@@ -29,7 +29,10 @@ class SliceEvents extends Context.Service<SliceEvents, EventBus<typeof SliceEven
  */
 const loggedBus = loggedDomainEvents(SliceEvents, SliceEventSchema).pipe(Layer.provideMerge(structuredLogs));
 
-layer(loggedBus)('Domain event log', (it) => {
+// A test console per case, so each reads only what its own run printed.
+layer(loggedBus, {
+  buildPerTest: true,
+})('Domain event log', (it) => {
   it.effect('logs each published event under one event name, annotated with its encoded fields and tag', () => {
     return Effect.gen(function* () {
       const sliceEvents = yield* SliceEvents;

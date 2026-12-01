@@ -63,7 +63,7 @@ describe('the report of a lint run', () => {
 
   it.effect('fails with the decoding error when the report does not decode', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(readHits('site', 'not json', 'studio(no-throw)'));
+      const failure = yield* Effect.flip(readHits('site', 'not json', ['studio(no-throw)']));
 
       assert.instanceOf(failure, LintRunFailed);
       assert.include(failure.message, 'The lint run of site failed: its report did not decode');
@@ -74,7 +74,7 @@ describe('the report of a lint run', () => {
 
   it.effect('fails with the diagnostics without a rule when the report holds a parse error', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(readHits('site', REPORT, 'studio(no-throw)'));
+      const failure = yield* Effect.flip(readHits('site', REPORT, ['studio(no-throw)']));
 
       assert.instanceOf(failure, LintRunFailed);
       assert.include(failure.message, 'a diagnostic without a rule (usually a parse error)');
@@ -112,9 +112,23 @@ describe('the report of a lint run', () => {
 
   it.effect('reads the hits of a report without a parse error', () => {
     return Effect.gen(function* () {
-      const hits = yield* readHits('site', '{"diagnostics":[{"message":"M","code":"studio(r)","filename":"a.ts","labels":[]}]}', 'studio(r)');
+      const hits = yield* readHits('site', '{"diagnostics":[{"message":"M","code":"studio(r)","filename":"a.ts","labels":[]}]}', ['studio(r)']);
 
-      assert.deepStrictEqual(hits, ['site/a.ts:1:1 M']);
+      assert.deepStrictEqual(hits, {
+        'studio(r)': ['site/a.ts:1:1 M'],
+      });
+    });
+  });
+
+  it.effect('reads the hits of several rules from one report, by rule, with none for a rule it does not hold', () => {
+    return Effect.gen(function* () {
+      const hits = yield* readHits('site', '{"diagnostics":[{"message":"M","code":"studio(r)","filename":"a.ts","labels":[]},{"message":"N","code":"studio(s)","filename":"b.ts","labels":[]}]}', ['studio(s)', 'studio(r)', 'studio(t)']);
+
+      assert.deepStrictEqual(hits, {
+        'studio(r)': ['site/a.ts:1:1 M'],
+        'studio(s)': ['site/b.ts:1:1 N'],
+        'studio(t)': [],
+      });
     });
   });
 

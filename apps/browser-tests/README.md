@@ -87,6 +87,17 @@ Specs are Playwright tests, one test per file except the capture specs: the hand
 
 Every spec runs in a recorded browser, so `run`, `capture`, `verify` and `e2e` need the ffmpeg build the pinned `@playwright/test` records video with (revision 1013 for 1.65.1, in `$PLAYWRIGHT_BROWSERS_PATH/ffmpeg-<revision>`). Each command runs `requireFfmpegBuild` (`src/features/browser/api/ffmpeg-build.ts`) as the first step of its handler, before it plans, writes results or starts a Site: it reads from `playwright install --dry-run ffmpeg` where that build belongs and which executable it holds (`ffmpeg-linux`), and fails at once when the folder holds no such executable, naming the folder. Install it with `npx playwright install ffmpeg`. A cloud session whose network policy blocks the download ships an older build (`ffmpeg-1011` in `/opt/pw-browsers`): link it under the name the failure gives, for example `ln -s /opt/pw-browsers/ffmpeg-1011 /opt/pw-browsers/ffmpeg-1013`.
 
+### The Chromium build
+
+Every spec runs in the Chromium build the pinned `@playwright/test` launches (revision 1255 for 1.65.1: `chromium_headless_shell-1255` for a headless run, `chromium-1255` with a window, both in `$PLAYWRIGHT_BROWSERS_PATH`); `npx playwright install --dry-run chromium` names them. Install them with `npx playwright install --only-shell chromium` (the line under "Usage"). A cloud session whose network policy blocks the download ships older builds (`chromium-1243` and `chromium_headless_shell-1243` in `/opt/pw-browsers`), and without the pinned ones every case of `run`, `capture`, `verify` and `e2e` fails once its Site has started, with `browserType.launch: Executable doesn't exist at …/chromium_headless_shell-1255/…`. Link the shipped builds under the pinned names, as the ffmpeg build above, and the commands run on them:
+
+```sh
+ln -s "$PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-1243" "$PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-1255"
+ln -s "$PLAYWRIGHT_BROWSERS_PATH/chromium-1243" "$PLAYWRIGHT_BROWSERS_PATH/chromium-1255"
+```
+
+A run on an older build than the pinned one is a stand-in for the cloud session: Playwright supports the browser it pins, so the CI's `browser` job, which installs it, stays the reference.
+
 ## How the Site is captured
 
 `capture` (`src/app/cli/capture-command.ts`) records what the Site looks like and how fast it is, so a rewrite of its frontend can be compared with it: the screenshots are the visual reference and the budget is the most the rewrite may take.

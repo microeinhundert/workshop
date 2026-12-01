@@ -79,6 +79,8 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-sensitive-log-annotations': 'error',
   'studio/no-service-constructor-imports': 'error',
   'studio/no-shape-in-symbol-names': 'error',
+  // Enabled for tests below; only a test reads the test console.
+  'studio/no-shared-console-reads': 'off',
   'studio/no-shared-memory-history': 'error',
   'studio/no-skeleton-components': 'error',
   // Enabled for source below; the tests' SQLite stand-in for the database implements `atomically` with a transaction.
@@ -187,6 +189,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-inline-codec': 'off',
       'studio/no-module-scope-run': 'error',
       'studio/no-scene-start': 'error',
+      'studio/no-shared-console-reads': 'error',
       'studio/no-try-catch-in-tests': 'error',
       'studio/no-vitest-spies': 'error',
       // A test host or a stand-in component sits beside the hosts and components of the suite it serves.
