@@ -139,6 +139,11 @@ const runBin = Effect.fn('runBin')(function* (config: string, input: HookInput) 
 });
 
 /**
+ * How long the quoted messages' case may run: each quoted message runs the bundled bin once, a Node process per call.
+ */
+const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(1));
+
+/**
  * Whether the bin's standard error is the refusal a page quotes, byte for byte: the quoted text and a line break, or,
  * as a page may quote a refusal without its fix, the quoted text followed by its `Fix:` line. Nothing may come before
  * it.
@@ -185,50 +190,54 @@ const DECIDED_CALLS: readonly DecidedCall[] = [
 layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/repository', 'feat/abc-1-docs')])), {
   buildPerTest: true,
 })('What the pages say the agent reads', (it) => {
-  it.effect('is what the hook writes for the call, from the example configuration the page shows', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
+  it.effect(
+    'is what the hook writes for the call, from the example configuration the page shows',
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
 
-      const problems = yield* Effect.forEach(
-        QUOTED_MESSAGES,
-        Effect.fnUntraced(function* (quoted: QuotedMessage) {
-          const call = preToolUse(quoted.command);
+        const problems = yield* Effect.forEach(
+          QUOTED_MESSAGES,
+          Effect.fnUntraced(function* (quoted: QuotedMessage) {
+            const call = preToolUse(quoted.command);
 
-          const input: HookInput = {
-            ...call,
-            agentType: Option.fromUndefinedOr(quoted.agentType),
-          };
+            const input: HookInput = {
+              ...call,
+              agentType: Option.fromUndefinedOr(quoted.agentType),
+            };
 
-          const run = yield* runHook(path.resolve('examples', quoted.config), input);
-          const bin = yield* runBin(path.resolve('examples', quoted.config), input);
+            const run = yield* runHook(path.resolve('examples', quoted.config), input);
+            const bin = yield* runBin(path.resolve('examples', quoted.config), input);
 
-          const page = yield* fileSystem.readFileString(path.join(CONTENT_FOLDER, quoted.page));
+            const page = yield* fileSystem.readFileString(path.join(CONTENT_FOLDER, quoted.page));
 
-          const answered = pipe(run.stderr, String.includes(quoted.text));
-          const answeredByBin = bin.exitCode === 2 && isRefusalQuoting(quoted.text)(bin.stderr);
-          const quotedOnPage = pipe(page, String.includes(quoted.text));
+            const answered = pipe(run.stderr, String.includes(quoted.text));
+            const answeredByBin = bin.exitCode === 2 && isRefusalQuoting(quoted.text)(bin.stderr);
+            const quotedOnPage = pipe(page, String.includes(quoted.text));
 
-          return [
-            ...Array.filter([`${quoted.config} answers \`${quoted.command}\` with: ${run.stderr}`], () => {
-              return !answered;
-            }),
-            ...Array.filter([`the bin answers \`${quoted.command}\` under ${quoted.config} with exit ${bin.exitCode} and: ${bin.stderr}`], () => {
-              return !answeredByBin;
-            }),
-            ...Array.filter([`${quoted.page} does not quote: ${quoted.text}`], () => {
-              return !quotedOnPage;
-            }),
-          ];
-        }),
-        {
-          concurrency: 1,
-        },
-      );
+            return [
+              ...Array.filter([`${quoted.config} answers \`${quoted.command}\` with: ${run.stderr}`], () => {
+                return !answered;
+              }),
+              ...Array.filter([`the bin answers \`${quoted.command}\` under ${quoted.config} with exit ${bin.exitCode} and: ${bin.stderr}`], () => {
+                return !answeredByBin;
+              }),
+              ...Array.filter([`${quoted.page} does not quote: ${quoted.text}`], () => {
+                return !quotedOnPage;
+              }),
+            ];
+          }),
+          {
+            concurrency: 1,
+          },
+        );
 
-      assert.deepStrictEqual(Array.flatten(problems), []);
-    });
-  });
+        assert.deepStrictEqual(Array.flatten(problems), []);
+      });
+    },
+    CASE_TIMEOUT,
+  );
 
   it.effect("answers each call of a recipe's table of what it catches as the table shows", () => {
     return Effect.gen(function* () {
