@@ -69,7 +69,7 @@ layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
           '/flux-person-compose-studio/docs/concepts/policies-and-decisions',
           '/flux-person-compose-studio/docs/policies',
           '/flux-person-compose-studio/docs/guides/migrating',
-          '/flux-person-compose-studio/docs/integrations/github',
+          '/flux-person-compose-studio/docs/adapters/github',
           '/flux-person-compose-studio/docs/reference/cli',
         ],
       );
@@ -145,6 +145,24 @@ layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
       const data = yield* servedText('docs.data');
 
       assert.include(data, 'index.mdx');
+    });
+  });
+
+  it.effect('serves no data beside the files of the resource routes, which no navigation loads', () => {
+    return Effect.gen(function* () {
+      const paths = ['llms.txt.data', 'llms-full.txt.data', 'sitemap.xml.data', 'api/search.data', 'markdown/docs/faq.md.data'];
+
+      const statuses = yield* Effect.forEach(
+        paths,
+        (path) => {
+          return servedStatus(String.concat(SITE_BASE, path));
+        },
+        {
+          concurrency: 'unbounded',
+        },
+      );
+
+      assert.deepStrictEqual(statuses, Array.replicate(404, paths.length));
     });
   });
 

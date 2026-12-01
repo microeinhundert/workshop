@@ -10,7 +10,7 @@ Several Policies need to ask about pull requests and issues: whether a branch ha
 1. Install `gh` and sign in: `gh auth login`, or set `GH_TOKEN` in the environment Claude Code starts with.
 2. Name the adapters in the configuration, `forge` and `tracker`, each `{ use: 'github', options }`:
 
-<include meta='title="harness.config.ts"'>../../../examples/integrations/github.config.ts</include>
+<include meta='title="harness.config.ts"'>../../../examples/adapters/github.config.ts</include>
 
 3. Check them: `harness-kit config check` asks each adapter what it can do and which account it is signed in as, which proves the credentials.
 
@@ -62,5 +62,5 @@ A failing `gh` is reported as one of the protocol's kinds: not found (404), not 
 ## Related
 
 - [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): the checks that read the forge and the tracker.
-- [Jira](/docs/integrations/jira): Jira Cloud as the tracker.
+- [Jira](/docs/adapters/jira): Jira Cloud as the tracker.
 - [Internals: Forge and tracker](/docs/internals/forge-and-tracker).

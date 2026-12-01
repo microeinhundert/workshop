@@ -5,7 +5,7 @@ Studio composes a person into a scene with FLUX image generation and keeps the u
 ## Language
 
 **Claim**:
-A draft's hold by the request submitted from it (`lastJob`): while an individual generation it names stands (running, finished or of uncertain outcome), no other request is paid for from the draft. Until that generation has a record, the claim holds for one minute. A generation group it names holds nothing back, since it lives beside individual generations. Edits of the draft keep the claim.
+A draft's hold by the request submitted from it (`lastJob`): while an individual generation it names stands (running, finished or of uncertain outcome), no other request is paid for from the draft. Until that generation has a record, the claim holds for one minute. A generation group it names holds nothing back, since it lives beside individual generations. Edits of the draft keep the claim. Unrelated to harness-kit's Touch.
 _Avoid_: Lock, reservation, last job
 
 **Favorite**:
@@ -80,5 +80,5 @@ The ecosystem a folder belongs to (`ruby`, `node`, `kustomize` by default), dete
 _Avoid_: Language, toolchain, plugin
 
 **Touch**:
-A harness's record that the session changed a branch in a working copy, written by post hooks; stop checks judge only what the session touched, so a session with no Touch is never blocked. Unrelated to a draft's Claim.
-_Avoid_: Claim, mark, footprint
+A harness's record that the session changed a branch in a working copy, written by post hooks; stop checks judge only what the session touched, so a session with no Touch is never blocked.
+_Avoid_: Mark, footprint

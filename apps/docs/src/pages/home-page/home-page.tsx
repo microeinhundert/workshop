@@ -95,8 +95,8 @@ const MORE_LINKS: readonly DocsLink[] = [
   },
   {
     description: 'GitHub, Jira, and executables in any language over the JSON protocol.',
-    title: 'Integrations',
-    to: `${DOCS_ROUTE}/integrations/github`,
+    title: 'Adapters',
+    to: `${DOCS_ROUTE}/adapters/github`,
   },
   {
     description: 'The command line, the configuration, the protocol and the presets, generated from the code.',

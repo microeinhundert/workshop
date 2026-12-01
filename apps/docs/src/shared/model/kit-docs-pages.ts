@@ -18,7 +18,7 @@ export const KIT_DOCS_FOLDER = 'internals';
 export const KIT_DOC_READER_PAGES = LookupTable.make({
   'command.md': '/docs/policies/commands',
   'configuration.md': '/docs/concepts/configuration',
-  'forge-and-tracker.md': '/docs/integrations/github',
+  'forge-and-tracker.md': '/docs/adapters/github',
   'format.md': '/docs/policies/formatting',
   'gates.md': '/docs/policies/gates',
   'guards.md': '/docs/policies/git-and-forge',
@@ -29,7 +29,7 @@ export const KIT_DOC_READER_PAGES = LookupTable.make({
   'power.md': '/docs/policies/keep-awake',
   'project.md': '/docs/concepts/projects-and-stacks',
   'protection.md': '/docs/policies/protection',
-  'protocol.md': '/docs/integrations/protocol',
+  'protocol.md': '/docs/adapters/protocol',
   'session-start.md': '/docs/policies/session-start',
   'session.md': '/docs/concepts/sessions-and-stop-checks',
 });

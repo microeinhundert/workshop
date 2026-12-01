@@ -33,7 +33,9 @@ export const docs = defineDocs({
           id: 'package-manager',
         },
       },
-      // Each page links the first use of each glossary term to its entry on the Glossary page.
+      // Each page links the first use of each glossary term to its entry on the Glossary page. A plugin here changes the
+      // syntax tree in place: one that copies a node garbles the processed Markdown below (README, "Files for search
+      // engines and coding agents").
       remarkPlugins: (plugins) => {
         return [
           ...plugins,

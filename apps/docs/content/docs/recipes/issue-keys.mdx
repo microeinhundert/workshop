@@ -9,7 +9,7 @@ description: Require every branch to name its Jira issue, refuse commits on main
 
 <include meta='title="harness.config.ts"'>../../../examples/recipes/issue-keys.config.ts</include>
 
-The Jira adapter reads `JIRA_EMAIL` and `JIRA_API_TOKEN` from the environment; the GitHub forge uses the `gh` command line. The [Jira](/docs/integrations/jira) and [GitHub](/docs/integrations/github) pages set them up.
+The Jira adapter reads `JIRA_EMAIL` and `JIRA_API_TOKEN` from the environment; the GitHub forge uses the `gh` command line. The [Jira](/docs/adapters/jira) and [GitHub](/docs/adapters/github) pages set them up.
 
 ## Try it
 
@@ -42,7 +42,7 @@ An issue behind its pull request blocks the stop: <Decision kind="deny">block-st
 </Accordion>
 <Accordion title="GitHub Issues instead of Jira">
 
-Use the `github` tracker adapter, whose statuses are labels. The [GitHub](/docs/integrations/github) page has a full example.
+Use the `github` tracker adapter, whose statuses are labels. The [GitHub](/docs/adapters/github) page has a full example.
 
 </Accordion>
 </Accordions>

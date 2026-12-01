@@ -35,7 +35,7 @@ A push to `release/2.4` gets the same answer. A push of `feat/shop-142-cart` pas
 
 `push-target` reads the commands a Bash call would actually run: after `cd`, with `git -C`, behind wrappers and inside `sh -c`. It asks git where each push goes, so a refspec like `HEAD:main` or a branch whose upstream is `main` is caught too.
 
-Leave `protectedBranches` out to protect the repository's default branch, the one `origin/HEAD` names. With a [forge](/docs/integrations/github) configured, it also refuses a push to a copy of a branch that already has an open pull request.
+Leave `protectedBranches` out to protect the repository's default branch, the one `origin/HEAD` names. With a [forge](/docs/adapters/github) configured, it also refuses a push to a copy of a branch that already has an open pull request.
 
 </Accordion>
 <Accordion title="Also stop commits on main">

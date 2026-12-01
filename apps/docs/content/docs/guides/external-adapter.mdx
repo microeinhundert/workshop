@@ -8,7 +8,7 @@ An executable can do two jobs for harness-kit:
 - decide hook calls as an **external Policy**;
 - answer for a forge, a tracker or a project catalog as an **adapter**.
 
-Both read one JSON object on standard input and write one on standard output, as the [protocol](/docs/integrations/protocol) describes. This guide builds one of each as a shell script; any language works the same way.
+Both read one JSON object on standard input and write one on standard output, as the [protocol](/docs/adapters/protocol) describes. This guide builds one of each as a shell script; any language works the same way.
 
 ## An external Policy
 
@@ -82,5 +82,5 @@ An operation the adapter does not list is never called: the kit fails it as unsu
 
 ## Related
 
-- [External Policies and adapters](/docs/integrations/protocol): the protocol in full.
+- [External Policies and adapters](/docs/adapters/protocol): the protocol in full.
 - [Protocol reference](/docs/reference/protocol): every message's schema.
