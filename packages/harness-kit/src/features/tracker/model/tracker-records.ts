@@ -19,6 +19,8 @@ export type StatusCategory = typeof StatusCategorySchema.Type;
 export const IssueStatusSchema = Schema.Struct({
   category: StatusCategorySchema,
   name: Schema.String,
+}).annotate({
+  identifier: 'IssueStatus',
 });
 
 /**
@@ -33,6 +35,8 @@ export type IssueStatus = typeof IssueStatusSchema.Type;
 export const IssueTypeSchema = Schema.Struct({
   level: Schema.Int,
   name: Schema.String,
+}).annotate({
+  identifier: 'IssueType',
 });
 
 /**
@@ -54,6 +58,9 @@ export const PersonSchema = Schema.Struct({
 }).pipe(
   Schema.encodeKeys({
     accountId: 'account_id',
+  }),
+  Schema.annotate({
+    identifier: 'Person',
   }),
 );
 
@@ -81,6 +88,8 @@ export const IssueLinkSchema = Schema.Struct({
   id: LinkIdSchema,
   to: Schema.String,
   type: Schema.String,
+}).annotate({
+  identifier: 'IssueLink',
 });
 
 /**
@@ -120,6 +129,9 @@ export const IssueDetailsSchema = Schema.Struct({
   Schema.encodeKeys({
     descriptionMd: 'description_md',
   }),
+  Schema.annotate({
+    identifier: 'IssueDetails',
+  }),
 );
 
 /**
@@ -140,6 +152,9 @@ export const IssueCommentSchema = Schema.Struct({
   Schema.encodeKeys({
     bodyMd: 'body_md',
     createdAt: 'created_at',
+  }),
+  Schema.annotate({
+    identifier: 'IssueComment',
   }),
 );
 
@@ -169,6 +184,9 @@ export const TrackerCapabilitiesSchema = Schema.Struct({
     keyPattern: 'key_pattern',
     mcpWriteTools: 'mcp_write_tools',
   }),
+  Schema.annotate({
+    identifier: 'TrackerCapabilities',
+  }),
 );
 
 /**
@@ -183,6 +201,8 @@ export const FoundIssueSchema = Schema.Struct({
   key: Schema.String,
   title: Schema.String,
   url: Schema.String,
+}).annotate({
+  identifier: 'FoundIssue',
 });
 
 /**
@@ -202,6 +222,8 @@ export const SprintSchema = Schema.Struct({
   id: SprintIdSchema,
   name: Schema.String,
   state: Schema.String,
+}).annotate({
+  identifier: 'Sprint',
 });
 
 /**

@@ -77,6 +77,16 @@ const isOwnKey = (_value: Schema.Json, key: string) => {
 /**
  * A Schema with every reference to its document's definitions replaced by the definition, and without the keys a
  * standalone Schema carries, so that two parts of the same shape read alike whether or not their Schemas named them.
+ *
+ * Effect 4.1.6 names one record differently from message to message, which is why the page resolves every reference
+ * and shares parts by their shape rather than by their names. Its JSON Schema refers to every identified record
+ * (`defaultReferencePolicy`, `node_modules/effect/src/internal/schema/toRepresentation.ts`), keyed by the record's AST:
+ * a record that is a transformation (`encodeKeys`, `OptionFromNullOr`) is named `<identifier>Encoded` where a message
+ * holds it directly, but `encodeKeys` builds a record's encoded side from `toEncoded` of each field
+ * (`node_modules/effect/src/Schema.ts`, `encodeKeys`), which drops a transformed field's identifier, so the same record
+ * inside an `encodeKeys` record is inlined; and two ASTs of one identifier in one message, such as a record and its
+ * `toEncoded` copy, are named `<identifier>` and `<identifier>_1` (`getReference`). harness-kit's
+ * `tests/shared/model/protocol-schema.test.ts` pins each case.
  */
 const inlined = (definitions: JsonRecord, node: Schema.Json): Schema.Json => {
   if (isJsonArray(node)) {

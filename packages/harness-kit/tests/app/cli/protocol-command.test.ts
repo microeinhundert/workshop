@@ -81,7 +81,11 @@ layer(SESSION_STATE_LAYER, {
       const schemas = yield* printedSchemas;
 
       assert.deepNestedPropertyVal(schemas, 'contracts.adapter.capabilities.response.properties.output.required', ['operations']);
-      assert.deepNestedPropertyVal(schemas, 'contracts.tracker.capabilities.response.properties.output.required', ['cli_write_patterns', 'create_patterns', 'issue_url_template', 'key_pattern', 'mcp_write_tools', 'operations']);
+      // The tracker's capabilities are an identified record, which the response refers to in its definitions.
+      assert.deepNestedPropertyVal(schemas, 'contracts.tracker.capabilities.response.properties.output', {
+        $ref: '#/$defs/TrackerCapabilitiesEncoded',
+      });
+      assert.deepNestedPropertyVal(schemas, 'contracts.tracker.capabilities.response.$defs.TrackerCapabilitiesEncoded.required', ['cli_write_patterns', 'create_patterns', 'issue_url_template', 'key_pattern', 'mcp_write_tools', 'operations']);
     });
   });
 
