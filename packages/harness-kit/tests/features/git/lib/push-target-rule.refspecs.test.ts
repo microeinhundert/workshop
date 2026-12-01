@@ -56,4 +56,12 @@ layer(NodeServices.layer)('pushTargetRule refspecs', (it) => {
       assert.isTrue(noneRefused(passed));
     });
   });
+
+  it.effect('refuses --all and --branches when git cannot list the local branches, saying so', () => {
+    return Effect.gen(function* () {
+      const answers = yield* judgeAll(RULE, ON_FEATURE, ['git push --all origin', 'git push --branches origin']);
+
+      assert.deepStrictEqual(reasonsOf(answers), Array.replicate('Blocked: this push writes every local branch, and git did not list them, so whether it writes a shared branch is unknown.', 2));
+    });
+  });
 });

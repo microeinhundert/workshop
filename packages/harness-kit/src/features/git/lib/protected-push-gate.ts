@@ -94,25 +94,35 @@ const sharedRefspec = (context: PushContext) => {
 };
 
 /**
- * The local branches of the repository a push runs in; none listed where git does not answer.
+ * The local branches of the repository a push runs in; none where git does not list them.
  */
 const localBranches = (location: GitLocation) => {
-  return Effect.map(readLines(location, ['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/heads/']), Option.getOrElse(Array.empty<string>));
+  return readLines(location, ['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/heads/']);
 };
 
 /**
- * The first shared branch a push of every local branch (`--all`, `--branches`) writes to.
+ * The refusal of a push of every local branch (`--all`, `--branches`): when one of them is shared, or when git does not
+ * list them, so which branches it writes is unknown.
  */
-const everyBranchShared = Effect.fnUntraced(function* (context: PushContext, location: GitLocation) {
+const everyBranchRefusal = Effect.fnUntraced(function* (context: PushContext, location: GitLocation) {
   if (!context.args.everyBranch) {
     return Option.none();
   }
 
   const branches = yield* localBranches(location);
 
-  return Array.findFirst(branches, (branch) => {
-    return listed(context.sharedBranches, branch);
-  });
+  if (Option.isNone(branches)) {
+    return refusal('Blocked: this push writes every local branch, and git did not list them, so whether it writes a shared branch is unknown.', `Push your branches by name: git push ${context.remote} <branch>:refs/heads/<branch>. ${OWN_RUN}`);
+  }
+
+  return Option.flatMap(
+    Array.findFirst(branches.value, (branch) => {
+      return listed(context.sharedBranches, branch);
+    }),
+    (branch) => {
+      return sharedBranchRefusal(context, branch);
+    },
+  );
 });
 
 /**
@@ -229,10 +239,10 @@ const mirroredBranch = (context: PushContext) => {
  * `push.default` sends to a shared upstream, else of a bare push from or to a shared branch.
  */
 const placedRefusal = Effect.fnUntraced(function* (context: PushContext, location: GitLocation) {
-  const everyBranch = yield* everyBranchShared(context, location);
+  const everyBranch = yield* everyBranchRefusal(context, location);
 
   if (Option.isSome(everyBranch)) {
-    return sharedBranchRefusal(context, everyBranch.value);
+    return everyBranch;
   }
 
   const upstream = yield* upstreamModeRefusal(context, location);
