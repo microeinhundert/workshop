@@ -38,7 +38,7 @@ const NameList = ({ items, none }: { readonly items: null | readonly string[]; r
     <span className="flex flex-wrap gap-1">
       {Array.map(items, (item) => {
         return (
-          <code className="rounded bg-fd-muted px-1 py-px text-[0.8125rem]" key={item}>
+          <code className="rounded bg-fd-muted px-[0.4em] py-[0.5em] text-[0.8125rem] leading-none wrap-anywhere [text-box:trim-both_cap_alphabetic]" key={item}>
             {item}
           </code>
         );
@@ -74,11 +74,11 @@ const FailMode = ({ failMode }: { readonly failMode: string }): ReactElement => 
  */
 const GlanceItem = ({ policy }: { readonly policy: GlancePolicy }): ReactElement => {
   return (
-    <li className="flex flex-col gap-2 rounded-lg border bg-fd-background p-3">
+    <li className="flex min-w-0 flex-col gap-2 rounded-lg border bg-fd-background p-3">
       <Link className="font-mono text-sm font-semibold text-fd-primary underline-offset-4 hover:underline" to={`${DOCS_ROUTE}/reference/policies#${policy.name}`}>
         {policy.name}
       </Link>
-      <dl className="grid grid-cols-[max-content_1fr] items-baseline gap-x-3 gap-y-1.5 text-sm">
+      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1.5 text-sm">
         <dt className="text-fd-muted-foreground">On by default</dt>
         <dd>{policy.onByDefault ? 'yes, without an entry' : 'no, an entry turns it on'}</dd>
         <dt className="text-fd-muted-foreground">Hook events</dt>
@@ -111,7 +111,7 @@ export const PolicyGlance = ({ guards, policies }: PolicyGlanceProps): ReactElem
         <span className="font-medium">Guards against </span>
         {guards}.
       </p>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {Array.map(policies, (policy) => {
           return <GlanceItem key={policy.name} policy={policy} />;
         })}
