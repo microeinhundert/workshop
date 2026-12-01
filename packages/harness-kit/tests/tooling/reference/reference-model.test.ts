@@ -97,6 +97,14 @@ layer(Layer.merge(SESSION_STATE_LAYER, REFERENCE_LAYER), {
     });
   });
 
+  it.effect("names the kit's own adapters an entry's use may name", () => {
+    return Effect.gen(function* () {
+      const reference = yield* referenceModel;
+
+      assert.deepStrictEqual(reference.adapters, ['github', 'jira']);
+    });
+  });
+
   it.effect('names the global flags, --config among them', () => {
     return Effect.gen(function* () {
       const reference = yield* referenceModel;

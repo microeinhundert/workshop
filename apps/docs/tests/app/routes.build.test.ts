@@ -145,6 +145,17 @@ layer(builtSiteLayer)('The site built for GitHub Pages', (it) => {
     });
   });
 
+  it.effect("renders the kit's own docs, with their links between each other resolved below the base path", () => {
+    return Effect.gen(function* () {
+      const hooks = yield* servedText('docs/how-it-works/hooks/');
+      const configuration = yield* servedText('docs/how-it-works/configuration/');
+
+      assert.include(hooks, '<title>Hook calls and Policies | harness-kit</title>');
+      assert.include(hooks, 'id="a-hook-fails-closed"');
+      assert.include(configuration, 'href="/flux-person-compose-studio/docs/how-it-works/project#a-policy-runs-where-its-stack-is-and-the-kit-resolves-the-repositorys-project"');
+    });
+  });
+
   it.effect('answers a path with no page with the page that routes it in the browser', () => {
     return Effect.gen(function* () {
       const html = yield* servedText('404.html');

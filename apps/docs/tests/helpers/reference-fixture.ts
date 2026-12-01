@@ -5,6 +5,7 @@ import type { HarnessKitReference } from '#src/shared/model/harness-kit-referenc
  * never missing, an operation of a contract of its own.
  */
 export const REFERENCE_FIXTURE: HarnessKitReference = {
+  adapters: ['github'],
   commands: [
     {
       arguments: [

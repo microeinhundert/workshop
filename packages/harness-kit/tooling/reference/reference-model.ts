@@ -7,7 +7,7 @@ import { COMMAND_PRESETS, PACKAGE_MANAGER_TABLES } from '#src/features/command/m
 import { type CommandPresetName, CommandPresetNameSchema, type CommandTable, CommandTableSchema } from '#src/features/command/model/command-table.ts';
 import { PolicySource } from '#src/features/config/lib/policy-source.ts';
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
-import { HarnessConfigSchema } from '#src/features/config/model/harness-config.ts';
+import { BuiltInAdapterNameSchema, HarnessConfigSchema } from '#src/features/config/model/harness-config.ts';
 import type { PolicyConstructor, PolicyRule } from '#src/features/config/model/policy-constructor.ts';
 import { formatterOf, type FormatterPresetName, FormatterPresetNameSchema } from '#src/features/format/model/formatter.ts';
 import { GIT_CONVENTIONS } from '#src/features/git/model/git-conventions.ts';
@@ -221,6 +221,7 @@ export const referenceModel = Effect.gen(function* () {
   const presets = yield* presetsReference;
 
   return {
+    adapters: BuiltInAdapterNameSchema.literals,
     commands,
     configuration,
     globalFlags: root.globalFlags,

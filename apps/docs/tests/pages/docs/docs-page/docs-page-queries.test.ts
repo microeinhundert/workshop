@@ -16,7 +16,7 @@ describe('docsPageData', () => {
         Array.map(sidebar.children, (node) => {
           return node.$id;
         }),
-        ['index.mdx', 'reference'],
+        ['index.mdx', 'how-it-works', 'reference'],
       );
     });
   });

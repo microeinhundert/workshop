@@ -121,6 +121,7 @@ const OperationMessagesSchema = Schema.Struct({
  * built-in Policies and the presets, all read from the kit's code. The docs site generates its reference pages from it.
  */
 export const HarnessKitReferenceSchema = Schema.Struct({
+  adapters: Schema.String.pipe(Schema.Array),
   commands: Schema.Array(CommandSchema),
   configuration: Schema.Struct({
     keys: Schema.Array(ConfigKeySchema),
