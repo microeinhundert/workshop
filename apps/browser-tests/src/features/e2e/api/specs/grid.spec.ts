@@ -33,10 +33,10 @@ test('gives focus back to the tile that opened the viewer, not to the tile of th
     return moveViewer(page, 'Previous image');
   });
   await test.step('add the image to the favorites', () => {
-    return pressStar(page, 'Add to favorites', true);
+    return pressStar(page, true);
   });
   await test.step('remove the image from the favorites', () => {
-    return pressStar(page, 'Remove from favorites', false);
+    return pressStar(page, false);
   });
   await test.step('resize the window to a narrow one', async () => {
     await page.setViewportSize(NARROW_WINDOW);

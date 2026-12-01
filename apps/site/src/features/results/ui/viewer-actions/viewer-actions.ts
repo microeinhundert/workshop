@@ -123,7 +123,8 @@ const ViewerActionsDeleteButton = <Msg>(h: Html.H<Msg>, options: ViewerActionsDe
     },
   })
     .on('click', options.onPress)
-    .children(TrashIcon(h));
+    .children(TrashIcon(h))
+    .key('delete');
 };
 
 /**
@@ -146,7 +147,7 @@ const ViewerActionsFinished = <Msg, const Details extends View.Children<Msg>>(h:
             failure: favoriteFailure,
             isFavorite,
           },
-        }),
+        }).key('favorite'),
         ViewerActionsDetailsSheet(h, {
           onClose: options.onCloseDetails,
           onEscape: options.onEscape,
@@ -164,7 +165,9 @@ const ViewerActionsFinished = <Msg, const Details extends View.Children<Msg>>(h:
 /**
  * The glass action bar under the image on screen: the favorite star and the Details sheet
  * of a finished image, then the Delete button, which opens the delete dialog drawn beside the bar. Focus goes back to
- * the Delete button as the dialog closes, since it had focus as the dialog opened.
+ * the Delete button as the dialog closes, since it had focus as the dialog opened. The star and the Delete button are
+ * keyed: the controls before Delete come and go with the image's state, and unkeyed siblings would match by position,
+ * so Delete would lose its node, and its focus, when the image turns finished or not.
  */
 export const ViewerActions = <Msg, const Details extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerActionsOptions<Msg, Details>) => {
   return [

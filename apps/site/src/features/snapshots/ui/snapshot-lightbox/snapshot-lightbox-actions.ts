@@ -2,6 +2,7 @@ import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { Button } from '@studio/ui/shared/ui/button/button.ts';
 import { SheetActions } from '@studio/ui/shared/ui/sheet-actions/sheet-actions.ts';
+import { Array } from 'effect';
 
 /**
  * Options of {@link SnapshotLightboxActions}: the message that asks to copy the snapshot's ID (`onCopy`) and the
@@ -18,8 +19,8 @@ export interface SnapshotLightboxActionsOptions<Msg, Download extends View.Child
  */
 export const SnapshotLightboxActions = <Msg, const Download extends View.Children<Msg>>(h: Html.H<Msg>, options: SnapshotLightboxActionsOptions<Msg, Download>) => {
   return SheetActions(h, {
-    view: [
-      ...options.view,
+    view: Array.append(
+      options.view,
       Button(h, {
         onPress: options.onCopy,
         props: {
@@ -29,6 +30,6 @@ export const SnapshotLightboxActions = <Msg, const Download extends View.Childre
       })
         .attr('aria-keyshortcuts', 'C')
         .children('Copy ID'),
-    ],
+    ),
   }).key('actions');
 };

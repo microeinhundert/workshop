@@ -4,7 +4,7 @@ import { StarIcon } from '@studio/icons/shared/ui/star.ts';
 import { ActionPillButton } from '@studio/ui/shared/ui/action-pill/action-pill.ts';
 import { Effect, Function, Option, Struct } from 'effect';
 
-import { favoriteLabel, isFavorite } from '#src/features/generations/model/favorite-display.ts';
+import { FAVORITE_LABEL, isFavorite } from '#src/features/generations/model/favorite-display.ts';
 import { FAVORITE_SAVE, FavoritePressSchema, readPressTime, saveFavoriteChoice } from '#src/features/results/client/favorite-choice.ts';
 import { FavoriteToggleMessage, FavoriteToggleModel, FavoriteToggleProps } from '#src/features/results/ui/favorite-toggle/favorite-toggle-messages.ts';
 import { shownFavorite } from '#src/features/results/ui/favorite-toggle/favorite-toggle-state.ts';
@@ -86,22 +86,21 @@ export interface FavoriteToggleStarOptions<Msg> {
 }
 
 /**
- * The star button of a favorite toggle: pressed while it shows a favorite, named for what a press does, and titled
+ * The star button of a favorite toggle: pressed while it shows a favorite, named "Favorite" in both states, and titled
  * with the failure of the last save, if any. Its owner keeps the choice and saves it, so the library viewer, whose
  * saves must outlive the slide, draws it too.
  */
 export const FavoriteToggleStar = <Msg>(h: Html.H<Msg>, options: FavoriteToggleStarOptions<Msg>) => {
   const { failure, isFavorite: isShownFavorite } = options.props;
-  const label = favoriteLabel(isShownFavorite);
 
   return ActionPillButton(h, {
     props: {
-      label,
+      label: FAVORITE_LABEL,
     },
   })
     .attrs({
       'aria-pressed': String(isShownFavorite),
-      title: Option.getOrElse(failure, Function.constant(label)),
+      title: Option.getOrElse(failure, Function.constant(FAVORITE_LABEL)),
     })
     .on('click', options.onPress)
     .children(StarIcon(h));
