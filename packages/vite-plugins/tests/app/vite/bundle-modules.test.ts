@@ -1,10 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Record } from 'effect';
+import { Array, Effect, Function, Option, Record, String } from 'effect';
 
-import { bundleBrowserEntries } from '#src/app/vite/browser-bundle.ts';
-import { moduleName, moduleSizes } from '#src/app/vite/bundle-modules.ts';
+import { bundleBrowserEntries, bundleUnminifiedEntries } from '#src/app/vite/browser-bundle.ts';
+import { lineModules, moduleName, moduleSizes } from '#src/app/vite/bundle-modules.ts';
 import { BROWSER_ENTRIES, BROWSER_PROJECT, projectOf } from '#tests/helpers/browser-projects.ts';
+import { chunksOf } from '#tests/helpers/bundle-files.ts';
 
 /**
  * A module that builds a big table with the call of a pure constructor, beside the one export the entry reads.
@@ -97,6 +98,39 @@ layer(NodeServices.layer)('Bundle modules', (it) => {
       const kept = yield* tablesSize(KEPT_TABLE_PROJECT);
 
       assert.isAbove(kept - dropped, 'A_TABLE_OF_SOME_LENGTH_THAT_THE_BUNDLE_MEASURES'.length);
+    });
+  });
+
+  it.effect('builds the page entries unminified, under the names and on the lines of their source, and names the module each line starts in, none for a line no module wrote', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectOf(KEPT_TABLE_PROJECT);
+
+      const files = yield* bundleUnminifiedEntries({
+        define: {},
+        entries: BROWSER_ENTRIES,
+        root,
+      });
+
+      const lines = yield* Effect.forEach(
+        chunksOf(files),
+        (chunk) => {
+          return Effect.map(lineModules(chunk, root), (modules) => {
+            return Array.zip(String.split(chunk.code, '\n'), modules);
+          });
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      const named = Array.map(Array.flatten(lines), ([line, module]) => {
+        return `${Option.getOrElse(module, Function.constant('-'))} ${line}`;
+      });
+
+      assert.include(named, 'hydrate.ts document.title = "used" + Object.keys({ make: (entries) => {');
+      assert.include(named, 'lookup-table.ts \treturn entries;');
+      assert.include(named, 'document.ts var page = 1;');
+      assert.include(named, '- export { page };');
     });
   });
 

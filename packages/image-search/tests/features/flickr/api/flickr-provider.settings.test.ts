@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { ConfigProvider, Effect, pipe, String } from 'effect';
+import { ConfigProvider, Effect, Inspectable, pipe, String } from 'effect';
 
 import { isFlickrOn } from '#src/features/flickr/model/flickr-settings.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
@@ -37,7 +37,7 @@ layer(NodeServices.layer)('Flickr provider while it is off', (it) => {
       const failure = yield* flickrSearchThrough(fetch, settings).pipe(Effect.flip);
 
       assert.deepStrictEqual(
-        [failure.provider, failure.reason._tag, failure.message, pipe(`${failure.cause}`, String.includes(mentions)), recordedCalls(fetch).length],
+        [failure.provider, failure.reason._tag, failure.message, pipe(Inspectable.toStringUnknown(failure.cause), String.includes(mentions)), recordedCalls(fetch).length],
         ['flickr', 'ProviderNotConfigured', 'Flickr is off in this Studio, so its photographs are not searched.', true, 0],
       );
     });

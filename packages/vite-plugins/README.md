@@ -6,4 +6,6 @@ The `studio:assets` module also exports `widgetScript` and `widgetStylesheet`, t
 
 The browser build uses `base: './'`, so the chunks a dynamic `import()` preloads resolve against the importing chunk under `/assets/`, and ignores the project config, so the Worker's plugins never apply to browser code. The UI kit (`packages/ui/`) runs its tests with `STUDIO_CSS`, so its primitives render the class names of the deployed build.
 
+`bundleUnminifiedEntries` (`./browser-bundle`) builds the page entries with the same config, tree-shaking and pure constructors, but unminified, for tooling that reads what the bundle keeps rather than serves it; `lineModules` (`./bundle-modules`) names the module each line of such a chunk starts in, by its source map. The browser tests' `bundle-leftovers` command reads the Site's bundle with both.
+
 The package does not use `@studio/test-kit`, since Turborepo's boundaries keep `config` packages from depending on a `library`; its own helpers live in `tests/helpers/`.

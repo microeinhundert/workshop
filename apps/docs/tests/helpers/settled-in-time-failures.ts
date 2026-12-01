@@ -13,3 +13,15 @@ export class WaitRejected extends Schema.TaggedError<
   cause: ServerOnlyCause,
   message: Schema.String,
 }) {}
+
+/**
+ * A Playwright wait on a page gave up at its own timeout: the message names the page, what it waited for and how long.
+ */
+export class WaitTimedOut extends Schema.TaggedError<
+  WaitTimedOut,
+  {
+    readonly brand: unique symbol;
+  }
+>()('WaitTimedOut', {
+  message: Schema.String,
+}) {}

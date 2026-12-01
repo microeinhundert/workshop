@@ -3,9 +3,11 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Order, Path, Schema, Struct } from 'effect';
 
 /**
- * The exports of the package's entry that run a child process, which only Node can: the browser entry leaves them out.
+ * The exports of the package's entry that the browser entry leaves out: what runs a child process, which only Node can,
+ * and the gzip measurement, which only build and test tooling runs and whose service and layer definitions stay in a
+ * bundle even when nothing reads them (#990).
  */
-const NODE_ONLY_EXPORTS = ['ProcessSignalled', 'runProcess'];
+const BROWSER_LEFT_OUT = ['GzipCompressor', 'GzipFailed', 'ProcessSignalled', 'gzippedSize', 'platformGzip', 'runProcess'];
 
 /**
  * The package's manifest, two folders above this file's folder.
@@ -37,7 +39,7 @@ const exportNames = Effect.fnUntraced(function* <Entry extends object>(load: () 
 });
 
 layer(NodeServices.layer)('The browser entry', (it) => {
-  it.effect('exports everything the package’s entry exports but what runs a child process', () => {
+  it.effect('exports everything the package’s entry exports but what runs a child process and the gzip measurement', () => {
     return Effect.gen(function* () {
       const full = yield* exportNames(() => {
         return import('#src/app/effect-kit.ts');
@@ -47,8 +49,8 @@ layer(NodeServices.layer)('The browser entry', (it) => {
         return import('#src/app/effect-kit-browser.ts');
       });
 
-      assert.includeMembers(full, NODE_ONLY_EXPORTS);
-      assert.deepStrictEqual(browser, Array.difference(full, NODE_ONLY_EXPORTS));
+      assert.includeMembers(full, BROWSER_LEFT_OUT);
+      assert.deepStrictEqual(browser, Array.difference(full, BROWSER_LEFT_OUT));
     });
   });
 
