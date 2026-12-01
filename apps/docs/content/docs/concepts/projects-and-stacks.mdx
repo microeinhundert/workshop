@@ -19,7 +19,9 @@ A **stack** is the ecosystem a folder belongs to. Without configuration the kit 
 | `node`      | a `package.json` or `pnpm-lock.yaml`                     |
 | `kustomize` | a `kustomization.yaml`, in the folder or up to two below |
 
-A folder's stack is the first one whose marker it holds. The configuration's `stacks` replaces the list; see the example below. Write it as a list of `{ name, detect }`, which keeps its order whatever sorts your files' keys; a map of `stacks.<name>.detect` works too and is read in the order its keys are written, which a formatter or a lint that sorts keys can change.
+A folder's stack is the first one whose marker it holds. The configuration's `stacks` replaces the list; see the example below.
+
+<Callout title="Keep the order">Write `stacks` as a list of `{ name, detect }`, which keeps its order. A map of `stacks.<name>.detect` works too, read in the order its keys are written, which a formatter or a lint that sorts keys can change.</Callout>
 
 An entry with `stack: 'ruby'` runs only where the nearest folder up from each touched file holds the stack's marker, and works in that folder. In a monorepo, a Ruby formatter formats `api/app/models/user.rb` from `api/` and stays out of `web/`.
 

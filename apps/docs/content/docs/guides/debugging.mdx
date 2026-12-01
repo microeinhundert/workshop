@@ -19,7 +19,7 @@ It loads the configuration exactly as a hook does, asks every adapter what it ca
 
 ## 2. What does one call get?
 
-`harness-kit explain` takes a hook payload on standard input and shows every configured Policy that runs for it, with its Decision and how long it took, the configured Policies that do not run, and the answer the hook would give, with its exit code. The kit's own internal Policy, `touches`, which records edits for the stop checks and never objects, runs as in a hook but is not listed:
+`harness-kit explain` takes a hook payload on standard input and shows every configured Policy that runs for it with its Decision and time, those that do not run, and the hook's answer with its exit code. The kit's internal `touches` Policy runs too but is not listed:
 
 ```sh
 npx harness-kit explain < payload.json
