@@ -21,7 +21,8 @@ export const ProtectedAllowanceSchema = Schema.Literals(['branch_created_in_same
  *   cheap; `every_commit` judges it at each.
  * - `baseCandidates`: the revisions the branch's own commits are counted from, the first that exists; the default
  *   branch on the forge remote, then locally, unless named.
- * - `forgeRemote`: a repository without this remote is a scratch repository and is left alone.
+ * - `forgeRemote`: a repository that neither has this remote configured nor holds refs of it is a scratch repository
+ *   and is left alone.
  * - `copies`: the suffixes of a branch's copies, which the name is judged without.
  */
 export const BranchNameOptionsSchema = Schema.Struct({
@@ -52,7 +53,7 @@ export const BranchNameOptionsSchema = Schema.Struct({
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed(['^release-']))),
   forgeRemote: Schema.NonEmptyString.annotate({
-    description: "The forge's remote; a repository without it is a scratch repository and is left alone.",
+    description: "The forge's remote; a repository that neither has it configured nor holds refs of it is a scratch repository and is left alone.",
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('origin'))),
   protectedBranches: Schema.optionalKey(
     BranchListSchema.annotate({

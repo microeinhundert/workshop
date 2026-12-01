@@ -5,7 +5,7 @@ import { Array, Effect, Function, Match, Option, Predicate } from 'effect';
 import type { GitReads } from '#src/features/git/api/git-reads.ts';
 import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { deployBranchesWith, folderLocation } from '#src/features/git/lib/command-start.ts';
-import { commitsSince, currentBranch, defaultBranch, firstCommit, hasRemote, namesCommit, sharedBranches, toplevel } from '#src/features/git/lib/git-facts.ts';
+import { commitsSince, currentBranch, defaultBranch, firstCommit, knowsRemote, namesCommit, sharedBranches, toplevel } from '#src/features/git/lib/git-facts.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
 import { listed } from '#src/features/git/model/branch-conventions.ts';
 import { type BranchNameOptions, exemptBranch, nameFault } from '#src/features/git/model/branch-name.ts';
@@ -169,13 +169,15 @@ const nameDecision = Effect.fnUntraced(function* (options: BranchNameOptions, co
 });
 
 /**
- * The Decision for one commit: a repository without the forge remote, outside any repository and on a detached `HEAD`
- * is left alone; a commit whose folder cannot be followed is judged where the line starts.
+ * The Decision for one commit: a repository that neither has the forge remote configured nor holds refs of it (a
+ * scratch repository), outside any repository and on a detached `HEAD` is left alone; one that holds the remote's refs
+ * without the remote, such as a clone whose remote was removed, is judged with the default shared branches. A commit
+ * whose folder cannot be followed is judged where the line starts.
  */
 const commitDecision = Effect.fnUntraced(function* (options: BranchNameOptions, context: CommitContext) {
   const branch = yield* currentBranch(context.location);
 
-  if (Option.isNone(branch) || !(yield* hasRemote(context.location, options.forgeRemote))) {
+  if (Option.isNone(branch) || !(yield* knowsRemote(context.location, options.forgeRemote))) {
     return Option.none();
   }
 

@@ -66,6 +66,25 @@ layer(NodeServices.layer)('branchNameRule defaults', (it) => {
     });
   });
 
+  it.effect('shares main by default in a repository that holds refs of origin but has no origin remote configured', () => {
+    return Effect.gen(function* () {
+      const repository: ScriptedRepository = {
+        ...Record.remove(Record.remove(onBranch('main'), REMOTE_HEAD), 'remote get-url origin'),
+        'for-each-ref --count=1 --format=%(refname) refs/remotes/origin/': 'refs/remotes/origin/main',
+      };
+
+      const answer = yield* judge(
+        RULE,
+        {
+          [WORK.repository]: repository,
+        },
+        bashIn('git commit -m wip'),
+      );
+
+      assert.strictEqual(reasonOf(answer), 'Blocked: this commit would land on main, a shared branch.');
+    });
+  });
+
   it.effect('reads the default branch once per commit, for both the shared branches and the base', () => {
     return Effect.gen(function* () {
       const reads = yield* readsOf(RULE, repositoryOn('no-type-here'), bashIn('git commit -m wip'));
