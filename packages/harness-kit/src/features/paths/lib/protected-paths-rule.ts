@@ -1,4 +1,4 @@
-import { Array, Effect, Option, pipe, Predicate, String } from 'effect';
+import { Array, Effect, Function, Option, pipe, Predicate, String } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
@@ -7,6 +7,7 @@ import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-ru
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, type ToolCall, WRITE_MARKER } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
+import type { ShellWrites } from '#src/features/protection/model/shell-writes.ts';
 import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
 
 /**
@@ -85,8 +86,40 @@ const rawMention = (options: ProtectedPathsOptions, unparsed: Option.Option<stri
 };
 
 /**
- * The Decision of `protected-paths` for a Bash call: a deny for its first write into a protected path, or, for a
- * command the parser cannot read completely, for raw text that names one next to a word that may write.
+ * The refusal of a call whose writes the hook cannot resolve to paths but whose text names a protected one: a write
+ * whose target an expansion builds (`> "${d:0}"`, matched on `candidateText`), or raw text the parser could not read
+ * completely, next to a word that may write. None when neither names one.
+ */
+const unresolvedRefusal = (options: ProtectedPathsOptions, found: ShellWrites) => {
+  const paths = Array.join(options.paths, ', ');
+  const names = namesProtectedPath(options);
+
+  const substituted = Option.map(
+    Array.findFirst(found.substituted, ({ text }) => {
+      return names(text);
+    }),
+    (write) => {
+      return DecisionSchema.cases.Deny.make({
+        fix: `Write the target path out without an expansion, so harness-kit can tell where it lies. ${refusalFix(options)}`,
+        reason: `${write.form} writes to a path an expansion builds, which harness-kit cannot resolve; what it may expand to names a protected path (${paths}).`,
+      });
+    },
+  );
+
+  return Option.orElse(substituted, () => {
+    return Option.as(
+      Option.liftPredicate(found.unparsed, Function.constant(rawMention(options, found.unparsed))),
+      DecisionSchema.cases.Deny.make({
+        fix: `Write the command so the shell parser reads it completely (close every quote and substitution). ${refusalFix(options)}`,
+        reason: `harness-kit could not parse the command completely and matched its raw text: it names a protected path (${paths}) next to a word that may write it.`,
+      }),
+    );
+  });
+};
+
+/**
+ * The Decision of `protected-paths` for a Bash call: a deny for its first write into a protected path, else for a write
+ * or raw text it cannot resolve that names one (`unresolvedRefusal`).
  */
 const protectedPathsDecision = (options: ProtectedPathsOptions) => {
   return Effect.fnUntraced(function* (call: ToolCall) {
@@ -100,14 +133,9 @@ const protectedPathsDecision = (options: ProtectedPathsOptions) => {
       });
     }
 
-    if (rawMention(options, found.unparsed)) {
-      return DecisionSchema.cases.Deny.make({
-        fix: `Write the command so the shell parser reads it completely (close every quote and substitution). ${refusalFix(options)}`,
-        reason: `harness-kit could not parse the command completely and matched its raw text: it names a protected path (${Array.join(options.paths, ', ')}) next to a word that may write it.`,
-      });
-    }
-
-    return DecisionSchema.cases.Allow.make({});
+    return Option.getOrElse(unresolvedRefusal(options, found), () => {
+      return DecisionSchema.cases.Allow.make({});
+    });
   });
 };
 

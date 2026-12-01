@@ -28,4 +28,24 @@ layer(SESSION_STATE_LAYER)('self-protection over parameter expansions', (it) => 
       assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
     });
   });
+
+  it.effect(`refuses a write whose target a \${…} builds from a variable holding a guarded path, whatever follows its name`, () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const operators = [':0', '[0]', '-', ':-y', '%zz', '#', '@P', '^^', ',,'];
+
+      const commands = [
+        ...Array.map(operators, (operator) => {
+          return Array.join(['x=.claude/settings.json; echo {} > $', '{x', operator, '}'], '');
+        }),
+        `x=.claude/settings.json; echo {} | tee \${x:0}`,
+        `p=.claude; x=p; echo {} > "\${!x}/settings.json"`,
+      ];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
+    });
+  });
 });
