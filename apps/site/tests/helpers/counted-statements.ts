@@ -38,6 +38,16 @@ export const countingStatements = (database: StudioDatabase) => {
   const statements = MutableRef.make<readonly string[]>([]);
   const sql = recordingClient(database.sql, statements);
 
+  const counted: StudioDatabase = {
+    ...database,
+    migrator: new SqlSchemaMigrator({
+      atomically: database.atomically,
+      migrations: SCHEMA_MIGRATIONS,
+      sql,
+    }),
+    sql,
+  };
+
   return {
     /**
      * How many statements matching the pattern ran so far.
@@ -47,14 +57,6 @@ export const countingStatements = (database: StudioDatabase) => {
         return pattern.test(text);
       }).length;
     },
-    database: {
-      ...database,
-      migrator: new SqlSchemaMigrator({
-        atomically: database.atomically,
-        migrations: SCHEMA_MIGRATIONS,
-        sql,
-      }),
-      sql,
-    } satisfies StudioDatabase,
+    database: counted,
   };
 };

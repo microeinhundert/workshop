@@ -38,6 +38,7 @@
     "@effect/tsgo": "0.73.4",
     "@effect/vitest": "4.1.6",
     "@studio/oxlint-config": "*",
+    "@studio/test-kit": "*",
     "@studio/typescript-config": "*",
     "@tailwindcss/vite": "4.3.5",
     "@types/mdx": "2.0.14",

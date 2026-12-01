@@ -177,14 +177,18 @@ layer(Layer.merge(NodeServices.layer, FetchHttpClient.layer))('Studio assets plu
 
   it.effect('fails to load when the bundle holds a module kept out of it, naming it with its reason', () => {
     return Effect.gen(function* () {
-      const served = yield* studioAssetsServer(BROWSER_PROJECT, {}, {
-        keptOut: [
-          {
-            module: 'greeting.ts',
-            reason: 'greet on the server',
-          },
-        ],
-      });
+      const served = yield* studioAssetsServer(
+        BROWSER_PROJECT,
+        {},
+        {
+          keptOut: [
+            {
+              module: 'greeting.ts',
+              reason: 'greet on the server',
+            },
+          ],
+        },
+      );
 
       const result = yield* Effect.flip(importStudioAssets(served));
 
@@ -208,14 +212,18 @@ layer(Layer.merge(NodeServices.layer, FetchHttpClient.layer))('Studio assets plu
 
   it.effect('stops serving the module sizes once a compile fails on a module kept out of the bundle', () => {
     return Effect.gen(function* () {
-      const served = yield* studioAssetsServer(BROWSER_PROJECT, {}, {
-        keptOut: [
-          {
-            module: 'heavy.ts',
-            reason: 'too heavy',
-          },
-        ],
-      });
+      const served = yield* studioAssetsServer(
+        BROWSER_PROJECT,
+        {},
+        {
+          keptOut: [
+            {
+              module: 'heavy.ts',
+              reason: 'too heavy',
+            },
+          ],
+        },
+      );
 
       yield* importStudioAssets(served);
       yield* editFile(served, 'heavy.ts', "export const heavy = 'heavy';\n");
