@@ -27,28 +27,9 @@ export const PLANNED_TICKETS = {
 const TEST_ID_SEPARATOR = ' > ';
 
 /**
- * A test declared in a test file: `it(…)`, `it.effect(…)`, `test(…)` and the like, with its title as a string literal.
- */
-const TEST_DECLARATION = /\b(?:it|test)(?:\.\w+)*\(\s*(?<quote>['"`])(?<title>(?:\\.|(?!\k<quote>)[^\\])*)\k<quote>/gu;
-
-/**
  * A row of the matrix, an entry's or an edge case's, by its id and what proves it.
  */
 type MatrixRow = Pick<CaseRow, 'coverage' | 'id'>;
-
-/**
- * The titles of the tests a test file declares.
- */
-export const declaredTestTitles = (source: string): readonly string[] => {
-  return pipe(
-    source,
-    String.matchAll(TEST_DECLARATION),
-    Array.fromIterable,
-    Array.filterMap((match) => {
-      return Result.fromNullishOr(match.groups?.title, Function.constVoid);
-    }),
-  );
-};
 
 /**
  * The file a test id names, relative to the package.

@@ -3,7 +3,8 @@ import { Array, Effect, FileSystem, Order, Path, pipe, Record, Result, Schema, S
 import { type CoverageMatrix, decodeCoverageMatrix, PlannedCoverageSchema, TestsCoverageSchema } from './coverage-matrix.ts';
 import { fingerprintEntry, inventoryEntries } from './inventory-cases.ts';
 import { IssueStates } from './issue-states.ts';
-import { declaredTestTitles, matrixProblems, matrixRows, testFileOf } from './matrix-problems.ts';
+import { matrixProblems, matrixRows, testFileOf } from './matrix-problems.ts';
+import { declaredTestTitles } from './test-titles.ts';
 
 /**
  * The coverage matrix, relative to the package.
