@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, Function, Option, pipe, String } from 'effect';
+import { Array, Duration, Effect, Option, pipe, String } from 'effect';
 import { HttpServer } from 'effect/http';
 import type { Browser, BrowserContext } from 'playwright';
 
@@ -7,6 +7,7 @@ import { markdownUrl, SITE_BASE } from '#src/shared/model/docs-site.ts';
 import { scopedBrowser } from '#tests/helpers/accessibility.ts';
 import { builtPagePaths } from '#tests/helpers/built-site.ts';
 import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
+import { settledInTime } from '#tests/helpers/settled-in-time.ts';
 
 /**
  * How long copying every docs page may take: some 60 pages, one at a time, since they share the clipboard.
@@ -67,24 +68,16 @@ const copiedMarkdown = Effect.fn('copiedMarkdown')(function* (context: BrowserCo
   });
 
   // The button says it copied once the clipboard holds the Markdown; it never does when fetching the Markdown fails.
-  const copied = yield* Effect.tryPromise({
-    catch: Function.constVoid,
-    try: () => {
-      return page
-        .getByRole('button', {
-          exact: true,
-          name: 'Copied Markdown',
-        })
-        .waitFor({
-          timeout: COPIED_TIMEOUT,
-        });
-    },
-  }).pipe(
-    Effect.match({
-      onFailure: Function.constFalse,
-      onSuccess: Function.constTrue,
-    }),
-  );
+  const copied = yield* settledInTime(() => {
+    return page
+      .getByRole('button', {
+        exact: true,
+        name: 'Copied Markdown',
+      })
+      .waitFor({
+        timeout: COPIED_TIMEOUT,
+      });
+  });
 
   if (!copied) {
     return Option.none();
