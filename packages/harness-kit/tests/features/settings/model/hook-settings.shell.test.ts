@@ -7,6 +7,7 @@ import { ChildProcess } from 'effect/process';
 
 import { hookCommand, PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
 import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
+import { freshBundledBin } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
 
@@ -50,6 +51,8 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
 
   it.effect('a project whose bin is built runs it, which blocks what its configuration refuses', () => {
     return Effect.gen(function* () {
+      yield* freshBundledBin;
+
       const project = yield* configProject({
         'harness.config.ts': NO_PUSH_CONFIG,
       });
