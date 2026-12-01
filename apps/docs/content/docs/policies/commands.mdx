@@ -61,7 +61,7 @@ Fix: This repository uses npm: run the command with npm instead.
 Fix: The reviewer only reads: git status, git diff, git log and npm test.
 ```
 
-A line the parser cannot read completely is screened on what it recovered and on its raw text, and the refusal says so.
+A line the parser cannot read completely is screened on what it recovered and on its raw text, and the refusal says so. The raw text is the text the line runs as code: the body of a heredoc that feeds no interpreter (`cat <<'EOF'`) is not read as commands.
 
 ## Turning it off
 

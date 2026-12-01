@@ -1,4 +1,4 @@
-import { type Invocation, invocations, parse, type ParseResult } from '@studio/shell-syntax';
+import { type Invocation, invocations, liveText, parse, type ParseResult } from '@studio/shell-syntax';
 import { Array, Effect, Function, Option, Predicate } from 'effect';
 
 import { type ParsedLine, withExemptions } from '#src/features/command/lib/command-exemption.ts';
@@ -31,10 +31,12 @@ interface TableScreening {
 
 /**
  * A Bash command line as the Policy reads it: the parse result, the commands the parser read in it, the parser's
- * failures when it could not read it completely, and the words of the raw text's commands then.
+ * failures when it could not read it completely, and then the text it runs as code (`liveText`, without the bodies of
+ * heredocs that feed no interpreter) with the words of that raw text's commands.
  */
 interface ReadLine {
   readonly raw: readonly (readonly string[])[];
+  readonly rawText: Option.Option<string>;
   readonly read: readonly Invocation[];
   readonly result: ParseResult;
   readonly unread: Option.Option<string>;
@@ -79,13 +81,16 @@ const readLine = Effect.fnUntraced(function* (input: HookInput, command: string)
   const result = parse(command);
   const unread = unreadFailures(result);
 
+  const rawText = Option.map(unread, () => {
+    return liveText(result);
+  });
+
   const line: ReadLine = {
-    raw: Option.match(unread, {
+    raw: Option.match(rawText, {
       onNone: Array.empty<readonly string[]>,
-      onSome: () => {
-        return rawSegments(result.source);
-      },
+      onSome: rawSegments,
     }),
+    rawText,
     read: invocations(result.script, {
       cwd: input.cwd,
       environment,
@@ -109,13 +114,14 @@ const lineArgvs = (line: ReadLine) => {
 };
 
 /**
- * The commands of the table the raw text of a line the parser could not read completely holds.
+ * The commands of the table the raw text of a line the parser could not read completely holds, in the text it runs as
+ * code.
  */
 const rawCommands = (table: CommandTable, line: ReadLine) => {
-  return Option.match(line.unread, {
+  return Option.match(line.rawText, {
     onNone: Array.empty<CommandCall>,
-    onSome: () => {
-      return rawCalls(table, line.result.source);
+    onSome: (text) => {
+      return rawCalls(table, text);
     },
   });
 };
