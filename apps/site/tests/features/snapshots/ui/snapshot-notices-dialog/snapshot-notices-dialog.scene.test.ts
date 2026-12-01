@@ -112,6 +112,20 @@ describe('Snapshot notices dialog scene', () => {
     });
   });
 
+  it.effect('draws its title with the button that closes it', () => {
+    return Effect.gen(function* () {
+      const scene = yield* dialogScene;
+
+      scene
+        .childEmit(Dialog, REQUESTED_OPEN)
+        .expectMount(INERT)
+        .expect(HtmlLocator.role('heading', { name: 'About this search' }))
+        .toExist()
+        .expect(HtmlLocator.role('button', { name: 'Close search notices' }))
+        .toExist();
+    });
+  });
+
   it.effect('lists the providers that could not answer, then the notes about the search', () => {
     return Effect.gen(function* () {
       const scene = yield* dialogScene;

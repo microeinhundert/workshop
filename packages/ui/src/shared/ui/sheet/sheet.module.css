@@ -59,28 +59,14 @@
 }
 
 /**
- * The close button in the sheet's top right corner, standing still while the content scrolls beneath it: a bare, muted
- * icon on the sheet's own glass, which brightens and takes a faint tint under the pointer. The sheet qualifies it so it
- * wins over the lens it is built on.
+ * The close button, a quiet icon button in the sheet's top right corner, standing still while the content scrolls
+ * beneath it.
  */
 .sheet .close {
   position: absolute;
   z-index: var(--layer-content);
   top: var(--space-3);
   right: var(--space-3);
-  color: var(--color-muted);
-  background: transparent;
-  backdrop-filter: none;
-  box-shadow: none;
-  transition:
-    transform var(--spring-bouncy),
-    color var(--spring-snappy),
-    background var(--spring-snappy);
-}
-
-.sheet .close:hover {
-  color: var(--color-ink);
-  background: var(--color-hover);
 }
 
 /**
