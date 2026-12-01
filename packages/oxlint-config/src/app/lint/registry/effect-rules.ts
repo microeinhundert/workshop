@@ -44,6 +44,7 @@ import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.
 import { noUrlConstructor } from '../no-url-constructor.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
+import { preferLiftThrowable } from '../prefer-lift-throwable.ts';
 import { preferLookupTable } from '../prefer-lookup-table.ts';
 import { preferMatchStatus } from '../prefer-match-status.ts';
 import { preferMutableRefStep } from '../prefer-mutable-ref-step.ts';
@@ -113,6 +114,7 @@ export const effectRules = {
   'no-url-constructor': noUrlConstructor,
   'prefer-array-sort-with': preferArraySortWith,
   'prefer-effect-match': preferEffectMatch,
+  'prefer-lift-throwable': preferLiftThrowable,
   'prefer-lookup-table': preferLookupTable,
   'prefer-match-status': preferMatchStatus,
   'prefer-mutable-ref-step': preferMutableRefStep,

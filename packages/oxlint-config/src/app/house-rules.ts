@@ -131,6 +131,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/prefer-effect-match': 'error',
   'studio/prefer-function-constant': 'error',
   'studio/prefer-kit-form': 'error',
+  'studio/prefer-lift-throwable': 'error',
   'studio/prefer-lookup-table': 'error',
   'studio/prefer-match-status': 'error',
   'studio/prefer-mutable-ref-step': 'error',
@@ -212,6 +213,8 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-vitest-spies': 'error',
       // A test host or a stand-in component sits beside the hosts and components of the suite it serves.
       'studio/one-component-per-file': 'off',
+      // `studio/no-try-catch-in-tests` bans every `try` in a test, this shape included.
+      'studio/prefer-lift-throwable': 'off',
       // Test helpers take fixture ids as literals and brand them where they build the value under test.
       'studio/require-branded-ids': 'off',
       'studio/single-top-level-suite': 'error',
