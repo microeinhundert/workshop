@@ -3,11 +3,11 @@ import { DownloadIcon } from '@studio/icons/shared/ui/download.ts';
 import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
 import type { LicenceMode } from '@studio/image-search/shared/model/licence.ts';
 import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
-import { snapshotDownloadOffer, type SnapshotDownloadVariant } from '@studio/image-search/shared/model/snapshot-download-target.ts';
+import { SnapshotDownloadOffer, snapshotDownloadOffer, type SnapshotDownloadVariant } from '@studio/image-search/shared/model/snapshot-download-target.ts';
 import type { SnapshotDownloadRefusal } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { RELEASES_NOTICE } from '@studio/image-search/shared/model/snapshot-releases-notice.ts';
 import { ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
-import { Match } from 'effect';
+import { Array, Match } from 'effect';
 
 import { attributionHref, originalHref } from '#src/features/snapshots/client/snapshot-file-links.ts';
 import { downloadLabel, formatLabel } from '#src/features/snapshots/model/snapshot-detail-facts.ts';
@@ -32,14 +32,20 @@ export interface SnapshotLightboxDownloadOptions {
 }
 
 /**
- * Options of {@link SnapshotLightboxDownloadChoice}: the detail, which variant it offers, the label of its button and the caption of the file.
+ * Props of the parts that draw one file the person may choose: the detail, which variant it offers, the caption of the
+ * file and the label of its button.
+ */
+interface SnapshotLightboxDownloadChoiceProps extends SnapshotLightboxDownloadProps {
+  readonly caption: string;
+  readonly label: string;
+  readonly variant: SnapshotDownloadVariant;
+}
+
+/**
+ * Options of the parts that draw one file the person may choose: its `props`.
  */
 interface SnapshotLightboxDownloadChoiceOptions {
-  readonly props: SnapshotLightboxDownloadProps & {
-    readonly caption: string;
-    readonly label: string;
-    readonly variant: SnapshotDownloadVariant;
-  };
+  readonly props: SnapshotLightboxDownloadChoiceProps;
 }
 
 /**
@@ -54,7 +60,7 @@ interface SnapshotLightboxNoteOptions {
 /**
  * The download request a choice makes: its photograph, the licence mode and the variant.
  */
-const requestOf = ({ detail, licenceMode, variant }: SnapshotLightboxDownloadChoiceOptions['props']): SnapshotDownloadRequest => {
+const requestOf = ({ detail, licenceMode, variant }: SnapshotLightboxDownloadChoiceProps): SnapshotDownloadRequest => {
   return {
     id: detail.id,
     licenceMode,
@@ -73,62 +79,69 @@ const SnapshotLightboxNote = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxNote
 };
 
 /**
- * One file the person may choose: its download as the primary action, with what the file is and the attribution
- * manifest that downloads beside it as a quieter link.
+ * The link that downloads one file the person may choose, as the primary action while it is the original and as a
+ * quieter, full-width one while it is the preview.
  */
-const SnapshotLightboxDownloadChoice = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxDownloadChoiceOptions) => {
+const SnapshotLightboxDownloadLink = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxDownloadChoiceOptions) => {
   const choice = options.props;
+  const isOriginal = choice.variant === 'original';
 
-  return [
-    ButtonLink(h, {
-      props: {
-        href: originalHref(requestOf(choice)),
-        isWide: true,
-        variant: 'primary',
-      },
-    })
-      .attr('download', '')
-      .children(DownloadIcon(h), choice.label),
-    h.div.class(styles.manifest).children(
-      h.span.class(styles.caption).children(choice.caption),
-      h.a
-        .attrs({
-          download: '',
-          href: attributionHref(requestOf(choice)),
-        })
-        .children('Attribution manifest'),
-    ),
-  ];
+  return ButtonLink(h, {
+    props: {
+      href: originalHref(requestOf(choice)),
+      isWide: !isOriginal,
+      variant: isOriginal ? 'primary' : 'secondary',
+    },
+  })
+    .attr('download', '')
+    .children(DownloadIcon(h), choice.label);
 };
 
 /**
- * The choice of the original, with its size and format as the caption.
+ * What the file is, and the attribution manifest that downloads beside it as a quieter link.
  */
-const SnapshotLightboxDownloadOriginal = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxDownloadOptions) => {
+const SnapshotLightboxDownloadManifest = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxDownloadChoiceOptions) => {
+  const choice = options.props;
+
+  return h.div.class(styles.manifest).children(
+    h.span.class(styles.caption).children(choice.caption),
+    h.a
+      .attrs({
+        download: '',
+        href: attributionHref(requestOf(choice)),
+      })
+      .children('Attribution manifest'),
+  );
+};
+
+/**
+ * The choice of the original, with its size and format as the caption and its format on the button.
+ */
+const originalChoice = (options: SnapshotLightboxDownloadOptions): SnapshotLightboxDownloadChoiceOptions => {
   const { detail } = options.props;
 
-  return SnapshotLightboxDownloadChoice(h, {
+  return {
     props: {
       ...options.props,
       caption: downloadLabel(detail),
-      label: `Download original (${formatLabel(detail.original.mediaType)})`,
+      label: `Download ${formatLabel(detail.original.mediaType)}`,
       variant: 'original',
     },
-  });
+  };
 };
 
 /**
  * The choice of the smaller preview, which says plainly that it is not the original.
  */
-const SnapshotLightboxDownloadPreview = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxDownloadOptions) => {
-  return SnapshotLightboxDownloadChoice(h, {
+const previewChoice = (options: SnapshotLightboxDownloadOptions): SnapshotLightboxDownloadChoiceOptions => {
+  return {
     props: {
       ...options.props,
       caption: 'Smaller preview',
       label: 'Download the smaller preview instead (not the original)',
       variant: 'preview',
     },
-  });
+  };
 };
 
 /**
@@ -150,15 +163,30 @@ const SnapshotLightboxDownloadRefusal = <Msg>(h: Html.H<Msg>, options: SnapshotL
 };
 
 /**
- * What the download offers: the original with its attribution manifest, when the rights and the original allow it;
- * otherwise why not, and a smaller preview only as an explicit, labelled choice when the rights allow the photograph.
+ * The download button of the details' action row: the original's, when the rights and the original allow it; none
+ * otherwise, since the preview is a labelled choice below and no action of the row.
+ */
+export const SnapshotLightboxDownloadAction = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxDownloadOptions) => {
+  const { detail, licenceMode } = options.props;
+
+  if (!SnapshotDownloadOffer.guards.Original(snapshotDownloadOffer(detail, licenceMode))) {
+    return [];
+  }
+
+  return Array.of(SnapshotLightboxDownloadLink(h, originalChoice(options)));
+};
+
+/**
+ * What the download says beneath its button: the attribution manifest beside the original's caption, when the rights
+ * allow it; otherwise why not, and a smaller preview only as an explicit, labelled choice when the rights allow the
+ * photograph.
  */
 const SnapshotLightboxDownloadOffer = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxDownloadOptions) => {
   const { detail, licenceMode } = options.props;
 
   return Match.valueTags(snapshotDownloadOffer(detail, licenceMode), {
     Original: () => {
-      return SnapshotLightboxDownloadOriginal(h, options);
+      return [SnapshotLightboxDownloadManifest(h, originalChoice(options))];
     },
     Refused: ({ reason }) => {
       return [
@@ -172,15 +200,16 @@ const SnapshotLightboxDownloadOffer = <Msg>(h: Html.H<Msg>, options: SnapshotLig
         SnapshotLightboxDownloadRefusal(h, {
           props: reason,
         }),
-        ...SnapshotLightboxDownloadPreview(h, options),
+        SnapshotLightboxDownloadLink(h, previewChoice(options)),
+        SnapshotLightboxDownloadManifest(h, previewChoice(options)),
       ];
     },
   });
 };
 
 /**
- * The download of the photograph, the primary action of the details: what it offers, and the notice on releases, which
- * always stands beneath it.
+ * What the download says under the action row: what its file is, the attribution manifest and, always, the notice on
+ * releases.
  */
 export const SnapshotLightboxDownload = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxDownloadOptions) => {
   return h.section.class(styles.download).children(

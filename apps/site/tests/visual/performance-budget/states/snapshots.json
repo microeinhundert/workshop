@@ -1,38 +1,38 @@
 {
   "interactions": {
     "snapshots/snapshot-favorited": {
-      "inp": 48
+      "inp": 72
     },
     "snapshots/snapshot-filtered": {
-      "inp": 312
+      "inp": 288
     },
     "snapshots/snapshot-filters": {
-      "inp": 400
+      "inp": 264
     },
     "snapshots/snapshot-filters-select": {
-      "inp": 288
+      "inp": 184
     },
     "snapshots/snapshot-lightbox": {
       "inp": 64
     },
     "snapshots/snapshot-notices": {
-      "inp": 80
+      "inp": 72
     }
   },
   "loads": {
     "snapshots/snapshot-favorites": {
       "cls": 0,
-      "fcp": 132,
-      "lcp": 152,
-      "tbt": 28,
-      "ttfb": 46
+      "fcp": 176,
+      "lcp": 208,
+      "tbt": 33,
+      "ttfb": 59
     },
     "snapshots/snapshots": {
       "cls": 0.0019,
-      "fcp": 272,
-      "lcp": 276,
-      "tbt": 34,
-      "ttfb": 76
+      "fcp": 296,
+      "lcp": 324,
+      "tbt": 41,
+      "ttfb": 152
     }
   }
 }

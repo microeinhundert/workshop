@@ -1,49 +1,34 @@
+import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { EyeOffIcon } from '@studio/icons/shared/ui/eye-off.ts';
-import { StarIcon } from '@studio/icons/shared/ui/star.ts';
-import { Chip } from '@studio/ui/shared/ui/chip/chip.ts';
-
-import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.module.css';
+import { Button } from '@studio/ui/shared/ui/button/button.ts';
+import { SheetActions } from '@studio/ui/shared/ui/sheet-actions/sheet-actions.ts';
 
 /**
- * Options of {@link SnapshotLightboxActions}: the messages the chips that favorite the snapshot (`onToggleFavorite`) and
- * reject it (`onReject`) send, and whether the snapshot is a favorite, as its `props`.
+ * Options of {@link SnapshotLightboxActions}: the message that asks to copy the snapshot's ID (`onCopy`) and the
+ * download button, if the rights allow one, as its `view`.
  */
-export interface SnapshotLightboxActionsOptions<Msg> {
-  readonly onReject: Msg;
-  readonly onToggleFavorite: Msg;
-  readonly props: {
-    readonly isFavorite: boolean;
-  };
+export interface SnapshotLightboxActionsOptions<Msg, Download extends View.Children<Msg>> {
+  readonly onCopy: Msg;
+  readonly view: Download;
 }
 
 /**
- * The chips that favorite the snapshot, pressed (filled with the accent, its star filled) while it is one, and reject it,
- * which the keys F and R press too: the person's quick verdicts, secondary to the download.
+ * The actions of the details side by side: the download as the primary one, when it is on offer, and Copy ID, which the
+ * C key presses too, as the secondary one.
  */
-export const SnapshotLightboxActions = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxActionsOptions<Msg>) => {
-  return h.div.class(styles.chips).children(
-    Chip(h, {
-      leading: [StarIcon(h)],
-      props: {
-        label: 'Favorite',
-        removable: false,
-      },
-    })
-      .attrs({
-        'aria-keyshortcuts': 'F',
-        'aria-pressed': String(options.props.isFavorite),
+export const SnapshotLightboxActions = <Msg, const Download extends View.Children<Msg>>(h: Html.H<Msg>, options: SnapshotLightboxActionsOptions<Msg, Download>) => {
+  return SheetActions(h, {
+    view: [
+      ...options.view,
+      Button(h, {
+        onPress: options.onCopy,
+        props: {
+          type: 'button',
+          variant: 'secondary',
+        },
       })
-      .class(styles.favorite)
-      .on('click', options.onToggleFavorite),
-    Chip(h, {
-      leading: [EyeOffIcon(h)],
-      props: {
-        label: 'Reject',
-        removable: false,
-      },
-    })
-      .attr('aria-keyshortcuts', 'R')
-      .on('click', options.onReject),
-  );
+        .attr('aria-keyshortcuts', 'C')
+        .children('Copy ID'),
+    ],
+  }).key('actions');
 };
