@@ -1,6 +1,6 @@
 # harness-kit and shell-syntax live in this monorepo under `@studio/*` until they move out
 
-- Status: accepted
+- Status: accepted, partly superseded by [0013](0013-harness-kit-is-published-from-the-monorepo.md) (harness-kit is published now, as `@microeinhundert/harness-kit`)
 - Date: 2026-11-30
 - Issue: #644 (part of #643)
 
@@ -21,5 +21,5 @@ harness-kit is meant for any project, not only this one, and will become its own
 
 ## Consequences
 
-- The move-out (#667) chooses the npm scope, adds the release workflow with provenance and the build of the libraries for publishing.
+- Superseded by ADR 0013: the move-out (#667) was to choose the npm scope and add the release workflow and the build of the libraries for publishing; harness-kit is now published from this repository to GitHub Packages as `@microeinhundert/harness-kit`, released by `harness-kit@x.y.z` tags (#736, #737), and the move-out keeps only the move itself.
 - A dependency on app code is a design error, caught in review until the move.
