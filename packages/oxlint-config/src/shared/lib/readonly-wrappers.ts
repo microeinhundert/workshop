@@ -362,9 +362,10 @@ const wrapperMessageId = (context: Context, node: ESTree.TSTypeReference, kind: 
     Match.when('readonlyWrapper', () => {
       return readonlyMessageId(context, node);
     }),
-    Match.orElse((other) => {
+    Match.whenOr('arrayWrapper', 'nonEmptyWrapper', 'recordWrapper', (other) => {
       return other;
     }),
+    Match.exhaustive,
   );
 };
 

@@ -163,8 +163,10 @@ export class Redirection extends Schema.TaggedClass<
 }) {}
 
 /**
- * A heredoc (`<<EOF` or `<<-EOF`, which strips leading tabs) with its body and the span of the body with its closing
- * line. A heredoc whose delimiter never arrives has no body: the lines after it are read as commands.
+ * A heredoc (`<<EOF` or `<<-EOF`, which strips leading tabs) with its body, the body's parts and the span of the body
+ * with its closing line. The shell expands the body of an unquoted opener like text in double quotes, so its parts hold
+ * its expansions and substitutions; a quoted opener (`<<'EOF'`, `<<"EOF"`, `<<\EOF`) keeps its body as one literal. A
+ * heredoc whose delimiter never arrives has no body and no parts: the lines after it are read as commands.
  */
 export class Heredoc extends Schema.TaggedClass<
   Heredoc,
@@ -176,6 +178,7 @@ export class Heredoc extends Schema.TaggedClass<
   bodySpan: Schema.OptionFromNullOr(Span),
   delimiter: Schema.String,
   descriptor: Schema.OptionFromNullOr(Schema.Int),
+  parts: Schema.Array(DoubleQuotedPart),
   quoted: Schema.Boolean,
   span: Span,
   stripTabs: Schema.Boolean,

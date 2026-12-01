@@ -63,9 +63,15 @@ const listedMarks = (page: ListingPage) => {
         },
         Function.constant('group'),
       ),
-      Match.orElse((image) => {
-        return image.favoritedAt;
-      }),
+      Match.when(
+        {
+          kind: 'single',
+        },
+        (image) => {
+          return image.favoritedAt;
+        },
+      ),
+      Match.exhaustive,
     );
   });
 };

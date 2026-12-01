@@ -14,7 +14,8 @@ export const savedPreview = (model: typeof PreviewImageModel.Type): typeof Previ
         phase: 'loading',
       });
     }),
-    Match.orElse(Function.constant(model)),
+    Match.whenOr('failed', 'loaded', 'loading', Function.constant(model)),
+    Match.exhaustive,
   );
 };
 

@@ -217,6 +217,19 @@ describe('parse', () => {
     assert.deepStrictEqual(simpleCommandTexts(result.script), [['cat'], ['echo', 'x\ny'], ['echo', 'after']]);
   });
 
+  it('reads an unquoted heredoc body like double-quoted text, past the tabs <<- strips, and keeps a quoted one literal', () => {
+    const source = 'cat <<EOF; cat <<-END; cat <<\'RAW\'\n"$(id)" \\$HOME\\"`ls`\nEOF\n\t$X\nEND\n$(id)\nRAW';
+    const commands = Array.filter(commandsOf(parse(source).script), Schema.is(SimpleCommand));
+    const heredocs = Array.filter(Array.flatMap(commands, Struct.get('redirections')), Schema.is(Heredoc));
+
+    const tags = Array.map(heredocs, ({ parts }) => {
+      return Array.map(parts, Struct.get('_tag'));
+    });
+
+    assert.deepStrictEqual(tags, [['Literal', 'CommandSubstitution', 'Literal', 'Escaped', 'Literal', 'Literal', 'Literal', 'CommandSubstitution', 'Literal'], ['Parameter', 'Literal'], ['Literal']]);
+    assert.deepStrictEqual(textsAt(source, Array.flatMap(heredocs, Struct.get('parts'))), ['"', '$(id)', '" ', '\\$', 'HOME', '\\', '"', '`ls`', '\n', '$X', '\n', '$(id)\n']);
+  });
+
   it("decodes $'…' quoting and joins quoted parts into one word", () => {
     assert.deepStrictEqual(textsOf(firstSimple(globalThis.String.raw`echo $'a\tb\u0041\101é\cA\q' "x"'y'z\ `).words), ['echo', 'a\tbAAé\u0001\\q', 'xyz ']);
   });

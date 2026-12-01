@@ -1,4 +1,4 @@
-import { Option, pipe, String } from 'effect';
+import { Option, pipe, type Predicate, String } from 'effect';
 
 import { decodeAnsiC } from '#src/features/lexer/model/ansi-c.ts';
 import { lexExpansion } from '#src/features/lexer/model/expansions.ts';
@@ -25,6 +25,52 @@ const DOUBLE_QUOTED_TEXT = /^[^"\\$`]+/u;
  * The characters a backslash escapes inside double quotes; before any other it is a plain backslash.
  */
 const DOUBLE_QUOTED_ESCAPE = /^\\([$`"\\\n])/u;
+
+/**
+ * Text of a heredoc body up to the next backslash, dollar sign or backtick, a line at most, so that `<<-` can strip the
+ * tabs that start the next.
+ */
+const HEREDOC_TEXT = /^(?:[^\\$`\n]+\n?|\n)/u;
+
+/**
+ * The characters a backslash escapes in an unquoted heredoc body: those of double quotes but the quote itself.
+ */
+const HEREDOC_ESCAPE = /^\\([$`\\\n])/u;
+
+/**
+ * The tabs that start a line of a heredoc body, which `<<-` strips.
+ */
+const LEADING_TABS = /^\t+/u;
+
+/**
+ * How text reads where expansions and substitutions still run: the text up to the next escape or expansion, the
+ * escapes a backslash makes, and whether the cursor is at the end of the text.
+ */
+interface ExpandedText {
+  readonly ended: Predicate.Predicate<Lexer>;
+  readonly escape: RegExp;
+  readonly text: RegExp;
+}
+
+/**
+ * How text inside double quotes reads, up to the closing quote.
+ */
+const DOUBLE_QUOTED: ExpandedText = {
+  ended: (lexer) => {
+    return isAt(lexer, '"') || isAtEnd(lexer);
+  },
+  escape: DOUBLE_QUOTED_ESCAPE,
+  text: DOUBLE_QUOTED_TEXT,
+};
+
+/**
+ * How an unquoted heredoc body reads, to the end of the body.
+ */
+const HEREDOC_BODY: ExpandedText = {
+  ended: isAtEnd,
+  escape: HEREDOC_ESCAPE,
+  text: HEREDOC_TEXT,
+};
 
 /**
  * Consumes the rest of the text as an unterminated quoted string, recording the failure, and gives the text.
@@ -83,11 +129,11 @@ export const lexAnsiCQuoted = (lexer: Lexer) => {
 };
 
 /**
- * A backslash inside double quotes: the escaped character, nothing for an escaped newline, or a plain backslash.
+ * A backslash in expanded text: the escaped character, nothing for an escaped newline, or a plain backslash.
  */
-const lexDoubleQuotedBackslash = (lexer: Lexer, start: number): DoubleQuotedPart => {
+const lexBackslash = (lexer: Lexer, start: number, escape: RegExp): DoubleQuotedPart => {
   return pipe(
-    consume(lexer, DOUBLE_QUOTED_ESCAPE),
+    consume(lexer, escape),
     Option.map((match) => {
       return Escaped.make({
         span: spanFrom(lexer, start),
@@ -106,23 +152,23 @@ const lexDoubleQuotedBackslash = (lexer: Lexer, start: number): DoubleQuotedPart
 };
 
 /**
- * The next part inside double quotes, or nothing at the closing quote or the end of the text.
+ * The next part of expanded text, or nothing at its end.
  */
-const lexDoubleQuotedPart = (lexer: Lexer): Option.Option<DoubleQuotedPart> => {
+const lexExpandedPart = (lexer: Lexer, reading: ExpandedText): Option.Option<DoubleQuotedPart> => {
   const start = position(lexer);
 
-  if (isAt(lexer, '"') || isAtEnd(lexer)) {
+  if (reading.ended(lexer)) {
     return Option.none();
   }
 
   if (isAt(lexer, '\\')) {
-    return Option.some(lexDoubleQuotedBackslash(lexer, start));
+    return Option.some(lexBackslash(lexer, start, reading.escape));
   }
 
   return pipe(
     lexExpansion(lexer),
     Option.orElse((): Option.Option<DoubleQuotedPart> => {
-      return Option.map(consume(lexer, DOUBLE_QUOTED_TEXT), (match) => {
+      return Option.map(consume(lexer, reading.text), (match) => {
         return Literal.make({
           span: spanFrom(lexer, start),
           text: match[0],
@@ -151,7 +197,7 @@ export const lexDoubleQuoted = (lexer: Lexer) => {
   advance(lexer, 1);
 
   const parts = collectUntilNone(() => {
-    return lexDoubleQuotedPart(lexer);
+    return lexExpandedPart(lexer, DOUBLE_QUOTED);
   });
 
   if (isAt(lexer, '"')) {
@@ -163,5 +209,28 @@ export const lexDoubleQuoted = (lexer: Lexer) => {
   return DoubleQuoted.make({
     parts,
     span: spanFrom(lexer, start),
+  });
+};
+
+/**
+ * Whether the cursor is where a line starts.
+ */
+const isAtLineStart = (lexer: Lexer) => {
+  const before = pipe(lexer.source, String.slice(0, position(lexer)));
+
+  return String.isEmpty(before) || pipe(before, String.endsWith('\n'));
+};
+
+/**
+ * The parts of an unquoted heredoc body, the whole text of the lexer, which the shell expands like text in double quotes
+ * but for the quote itself, after `<<-` (`stripTabs`) strips the tabs that start each line.
+ */
+export const lexHeredocParts = (lexer: Lexer, stripTabs: boolean) => {
+  return collectUntilNone(() => {
+    if (stripTabs && isAtLineStart(lexer)) {
+      consume(lexer, LEADING_TABS);
+    }
+
+    return lexExpandedPart(lexer, HEREDOC_BODY);
   });
 };

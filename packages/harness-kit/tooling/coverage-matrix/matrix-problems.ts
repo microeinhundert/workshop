@@ -1,6 +1,6 @@
 import { Array, Function, Match, Number, Option, pipe, Predicate, Result, Schema, String } from 'effect';
 
-import { type CaseRow, type Coverage, type CoverageMatrix, type EntryRow, PlannedCoverageSchema, type TestId, TestsCoverageSchema } from './coverage-matrix.ts';
+import { type CaseRow, type Coverage, type CoverageMatrix, type EntryRow, PlannedCoverageSchema, type TestId, TestsCoverageSchema, WaivedCoverageSchema } from './coverage-matrix.ts';
 import type { FingerprintedEntry } from './inventory-cases.ts';
 
 /**
@@ -199,7 +199,8 @@ const coverageProblems = (row: MatrixRow, declaredTests: DeclaredTests): readonl
         },
       );
     }),
-    Match.orElse(Function.constant([])),
+    Match.when(Schema.is(WaivedCoverageSchema), Function.constant([])),
+    Match.exhaustive,
   );
 };
 

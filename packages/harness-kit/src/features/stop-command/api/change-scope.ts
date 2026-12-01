@@ -59,9 +59,15 @@ const baseCommit = (root: string, start: Option.Option<string>) => {
         return mergeBaseCommit(root, base.mergeBase);
       },
     ),
-    Match.orElse((base) => {
-      return commitOf(root, base.ref);
-    }),
+    Match.when(
+      {
+        ref: Match.string,
+      },
+      (base) => {
+        return commitOf(root, base.ref);
+      },
+    ),
+    Match.exhaustive,
   );
 };
 

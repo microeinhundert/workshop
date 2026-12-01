@@ -2,7 +2,8 @@ import { Effect } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { ConfigFlag } from '#src/app/cli/config-flag.ts';
-import { checkSettings, type SettingsScope, syncSettings } from '#src/features/settings/lib/settings-sync.ts';
+import { RootFlag, type ScopeFlags } from '#src/app/cli/root-flag.ts';
+import { checkSettings, settingsScope, syncSettings } from '#src/features/settings/lib/settings-sync.ts';
 
 /**
  * `--plugin <folder>`: the plugin whose `hooks/hooks.json` to use instead of the project's `.claude/settings.json`.
@@ -12,19 +13,21 @@ const pluginFlag = Flag.Directory('plugin', {
 }).pipe(Flag.optional, Flag.withDescription("The plugin folder whose hooks/hooks.json to use instead of the project's .claude/settings.json"));
 
 /**
- * Syncs the scope's settings file with the configuration `--config` names.
+ * Syncs the settings file of the scope the flags name with the configuration `--config` names.
  */
-const syncScopeSettings = Effect.fn('syncScopeSettings')(function* (scope: SettingsScope) {
+const syncScopeSettings = Effect.fn('syncScopeSettings')(function* ({ plugin, root }: ScopeFlags) {
   const configFlag = yield* ConfigFlag;
+  const scope = yield* settingsScope(plugin, root);
 
   return yield* syncSettings(scope, configFlag);
 });
 
 /**
- * Checks the scope's settings file against the configuration `--config` names.
+ * Checks the settings file of the scope the flags name against the configuration `--config` names.
  */
-const checkScopeSettings = Effect.fn('checkScopeSettings')(function* (scope: SettingsScope) {
+const checkScopeSettings = Effect.fn('checkScopeSettings')(function* ({ plugin, root }: ScopeFlags) {
   const configFlag = yield* ConfigFlag;
+  const scope = yield* settingsScope(plugin, root);
 
   return yield* checkSettings(scope, configFlag);
 });
@@ -36,10 +39,9 @@ const syncCommand = Command.make(
   'sync',
   {
     plugin: pluginFlag,
+    root: RootFlag,
   },
-  ({ plugin }) => {
-    return syncScopeSettings(plugin);
-  },
+  syncScopeSettings,
 ).pipe(Command.withDescription("Write a hook entry for each event with an active Policy into .claude/settings.json or a plugin's hooks/hooks.json, keeping every other entry"));
 
 /**
@@ -49,10 +51,9 @@ const checkCommand = Command.make(
   'check',
   {
     plugin: pluginFlag,
+    root: RootFlag,
   },
-  ({ plugin }) => {
-    return checkScopeSettings(plugin);
-  },
+  checkScopeSettings,
 ).pipe(Command.withDescription("Fail when .claude/settings.json or a plugin's hooks/hooks.json does not hold the hook entries the configuration needs"));
 
 /**

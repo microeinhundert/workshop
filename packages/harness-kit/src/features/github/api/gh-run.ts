@@ -50,12 +50,13 @@ const failureOf = (operation: string, kind: GhFailureKind, stderr: string) => {
     Match.when('setup', () => {
       return ExternalSetupFailed.make(callFailureFields(GH, operation, `setup failed: ${stderr}`));
     }),
-    Match.orElse((refusal) => {
+    Match.whenOr('auth', 'invalid', 'network', (refusal) => {
       return ExternalRefused.make({
         ...callFailureFields(GH, operation, `refused (${refusal}): ${stderr}`),
         kind: refusal,
       });
     }),
+    Match.exhaustive,
   );
 };
 

@@ -115,6 +115,13 @@ type CommandSourceConfig = Extract<
 >;
 
 /**
+ * The pattern of a `projects.source` that names a command.
+ */
+const COMMAND_SOURCE = {
+  command: Predicate.isString,
+};
+
+/**
  * The source of a project source command, its executable made absolute against the configuration's folder.
  */
 const commandSource = (written: CommandSourceConfig, origin: SettingsOrigin) => {
@@ -152,9 +159,10 @@ const sourceOf = (config: ProjectsConfig['source'], origin: SettingsOrigin): Pro
         });
       },
     ),
-    Match.orElse((written) => {
+    Match.when(COMMAND_SOURCE, (written) => {
       return commandSource(written, origin);
     }),
+    Match.exhaustive,
   );
 };
 

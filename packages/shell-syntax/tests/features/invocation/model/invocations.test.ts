@@ -42,6 +42,13 @@ describe('invocations', () => {
       assert.deepStrictEqual(commandsOf('git commit -m "run git push"'), ["git commit -m 'run git push'"]);
     });
 
+    it('a command substituted in an unquoted heredoc body matches, one in a quoted heredoc body does not', () => {
+      const body = '\nwritten $(rm -rf .claude) and `touch x`\nEOF';
+      const sources = [`cat <<EOF > out${body}`, `cat <<-EOF${body}`, `cat <<'EOF'${body}`, `cat <<"EOF"${body}`, `cat <<\\EOF${body}`];
+
+      assert.deepStrictEqual(Array.map(sources, commandsOf), [['rm -rf .claude', 'touch x', 'cat'], ['rm -rf .claude', 'touch x', 'cat'], ['cat'], ['cat'], ['cat']]);
+    });
+
     it('a single-quoted mention is not a wrapper', () => {
       assert.deepStrictEqual(commandsOf("git commit -m 'run git push'"), ["git commit -m 'run git push'"]);
     });

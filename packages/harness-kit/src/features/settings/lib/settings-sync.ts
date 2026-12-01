@@ -1,4 +1,4 @@
-import { Array, Console, Effect, FileSystem, Function, Option, Path, pipe } from 'effect';
+import { Array, Console, Data, Effect, FileSystem, Function, Option, Path, pipe } from 'effect';
 
 import { CONFIG_FILE_NAMES, configPathIn } from '#src/features/config/lib/config-discovery.ts';
 import { activeConfig } from '#src/features/config/lib/policy-source.ts';
@@ -10,13 +10,54 @@ import { modulePaths, type ProjectPackageManager } from '#src/features/package-m
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
 import { type HookBin, hookDrift, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
-import { SettingsConfigBroken, SettingsDrifted } from '#src/features/settings/model/settings-failures.ts';
+import { SettingsConfigBroken, SettingsDrifted, SettingsScopeConflict } from '#src/features/settings/model/settings-failures.ts';
 
 /**
- * Which settings file to sync: a project's `.claude/settings.json` (none) or the `hooks/hooks.json` of the plugin in
- * the given folder.
+ * Which settings file to sync: the `.claude/settings.json` of a project, in the folder `--root` names or else at the
+ * repository root, or the `hooks/hooks.json` of the plugin in the given folder.
  */
-export type SettingsScope = Option.Option<string>;
+export type SettingsScope = Data.TaggedEnum<{
+  readonly Plugin: {
+    readonly folder: string;
+  };
+  readonly Project: {
+    readonly root: Option.Option<string>;
+  };
+}>;
+
+/**
+ * Builds and matches settings scopes.
+ */
+export const SettingsScope = Data.taggedEnum<SettingsScope>();
+
+/**
+ * The scope the `--plugin` and `--root` flags name: the plugin's folder, else the project's; fails when both are given,
+ * since each names the folder of a different settings file.
+ */
+export const settingsScope = (plugin: Option.Option<string>, root: Option.Option<string>) => {
+  if (Option.isSome(plugin) && Option.isSome(root)) {
+    return Effect.fail(
+      SettingsScopeConflict.make({
+        message: `Give either \`--root\` or \`--plugin\`, not both: \`--root ${root.value}\` names a project's folder and its .claude/settings.json, \`--plugin ${plugin.value}\` a plugin's folder and its hooks/hooks.json.`,
+      }),
+    );
+  }
+
+  return Effect.succeed(
+    Option.match(plugin, {
+      onNone: () => {
+        return SettingsScope.Project({
+          root,
+        });
+      },
+      onSome: (folder) => {
+        return SettingsScope.Plugin({
+          folder,
+        });
+      },
+    }),
+  );
+};
 
 /**
  * A settings file, the harness configuration it is synced with, the folder its hooks run the kit from, and how its
@@ -40,12 +81,28 @@ const configBroken = (failure: ConfigFailure | PackageManagerFailure) => {
 };
 
 /**
- * The `.claude/settings.json` of the repository root and its configuration; a configuration away from the root is
- * passed with `--config`, since the hook would not find it.
+ * The project folder `--root` names, else the repository root.
  */
-const projectPlace = Effect.fn('projectPlace')(function* (flag: Option.Option<string>) {
+const projectRoot = Effect.fn('projectRoot')(function* (folder: Option.Option<string>) {
   const path = yield* Path.Path;
-  const root = yield* repositoryRoot(Option.none());
+
+  return yield* Option.match(folder, {
+    onNone: () => {
+      return repositoryRoot(Option.none());
+    },
+    onSome: (named) => {
+      return Effect.succeed(path.resolve(named));
+    },
+  });
+});
+
+/**
+ * The `.claude/settings.json` of the project folder `--root` names, else of the repository root, and its configuration;
+ * a configuration away from the folder is passed with `--config`, since the hook would not find it.
+ */
+const projectPlace = Effect.fn('projectPlace')(function* (folder: Option.Option<string>, flag: Option.Option<string>) {
+  const path = yield* Path.Path;
+  const root = yield* projectRoot(folder);
   const configFile = yield* configPathIn(root, flag);
   const config = path.relative(root, configFile);
 
@@ -141,12 +198,12 @@ const kitInstall = Effect.fnUntraced(function* (root: string, manager: ProjectPa
  * `SettingsConfigBroken` when the configuration cannot be used or the package manager cannot be named.
  */
 export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScope, flag: Option.Option<string>) {
-  const place = yield* Option.match(scope, {
-    onNone: () => {
-      return projectPlace(flag);
+  const place = yield* SettingsScope.$match(scope, {
+    Plugin: ({ folder }) => {
+      return pluginPlace(folder, flag);
     },
-    onSome: (plugin) => {
-      return pluginPlace(plugin, flag);
+    Project: ({ root }) => {
+      return projectPlace(root, flag);
     },
   }).pipe(Effect.mapError(configBroken));
 
