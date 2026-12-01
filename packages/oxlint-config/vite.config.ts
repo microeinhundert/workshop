@@ -38,7 +38,8 @@ const FAILURE_CAUSE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] =
 };
 
 /**
- * `studio/package-layout` and `studio/declared-dependencies` find a file's package by looking for a `package.json`
+ * `studio/package-layout`, `studio/declared-dependencies` and `studio/no-service-constructor-imports` (which reads the
+ * module an import names) find a file's package by looking for a `package.json`
  * above it, read that manifest and check the files a test or an import names, which a rule does synchronously on every
  * linted file: Effect's `FileSystem` only runs inside an Effect, and its Node `access` is asynchronous, so
  * `Effect.runSync` cannot run it. `node:path` splits and joins with the platform's separators, which the paths Oxlint
@@ -47,7 +48,16 @@ const FAILURE_CAUSE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] =
  * does not count as packages. The tests build their fixture paths the same way.
  */
 const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
-  files: ['src/app/lint/declared-dependencies.ts', 'src/app/lint/package-layout.ts', 'src/shared/lib/package-manifest.ts', 'src/shared/lib/package-root.ts', 'tests/app/lint/declared-dependencies.test.ts', 'tests/app/lint/package-layout.test.ts'],
+  files: [
+    'src/app/lint/declared-dependencies.ts',
+    'src/app/lint/package-layout.ts',
+    'src/shared/lib/local-module.ts',
+    'src/shared/lib/package-manifest.ts',
+    'src/shared/lib/package-root.ts',
+    'tests/app/lint/declared-dependencies.test.ts',
+    'tests/app/lint/no-service-constructor-imports.test.ts',
+    'tests/app/lint/package-layout.test.ts',
+  ],
   rules: {
     'effecttsgo/node-builtin-import': 'off',
     'import/no-nodejs-modules': [

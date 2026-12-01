@@ -1,4 +1,5 @@
 import { effectUiTestFileKind } from '../effect-ui-test-file-kind.ts';
+import { noLiveClockInEffectTests } from '../no-live-clock-in-effect-tests.ts';
 import { noModuleMocking } from '../no-module-mocking.ts';
 import { noRedundantTestServices } from '../no-redundant-test-services.ts';
 import { noSharedMemoryHistory } from '../no-shared-memory-history.ts';
@@ -15,6 +16,7 @@ import { vitestEnvironmentFirst } from '../vitest-environment-first.ts';
  */
 export const testsRules = {
   'effect-ui-test-file-kind': effectUiTestFileKind,
+  'no-live-clock-in-effect-tests': noLiveClockInEffectTests,
   'no-module-mocking': noModuleMocking,
   'no-redundant-test-services': noRedundantTestServices,
   'no-shared-memory-history': noSharedMemoryHistory,

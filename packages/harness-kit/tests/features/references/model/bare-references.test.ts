@@ -3,12 +3,13 @@ import { unindent } from '@studio/effect-kit';
 
 import { bareReferences, type ReferenceScan } from '#src/features/references/model/bare-references.ts';
 import { ReferenceKindSchema } from '#src/features/references/model/references-options.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * The scan of a repository whose tracker projects are `RS`, `HAP` and `HAPI`.
  */
 const SCAN: ReferenceScan = {
-  keyPattern: '[A-Z][A-Z0-9]*-[0-9]+',
+  keyPattern: RegExpTextSchema.make('[A-Z][A-Z0-9]*-[0-9]+'),
   keyPrefixes: ['RS', 'HAP', 'HAPI'],
   kinds: ReferenceKindSchema.literals,
 };

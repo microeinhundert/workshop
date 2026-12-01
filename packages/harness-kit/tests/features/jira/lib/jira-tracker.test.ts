@@ -6,6 +6,7 @@ import { HttpClient } from 'effect/http';
 import { jiraTrackerLayer } from '#src/features/jira/lib/jira-tracker.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 import { jiraWithRecordings, recordedJira, type Recording, sentAt, TEST_CONFIG, TEST_EMAIL, TEST_TOKEN } from '#tests/helpers/jira-http.ts';
 import { ISSUE_T12, UNAUTHORIZED } from '#tests/helpers/jira-recordings.ts';
 
@@ -64,10 +65,10 @@ describe('Jira tracker', () => {
       const capabilities = yield* tracker.capabilities({});
 
       assert.deepStrictEqual(capabilities, {
-        cliWritePatterns: [globalThis.String.raw`\bjira issue (create|edit|move)\b`],
-        createPatterns: [globalThis.String.raw`\bjira issue create\b`],
+        cliWritePatterns: [RegExpTextSchema.make(globalThis.String.raw`\bjira issue (create|edit|move)\b`)],
+        createPatterns: [RegExpTextSchema.make(globalThis.String.raw`\bjira issue create\b`)],
         issueUrlTemplate: 'https://example.atlassian.net/browse/{key}',
-        keyPattern: '[A-Z][A-Z0-9]*-[0-9]+',
+        keyPattern: RegExpTextSchema.make('[A-Z][A-Z0-9]*-[0-9]+'),
         mcpWriteTools: ['mcp__atlassian__editJiraIssue'],
         operations: Array.map(['capabilities', 'get_issue', 'search', 'count', 'children', 'create_issue', 'find_recent', 'get_comments', 'update', 'transition', 'link', 'rank', 'active_sprint', 'fields', 'whoami'], (name) => {
           return OperationNameSchema.make(name);

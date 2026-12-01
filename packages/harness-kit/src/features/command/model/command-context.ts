@@ -1,7 +1,8 @@
-import { Array, Data, Function, Option, pipe, RegExp, String } from 'effect';
+import { Array, Data, Function, Option, pipe, String } from 'effect';
 
 import type { CommandCall } from '#src/features/command/model/command-call.ts';
 import type { CommandTable } from '#src/features/command/model/command-table.ts';
+import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts';
 
 /**
  * Where the context of a command comes from: its flag names it, or a command prints it.
@@ -80,7 +81,7 @@ export const contextSource = (table: CommandTable, call: CommandCall): Option.Op
  * Whether a context is a production context: it matches one of the production patterns; an unknown context counts as
  * the table's `context.unknown`, or as production without it.
  */
-export const isProductionContext = (table: CommandTable, production: readonly string[], context: Option.Option<string>) => {
+export const isProductionContext = (table: CommandTable, production: readonly RegExpText[], context: Option.Option<string>) => {
   const counted = Option.orElse(context, () => {
     return Option.fromUndefinedOr(table.context?.unknown);
   });
@@ -89,7 +90,7 @@ export const isProductionContext = (table: CommandTable, production: readonly st
     onNone: Function.constant(true),
     onSome: (name) => {
       return Array.some(production, (pattern) => {
-        return new RegExp.RegExp(pattern, 'u').test(name);
+        return checkedRegExp(pattern).test(name);
       });
     },
   });

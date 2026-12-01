@@ -47,6 +47,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-instanceof': 'error',
   'studio/no-interpolated-json': 'error',
   'studio/no-known-value-widening': 'error',
+  'studio/no-live-clock-in-effect-tests': 'error',
   'studio/no-long-boolean-expression': 'error',
   'studio/no-loops': 'error',
   'studio/no-manual-effect-error-tag': 'error',
@@ -86,6 +87,8 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-throw': 'off',
   // Enabled for tests below; source code catches through Effect's typed errors under its own rules.
   'studio/no-try-catch-in-tests': 'off',
+  // Enabled for source below; a test builds a pattern from its own data, and a bad one fails the test, not a user.
+  'studio/no-unchecked-dynamic-regexp': 'off',
   'studio/no-unknown-assertion-type': 'error',
   'studio/no-unknown-parameters': 'error',
   'studio/no-unknown-returns': 'error',
@@ -161,6 +164,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-manual-semaphore-permits': 'error',
       'studio/no-sql-transaction': 'error',
       'studio/no-throw': 'error',
+      'studio/no-unchecked-dynamic-regexp': 'error',
     },
   },
   {

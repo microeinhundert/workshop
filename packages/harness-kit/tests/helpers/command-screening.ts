@@ -60,17 +60,12 @@ export const failed = (exitCode: number): GhReply => {
 };
 
 /**
- * The kind of system error of a program that does not exist.
- */
-const NOT_FOUND: PlatformError.SystemErrorTag = 'NotFound';
-
-/**
  * The failure of starting a program the machine does not have.
  */
 const missingProgram = (program: string) => {
   return Effect.fail(
     PlatformError.systemError({
-      _tag: NOT_FOUND,
+      _tag: 'NotFound',
       cause: new Error(`spawn ${program} ENOENT`),
       method: 'spawn',
       module: 'ChildProcess',

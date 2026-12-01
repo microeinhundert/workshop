@@ -2,6 +2,7 @@ import type { Location } from '@studio/shell-syntax';
 import { Array, Function, Option, pipe, Schema, String } from 'effect';
 
 import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-records.ts';
+import { checkedRegExp, type RegExpText, wrapped } from '#src/shared/model/regexp-text.ts';
 import { screenedCommands } from '#src/shared/model/screened-commands.ts';
 import { toolAnswerText } from '#src/shared/model/tool-answer.ts';
 
@@ -56,11 +57,15 @@ const isWriteTool = (tool: string, capabilities: TrackerCapabilities) => {
  * Whether a command's words, joined, start with a match of one of the patterns: a write behind `sudo`, an assignment, a
  * loop or a command substitution counts, a mention in quoted text, a commit message or backticks does not.
  */
-const startsWithAny = (words: readonly string[], patterns: readonly string[]) => {
+const startsWithAny = (words: readonly string[], patterns: readonly RegExpText[]) => {
   const line = Array.join(words, ' ');
 
   return Array.some(patterns, (pattern) => {
-    return new RegExp(`^(?:${pattern})`, 'u').test(line);
+    const opening = wrapped(pattern, (text) => {
+      return `^(?:${text})`;
+    });
+
+    return checkedRegExp(opening).test(line);
   });
 };
 
@@ -68,7 +73,11 @@ const startsWithAny = (words: readonly string[], patterns: readonly string[]) =>
  * The tracker keys of a text, in order.
  */
 const keysIn = (text: string, capabilities: TrackerCapabilities) => {
-  const pattern = new RegExp(`(?<![\\w-])(?:${capabilities.keyPattern})(?![\\w])`, 'gu');
+  const key = wrapped(capabilities.keyPattern, (pattern) => {
+    return `(?<![\\w-])(?:${pattern})(?![\\w])`;
+  });
+
+  const pattern = checkedRegExp(key, 'g');
 
   return pipe(
     text,

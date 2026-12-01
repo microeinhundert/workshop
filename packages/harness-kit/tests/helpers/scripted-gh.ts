@@ -162,11 +162,6 @@ export const argsOf = (calls: readonly GhCall[], index: number): readonly string
 };
 
 /**
- * The kind of system error of a program that does not exist.
- */
-const NOT_FOUND: PlatformError.SystemErrorTag = 'NotFound';
-
-/**
  * A process spawner on which `gh` cannot be started, as on a machine without GitHub's CLI.
  */
 export const missingGh = Layer.succeed(
@@ -174,7 +169,7 @@ export const missingGh = Layer.succeed(
   ChildProcessSpawner.make(() => {
     return Effect.fail(
       PlatformError.systemError({
-        _tag: NOT_FOUND,
+        _tag: 'NotFound',
         cause: new Error('spawn gh ENOENT'),
         method: 'spawn',
         module: 'ChildProcess',

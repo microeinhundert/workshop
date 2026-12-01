@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 
 import { OperationNameSchema } from '#src/shared/model/protocol-message.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * Where a status stands in a tracker's workflow, whatever the tracker calls it: not started, in progress or done.
@@ -154,10 +155,10 @@ export type IssueComment = typeof IssueCommentSchema.Type;
  * command lines that write (`cli_write_patterns`) or create an issue (`create_patterns`).
  */
 export const TrackerCapabilitiesSchema = Schema.Struct({
-  cliWritePatterns: Schema.Array(Schema.String),
-  createPatterns: Schema.Array(Schema.String),
+  cliWritePatterns: Schema.Array(RegExpTextSchema),
+  createPatterns: Schema.Array(RegExpTextSchema),
   issueUrlTemplate: Schema.String,
-  keyPattern: Schema.String,
+  keyPattern: RegExpTextSchema,
   mcpWriteTools: Schema.Array(Schema.String),
   operations: Schema.Array(OperationNameSchema),
 }).pipe(

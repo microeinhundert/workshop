@@ -3,12 +3,13 @@ import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Schema, Strin
 import { ProductionListInvalid } from '#src/features/command/model/command-failures.ts';
 import type { ScreeningTable } from '#src/features/command/model/command-judgement.ts';
 import { overrideItems } from '#src/features/command/model/command-lists.ts';
-import { type CommandList, type CommandListFile, CommandPatternSchema, type CommandTable, type ProductionList } from '#src/features/command/model/command-table.ts';
+import type { CommandList, CommandListFile, CommandTable, ProductionList } from '#src/features/command/model/command-table.ts';
 import { allowFilePath, userAllowFile } from '#src/features/config/lib/policy-override.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { PolicyOverride } from '#src/features/hook/model/policy.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { listLines } from '#src/shared/model/list-lines.ts';
+import { type RegExpText, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * The prefix that names a file in the home folder.
@@ -32,7 +33,7 @@ const listFilePath = Effect.fnUntraced(function* (file: string) {
 /**
  * Decodes the lines of a production list file as regular expressions.
  */
-const decodePatterns = Schema.decodeUnknownEffect(Schema.Array(CommandPatternSchema));
+const decodePatterns = Schema.decodeUnknownEffect(Schema.Array(RegExpTextSchema));
 
 /**
  * The entries of a list file, with its path. A list file that cannot be read fails the Policy, which its fail mode
@@ -54,7 +55,7 @@ const listFile = Effect.fnUntraced(function* (list: CommandListFile) {
  */
 const listOf = Effect.fnUntraced(function* (list: CommandList | undefined) {
   if (Predicate.isUndefined(list)) {
-    return Array.empty<string>();
+    return Array.empty<RegExpText>();
   }
 
   if (!Predicate.hasProperty(list, 'file')) {
@@ -73,7 +74,7 @@ const listOf = Effect.fnUntraced(function* (list: CommandList | undefined) {
  */
 const productionOf = Effect.fnUntraced(function* (list: ProductionList | undefined) {
   if (Predicate.isUndefined(list)) {
-    return Array.empty<string>();
+    return Array.empty<RegExpText>();
   }
 
   if (!Predicate.hasProperty(list, 'file')) {

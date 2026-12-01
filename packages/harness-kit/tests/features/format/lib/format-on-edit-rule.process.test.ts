@@ -76,6 +76,7 @@ layer(SESSION_STATE_LAYER)('format-on-edit formatter processes', (it) => {
         `,
       );
 
+      // Live clock: the formatter is a real child process, which must end before its real 3s deadline, not hang the test.
       const outcome = yield* formatOutcome(project, editedIn(project.root, 'app.ts')).pipe(TestClock.withLive);
 
       assert.deepStrictEqual(outcome.stderr, []);

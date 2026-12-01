@@ -1,6 +1,6 @@
 import { Array, Effect, Function, Option, pipe, Schema, String } from 'effect';
 
-import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
+import { checkedRegExp, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * The branches a team shares, which an agent may not commit or push to: `main`, `develop` and `staging` unless a
@@ -33,7 +33,7 @@ export type Copies = typeof CopiesSchema.Type;
  */
 export const DEFAULT_COPIES: Copies = {
   multiTargetSuffix: '-onto-',
-  worktreeSuffix: '-[0-9]+$',
+  worktreeSuffix: RegExpTextSchema.make('-[0-9]+$'),
 };
 
 /**
@@ -87,7 +87,7 @@ export const listed = (globs: readonly string[], name: string) => {
  * A branch name without its worktree suffix: `feat-x-2` gives `feat-x`.
  */
 export const withoutWorktreeSuffix = (name: string, copies: Copies) => {
-  return pipe(name, String.replace(new RegExp(copies.worktreeSuffix, 'u'), ''));
+  return pipe(name, String.replace(checkedRegExp(copies.worktreeSuffix), ''));
 };
 
 /**

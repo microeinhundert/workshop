@@ -1,5 +1,5 @@
 import { fileRedirections, invocations, type Location, parse, programName, type Script } from '@studio/shell-syntax';
-import { Array, Function, Match, Option, pipe, Predicate, Record, Result, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Record, RegExp, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
@@ -98,7 +98,9 @@ const expanded = (location: Location, text: string) => {
   });
 
   return Array.reduce(Record.toEntries(location.environment), withHome, (current, [name, value]) => {
-    return pipe(current, String.replaceAll(new RegExp(`\\$(?:\\{${name}\\}|${name}(?![A-Za-z0-9_]))`, 'gu'), value));
+    const escaped = RegExp.escape(name);
+
+    return pipe(current, String.replaceAll(new RegExp.RegExp(`\\$(?:\\{${escaped}\\}|${escaped}(?![A-Za-z0-9_]))`, 'gu'), value));
   });
 };
 

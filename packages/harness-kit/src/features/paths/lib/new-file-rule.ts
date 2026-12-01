@@ -10,6 +10,7 @@ import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import { matchesGlob } from '#src/shared/model/glob-match.ts';
+import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
 
 /**
  * Whether a write creates a file the glob matches: a write, not a removal, of a file inside the folder the Policy works
@@ -38,7 +39,7 @@ const createsCheckedFile = Effect.fnUntraced(function* (options: NewFileOptions,
 const checkedTimestamp = Effect.fnUntraced(function* (options: NewFileOptions, write: FileWrite) {
   const path = yield* Path.Path;
   const created = yield* createsCheckedFile(options, write);
-  const text = timestampText(new RegExp(options.nameRegex, 'u'), path.basename(write.path));
+  const text = timestampText(checkedRegExp(options.nameRegex), path.basename(write.path));
 
   if (!created || Option.isNone(text)) {
     return Option.none<string>();

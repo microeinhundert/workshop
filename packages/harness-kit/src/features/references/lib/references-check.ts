@@ -8,11 +8,12 @@ import { ReferenceKindSchema, type ReferencesOptions } from '#src/features/refer
 import type { Objection, StopInput } from '#src/features/session/lib/stop-check.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * The pattern of a tracker key when the tracker cannot say: a project key of capitals and digits, a dash and a number.
  */
-const DEFAULT_KEY_PATTERN = '[A-Z][A-Z0-9]*-[0-9]+';
+const DEFAULT_KEY_PATTERN = RegExpTextSchema.make('[A-Z][A-Z0-9]*-[0-9]+');
 
 /**
  * The final reply of a stop: Claude Code's `last_assistant_message`, else the last assistant message of the transcript;

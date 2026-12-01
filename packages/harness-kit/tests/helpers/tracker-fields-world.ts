@@ -5,6 +5,7 @@ import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { AccountIdSchema, type IssueDetails, type IssueFields, SprintIdSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 import { recordingTracker, type TrackerAnswers } from '#tests/helpers/fake-tracker.ts';
 import { bashAfter, handOffRule, issueOf, issuesByKey } from '#tests/helpers/hand-off-checks.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
@@ -19,14 +20,14 @@ const TWG = globalThis.String.raw`twg(?: +-{1,2}[a-z-]+(?: +[a-z]+)?)* +jira wor
  */
 const CAPABILITIES = {
   cliWritePatterns: [
-    globalThis.String.raw`jira issue (?:create|move|edit|assign)\b`,
-    globalThis.String.raw`pnpm run jira:write\b`,
-    `${TWG} (?:create|create-bulk|update|transition|bulk-transition)\\b`,
-    globalThis.String.raw`curl\b.*-X ?(?:PUT|POST)\b.*rest/api/[0-9]+/issue`,
+    RegExpTextSchema.make(globalThis.String.raw`jira issue (?:create|move|edit|assign)\b`),
+    RegExpTextSchema.make(globalThis.String.raw`pnpm run jira:write\b`),
+    RegExpTextSchema.make(`${TWG} (?:create|create-bulk|update|transition|bulk-transition)\\b`),
+    RegExpTextSchema.make(globalThis.String.raw`curl\b.*-X ?(?:PUT|POST)\b.*rest/api/[0-9]+/issue`),
   ],
-  createPatterns: [globalThis.String.raw`jira issue create\b`, `${TWG} create`],
+  createPatterns: [RegExpTextSchema.make(globalThis.String.raw`jira issue create\b`), RegExpTextSchema.make(`${TWG} create`)],
   issueUrlTemplate: 'https://tracker.example/browse/{key}',
-  keyPattern: '[A-Z][A-Z0-9]*-[0-9]+',
+  keyPattern: RegExpTextSchema.make('[A-Z][A-Z0-9]*-[0-9]+'),
   mcpWriteTools: ['mcp__atlassian__createJiraIssue', 'mcp__atlassian__editJiraIssue', 'mcp__atlassian__transitionJiraIssue'],
   operations: [],
 };

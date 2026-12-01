@@ -8,6 +8,7 @@ import { Option, pipe, Record, Schema } from 'effect';
  */
 const Manifest = Schema.Struct({
   dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  imports: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   name: Schema.optionalKey(Schema.String),
 });
 
@@ -17,22 +18,25 @@ const Manifest = Schema.Struct({
 const decodeManifest = Schema.decodeUnknownOption(Schema.fromJsonString(Manifest));
 
 /**
- * The name of a package and the names of its `dependencies`.
+ * The name of a package, the names of its `dependencies` and its subpath imports (`"#src/*": "./src/*"`), by pattern.
  */
 export interface Manifest {
   readonly dependencies: readonly string[];
+  readonly imports: {
+    readonly [pattern: string]: string;
+  };
   readonly name: string;
 }
 
 /**
  * The text of a file; none when it cannot be read.
  */
-const readText = Option.liftThrowable((path: string) => {
+export const readText = Option.liftThrowable((path: string) => {
   return readFileSync(path, 'utf8');
 });
 
 /**
- * The name of a package and the names of its `dependencies`, read from the `package.json` in its root; none when the
+ * The name of a package, the names of its `dependencies` and its subpath imports, read from the `package.json` in its root; none when the
  * file cannot be read.
  */
 export const packageManifest = (root: string): Option.Option<Manifest> => {
@@ -42,6 +46,7 @@ export const packageManifest = (root: string): Option.Option<Manifest> => {
     Option.map((manifest) => {
       return {
         dependencies: Record.keys(manifest.dependencies ?? {}),
+        imports: manifest.imports ?? {},
         name: manifest.name ?? '',
       };
     }),

@@ -1,6 +1,7 @@
 import { Array, Function, Option, pipe, String } from 'effect';
 
 import { type Copies, copyTarget, withoutWorktreeSuffix } from '#src/features/git/model/branch-conventions.ts';
+import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts';
 
 /**
  * An open pull request as the head gate reads it: its number and head branch.
@@ -14,12 +15,12 @@ export interface OpenPullRequest {
  * The issue key a branch names: the key pattern's first group, read from the branch's last path segment and
  * uppercased (`feature/abc-12-x` gives `ABC-12`); none for a branch without one.
  */
-export const branchKey = (branch: string, keyPattern: string) => {
+export const branchKey = (branch: string, keyPattern: RegExpText) => {
   const segment = pipe(branch, String.split('/'), Array.lastNonEmpty);
 
   return pipe(
     segment,
-    String.match(new RegExp(keyPattern, 'u')),
+    String.match(checkedRegExp(keyPattern)),
     Option.flatMap((match) => {
       return Option.fromUndefinedOr(match[1] ?? match[0]);
     }),
@@ -47,7 +48,7 @@ export const differingTargetCopies = (first: string, second: string, copies: Cop
  */
 export interface HeadRules {
   readonly copies: Copies;
-  readonly keyPattern: string;
+  readonly keyPattern: RegExpText;
   readonly pullRequests: readonly OpenPullRequest[];
 }
 

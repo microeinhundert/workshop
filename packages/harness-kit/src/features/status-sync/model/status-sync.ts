@@ -4,6 +4,7 @@ import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import type { PullRequestStage, StatusSyncOptions } from '#src/features/status-sync/model/status-sync-options.ts';
 import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
 import type { IssueStatus } from '#src/features/tracker/model/tracker-records.ts';
+import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
 
 /**
  * A role of a board with the status it reads and its place in the workflow, from 1.
@@ -66,14 +67,14 @@ export interface IssueStage {
  */
 export const branchIssueKey = (branch: string, options: StatusSyncOptions): Option.Option<string> => {
   const skipped = Array.some(options.skipBranches, (pattern) => {
-    return new RegExp(pattern, 'u').test(branch);
+    return checkedRegExp(pattern).test(branch);
   });
 
   if (skipped) {
     return Option.none();
   }
 
-  return pipe(new RegExp(options.branchKey, 'u').exec(branch)?.[1], Option.fromNullishOr, Option.map(String.toUpperCase));
+  return pipe(checkedRegExp(options.branchKey).exec(branch)?.[1], Option.fromNullishOr, Option.map(String.toUpperCase));
 };
 
 /**
