@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { createRequests, type FetchStub, firstRequest, respondWith, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { Array, Effect, MutableRef, Record, Tuple } from 'effect';
+import { Array, ByteSize, Effect, MutableRef, Record, Tuple } from 'effect';
 
 import { AttachmentError, AttachmentFormatUnsupported, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-failures.ts';
 import type { AttachmentFileInput } from '#src/shared/model/images.ts';
@@ -17,7 +17,7 @@ const REGIONAL_PHOTO_URL = 'https://oaisdmntprdenmarkeast.blob.core.windows.net/
 /**
  * Largest attachment the source accepts, in bytes.
  */
-const UPLOAD_LIMIT = 9 * 1024 * 1024;
+const UPLOAD_LIMIT = ByteSize.toNumberUnsafe(ByteSize.mebibytes(9));
 
 /**
  * Plain PNG file response.
@@ -223,7 +223,7 @@ describe('Chat image source', () => {
       const fetch = respondWith(() => {
         return new Response(png(), {
           headers: {
-            'content-length': `${10 * 1024 * 1024}`,
+            'content-length': `${ByteSize.toNumberUnsafe(ByteSize.mebibytes(10))}`,
           },
         });
       });

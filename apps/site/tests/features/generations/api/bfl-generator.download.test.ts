@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { type FetchStub, respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
 import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
-import { Array, Bytes, Cause, Effect, MutableRef } from 'effect';
+import { Array, Bytes, ByteSize, Cause, Effect, MutableRef } from 'effect';
 
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';
 import { BflError } from '#src/shared/model/bfl-failures.ts';
@@ -15,7 +15,7 @@ const RESULT_URL = 'https://delivery.bfl.ai/result.png';
 /**
  * Largest result the adapter accepts, in bytes.
  */
-const RESULT_LIMIT = 48 * 1024 * 1024;
+const RESULT_LIMIT = ByteSize.toNumberUnsafe(ByteSize.mebibytes(48));
 
 /**
  * Fetch stub for downloads that fail before any request is sent.
@@ -45,7 +45,7 @@ const failedDownload = (fetch: FetchStub, url = RESULT_URL) => {
  */
 const oversizedStream = (cancels: MutableRef.MutableRef<number>) => {
   return () => {
-    const chunk = new Uint8Array(16 * 1024 * 1024);
+    const chunk = new Uint8Array(ByteSize.toNumberUnsafe(ByteSize.mebibytes(16)));
 
     const body = new ReadableStream({
       cancel: () => {
@@ -128,7 +128,7 @@ describe('BFL result downloads', () => {
   });
 
   it.effect('retains all bytes of a larger valid result', () => {
-    const chunk = Bytes.concat([new Uint8Array(25 * 1024 * 1024 - 1), Uint8Array.of(99)]);
+    const chunk = Bytes.concat([new Uint8Array(ByteSize.toNumberUnsafe(ByteSize.mebibytes(25)) - 1), Uint8Array.of(99)]);
 
     const fetch = respondWith(() => {
       return imageResponse(chunk);

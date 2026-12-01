@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Bytes, Effect, Function, Option, Stream } from 'effect';
+import { Array, Bytes, ByteSize, Effect, Function, Option, Stream } from 'effect';
 import { type ImageDecoder, type ImageEncoder, MemorySource, type PixelBlock, type PreservedMetadata, Uint8ArraySink } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
 
@@ -13,7 +13,7 @@ const SCENE_LIMITS = {
   maxDecodedBytes: MAX_IMAGE_PIXELS * 3,
   maxFrames: 1,
   maxHeight: 65_535,
-  maxInputBytes: 20 * 1024 * 1024,
+  maxInputBytes: ByteSize.toNumberUnsafe(ByteSize.mebibytes(20)),
   maxPixels: MAX_IMAGE_PIXELS,
   maxWidth: 65_535,
 };

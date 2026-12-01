@@ -12,8 +12,11 @@ Each task lists, after "Modules to check", its module specifiers, one backticked
   - Modules to check: `effect/Array`, `effect/Record`, `effect/Iterable`, `effect/Chunk`, `effect/HashMap`, `effect/HashSet`, `effect/MutableHashMap`, `effect/MutableHashSet`, `effect/MutableList`, `effect/Trie`, `effect/Graph`
   - Where: `node_modules/effect/src/`
 - **Strings, numbers, comparing and ordering values**
-  - Modules to check: `effect/String`, `effect/Number`, `effect/BigInt`, `effect/BigDecimal`, `effect/Boolean`, `effect/Order`, `effect/Ordering`, `effect/Equivalence`, `effect/Equal`, `effect/Hash`, `effect/Combiner`, `effect/Reducer`, `effect/RegExp`, `effect/ByteSize`, `effect/SemVer`
+  - Modules to check: `effect/String`, `effect/Number`, `effect/BigInt`, `effect/BigDecimal`, `effect/Boolean`, `effect/Order`, `effect/Ordering`, `effect/Equivalence`, `effect/Equal`, `effect/Hash`, `effect/Combiner`, `effect/Reducer`, `effect/RegExp`, `effect/SemVer`
   - Where: `node_modules/effect/src/`
+- **Byte sizes: limits, file sizes, read lengths, size labels, configured sizes**
+  - Modules to check: `effect/ByteSize`, `effect/Schema`, `effect/FileSystem`
+  - Where: `node_modules/effect/src/ByteSize.ts`
 - **Optional values, absence, type guards and refinements, fallible pure results**
   - Modules to check: `effect/Option`, `effect/UndefinedOr`, `effect/Predicate`, `effect/Result`, `effect/Filter`, `effect/Function`
   - Where: `node_modules/effect/ai-docs/src/10_predicate`

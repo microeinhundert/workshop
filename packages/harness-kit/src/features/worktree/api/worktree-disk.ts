@@ -1,30 +1,30 @@
 import { runProcess } from '@studio/effect-kit';
-import { Array, type Duration, Effect, FileSystem, Number, Option, Path, pipe, Result, String } from 'effect';
+import { Array, BigInt, ByteSize, type Duration, Effect, FileSystem, Option, Path, pipe, Result, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
 
 /**
- * One worktree's installed dependencies: the `node_modules` folder and, when it could be measured, its size in
- * kilobytes.
+ * One worktree's installed dependencies: the `node_modules` folder and, when it could be measured, its size.
  */
 export interface InstalledModules {
-  readonly kilobytes: Option.Option<number>;
   readonly path: string;
+  readonly size: Option.Option<ByteSize.ByteSize>;
 }
 
 /**
- * A finite number from text, none when the text is empty, not a number, or `NaN` or an infinity.
+ * A size from a count of kibibytes, as `df -k` and `du -k` print them; none when the text is empty, no whole number
+ * or negative.
  */
-const numberFrom = (text: string) => {
-  return pipe(Number.parse(text), Option.filter(globalThis.Number.isFinite));
+const kibibytesFrom = (text: string) => {
+  return pipe(BigInt.fromString(text), Option.filter(BigInt.isGreaterThanOrEqualTo(0n)), Option.map(ByteSize.kibibytes));
 };
 
 /**
- * The free kilobytes on the disk that holds `directory`, as `df -Pk` reports them in the fourth column of its second
- * line; none when `df` prints something else.
+ * The free space on the disk that holds `directory`, as `df -Pk` reports it in kibibytes in the fourth column of its
+ * second line; none when `df` prints something else.
  */
-export const freeKilobytes = Effect.fn('freeKilobytes')(function* (directory: string) {
+export const freeSpace = Effect.fn('freeSpace')(function* (directory: string) {
   const { stdout } = yield* runProcess(
     ChildProcess.make('df', ['-Pk', directory], {
       forceKillAfter: COMMAND_SHUTDOWN_GRACE,
@@ -32,7 +32,7 @@ export const freeKilobytes = Effect.fn('freeKilobytes')(function* (directory: st
     }),
   );
 
-  return pipe(String.split(stdout, '\n'), Array.get(1), Option.map(String.split(/\s+/u)), Option.flatMap(Array.get(3)), Option.flatMap(numberFrom));
+  return pipe(String.split(stdout, '\n'), Array.get(1), Option.map(String.split(/\s+/u)), Option.flatMap(Array.get(3)), Option.flatMap(kibibytesFrom));
 });
 
 /**
@@ -110,15 +110,15 @@ const worktreeModules = Effect.fnUntraced(function* ({ mainRoot, root, worktrees
 });
 
 /**
- * One line of `du -sk`, kilobytes, a tab and the path, as an install, with an unknown size when the kilobytes are no
+ * One line of `du -sk`, kibibytes, a tab and the path, as an install, with an unknown size when the kibibytes are no
  * number (an empty text is not 0); none for a line without a path.
  */
 const installedFrom = (line: string) => {
   const columns = String.split(line, '\t');
 
   return Option.all({
-    kilobytes: Option.some(pipe(Array.get(columns, 0), Option.flatMap(numberFrom))),
     path: Array.get(columns, 1),
+    size: Option.some(pipe(Array.get(columns, 0), Option.flatMap(kibibytesFrom))),
   });
 };
 
@@ -155,8 +155,8 @@ export const installedModules = Effect.fn('installedModules')(function* (search:
     Effect.orElseSucceed(() => {
       return Array.map(folders, (path): InstalledModules => {
         return {
-          kilobytes: Option.none(),
           path,
+          size: Option.none(),
         };
       });
     }),

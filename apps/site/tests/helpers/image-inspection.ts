@@ -1,4 +1,4 @@
-import { Array, Bytes, Effect, Function, Match, Option, Result, Stream } from 'effect';
+import { Array, Bytes, ByteSize, Effect, Function, Match, Option, Result, Stream } from 'effect';
 import { createImageLibrary, MemorySource } from 'purejsimage/browser';
 import { allCodecs } from 'purejsimage/codecs/all';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';
@@ -18,10 +18,10 @@ const CODECS = createImageLibrary({
  * Generous decoder limits for the small images tests inspect.
  */
 const INSPECTION_LIMITS = {
-  maxDecodedBytes: 256 * 1024 * 1024,
+  maxDecodedBytes: ByteSize.toNumberUnsafe(ByteSize.mebibytes(256)),
   maxFrames: 1,
   maxHeight: 16_384,
-  maxInputBytes: 64 * 1024 * 1024,
+  maxInputBytes: ByteSize.toNumberUnsafe(ByteSize.mebibytes(64)),
   maxPixels: 64_000_000,
   maxWidth: 16_384,
 };

@@ -32,7 +32,7 @@ layer(NodeServices.layer)('Bundled bin at a session start', (it) => {
             {
               id: 'worktree-health',
               options: {
-                lowDiskGibibytes: 1e12,
+                lowDisk: '1 EiB',
               },
               use: 'worktree-health',
             },

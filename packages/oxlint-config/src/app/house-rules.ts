@@ -22,6 +22,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-array-filter-map': 'error',
   'studio/no-array-length-comparison': 'error',
   'studio/no-as-const': 'error',
+  'studio/no-byte-arithmetic': 'error',
   'studio/no-catch-cause': 'error',
   'studio/no-chained-type-assertions': 'error',
   'studio/no-changed-after-loaded': 'error',
@@ -90,10 +91,13 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-unknown-returns': 'error',
   'studio/no-unknown-type-aliases': 'error',
   'studio/no-unsafe-dictionary-type': 'error',
+  // A byte size becomes a number of bytes for an API that takes one (`studio/no-byte-arithmetic`); the conversion throws
+  // only above `Number.MAX_SAFE_INTEGER` bytes (8 PiB), which a size constant or a size bounded with `ByteSize.min`
+  // never reaches. A size read from outside goes through `ByteSize.toNumber`, an `Option`.
   'studio/no-unsafe-effect-apis': [
     'error',
     {
-      allow: [],
+      allow: ['ByteSize.toNumberUnsafe'],
     },
   ],
   'studio/no-untyped-option-none-fallback': 'error',

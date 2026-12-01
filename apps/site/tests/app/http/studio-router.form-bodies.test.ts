@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, pipe, String, Tuple } from 'effect';
+import { Array, ByteSize, Effect, pipe, String, Tuple } from 'effect';
 import { UrlParams } from 'effect/http';
 
 import { errorAnswer, responseText } from '#tests/helpers/response-bodies.ts';
@@ -132,7 +132,7 @@ describe('Submitted form bodies', () => {
       name: 'a multipart form with a file part before its text fields',
     },
     {
-      body: multipartWith(false, 65 * 1024),
+      body: multipartWith(false, ByteSize.toNumberUnsafe(ByteSize.kibibytes(65))),
       name: 'a multipart form with a field that is too large',
     },
   ])('answers $name with the form-too-large failure', ({ body }) => {

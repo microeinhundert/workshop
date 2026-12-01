@@ -1,4 +1,4 @@
-import { Array, Context, Effect, FileSystem, Layer, Option, Path } from 'effect';
+import { Array, ByteSize, Context, Effect, FileSystem, Layer, Option, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
@@ -31,7 +31,15 @@ const makeFolder = Effect.fnUntraced(function* (folder: string) {
  * The most a state entry is read of: its entries are a fingerprint or a Touch, far smaller; a larger file is no entry
  * the kit wrote, and its cut text matches nothing the kit compares it with.
  */
-const MAX_ENTRY_BYTES = 65_536;
+const MAX_ENTRY_SIZE = ByteSize.kibibytes(64);
+
+/**
+ * How many bytes of an entry of the given size are read: all of it, up to {@link MAX_ENTRY_SIZE}. The bound keeps the
+ * count a safe integer, so the conversion to a number cannot fail.
+ */
+const readLength = (size: ByteSize.ByteSize) => {
+  return ByteSize.toNumberUnsafe(ByteSize.min(size, MAX_ENTRY_SIZE));
+};
 
 /**
  * The text of a state file, read through a descriptor opened without following a symbolic link, so a link swapped in
@@ -47,7 +55,7 @@ const readEntry = Effect.fnUntraced(function* (entry: string) {
 
   const info = yield* file.stat;
   yield* requireUsable(entry, info, 'File');
-  const bytes = yield* file.readAlloc(MAX_ENTRY_BYTES);
+  const bytes = yield* file.readAlloc(readLength(info.size));
 
   return new TextDecoder().decode(
     Option.getOrElse(bytes, () => {

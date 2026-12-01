@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, PlatformError, Ref, Sink, Stream } from 'effect';
+import { ByteSize, Duration, Effect, PlatformError, Ref, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { ProcessSignalled, runProcess } from '#src/shared/lib/run-process.ts';
@@ -8,7 +8,7 @@ import { ProcessSignalled, runProcess } from '#src/shared/lib/run-process.ts';
 /**
  * More than a pipe buffer holds (64 KiB on Linux, 16 KiB elsewhere).
  */
-const MEBIBYTE = 1024 * 1024;
+const MEBIBYTE = ByteSize.toNumberUnsafe(ByteSize.mebibytes(1));
 
 /**
  * How long a case gets before it counts as a hang.

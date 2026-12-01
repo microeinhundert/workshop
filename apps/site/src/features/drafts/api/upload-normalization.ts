@@ -1,4 +1,4 @@
-import { Effect, Schema } from 'effect';
+import { ByteSize, Effect, Schema } from 'effect';
 
 import { ATTACHMENT_LIMIT } from '#src/features/drafts/api/attachment-download-limit.ts';
 import { imageSizeOutOfLimits, MAX_IMAGE_PIXELS, requireImageDimensions } from '#src/features/drafts/model/image-size-limits.ts';
@@ -19,7 +19,7 @@ const MAX_SIDE = 65_535;
  * first is decoded.
  */
 const DECODE_LIMITS = {
-  maxDecodedBytes: 64 * 1024 * 1024,
+  maxDecodedBytes: ByteSize.toNumberUnsafe(ByteSize.mebibytes(64)),
   maxFrames: 1000,
   maxHeight: MAX_SIDE,
   maxInputBytes: ATTACHMENT_LIMIT.maxBytes,

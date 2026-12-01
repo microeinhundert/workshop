@@ -1,13 +1,13 @@
 import { assert, layer } from '@effect/vitest';
 import { dyingFileSystem } from '@studio/test-kit/shared/lib/failing-file-system.ts';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Deferred, Duration, Effect, Fiber, FileSystem, Option, pipe, Result, String } from 'effect';
+import { Array, ByteSize, Deferred, Duration, Effect, Fiber, FileSystem, Option, pipe, Result, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 import { WORKTREE_HEALTH_CONSTRUCTOR } from '#src/features/worktree/lib/worktree-health-constructor.ts';
-import type { WorktreeHealthOptions } from '#src/features/worktree/model/worktree-health.ts';
+import type { WrittenWorktreeHealthOptions } from '#src/features/worktree/model/worktree-health.ts';
 import { git, installModules, repositoryWithWorktree } from '#tests/helpers/git-checkout.ts';
 import { writeManagerCheckout } from '#tests/helpers/package-manager-checkouts.ts';
 import { signalledSpawner, startedHangingSpawner } from '#tests/helpers/scripted-spawner.ts';
@@ -17,15 +17,15 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 /**
  * A free-space limit no disk has less than, so the disk check passes.
  */
-const NO_LIMIT: WorktreeHealthOptions = {
-  lowDiskGibibytes: 1e-9,
+const NO_LIMIT: WrittenWorktreeHealthOptions = {
+  lowDisk: '1 B',
 };
 
 /**
  * A free-space limit no disk reaches, so the disk check reports.
  */
-const ALWAYS_LOW: WorktreeHealthOptions = {
-  lowDiskGibibytes: 1e12,
+const ALWAYS_LOW: WrittenWorktreeHealthOptions = {
+  lowDisk: '1 EiB',
 };
 
 /**
@@ -38,7 +38,7 @@ const short = (commit: string) => {
 /**
  * Runs the Policy at a session start in the given folder, and returns the context it adds.
  */
-const startIn = (cwd: string, options: WorktreeHealthOptions) => {
+const startIn = (cwd: string, options: WrittenWorktreeHealthOptions) => {
   return sessionStartContext(WORKTREE_HEALTH_CONSTRUCTOR, cwd, options);
 };
 
@@ -129,12 +129,13 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
   it.effect('reports the free space and the size of each worktree install when the disk is nearly full', () => {
     return Effect.gen(function* () {
       const { main, worktree } = yield* repositoryWithWorktree(false);
-      yield* installModules(worktree, 2 * 1024 * 1024);
+      yield* installModules(worktree, ByteSize.mebibytes(2));
 
       const context = yield* startIn(main, ALWAYS_LOW);
 
-      assert.include(context, `free on the disk of ${main}`);
-      assert.include(context, `${worktree}/node_modules (`);
+      assert.match(context, /^Only \d+(?:\.\d)? (?:B|KiB|MiB|GiB|TiB) are free on the disk of /u);
+      assert.include(context, `free on the disk of ${main};`);
+      assert.include(context, `${worktree}/node_modules (2 MiB)`);
       assert.include(context, 'rm -rf <worktree>/node_modules');
       assert.include(context, 'git worktree remove --force');
     });
@@ -146,8 +147,8 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
       const bun = yield* repositoryWithWorktree(false);
       yield* writeManagerCheckout(pnpm.main, 'pnpm');
       yield* writeManagerCheckout(bun.main, 'bun');
-      yield* installModules(pnpm.worktree, 1);
-      yield* installModules(bun.worktree, 1);
+      yield* installModules(pnpm.worktree, ByteSize.bytes(1));
+      yield* installModules(bun.worktree, ByteSize.bytes(1));
 
       const inPnpm = yield* startIn(pnpm.main, ALWAYS_LOW);
       const inBun = yield* startIn(bun.main, ALWAYS_LOW);
@@ -162,7 +163,7 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
       const { main } = yield* repositoryWithWorktree(false);
       const elsewhere = `${yield* temporaryDirectory()}/other`;
       yield* git(main, ['worktree', 'add', '--quiet', '--detach', elsewhere, 'HEAD']);
-      yield* installModules(elsewhere, 2 * 1024 * 1024);
+      yield* installModules(elsewhere, ByteSize.mebibytes(2));
 
       const context = yield* startIn(main, ALWAYS_LOW);
 
@@ -173,7 +174,7 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
   it.effect('looks for unregistered worktrees in the configured worktrees folder', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory();
-      yield* installModules(`${root}/trees/left-behind`, 1);
+      yield* installModules(`${root}/trees/left-behind`, ByteSize.bytes(1));
 
       const context = yield* startIn(root, {
         ...ALWAYS_LOW,
@@ -263,13 +264,40 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
     });
   });
 
-  it.effect('refuses a low-disk limit that is not positive', () => {
+  it.effect('takes the low-disk limit as a size string in decimal or binary units', () => {
     return Effect.sync(() => {
-      const rule = WORKTREE_HEALTH_CONSTRUCTOR.requireRule({
-        lowDiskGibibytes: 0,
+      const rules = Array.map(['10 GiB', '1.5 GB', '512 mebibytes'], (lowDisk) => {
+        return WORKTREE_HEALTH_CONSTRUCTOR.requireRule({
+          lowDisk,
+        });
       });
 
-      assert.isTrue(Result.isFailure(rule));
+      assert.isTrue(Array.every(rules, Result.isSuccess));
+    });
+  });
+
+  it.effect('refuses a low-disk limit of no bytes, a bare number, an ambiguous unit, and the old lowDiskGibibytes', () => {
+    return Effect.sync(() => {
+      const written = [
+        {
+          lowDisk: '0 B',
+        },
+        {
+          lowDisk: 10,
+        },
+        {
+          lowDisk: '10 KB',
+        },
+        {
+          lowDiskGibibytes: 10,
+        },
+      ];
+
+      const rules = Array.map(written, (options) => {
+        return WORKTREE_HEALTH_CONSTRUCTOR.requireRule(options);
+      });
+
+      assert.isTrue(Array.every(rules, Result.isFailure));
     });
   });
 });
