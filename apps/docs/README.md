@@ -38,7 +38,7 @@ Three more suites read the built site. `tests/app/routes.links.build.test.ts` fa
 
 ## Deploying to GitHub Pages
 
-`.github/workflows/docs.yml` builds, tests, lints, type-checks and format-checks the site on every pull request and push that changes `apps/docs/`, harness-kit or shell-syntax (the code its reference pages are generated from), or the lockfile, and on a push to `main` deploys `dist/pages/` with the Pages actions. Before it first deploys, a repository admin sets **Settings → Pages → Build and deployment → Source** to **GitHub Actions**; the workflow's `github-pages` environment is created on the first run. The deploy job stops when Pages serves the repository under another path than `SITE_BASE` (a renamed repository or a custom domain), since every link of the build starts with it.
+`.github/workflows/docs.yml` builds, tests, lints, type-checks and format-checks the site on a push to `main` that changes `apps/docs/`, harness-kit or shell-syntax (the code its reference pages are generated from), or the lockfile, and on the same push deploys `dist/pages/` with the Pages actions; a pull request runs nothing, and a manual run builds, checks and deploys from `main` only. Before it first deploys, a repository admin sets **Settings → Pages → Build and deployment → Source** to **GitHub Actions**; the workflow's `github-pages` environment is created on the first run. The deploy job stops when Pages serves the repository under another path than `SITE_BASE` (a renamed repository or a custom domain), since every link of the build starts with it.
 
 ## The information architecture
 

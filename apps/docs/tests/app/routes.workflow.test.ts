@@ -8,7 +8,7 @@ import { Array, Effect, FileSystem, Function, Option, pipe, String } from 'effec
 const WORKFLOW = '../../.github/workflows/docs.yml';
 
 /**
- * The paths a trigger of the workflow lists, from its key (`push:`, `pull_request:`) to the next blank-free key.
+ * The paths a trigger of the workflow lists, from its key (`push:`) to the next blank-free key.
  */
 const triggerPaths = (workflow: string, trigger: string) => {
   return pipe(
@@ -22,31 +22,30 @@ const triggerPaths = (workflow: string, trigger: string) => {
 };
 
 layer(NodeServices.layer)('The docs workflow', (it) => {
-  it.effect('builds and checks the site on every pull request and push that touches harness-kit, shell-syntax or the site', () => {
+  it.effect('builds and checks the site on a push to main that touches harness-kit, shell-syntax or the site, or by hand, and never for a pull request', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const workflow = yield* fileSystem.readFileString(WORKFLOW);
 
-      Array.forEach(['push', 'pull_request'], (trigger) => {
-        const paths = triggerPaths(workflow, trigger);
+      const paths = triggerPaths(workflow, 'push');
 
-        assert.include(paths, '- packages/harness-kit/**', trigger);
-        assert.include(paths, '- packages/shell-syntax/**', trigger);
-        assert.include(paths, '- apps/docs/**', trigger);
-      });
-
-      assert.include(triggerPaths(workflow, 'push'), 'branches: [main]');
+      assert.include(paths, '- packages/harness-kit/**');
+      assert.include(paths, '- packages/shell-syntax/**');
+      assert.include(paths, '- apps/docs/**');
+      assert.include(paths, 'branches: [main]');
+      assert.include(workflow, '\n  workflow_dispatch:\n');
+      assert.notInclude(workflow, 'pull_request');
       assert.include(workflow, 'npx turbo run build test lint typecheck fmt:check --filter=@studio/docs');
     });
   });
 
-  it.effect('deploys only a push to main', () => {
+  it.effect('deploys only from main', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const workflow = yield* fileSystem.readFileString(WORKFLOW);
       const deploy = pipe(workflow, String.split('\n  deploy:\n'), Array.get(1), Option.getOrElse(Function.constant('')));
 
-      assert.include(deploy, "if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'");
+      assert.include(deploy, "if: github.ref == 'refs/heads/main'");
       assert.include(deploy, 'actions/deploy-pages@');
     });
   });
