@@ -84,7 +84,8 @@ const partsEvaluated = (parts: readonly (ArithmeticPart | DoubleQuotedPart | Wor
         Match.tag('Parameter', (parameter) => {
           return merged([parameterEvaluated(parameter), partsEvaluated(parameter.parts)]);
         }),
-        Match.orElse(Function.constant(NOTHING)),
+        Match.tag('AnsiCQuoted', 'CommandSubstitution', 'Escaped', 'Literal', 'ProcessSubstitution', 'SingleQuoted', Function.constant(NOTHING)),
+        Match.exhaustive,
       );
     }),
   );
@@ -131,7 +132,8 @@ const commandEvaluated = (command: Command): Evaluated => {
     Match.tag('ArithmeticFor', ({ header }) => {
       return wordEvaluated(header);
     }),
-    Match.orElse(Function.constant(NOTHING)),
+    Match.tag('Case', 'For', 'FunctionDefinition', 'Group', 'If', 'Loop', 'Subshell', Function.constant(NOTHING)),
+    Match.exhaustive,
   );
 };
 

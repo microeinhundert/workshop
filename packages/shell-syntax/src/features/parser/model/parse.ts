@@ -1,6 +1,6 @@
 import { Array, Function, Match, MutableRef, Option, pipe, Result, Schema, String } from 'effect';
 
-import { type BacktickReading, type Lexer, makeLexer, type NestedEnd, position, reportFailure as reportLexerFailure } from '#src/features/lexer/model/lexer.ts';
+import { type BacktickReading, makeLexer, type NestedEnd, type NestedParser, reportFailure as reportLexerFailure } from '#src/features/lexer/model/lexer.ts';
 import { parseCommand } from '#src/features/parser/model/command-parser.ts';
 import { type Closers, type Grammar, makeParser, NO_CLOSERS, type Parser, takeOperator, takeReserved } from '#src/features/parser/model/parser.ts';
 import { parseScript } from '#src/features/parser/model/script-parser.ts';
@@ -57,56 +57,71 @@ interface NestedClosing {
 }
 
 /**
+ * How bash 5.3's `${ …; }` or `${| …; }` that started at `start` closes: at a `}`.
+ */
+const braceClosing = (parser: Parser, start: number): NestedClosing => {
+  return {
+    close: () => {
+      return takeReserved(parser, '}');
+    },
+    closers: {
+      operators: [],
+      words: ['}'],
+    },
+    opened: '${',
+    start,
+  };
+};
+
+/**
+ * How the `$(…)` or `<(…)` that started at `start` closes: at a `)`.
+ */
+const parenthesisClosing = (parser: Parser, start: number): NestedClosing => {
+  return {
+    close: () => {
+      return takeOperator(parser, [')']);
+    },
+    closers: {
+      operators: [')'],
+      words: [],
+    },
+    opened: pipe(parser.lexer.source, String.slice(start, start + 2)),
+    start,
+  };
+};
+
+/**
  * How the nested substitution that started at `start` closes: bash 5.3's `${ …; }` at a `}`, `$(…)` and `<(…)` at a
  * `)`.
  */
-const nestedClosing = (parser: Parser, end: 'brace' | 'parenthesis', start: number): NestedClosing => {
+const nestedClosing = (parser: Parser, end: Exclude<NestedEnd, 'text'>, start: number) => {
   return Match.value(end).pipe(
-    Match.when('brace', (): NestedClosing => {
-      return {
-        close: () => {
-          return takeReserved(parser, '}');
-        },
-        closers: {
-          operators: [],
-          words: ['}'],
-        },
-        opened: '${',
-        start,
-      };
+    Match.when('brace', () => {
+      return braceClosing(parser, start);
     }),
-    Match.orElse((): NestedClosing => {
-      return {
-        close: () => {
-          return takeOperator(parser, [')']);
-        },
-        closers: {
-          operators: [')'],
-          words: [],
-        },
-        opened: pipe(parser.lexer.source, String.slice(start, start + 2)),
-        start,
-      };
+    Match.when('parenthesis', () => {
+      return parenthesisClosing(parser, start);
     }),
+    Match.exhaustive,
   );
 };
 
 /**
  * The script nested at the lexer's cursor: the inside of `$(…)` or `<(…)` up to its closing parenthesis, or of bash
  * 5.3's `${ …; }` and `${| …; }` up to its closing brace, which it consumes, or a whole text, such as the inside of a
- * backtick pair.
+ * backtick pair; one that never closes is reported at its opener, `opened`.
  */
-const parseNested = (lexer: Lexer, end: NestedEnd) => {
-  const start = position(lexer) - 2;
+const parseNested: NestedParser = (lexer, end, opened) => {
   const parser = makeParser(lexer, GRAMMAR);
 
   return Match.value(end).pipe(
     Match.when('text', () => {
       return parseScript(parser, NO_CLOSERS);
     }),
-    Match.orElse((nested) => {
-      return closedScript(parser, nestedClosing(parser, nested, start));
+    Match.whenOr('brace', 'parenthesis', (nested) => {
+      return closedScript(parser, nestedClosing(parser, nested, opened));
     }),
+    Match.exhaustive,
   );
 };
 
