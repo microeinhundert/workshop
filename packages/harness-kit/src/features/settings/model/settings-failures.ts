@@ -62,3 +62,22 @@ export class SettingsConfigBroken extends Schema.TaggedError<
     return this.message;
   }
 }
+
+/**
+ * The command line names two settings files at once: a project's folder with `--root` and a plugin's with `--plugin`.
+ */
+export class SettingsScopeConflict extends Schema.TaggedError<
+  SettingsScopeConflict,
+  {
+    readonly brand: unique symbol;
+  }
+>()('SettingsScopeConflict', {
+  message: Schema.String,
+}) {
+  /**
+   * What the command line prints for the two folders: its message.
+   */
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
+}

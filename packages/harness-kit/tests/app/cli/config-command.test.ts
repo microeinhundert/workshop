@@ -106,6 +106,18 @@ layer(SESSION_STATE_LAYER, {
     });
   });
 
+  it.effect('checks the configuration and settings of the folder --root names, from another project', () => {
+    return Effect.gen(function* () {
+      const root = yield* projectWithTracker(CAPABLE);
+      const elsewhere = yield* temporaryDirectory();
+
+      yield* harnessKitIn(elsewhere, ['config', 'check', '--root', root]);
+
+      const lines = yield* TestConsole.logLines;
+      assert.include(String(lines), 'The adapter tracker supports count, search.');
+    });
+  });
+
   it.effect('names an adapter that does not answer capabilities, with its reason', () => {
     return Effect.gen(function* () {
       const root = yield* projectWithTracker(MISSING_CLI);
