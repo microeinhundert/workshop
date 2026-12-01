@@ -131,6 +131,12 @@ const UNBUILT_SUITES = IS_VITEST
 const DEVTOOLS = Config.Boolean('STUDIO_DEVTOOLS').pipe(Config.withDefault(true), Effect.runSync);
 
 /**
+ * Whether this is the test run of `npm run test:coverage`, which instruments every module and sets `STUDIO_COVERAGE`; read
+ * as `Config.Boolean` and handed to the tests as the provided value `coverage` (`tests/helpers/test-run.ts`).
+ */
+const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false), Effect.runSync);
+
+/**
  * The instant the Worker's clock starts at under `vp dev`, as the `STUDIO_CLOCK_START` environment variable gives it in
  * ISO 8601 (browser testing's capture and verify runs set it, so the dates they seed read the same on every day); none
  * when unset or under Vitest, for the real clock. A value that is not an instant fails the config.
@@ -227,6 +233,10 @@ export default defineConfig({
     // Test files of one worker share a module graph, so shared modules load once per worker, not once per file. A test
     // keeps its state in its own scope or resets it; nothing may rely on a fresh module per file (CONVENTIONS.md, "Tests").
     isolate: false,
+    // The switches of the test run, which tests read through `tests/helpers/test-run.ts`.
+    provide: {
+      coverage: COVERAGE,
+    },
     restoreMocks: true,
     unstubGlobals: true,
   },

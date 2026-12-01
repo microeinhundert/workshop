@@ -1,3 +1,5 @@
+import { UNDER_COVERAGE } from '#tests/helpers/test-run.ts';
+
 /**
  * How long a case of image work may take without coverage.
  */
@@ -9,11 +11,10 @@ const PLAIN_TIMEOUT = 60_000;
 const COVERAGE_SCALE = 4;
 
 /**
- * The time a case of image work may take in this run: longer in the run of `npm run test:coverage`, which sets
- * `STUDIO_COVERAGE`.
+ * The time a case of image work may take in this run: longer in the run of `npm run test:coverage`.
  */
 const timeoutOfRun = () => {
-  if (import.meta.env.STUDIO_COVERAGE !== 'true') {
+  if (!UNDER_COVERAGE) {
     return PLAIN_TIMEOUT;
   }
 
