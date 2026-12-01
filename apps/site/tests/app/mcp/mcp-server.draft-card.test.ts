@@ -44,9 +44,7 @@ const thumbnailSizes = (card: typeof DraftCardMetaSchema.Type.draftCard) => {
   return Effect.forEach(
     card.thumbnails,
     ({ data, role }) => {
-      return Effect.map(Schema.decodeEffect(Schema.Uint8ArrayFromBase64)(data), (bytes) => {
-        return Tuple.make(role, dimensionsOf(bytes));
-      });
+      return Effect.succeed(Tuple.make(role, dimensionsOf(data)));
     },
     {
       concurrency: 1,

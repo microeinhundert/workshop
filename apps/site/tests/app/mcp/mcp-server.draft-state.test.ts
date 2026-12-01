@@ -27,8 +27,11 @@ describe('Image-free draft state', () => {
       const submissions = yield* fixture.submissions;
 
       assert.deepStrictEqual(state, Struct.omit(read, ['imageContents', 'images']));
+      const reads = recordedCalls(fixture.bucket.gets);
+
+      assert.lengthOf(reads, 2);
       assert.isTrue(
-        Array.every(recordedCalls(fixture.bucket.gets), ([key]) => {
+        Array.every(reads, ([key]) => {
           return pipe(key, String.endsWith(`/${CARD_THUMBNAIL.key}`));
         }),
       );

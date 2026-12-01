@@ -23,7 +23,7 @@ const rendering = (image: ImageBytes) => {
       ReferencePreviews,
       ReferencePreviews.of({
         render: () => {
-          return Effect.succeed(image);
+          return Effect.succeedSome(image);
         },
       }),
     ),
@@ -44,7 +44,9 @@ const failingToRender = (render: () => Effect.Effect<ImageBytes, StudioFailure>)
     Layer.succeed(
       ReferencePreviews,
       ReferencePreviews.of({
-        render,
+        render: () => {
+          return Effect.asSome(render());
+        },
       }),
     ),
   );

@@ -1,8 +1,7 @@
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
 import { Effect, Schema } from 'effect';
-import { Base64 } from 'effect/encoding';
 
-import { DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
+import { type DraftCardRole, DraftCardSchema } from '#src/features/drafts/model/draft-card.ts';
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -26,14 +25,12 @@ export const EMPTY_DRAFT_CARD = DraftCardSchema.make({
 /**
  * The thumbnail of an attachment, as its card carries it.
  */
-const thumbnailOf = (role: 'person' | 'scene') => {
+const thumbnailOf = (role: DraftCardRole) => {
   return {
-    data: Base64.encode(
-      png({
-        height: 8,
-        width: 8,
-      }),
-    ),
+    data: png({
+      height: 8,
+      width: 8,
+    }),
     mime: 'image/png',
     role,
   };

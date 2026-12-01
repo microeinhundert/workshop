@@ -39,7 +39,8 @@ export const withDraftCard = <Input, Value extends DraftCardSource, View>(linked
       const value = yield* linked.run(studio, input);
 
       const thumbnails = yield* studio.thumbnails({
-        draftId: value.id,
+        person: value.person,
+        scene: value.scene,
       });
 
       return {

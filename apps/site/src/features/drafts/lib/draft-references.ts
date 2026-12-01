@@ -10,7 +10,7 @@ import type { ImageId } from '#src/shared/model/identifiers.ts';
 import type { ImageReference } from '#src/shared/model/images.ts';
 import type { Operation } from '#src/shared/model/operation.ts';
 import { assetOfBytes, type StoredAsset } from '#src/shared/model/stored-asset.ts';
-import { MissingReferenceError } from '#src/shared/model/studio-failures.ts';
+import { MissingReferenceError, PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The signed-in user's image store, which holds the bytes and sizes of every reference.
@@ -127,24 +127,45 @@ export interface PreviewSource {
 }
 
 /**
- * Renders the bounded preview of a stored reference and caches it beside its image. A preview that cannot be cached
- * is still delivered and the failure logged as a warning; the next read renders it again.
+ * Reads a stored original whole with its media type.
+ */
+const readOriginal = Effect.fnUntraced(function* (original: Operation<StoredAsset>) {
+  const asset = yield* original;
+
+  return {
+    data: yield* asset.readBytes,
+    mime: asset.mime,
+  };
+});
+
+/**
+ * The failure of a preview cache that reported a preview missing, then a rendering request to have cached it, and then
+ * lost it.
+ */
+const previewLost = () => {
+  return PreviewUnavailableError.make({
+    message: 'A saved reference could not be prepared for viewing. Read the draft again; do not ask for the photo again.',
+  });
+};
+
+/**
+ * Renders the bounded preview of a stored reference and caches it beside its image. The renderer checks the cache
+ * again and reads the original once it holds the codec permit, so concurrent requests for one image render it once; a
+ * request that finds the preview cached meanwhile reads it. A preview that cannot be cached is still delivered and the
+ * failure logged as a warning; the next read renders it again.
  */
 const renderPreview = Effect.fnUntraced(function* ({ images, previews }: PreviewServices, size: PreviewSize, { id, original }: PreviewSource) {
-  const asset = yield* original;
-  const data = yield* asset.readBytes;
+  const rendered = yield* previews.render(readOriginal(original), size.maxSide, Effect.map(images.getPreview(id, size.key), Option.isNone));
 
-  const preview = yield* previews.render(
-    {
-      data,
-      mime: asset.mime,
-    },
-    size.maxSide,
-  );
+  if (Option.isNone(rendered)) {
+    const cached = yield* images.getPreview(id, size.key);
 
-  yield* images.putPreview(id, size.key, preview).pipe(ignoreLogged(Effect.logWarning('reference_preview_uncached')));
+    return yield* Effect.fromOption(cached).pipe(Effect.mapError(previewLost));
+  }
 
-  return assetOfBytes(preview.data, preview.mime);
+  yield* images.putPreview(id, size.key, rendered.value).pipe(ignoreLogged(Effect.logWarning('reference_preview_uncached')));
+
+  return assetOfBytes(rendered.value.data, rendered.value.mime);
 });
 
 /**

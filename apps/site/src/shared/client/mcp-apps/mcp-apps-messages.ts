@@ -12,8 +12,8 @@ const PROTOCOL_VERSION = '2026-01-26';
 
 /**
  * What the host sends a tool's widget once the tool ran: the tool's result, as the MCP `CallToolResult` the model
- * received, whose `structuredContent` the widget renders, and whose `_meta` reaches the widget alone, never the model.
- * All of it is untrusted until decoded by the schema of the card that shows it.
+ * received, whose `_meta` reaches the widget alone, never the model, and carries what the widget draws (the card of a
+ * draft, under `_meta.draftCard`). All of it is untrusted until decoded by the schema of the card that shows it.
  */
 export const ToolResultSchema = Schema.Struct({
   _meta: Schema.Record(Schema.String, Schema.Json).pipe(Schema.optionalKey),

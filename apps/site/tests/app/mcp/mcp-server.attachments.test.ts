@@ -5,6 +5,7 @@ import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts'
 import { encodeJson } from '@studio/test-kit/shared/lib/wire.ts';
 import { Effect, Function } from 'effect';
 
+import type { DraftCardRole } from '#src/features/drafts/model/draft-card.ts';
 import { storedBytes } from '#tests/helpers/bucket.ts';
 import { imageFile } from '#tests/helpers/draft-inputs.ts';
 import { storedFormOf } from '#tests/helpers/image-inspection.ts';
@@ -13,15 +14,10 @@ import { storedDraftEncoded } from '#tests/helpers/stored-records.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 /**
- * Required reference slot of a draft.
- */
-type Role = 'person' | 'scene';
-
-/**
  * Both required reference slots, as table rows.
  */
 const ROLES: readonly {
-  readonly role: Role;
+  readonly role: DraftCardRole;
 }[] = [
   {
     role: 'scene',
@@ -34,7 +30,7 @@ const ROLES: readonly {
 /**
  * Creates an empty draft and attaches the fixture image of one role, returning the saved image.
  */
-const attachedTo = Effect.fn('attachedTo')(function* (role: Role) {
+const attachedTo = Effect.fn('attachedTo')(function* (role: DraftCardRole) {
   const fixture = yield* studio();
   const draft = yield* fixture.tool('compose_create');
   const attached = yield* fixture.attach(draft.id, role);
@@ -108,7 +104,7 @@ describe('Draft image attachments', () => {
 
   it.effect.each<{
     readonly height: number;
-    readonly role: Role;
+    readonly role: DraftCardRole;
   }>([
     {
       height: 384,

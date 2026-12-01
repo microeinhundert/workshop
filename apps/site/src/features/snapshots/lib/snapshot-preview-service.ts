@@ -101,18 +101,23 @@ const readAndRender = Effect.fnUntraced(function* (services: PreviewServices, id
     }),
   );
 
-  return yield* Effect.mapError(
+  const rendered = yield* Effect.mapError(
     services.previews.render(
-      {
+      Effect.succeed({
         data: file.data,
         mime: file.mediaType,
-      },
+      }),
       MAX_PREVIEW_SIDE,
+      Effect.succeed(true),
     ),
     (cause) => {
       return unavailable(id, cause);
     },
   );
+
+  return yield* Effect.mapError(Effect.fromOption(rendered), () => {
+    return unavailable(id);
+  });
 });
 
 /**
