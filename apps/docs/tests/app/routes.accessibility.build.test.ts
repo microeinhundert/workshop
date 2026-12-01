@@ -12,7 +12,10 @@ import { builtSiteLayer } from '#tests/helpers/served-site.ts';
  */
 const AXE_TIMEOUT = Duration.toMillis(Duration.minutes(10));
 
-layer(builtSiteLayer)('The built site in a browser', (it) => {
+// The live clock, so that the caps of the page waits (`withinTime`) run out.
+layer(builtSiteLayer, {
+  excludeTestServices: true,
+})('The built site in a browser', (it) => {
   it.effect(
     'passes axe for WCAG 2.2 AA and its best practices, headings in order, on every page in the light and the dark theme',
     () => {
