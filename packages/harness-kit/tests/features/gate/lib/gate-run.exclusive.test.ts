@@ -4,7 +4,7 @@ import { TestConsole } from 'effect/testing';
 
 import { runGate } from '#src/features/gate/lib/gate-run.ts';
 import { GateNameSchema } from '#src/features/gate/model/gate.ts';
-import { exitCodeOf, GATE_SERVICES, groupOfRun, inGateStore, isGroupAlive, locksIn, onlyRunFile, otherCopy, printedBefore, printedLines, shellGate, storeAndCopy } from '#tests/helpers/gate-runs.ts';
+import { awaitStarted, exitCodeOf, GATE_SERVICES, groupOfRun, inGateStore, isGroupAlive, locksIn, onlyRunFile, otherCopy, printedBefore, printedLines, shellGate, storeAndCopy } from '#tests/helpers/gate-runs.ts';
 
 layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
   buildPerTest: true,
@@ -15,29 +15,31 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
       const { copy, store } = yield* storeAndCopy;
 
       const first = yield* runGate(
-        shellGate(copy, 'sleep 1', {
+        shellGate(copy, 'sleep 1 && : > first-ended', {
           exclusive: true,
           name: GateNameSchema.make('first'),
         }),
       ).pipe(inGateStore(store), Effect.forkChild);
 
-      yield* Effect.sleep(Duration.millis(400));
+      yield* awaitStarted(store, 'first');
 
-      yield* runGate(
-        shellGate(copy, 'true', {
-          exclusive: true,
-          name: GateNameSchema.make('second'),
-        }),
-      ).pipe(inGateStore(store));
+      const second = yield* exitCodeOf(
+        runGate(
+          shellGate(copy, 'test -f first-ended', {
+            exclusive: true,
+            name: GateNameSchema.make('second'),
+          }),
+        ).pipe(inGateStore(store)),
+      );
 
       yield* Fiber.join(first);
 
       const lines = yield* printedLines;
       const locks = yield* locksIn(store);
 
+      assert.strictEqual(second, 0, 'the second command ran before the first command ended');
       assert.isTrue(printedBefore(lines, 'second · log', 'second queued behind first.'));
-      assert.isTrue(printedBefore(lines, 'second queued behind first.', 'first exited 0'));
-      assert.isTrue(printedBefore(lines, 'first exited 0', 'second started'));
+      assert.isTrue(printedBefore(lines, 'second queued behind first.', 'second started'));
       assert.deepStrictEqual(locks, []);
     });
   });
@@ -53,7 +55,7 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
         }),
       ).pipe(inGateStore(store), Effect.forkChild);
 
-      yield* Effect.sleep(Duration.millis(400));
+      yield* awaitStarted(store, 'first');
 
       const code = yield* exitCodeOf(
         runGate(
@@ -86,7 +88,7 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
         }),
       ).pipe(inGateStore(store), Effect.forkChild);
 
-      yield* Effect.sleep(Duration.millis(400));
+      yield* awaitStarted(store, 'first');
 
       yield* runGate(
         shellGate(other, 'true', {
@@ -117,7 +119,7 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
         }),
       ).pipe(inGateStore(store), Effect.forkChild);
 
-      yield* Effect.sleep(Duration.millis(400));
+      yield* awaitStarted(store, 'first');
 
       yield* runGate(
         shellGate(path.join(copy, 'packages', 'app'), 'true', {

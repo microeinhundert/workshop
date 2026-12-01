@@ -1,6 +1,6 @@
 import { inject } from '@effect/vitest';
 import { runProcess } from '@studio/effect-kit';
-import { Duration, Effect, FileSystem, Option, Path, Stream, Struct } from 'effect';
+import { Duration, Effect, FileSystem, Number, Option, Path, Stream, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
@@ -25,6 +25,17 @@ const CPU_FILE_VARIABLE = 'HARNESS_KIT_TEST_CPU_FILE';
  * together in microseconds (`process.cpuUsage()`), to the file {@link CPU_FILE_VARIABLE} names when the process exits.
  */
 const CPU_REPORT = `--import=data:text/javascript,import{writeFileSync}from'node:fs';process.on('exit',()=>{const u=process.cpuUsage();writeFileSync(process.env.${CPU_FILE_VARIABLE},String(u.user+u.system))})`;
+
+/**
+ * The variable that names the file {@link RUN_TIME_REPORT} writes to.
+ */
+const RUN_TIME_FILE_VARIABLE = 'HARNESS_KIT_TEST_RUN_TIME_FILE';
+
+/**
+ * A Node option that loads, before the bin, a module that writes how long the bin ran, from just before its code loads
+ * to the process's exit, in milliseconds (`performance.now()`), to the file {@link RUN_TIME_FILE_VARIABLE} names.
+ */
+const RUN_TIME_REPORT = `--import=data:text/javascript,import{writeFileSync}from'node:fs';const t=performance.now();process.on('exit',()=>{writeFileSync(process.env.${RUN_TIME_FILE_VARIABLE},String(performance.now()-t))})`;
 
 /**
  * The bundled bin `npm run build` writes, from this file's folder.
@@ -236,6 +247,37 @@ export const runBundledBinCpuIn = Effect.fn('runBundledBinCpuIn')(function* (pro
 
   return {
     cpu: Duration.micros(BigInt(micros)),
+    run,
+  };
+});
+
+/**
+ * Runs the bundled bin as {@link runBundledBinIn} does and returns, beside its run, how long the bin ran as it reported it
+ * when it exited: unlike the time the run took from here, it leaves out starting the process and Node, which a loaded
+ * machine slows most.
+ */
+export const runBundledBinTimedIn = Effect.fn('runBundledBinTimedIn')(function* (project: string, args: readonly string[], input: Effect.Effect<string>) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const timeFile = path.join(project, '.run-time');
+
+  const run = yield* runNode(
+    {
+      env: {
+        [RUN_TIME_FILE_VARIABLE]: timeFile,
+      },
+      nodeOptions: [RUN_TIME_REPORT],
+      project: Option.some(project),
+    },
+    args,
+    input,
+  );
+
+  const text = yield* fileSystem.readFileString(timeFile);
+  const millis = yield* Effect.fromOption(Number.parse(text));
+
+  return {
+    ran: Duration.millis(millis),
     run,
   };
 });

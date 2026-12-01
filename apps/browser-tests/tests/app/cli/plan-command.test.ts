@@ -16,7 +16,10 @@ const plan = Command.runWith(planCommand, {
   version: '0.0.0',
 });
 
-layer(NodeServices.layer)('Plan command', (it) => {
+// A test console per case, so each reads only what its own run printed.
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('Plan command', (it) => {
   it.effect("prints Claude's plan for a pull request", () => {
     return Effect.gen(function* () {
       yield* plan(['--pr', '7']).pipe(

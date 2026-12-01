@@ -3,7 +3,7 @@ import { Duration, Effect, Fiber, Layer } from 'effect';
 import { TestConsole } from 'effect/testing';
 
 import { runGate } from '#src/features/gate/lib/gate-run.ts';
-import { exitCodeOf, GATE_SERVICES, groupOfRun, inGateStore, isGroupAlive, locksIn, onlyRunFile, printedBefore, printedLines, runFilesNamed, shellGate, storeAndCopy } from '#tests/helpers/gate-runs.ts';
+import { awaitStarted, exitCodeOf, GATE_SERVICES, groupOfRun, inGateStore, isGroupAlive, locksIn, onlyRunFile, printedBefore, printedLines, runFilesNamed, shellGate, storeAndCopy } from '#tests/helpers/gate-runs.ts';
 
 layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
   buildPerTest: true,
@@ -136,7 +136,7 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
         }),
       ).pipe(inGateStore(store), Effect.forkChild);
 
-      yield* Effect.sleep(Duration.millis(600));
+      yield* awaitStarted(store, 'test');
       yield* Fiber.interrupt(run);
 
       const record = yield* onlyRunFile(store, 'test', '.exit');
@@ -146,6 +146,29 @@ layer(Layer.merge(GATE_SERVICES, TestConsole.layer), {
 
       assert.strictEqual(record, 'stopped (signal 15)\n');
       assert.isFalse(alive);
+      assert.deepStrictEqual(locks, []);
+    });
+  });
+
+  it.effect('a run stopped before its command started still records stopped (signal 15) and frees the lock', () => {
+    return Effect.gen(function* () {
+      const { copy, store } = yield* storeAndCopy;
+
+      const run = yield* runGate(
+        shellGate(copy, 'sleep 30', {
+          exclusive: true,
+        }),
+      ).pipe(inGateStore(store), Effect.forkChild);
+
+      yield* Effect.yieldNow;
+      yield* Fiber.interrupt(run);
+
+      const record = yield* onlyRunFile(store, 'test', '.exit');
+      const groups = yield* runFilesNamed(store, 'test', '.group');
+      const locks = yield* locksIn(store);
+
+      assert.strictEqual(record, 'stopped (signal 15)\n');
+      assert.deepStrictEqual(groups, []);
       assert.deepStrictEqual(locks, []);
     });
   });
