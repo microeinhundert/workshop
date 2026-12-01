@@ -3,7 +3,7 @@ import { assertSome } from '@effect/vitest/utils';
 import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { forgetCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
 import type { WireArguments } from '@studio/test-kit/shared/lib/wire.ts';
-import { Array, Effect } from 'effect';
+import { Array, ByteSize, Effect } from 'effect';
 import { McpSchema } from 'effect/ai';
 
 import { storedBytes, storeObject } from '#tests/helpers/bucket.ts';
@@ -28,7 +28,7 @@ const REVISE_PROMPT = 'Save the complete revised composition prompt before gener
  * Stored bytes of half the 20 MiB budget of a draft's reference images: a scene and a person stored at this size fill
  * it, so the next attachment brings the set over it without encoding that many bytes of image first.
  */
-const HALF_THE_BUDGET = new Uint8Array(10 * 1024 * 1024);
+const HALF_THE_BUDGET = new Uint8Array(ByteSize.toNumberUnsafe(ByteSize.mebibytes(10)));
 
 /**
  * Draft with both required images and every optional reference slot filled.
