@@ -56,7 +56,7 @@ export interface ToolCalls {
 }
 
 /**
- * Routing headers of a stateless MCP request; a tool call also names its tool.
+ * Routing headers of a stateless MCP request; a tool call also names its tool and a resource read its URI.
  */
 const mcpHeaders = (method: string, params: WireArguments) => {
   const headers = {
@@ -65,13 +65,15 @@ const mcpHeaders = (method: string, params: WireArguments) => {
     'mcp-protocol-version': PROTOCOL_VERSION,
   };
 
-  if (!Predicate.isString(params.name)) {
+  const target = Predicate.isString(params.name) ? params.name : params.uri;
+
+  if (!Predicate.isString(target)) {
     return headers;
   }
 
   return {
     ...headers,
-    'mcp-name': params.name,
+    'mcp-name': target,
   };
 };
 

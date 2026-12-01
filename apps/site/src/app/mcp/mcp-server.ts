@@ -4,6 +4,7 @@ import { McpProtocol, McpServer } from 'effect/ai';
 import { contentTools } from '#src/app/mcp/content-tools.ts';
 import { callerMiddleware, respond } from '#src/app/mcp/mcp-caller.ts';
 import { JsonTools } from '#src/app/mcp/tool-registry.ts';
+import { widgetResource } from '#src/app/mcp/widget-resource.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
 import { SNAPSHOT_TOOL_VIEWS } from '#src/app/views/snapshot-tool-views.ts';
 import { PlatformRoute } from '#src/shared/model/routes/platform-route.ts';
@@ -81,6 +82,6 @@ export const mcpRoutes = McpServer.layerHttpRequestScoped({
   name: 'flux-person-compose-studio',
   path: PlatformRoute.routes.Mcp.path,
   protocols: [McpProtocol.v2026_07_28],
-  registrations: Layer.mergeAll(studioTools, callerMiddleware),
+  registrations: Layer.mergeAll(studioTools, widgetResource, callerMiddleware),
   version: '1.0.3',
 });
