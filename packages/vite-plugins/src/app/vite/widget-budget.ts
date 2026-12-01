@@ -28,7 +28,7 @@ export const scriptSize = Effect.fn('scriptSize')(function* (script: string) {
 
 /**
  * Measures the widget's script, prints its size beside the budget as the `widget_script_size` log, and fails with
- * `WidgetBudgetError` when it is larger than the budget raw or gzipped.
+ * `WidgetBudgetError` when it is larger than the budget raw or gzipped, or with `GzipFailed` when it cannot be gzipped.
  */
 export const checkWidgetBudget = Effect.fn('checkWidgetBudget')(function* (script: string, budget: ScriptSize) {
   const size = yield* scriptSize(script);
