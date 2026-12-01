@@ -1,4 +1,5 @@
 {
   "extends": "@studio/typescript-config/node.json",
-  "include": ["src/**/*.ts", "tests/**/*.ts", "tooling/**/*.ts", "vite.config.ts", "../../harness.config.ts"]
+  "compilerOptions": { "allowJs": true, "checkJs": true },
+  "include": ["bin/**/*.mjs", "src/**/*.ts", "tests/**/*.ts", "tooling/**/*.ts", "vite.config.ts", "../../harness.config.ts"]
 }

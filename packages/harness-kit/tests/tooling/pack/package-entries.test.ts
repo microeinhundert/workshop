@@ -111,13 +111,17 @@ const subpathOf = (name: string) => {
 };
 
 layer(NodeServices.layer)('Package entries', (it) => {
-  it.effect('run the bin from its bundled entry', () => {
+  it.effect('run the bin from its bundled entry, through the committed stand-in npm links before the build', () => {
     return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
       const manifest = yield* packageManifest;
+      const standIn = yield* fileSystem.readFileString(path.join(import.meta.dirname, ...PACKAGE_ROOT, 'bin', 'harness-kit.mjs'));
 
       assert.deepStrictEqual(manifest.bin, {
-        'harness-kit': bundled('cli'),
+        'harness-kit': './bin/harness-kit.mjs',
       });
+      assert.include(standIn, `new URL('.${bundled('cli')}', import.meta.url)`);
     });
   });
 

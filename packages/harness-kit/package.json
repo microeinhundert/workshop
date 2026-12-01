@@ -8,7 +8,7 @@
     "directory": "packages/harness-kit"
   },
   "bin": {
-    "harness-kit": "./dist/cli.mjs"
+    "harness-kit": "./bin/harness-kit.mjs"
   },
   "os": [
     "darwin",

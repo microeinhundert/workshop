@@ -123,6 +123,19 @@ layer(NodeServices.layer)('Stack detection', (it) => {
     });
   });
 
+  it.effect('a session folder whose name starts with two dots lies within the repository', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        '..cache/web/index.ts': '',
+        'pnpm-lock.yaml': '',
+      });
+
+      const dottedFound = yield* scopeRoot(`${root}/..cache/web`, root, LOCKFILE_SCOPE);
+
+      assert.deepStrictEqual(dottedFound, Option.some(root));
+    });
+  });
+
   it.effect('a scope whose marker no folder up to the repository root holds has no root', () => {
     return Effect.gen(function* () {
       const parent = yield* temporaryDirectory({

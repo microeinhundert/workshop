@@ -156,6 +156,9 @@ export type AdapterEntry = typeof AdapterEntrySchema.Type;
  *   `harness-kit gates resolve`; a configuration that sets it replaces the one of the configuration it extends.
  * - `extend`: the path of a central configuration, relative to this file, that this one tightens: its Policies all
  *   stay, an entry with the id of one of them may only tighten it, and the other entries add Policies.
+ * - `hookBin`: the kit's bundled bin the hook entries `harness-kit settings sync` writes run, relative to the folder the
+ *   settings belong to (the repository root, or the plugin's folder) or absolute, in place of the installed package's
+ *   `dist/cli.mjs`; a configuration that sets it replaces the one of the configuration it extends.
  * - `packageManager`: the project's package manager (`npm`, `pnpm` or `bun`) in place of the one the kit detects from
  *   the `packageManager` field of `package.json` and the lockfiles; a configuration that sets it replaces the one of the
  *   configuration it extends.
@@ -173,6 +176,7 @@ export const HarnessConfigSchema = Schema.Struct({
   adapters: Schema.optionalKey(Schema.Record(Schema.String, AdapterEntrySchema)),
   extend: Schema.optionalKey(Schema.NonEmptyString),
   gates: Schema.optionalKey(GatesConfigSchema),
+  hookBin: Schema.optionalKey(Schema.NonEmptyString),
   packageManager: Schema.optionalKey(SupportedPackageManagerSchema),
   policies: Schema.Array(ConfigEntrySchema),
   projects: Schema.optionalKey(ProjectsConfigSchema),

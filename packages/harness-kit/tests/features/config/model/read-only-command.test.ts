@@ -39,6 +39,24 @@ describe('Read-only commands', () => {
     {
       command: 'sudo cat /etc/hosts',
     },
+    {
+      command: 'cat a 2>/dev/null',
+    },
+    {
+      command: 'git log >/dev/null 2>&1',
+    },
+    {
+      command: 'grep -rn x src &>/dev/null',
+    },
+    {
+      command: '(cd src && cat a)',
+    },
+    {
+      command: '{ cat a; ls; } 2>/dev/null',
+    },
+    {
+      command: 'for f in a b; do cat "$f"; done',
+    },
   ])('reads only: $command', ({ command }) => {
     assert.isTrue(isReadOnlyCommand(command, CWD));
   });
@@ -96,7 +114,16 @@ describe('Read-only commands', () => {
       command: "sh -c 'rm -rf build'",
     },
     {
-      command: '(cd src && cat a)',
+      command: '(cd src && cat a > b)',
+    },
+    {
+      command: '{ cat a; rm b; }',
+    },
+    {
+      command: '(cat a) > b',
+    },
+    {
+      command: 'cat a > /dev/nullx',
     },
     {
       command: "cat 'unterminated",
@@ -136,6 +163,9 @@ describe('Read-only commands', () => {
     {
       command: 'node "packages/harness-kit/dist/cli.mjs" config check',
     },
+    {
+      command: 'node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" config check',
+    },
   ])('runs the config check: $command', ({ command }) => {
     assert.isTrue(isConfigCheckCommand(command, CWD));
   });
@@ -164,6 +194,12 @@ describe('Read-only commands', () => {
     },
     {
       command: 'harness-kit config check > report.txt',
+    },
+    {
+      command: 'node --require ./setup.cjs packages/harness-kit/dist/cli.mjs config check',
+    },
+    {
+      command: 'node --import=./setup.mjs packages/harness-kit/dist/cli.mjs config check',
     },
   ])('does not run the config check alone: $command', ({ command }) => {
     assert.isFalse(isConfigCheckCommand(command, CWD));

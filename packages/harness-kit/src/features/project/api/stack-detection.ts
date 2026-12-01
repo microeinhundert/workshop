@@ -1,6 +1,7 @@
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, String } from 'effect';
 
 import type { DetectRule, PolicyScope, Stacks } from '#src/features/project/model/stacks.ts';
+import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
  * Folders a marker search never descends into: dependencies and hidden folders such as `.git`.
@@ -91,15 +92,6 @@ export const detectStack = Effect.fn('detectStack')(function* (folder: string, s
     return name;
   });
 });
-
-/**
- * Whether a folder is the repository root or lies below it.
- */
-export const liesWithin = (path: Path.Path, folder: string, root: string) => {
-  const relative = path.relative(root, folder);
-
-  return !pipe(relative, String.startsWith('..')) && !path.isAbsolute(relative);
-};
 
 /**
  * The folders from the given one up to the repository root, nearest first; the folder alone when it does not lie below

@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Result, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, Predicate, Result } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { allowFilePath } from '#src/features/config/lib/policy-override.ts';
@@ -14,6 +14,7 @@ import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
 import type { IssueDetails, Sprint } from '#src/features/tracker/model/tracker-records.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
+import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
  * A call the check lets through.
@@ -27,10 +28,9 @@ const overridePath = Effect.fnUntraced(function* (file: string, input: HookInput
   const path = yield* Path.Path;
   const absolute = yield* allowFilePath(file);
   const project = yield* Effect.map(sessionVariable('CLAUDE_PROJECT_DIR'), Option.getOrElse(Function.constant(input.cwd)));
-  const relative = path.relative(path.resolve(project), absolute);
 
   return Option.liftPredicate(absolute, () => {
-    return pipe(relative, String.startsWith('..')) || path.isAbsolute(relative);
+    return !liesWithin(path, absolute, path.resolve(project));
   });
 });
 

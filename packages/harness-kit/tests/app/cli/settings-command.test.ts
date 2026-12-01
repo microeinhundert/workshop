@@ -1,31 +1,12 @@
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
-import { readJson, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Path, pipe, Record, Schema, String } from 'effect';
+import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { Effect, Path, pipe, Record, String } from 'effect';
 import { TestConsole } from 'effect/testing';
 
-import { hookCommand, pluginTarget, PROJECT_TARGET, SettingsFileSchema } from '#src/features/settings/model/hook-settings.ts';
-import { configProject, inProject } from '#tests/helpers/config-files.ts';
-import { runHarnessKit } from '#tests/helpers/harness-kit-run.ts';
+import { hookCommand, pluginTarget, PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
+import { configProject } from '#tests/helpers/config-files.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
-
-/**
- * A configuration with a Policy on Bash before a tool call and one on every stop; with the kit's own Policy on edits
- * after a tool call, a hook runs for three events.
- */
-const GUARD_CONFIG = unindent`
-  import { DecisionSchema, defineConfig } from '@studio/harness-kit';
-  import { Duration, Effect } from '@studio/harness-kit/effect';
-
-  const allow = () => Effect.succeed(DecisionSchema.cases.Allow.make({}));
-
-  export default defineConfig({
-    policies: [
-      { events: ['PreToolUse'], failMode: 'closed', id: 'guard', run: allow, timeout: Duration.seconds(1), tools: ['Bash'] },
-      { events: ['Stop'], failMode: 'open', id: 'stop-check', run: allow, timeout: Duration.seconds(1) },
-    ],
-  });
-`;
+import { failureMessage, GUARD_CONFIG, harnessKitIn, hooksIn, settingsIn } from '#tests/helpers/settings-project.ts';
 
 /**
  * A hook entry of another tool, which every sync keeps.
@@ -39,47 +20,6 @@ const FOREIGN_GROUP = {
   ],
   matcher: 'Write',
 };
-
-/**
- * The command line run as a hook of the project in the given folder, on the given arguments.
- */
-const harnessKitIn = (root: string, args: readonly string[]) => {
-  return runHarnessKit(args, Effect.succeed('')).pipe(inProject(root));
-};
-
-/**
- * What the failed command line printed to standard error.
- */
-const failureMessage = Effect.fn('failureMessage')(function* <Failure, Requirements>(run: Effect.Effect<void, Failure, Requirements>) {
-  yield* Effect.flip(run);
-
-  const lines = yield* TestConsole.errorLines;
-
-  return globalThis.String(lines);
-});
-
-/**
- * Reads a settings file's JSON.
- */
-const decodeSettings = Schema.decodeUnknownEffect(SettingsFileSchema);
-
-/**
- * The settings a file below the given folder holds.
- */
-const settingsIn = Effect.fn('settingsIn')(function* (root: string, file: string) {
-  const json = yield* readJson(root, file);
-
-  return yield* decodeSettings(json);
-});
-
-/**
- * The entries of each event a settings file holds.
- */
-const hooksIn = Effect.fn('hooksIn')(function* (root: string, file: string) {
-  const settings = yield* settingsIn(root, file);
-
-  return settings.hooks ?? {};
-});
 
 /**
  * Removes an event's entries from a plugin's `hooks/hooks.json`.
