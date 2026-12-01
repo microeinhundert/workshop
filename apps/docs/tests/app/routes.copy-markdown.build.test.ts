@@ -1,13 +1,13 @@
 import { assert, layer } from '@effect/vitest';
 import { Array, Duration, Effect, Option, pipe, String } from 'effect';
 import { HttpServer } from 'effect/http';
-import type { Browser, BrowserContext } from 'playwright';
+import type { BrowserContext } from 'playwright';
 
 import { markdownUrl, SITE_BASE } from '#src/shared/model/docs-site.ts';
-import { scopedBrowser } from '#tests/helpers/accessibility.ts';
+import { scopedBrowser, scopedContext, scopedPage } from '#tests/helpers/accessibility.ts';
 import { builtPagePaths } from '#tests/helpers/built-site.ts';
 import { builtSiteLayer, servedText } from '#tests/helpers/served-site.ts';
-import { settledInTime } from '#tests/helpers/settled-in-time.ts';
+import { settledInTime, waitedInTime, withinTime } from '#tests/helpers/settled-in-time.ts';
 
 /**
  * How long copying every docs page may take: some 60 pages, one at a time, since they share the clipboard.
@@ -20,51 +20,35 @@ const COPY_TIMEOUT = Duration.toMillis(Duration.minutes(10));
 const COPIED_TIMEOUT = Duration.toMillis(Duration.seconds(3));
 
 /**
- * A browser context that lets a page write the clipboard and read it back, for the scope.
+ * How long a page's "Copy Markdown" button may take to show up and take the click.
  */
-const scopedClipboardContext = (browser: Browser) => {
-  return Effect.acquireRelease(
-    Effect.promise(() => {
-      return browser.newContext({
-        permissions: ['clipboard-read', 'clipboard-write'],
-      });
-    }),
-    (context) => {
-      return Effect.promise(() => {
-        return context.close();
-      });
-    },
-  );
-};
+const CLICK_TIMEOUT = Duration.seconds(3);
+
+/**
+ * How long reading the clipboard back may take, a `page.evaluate` that takes no timeout of its own.
+ */
+const CLIPBOARD_TIMEOUT = Duration.seconds(3);
 
 /**
  * What the clipboard holds after clicking a page's "Copy Markdown" button, none when the button never says it copied.
  */
 const copiedMarkdown = Effect.fn('copiedMarkdown')(function* (context: BrowserContext, url: string) {
-  const page = yield* Effect.acquireRelease(
-    Effect.promise(() => {
-      return context.newPage();
-    }),
-    (opened) => {
-      return Effect.promise(() => {
-        return opened.close();
-      });
+  const page = yield* scopedPage(context, url);
+
+  yield* waitedInTime({
+    awaited: 'the "Copy Markdown" button to take a click',
+    page: url,
+    timeout: CLICK_TIMEOUT,
+    wait: (timeout) => {
+      return page
+        .getByRole('button', {
+          exact: true,
+          name: 'Copy Markdown',
+        })
+        .click({
+          timeout,
+        });
     },
-  );
-
-  yield* Effect.promise(() => {
-    return page.goto(url, {
-      waitUntil: 'networkidle',
-    });
-  });
-
-  yield* Effect.promise(() => {
-    return page
-      .getByRole('button', {
-        exact: true,
-        name: 'Copy Markdown',
-      })
-      .click();
   });
 
   // The button says it copied once the clipboard holds the Markdown; it never does when fetching the Markdown fails.
@@ -87,7 +71,13 @@ const copiedMarkdown = Effect.fn('copiedMarkdown')(function* (context: BrowserCo
     return page.evaluate(() => {
       return navigator.clipboard.readText();
     });
-  });
+  }).pipe(
+    withinTime({
+      awaited: 'the clipboard to be read',
+      page: url,
+      timeout: CLIPBOARD_TIMEOUT,
+    }),
+  );
 
   return Option.some(text);
 }, Effect.scoped);
@@ -107,7 +97,10 @@ const copyProblems = (path: string, copied: Option.Option<string>, served: strin
   return [];
 };
 
-layer(builtSiteLayer)('The built site in a browser', (it) => {
+// The live clock, so that the caps of the page waits (`withinTime`) run out.
+layer(builtSiteLayer, {
+  excludeTestServices: true,
+})('The built site in a browser', (it) => {
   it.effect(
     'copies the Markdown the site serves of every docs page with its "Copy Markdown" button',
     () => {
@@ -115,8 +108,11 @@ layer(builtSiteLayer)('The built site in a browser', (it) => {
         const paths = yield* builtPagePaths;
         const docsPaths = Array.filter(paths, String.startsWith('docs'));
         const browser = yield* scopedBrowser;
-        const context = yield* scopedClipboardContext(browser);
         const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
+
+        const context = yield* scopedContext(browser, {
+          permissions: ['clipboard-read', 'clipboard-write'],
+        });
 
         const problems = yield* Effect.forEach(
           docsPaths,
