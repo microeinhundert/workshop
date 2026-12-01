@@ -14,7 +14,8 @@ import styles from '#src/shared/ui/sheet-actions/sheet-actions.module.css';
  */
 const renderedActions = renderedView((h) => {
   return SheetActions(h, {
-    view: [h.button.children('Download'), h.button.children('Repeat')],
+    primary: h.button.children('Download'),
+    secondary: h.button.children('Repeat'),
   });
 });
 

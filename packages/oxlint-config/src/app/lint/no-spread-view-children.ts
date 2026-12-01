@@ -131,7 +131,8 @@ export const noSpreadViewChildren = defineRule({
       description: 'Forbid spreading a children option of a view function into `.children(...)`.',
     },
     messages: {
-      spreadChildren: "Pass the children option whole, `.children(options.leading, words)`, instead of spreading it: a spread loses each child's requirements. Type the option as `C extends View.Children<Msg>`.",
+      spreadChildren:
+        "Pass the children option whole, `.children(options.leading, words)`, instead of spreading it: a spread loses each child's requirements. Type the option as `C extends View.Children<Msg>`; for an array of a component's options, give the component one slot per child (`SheetActions(h, { primary: options.view, secondary: button })`).",
     },
     type: 'suggestion',
   },

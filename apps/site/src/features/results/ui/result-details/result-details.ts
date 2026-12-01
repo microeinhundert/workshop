@@ -97,23 +97,21 @@ const ResultDetailsActions = <Msg>(h: Html.H<Msg>, options: ResultDetailsActions
   }
 
   return SheetActions(h, {
-    view: [
-      ButtonLink(h, {
-        props: {
-          href: info.downloadUrl,
-          variant: 'primary',
-        },
+    primary: ButtonLink(h, {
+      props: {
+        href: info.downloadUrl,
+        variant: 'primary',
+      },
+    })
+      .attrs({
+        download: '',
+        id: 'download',
       })
-        .attrs({
-          download: '',
-          id: 'download',
-        })
-        .children(DownloadIcon(h), `Download ${format}`),
-      ResultRepeat(h, {
-        onRepeat: options.onRepeat,
-        props: repeat,
-      }),
-    ],
+      .children(DownloadIcon(h), `Download ${format}`),
+    secondary: ResultRepeat(h, {
+      onRepeat: options.onRepeat,
+      props: repeat,
+    }),
   });
 };
 
