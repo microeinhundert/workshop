@@ -8,11 +8,11 @@ import { REFERENCE_FOLDER, referencePages } from '#src/shared/model/reference/re
 
 /**
  * The folder of harness-kit's bundled entries, beside which its build writes `reference.json`: the folder of the
- * module `@studio/harness-kit` resolves to.
+ * module `@microeinhundert/harness-kit` resolves to.
  */
 export const harnessKitDist = Effect.gen(function* () {
   const path = yield* Path.Path;
-  const url = yield* Effect.fromResult(Url.fromString(import.meta.resolve('@studio/harness-kit')));
+  const url = yield* Effect.fromResult(Url.fromString(import.meta.resolve('@microeinhundert/harness-kit')));
   const entry = yield* path.fromFileUrl(url);
 
   return path.dirname(entry);

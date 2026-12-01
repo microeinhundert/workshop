@@ -200,7 +200,7 @@ const make = Effect.gen(function* () {
  * user is refused with `StateEntryRefused`, never read or written through. It also finds the working copy a folder lies
  * in (`checkout`) and fingerprints the texts state is named or compared by (`fingerprint`).
  */
-export class SessionState extends Context.Service<SessionState>()('@studio/harness-kit/features/session/api/session-state/SessionState', {
+export class SessionState extends Context.Service<SessionState>()('@microeinhundert/harness-kit/features/session/api/session-state/SessionState', {
   make,
 }) {
   /**

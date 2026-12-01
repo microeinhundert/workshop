@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * A repository's configuration that extends the central one: it keeps every Policy of it, tightens two of them (one

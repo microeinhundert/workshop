@@ -1,4 +1,4 @@
-import type { HarnessConfigInput } from '@studio/harness-kit';
+import type { HarnessConfigInput } from '@microeinhundert/harness-kit';
 
 /**
  * The Policies that keep a session's working copy and machine ready: the rules (P1) and the toolchain (P2) at its

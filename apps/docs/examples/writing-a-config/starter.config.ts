@@ -1,4 +1,4 @@
-import { defineConfig, GIT_CONVENTIONS } from '@studio/harness-kit';
+import { defineConfig, GIT_CONVENTIONS } from '@microeinhundert/harness-kit';
 
 /**
  * A team's first configuration: the git conventions preset, kubectl kept read-only by a command preset, and every

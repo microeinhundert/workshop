@@ -20,6 +20,7 @@ const CORE_ENTRY = 'harness-kit';
 const PackageManifestSchema = Schema.Struct({
   bin: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  devDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   exports: Schema.optionalKey(
     Schema.Record(
       Schema.String,
@@ -29,7 +30,16 @@ const PackageManifestSchema = Schema.Struct({
       }),
     ),
   ),
+  files: Schema.String.pipe(Schema.Array, Schema.optionalKey),
+  license: Schema.optionalKey(Schema.String),
   name: Schema.String,
+  private: Schema.optionalKey(Schema.Boolean),
+  publishConfig: Schema.optionalKey(
+    Schema.Struct({
+      registry: Schema.String,
+    }),
+  ),
+  version: Schema.optionalKey(Schema.String),
 });
 
 /**
@@ -99,6 +109,13 @@ const bundled = (name: string) => {
 };
 
 /**
+ * The declarations `vp pack` writes beside the bundle of the entry of the given name.
+ */
+const declared = (name: string) => {
+  return `./dist/${name}.d.mts`;
+};
+
+/**
  * The subpath the entry of the given name is published at: the core library at the package's root, every other entry
  * under its name.
  */
@@ -125,7 +142,7 @@ layer(NodeServices.layer)('Package entries', (it) => {
     });
   });
 
-  it.effect('publish every other entry as a subpath export, typed by its source and run from its bundle', () => {
+  it.effect('publish every other entry as a subpath export, typed by its bundled declarations and run from its bundle', () => {
     return Effect.gen(function* () {
       const manifest = yield* packageManifest;
 
@@ -133,11 +150,45 @@ layer(NodeServices.layer)('Package entries', (it) => {
         return [target.types, target.default];
       });
 
-      const expected = Record.mapEntries(Record.remove(PACKAGE_ENTRIES, 'cli'), (source, name) => {
-        return [subpathOf(name), [`./${source}`, bundled(name)]];
+      const expected = Record.mapEntries(Record.remove(PACKAGE_ENTRIES, 'cli'), (_, name) => {
+        return [subpathOf(name), [declared(name), bundled(name)]];
       });
 
       assert.deepStrictEqual(published, expected);
+    });
+  });
+
+  it.effect('publish to GitHub Packages under the scope of the repository’s owner, as a public manifest with a version', () => {
+    return Effect.gen(function* () {
+      const manifest = yield* packageManifest;
+
+      assert.deepStrictEqual(
+        {
+          license: manifest.license,
+          name: manifest.name,
+          private: manifest.private,
+          registry: manifest.publishConfig?.registry,
+        },
+        {
+          license: 'UNLICENSED',
+          name: '@microeinhundert/harness-kit',
+          private: undefined,
+          registry: 'https://npm.pkg.github.com',
+        },
+      );
+      assert.match(manifest.version ?? '', /^\d+\.\d+\.\d+$/u);
+    });
+  });
+
+  it.effect('ship the bundle and the stand-in bin, never the source, whose workspace packages the bundle carries instead of depending on them', () => {
+    return Effect.gen(function* () {
+      const manifest = yield* packageManifest;
+
+      const workspaceDependencies = Array.filter(Record.keys(manifest.dependencies ?? {}), String.startsWith('@studio/'));
+
+      assert.deepStrictEqual(manifest.files, ['bin', 'dist']);
+      assert.deepStrictEqual(workspaceDependencies, []);
+      assert.include(Record.keys(manifest.devDependencies ?? {}), '@studio/shell-syntax');
     });
   });
 

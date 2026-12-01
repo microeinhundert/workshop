@@ -88,7 +88,7 @@ const make = Effect.gen(function* () {
  * folder is missing, and fails with `GitReadFailed` when git gives no answer. Tests give a stand-in with
  * `GitReads.of`.
  */
-export class GitReads extends Context.Service<GitReads>()('@studio/harness-kit/features/git/api/git-reads/GitReads', {
+export class GitReads extends Context.Service<GitReads>()('@microeinhundert/harness-kit/features/git/api/git-reads/GitReads', {
   make,
 }) {
   /**

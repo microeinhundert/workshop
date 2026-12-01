@@ -1,6 +1,6 @@
 # Gates
 
-Part of the [`@studio/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
+Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
 ## Gates are resolved from the project, run under a lock and awaited
 

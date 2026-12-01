@@ -53,16 +53,21 @@ describe('Hook settings', () => {
   it('runs the bundled bin of the project for the event with the Node options, failing closed when it cannot start, and only notes a bin that is not built', () => {
     assert.strictEqual(
       projectCommand('UserPromptSubmit'),
-      '[ -f "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" ] || { echo "harness-kit is not built, so its hooks do not run: install the dependencies with npm ci."; exit 0; }; node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook UserPromptSubmit || exit 2',
+      '[ -f "$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" ] || { echo "harness-kit is not built, so its hooks do not run: install the dependencies with npm ci."; exit 0; }; node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" hook UserPromptSubmit || exit 2',
     );
   });
 
   it('runs a Node program that lets only the restoring commands through before a tool call when the bin is not built, failing closed when Node cannot start', () => {
     const command = projectCommand('PreToolUse');
 
-    assert.isTrue(pipe(command, String.startsWith(`[ -f "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" ] || { node -e 'let input="";`)));
+    assert.isTrue(pipe(command, String.startsWith(`[ -f "$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" ] || { node -e 'let input="";`)));
     assert.isTrue(
-      pipe(command, String.endsWith(`' "npm ci" "npm" "@studio/harness-kit" "node_modules/@studio/harness-kit" || exit 2; exit 0; }; node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@studio/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2`)),
+      pipe(
+        command,
+        String.endsWith(
+          `' "npm ci" "npm" "@microeinhundert/harness-kit" "node_modules/@microeinhundert/harness-kit" || exit 2; exit 0; }; node --min-semi-space-size=16 "$CLAUDE_PROJECT_DIR/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" hook PreToolUse || exit 2`,
+        ),
+      ),
     );
     assert.include(command, 'harness-kit is not built, so its guards cannot judge this call');
   });
@@ -70,7 +75,7 @@ describe('Hook settings', () => {
   it("passes a plugin's configuration through --config from the plugin's root", () => {
     assert.strictEqual(
       hookCommand(pluginTarget('harness.config.ts'), 'Stop'),
-      `[ -f "\${CLAUDE_PLUGIN_ROOT}/node_modules/@studio/harness-kit/dist/cli.mjs" ] || { echo "harness-kit is not built, so its hooks do not run: install the dependencies with npm ci."; exit 0; }; node --min-semi-space-size=16 "\${CLAUDE_PLUGIN_ROOT}/node_modules/@studio/harness-kit/dist/cli.mjs" hook Stop --config "\${CLAUDE_PLUGIN_ROOT}/harness.config.ts" || exit 2`,
+      `[ -f "\${CLAUDE_PLUGIN_ROOT}/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" ] || { echo "harness-kit is not built, so its hooks do not run: install the dependencies with npm ci."; exit 0; }; node --min-semi-space-size=16 "\${CLAUDE_PLUGIN_ROOT}/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" hook Stop --config "\${CLAUDE_PLUGIN_ROOT}/harness.config.ts" || exit 2`,
     );
   });
 

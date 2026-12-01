@@ -1,4 +1,4 @@
-import { defineConfig } from '@studio/harness-kit';
+import { defineConfig } from '@microeinhundert/harness-kit';
 
 /**
  * An external Policy: the executable `adapters/no-force-push` decides every Bash call over the kit's protocol.

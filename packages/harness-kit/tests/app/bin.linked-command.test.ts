@@ -12,6 +12,7 @@ import { binEnvironment } from '#tests/helpers/bundled-bin.ts';
  */
 const ManifestSchema = Schema.Struct({
   bin: Schema.Record(Schema.String, Schema.String),
+  version: Schema.String,
 });
 
 /**
@@ -59,13 +60,16 @@ layer(NodeServices.layer)('The harness-kit command as npm links it', (it) => {
     });
   });
 
-  it.effect('runs the bundled bin with its arguments once the kit is built', () => {
+  it.effect('runs the bundled bin with its arguments once the kit is built, reporting the version of the package', () => {
     return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
+      const text = yield* fileSystem.readFileString(path.join(import.meta.dirname, '..', '..', 'package.json'));
+      const manifest = yield* decodeManifest(text);
 
       const run = yield* runBin(path.join(import.meta.dirname, ...LINKED_BIN), ['--version']);
 
-      assert.deepStrictEqual([run.exitCode, run.stdout], [0, 'harness-kit v0.0.0\n']);
+      assert.deepStrictEqual([run.exitCode, run.stdout], [0, `harness-kit v${manifest.version}\n`]);
     });
   });
 

@@ -20,8 +20,9 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // Each published entry names the modules of its subpath once, so that a consumer imports them from
-    // `@studio/harness-kit`, `@studio/harness-kit/testing`, `@studio/harness-kit/effect` (and its subpaths) or an adapter's subpath such as `@studio/harness-kit/jira` instead of from deep paths;
-    // the same exemption as the entry of `@studio/effect-kit`.
+    // `@microeinhundert/harness-kit`, `@microeinhundert/harness-kit/testing`, `@microeinhundert/harness-kit/effect`
+    // (and its subpaths) or an adapter's subpath such as `@microeinhundert/harness-kit/jira` instead of from deep
+    // paths; the same exemption as the entry of `@studio/effect-kit`.
     files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts', 'src/app/github-adapter.ts', 'src/app/harness-kit.ts', 'src/app/jira-adapter.ts', 'src/app/testing.ts'],
     rules: {
       'studio/no-re-export': 'off',
@@ -125,14 +126,26 @@ export default defineConfig({
   lint: PACKAGE_LINT,
   pack: {
     // Every entry in one run: Effect and the kit go into chunks the entries share, so a configuration that imports
-    // `@studio/harness-kit/effect` loads the copy the bin already loaded. Dependencies are bundled too, since loading
-    // Effect unbundled from node_modules alone takes longer than a hook's startup budget.
+    // `@microeinhundert/harness-kit/effect` loads the copy the bin already loaded. Dependencies are bundled too, since
+    // loading Effect unbundled from node_modules alone takes longer than a hook's startup budget, and so are the
+    // workspace packages the kit uses (`@studio/shell-syntax`, `@studio/effect-kit`), which are not published.
     deps: {
       alwaysBundle: [/.*/u],
+      // The declarations carry the types of the workspace packages too, and name Effect's by import: Effect and
+      // `@effect/platform-node` are the published package's dependencies for their types alone, at the versions the
+      // bundle is built with.
+      dts: {
+        alwaysBundle: [/^@studio\//u],
+        neverBundle: [/^effect(?:\/|$)/u, /^@effect\//u],
+      },
       onlyBundle: false,
     },
-    // Types come from the source, through the `types` condition of each export.
-    dts: false,
+    // Each entry's declarations beside its bundle (`<name>.d.mts`), which the `types` condition of its export names.
+    // They are emitted from `tsconfig.declarations.json`, whose program is `src/` alone: the package's type check also
+    // covers its tests, tooling and the repository's configuration, which lie outside the declarations' root.
+    dts: {
+      tsconfig: 'tsconfig.declarations.json',
+    },
     entry: PACKAGE_ENTRIES,
     format: 'esm',
     inputOptions: {

@@ -8,7 +8,7 @@ import { kitDocPage, kitDocsOrder, kitDocsPages } from '#src/shared/model/kit-do
  */
 const HOOKS_DOC = {
   name: 'hooks.md',
-  text: '# Hook calls\n\nPart of the [`@studio/harness-kit` documentation](../README.md).\n\n## A section\n\nSee [Projects](project.md#a-policy-runs) and [the bin](bin.md); "run {install}" and `<event>`.\n',
+  text: '# Hook calls\n\nPart of the [`@microeinhundert/harness-kit` documentation](../README.md).\n\n## A section\n\nSee [Projects](project.md#a-policy-runs) and [the bin](bin.md); "run {install}" and `<event>`.\n',
 };
 
 describe('kitDocsPages', () => {
@@ -20,7 +20,7 @@ describe('kitDocsPages', () => {
         assert.strictEqual(page.file, 'how-it-works/hooks.mdx');
         assert.include(page.text, 'title: "Hook calls"');
         assert.notInclude(page.text, '# Hook calls');
-        assert.include(page.text, '[`@studio/harness-kit` documentation](https://github.com/microeinhundert/flux-person-compose-studio/blob/main/packages/harness-kit/README.md)');
+        assert.include(page.text, '[`@microeinhundert/harness-kit` documentation](https://github.com/microeinhundert/flux-person-compose-studio/blob/main/packages/harness-kit/README.md)');
         assert.include(page.text, '[Projects](/docs/how-it-works/project#a-policy-runs) and [the bin](/docs/how-it-works/bin)');
         assert.include(page.text, '"run \\{install\\}" and `<event>`');
       });

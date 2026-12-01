@@ -19,9 +19,9 @@
   },
   "dependencies": {
     "@effect/platform-node": "4.1.6",
+    "@microeinhundert/harness-kit": "*",
     "@react-router/dev": "8.5.3",
     "@react-router/node": "8.5.3",
-    "@studio/harness-kit": "*",
     "effect": "4.1.6",
     "fumadocs-core": "16.19.8",
     "fumadocs-mdx": "15.6.4",

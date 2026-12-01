@@ -30,7 +30,7 @@ const shellWriteReader = loadChunk(() => {
  * answers one hook call per process, so `self-protection` and `protected-paths` share one reading of the call's command
  * and none outlives the call. Reading a command is pure, so a test may share it too.
  */
-export const ShellWritesRead = Context.Reference<MutableHashMap.MutableHashMap<string, ShellWrites>>('@studio/harness-kit/features/protection/lib/tool-call-writes/ShellWritesRead', {
+export const ShellWritesRead = Context.Reference<MutableHashMap.MutableHashMap<string, ShellWrites>>('@microeinhundert/harness-kit/features/protection/lib/tool-call-writes/ShellWritesRead', {
   defaultValue: MutableHashMap.empty,
 });
 

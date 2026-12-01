@@ -278,4 +278,4 @@ export interface ConfigAdaptersPort {
  * The adapters of the configuration a hook runs, for a Policy that calls one by its name, such as an external Policy
  * (`{ "use": "external", "options": { "adapter": "secrets-guard", … } }`).
  */
-export class ConfigAdapters extends Context.Service<ConfigAdapters, ConfigAdaptersPort>()('@studio/harness-kit/features/config/model/config-adapters/ConfigAdapters') {}
+export class ConfigAdapters extends Context.Service<ConfigAdapters, ConfigAdaptersPort>()('@microeinhundert/harness-kit/features/config/model/config-adapters/ConfigAdapters') {}

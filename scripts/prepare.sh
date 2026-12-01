@@ -1,5 +1,5 @@
 #!/bin/sh
-# The root `prepare` script: npm runs it after every install. It builds @studio/harness-kit, whose bundled bin
+# The root `prepare` script: npm runs it after every install. It builds @microeinhundert/harness-kit, whose bundled bin
 # (dist/) the repository's Claude Code hooks run.
 #
 # npm also runs `prepare` for installs that leave node_modules as it was: `npm install --package-lock-only`, which
@@ -10,4 +10,4 @@ if [ "$npm_config_package_lock_only" = true ] || [ "$npm_config_dry_run" = true 
   exit 0
 fi
 
-exec turbo run build --filter=@studio/harness-kit --output-logs=errors-only --ui=stream
+exec turbo run build --filter=@microeinhundert/harness-kit --output-logs=errors-only --ui=stream

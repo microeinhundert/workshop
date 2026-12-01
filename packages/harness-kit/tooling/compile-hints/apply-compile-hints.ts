@@ -22,8 +22,8 @@ const SHUTDOWN_GRACE = Duration.seconds(5);
  * default (`self-protection`, `hook-bypass`).
  */
 const PROFILED_CONFIG = unindent`
-  import { DecisionSchema, defineConfig, type HookInput } from '@studio/harness-kit';
-  import { Duration, Effect, Option } from '@studio/harness-kit/effect';
+  import { DecisionSchema, defineConfig, type HookInput } from '@microeinhundert/harness-kit';
+  import { Duration, Effect, Option } from '@microeinhundert/harness-kit/effect';
 
   const pushes = (input: HookInput): boolean => {
     return input._tag === 'PreToolUse' && Option.exists(input.toolInput.command, (command) => command.startsWith('git push'));
@@ -94,18 +94,18 @@ const PROFILED_CALLS: readonly ProfiledCall[] = [
 ];
 
 /**
- * A project whose hooks run the package's bundle: the profiled configuration, and `@studio/harness-kit` linked to the
- * package folder, so the configuration loads the same bundle as the bin.
+ * A project whose hooks run the package's bundle: the profiled configuration, and `@microeinhundert/harness-kit` linked
+ * to the package folder, so the configuration loads the same bundle as the bin.
  */
 const profiledProject = Effect.fn('profiledProject')(function* (packageRoot: string, project: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  yield* fileSystem.makeDirectory(path.join(project, 'node_modules', '@studio'), {
+  yield* fileSystem.makeDirectory(path.join(project, 'node_modules', '@microeinhundert'), {
     recursive: true,
   });
   yield* fileSystem.writeFileString(path.join(project, 'harness.config.ts'), PROFILED_CONFIG);
-  yield* fileSystem.symlink(packageRoot, path.join(project, 'node_modules', '@studio', 'harness-kit'));
+  yield* fileSystem.symlink(packageRoot, path.join(project, 'node_modules', '@microeinhundert', 'harness-kit'));
 
   return project;
 });

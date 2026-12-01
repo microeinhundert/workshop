@@ -15,7 +15,7 @@ export interface ConfigChainFiles {
  * The files of the configuration a hook loaded, which self-protection guards; the Policy source provides them to the
  * configured Policies. Where none is provided (a Policy run on its own, a broken configuration) it holds no files.
  */
-export const ConfigChain = Context.Reference<ConfigChainFiles>('@studio/harness-kit/features/config/model/config-chain/ConfigChain', {
+export const ConfigChain = Context.Reference<ConfigChainFiles>('@microeinhundert/harness-kit/features/config/model/config-chain/ConfigChain', {
   defaultValue: () => {
     return {
       allowFiles: [],

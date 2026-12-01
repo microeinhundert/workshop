@@ -63,18 +63,18 @@ const checkoutAt = Effect.fn('checkoutAt')(function* (repository: string, revisi
 });
 
 /**
- * A project whose hooks run the given build: the repository's `harness.config.ts`, and `@studio/harness-kit` linked to
- * the build's package folder, so the configuration loads the same build as the bin.
+ * A project whose hooks run the given build: the repository's `harness.config.ts`, and `@microeinhundert/harness-kit`
+ * linked to the build's package folder, so the configuration loads the same build as the bin.
  */
 const projectFor = Effect.fn('projectFor')(function* (repository: string, packageRoot: string, project: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  yield* fileSystem.makeDirectory(path.join(project, 'node_modules', '@studio'), {
+  yield* fileSystem.makeDirectory(path.join(project, 'node_modules', '@microeinhundert'), {
     recursive: true,
   });
   yield* fileSystem.copyFile(path.join(repository, 'harness.config.ts'), path.join(project, 'harness.config.ts'));
-  yield* fileSystem.symlink(packageRoot, path.join(project, 'node_modules', '@studio', 'harness-kit'));
+  yield* fileSystem.symlink(packageRoot, path.join(project, 'node_modules', '@microeinhundert', 'harness-kit'));
 
   return project;
 });
@@ -107,8 +107,8 @@ const builtAtRevision = Effect.fn('builtAtRevision')(function* (workspace: Works
 
 /**
  * A package folder in the scratch folder for a `dist` folder built already, which runs it as it is: the working tree's
- * `package.json`, whose exports a configuration's import of `@studio/harness-kit` resolves through, and `dist` linked to
- * the folder.
+ * `package.json`, whose exports a configuration's import of `@microeinhundert/harness-kit` resolves through, and `dist`
+ * linked to the folder.
  */
 const packageOfDist = Effect.fn('packageOfDist')(function* (workspace: Workspace, folder: string, name: Build['name']) {
   const fileSystem = yield* FileSystem.FileSystem;

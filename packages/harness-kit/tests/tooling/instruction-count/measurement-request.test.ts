@@ -200,13 +200,13 @@ layer(NodeServices.layer)('Measurement request', (it) => {
 
       const beforeBin = yield* fileSystem.readFileString(path.join(before.packageRoot, 'dist', 'cli.mjs'));
       const afterBin = yield* fileSystem.readFileString(path.join(after.packageRoot, 'dist', 'cli.mjs'));
-      const linkedBin = yield* fileSystem.readFileString(path.join(after.project, 'node_modules', '@studio', 'harness-kit', 'dist', 'cli.mjs'));
+      const linkedBin = yield* fileSystem.readFileString(path.join(after.project, 'node_modules', '@microeinhundert', 'harness-kit', 'dist', 'cli.mjs'));
       const manifest = yield* fileSystem.readFileString(path.join(after.packageRoot, 'package.json'));
       const configured = yield* fileSystem.exists(path.join(after.project, 'harness.config.ts'));
 
       assert.deepStrictEqual([before.name, after.name], ['before', 'after']);
       assert.deepStrictEqual([beforeBin, afterBin, linkedBin], ['// unpatched\n', '// patched\n', '// patched\n']);
-      assert.match(manifest, /"name": "@studio\/harness-kit"/u);
+      assert.match(manifest, /"name": "@microeinhundert\/harness-kit"/u);
       assert.strictEqual(configured, true);
     });
   });

@@ -17,7 +17,7 @@ export interface PolicyRootValue {
  * The service through which a configured Policy's `run` reads the folder it works in; the kit provides it for every
  * call it runs the Policy for.
  */
-export class PolicyRoot extends Context.Service<PolicyRoot, PolicyRootValue>()('@studio/harness-kit/features/project/model/policy-root/PolicyRoot') {}
+export class PolicyRoot extends Context.Service<PolicyRoot, PolicyRootValue>()('@microeinhundert/harness-kit/features/project/model/policy-root/PolicyRoot') {}
 
 /**
  * The services the kit gives the `run` of every Policy of a configuration: its root and the project resolver.
