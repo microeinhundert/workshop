@@ -1,10 +1,10 @@
 import { BROWSER_ENTRIES } from '@studio/site/tooling/vite/browser-bundle.ts';
-import { type BundleFile, bundleUnminifiedEntries, type UnminifiedBundle } from '@studio/vite-plugins/browser-bundle';
+import { type BundleFile, bundleUnminifiedEntries, type UnminifiedBuild, type UnminifiedBundle } from '@studio/vite-plugins/browser-bundle';
 import { lineModules } from '@studio/vite-plugins/bundle-modules';
 import { Array, Console, Effect, Inspectable, Order } from 'effect';
 import { Command } from 'effect/cli';
 
-import { type LeftoverStatement, leftoverStatements } from '#src/features/capture/model/leftover-statements.ts';
+import { type LeftoverStatement, requireLeftoverStatements } from '#src/features/capture/model/leftover-statements.ts';
 import { sitePath } from '#src/shared/lib/package-paths.ts';
 import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
 
@@ -20,12 +20,14 @@ const bundleLeftovers = Effect.fnUntraced(function* (files: readonly BundleFile[
         return Effect.succeed([]);
       }
 
-      return Effect.map(lineModules(file, root), (modules) => {
-        return leftoverStatements({
-          code: file.code,
-          fileName: file.fileName,
-          lineModules: modules,
-        });
+      return Effect.flatMap(lineModules(file, root), (modules) => {
+        return Effect.fromResult(
+          requireLeftoverStatements({
+            code: file.code,
+            fileName: file.fileName,
+            lineModules: modules,
+          }),
+        );
       });
     },
     {
@@ -56,11 +58,11 @@ const summary = (leftovers: readonly LeftoverStatement[]) => {
 };
 
 /**
- * Builds a project's browser entries unminified, with the page build's config, and prints each top-level statement the
+ * Builds a project's browser entries unminified with `build`, the page build's config, and prints each top-level statement the
  * bundle keeps whose value nothing reads, as `<module>: <first line of its code>`, then their count.
  */
-export const listBundleLeftovers = Effect.fn('listBundleLeftovers')(function* (bundle: UnminifiedBundle) {
-  const files = yield* bundleUnminifiedEntries(bundle);
+export const listBundleLeftovers = Effect.fn('listBundleLeftovers')(function* (bundle: UnminifiedBundle, build: UnminifiedBuild) {
+  const files = yield* build(bundle);
   const leftovers = yield* bundleLeftovers(files, bundle.root);
 
   if (Array.isReadonlyArrayEmpty(leftovers)) {
@@ -82,31 +84,37 @@ export const listBundleLeftovers = Effect.fn('listBundleLeftovers')(function* (b
 });
 
 /**
- * Lists the Site's leftovers: its browser entries, built from its root with no defines, as the Worker embeds them.
+ * Lists the Site's leftovers with `build`: its browser entries, built from its root with no defines, as the Worker
+ * embeds them. A failed build or a chunk that does not parse fails the command as a tool failure.
  */
-const listSiteLeftovers = Effect.fn('listSiteLeftovers')(
-  function* () {
-    const root = yield* sitePath('.');
+export const siteLeftovers = (build: UnminifiedBuild) => {
+  return Effect.fn('siteLeftovers')(
+    function* () {
+      const root = yield* sitePath('.');
 
-    return yield* listBundleLeftovers({
-      define: {},
-      entries: BROWSER_ENTRIES,
-      root,
-    });
-  },
-  Effect.catchTag('BrowserBundleError', ({ cause }) => {
-    return Effect.fail(
-      ToolFailed.make({
-        message: "bundle-leftovers could not build the Site's browser bundle.",
-        output: Inspectable.toStringUnknown(cause),
-      }),
-    );
-  }),
-  Effect.catchTag(['BadArgument', 'IllegalArgumentError'], commandFailed('bundle-leftovers')),
-);
+      return yield* listBundleLeftovers(
+        {
+          define: {},
+          entries: BROWSER_ENTRIES,
+          root,
+        },
+        build,
+      );
+    },
+    Effect.catchTag('BrowserBundleError', ({ cause }) => {
+      return Effect.fail(
+        ToolFailed.make({
+          message: "bundle-leftovers could not build the Site's browser bundle.",
+          output: Inspectable.toStringUnknown(cause),
+        }),
+      );
+    }),
+    Effect.catchTag(['BadArgument', 'IllegalArgumentError'], commandFailed('bundle-leftovers')),
+  );
+};
 
 /**
  * `bundle-leftovers`: the top-level statements the Site's browser bundle keeps while nothing reads them, each a side
  * effect the page needs or a saving.
  */
-export const bundleLeftoversCommand = Command.make('bundle-leftovers', {}, listSiteLeftovers).pipe(Command.withDescription("List the top-level statements the Site's browser bundle keeps while nothing reads them, by source module"));
+export const bundleLeftoversCommand = Command.make('bundle-leftovers', {}, siteLeftovers(bundleUnminifiedEntries)).pipe(Command.withDescription("List the top-level statements the Site's browser bundle keeps while nothing reads them, by source module"));

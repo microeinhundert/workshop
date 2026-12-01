@@ -1,5 +1,7 @@
 import { Array, Function, Option, pipe, Result, String } from 'effect';
-import { parseSync } from 'oxc-parser';
+import { type OxcError, parseSync } from 'oxc-parser';
+
+import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
  * A top-level statement the browser bundle keeps whose value nothing reads, with the module that wrote it: either a
@@ -56,14 +58,35 @@ const moduleAt = ({ code, fileName, lineModules }: ReadChunk, start: number) => 
 };
 
 /**
- * The top-level statements of an unminified chunk whose value nothing reads, its expression statements, each with the
- * module it starts in, in the order of the chunk. The bundler drops a declaration nothing reads, and keeps the calls of
- * its initializer it cannot prove free of side effects as expression statements of their own.
+ * A chunk's code that does not parse, as the failure of the command: a partial list would hide the statements after
+ * the error. The output holds the parser's messages.
  */
-export const leftoverStatements = (chunk: ReadChunk): readonly LeftoverStatement[] => {
-  const { program } = parseSync(CHUNK_FILE, chunk.code);
+const unparsedChunk = (fileName: string, errors: readonly OxcError[]) => {
+  return ToolFailed.make({
+    message: `bundle-leftovers could not parse the chunk ${fileName} of the browser bundle.`,
+    output: Array.join(
+      Array.map(errors, ({ message }) => {
+        return message;
+      }),
+      '\n',
+    ),
+  });
+};
 
-  return Array.filterMap(program.body, (statement) => {
+/**
+ * The top-level statements of an unminified chunk whose value nothing reads, its expression statements, each with the
+ * module it starts in, in the order of the chunk; fails when the chunk's code does not parse. The bundler drops a
+ * declaration nothing reads, and keeps the calls of its initializer it cannot prove free of side effects as expression
+ * statements of their own.
+ */
+export const requireLeftoverStatements = (chunk: ReadChunk): Result.Result<readonly LeftoverStatement[], ToolFailed> => {
+  const { errors, program } = parseSync(CHUNK_FILE, chunk.code);
+
+  if (Array.isReadonlyArrayNonEmpty(errors)) {
+    return Result.fail(unparsedChunk(chunk.fileName, errors));
+  }
+
+  const leftovers = Array.filterMap(program.body, (statement) => {
     if (statement.type !== 'ExpressionStatement') {
       return Result.failVoid;
     }
@@ -75,4 +98,6 @@ export const leftoverStatements = (chunk: ReadChunk): readonly LeftoverStatement
 
     return Result.succeed(leftover);
   });
+
+  return Result.succeed(leftovers);
 };

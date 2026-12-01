@@ -70,6 +70,8 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-number-constructor': 'error',
   'studio/no-object-parameters': 'error',
   'studio/no-optional-undefined': 'error',
+  // Enabled for tests below; only a test opens a `layer(…)` block of `@effect/vitest`.
+  'studio/no-per-test-layer-timeout': 'off',
   'studio/no-pipe-flat-map': 'error',
   // Off until the seven inits it reports name their seeds `initial…` or key the child (#603).
   'studio/no-prop-copy-in-init': 'error',
@@ -217,6 +219,7 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       // A test builds the codec of the one value it encodes or decodes where it reads best.
       'studio/no-inline-codec': 'off',
       'studio/no-module-scope-run': 'error',
+      'studio/no-per-test-layer-timeout': 'error',
       'studio/no-scene-start': 'error',
       'studio/no-shared-console-reads': 'error',
       'studio/no-try-catch-in-tests': 'error',

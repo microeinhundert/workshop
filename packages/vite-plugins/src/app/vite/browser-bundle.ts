@@ -349,6 +349,12 @@ export interface UnminifiedBundle {
 }
 
 /**
+ * A build of the page entries a reader looks into: {@link bundleUnminifiedEntries}, or a stand-in for it in a test of the
+ * tooling that reads the build.
+ */
+export type UnminifiedBuild = (bundle: UnminifiedBundle) => Effect.Effect<readonly BundleFile[], BrowserBundleError>;
+
+/**
  * The page build as a reader looks into it: the page build's config, with its tree-shaking and its pure constructors,
  * but its code left unminified, each top-level statement on lines of its own under the names its source gives it. For
  * tooling that reads what the bundle keeps (the browser tests' `bundle-leftovers`), never for serving.

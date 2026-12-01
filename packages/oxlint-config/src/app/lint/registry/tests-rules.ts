@@ -1,6 +1,7 @@
 import { effectUiTestFileKind } from '../effect-ui-test-file-kind.ts';
 import { noLiveClockInEffectTests } from '../no-live-clock-in-effect-tests.ts';
 import { noModuleMocking } from '../no-module-mocking.ts';
+import { noPerTestLayerTimeout } from '../no-per-test-layer-timeout.ts';
 import { noRedundantTestServices } from '../no-redundant-test-services.ts';
 import { noSharedConsoleReads } from '../no-shared-console-reads.ts';
 import { noSharedMemoryHistory } from '../no-shared-memory-history.ts';
@@ -19,6 +20,7 @@ export const testsRules = {
   'effect-ui-test-file-kind': effectUiTestFileKind,
   'no-live-clock-in-effect-tests': noLiveClockInEffectTests,
   'no-module-mocking': noModuleMocking,
+  'no-per-test-layer-timeout': noPerTestLayerTimeout,
   'no-redundant-test-services': noRedundantTestServices,
   'no-shared-console-reads': noSharedConsoleReads,
   'no-shared-memory-history': noSharedMemoryHistory,
