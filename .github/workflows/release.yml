@@ -18,6 +18,8 @@ jobs:
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
+      # CI's coverage-matrix check reads the states of the issues its rows are planned on.
+      issues: read
 
   package:
     name: Package
@@ -38,13 +40,14 @@ jobs:
           node-version-file: .node-version
           cache: npm
           cache-dependency-path: package-lock.json
-      # The verifying CI run saved the Site's build for this commit; the release restores it instead of rebuilding.
+      # The verifying CI run's tasks job saved the Site's build for this commit under this run's attempt; the release
+      # restores it instead of rebuilding, or an earlier attempt's entry for the same commit.
       - name: Restore the Turborepo cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
-          key: turbo-${{ runner.os }}-${{ github.sha }}
-          restore-keys: turbo-${{ runner.os }}-${{ github.sha }}-
+          key: turbo-${{ runner.os }}-tasks-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: turbo-${{ runner.os }}-tasks-${{ github.sha }}-
       - name: Install dependencies
         run: npm ci
       - name: Build the Site

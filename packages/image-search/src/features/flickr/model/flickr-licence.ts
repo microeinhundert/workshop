@@ -1,5 +1,5 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Array, Function, Option, pipe, Result } from 'effect';
+import { Array, Function, Option, pipe, Result, String } from 'effect';
 
 import type { FlickrLicencesResponse } from '#src/features/flickr/model/flickr-responses.ts';
 import { optionalField } from '#src/shared/lib/optional-field.ts';
@@ -85,7 +85,8 @@ const KNOWN_LICENCES = LookupTable.make<TermsCode, KnownLicence>({
  */
 const classified = (id: number, url: string): Option.Option<FlickrLicence> => {
   return pipe(
-    Option.fromNullOr(TERMS_URL.exec(url)),
+    url,
+    String.match(TERMS_URL),
     Option.flatMap((match) => {
       return Option.all([Array.get(match, 1), Array.get(match, 2)]);
     }),

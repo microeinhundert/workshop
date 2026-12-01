@@ -1,4 +1,4 @@
-import { Schema, Struct } from 'effect';
+import { ByteSize, Schema, Struct } from 'effect';
 
 import { addressedInput, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 
@@ -28,4 +28,4 @@ export const InspectionSummarySchema = InspectionImageSchema.mapFields(Struct.om
 /**
  * Largest encoded preview returned by one inspection, before base64 expansion.
  */
-export const MAX_INSPECTION_BYTES = 2 * 1024 * 1024;
+export const MAX_INSPECTION_BYTES = ByteSize.toNumberUnsafe(ByteSize.mebibytes(2));

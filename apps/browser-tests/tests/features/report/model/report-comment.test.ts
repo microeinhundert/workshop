@@ -130,6 +130,24 @@ describe('Report comment', () => {
     assert.include(sectionOf(body, 'Story of one'), '\n\nhttps://github.com/user-attachments/assets/abc\n\n');
   });
 
+  it('links a recording the manifest names no file for to the workflow artifact under the case’s own name', () => {
+    const placements: VideoPlacements = HashMap.make(
+      Tuple.make('one', {
+        kind: 'artifact',
+        url: 'https://github.com/o/r/actions/runs/1/artifacts/2',
+      }),
+    );
+
+    const unnamed: CaseResult = {
+      ...result('one', 'passed'),
+      video: Option.none(),
+    };
+
+    const body = reportComment(manifest(unnamed), placements);
+
+    assert.include(sectionOf(body, 'Story of one'), 'Recording: `one.mp4` in the [workflow artifact](https://github.com/o/r/actions/runs/1/artifacts/2).');
+  });
+
   it('flags a case that used a one-off builder', () => {
     const body = reportComment(
       manifest(

@@ -1,6 +1,6 @@
 import { Option } from 'effect';
 
-import { wrapperMissing } from '../shared/lib/effect-tsgo-wrapper.ts';
+import { rootLintRefusal, wrapperMissing } from '../shared/lib/effect-tsgo-wrapper.ts';
 
 /**
  * Stops a lint run that did not start through the `effect-tsgo` wrapper, with a message naming the commands that do. A
@@ -13,5 +13,18 @@ export const checkWrapper = (): void => {
 
   if (Option.isSome(missing)) {
     throw new Error(missing.value);
+  }
+};
+
+/**
+ * Stops a lint run from the repository root, whose configuration (`vite.config.ts` there) holds the format settings
+ * only and calls this: Oxlint would otherwise lint a package's files without the package's rules and pass them
+ * silently. Like {@link checkWrapper}, it runs while the configuration is evaluated, so it reads `process` and throws.
+ */
+export const refuseRootLint = (): void => {
+  const refusal = rootLintRefusal(process.argv);
+
+  if (Option.isSome(refusal)) {
+    throw new Error(refusal.value);
   }
 };

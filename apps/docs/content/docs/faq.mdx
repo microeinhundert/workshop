@@ -1,0 +1,64 @@
+---
+title: FAQ
+description: Short answers to the questions people ask before and after adopting harness-kit.
+---
+
+## Before you adopt it
+
+<Accordions>
+<Accordion title="Does harness-kit replace Claude Code's permission rules?">
+
+No, it works beside them. Permission rules decide which tools and commands the agent may use at all. harness-kit decides individual calls with more context: what a shell line actually writes, which branch a commit lands on, whether lint passed. A question a harness-kit Policy asks appears as Claude Code's own permission prompt.
+
+</Accordion>
+<Accordion title="Can the agent switch harness-kit off?">
+
+Not by itself. [`self-protection`](/docs/policies/protection) refuses writes to the configuration, the hook settings and the session state, and [`hook-bypass`](/docs/policies/protection#hook-bypass) refuses running git around its hooks. Both run in every configuration. Loosening anything takes a person: an edit of the configuration, an environment variable set when Claude Code starts, or a line in a file in their home folder.
+
+</Accordion>
+<Accordion title="Is it secure against a determined agent?">
+
+The file guards are built for deliberate evasion, not only mistakes: they let a shell command through only when they can prove where it writes, and ask otherwise. What a program writes by itself (an interpreter, a build tool) is outside what they read, and harness-kit runs as the same user as the agent. Treat it as a strong guardrail, not as a sandbox.
+
+</Accordion>
+<Accordion title="Does it slow the agent down?">
+
+A warm hook answers within about 200 ms of CPU time: the command line is one bundled build that loads only what answering a call needs, and Node's compile cache keeps it warm. Policies run concurrently, each under its own timeout.
+
+</Accordion>
+<Accordion title="Does it work with other agents than Claude Code?">
+
+It speaks Claude Code's hook protocol. The configuration, the Policies and the protocol for external Policies are independent of it, but the hook command reads and writes Claude Code's format.
+
+</Accordion>
+<Accordion title="Can I use it without TypeScript?">
+
+Yes. A configuration can be `harness.config.json`, and an [external Policy](/docs/guides/external-adapter) can be written in any language. TypeScript adds type checking of the configuration and Policies in code.
+
+</Accordion>
+</Accordions>
+
+## Running it
+
+<Accordions>
+<Accordion title="Where does it keep its state?">
+
+In the git directory of the working copy, `.git/harness-kit/<session id>/`, never in the working tree. It is never committed, each worktree has its own, and removing the clone removes it. See [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks).
+
+</Accordion>
+<Accordion title="Can several repositories share one configuration?">
+
+Yes: keep a central configuration and let each repository [extend](/docs/concepts/configuration#extending-a-central-configuration) it. A repository may add and tighten Policies, never loosen them.
+
+</Accordion>
+<Accordion title="Does it need network access?">
+
+Only the Policies that ask a forge or tracker do, through `gh` or Jira's API, and they fail open by default. Everything else runs locally.
+
+</Accordion>
+<Accordion title="How do I upgrade?">
+
+Install the new version, run `npx harness-kit config check` and your configuration's tests, and run `npx harness-kit settings sync` in case the hook entries changed. The [reference](/docs/reference/cli) is generated from the kit on the repository's `main` branch, so it may name something your installed version does not have yet.
+
+</Accordion>
+</Accordions>

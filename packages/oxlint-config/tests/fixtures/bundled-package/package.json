@@ -1,0 +1,17 @@
+{
+  "name": "@acme/bundled-fixture",
+  "version": "0.1.0",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.mjs"
+  },
+  "dependencies": {
+    "effect": "4.1.6"
+  },
+  "devDependencies": {
+    "@studio/shell-syntax": "*"
+  }
+}

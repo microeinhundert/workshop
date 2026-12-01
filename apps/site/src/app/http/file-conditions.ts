@@ -8,27 +8,27 @@ import { EntityTagsFromString } from '#src/app/http/entity-tags.ts';
  * How a request for a stored file is answered: with the whole file, with one byte range of it (both ends included),
  * with a refusal of its preconditions or range, or with a 304 for a copy the client already holds.
  */
-export type FileAnswer =
-  | {
-      readonly _tag: 'BadRange';
-    }
-  | {
-      readonly _tag: 'Full';
-    }
-  | {
-      readonly _tag: 'NotModified';
-    }
-  | {
-      readonly _tag: 'Partial';
-      readonly end: number;
-      readonly start: number;
-    }
-  | {
-      readonly _tag: 'PreconditionFailed';
-    }
-  | {
-      readonly _tag: 'RangeNotSatisfiable';
-    };
+export type FileAnswer = Data.TaggedEnum<{
+  readonly BadRange: {
+    readonly [Key in never]: never;
+  };
+  readonly Full: {
+    readonly [Key in never]: never;
+  };
+  readonly NotModified: {
+    readonly [Key in never]: never;
+  };
+  readonly Partial: {
+    readonly end: number;
+    readonly start: number;
+  };
+  readonly PreconditionFailed: {
+    readonly [Key in never]: never;
+  };
+  readonly RangeNotSatisfiable: {
+    readonly [Key in never]: never;
+  };
+}>;
 
 /**
  * Constructors and matchers of {@link FileAnswer}.

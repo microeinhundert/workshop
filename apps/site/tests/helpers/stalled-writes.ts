@@ -88,16 +88,18 @@ export const stallingWrites = (database: StudioDatabase) => {
   const armed = MutableRef.make(Option.none<ArmedStall>());
   const sql = stallingClient(database.sql, armed);
 
-  return {
-    database: {
-      ...database,
-      migrator: new SqlSchemaMigrator({
-        atomically: database.atomically,
-        migrations: SCHEMA_MIGRATIONS,
-        sql,
-      }),
+  const stalling: StudioDatabase = {
+    ...database,
+    migrator: new SqlSchemaMigrator({
+      atomically: database.atomically,
+      migrations: SCHEMA_MIGRATIONS,
       sql,
-    } satisfies StudioDatabase,
+    }),
+    sql,
+  };
+
+  return {
+    database: stalling,
     /**
      * Arms the pattern and answers the stall that holds back the first statement matching it.
      */

@@ -6,7 +6,7 @@ import { Array, Effect, Queue, Stream } from 'effect';
 const LATEST_WIDTH = {
   bufferSize: 1,
   strategy: 'sliding',
-} satisfies Parameters<typeof Stream.callback>[1];
+} as const satisfies Parameters<typeof Stream.callback>[1];
 
 /**
  * A stream of the width of an element's content box, in pixels: its width when the stream starts, and each width it

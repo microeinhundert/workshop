@@ -1,0 +1,276 @@
+import { NodeHttpServer, NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { runProcess } from '@studio/effect-kit';
+import { Array, Duration, Effect, FileSystem, Layer, Path, pipe, Ref, Schema, String } from 'effect';
+import { HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } from 'effect/http';
+import { ChildProcess } from 'effect/process';
+
+import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
+
+/**
+ * How long the case may run: packing the kit, an install that may fetch Effect into a cold npm cache, and four runs of
+ * the command line.
+ */
+const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(3));
+
+/**
+ * The folder of the installation page's examples, below this package.
+ */
+const INSTALLATION = 'examples/getting-started/installation';
+
+/**
+ * The registry the page's `.npmrc` names, which the test points at its stand-in.
+ */
+const GITHUB_PACKAGES = 'npm.pkg.github.com';
+
+/**
+ * The token the test installs with, which the stand-in registry must receive.
+ */
+const TOKEN = 'docs-install-token';
+
+/**
+ * How long a command the case runs may take to end once it is stopped before it is killed.
+ */
+const SHUTDOWN_GRACE = Duration.seconds(1);
+
+/**
+ * The fields of the kit's manifest a registry lists for a version: what npm installs it with.
+ */
+const KitManifestSchema = Schema.Struct({
+  bin: Schema.Record(Schema.String, Schema.String),
+  dependencies: Schema.Record(Schema.String, Schema.String),
+  name: Schema.String,
+  version: Schema.String,
+});
+
+/**
+ * The kit's manifest, read from its package.
+ */
+type KitManifest = typeof KitManifestSchema.Type;
+
+/**
+ * Reads the kit's manifest from its JSON text.
+ */
+const decodeKitManifest = Schema.decodeUnknownEffect(Schema.fromJsonString(KitManifestSchema));
+
+/**
+ * Environment variables by name.
+ */
+type Environment = { readonly [Name in string]: string };
+
+/**
+ * A command line: the program and its arguments.
+ */
+interface CommandLine {
+  readonly args: readonly string[];
+  readonly command: string;
+}
+
+/**
+ * Runs a command in the given folder with the given environment beside the test run's, and returns its exit code and
+ * what it wrote; its standard input is empty.
+ */
+const runIn = (folder: string, { args, command }: CommandLine, env: Environment) => {
+  return runProcess(
+    ChildProcess.make(command, args, {
+      cwd: folder,
+      env,
+      extendEnv: true,
+      forceKillAfter: SHUTDOWN_GRACE,
+      stdin: 'ignore',
+    }),
+  );
+};
+
+/**
+ * Packs the kit's build into a tarball in the given folder, as its release publishes it, and returns its bytes with the
+ * kit's manifest.
+ */
+const packedKit = Effect.fn('packedKit')(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const dist = yield* harnessKitDist;
+  const kitFolder = path.dirname(dist);
+
+  const pack = yield* runIn(
+    kitFolder,
+    {
+      args: ['pack', '--ignore-scripts', '--pack-destination', folder],
+      command: 'npm',
+    },
+    {},
+  );
+
+  const files = yield* fileSystem.readDirectory(folder);
+  const manifestText = yield* fileSystem.readFileString(path.join(kitFolder, 'package.json'));
+  const manifest = yield* decodeKitManifest(manifestText);
+
+  const tarballs = Array.filter(files, String.endsWith('.tgz'));
+
+  assert.strictEqual(pack.exitCode, 0, pack.stderr);
+  assert.lengthOf(tarballs, 1);
+
+  const tarball = yield* fileSystem.readFile(path.join(folder, ...tarballs));
+
+  return {
+    manifest,
+    tarball,
+  };
+});
+
+/**
+ * What the stand-in registry lists for the kit: its one version, whose tarball it serves at the given origin.
+ */
+const packument = (manifest: KitManifest, origin: string) => {
+  return {
+    'dist-tags': {
+      latest: manifest.version,
+    },
+    name: manifest.name,
+    versions: {
+      [manifest.version]: {
+        ...manifest,
+        dist: {
+          tarball: `${origin}/tarballs/harness-kit-${manifest.version}.tgz`,
+        },
+      },
+    },
+  };
+};
+
+/**
+ * A stand-in for GitHub Packages that serves the kit alone and records the `Authorization` header of every request.
+ */
+const standInRegistry = (manifest: KitManifest, tarball: Uint8Array, authorizations: Ref.Ref<readonly string[]>) => {
+  const routes = Layer.unwrap(
+    Effect.gen(function* () {
+      const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
+
+      /**
+       * Answers a request for the kit's tarball with its bytes, and any other with the kit's listing.
+       */
+      const answer = Effect.fn('answer')(function* (request: HttpServerRequest.HttpServerRequest) {
+        yield* Ref.update(authorizations, Array.append(request.headers.authorization ?? 'none'));
+
+        if (pipe(request.url, String.endsWith('.tgz'))) {
+          return HttpServerResponse.uint8Array(tarball, {
+            contentType: 'application/octet-stream',
+          });
+        }
+
+        return yield* HttpServerResponse.json(packument(manifest, origin));
+      });
+
+      return HttpRouter.add('GET', '/*', answer);
+    }),
+  );
+
+  return HttpRouter.serve(routes, {
+    disableListenLog: true,
+    disableLogger: true,
+  }).pipe(Layer.provideMerge(NodeHttpServer.layerTest));
+};
+
+/**
+ * The page's `.npmrc` with GitHub Packages replaced by the stand-in registry at the given origin, `http://host:port`.
+ */
+const npmrcFor = (npmrc: string, origin: string) => {
+  return pipe(npmrc, String.replaceAll(`https://${GITHUB_PACKAGES}`, origin), String.replaceAll(`//${GITHUB_PACKAGES}/`, `${pipe(origin, String.replace(/^http:/u, ''))}/`));
+};
+
+/**
+ * The commands of a shell script, without its shebang, comments, `set` lines and blank lines.
+ */
+const scriptCommands = (script: string) => {
+  return Array.filter(String.split(script, '\n'), (line) => {
+    return String.isNonEmpty(line) && !/^(?:#|set )/u.test(line);
+  });
+};
+
+/**
+ * The lines of the page's install tabs: its `npm` code block that installs the kit.
+ */
+const INSTALL_TABS = /^```npm\n(?<commands>npm install[\s\S]*?)\n```$/mu;
+
+layer(NodeServices.layer, {
+  excludeTestServices: true,
+})('The installation page', (it) => {
+  it.effect('shows in its install tabs the commands of the script the test installs with', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const page = yield* fileSystem.readFileString('content/docs/getting-started/installation.mdx');
+      const script = yield* fileSystem.readFileString('examples/getting-started/installation/install.sh');
+
+      assert.deepStrictEqual(String.split(INSTALL_TABS.exec(page)?.groups?.commands ?? '', '\n'), scriptCommands(script));
+    });
+  });
+
+  it.effect(
+    "installs the kit as it says, with its .npmrc and a token, and the quick start's settings sync turns the hooks on",
+    () => {
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const packFolder = yield* fileSystem.makeTempDirectoryScoped();
+        const project = yield* fileSystem.makeTempDirectoryScoped();
+        const { manifest, tarball } = yield* packedKit(packFolder);
+        const authorizations = yield* Ref.make<readonly string[]>([]);
+        const registry = yield* Layer.build(standInRegistry(manifest, tarball, authorizations));
+        const origin = yield* HttpServer.addressFormattedWith(Effect.succeed).pipe(Effect.provideContext(registry));
+        const npmrc = yield* fileSystem.readFileString(path.join(INSTALLATION, '.npmrc'));
+        const config = yield* fileSystem.readFileString('examples/getting-started/quick-start.config.ts');
+
+        yield* fileSystem.writeFileString(path.join(project, '.npmrc'), npmrcFor(npmrc, origin));
+        yield* fileSystem.writeFileString(path.join(project, 'package.json'), '{ "name": "fixture", "private": true, "type": "module" }\n');
+        yield* fileSystem.writeFileString(path.join(project, 'harness.config.ts'), config);
+
+        const environment = {
+          GITHUB_TOKEN: TOKEN,
+          npm_config_audit: 'false',
+          npm_config_fund: 'false',
+          npm_config_prefer_offline: 'true',
+          npm_config_prefix: project,
+        };
+
+        const install = yield* runIn(
+          project,
+          {
+            args: [path.resolve(INSTALLATION, 'install.sh')],
+            command: 'sh',
+          },
+          environment,
+        );
+
+        const sync = yield* runIn(
+          project,
+          {
+            args: ['harness-kit', 'settings', 'sync'],
+            command: 'npx',
+          },
+          environment,
+        );
+
+        const check = yield* runIn(
+          project,
+          {
+            args: ['harness-kit', 'config', 'check'],
+            command: 'npx',
+          },
+          environment,
+        );
+
+        const settings = yield* fileSystem.readFileString(path.join(project, '.claude', 'settings.json'));
+        const sent = yield* Ref.get(authorizations);
+
+        assert.strictEqual(install.exitCode, 0, install.stderr);
+        assert.include(install.stdout, manifest.version);
+        assert.deepStrictEqual([sync.exitCode, check.exitCode], [0, 0], String.concat(sync.stderr, check.stderr));
+        assert.include(check.stdout, 'holds the hook entries the configuration needs');
+        assert.include(settings, 'node_modules/@microeinhundert/harness-kit/dist/cli.mjs');
+        assert.isNotEmpty(sent);
+        assert.deepStrictEqual(Array.dedupe(sent), [`Bearer ${TOKEN}`]);
+      });
+    },
+    CASE_TIMEOUT,
+  );
+});

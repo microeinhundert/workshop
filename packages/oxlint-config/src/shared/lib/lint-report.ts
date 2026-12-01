@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Option, pipe, Predicate, Result, Schema, String } from 'effect';
+import { Array, Effect, Function, Option, pipe, Predicate, Record, Result, Schema, String, Tuple } from 'effect';
 
 import { type Diagnostic, DiagnosticSchema } from './lint-diagnostic.ts';
 import { LintRunFailed } from './lint-run-failures.ts';
@@ -80,12 +80,12 @@ export const lintRunMessage = (name: string, detail: string): string => {
 };
 
 /**
- * The lines the rule reported in the report a lint run printed. A report that does not decode fails the run with the
+ * The lines each rule reported in the report a lint run printed, by the rule's code (`studio(no-throw)`). A report that does not decode fails the run with the
  * decoding error as its cause, and so does one with a diagnostic without a rule (usually a parse error), which leaves
  * its file's reports of the rule missing; the failure's message names the file and the message of each, and its
  * `diagnostics` are the diagnostics themselves.
  */
-export const readHits = Effect.fn('readHits')(function* (name: string, output: string, code: string) {
+export const readHits = Effect.fn('readHits')(function* (name: string, output: string, codes: readonly string[]) {
   const report = yield* Effect.mapError(decodeReport(output), (cause) => {
     return LintRunFailed.make({
       cause,
@@ -102,5 +102,9 @@ export const readHits = Effect.fn('readHits')(function* (name: string, output: s
     });
   }
 
-  return hitsOf(name, report.diagnostics, code);
+  return Record.fromEntries(
+    Array.map(codes, (code) => {
+      return Tuple.make(code, hitsOf(name, report.diagnostics, code));
+    }),
+  );
 });

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 462" width="760" height="462" role="img" aria-labelledby="title">
+  <title id="title">A gate run under the repository&#x27;s lock</title>
+
+  <style>
+    .card { fill: #f7fafa; stroke: #c9dbd9; }
+    .box { fill: #ffffff; stroke: #0f766e; stroke-width: 1.5; }
+    .ask { fill: #fffaeb; stroke: #b54708; stroke-width: 1.5; }
+    .deny { fill: #fef3f2; stroke: #b42318; stroke-width: 1.5; }
+    .allow { fill: #ecfdf3; stroke: #067647; stroke-width: 1.5; }
+    .title { font: 600 14px system-ui, -apple-system, Segoe UI, sans-serif; fill: #10201f; }
+    .text { font: 13px system-ui, -apple-system, Segoe UI, sans-serif; fill: #374151; }
+    .label { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #0f766e; }
+    .edge { stroke: #0f766e; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .edge-label { font: 12px system-ui, -apple-system, Segoe UI, sans-serif; fill: #4b5563; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0f766e" />
+    </marker>
+  </defs>
+
+  <rect class="card" x="0.5" y="0.5" width="759" height="461" rx="12" />
+  <rect class="box" x="40" y="24" width="340" height="62" rx="8" />
+  <text class="title" x="54" y="46">harness-kit gate run NAME --exclusive</text>
+  <text class="text" x="54" y="66">first line: the run&#x27;s log and record</text>
+  <path class="edge" d="M210.0,86 L210.0,110" />
+  <rect class="box" x="40" y="110" width="340" height="79" rx="8" />
+  <text class="title" x="54" y="132">Take the repository&#x27;s lock</text>
+  <text class="text" x="54" y="152">one per repository root: a symbolic</text>
+  <text class="text" x="54" y="169">link in locks/ naming the holding run</text>
+  <path class="edge" d="M210.0,189 L210.0,213" />
+  <text class="edge-label" x="218.0" y="205.0">free</text>
+  <rect class="box" x="40" y="213" width="340" height="79" rx="8" />
+  <text class="title" x="54" y="235">Run the command</text>
+  <text class="text" x="54" y="255">through sh, in a process group of its own,</text>
+  <text class="text" x="54" y="272">no stdin, output in the log</text>
+  <path class="edge" d="M210.0,292 L210.0,316" />
+  <rect class="box" x="40" y="316" width="340" height="96" rx="8" />
+  <text class="title" x="54" y="338">Write the one-line record</text>
+  <text class="text" x="54" y="358">exited N (exit N), died or stopped</text>
+  <text class="text" x="54" y="375">(signal N) (128+N), timeout (124);</text>
+  <text class="text" x="54" y="392">then release the lock once the</text>
+  <text class="text" x="54" y="409">command&#x27;s group is gone</text>
+  <rect class="ask" x="420" y="110" width="300" height="122" rx="8" />
+  <text class="title" x="434" y="132">Held: wait, then try again</text>
+  <text class="text" x="434" y="152">print &quot;queued behind &lt;run id&gt;&quot; once,</text>
+  <text class="text" x="434" y="169">look again every poll; stale only when</text>
+  <text class="text" x="434" y="186">the holder&#x27;s runner and its command&#x27;s</text>
+  <text class="text" x="434" y="203">group are both dead, then cleared</text>
+  <text class="text" x="434" y="220">under a mutex after a second look</text>
+  <path class="edge" d="M380,140 L416,140" />
+  <text class="edge-label" x="390" y="132">held</text>
+  <path class="edge" d="M420,205 L384,180" />
+  <rect class="deny" x="420" y="250" width="300" height="96" rx="8" />
+  <text class="title" x="434" y="272">Time limit (3600 s by default)</text>
+  <text class="text" x="434" y="292">covers the wait too: TERM to the</text>
+  <text class="text" x="434" y="309">whole group, KILL after 2 s;</text>
+  <text class="text" x="434" y="326">record &quot;timeout&quot; or &quot;timeout (queued)&quot;</text>
+  <rect class="box" x="420" y="366" width="300" height="79" rx="8" />
+  <text class="title" x="434" y="388">harness-kit gate await RECORD</text>
+  <text class="text" x="434" y="408">exits as the run did, 75 while it runs,</text>
+  <text class="text" x="434" y="425">125 when its runner ended without one</text>
+  <path class="edge" d="M420,400 L384,380" />
+</svg>

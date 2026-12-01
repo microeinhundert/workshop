@@ -44,7 +44,7 @@ layer(NodeServices.layer)('Openverse provider token', (it) => {
 
       const failure = yield* openverseSearchThrough(fetch, REGISTERED).pipe(Effect.flip);
 
-      assert.deepStrictEqual([Predicate.hasProperty(failure.cause, 'request'), Predicate.hasProperty(failure.cause, 'reason'), Predicate.isTagged(failure.cause, 'TransportError')], [false, false, true]);
+      assert.deepStrictEqual([Predicate.hasProperty(failure.cause, 'request'), Predicate.hasProperty(failure.cause, 'reason'), Predicate.hasProperty(failure.cause, 'kind') && failure.cause.kind === 'TransportError'], [false, false, true]);
     });
   });
 

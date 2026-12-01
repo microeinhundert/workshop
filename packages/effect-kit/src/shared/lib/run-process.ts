@@ -82,9 +82,11 @@ export const runProcess = Effect.fn('runProcess')(function* (command: ChildProce
     );
   });
 
-  return {
+  const run: ProcessRun = {
     exitCode,
     stderr,
     stdout,
-  } satisfies ProcessRun;
+  };
+
+  return run;
 }, Effect.scoped);

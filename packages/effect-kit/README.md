@@ -6,7 +6,7 @@ Primitives the Studio builds from Effect's own parts where Effect has no single 
 import { LookupTable } from '@studio/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` and `gzippedSize` run in the Worker and in Node.js (`gzippedSize` uses `CompressionStream`, which both provide); `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`). It is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as `satisfies` tables.
+The package has no runtime dependency but `effect`. `LookupTable`, `gzippedSize` and `platformGzip` run in the Worker and in Node.js (`platformGzip` uses `CompressionStream`, which both provide); `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `runProcess` and `ProcessSignalled` out, and the Site's `BROWSER_KEPT_OUT` (`apps/site/tooling/vite/browser-bundle.ts`) fails its page and widget builds when they come back. It is tagged `config` in Turborepo's boundaries so that every package but `@studio/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -34,7 +34,7 @@ Tone.keys; // a schema of the keys, to decode and narrow at boundaries
 
 ## runProcess
 
-Runs a child process to its end and returns its exit code with what it wrote, without a raw handle: the handle is scoped to the call, so interrupting the call stops the process, and standard output and standard error are read to their end at once, so a child that writes more than a pipe holds to either of them is never blocked. It is the one place that calls `ChildProcessSpawner.spawn`; `studio/no-raw-child-process-spawn` bans it elsewhere, also `yield*` of a command, which spawns it, and a command given to an `Effect` function that runs it; the rule's documentation (`packages/oxlint-config/src/app/lint/no-raw-child-process-spawn.ts`) lists what it counts as run and as only held, and allows `ChildProcessSpawner.make` implementations. Where only the exit code or only the output matters, use the service's own helpers (`exitCode`, `string`, `lines`, `streamString`, `streamLines`), which drain what they do not return.
+Runs a child process to its end and returns its exit code with what it wrote, without a raw handle: the handle is scoped to the call, so interrupting the call stops the process, and standard output and standard error are read to their end at once, so a child that writes more than a pipe holds to either of them is never blocked. It is the one place that calls `ChildProcessSpawner.spawn`; `studio/no-raw-child-process-spawn` bans it elsewhere, also `yield*` of a command, which spawns it, and a command given to an `Effect` function that runs it; the rule's documentation (`packages/oxlint-config/src/app/lint/no-raw-child-process-spawn.ts`) lists what it counts as run and as only held, and allows `ChildProcessSpawner.make` implementations. Where only the exit code or only the output matters, use the service's own helpers (`exitCode`, `string`, `lines`, `streamString`, `streamLines`), which drain what they do not return; a test uses `runProcess` rather than `string` or `lines`, which drop the standard error and the exit code that explain a failing command (the rule reports them under `tests/`).
 
 ```ts
 const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter, stdin: 'ignore' }));
@@ -47,7 +47,39 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 ## gzippedSize
 
-`gzippedSize(bytes)` is the size of some bytes once gzipped, as a server compresses them for the wire: the Site's widget budget (`@studio/vite-plugins`) and the browser tests' performance budget measure their scripts with it. It fails with `GzipFailed` when the compression stream rejects, keeping the rejection as its never-encoded cause.
+`gzippedSize(bytes)` is the size of some bytes once gzipped, as a server compresses them for the wire: the Site's widget budget (`@studio/vite-plugins`, provided in `studio-assets.ts`) and the browser tests' performance budget (`RUNTIME` of `apps/browser-tests/src/features/capture/api/specs/node-runtime.ts`) measure their scripts with it. It compresses with the `GzipCompressor` port in context (`src/shared/model/gzip-compressor.ts`) and fails with its `GzipFailed`. `platformGzip`, the adapter's layer (`src/shared/api/platform-gzip.ts`), is the platform's gzip `CompressionStream`, which fails with `GzipFailed` when the stream rejects, keeping the rejection as its never-encoded cause; `gzipCompressorFrom(read)` beside it runs the compression `read` returns, and a test provides a compressor of its own, one that fails included (`Layer.succeed(GzipCompressor, GzipCompressor.of({ compress }))`).
+
+## unindent
+
+Removes the indentation an inline code snippet takes from the code around it, so a multi-line template literal is indented with that code instead of continuing at column 0.
+
+```ts
+const script = unindent`
+  #!/bin/sh
+  cd '${folder}'
+  echo done
+`; // "#!/bin/sh\ncd '…'\necho done"
+```
+
+- It drops the first line when it is empty and the last line when it holds only spaces and tabs, then removes the indentation the other lines share. Blank lines do not count, nor does a first line with text, which stays as it is. The result has no trailing line break.
+- Interpolated values (`UnindentValue`: strings, numbers, booleans, big integers) keep their own lines as they are; a line that opens with a value counts with the indentation before it.
+- It reads the template's escapes as a template literal does: `\\n` is a backslash and an `n`, `\`` a backtick.
+- `unindent(text)` unindents a text in the same way.
+
+`studio/require-unindent` reports a multi-line template literal with a line at column 0 that is not tagged `unindent`; `@studio/oxlint-config`, which this package lints with and so cannot depend on, indents its snippets where the indentation does not matter.
+
+## The repository's agent resources are checked here
+
+`tooling/agents/` holds two checks of files the repository keeps for its agents, which no other package owns, run with this package's tests:
+
+- `tests/tooling/agents/primitive-map.test.ts` checks the Effect playbook's [primitive map](../../.agents/skills/effect/references/primitive-map.md) that `effect-auditor` searches with: every module it names exists in the installed packages and is exported, and every command it shows is a single read-only `grep`, `find` or `sed -n`, so the map fails when an Effect upgrade renames or removes a module.
+- `tests/tooling/agents/mcp-servers.test.ts` checks that `.mcp.json` (Claude Code) and `.codex/config.toml` (Codex) declare the same MCP servers with the same addresses, commands and arguments.
+
+This package's `turbo.json` adds the primitive map, `.mcp.json` and `.codex/config.toml` to the inputs of `test` and `test:coverage`, so the checks rerun when one of them changes.
+
+## Every package's coverage script passes its arguments on
+
+Every workspace package's `test:coverage` script is `STUDIO_COVERAGE=true vp test`, and its `vite.config.ts` turns the coverage on (`coverage.enabled`) with `COVERAGE` of `@studio/oxlint-config/coverage-run`, which reads `STUDIO_COVERAGE`, so the arguments after `npm run test:coverage --` (`run <files>`, `<files>`, `--run`, `--coverage.include=<file>`) read as they would after `vp test`; a script ending in a flag (`vp test --coverage`) takes a trailing `run` as that flag's value or a file filter. `tests/tooling/workspace/coverage-scripts.workspace.test.ts` reads every package manifest the root `package.json`'s `workspaces` name and fails on a script of any other form (`isOpenCoverageScript`, `tooling/workspace/coverage-scripts.ts`). This package's `turbo.json` adds those manifests to the inputs of `test` and `test:coverage`, so the test reruns when one changes.
 
 ## ServerOnlyCause
 
@@ -60,5 +92,5 @@ class ClipboardRefused extends Schema.TaggedError<ClipboardRefused>()('Clipboard
 ## Adding a module
 
 1. Write it in `src/shared/lib/<module>.ts`, exporting what the module is named for: a namespace-like value (`LookupTable`) or the function and the types it takes and returns (`runProcess`, `ProcessRun`); its failure classes go in a `<concern>-failures.ts` module beside it (`ProcessSignalled` in `process-failures.ts`).
-2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at.
-3. Test it in `tests/shared/lib/<module>.test.ts`; the package keeps 90% of its lines and branches (`npm run test:coverage`).
+2. Name what it exports once in `src/app/effect-kit.ts`, the package's entry, which the `exports` map points `.` at, and in `src/app/effect-kit-browser.ts` too unless it runs only in Node.js (`tests/app/effect-kit-browser.test.ts` lists what the browser entry may leave out).
+3. Test it in `tests/shared/lib/<module>.test.ts`; the package keeps 90% of its lines, branches and functions (`npm run test:coverage`).

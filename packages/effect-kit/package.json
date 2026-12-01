@@ -1,21 +1,25 @@
 {
   "name": "@studio/effect-kit",
   "private": true,
-  "description": "Primitives the Studio builds from Effect's own parts where Effect has no single one: `LookupTable`, a static table read by a key that is not a literal, `runProcess`, which runs a child process to its end and returns its exit code with what it wrote, `gzippedSize`, the size of some bytes once gzipped, failing with `GzipFailed`, and `ServerOnlyCause`, the schema of a failure's `cause` that is never encoded.",
+  "description": "Primitives the Studio builds from Effect's own parts where Effect has no single one: `LookupTable`, a static table read by a key that is not a literal, `runProcess`, which runs a child process to its end and returns its exit code with what it wrote, `gzippedSize`, the size of some bytes once gzipped by the `GzipCompressor` service, failing with `GzipFailed`, `ServerOnlyCause`, the schema of a failure's `cause` that is never encoded, and `unindent`, which removes the indentation an inline code snippet takes from the code around it.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
-    "#tests/*": "./tests/*"
+    "#tests/*": "./tests/*",
+    "#tooling/*": "./tooling/*"
   },
   "exports": {
-    ".": "./src/app/effect-kit.ts"
+    ".": {
+      "browser": "./src/app/effect-kit-browser.ts",
+      "default": "./src/app/effect-kit.ts"
+    }
   },
   "scripts": {
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "lint": "effect-tsgo --tsrs-lint vp lint",
+    "lint": "studio-lint",
     "test": "vp test",
-    "test:coverage": "vp test --coverage",
+    "test:coverage": "STUDIO_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {

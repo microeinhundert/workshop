@@ -101,7 +101,7 @@ export const noNumberConstructor = defineRule({
     messages: {
       numberCallback: 'Pass `Number.parse` of `effect` instead of the global `Number` (`Option.flatMap(Number.parse)`, `Array.filterMap(Number.parse)`): `Number` turns empty or blank text into `0` and other non-numeric text into `NaN`.',
       numberConstructor:
-        'Replace `Number(text)` with `Number.parse(text)` of `effect`, which returns an `Option`: none for empty, blank and non-numeric text, where `Number` returns `0` or `NaN`. `"NaN"` and text of a non-finite number (`"Infinity"`, `"1e999"`) still parse to some; add `Option.filter(globalThis.Number.isFinite)` where only a finite number will do.',
+        'Replace `Number(text)` with `Number.parse(text)` of `effect`, which returns an `Option`: none for empty, blank and non-numeric text, where `Number` returns `0` or `NaN`. `"NaN"` and text of a non-finite number (`"Infinity"`, `"1e999"`) still parse to some; add `Option.filter(globalThis.Number.isFinite)` where only a finite number will do. A byte count such as `File.Info.size` is a `ByteSize`: convert it with `ByteSize.toNumber`, or `ByteSize.toNumberUnsafe` once `ByteSize.min` has bounded it.',
       numberObject: 'Replace `new Number(text)` with `Number.parse(text)` of `effect`: a `Number` object is no number primitive, and `Number` turns empty or blank text into `0`.',
     },
     type: 'problem',

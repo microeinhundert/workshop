@@ -1,50 +1,32 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Option, Order, Path, pipe, Record, Ref, String } from 'effect';
-import { Command } from 'effect/cli';
 
-import { BASELINE_FOLDER, captureCommand, captureFolder } from '#src/app/cli/capture-command.ts';
+import { captureFolder, PERFORMANCE_FOLDER, SCREENSHOTS_FOLDER } from '#src/app/cli/capture-command.ts';
 import { CAPTURE_FOLDER_VARIABLE, REFERENCE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { readBudget } from '#src/features/capture/api/budget-files.ts';
 import { CAPTURE_STATES } from '#src/features/capture/model/capture-states.ts';
-import { BUDGET_FOLDER, BUNDLE_FILE, STATE_BUDGETS_FOLDER } from '#src/features/capture/model/performance-budget.ts';
+import { BUNDLE_FILE, STATE_BUDGETS_FOLDER } from '#src/features/capture/model/performance-budget.ts';
 import { type SiteSpec, SiteSpecs } from '#src/features/run/lib/site-specs.ts';
-import { type PlaywrightBehaviour, withPlaywright } from '#tests/helpers/fake-playwright.ts';
+import { budgetFolder, capture, performanceFolder, statesFolder } from '#tests/helpers/capture-cli.ts';
 import { capturedHome, failedFor, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 
 /**
- * The `capture` command line, run on the given arguments.
- */
-const capture = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'installed') => {
-  return withPlaywright(
-    ffmpeg,
-    Command.runWith(captureCommand, {
-      version: '0.0.0',
-    })(args),
-  );
-};
-
-/**
  * Specs whose first state loaded one build and the others another, as when the Site rebuilt midway.
  */
-const rebuiltAfterFirstState = capturedHome([], (state) => {
-  if (state !== 'no-key') {
-    return 'BBBBBBBB';
-  }
+const rebuiltAfterFirstState = capturedHome([], {
+  build: (state) => {
+    if (state !== 'no-key') {
+      return 'BBBBBBBB';
+    }
 
-  return 'AAAAAAAA';
+    return 'AAAAAAAA';
+  },
 });
 
-/**
- * The folder of the state budget files in a capture folder.
- */
-const statesFolder = (path: Path.Path, folder: string) => {
-  return path.join(folder, BUDGET_FOLDER, STATE_BUDGETS_FOLDER);
-};
-
 layer(NodeServices.layer)('Capture command', (it) => {
-  it.effect('writes the budget of what every state measured as a bundle file and a file per state, and a baseline folder per state', () => {
+  it.effect('writes the budget of what every state measured as a bundle file and a file per state, and a screenshots folder per state', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -53,9 +35,9 @@ layer(NodeServices.layer)('Capture command', (it) => {
 
       yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
 
-      const budget = yield* readBudget(folder);
-      const baselines = yield* fileSystem.readDirectory(path.join(folder, BASELINE_FOLDER));
-      const budgetFiles = yield* fileSystem.readDirectory(path.join(folder, BUDGET_FOLDER));
+      const budget = yield* readBudget(performanceFolder(path, folder));
+      const screenshots = yield* fileSystem.readDirectory(path.join(folder, SCREENSHOTS_FOLDER));
+      const budgetFiles = yield* fileSystem.readDirectory(budgetFolder(path, folder));
       const stateFiles = yield* fileSystem.readDirectory(statesFolder(path, folder));
 
       assert.sameMembers([...budgetFiles], [BUNDLE_FILE, STATE_BUDGETS_FOLDER]);
@@ -65,7 +47,7 @@ layer(NodeServices.layer)('Capture command', (it) => {
           return `${state.name}.json`;
         }),
       );
-      const single = yield* fileSystem.exists(path.join(folder, 'performance-budget.json'));
+      const single = yield* fileSystem.exists(path.join(performanceFolder(path, folder), 'budget.json'));
 
       assert.isFalse(single);
 
@@ -79,7 +61,7 @@ layer(NodeServices.layer)('Capture command', (it) => {
         ),
       );
       assert.sameMembers(
-        [...baselines],
+        [...screenshots],
         Array.map(CAPTURE_STATES, (state) => {
           return state.name;
         }),
@@ -87,7 +69,7 @@ layer(NodeServices.layer)('Capture command', (it) => {
     });
   });
 
-  it.effect('replaces the whole budget and baseline on a capture of every state, leaving nothing of states it no longer captures', () => {
+  it.effect('replaces the whole budget and the screenshots on a capture of every state, leaving nothing of states it no longer captures', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -96,24 +78,24 @@ layer(NodeServices.layer)('Capture command', (it) => {
 
       yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
 
-      const measured = yield* readBudget(folder);
+      const measured = yield* readBudget(performanceFolder(path, folder));
 
-      yield* fileSystem.writeFileString(path.join(folder, BUDGET_FOLDER, BUNDLE_FILE), '{}');
+      yield* fileSystem.writeFileString(path.join(budgetFolder(path, folder), BUNDLE_FILE), '{}');
       yield* fileSystem.writeFileString(path.join(statesFolder(path, folder), 'gone.json'), '{}');
-      yield* fileSystem.makeDirectory(path.join(folder, BASELINE_FOLDER, 'gone'));
+      yield* fileSystem.makeDirectory(path.join(folder, SCREENSHOTS_FOLDER, 'gone'));
       yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
 
-      const budget = yield* readBudget(folder);
+      const budget = yield* readBudget(performanceFolder(path, folder));
       const stateFiles = yield* fileSystem.readDirectory(statesFolder(path, folder));
-      const baselines = yield* fileSystem.readDirectory(path.join(folder, BASELINE_FOLDER));
+      const screenshots = yield* fileSystem.readDirectory(path.join(folder, SCREENSHOTS_FOLDER));
 
       assert.deepStrictEqual(budget, measured);
       assert.notInclude([...stateFiles], 'gone.json');
-      assert.notInclude([...baselines], 'gone');
+      assert.notInclude([...screenshots], 'gone');
     });
   });
 
-  it.effect('captures only the states --state names, leaving the other baselines and budget entries alone', () => {
+  it.effect('captures only the states --state names, leaving the screenshots and budget files of the other states alone', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -121,11 +103,11 @@ layer(NodeServices.layer)('Capture command', (it) => {
       const siteSpecs = yield* siteSpecsStub(capturedHome([]));
 
       yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
-      yield* fileSystem.writeFileString(path.join(folder, BASELINE_FOLDER, 'no-key', 'kept.png'), 'kept');
+      yield* fileSystem.writeFileString(path.join(folder, SCREENSHOTS_FOLDER, 'no-key', 'kept.png'), 'kept');
       yield* capture(['--out', folder, '--state', 'library']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
 
-      const budget = yield* readBudget(folder);
-      const kept = yield* fileSystem.readFileString(path.join(folder, BASELINE_FOLDER, 'no-key', 'kept.png'));
+      const budget = yield* readBudget(performanceFolder(path, folder));
+      const kept = yield* fileSystem.readFileString(path.join(folder, SCREENSHOTS_FOLDER, 'no-key', 'kept.png'));
 
       assert.strictEqual(kept, 'kept');
       assert.sameMembers(
@@ -148,7 +130,7 @@ layer(NodeServices.layer)('Capture command', (it) => {
 
       yield* capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
 
-      const bundleFile = path.join(folder, BUDGET_FOLDER, BUNDLE_FILE);
+      const bundleFile = path.join(budgetFolder(path, folder), BUNDLE_FILE);
       const bundle = yield* fileSystem.readFileString(bundleFile);
       const library = yield* fileSystem.readFileString(libraryFile);
 
@@ -167,14 +149,14 @@ layer(NodeServices.layer)('Capture command', (it) => {
     });
   });
 
-  it.effect('fails when the Site was rebuilt during the capture, leaving the baseline and the budget as they were', () => {
+  it.effect('fails when the Site was rebuilt during the capture, leaving the screenshots and the budget as they were', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const folder = yield* fileSystem.makeTempDirectoryScoped();
       const siteSpecs = yield* siteSpecsStub(rebuiltAfterFirstState);
-      const keptScreenshot = path.join(folder, BASELINE_FOLDER, 'no-key', 'kept.png');
-      const keptBudget = path.join(folder, BUDGET_FOLDER, BUNDLE_FILE);
+      const keptScreenshot = path.join(folder, SCREENSHOTS_FOLDER, 'no-key', 'kept.png');
+      const keptBudget = path.join(budgetFolder(path, folder), BUNDLE_FILE);
 
       yield* fileSystem.makeDirectory(path.dirname(keptScreenshot), {
         recursive: true,
@@ -188,21 +170,21 @@ layer(NodeServices.layer)('Capture command', (it) => {
       const message = yield* toolFailureMessage(capture(['--out', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
 
       const files = yield* fileSystem.readDirectory(folder);
-      const baselines = yield* fileSystem.readDirectory(path.join(folder, BASELINE_FOLDER));
+      const screenshots = yield* fileSystem.readDirectory(path.join(folder, SCREENSHOTS_FOLDER));
       const screenshot = yield* fileSystem.readFileString(keptScreenshot);
       const budget = yield* fileSystem.readFileString(keptBudget);
 
       assert.include(message, 'The Site was rebuilt while the capture ran');
       assert.include(message, 'hydrate.js?v=AAAAAAAA: no-key/home');
       assert.include(message, 'hydrate.js?v=BBBBBBBB: ');
-      assert.sameMembers([...files], [BASELINE_FOLDER, BUDGET_FOLDER]);
-      assert.deepStrictEqual([...baselines], ['no-key']);
+      assert.sameMembers([...files], [PERFORMANCE_FOLDER, SCREENSHOTS_FOLDER]);
+      assert.deepStrictEqual([...screenshots], ['no-key']);
       assert.strictEqual(screenshot, 'kept');
       assert.strictEqual(budget, 'kept');
     });
   });
 
-  it.effect('tells every spec to keep the screenshots of the baseline that still match, and to write the others to the staging folder', () => {
+  it.effect('tells every spec to keep the reference screenshots that still match, and to write the others to the staging folder', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -221,7 +203,7 @@ layer(NodeServices.layer)('Capture command', (it) => {
         Array.map(specs, ({ variables }) => {
           return variables?.[REFERENCE_FOLDER_VARIABLE];
         }),
-        [path.join(folder, BASELINE_FOLDER)],
+        [path.join(folder, SCREENSHOTS_FOLDER)],
       );
       assert.include(specs[0]?.variables?.[CAPTURE_FOLDER_VARIABLE], path.join(folder, '.staging-'));
     });
@@ -257,11 +239,11 @@ layer(NodeServices.layer)('Capture command', (it) => {
     });
   });
 
-  it.effect("captures into the Site's visual reference unless another folder is given", () => {
+  it.effect("captures into the Site's browser references unless another folder is given", () => {
     return Effect.gen(function* () {
       const folder = yield* captureFolder(Option.none());
 
-      assert.isTrue(pipe(folder, String.endsWith('apps/site/tests/visual')));
+      assert.isTrue(pipe(folder, String.endsWith('apps/site/tests/browser')));
     });
   });
 

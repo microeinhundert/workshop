@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { ByteSize, Schema } from 'effect';
 
 /**
  * The Commons file the snapshot download tests serve: its original's address.
@@ -58,7 +58,7 @@ const imageInfo = (options: CommonsFileOptions) => {
     extmetadata: extendedMetadata(options),
     height: 3000,
     mime: 'image/jpeg',
-    size: 5_242_880,
+    size: ByteSize.toNumberUnsafe(ByteSize.mebibytes(5)),
     thumbheight: 1200,
     thumburl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Street.jpg/1600px-Street.jpg',
     thumbwidth: 1600,

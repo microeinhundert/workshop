@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 550" width="760" height="550" role="img" aria-labelledby="title">
+  <title id="title">Where a session&#x27;s state lives and what writes it</title>
+
+  <style>
+    .card { fill: #f7fafa; stroke: #c9dbd9; }
+    .box { fill: #ffffff; stroke: #0f766e; stroke-width: 1.5; }
+    .ask { fill: #fffaeb; stroke: #b54708; stroke-width: 1.5; }
+    .deny { fill: #fef3f2; stroke: #b42318; stroke-width: 1.5; }
+    .allow { fill: #ecfdf3; stroke: #067647; stroke-width: 1.5; }
+    .title { font: 600 14px system-ui, -apple-system, Segoe UI, sans-serif; fill: #10201f; }
+    .text { font: 13px system-ui, -apple-system, Segoe UI, sans-serif; fill: #374151; }
+    .label { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #0f766e; }
+    .edge { stroke: #0f766e; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .edge-label { font: 12px system-ui, -apple-system, Segoe UI, sans-serif; fill: #4b5563; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0f766e" />
+    </marker>
+  </defs>
+
+  <rect class="card" x="0.5" y="0.5" width="759" height="549" rx="12" />
+  <rect class="box" x="40" y="24" width="680" height="92" rx="8" />
+  <text class="title" x="54" y="46">Where it lives: .git/harness-kit/&lt;session&gt;/</text>
+  <text class="text" x="54" y="66">in the git dir of the session&#x27;s working copy, so each worktree has its own and nothing is committed;</text>
+  <text class="text" x="54" y="83">outside a repository: $TMPDIR/harness-kit-&lt;uid&gt;/&lt;folder hash&gt;/&lt;session&gt;/; folders are owner-only (700)</text>
+  <text class="text" x="54" y="100">and no entry is read or written through a symbolic link or a file another user owns</text>
+  <rect class="ask" x="40" y="140" width="300" height="45" rx="8" />
+  <text class="title" x="54" y="162">An edit, a git commit, a push</text>
+  <path class="edge" d="M340,162 L356,162" />
+  <rect class="allow" x="360" y="140" width="360" height="58" rx="8" />
+  <text class="label" x="374" y="162">touches/&lt;fingerprint&gt;</text>
+  <text class="text" x="374" y="182">one entry per Touch: a working copy and branch</text>
+  <rect class="ask" x="40" y="216" width="300" height="45" rx="8" />
+  <text class="title" x="54" y="238">A stop check that blocks</text>
+  <path class="edge" d="M340,238 L356,238" />
+  <rect class="allow" x="360" y="216" width="360" height="58" rx="8" />
+  <text class="label" x="374" y="238">stop/&lt;policy id&gt;</text>
+  <text class="text" x="374" y="258">SHA-256 of the state it blocked on; gone on a pass</text>
+  <rect class="ask" x="40" y="292" width="300" height="45" rx="8" />
+  <text class="title" x="54" y="314">stop-command when it fails</text>
+  <path class="edge" d="M340,314 L356,314" />
+  <rect class="allow" x="360" y="292" width="360" height="58" rx="8" />
+  <text class="label" x="374" y="314">stop-output/&lt;id&gt;.log</text>
+  <text class="text" x="374" y="334">the full output the message names</text>
+  <rect class="ask" x="40" y="368" width="300" height="45" rx="8" />
+  <text class="title" x="54" y="390">keep-awake when a turn starts</text>
+  <path class="edge" d="M340,390 L356,390" />
+  <rect class="allow" x="360" y="368" width="360" height="58" rx="8" />
+  <text class="label" x="374" y="390">keep-awake</text>
+  <text class="text" x="374" y="410">the PID file of the process holding the machine awake</text>
+  <rect class="ask" x="40" y="444" width="300" height="45" rx="8" />
+  <text class="title" x="54" y="466">HARNESS_KIT_DEBUG=1</text>
+  <path class="edge" d="M340,466 L356,466" />
+  <rect class="allow" x="360" y="444" width="360" height="58" rx="8" />
+  <text class="label" x="374" y="466">debug/&lt;time&gt;-&lt;event&gt;-&lt;n&gt;.log</text>
+  <text class="text" x="374" y="486">the debug log of each hook call</text>
+  <text class="edge-label" x="40" y="526">A stop check reads touches/ to judge only touched branches, and stop/ to block once per state.</text>
+</svg>

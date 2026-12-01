@@ -1,4 +1,5 @@
 import { NodeFileSystem, NodeStdio } from '@effect/platform-node';
+import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { sites } from '@studio/sites-vite-plugin';
 import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
 import { studioAssets } from '@studio/vite-plugins/studio-assets';
@@ -11,6 +12,8 @@ import { configDefaults } from 'vite-plus/test/config';
 import hosting from './.openai/hosting.json' with { type: 'json' };
 import { SITE_LINT } from './tooling/lint/oxlint.ts';
 import { ArtifactSuiteUnbuilt } from './tooling/vite/artifact-suite-failures.ts';
+import { BROWSER_ENTRIES, BROWSER_KEPT_OUT } from './tooling/vite/browser-bundle.ts';
+import { PERSIST_STATE } from './tooling/vite/persist-state.ts';
 
 /**
  * The Worker as the hosting platform runs it: the source entry plus the bindings declared in `.openai/hosting.json`.
@@ -36,15 +39,6 @@ const WORKER = {
       bucket_name: 'studio-local',
     },
   ],
-};
-
-/**
- * The browser entries the Worker embeds: the classes of the server-rendered document, whose entry brings the
- * document's styles into the page stylesheet, and the module that hydrates the pages Effect UI renders.
- */
-const BROWSER_ENTRIES = {
-  document: 'src/app/ui/document-styles.ts',
-  hydrate: 'src/app/ui/hydrate-entry.ts',
 };
 
 /**
@@ -131,10 +125,10 @@ const UNBUILT_SUITES = IS_VITEST
 const DEVTOOLS = Config.Boolean('STUDIO_DEVTOOLS').pipe(Config.withDefault(true), Effect.runSync);
 
 /**
- * Whether this is the test run of `npm run test:coverage`, which instruments every module and sets `STUDIO_COVERAGE`; read
- * as `Config.Boolean` and handed to the tests as the provided value `coverage` (`tests/helpers/test-run.ts`).
+ * How long a test may take, in milliseconds: 30 s in the coverage run, whose instrumented source runs slower, and
+ * Vitest's default of 5 s in every other run.
  */
-const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false), Effect.runSync);
+const TEST_TIMEOUT = COVERAGE ? 30_000 : 5000;
 
 /**
  * The instant the Worker's clock starts at under `vp dev`, as the `STUDIO_CLOCK_START` environment variable gives it in
@@ -142,6 +136,11 @@ const COVERAGE = Config.Boolean('STUDIO_COVERAGE').pipe(Config.withDefault(false
  * when unset or under Vitest, for the real clock. A value that is not an instant fails the config.
  */
 const CLOCK_START = IS_VITEST ? Option.none() : Config.schema(Schema.DateTimeUtcFromString, 'STUDIO_CLOCK_START').pipe(Config.option, Effect.runSync);
+
+/**
+ * Where `vp dev` keeps its local R2 bucket and D1 database, as `PERSIST_STATE` reads it from `STUDIO_STATE_FOLDER`.
+ */
+const STATE_FOLDER = Effect.runSync(PERSIST_STATE);
 
 /**
  * Local runtime for `vp dev` and `vp build`: the Worker in workerd with emulated ChatGPT sign-in, built into `dist/server`
@@ -166,6 +165,7 @@ const SITE_PLUGINS = IS_VITEST
           cloudflare({
             config: WORKER,
             inspectorPort: false,
+            persistState: STATE_FOLDER,
             viteEnvironment: {
               name: 'server',
             },
@@ -197,6 +197,7 @@ export default defineConfig({
     studioCssModules(),
     studioAssets({
       entries: BROWSER_ENTRIES,
+      keptOut: BROWSER_KEPT_OUT,
       widget: WIDGET_ENTRY,
       widgetBudget: WIDGET_BUDGET,
     }),
@@ -209,12 +210,20 @@ export default defineConfig({
     SITE_PLUGINS,
   ],
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    // Istanbul, unlike the workspace's usual V8 provider: V8's block coverage counts every block of every script the
+    // process runs, so Effect's runtime and purejsimage's pure-JS codecs, where the Site's suites spend most of their
+    // time, ran 3 to 8 times slower and the whole run took twice the plain one. Istanbul instruments only the included
+    // source and measures the same percentages to within a tenth (issue #954).
     coverage: {
+      enabled: COVERAGE,
       include: ['src/**/*.ts'],
-      provider: 'v8',
+      provider: 'istanbul',
+      // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
+      reportOnFailure: true,
       thresholds: {
         branches: 90,
+        functions: 90,
         lines: 90,
       },
     },
@@ -228,6 +237,10 @@ export default defineConfig({
     // Oxlint's RuleTester reports every rule case through the global `describe` and `it`; suites still import them explicitly.
     // The artifact suite is the only one that needs a build; see UNBUILT_SUITES.
     exclude: [...configDefaults.exclude, ...UNBUILT_SUITES],
+    // Vitest's module cache keys a module by its own text, a virtual one by the text it loads, so it stays on: no module
+    // here is compiled from other files' text, the one generated module (`studio:assets`) is virtual and keyed by the
+    // bundle it loads, and Vitest itself skips a module with a glob import (CONVENTIONS.md, "Tests").
+    fsModuleCache: true,
     globals: true,
     include: ['tests/**/*.test.ts'],
     // Test files of one worker share a module graph, so shared modules load once per worker, not once per file. A test
@@ -238,6 +251,7 @@ export default defineConfig({
       coverage: COVERAGE,
     },
     restoreMocks: true,
+    testTimeout: TEST_TIMEOUT,
     unstubGlobals: true,
   },
 });

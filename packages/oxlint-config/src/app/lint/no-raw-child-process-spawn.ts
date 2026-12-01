@@ -26,6 +26,17 @@ const SPAWNER_MAKE = ['ChildProcessSpawner.make'];
 const ALIAS_LIMIT = 3;
 
 /**
+ * The helpers of the service a test may not run a process through: `string` and `lines` return the standard output
+ * alone, so a failing command shows only a missing substring, without its standard error or exit code.
+ */
+const HELPERS_HIDING_FAILURES = ['lines', 'string'];
+
+/**
+ * A path inside a package's `tests/` folder.
+ */
+const TESTS_PATH = /(?:^|[\\/])tests[\\/]/u;
+
+/**
  * Whether an expression yields the service: `yield* ChildProcessSpawner.ChildProcessSpawner`.
  */
 const yieldsService = (references: References, node: ESTree.Node): boolean => {
@@ -124,46 +135,76 @@ const isInsideSpawnerMake = (references: References, node: ESTree.Node): boolean
 };
 
 /**
- * Whether a member reads `spawn` of a spawner outside the implementation of one.
+ * The message for a method of the service read by name: `rawSpawn` for `spawn`, and in a test `helperInTests` for a
+ * helper that hides the standard error and the exit code; none for any other method.
  */
-const isRawSpawnMember = (references: References, member: ESTree.MemberExpression): boolean => {
-  if (!Option.contains(memberName(member), 'spawn')) {
-    return false;
-  }
-
-  return isSpawner(references, member.object) && !isInsideSpawnerMake(references, member);
+const bannedMethodMessage = (inTests: boolean, name: string): Option.Option<string> => {
+  return Match.value(name).pipe(
+    Match.withReturnType<Option.Option<string>>(),
+    Match.when('spawn', () => {
+      return Option.some('rawSpawn');
+    }),
+    Match.orElse((helper) => {
+      return Option.filter(Option.some('helperInTests'), () => {
+        return inTests && Array.contains(HELPERS_HIDING_FAILURES, helper);
+      });
+    }),
+  );
 };
 
 /**
- * Reports a read of the `spawn` method of a spawner, called or taken as a value.
+ * What the reports of one module read: its context, its references and whether it is a test module.
  */
-const reportSpawnMember = (context: Context, references: References, member: ESTree.MemberExpression) => {
-  if (!isRawSpawnMember(references, member)) {
+interface SpawnScope {
+  readonly context: Context;
+  readonly inTests: boolean;
+  readonly references: References;
+}
+
+/**
+ * Reports a read of the `spawn` method of a spawner, called or taken as a value, and in a test a read of `string` or
+ * `lines`.
+ */
+const reportSpawnMember = ({ context, inTests, references }: SpawnScope, member: ESTree.MemberExpression) => {
+  const message = Option.flatMap(memberName(member), (name) => {
+    return bannedMethodMessage(inTests, name);
+  });
+
+  if (Option.isNone(message) || !isSpawner(references, member.object) || isInsideSpawnerMake(references, member)) {
     return;
   }
 
   context.report({
-    messageId: 'rawSpawn',
+    messageId: message.value,
     node: member,
   });
 };
 
 /**
- * Whether a destructuring property takes `spawn`.
+ * The message for a destructuring property that takes a banned method, as {@link bannedMethodMessage} names it.
  */
-const takesSpawn = (property: ESTree.ObjectPattern['properties'][number]): boolean => {
+const takenMethodMessage = (inTests: boolean, property: ESTree.ObjectPattern['properties'][number]): Option.Option<string> => {
   return Match.value(property).pipe(
-    Match.discriminator('type')('Property', (keyed) => {
-      return keyed.key.type === 'Identifier' && keyed.key.name === 'spawn';
+    Match.withReturnType<Option.Option<string>>(),
+    Match.discriminator('type')('Property', ({ key }) => {
+      return pipe(
+        Option.liftPredicate(key, isNodeOfType('Identifier')),
+        Option.flatMap(({ name }) => {
+          return bannedMethodMessage(inTests, name);
+        }),
+      );
     }),
-    Match.orElse(Function.constFalse),
+    Match.orElse(() => {
+      return Option.none();
+    }),
   );
 };
 
 /**
- * Reports a destructuring that takes `spawn` out of a spawner: `const { spawn } = yield* ChildProcessSpawner.ChildProcessSpawner`.
+ * Reports a destructuring that takes `spawn` out of a spawner, `const { spawn } = yield* ChildProcessSpawner.ChildProcessSpawner`,
+ * and in a test one that takes `string` or `lines`.
  */
-const reportSpawnPattern = (context: Context, references: References, declarator: ESTree.VariableDeclarator) => {
+const reportSpawnPattern = ({ context, inTests, references }: SpawnScope, declarator: ESTree.VariableDeclarator) => {
   const { id, init } = declarator;
 
   if (id.type !== 'ObjectPattern' || Predicate.isNull(init) || isInsideSpawnerMake(references, declarator)) {
@@ -174,10 +215,15 @@ const reportSpawnPattern = (context: Context, references: References, declarator
     return;
   }
 
-  Array.forEach(Array.filter(id.properties, takesSpawn), (property) => {
-    context.report({
-      messageId: 'rawSpawn',
-      node: property,
+  Array.forEach(id.properties, (property) => {
+    Option.match(takenMethodMessage(inTests, property), {
+      onNone: Function.constVoid,
+      onSome: (messageId) => {
+        context.report({
+          messageId,
+          node: property,
+        });
+      },
     });
   });
 };
@@ -220,11 +266,19 @@ const reportCommandRun = (context: Context, scope: MakeScope, node: ESTree.Node)
  * up to its first step that is no `ChildProcess` combinator, so `command.pipe(runProcess, Effect.tap(f))` is not. The implementation of a spawner
  * (`ChildProcessSpawner.make(…)`), which delegates to another's `spawn`, is allowed, as is the primitive's own module
  * (`packages/effect-kit/vite.config.ts`) and the CLI test of this package (`vite.config.ts` of `@studio/oxlint-config`),
- * which cannot depend on it.
+ * which cannot depend on it. In a module of a `tests/` folder the helpers `string` and `lines` are reported too: they
+ * return the standard output alone, so a command that fails shows only a missing substring; a test runs its process
+ * through `runProcess`, whose failure carries the exit code and both outputs.
  */
 export const noRawChildProcessSpawn = defineRule({
   create: (context) => {
     const references = packageAndGlobalReferences(context.sourceCode, 'effect', 'effect/process');
+
+    const spawnScope: SpawnScope = {
+      context,
+      inTests: TESTS_PATH.test(context.filename),
+      references,
+    };
 
     const scope = {
       references,
@@ -236,10 +290,10 @@ export const noRawChildProcessSpawn = defineRule({
         reportCommandRun(context, scope, node);
       },
       MemberExpression: (node) => {
-        reportSpawnMember(context, references, node);
+        reportSpawnMember(spawnScope, node);
       },
       VariableDeclarator: (node) => {
-        reportSpawnPattern(context, references, node);
+        reportSpawnPattern(spawnScope, node);
       },
       YieldExpression: (node) => {
         reportCommandRun(context, scope, node);
@@ -251,6 +305,8 @@ export const noRawChildProcessSpawn = defineRule({
       description: "Require child processes to be spawned through the shared process primitive or the ChildProcessSpawner service's draining helpers, not its raw spawn.",
     },
     messages: {
+      helperInTests:
+        'In a test, `string` and `lines` drop the standard error and the exit code, so a command that fails shows only a missing substring. Run it through `runProcess` from `@studio/effect-kit`, whose result and failure carry the exit code and both outputs, and assert on those.',
       rawSpawn:
         "A raw `spawn` (also `yield*` of a command, which spawns it) returns a handle whose piped output nobody has to read, and a child that fills a pipe blocks. Run the process through `runProcess` from `@studio/effect-kit`, which reads stdout and stderr to their end, or through the service's helpers: `exitCode`, `string`, `lines`, `streamString` or `streamLines`, which drain what they do not return (stderr until stdout ends, unless `includeStderr`).",
     },

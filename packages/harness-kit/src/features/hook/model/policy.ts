@@ -1,0 +1,185 @@
+import { Array, type Context, type Duration, Effect, Option, pipe, Predicate, Schema, String } from 'effect';
+
+import { type HookEvent, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import type { Decision } from '#src/features/hook/model/decision.ts';
+import type { Verdict } from '#src/features/hook/model/verdict.ts';
+
+/**
+ * The name of a Policy, unique in a configuration, such as `push-target`; messages and logs name the Policy by it.
+ */
+export const PolicyIdSchema = Schema.NonEmptyString.pipe(Schema.brand('PolicyId'));
+
+/**
+ * The name of a Policy.
+ */
+export type PolicyId = typeof PolicyIdSchema.Type;
+
+/**
+ * What a Policy's hook call answers when the Policy fails, dies or runs out of time: `open` lets the call through,
+ * `closed` refuses it.
+ */
+export const FailModeSchema = Schema.Literals(['closed', 'open']);
+
+/**
+ * A Policy's fail mode.
+ */
+export type FailMode = typeof FailModeSchema.Type;
+
+/**
+ * How a person loosens one Policy on purpose, outside the repository the agent works in:
+ *
+ * - `env`: an environment variable that, set to anything but nothing or `0` in the environment the session started
+ *   with, lets through what the Policy refuses. A `NAME=value` prefix in a screened command is never read.
+ * - `allowFile`: a file of the user's (`~/` names the home folder) that lets through what the Policy refuses while one
+ *   of its lines is the Policy's id; `#` starts a comment, and a line naming no Policy changes nothing. A file inside
+ *   the project is never read, since the agent could write it.
+ */
+export const PolicyOverrideSchema = Schema.Struct({
+  allowFile: Schema.optionalKey(Schema.NonEmptyString),
+  env: Schema.optionalKey(Schema.NonEmptyString),
+});
+
+/**
+ * A Policy's override.
+ */
+export type PolicyOverride = typeof PolicyOverrideSchema.Type;
+
+/**
+ * One guardrail: the hook calls it applies to, the effect that decides one, and what happens when that effect fails.
+ *
+ * - `events`: the Claude Code events it runs for.
+ * - `tools`: the tools it runs for on `PreToolUse` and `PostToolUse`, each an exact name (`Bash`) or a prefix ending in
+ *   `*` (`mcp__tracker__*`); every tool when absent. Events without a tool ignore it.
+ * - `agentTypes`: the agent types it runs for (the payload's `agent_type`, which only subagents and `--agent` main
+ *   threads have); every agent and the main session when absent.
+ * - `run`: decides one call; it may fail with any error (a `Schema.TaggedError`, say) or die, which `failMode`
+ *   answers.
+ * - `failMode` and `timeout`: a failure, a defect or a run longer than `timeout` allows the call when `open` and
+ *   denies it when `closed`. At the timeout `run` is interrupted and its finalizers run before the call is answered, so
+ *   a process it starts carries `forceKillAfter`.
+ * - `afterVerdict`: what it does once every Policy of the call has decided, with their merged Verdict, such as keeping
+ *   the machine awake only for a turn that goes on; it cannot change the answer. It runs under `timeout` too, and a
+ *   failure, a defect or a timeout of it is logged as `policy_after_verdict_failed`.
+ * - `override`: how a person may loosen it (an environment variable, a user-level allow file); a refusal it lets
+ *   through becomes a note in the hook's output.
+ *
+ * Its requirements are the services its `run` needs, provided where the Policies are listed.
+ */
+export interface Policy<Requirements = never> {
+  readonly afterVerdict?: (input: HookInput, verdict: Verdict) => Effect.Effect<void, Error, Requirements>;
+  readonly agentTypes?: readonly string[];
+  readonly events: readonly HookEvent[];
+  readonly failMode: FailMode;
+  readonly id: PolicyId;
+  readonly override?: PolicyOverride;
+  readonly run: (input: HookInput) => Effect.Effect<Decision, Error, Requirements>;
+  readonly timeout: Duration.Duration;
+  readonly tools?: readonly string[];
+}
+
+/**
+ * The parts of a Policy that say which hook calls it runs for.
+ */
+type PolicyMatchers = Pick<Policy, 'agentTypes' | 'events' | 'tools'>;
+
+/**
+ * The marker that makes a tool matcher a prefix.
+ */
+const PREFIX_MARKER = '*';
+
+/**
+ * Whether a tool matcher names the given tool: exactly, or as the prefix before its trailing `*`.
+ */
+export const namesTool = (toolName: string) => {
+  return (matcher: string) => {
+    if (pipe(matcher, String.endsWith(PREFIX_MARKER))) {
+      return pipe(toolName, String.startsWith(pipe(matcher, String.slice(0, -PREFIX_MARKER.length))));
+    }
+
+    return matcher === toolName;
+  };
+};
+
+/**
+ * The tool a hook call is about, when its event has one.
+ */
+const toolOf = (input: HookInput) => {
+  return Option.map(Option.liftPredicate(input, HookInputSchema.isAnyOf(['PostToolUse', 'PreToolUse'])), (call) => {
+    return call.toolName;
+  });
+};
+
+/**
+ * Whether a Policy runs for the event of the given call.
+ */
+const runsForEvent = (input: HookInput) => {
+  return (policy: PolicyMatchers) => {
+    return Array.contains(policy.events, input._tag);
+  };
+};
+
+/**
+ * Whether a Policy runs for the tool of the given call; a call without a tool, or a Policy without tools, always runs.
+ */
+const runsForTool = (input: HookInput) => {
+  return (policy: PolicyMatchers) => {
+    const tool = toolOf(input);
+
+    if (Option.isNone(tool) || Predicate.isUndefined(policy.tools)) {
+      return true;
+    }
+
+    return Array.some(policy.tools, namesTool(tool.value));
+  };
+};
+
+/**
+ * Whether a Policy runs for the agent type of the given call; a Policy without agent types always runs.
+ */
+const runsForAgent = (input: HookInput) => {
+  return (policy: PolicyMatchers) => {
+    const agentTypes = policy.agentTypes;
+
+    if (Predicate.isUndefined(agentTypes)) {
+      return true;
+    }
+
+    return Option.exists(input.agentType, (agentType) => {
+      return Array.contains(agentTypes, agentType);
+    });
+  };
+};
+
+/**
+ * Whether a Policy runs for the given hook call: it names the call's event, and its tools and agent types, where it
+ * has them, name the call's.
+ */
+export const appliesTo = <Requirements>(policy: Policy<Requirements>, input: HookInput) => {
+  return Predicate.and(runsForEvent(input), Predicate.and(runsForTool(input), runsForAgent(input)))(policy);
+};
+
+/**
+ * The Policy with the given services provided to its `run` and its `afterVerdict`, as the list of Policies a hook runs
+ * holds it: where the Policies are listed, each gets the services it needs.
+ */
+export const providePolicy = <Requirements>(policy: Policy<Requirements>, services: Context.Context<Requirements>): Policy => {
+  const { afterVerdict, run, ...rest } = policy;
+
+  const provided: Policy = {
+    ...rest,
+    run: (input) => {
+      return Effect.provideContext(run(input), services);
+    },
+  };
+
+  if (Predicate.isUndefined(afterVerdict)) {
+    return provided;
+  }
+
+  return {
+    ...provided,
+    afterVerdict: (input, verdict) => {
+      return Effect.provideContext(afterVerdict(input, verdict), services);
+    },
+  };
+};

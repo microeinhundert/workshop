@@ -65,10 +65,12 @@ interface ResultPageAnswer {
 const resultPageAnswer = Effect.fn('resultPageAnswer')(function* (response: Response) {
   const html = yield* responseText(response);
 
-  return {
+  const answer: ResultPageAnswer = {
     alert: /<main\b[^]*?role="alert"[^>]*>(?<alert>[^<]*)</u.exec(html)?.groups?.alert,
     status: response.status,
-  } satisfies ResultPageAnswer;
+  };
+
+  return answer;
 });
 
 describe('Result pages and files', () => {

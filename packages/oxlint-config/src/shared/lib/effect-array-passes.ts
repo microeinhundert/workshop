@@ -8,11 +8,11 @@ import { referencePath, type References } from './references.ts';
 /**
  * The Effect `Array` passes that must not directly follow each other, by the path that reaches them.
  */
-const EFFECT_PASSES = {
+const EFFECT_PASSES: {
+  readonly [key: string]: 'filter' | 'map';
+} = {
   'Array.filter': 'filter',
   'Array.map': 'map',
-} satisfies {
-  readonly [key: string]: 'filter' | 'map';
 };
 
 /**

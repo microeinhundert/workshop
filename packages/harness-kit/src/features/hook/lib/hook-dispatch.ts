@@ -1,0 +1,240 @@
+import { Array, Duration, Effect, Match, Predicate } from 'effect';
+
+import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
+import type { HookEvent, HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { appliesTo, type Policy, type PolicyId } from '#src/features/hook/model/policy.ts';
+import { mergeDecisions, type Verdict } from '#src/features/hook/model/verdict.ts';
+
+/**
+ * A Policy's consent.
+ */
+const ALLOW = DecisionSchema.cases.Allow.make({});
+
+/**
+ * The step that clears a closed Policy that could not decide.
+ */
+const UNDECIDED_FIX = 'Retry the call once what the Policy needs is back; if the Policy may let calls through without deciding, give it the fail mode `open` in the harness configuration.';
+
+/**
+ * The step that clears a payload the hook could not read.
+ */
+const UNREAD_FIX = 'Retry the call; if it keeps failing, update harness-kit to a version that reads the payloads of this Claude Code version.';
+
+/**
+ * What a Policy's fail mode answers in place of the Decision it could not make, for the given problem: `open` allows
+ * and logs `policy_failed_open` with the Policy and the problem (the error, the defect or the timeout), and `closed`
+ * answers the given refusal.
+ */
+const failModeDecision = (policy: Pick<Policy, 'failMode' | 'id'>, problem: string, refusal: Decision): Effect.Effect<Decision> => {
+  return Match.value(policy.failMode).pipe(
+    Match.when('open', () => {
+      return Effect.logWarning('policy_failed_open').pipe(
+        Effect.annotateLogs({
+          policy: policy.id,
+          problem,
+        }),
+        Effect.as(ALLOW),
+      );
+    }),
+    Match.when('closed', () => {
+      return Effect.succeed(refusal);
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * What a Policy that could not decide answers, by its fail mode, for the given problem.
+ */
+const undecided = (policy: Pick<Policy, 'failMode' | 'id'>, problem: string) => {
+  return failModeDecision(
+    policy,
+    problem,
+    DecisionSchema.cases.Deny.make({
+      fix: UNDECIDED_FIX,
+      reason: `Policy ${policy.id} could not decide (${problem}) and fails closed.`,
+    }),
+  );
+};
+
+/**
+ * What a Policy answers for a call of the given event whose payload the hook could not read, by its fail mode.
+ */
+const unread = (policy: Pick<Policy, 'failMode' | 'id'>, event: HookEvent, problem: string) => {
+  const unreadProblem = `the hook could not read its ${event} payload (${problem})`;
+
+  return failModeDecision(
+    policy,
+    unreadProblem,
+    DecisionSchema.cases.Deny.make({
+      fix: UNREAD_FIX,
+      reason: `The hook could not read its ${event} payload (${problem}), and Policy ${policy.id} fails closed.`,
+    }),
+  );
+};
+
+/**
+ * Runs one Policy on the call under its timeout; a failure, a defect or a timeout gives the Decision of its fail mode.
+ * An interruption is not a Policy's failure: it stops the whole hook call, which then fails closed.
+ */
+const decide = <Requirements>(policy: Policy<Requirements>, input: HookInput) => {
+  return Effect.suspend(() => {
+    return policy.run(input);
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: policy.timeout,
+      orElse: () => {
+        return undecided(policy, `it did not decide within ${Duration.format(policy.timeout)}`);
+      },
+    }),
+    Effect.catch((error) => {
+      return undecided(policy, causeProblem(error));
+    }),
+    Effect.catchDefect((defect) => {
+      return undecided(policy, causeProblem(defect));
+    }),
+  );
+};
+
+/**
+ * Logs why what a Policy does after the Verdict did not finish.
+ */
+const afterVerdictFailed = (policy: Pick<Policy, 'id'>, problem: string) => {
+  return Effect.logWarning('policy_after_verdict_failed').pipe(
+    Effect.annotateLogs({
+      policy: policy.id,
+      problem,
+    }),
+  );
+};
+
+/**
+ * Runs what a Policy does after the Verdict, if anything, under its timeout; a failure, a defect or a timeout is logged
+ * and changes nothing.
+ */
+const settle = <Requirements>(policy: Policy<Requirements>, input: HookInput, verdict: Verdict) => {
+  const { afterVerdict } = policy;
+
+  if (Predicate.isUndefined(afterVerdict)) {
+    return Effect.void;
+  }
+
+  return Effect.suspend(() => {
+    return afterVerdict(input, verdict);
+  }).pipe(
+    Effect.timeoutOrElse({
+      duration: policy.timeout,
+      orElse: () => {
+        return afterVerdictFailed(policy, `it did not finish within ${Duration.format(policy.timeout)}`);
+      },
+    }),
+    Effect.catch((error) => {
+      return afterVerdictFailed(policy, causeProblem(error));
+    }),
+    Effect.catchDefect((defect) => {
+      return afterVerdictFailed(policy, causeProblem(defect));
+    }),
+  );
+};
+
+/**
+ * What one Policy decided for a hook call, and how long it took.
+ */
+export interface PolicyOutcome {
+  readonly decision: Decision;
+  readonly duration: Duration.Duration;
+  readonly policy: PolicyId;
+}
+
+/**
+ * Logs what one Policy decided and how long it took, at the debug level, which only the debug log shows.
+ */
+const logOutcome = (policy: PolicyId, decision: Decision, duration: Duration.Duration) => {
+  return Effect.logDebug('policy_decided').pipe(
+    Effect.annotateLogs({
+      decision: decision._tag,
+      duration_ms: Duration.toMillis(duration),
+      policy,
+    }),
+  );
+};
+
+/**
+ * Runs every Policy that applies to a hook call concurrently, each under its own timeout, and gives what each decided
+ * and how long it took, in the order the Policies are given. Nothing runs after the Verdict.
+ */
+export const decideEach = Effect.fn('decideEach')(function* <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput) {
+  return yield* Effect.forEach(
+    Array.filter(policies, (policy) => {
+      return appliesTo(policy, input);
+    }),
+    (policy) => {
+      return Effect.flatMap(Effect.timed(decide(policy, input)), ([duration, decision]) => {
+        const outcome: PolicyOutcome = {
+          decision,
+          duration,
+          policy: policy.id,
+        };
+
+        return Effect.as(logOutcome(policy.id, decision, duration), outcome);
+      });
+    },
+    {
+      concurrency: 'unbounded',
+    },
+  );
+});
+
+/**
+ * Answers a hook call: runs every Policy that applies to it concurrently, each under its own timeout, and merges their
+ * Decisions in the order the Policies are given, so the first deny is that of the first Policy listed. Then each of
+ * them that acts after the Verdict (`afterVerdict`) gets it, concurrently, before the call is answered.
+ */
+export const dispatchHook = Effect.fn('dispatchHook')(function* <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput) {
+  const applying = Array.filter(policies, (policy) => {
+    return appliesTo(policy, input);
+  });
+
+  const outcomes = yield* decideEach(applying, input);
+
+  const verdict = mergeDecisions(
+    Array.map(outcomes, (outcome) => {
+      return outcome.decision;
+    }),
+  );
+
+  yield* Effect.forEach(
+    applying,
+    (policy) => {
+      return settle(policy, input, verdict);
+    },
+    {
+      concurrency: 'unbounded',
+      discard: true,
+    },
+  );
+
+  return verdict;
+});
+
+/**
+ * Answers a call of the given event whose payload the hook could not read, with the given problem: no Policy runs,
+ * since none can read the call, but every closed Policy of the event denies, so a degraded dispatcher stays as strict
+ * as its strictest Policies, while the open ones let the call through.
+ */
+export const dispatchUnreadHook = Effect.fn('dispatchUnreadHook')(function* (policies: readonly Pick<Policy<unknown>, 'events' | 'failMode' | 'id'>[], event: HookEvent, problem: string) {
+  const decisions = yield* Effect.forEach(
+    Array.filter(policies, (policy) => {
+      return Array.contains(policy.events, event);
+    }),
+    (policy) => {
+      return unread(policy, event, problem);
+    },
+    {
+      concurrency: 'unbounded',
+    },
+  );
+
+  return mergeDecisions(decisions);
+});

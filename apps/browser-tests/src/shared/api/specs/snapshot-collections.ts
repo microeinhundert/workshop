@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { RegExp } from 'effect';
 
 /**
  * Makes a collection of the name on the collections page and opens its page from the list.
@@ -12,7 +13,7 @@ export const makeCollection = async (page: Page, name: string) => {
     .click();
   await page
     .getByRole('link', {
-      name: new RegExp(name, 'u'),
+      name: new RegExp.RegExp(RegExp.escape(name), 'u'),
     })
     .click();
   await expect(

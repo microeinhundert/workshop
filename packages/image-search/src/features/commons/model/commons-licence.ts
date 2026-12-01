@@ -35,7 +35,9 @@ const normalized = (statement: string) => {
  */
 const creativeCommonsKind = (text: string): Option.Option<LicenceKind> => {
   return pipe(
-    Option.fromNullishOr(CREATIVE_COMMONS.exec(text)?.[1]),
+    text,
+    String.match(CREATIVE_COMMONS),
+    Option.flatMap(Array.get(1)),
     Option.flatMap((conditions) => {
       return decodeKind(`cc-${conditions}`);
     }),

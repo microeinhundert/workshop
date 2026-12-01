@@ -1,15 +1,12 @@
 import { LookupTable } from '@studio/effect-kit';
-import { Function, Number, Option } from 'effect';
+import { Function, Option } from 'effect';
+
+import { byteSizeLabel } from '#src/shared/lib/byte-size-label.ts';
 
 /**
- * Bytes in a kilobyte, used to label small downloads.
+ * The smallest size a download is labelled with, in bytes (1 KiB), so a tiny file never reads as a few bytes or `0 B`.
  */
-const BYTES_PER_KILOBYTE = 1024;
-
-/**
- * Bytes in a megabyte, used to label downloads of at least one megabyte.
- */
-const BYTES_PER_MEGABYTE = 1_048_576;
+const SMALLEST_LABELLED_BYTES = 1024;
 
 /**
  * Display names of the image formats a result can have.
@@ -28,14 +25,12 @@ export const formatName = (mime: string) => {
 };
 
 /**
- * A human-readable file size, rounded up to whole kilobytes below one megabyte.
+ * A file size of `sizeBytes` bytes in the largest binary unit below it, with at most one decimal (`77.6 KiB`,
+ * `2.5 MiB`), and at least `1 KiB`; a count that is no size of bytes (negative or fractional) is labelled as the
+ * smallest.
  */
 export const formatSize = (sizeBytes: number) => {
-  if (sizeBytes >= BYTES_PER_MEGABYTE) {
-    return `${(sizeBytes / BYTES_PER_MEGABYTE).toFixed(1)} MB`;
-  }
-
-  return `${Number.max(1, Math.ceil(sizeBytes / BYTES_PER_KILOBYTE))} KB`;
+  return byteSizeLabel(Number.isSafeInteger(sizeBytes) && sizeBytes > SMALLEST_LABELLED_BYTES ? sizeBytes : SMALLEST_LABELLED_BYTES, 'binary');
 };
 
 /**

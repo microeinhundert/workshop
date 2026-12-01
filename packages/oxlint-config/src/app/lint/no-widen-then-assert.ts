@@ -126,9 +126,10 @@ const assertionIsNarrower = (sourceText: string, binding: WidenedBinding, assert
     Match.when('object', () => {
       return restatesKnownType(sourceText, binding, assertedType) || isDefinitelyObjectType(assertedType);
     }),
-    Match.orElse(() => {
+    Match.when('record', () => {
       return restatesKnownType(sourceText, binding, assertedType) || isDefinitelyNarrowerRecordType(assertedType);
     }),
+    Match.exhaustive,
   );
 };
 

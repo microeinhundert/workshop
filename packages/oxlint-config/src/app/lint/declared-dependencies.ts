@@ -46,14 +46,19 @@ const undeclaredPackage = (manifest: Manifest, specifier: string): Option.Option
 };
 
 /**
- * The manifest of the package whose `src/` holds a file; none for any other file.
+ * The manifest of the package whose `src/` holds a file, when the package ships that source; none for any other file.
+ * A package whose `files` publish only its build (`"files": ["dist"]`) bundles what its source imports, so its source
+ * runs only in the workspace, where the `devDependencies` are installed.
  */
 const sourceManifest = (filename: string): Option.Option<Manifest> => {
-  return Option.flatMap(
+  return pipe(
     Option.filter(packageRoot(filename), (root) => {
       return isSource(root, filename);
     }),
-    packageManifest,
+    Option.flatMap(packageManifest),
+    Option.filter(({ shipsSource }) => {
+      return shipsSource;
+    }),
   );
 };
 
@@ -114,7 +119,7 @@ const importVisitors = (check: (source: ESTree.Node, specifier: string) => void)
  * Requires every package that a module of a package's `src/` imports at runtime to be a `dependency` of that package. The
  * `devDependencies` are not installed where the source runs or where it is vendored (`sites-checkout` keeps only the
  * runtime dependencies of a package), so a source import of one fails there. Tests, scripts, tooling and configuration
- * files may import `devDependencies`.
+ * files may import `devDependencies`, and so may the source of a package that publishes only its bundled build.
  */
 export const declaredDependencies = defineRule({
   create: (context) => {

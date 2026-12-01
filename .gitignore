@@ -3,8 +3,10 @@
 node_modules
 .turbo/
 
-# Coverage reports of `npm run test:coverage`.
-coverage/
+# Coverage reports of `npm run test:coverage`, which each package writes to its own `coverage/` folder; a source folder
+# named `coverage` deeper in a package stays tracked.
+/apps/*/coverage/
+/packages/*/coverage/
 
 # Checkouts of Claude Code's worktree-isolated agents.
 .claude/worktrees/
@@ -16,4 +18,4 @@ coverage/
 .scratch/
 
 # A capture killed before it promotes its screenshots leaves its staging folder.
-apps/site/tests/visual/.staging-*
+apps/site/tests/browser/.staging-*

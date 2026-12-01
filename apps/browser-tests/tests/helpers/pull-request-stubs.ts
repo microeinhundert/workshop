@@ -1,28 +1,15 @@
-import { Effect, Schema, String } from 'effect';
-import { ChildProcess } from 'effect/process';
+import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
+import { Effect, Path, Schema } from 'effect';
 
 import { Claude, type ClaudeTask } from '#src/features/claude/api/claude.ts';
 import { type PullRequest, PullRequests } from '#src/features/pull-request/api/pull-requests.ts';
-import { checkSuccess, runTool, TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 
 /**
  * The commit the checkout the tests run in is at.
  */
-export const checkoutHead = Effect.map(
-  Effect.flatMap(
-    runTool(
-      'git',
-      ChildProcess.make('git', ['rev-parse', 'HEAD'], {
-        forceKillAfter: TOOL_SHUTDOWN_GRACE,
-        stdin: 'ignore',
-      }),
-    ),
-    checkSuccess,
-  ),
-  (run) => {
-    return String.trim(run.stdout);
-  },
-);
+export const checkoutHead = Effect.flatMap(Path.Path, (path) => {
+  return git(path.resolve(), ['rev-parse', 'HEAD']);
+});
 
 /**
  * A pull request headed at `headCommit` that changes only the documentation.

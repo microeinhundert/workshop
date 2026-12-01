@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { unindent } from '@studio/effect-kit';
 import { Array, MutableRef } from 'effect';
 
 import { imageViewer, viewerImages } from '#src/shared/api/specs/image-viewer.ts';
@@ -115,18 +116,18 @@ const FOCUS_REPORT = 'reportFocusAtClose';
  * the request to close the viewer, before the kit hands focus back a frame later, so the report shows what had focus,
  * and whether the browser had already moved it off the closing popup, as that request committed.
  */
-const OBSERVE_DIALOG_CLOSES = `
-(() => {
-  new MutationObserver((mutations) => {
-    for (const mutation of mutations) {
-      const target = mutation.target;
-      if (target instanceof HTMLElement && target.hasAttribute('data-closed') && target.closest('dialog') !== null) {
-        const active = document.activeElement;
-        globalThis.${FOCUS_REPORT}(active === null ? 'none' : active.tagName.toLowerCase() + (active.closest('dialog') === null ? '' : ' in dialog'));
+const OBSERVE_DIALOG_CLOSES = unindent`
+  (() => {
+    new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        const target = mutation.target;
+        if (target instanceof HTMLElement && target.hasAttribute('data-closed') && target.closest('dialog') !== null) {
+          const active = document.activeElement;
+          globalThis.${FOCUS_REPORT}(active === null ? 'none' : active.tagName.toLowerCase() + (active.closest('dialog') === null ? '' : ' in dialog'));
+        }
       }
-    }
-  }).observe(document, { attributeFilter: ['data-closed'], attributes: true, subtree: true });
-})();
+    }).observe(document, { attributeFilter: ['data-closed'], attributes: true, subtree: true });
+  })();
 `;
 
 /**

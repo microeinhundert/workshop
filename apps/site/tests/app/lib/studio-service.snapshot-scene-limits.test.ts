@@ -2,7 +2,7 @@ import { assert, layer } from '@effect/vitest';
 import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
 import { LicenceNotPermitted } from '@studio/image-search/shared/model/snapshot-failures.ts';
 import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Effect, Number, Option, Ref, Stream } from 'effect';
+import { Array, ByteSize, Effect, Number, Option, Ref, Stream } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';
 import { DownloadTooLarge, SnapshotDownloadRefusedError } from '#src/shared/model/snapshot-download-failures.ts';
@@ -12,7 +12,7 @@ import { CC_BY, CC_BY_NC, providerDelivers, providerHolds, sceneOf } from '#test
 /**
  * Bytes in a mebibyte.
  */
-const MEBIBYTE = 1024 * 1024;
+const MEBIBYTE = ByteSize.toNumberUnsafe(ByteSize.mebibytes(1));
 
 /**
  * A photograph whose original is stated to be 12 MiB, over the 9 MiB attachment limit, with a preview that fits.

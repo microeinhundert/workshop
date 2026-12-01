@@ -1,6 +1,19 @@
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Path, type Schema } from 'effect';
+import { Effect, Path } from 'effect';
 import { createTestHarness } from 'wrangler';
+
+/**
+ * A Worker entry of Wrangler's test harness that takes `vars` bindings.
+ */
+interface WorkerWithVars {
+  readonly vars?: unknown;
+}
+
+/**
+ * The `vars` bindings Wrangler's test harness takes, in its own JSON type: Miniflare's `Json` arrays are mutable, so
+ * Effect's readonly `Schema.Json` is not assignable to it.
+ */
+type WorkerVars = NonNullable<Extract<NonNullable<Parameters<typeof createTestHarness>[0]>['workers'][number], WorkerWithVars>['vars']>;
 
 /**
  * The file of the test Worker's module inside its temporary directory.
@@ -16,9 +29,7 @@ const WORKER_CONFIG = 'wrangler.json';
  * What a test Worker is started with: its module's source and the `vars` bindings its `env` holds.
  */
 export interface LocalWorkerOptions {
-  readonly bindings?: {
-    readonly [key: string]: Schema.Json;
-  };
+  readonly bindings?: WorkerVars;
   readonly source: string;
 }
 
@@ -45,7 +56,7 @@ const workerConfigIn = Effect.fnUntraced(function* (source: string) {
  * The test harness for the Worker at `configPath` with the given `vars`, closed with the calling scope; it is not
  * listening yet, so closing it is registered before anything can fail.
  */
-const harnessOf = (configPath: string, vars: { readonly [key: string]: Schema.Json }) => {
+const harnessOf = (configPath: string, vars: WorkerVars) => {
   return Effect.acquireRelease(
     Effect.sync(() => {
       return createTestHarness({

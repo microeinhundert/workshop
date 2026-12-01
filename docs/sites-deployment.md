@@ -59,6 +59,13 @@ consistent. The Site project ID, app ID and plugin ID are distinct identifiers.
    Do not copy the monorepo's `.git` directory. Inspect the resulting source diff
    against the intended export before preparing it.
 
+   Keep `node_modules` in `apps/site/.gitignore`: the standalone checkout does not
+   inherit the monorepo root's ignore rules. Installed dependencies, including a
+   `node_modules` symlink, must stay out of the source commit. If a local publish
+   commit contains dependencies, stop the upload and reopen the same Site in a
+   fresh checkout before exporting again; do not retry that dependency-filled
+   commit or force-push over the remote history.
+
    The archive's `.openai/hosting.json` names the configured Studio's project ID.
    When deploying a separate installation, set its `project_id` to the selected
    Site's ID before running any Sites helper; otherwise the build and publication

@@ -1,3 +1,4 @@
+import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -34,12 +35,16 @@ export default defineConfig({
     overrides: [...(STUDIO_LINT.overrides ?? []), BUILD_TOOLING_EXEMPTIONS, NODE_REQUEST_EXEMPTIONS],
   },
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
     coverage: {
+      enabled: COVERAGE,
       include: ['src/**/*.ts'],
       provider: 'v8',
+      // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
+      reportOnFailure: true,
       thresholds: {
         branches: 90,
+        functions: 90,
         lines: 90,
       },
     },

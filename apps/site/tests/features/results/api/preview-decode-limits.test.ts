@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { Array, Effect, Option } from 'effect';
+import { Array, ByteSize, Effect, Option } from 'effect';
 
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';
 import { CODEC_MEMORY_BUDGET_BYTES, previewDecodeLimits, previewWorstCaseBytes, WORKER_MEMORY_BYTES } from '#src/features/results/api/preview-decode-limits.ts';
@@ -11,7 +11,7 @@ import { dimensionsOf } from '#tests/helpers/image-inspection.ts';
 /**
  * One mebibyte, in bytes.
  */
-const MIB = 1024 * 1024;
+const MIB = ByteSize.toNumberUnsafe(ByteSize.mebibytes(1));
 
 /**
  * The sizes in bytes of the originals whose limits are checked: from nothing to the largest result.

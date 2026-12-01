@@ -1,7 +1,10 @@
 import { Array, Match, Option, pipe, String } from 'effect';
-import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
+import { type Context, defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
+import { stableConstInitializer } from '../../shared/lib/local-definitions.ts';
+import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
+import { resolveVariable } from '../../shared/lib/scope.ts';
 import { staticKeyName, staticString } from '../../shared/lib/static-name.ts';
 
 /**
@@ -109,16 +112,100 @@ const checkSpan = (context: Context, references: References) => {
 };
 
 /**
+ * Whether a node is a generator function, written in place or declared.
+ */
+const isGeneratorFunction = (node: ESTree.Node): boolean => {
+  if (node.type !== 'FunctionExpression' && node.type !== 'FunctionDeclaration') {
+    return false;
+  }
+
+  return node.generator;
+};
+
+/**
+ * Whether a variable is a generator function: a `function*` declaration, or a `const` that holds one.
+ */
+const isGeneratorVariable = (variable: Variable): boolean => {
+  const declared = Array.some(variable.defs, ({ node }) => {
+    return isGeneratorFunction(node);
+  });
+
+  if (declared) {
+    return true;
+  }
+
+  return Option.exists(stableConstInitializer(variable), isGeneratorFunction);
+};
+
+/**
+ * Whether an argument is a generator: written in place, or a name bound to a `function*` declaration or to a `const`
+ * holding a generator function.
+ */
+const isGenerator = (references: References, argument: ESTree.Node): boolean => {
+  if (isGeneratorFunction(argument)) {
+    return true;
+  }
+
+  return pipe(
+    Option.liftPredicate(argument, isNodeOfType('Identifier')),
+    Option.flatMap((identifier) => {
+      return resolveVariable(references.sourceCode, identifier);
+    }),
+    Option.exists(isGeneratorVariable),
+  );
+};
+
+/**
+ * The argument of `Effect.fn` that holds its body: the second after an options object (`Effect.fn({ self }, function* …)`),
+ * else the first.
+ */
+const bodyArgument = (call: ESTree.CallExpression): Option.Option<ESTree.Node> => {
+  const first = Array.head(call.arguments);
+
+  if (Option.exists(first, isNodeOfType('ObjectExpression'))) {
+    return Array.get(call.arguments, 1);
+  }
+
+  return first;
+};
+
+/**
+ * Whether a call is `Effect.fn(function* …)`: `Effect.fn` given its generator without a span name, in place, by name or
+ * after its options, which opens no span and still captures a stack frame on every call.
+ */
+const isAnonymousEffectFn = (references: References, call: ESTree.CallExpression): boolean => {
+  return (
+    isReferenceTo(references, call.callee, ['Effect.fn']) &&
+    Option.exists(bodyArgument(call), (body) => {
+      return isGenerator(references, body);
+    })
+  );
+};
+
+/**
  * Requires the span name of `Effect.fn('Owner.name')` to end in the name of the constant, property, class member
  * (`#private` fields included) or assignment target it defines, as Effect's guide asks, so that a trace and a stack frame name the same function.
+ * An `Effect.fn` given its generator directly, without a span name, is reported too: it pays for a stack frame and opens
+ * no span, so it is either `Effect.fnUntraced` or a named `Effect.fn('Owner.name')`.
  */
 export const effectFnSpanName = defineRule({
   create: (context) => {
-    const check = checkSpan(context, packageAndGlobalReferences(context.sourceCode, 'effect'));
+    const references = packageAndGlobalReferences(context.sourceCode, 'effect');
+    const check = checkSpan(context, references);
 
     return {
       AssignmentExpression: (node) => {
         check(targetName(node.left), node.right);
+      },
+      CallExpression: (node) => {
+        if (!isAnonymousEffectFn(references, node)) {
+          return;
+        }
+
+        context.report({
+          messageId: 'anonymous',
+          node,
+        });
       },
       Property: (node) => {
         check(keyName(node), node.value);
@@ -133,9 +220,10 @@ export const effectFnSpanName = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require the span name of Effect.fn to end in the name of the function it defines.',
+      description: 'Require the span name of Effect.fn to end in the name of the function it defines, and Effect.fn to have one.',
     },
     messages: {
+      anonymous: "`Effect.fn(function* …)` without a span name opens no span but still captures a stack frame on every call. Write `Effect.fnUntraced(function* …)`, or name the span: `Effect.fn('Owner.name')(function* …)`.",
       spanName: 'The span `{{span}}` does not name `{{name}}`. End the span name in the function name, as in `Owner.{{name}}`.',
     },
     type: 'suggestion',

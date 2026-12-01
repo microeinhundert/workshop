@@ -1,3 +1,4 @@
+import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -22,13 +23,14 @@ const IMAGE_SEARCH_LINT: OxlintConfig = {
       },
     },
     {
-      // Tests build fixtures at fixed instants, which reads no clock.
+      // Tests build fixtures at fixed instants, which reads no clock, and of sizes written as byte-size constants (see the
+      // house rules).
       files: ['tests/**'],
       rules: {
         'studio/no-unsafe-effect-apis': [
           'error',
           {
-            allow: ['DateTime.makeUnsafe'],
+            allow: ['ByteSize.toNumberUnsafe', 'DateTime.makeUnsafe'],
           },
         ],
       },
@@ -39,12 +41,14 @@ const IMAGE_SEARCH_LINT: OxlintConfig = {
 export default defineConfig({
   lint: IMAGE_SEARCH_LINT,
   test: {
-    // `npm run test:coverage` fails below 90% of the lines and of the branches of the package's src/, all of it.
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
     coverage: {
+      enabled: COVERAGE,
       include: ['src/**/*.ts'],
       provider: 'v8',
       thresholds: {
         branches: 90,
+        functions: 90,
         lines: 90,
       },
     },
@@ -59,18 +63,22 @@ export default defineConfig({
           name: 'unit',
         },
       },
-      {
-        extends: true,
-        // The live smoke suites reach the providers over the network, so only `npm run test:live` runs them, outside
-        // `npm run check`.
-        test: {
-          include: ['tests/**/*.live.test.ts'],
-          name: 'live',
-          // A live search may take as long as its deadline and more; this bounds each test, which a `layer` option
-          // does not (it bounds the layer's hooks only).
-          testTimeout: 30_000,
-        },
-      },
+      // The live smoke suites reach the providers over the network, so only `npm run test:live` runs them, outside
+      // `npm run check`; the coverage run, which takes no `--project` flag, has no such project.
+      ...(COVERAGE
+        ? []
+        : [
+            {
+              extends: true,
+              test: {
+                include: ['tests/**/*.live.test.ts'],
+                name: 'live',
+                // A live search may take as long as its deadline and more; this bounds each test, which a `layer` option
+                // does not (it bounds the layer's hooks only).
+                testTimeout: 30_000,
+              },
+            },
+          ]),
     ],
   },
 });

@@ -25,8 +25,10 @@ const reportedCount = (lines: readonly unknown[]) => {
   }).length;
 };
 
-// The block shares one test console, so each case reads the line its own effect wrote last.
-layer(Layer.merge(structuredLogs, loggingReporter))('Logged failures', (it) => {
+// A test console per case, so each reads only what its own effect logged.
+layer(Layer.merge(structuredLogs, loggingReporter), {
+  buildPerTest: true,
+})('Logged failures', (it) => {
   it.effect('drops a failure once its event is logged with the failure tag and nothing of its message', () => {
     return Effect.gen(function* () {
       const failure = NotFoundError.make({
@@ -47,20 +49,15 @@ layer(Layer.merge(structuredLogs, loggingReporter))('Logged failures', (it) => {
 
   it.effect('logs nothing for an effect that succeeds', () => {
     return Effect.gen(function* () {
-      const before = yield* TestConsole.logLines;
-
       yield* Effect.void.pipe(ignoreLogged(Effect.logWarning('draft_unread')));
 
-      const after = yield* TestConsole.logLines;
-      assert.lengthOf(after, before.length);
+      const lines = yield* TestConsole.logLines;
+      assert.deepStrictEqual(lines, []);
     });
   });
 
   it.effect('drops a defect once its event is logged as a defect and the cause is reported', () => {
     return Effect.gen(function* () {
-      const linesBefore = yield* TestConsole.logLines;
-      const before = reportedCount(linesBefore);
-
       yield* Effect.die('broken').pipe(ignoreCauseLogged(Effect.logWarning('summary_unsaved')));
 
       const lines = yield* TestConsole.logLines;
@@ -71,15 +68,12 @@ layer(Layer.merge(structuredLogs, loggingReporter))('Logged failures', (it) => {
         },
         message: 'summary_unsaved',
       });
-      assert.strictEqual(reportedCount(lines), before + 1);
+      assert.strictEqual(reportedCount(lines), 1);
     });
   });
 
   it.effect('drops a typed failure once its event is logged with the failure tag and nothing is reported', () => {
     return Effect.gen(function* () {
-      const linesBefore = yield* TestConsole.logLines;
-      const before = reportedCount(linesBefore);
-
       yield* Effect.fail(
         NotFoundError.make({
           message: 'Draft draft-1 is gone',
@@ -95,7 +89,7 @@ layer(Layer.merge(structuredLogs, loggingReporter))('Logged failures', (it) => {
         },
         message: 'summary_unsaved',
       });
-      assert.strictEqual(reportedCount(lines), before);
+      assert.strictEqual(reportedCount(lines), 0);
     });
   });
 
@@ -157,9 +151,6 @@ layer(Layer.merge(structuredLogs, loggingReporter))('Logged failures', (it) => {
 
   it.effect('drops an interrupt inside the cause once its event is logged as interrupted and nothing is reported', () => {
     return Effect.gen(function* () {
-      const linesBefore = yield* TestConsole.logLines;
-      const before = reportedCount(linesBefore);
-
       yield* Effect.interrupt.pipe(ignoreCauseLogged(Effect.logWarning('summary_unsaved')));
 
       const lines = yield* TestConsole.logLines;
@@ -170,7 +161,7 @@ layer(Layer.merge(structuredLogs, loggingReporter))('Logged failures', (it) => {
         },
         message: 'summary_unsaved',
       });
-      assert.strictEqual(reportedCount(lines), before);
+      assert.strictEqual(reportedCount(lines), 0);
     });
   });
 });

@@ -17,14 +17,15 @@ export const pinnedOrigin = (content: Option.Option<string>) => {
 };
 
 /**
- * The origin a document pins for the widget's links: the `content` of its `studio-origin` meta element (`pinnedOrigin`).
+ * The origin the widget in `document` opens links on: {@link pinnedOrigin} of the content of the document's
+ * `studio-origin` meta element.
  */
-export const documentOrigin = (document: Document) => {
-  return pinnedOrigin(
-    Option.fromNullishOr(document.querySelector(`meta[name="${STUDIO_ORIGIN_META}"]`)).pipe(
-      Option.flatMapNullishOr((element) => {
-        return element.getAttribute('content');
-      }),
-    ),
+export const documentOrigin = (document: Pick<Document, 'querySelector'>) => {
+  const content = Option.fromNullishOr(document.querySelector(`meta[name="${STUDIO_ORIGIN_META}"]`)).pipe(
+    Option.flatMapNullishOr((element) => {
+      return element.getAttribute('content');
+    }),
   );
+
+  return pinnedOrigin(content);
 };

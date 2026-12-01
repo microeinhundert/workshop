@@ -28,7 +28,9 @@ interface Requirement {
 /**
  * The operator that reads the same comparison with its operands swapped.
  */
-const MIRRORED = {
+const MIRRORED: {
+  readonly [key: string]: string;
+} = {
   '!=': '!=',
   '!==': '!==',
   '<': '>',
@@ -37,8 +39,6 @@ const MIRRORED = {
   '===': '===',
   '>': '<',
   '>=': '<=',
-} satisfies {
-  readonly [key: string]: string;
 };
 
 /**
@@ -97,7 +97,7 @@ const requirement = (kind: Requirement['kind'], count: number): Requirement => {
  * always false and `length === -1` never holds; such a comparison is constant, which no guard replaces.
  */
 const isGuardable = ({ count, kind }: Requirement): boolean => {
-  const lowest = Match.value(kind).pipe(Match.whenOr('exactly', 'notExactly', Function.constant(0)), Match.orElse(Function.constant(1)));
+  const lowest = Match.value(kind).pipe(Match.whenOr('exactly', 'notExactly', Function.constant(0)), Match.whenOr('atLeast', 'lessThan', Function.constant(1)), Match.exhaustive);
 
   return Number.isInteger(count) && count >= lowest;
 };
@@ -154,9 +154,10 @@ const guardFor = ({ count, kind }: Requirement, owner: string): string => {
     Match.when('atLeast', () => {
       return Match.value(count).pipe(Match.when(1, Function.constant(`Array.isReadonlyArrayNonEmpty(${owner})`)), Match.orElse(Function.constant(atLeast)));
     }),
-    Match.orElse(() => {
+    Match.when('lessThan', () => {
       return Match.value(count).pipe(Match.when(1, Function.constant(`Array.isReadonlyArrayEmpty(${owner})`)), Match.orElse(Function.constant(`!${atLeast}`)));
     }),
+    Match.exhaustive,
   );
 };
 

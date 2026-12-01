@@ -24,6 +24,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-array-length-comparison': 'error',
   'studio/no-as-const': 'error',
   'studio/no-awaited-stream-cancel': 'error',
+  'studio/no-byte-arithmetic': 'error',
   'studio/no-catch-cause': 'error',
   'studio/no-chained-type-assertions': 'error',
   'studio/no-changed-after-loaded': 'error',
@@ -34,6 +35,8 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-discarded-option-map': 'error',
   'studio/no-dom-outside-primitives': 'error',
   'studio/no-duration-string': 'error',
+  // Enabled for source below; a test or an example names the tools its calls use.
+  'studio/no-editing-tools-copy': 'off',
   'studio/no-effect-fn-pipe': 'error',
   'studio/no-effect-gen-wrapper': 'error',
   'studio/no-effect-number-globals': 'error',
@@ -49,7 +52,9 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-inline-parameter-types': 'error',
   'studio/no-instanceof': 'error',
   'studio/no-interpolated-json': 'error',
+  'studio/no-invisible-spaces': 'error',
   'studio/no-known-value-widening': 'error',
+  'studio/no-live-clock-in-effect-tests': 'error',
   'studio/no-long-boolean-expression': 'error',
   'studio/no-loops': 'error',
   'studio/no-manual-effect-error-tag': 'error',
@@ -71,6 +76,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-raw-child-process-spawn': 'error',
   'studio/no-re-export': 'error',
   'studio/no-reduce-accumulator-copy': 'error',
+  'studio/no-redundant-suspend': 'error',
   'studio/no-redundant-test-services': 'error',
   'studio/no-reflect-apply': 'error',
   'studio/no-reflect-get': 'error',
@@ -78,12 +84,15 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/no-return-ternary': 'error',
   'studio/no-return-type': 'error',
   'studio/no-runtime-typeof': 'error',
+  'studio/no-satisfies-without-as-const': 'error',
   // Enabled for tests below; only a test renders a scene.
   'studio/no-scene-start': 'off',
   'studio/no-schema-optional': 'error',
   'studio/no-sensitive-log-annotations': 'error',
   'studio/no-service-constructor-imports': 'error',
   'studio/no-shape-in-symbol-names': 'error',
+  // Enabled for tests below; only a test reads the test console.
+  'studio/no-shared-console-reads': 'off',
   'studio/no-shared-memory-history': 'error',
   'studio/no-skeleton-components': 'error',
   'studio/no-spread-view-children': 'error',
@@ -95,15 +104,20 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   // Enabled for tests below; source code catches through Effect's typed errors under its own rules.
   'studio/no-try-catch-in-tests': 'off',
   'studio/no-unbound-failure-make': 'error',
+  // Enabled for source below; a test builds a pattern from its own data, and a bad one fails the test, not a user.
+  'studio/no-unchecked-dynamic-regexp': 'off',
   'studio/no-unknown-assertion-type': 'error',
   'studio/no-unknown-parameters': 'error',
   'studio/no-unknown-returns': 'error',
   'studio/no-unknown-type-aliases': 'error',
   'studio/no-unsafe-dictionary-type': 'error',
+  // A byte size becomes a number of bytes for an API that takes one (`studio/no-byte-arithmetic`); the conversion throws
+  // only above `Number.MAX_SAFE_INTEGER` bytes (8 PiB), which a size constant or a size bounded with `ByteSize.min`
+  // never reaches. A size read from outside goes through `ByteSize.toNumber`, an `Option`.
   'studio/no-unsafe-effect-apis': [
     'error',
     {
-      allow: [],
+      allow: ['ByteSize.toNumberUnsafe'],
     },
   ],
   'studio/no-untyped-option-none-fallback': 'error',
@@ -120,10 +134,12 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/prefer-array-sort-with': 'error',
   'studio/prefer-chai-assert': 'error',
   'studio/prefer-controlled-form-value': 'error',
+  'studio/prefer-effect-is-success': 'error',
   'studio/prefer-effect-match': 'error',
   'studio/prefer-flat-map-nullish': 'error',
   'studio/prefer-function-constant': 'error',
   'studio/prefer-kit-form': 'error',
+  'studio/prefer-lift-throwable': 'error',
   'studio/prefer-lookup-table': 'error',
   'studio/prefer-match-status': 'error',
   'studio/prefer-mutable-ref-step': 'error',
@@ -137,8 +153,11 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/prefer-predicate-type': 'error',
   'studio/prefer-record-is-empty': 'error',
   'studio/prefer-string-concat': 'error',
+  'studio/prefer-string-match': 'error',
   'studio/prefer-struct-assign': 'error',
   'studio/prefer-studio-select': 'error',
+  'studio/prefer-tagged-enum': 'error',
+  'studio/prefer-top-level-await': 'error',
   'studio/readonly-types': 'error',
   'studio/redacted-secret-config': 'error',
   'studio/require-block-comments': 'error',
@@ -149,6 +168,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'studio/require-readable-spacing': 'error',
   'studio/require-safety-comment-for-type-assertion': 'error',
   'studio/require-service-of': 'error',
+  'studio/require-unindent': 'error',
   'studio/result-function-name': 'error',
   'studio/router-subscription-in-root': 'error',
   'studio/service-binding-name': 'error',
@@ -171,9 +191,11 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // Source.
     files: ['src/**'],
     rules: {
+      'studio/no-editing-tools-copy': 'error',
       'studio/no-manual-semaphore-permits': 'error',
       'studio/no-sql-transaction': 'error',
       'studio/no-throw': 'error',
+      'studio/no-unchecked-dynamic-regexp': 'error',
     },
   },
   {
@@ -196,10 +218,13 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-inline-codec': 'off',
       'studio/no-module-scope-run': 'error',
       'studio/no-scene-start': 'error',
+      'studio/no-shared-console-reads': 'error',
       'studio/no-try-catch-in-tests': 'error',
       'studio/no-vitest-spies': 'error',
       // A test host or a stand-in component sits beside the hosts and components of the suite it serves.
       'studio/one-component-per-file': 'off',
+      // `studio/no-try-catch-in-tests` bans every `try` in a test, this shape included.
+      'studio/prefer-lift-throwable': 'off',
       // Test helpers take fixture ids as literals and brand them where they build the value under test.
       'studio/require-branded-ids': 'off',
       'studio/single-top-level-suite': 'error',

@@ -1,0 +1,59 @@
+---
+title: Jira
+description: Use Jira Cloud as the tracker, over Jira's REST API with an API token, for the hand-off checks and harness-kit tracker.
+---
+
+Teams that plan in Jira can give harness-kit a Jira Cloud site as its **tracker**. The adapter talks to Jira's REST API directly, so it needs no CLI: only the site, an account's email address and an API token.
+
+It answers every tracker operation, including sprints, ranking and custom fields, which [`tracker-fields`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) and [`status-sync`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) use.
+
+<Callout title="Recipe">[Issue keys in branch names, status synced](/docs/recipes/issue-keys) sets Jira up end to end.</Callout>
+
+Jira is a tracker only; a configuration that names it as the forge is refused. Pair it with [GitHub](/docs/adapters/github) or an executable forge.
+
+## Setting it up
+
+1. Create an API token for the account the agent should act as, at Atlassian's account settings.
+2. Export the email address and the token in the environment Claude Code starts with. The configuration names only the variables, so no secret is in a file:
+
+```sh
+export JIRA_EMAIL=agent@acme.example
+export JIRA_API_TOKEN=…
+```
+
+3. Name the tracker in the configuration:
+
+<include meta='title="harness.config.ts"'>../../../examples/adapters/jira.config.ts</include>
+
+4. Check it: `harness-kit config check` signs in and names the account, which proves the credentials.
+
+## Options
+
+| Option                                | What it holds                                                                                                                                            |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `site`                                | the site's URL, `https://acme.atlassian.net`                                                                                                             |
+| `credentials`                         | `emailVariable` and `tokenVariable`, the names of the environment variables                                                                              |
+| `fields`                              | Jira field ids by the kit's names: `estimate`, `sprint` (`customfield_10016`); `projectFields` overrides them per project                                |
+| `statuses`                            | Jira status names by the words you use (`review` → `In Review`, `Code Review`)                                                                           |
+| `linkTypes`                           | Jira link type names by the names you use (`blocks` → `Blocks`)                                                                                          |
+| `writes`                              | what counts as a write to Jira: MCP tools (`mcpTools`), and regular expressions of command lines that write (`cliPatterns`) or create (`createPatterns`) |
+| `keyPattern`, `maxPages`, `rankBatch` | Jira's own key pattern, page cap (500) and rank batch (50) unless given                                                                                  |
+
+The configuration's `tracker` key sets how `harness-kit tracker create` behaves with any tracker: the longest title after a leading emoji (`titleRule`) and how long a duplicate title counts (`dedupeWindowMinutes`).
+
+## How it behaves
+
+- **Descriptions and comments are Markdown.** The adapter converts Jira's rich text to Markdown when reading and back when writing.
+- **Credentials stay in the request header.** They are read once from the environment and sent only in the `Authorization` header. Without them, every call fails as a setup problem before any request.
+- **Failures are named.** 401 and 403 name the variables to check, 404 is "not found", 429, 5xx and an unreachable site are network problems. A call takes at most 30 seconds.
+
+```sh
+npx harness-kit tracker show SHOP-142 --comments
+npx harness-kit tracker transition SHOP-142 review
+```
+
+## Related
+
+- [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): the checks that read the tracker.
+- [External Policies and adapters](/docs/adapters/protocol): a tracker of your own.
+- [Internals: Forge and tracker](/docs/internals/forge-and-tracker#the-jira-tracker-runs-in-process-over-jiras-rest-api).

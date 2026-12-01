@@ -8,6 +8,7 @@ import { Array, DateTime, Function, Match, Number, Option, pipe, String } from '
 
 import { authenticityLabel, licenceLabel, obligationsLabel, settingLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
 import { locationEvidenceLabel, locationPlacesLabel } from '#src/features/snapshots/model/snapshot-location-label.ts';
+import { byteSizeLabel } from '#src/shared/lib/byte-size-label.ts';
 
 /**
  * One fact of a snapshot's detail: what it is called and how it reads.
@@ -29,11 +30,6 @@ export interface DetailSection {
  * How a fact the provider does not state reads.
  */
 const UNKNOWN = 'unknown';
-
-/**
- * Bytes in a megabyte.
- */
-const BYTES_PER_MEGABYTE = 1_000_000;
 
 /**
  * How a day reads: the date in UTC, where its ISO form lies. Built once, since building a formatter costs far more than
@@ -184,10 +180,10 @@ export const exposureLabel = (exif: SnapshotExif) => {
 };
 
 /**
- * A size in bytes as megabytes to one decimal.
+ * A size in bytes in the largest decimal unit below it, to one decimal (`5.2 MB`).
  */
 const sizeLabel = (bytes: number) => {
-  return `${Number.round(bytes / BYTES_PER_MEGABYTE, 1)} MB`;
+  return byteSizeLabel(bytes, 'decimal');
 };
 
 /**

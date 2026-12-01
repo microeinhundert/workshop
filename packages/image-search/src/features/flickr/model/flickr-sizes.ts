@@ -1,4 +1,4 @@
-import { Array, Boolean, Function, Option, Order, pipe } from 'effect';
+import { Array, Boolean, Function, Option, Order, pipe, String } from 'effect';
 
 import { isFlickrImageUrl } from '#src/features/flickr/model/flickr-image-hosts.ts';
 import { mediaTypeOfFormat } from '#src/features/flickr/model/flickr-media-types.ts';
@@ -88,7 +88,7 @@ export const describedSizeOf = (sizes: FlickrSizesResponse) => {
  * The media type of a size's file, by the extension its address ends in; JPEG without one, as Flickr serves its sizes.
  */
 export const mediaTypeOfSize = (size: FlickrSize) => {
-  return mediaTypeOfFormat(pipe(Option.fromNullOr(FILE_EXTENSION.exec(size.source)), Option.flatMap(Array.get(1))));
+  return mediaTypeOfFormat(pipe(size.source, String.match(FILE_EXTENSION), Option.flatMap(Array.get(1))));
 };
 
 /**
