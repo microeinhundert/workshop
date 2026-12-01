@@ -152,6 +152,17 @@ layer(SESSION_STATE_LAYER)('self-protection', (it) => {
     });
   });
 
+  it.effect('refuses a write a command substitution runs after a quoted closing bracket inside arithmetic, read as the write itself', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const answer = yield* answerTo(list, bashIn(project.root, "(( '))' $(echo > .claude/settings.json) ))"));
+
+      assert.include(answer, 'a > redirection would write');
+      assert.notInclude(answer, 'could not parse the command completely');
+    });
+  });
+
   it.effect(`refuses a write a command substitution inside \${…} runs, after the name or inside arithmetic`, () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);

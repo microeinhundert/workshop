@@ -77,6 +77,18 @@ describe('invocations', () => {
         commands: ['wc -l'],
         source: '(( $(( $(wc -l) )) ))',
       },
+      {
+        commands: ['id'],
+        source: "(( '))' $(id) ))",
+      },
+      {
+        commands: ['id', `echo '$(( "))" + $(id) ))'`],
+        source: 'echo $(( "))" + $(id) ))',
+      },
+      {
+        commands: ["echo ')'", `echo '$(( $(echo '\\'')'\\'') ))'`],
+        source: "echo $(( $(echo ')') ))",
+      },
     ])('a command substituted inside arithmetic matches: $source', ({ commands, source }) => {
       assert.deepStrictEqual(commandsOf(source), commands);
     });
@@ -89,6 +101,14 @@ describe('invocations', () => {
       {
         commands: ['id', `echo '\${a[$(id)]}'`],
         source: `echo \${a[$(id)]}`,
+      },
+      {
+        commands: ['id', `echo '\${x:-'\\''}'\\''$(id)}'`],
+        source: `echo \${x:-'}'$(id)}`,
+      },
+      {
+        commands: ['id', `echo '\${x:-'\\\\'}$(id)}'`],
+        source: `echo \${x:-\\}$(id)}`,
       },
       {
         commands: ['id', `echo '\${x:$(id)}'`],
