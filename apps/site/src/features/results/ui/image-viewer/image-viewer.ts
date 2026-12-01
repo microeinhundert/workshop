@@ -1,16 +1,14 @@
-import { View } from '@effect/ui';
+import type { View } from '@effect/ui';
 import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
 import { ChevronLeftIcon } from '@studio/icons/shared/ui/chevron-left.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
-import { Modal, ModalPopup } from '@studio/ui/shared/ui/modal/modal.ts';
-import { Option } from 'effect';
+import { Modal } from '@studio/ui/shared/ui/modal/modal.ts';
+import { ViewerDialog } from '@studio/ui/shared/ui/viewer-dialog/viewer-dialog.ts';
 
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { VIEWER_ID } from '#src/features/results/ui/image-viewer/viewer-id.ts';
 import { ViewerStage, type ViewerStageProps } from '#src/features/results/ui/viewer-stage/viewer-stage.ts';
-
-import styles from '#src/features/results/ui/image-viewer/image-viewer.module.css';
 
 /**
  * Props of {@link ImageViewer}: whether it is open, which the page owns, and what its stage shows.
@@ -67,32 +65,20 @@ const ImageViewerClose = <Msg>(h: Html.H<Msg>, options: ImageViewerCloseOptions)
  * dialog's close part.
  */
 const ImageViewerDialog = <Msg, Actions extends View.Children<Msg>>(h: Html.H<Msg>, options: ImageViewerDialogOptions<Msg, Actions>) => {
-  const { actions, onShow, parts: imageViewer, props } = options;
+  const { actions, onShow, parts, props } = options;
   const { isOpen: _isOpen, ...stage } = props;
 
-  return Option.match(Option.fromUndefinedOr(imageViewer.portal(h.dialog.attr('aria-label', 'Image viewer'))), {
-    onNone: () => {
-      return View.text('');
-    },
-    onSome: (portal) => {
-      return portal.children(
-        imageViewer.backdrop(h.div.class(styles.backdrop)),
-        imageViewer
-          .initialFocus(
-            ModalPopup(h, {
-              parts: imageViewer,
-            }).class(styles.popup),
-          )
-          .children(
-            ViewerStage(h, {
-              actions,
-              close: ImageViewerClose(h, options),
-              onShow,
-              props: stage,
-            }),
-          ),
-      );
-    },
+  return ViewerDialog(h, {
+    parts,
+    props: 'Image viewer',
+    view: [
+      ViewerStage(h, {
+        actions,
+        close: ImageViewerClose(h, options),
+        onShow,
+        props: stage,
+      }),
+    ],
   });
 };
 

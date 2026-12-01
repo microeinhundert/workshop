@@ -2,14 +2,13 @@ import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
 import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
 import { TrashIcon } from '@studio/icons/shared/ui/trash.ts';
+import { ActionPill, ActionPillButton } from '@studio/ui/shared/ui/action-pill/action-pill.ts';
 import { AlertModal, type AlertModalProps } from '@studio/ui/shared/ui/alert-modal/alert-modal.ts';
-import { Sheet, SheetPanel } from '@studio/ui/shared/ui/sheet/sheet.ts';
+import { Sheet, SheetPanel, type SheetParts } from '@studio/ui/shared/ui/sheet/sheet.ts';
 import { Function, Option } from 'effect';
 
 import { imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { FavoriteToggleStar } from '#src/features/results/ui/favorite-toggle/favorite-toggle.ts';
-
-import styles from '#src/features/results/ui/viewer-actions/viewer-actions.module.css';
 
 /**
  * Props of {@link ViewerActions}: the image on screen, whether its Details sheet is open, whether its star shows a
@@ -62,8 +61,30 @@ interface ViewerActionsDeleteButtonOptions<Msg> {
 }
 
 /**
- * The round trigger of the Details sheet, named "Details", and the sheet itself, whose close button is named "Close
- * details". Escape closes the viewer, not only the sheet, so one press leaves it.
+ * Options of {@link ViewerActionsDetailsTrigger}: the parts of the details sheet.
+ */
+interface ViewerActionsDetailsTriggerOptions {
+  readonly parts: SheetParts;
+}
+
+/**
+ * The round trigger of the Details sheet, named "Details".
+ */
+const ViewerActionsDetailsTrigger = <Msg>(h: Html.H<Msg>, options: ViewerActionsDetailsTriggerOptions) => {
+  return options.parts
+    .trigger(
+      ActionPillButton(h, {
+        props: {
+          label: 'Details',
+        },
+      }),
+    )
+    .children(InfoIcon(h));
+};
+
+/**
+ * The trigger of the Details sheet and the sheet itself, whose close button is named "Close details". Escape closes
+ * the viewer, not only the sheet, so one press leaves it.
  */
 const ViewerActionsDetailsSheet = <Msg, const Content extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerActionsDetailsSheetOptions<Msg, Content>) => {
   return Sheet(h, {
@@ -75,7 +96,9 @@ const ViewerActionsDetailsSheet = <Msg, const Content extends View.Children<Msg>
     },
     view: (drawer) => {
       return h.div.children(
-        drawer.trigger(h.button.attr('aria-label', 'Details').class(styles.details)).children(InfoIcon(h)),
+        ViewerActionsDetailsTrigger(h, {
+          parts: drawer,
+        }),
         SheetPanel(h, {
           parts: drawer,
           props: {
@@ -93,12 +116,12 @@ const ViewerActionsDetailsSheet = <Msg, const Content extends View.Children<Msg>
  * The Delete button of the bar, named "Delete", which opens the delete dialog.
  */
 const ViewerActionsDeleteButton = <Msg>(h: Html.H<Msg>, options: ViewerActionsDeleteButtonOptions<Msg>) => {
-  return h.button
-    .attrs({
-      'aria-label': 'Delete',
-      type: 'button',
-    })
-    .class(styles.delete)
+  return ActionPillButton(h, {
+    props: {
+      label: 'Delete',
+      tone: 'danger',
+    },
+  })
     .on('click', options.onPress)
     .children(TrashIcon(h));
 };
@@ -145,12 +168,14 @@ const ViewerActionsFinished = <Msg, const Details extends View.Children<Msg>>(h:
  */
 export const ViewerActions = <Msg, const Details extends View.Children<Msg>>(h: Html.H<Msg>, options: ViewerActionsOptions<Msg, Details>) => {
   return [
-    h.div.class(styles.actions).children(
-      ViewerActionsFinished(h, options),
-      ViewerActionsDeleteButton(h, {
-        onPress: options.onDelete,
-      }),
-    ),
+    ActionPill(h, {
+      view: [
+        ...ViewerActionsFinished(h, options),
+        ViewerActionsDeleteButton(h, {
+          onPress: options.onDelete,
+        }),
+      ],
+    }),
     AlertModal(h, {
       icon: TrashIcon(h),
       onConfirm: options.onConfirmDelete,
