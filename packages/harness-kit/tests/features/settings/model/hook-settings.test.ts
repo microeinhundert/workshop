@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Duration, Effect, Function, Option, pipe, String } from 'effect';
+import { Array, Duration, Effect, Function, Option, pipe, String } from 'effect';
 
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
@@ -82,6 +82,7 @@ describe('Hook settings', () => {
             hooks: [
               {
                 command: projectCommand('SessionStart'),
+                timeout: 60,
                 type: 'command',
               },
             ],
@@ -92,6 +93,7 @@ describe('Hook settings', () => {
             hooks: [
               {
                 command: projectCommand('Stop'),
+                timeout: 11,
                 type: 'command',
               },
             ],
@@ -99,6 +101,29 @@ describe('Hook settings', () => {
         ],
       },
     });
+  });
+
+  it('gives each entry a timeout of 10 s more than the longest Policy of its event, and at least 60 s at a session start and 10 s elsewhere', () => {
+    const slow: Policy = {
+      ...policyFor(['Stop'], Option.none()),
+      timeout: Duration.minutes(5),
+    };
+
+    const longPreToolUse: Policy = {
+      ...policyFor(['PreToolUse'], Option.none()),
+      timeout: Duration.millis(10_500),
+    };
+
+    const synced = syncHooks({}, PROJECT_TARGET, [policyFor(['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'SubagentStop'], Option.none()), slow, longPreToolUse]);
+
+    const events: readonly HookEvent[] = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop', 'SubagentStop'];
+
+    assert.deepStrictEqual(
+      Array.map(events, (event) => {
+        return synced.hooks?.[event]?.[0]?.hooks[0]?.timeout;
+      }),
+      [60, 11, 21, 11, 310, 11],
+    );
   });
 
   it('matches only the tools of the Policies of a tool event, a prefix as a pattern', () => {
@@ -121,6 +146,7 @@ describe('Hook settings', () => {
             hooks: [
               {
                 command: projectCommand('PreToolUse'),
+                timeout: 11,
                 type: 'command',
               },
             ],
@@ -145,6 +171,7 @@ describe('Hook settings', () => {
             hooks: [
               {
                 command: projectCommand('Stop'),
+                timeout: 11,
                 type: 'command',
               },
               {

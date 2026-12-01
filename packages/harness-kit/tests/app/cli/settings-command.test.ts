@@ -63,6 +63,7 @@ layer(SESSION_STATE_LAYER, {
           hooks: [
             {
               command: hookCommand(PROJECT_TARGET, 'PreToolUse'),
+              timeout: 12,
               type: 'command',
             },
           ],

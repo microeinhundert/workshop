@@ -58,7 +58,7 @@ layer(SESSION_STATE_LAYER)('hook-bypass config routes', (it) => {
         "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null git commit -m 'wip'",
         'GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_1=core.HOOKSPATH GIT_CONFIG_VALUE_1=x git push',
         "GIT_CONFIG_PARAMETERS=\"'core.hooksPath'='/dev/null'\" git commit -m 'wip'",
-        "env GIT_CONFIG_PARAMETERS=\"'core.hookspath=x'\" git merge feature",
+        'env GIT_CONFIG_PARAMETERS="\'core.hookspath=x\'" git merge feature',
         "export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=x && git commit -m 'wip'",
       ];
 

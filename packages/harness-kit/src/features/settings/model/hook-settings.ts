@@ -1,4 +1,5 @@
-import { Array, Function, Option, Order, pipe, Predicate, Record, Result, Schema, String } from 'effect';
+import { LookupTable } from '@studio/effect-kit';
+import { Array, Duration, Function, Number, Option, Order, pipe, Predicate, Record, Result, Schema, String } from 'effect';
 
 import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
@@ -161,6 +162,11 @@ export const hookCommand = (target: HookTarget, event: HookEvent) => {
 };
 
 /**
+ * What the hook entries take from a Policy: the events and tools it runs for, and how long it may take.
+ */
+type HookedPolicy = Pick<Policy, 'events' | 'timeout' | 'tools'>;
+
+/**
  * The events whose tool the settings match.
  */
 const TOOL_EVENTS: readonly HookEvent[] = ['PreToolUse', 'PostToolUse'];
@@ -210,9 +216,42 @@ const matcherOf = (event: HookEvent, policies: readonly Pick<Policy, 'tools'>[])
 };
 
 /**
+ * How long, in seconds, Claude Code lets the kit's hook for each event run, unless a Policy of the event needs longer: a
+ * minute at a session start, which may sync a code index, and ten seconds elsewhere, as the repository's hooks had
+ * before the kit. Claude Code lets a call through when its hook runs out of time, so the entry must outlast the kit's
+ * own answer.
+ */
+const EVENT_TIMEOUTS = LookupTable.make<HookEvent, number>({
+  PostToolUse: 10,
+  PreToolUse: 10,
+  SessionStart: 60,
+  Stop: 10,
+  SubagentStop: 10,
+  UserPromptSubmit: 10,
+});
+
+/**
+ * How much longer than its longest Policy, in seconds, the kit's hook for an event may run: the bin's start and the
+ * configuration's load (at most five seconds) come before the Policies run.
+ */
+const TIMEOUT_MARGIN = 10;
+
+/**
+ * The timeout, in whole seconds, of the kit's entry for an event: the event's own ({@link EVENT_TIMEOUTS}), or
+ * {@link TIMEOUT_MARGIN} more than the longest timeout of its Policies when that is longer.
+ */
+const eventTimeout = (event: HookEvent, policies: readonly Pick<Policy, 'timeout'>[]) => {
+  const longest = Array.reduce(policies, 0, (seconds, policy) => {
+    return Number.max(seconds, globalThis.Math.ceil(Duration.toSeconds(policy.timeout)));
+  });
+
+  return Number.max(LookupTable.get(EVENT_TIMEOUTS, event), longest + TIMEOUT_MARGIN);
+};
+
+/**
  * The entry the kit wants for an event, none when no Policy runs for it.
  */
-const wantedGroup = (target: HookTarget, policies: readonly Pick<Policy, 'events' | 'tools'>[]) => {
+const wantedGroup = (target: HookTarget, policies: readonly HookedPolicy[]) => {
   return (event: HookEvent): Option.Option<HookGroup> => {
     const active = Array.filter(policies, (policy) => {
       return Array.contains(policy.events, event);
@@ -223,6 +262,7 @@ const wantedGroup = (target: HookTarget, policies: readonly Pick<Policy, 'events
         hooks: [
           {
             command: hookCommand(target, event),
+            timeout: eventTimeout(event, eventPolicies),
             type: 'command',
           },
         ],
@@ -324,7 +364,7 @@ const isHookEvent = Schema.is(HookEventSchema);
 /**
  * The entry the kit wants for an event by its name, none when it names no hook event or no Policy runs for it.
  */
-const wantedFor = (target: HookTarget, policies: readonly Pick<Policy, 'events' | 'tools'>[]) => {
+const wantedFor = (target: HookTarget, policies: readonly HookedPolicy[]) => {
   return (event: string) => {
     return Option.flatMap(Option.liftPredicate(event, isHookEvent), wantedGroup(target, policies));
   };
@@ -335,7 +375,7 @@ const wantedFor = (target: HookTarget, policies: readonly Pick<Policy, 'events' 
  * runs for (matching their tools on a tool event), none for any other; every other setting and every entry of another
  * tool is kept, and the kit's entry keeps its place.
  */
-export const syncHooks = (settings: SettingsFile, target: HookTarget, policies: readonly Pick<Policy, 'events' | 'tools'>[]): SettingsFile => {
+export const syncHooks = (settings: SettingsFile, target: HookTarget, policies: readonly HookedPolicy[]): SettingsFile => {
   const hooks = syncedEvents(settings.hooks ?? {}, wantedFor(target, policies));
 
   if (Predicate.isUndefined(settings.hooks) && Record.isEmptyRecord(hooks)) {
