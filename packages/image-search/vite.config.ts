@@ -1,3 +1,4 @@
+import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -42,6 +43,7 @@ export default defineConfig({
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
     coverage: {
+      enabled: COVERAGE,
       include: ['src/**/*.ts'],
       provider: 'v8',
       thresholds: {
@@ -61,18 +63,22 @@ export default defineConfig({
           name: 'unit',
         },
       },
-      {
-        extends: true,
-        // The live smoke suites reach the providers over the network, so only `npm run test:live` runs them, outside
-        // `npm run check`.
-        test: {
-          include: ['tests/**/*.live.test.ts'],
-          name: 'live',
-          // A live search may take as long as its deadline and more; this bounds each test, which a `layer` option
-          // does not (it bounds the layer's hooks only).
-          testTimeout: 30_000,
-        },
-      },
+      // The live smoke suites reach the providers over the network, so only `npm run test:live` runs them, outside
+      // `npm run check`; the coverage run, which takes no `--project` flag, has no such project.
+      ...(COVERAGE
+        ? []
+        : [
+            {
+              extends: true,
+              test: {
+                include: ['tests/**/*.live.test.ts'],
+                name: 'live',
+                // A live search may take as long as its deadline and more; this bounds each test, which a `layer` option
+                // does not (it bounds the layer's hooks only).
+                testTimeout: 30_000,
+              },
+            },
+          ]),
     ],
   },
 });

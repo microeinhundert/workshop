@@ -170,7 +170,7 @@ layer(NodeServices.layer)('Package entries', (it) => {
           registry: manifest.publishConfig?.registry,
         },
         {
-          license: 'UNLICENSED',
+          license: 'MIT',
           name: '@microeinhundert/harness-kit',
           private: undefined,
           registry: 'https://npm.pkg.github.com',

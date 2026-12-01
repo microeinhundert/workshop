@@ -1,3 +1,4 @@
+import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
 import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
@@ -152,6 +153,7 @@ export default defineConfig({
     // specs (the `specs/` folders of src/) are tests themselves, run by Playwright in a browser rather than by these
     // suites, so they are left out of the measurement; every other source file counts.
     coverage: {
+      enabled: COVERAGE,
       exclude: ['src/**/specs/**'],
       include: ['src/**/*.ts'],
       provider: 'v8',

@@ -76,7 +76,7 @@ A scenario (`ScenarioSchema` in `src/features/scenarios/model/scenario.ts`) is a
 
 Builders (`src/features/scenarios/lib/`, dispatched by `scenario-builders.ts`) use the Site's own test helpers: `seededStudio` (`src/features/seeding/lib/seeded-studio.ts`) gives the Site's `scenarios` and `toolCalls` a request handler that forwards every fixture request to the running dev server, signed in as the local user (`src/features/seeding/api/site-handler.ts`). The state is therefore written by the app itself, through its MCP tools and RPCs. A builder that needs BFL to behave a certain way selects the behaviour first (`selectBflBehaviour`, over the stand-in's control route `PUT /control/bfl-behaviour`); its jobs keep that behaviour.
 
-The Site's helpers import the Site's aliases, components and assets, which only the Site's toolchain resolves. So the seeding is a Vitest run inside the Site: `seedSite` starts the Site's `vp test` with `seed.vitest.config.ts`, the Site's configuration with `src/features/seeding/lib/seed-runner.ts` as its only test file, and passes the origins and the scenario in the environment. `tests/features/seeding/api/seed-site.test.ts` builds every builder on a real dev server and loads its state through the app's pages.
+The Site's helpers import the Site's aliases, components and assets, which only the Site's toolchain resolves. So the seeding is a Vitest run inside the Site: `seedSite` starts the Site's `vp test` with `seed.vitest.config.ts`, the Site's configuration with `src/features/seeding/lib/seed-runner.ts` as its only test file, and passes the origins and the scenario in the environment. A child process that loads another package's vite config unsets `STUDIO_COVERAGE`, as `seedEnvironment` (`src/features/seeding/model/seed-environment.ts`) does: this package's `npm run test:coverage` sets it for its own run, and a child that inherited it would measure the Site's src/ against the Site's coverage thresholds and fail. `tests/features/seeding/api/seed-site.test.ts` builds every builder on a real dev server and loads its state through the app's pages.
 
 A case whose state no builder covers seeds the rest inside its spec, through the app's own tools (`callTool` of `src/features/authoring/api/specs/recorded-test.ts`), and sets `usesOneOffBuilder`; the manifest records it.
 
@@ -122,7 +122,7 @@ The Snapshot Finder searches Wikimedia Commons and Openverse from the Worker. Un
 
 ## In continuous integration
 
-The `browser` job of `.github/workflows/ci.yml` runs on every push and pull request: it installs Chromium and runs `run` (the fixed case, whose verdict must be `passed`), the seeding tests (`tests/features/seeding/`), `e2e` and `verify` without `--timings`, and uploads the results folder when a step fails. The screenshots are compared with the committed baseline, so a runner whose fonts render differently from the machine that captured it shows as a screenshot difference.
+The `browser` job of `.github/workflows/ci.yml` runs on every push to `main`: it installs Chromium and runs `run` (the fixed case, whose verdict must be `passed`), the seeding tests (`tests/features/seeding/`), `e2e` and `verify` without `--timings`, and uploads the results folder when a step fails. The screenshots are compared with the committed baseline, so a runner whose fonts render differently from the machine that captured it shows as a screenshot difference.
 
 ## How results are reported
 
@@ -144,7 +144,7 @@ The `browser` job of `.github/workflows/ci.yml` runs on every push and pull requ
 
 ## In pull requests
 
-`.github/workflows/browser-tests.yml` ties the CLI to pull requests. It runs when the `browser-test` label is added to a pull request that changes `apps/site/`, on every push while the label is set (a new push cancels the run in progress; an event the test job skips, such as another label, cancels nothing), and manually for a chosen pull request of this repository, never a fork's, with the case cap, the time limit (at most 30 minutes) and the model as inputs. Pull requests that change only other paths, and Dependabot's, do not run.
+`.github/workflows/browser-tests.yml` ties the CLI to pull requests. It runs only when started by hand (Actions, Browser tests, Run workflow): for the pull request whose number is given, or, with the number left empty, for the open pull request of the branch the run is started on. It refuses the default branch (started there without a number, or a pull request whose head is the default branch), a branch without an open pull request and a fork's pull request. The case cap, the time limit (at most 30 minutes) and the model are inputs. A new run for the same pull request or branch cancels the one in progress.
 
 | Job      | Checks out         | Access                               | Does                                                                               |
 | -------- | ------------------ | ------------------------------------ | ---------------------------------------------------------------------------------- |
@@ -153,7 +153,7 @@ The `browser` job of `.github/workflows/ci.yml` runs on every push and pull requ
 
 The `report` job runs no code of the pull request: its CLI comes from the default branch and reads the results as data, through the manifest's schema. In the `test` job, the dev server, the seeding and Playwright run without the CLI's secrets (`WITHHELD_SECRETS`, `src/shared/model/withheld-secrets.ts`: `ANTHROPIC_API_KEY`, `GH_TOKEN`, `GITHUB_TOKEN`), so a spec steered by the pull request cannot read them. The result is advisory: a failed or inconclusive case shows in the comment and both jobs succeed; a job fails only when the run could not be carried out.
 
-`BROWSER_TESTS_TOKEN` is a repository secret holding a fine-grained personal access token limited to this repository, with Contents and Pull requests: read and write. Only the `report` job sees it; it uploads the recordings and posts the comment, which therefore appears under the token owner's name. The run needs the `browser-test` label and the `ANTHROPIC_API_KEY` and `BROWSER_TESTS_TOKEN` secrets to exist; without `BROWSER_TESTS_TOKEN` the `report` job cannot post and fails.
+`BROWSER_TESTS_TOKEN` is a repository secret holding a fine-grained personal access token limited to this repository, with Contents and Pull requests: read and write. Only the `report` job sees it; it uploads the recordings and posts the comment, which therefore appears under the token owner's name. The run needs the `ANTHROPIC_API_KEY` and `BROWSER_TESTS_TOKEN` secrets to exist; without `BROWSER_TESTS_TOKEN` the `report` job cannot post and fails.
 
 ## How the Worker is kept off the internet
 

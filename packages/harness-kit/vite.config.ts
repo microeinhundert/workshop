@@ -1,3 +1,4 @@
+import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
@@ -180,6 +181,7 @@ export default defineConfig({
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of
     // it but the bin's entry modules below.
     coverage: {
+      enabled: COVERAGE,
       // The bin's entry modules run only in the built bundle, which the bundled-bin tests spawn (`tests/app/cli.test.ts`,
       // `cli.startup.test.ts` and the other `tests/app/cli.*.test.ts`, through `tests/helpers/bundled-bin.ts`), and V8
       // counts no line of the source for them: `bin.ts` checks the environment and loads `cli.ts`, which runs the

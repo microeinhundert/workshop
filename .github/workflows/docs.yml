@@ -1,19 +1,12 @@
 name: Docs
 
-# Builds and checks harness-kit's documentation site (apps/docs) and, for a push to main, deploys it to GitHub Pages; a
-# pull request only builds and checks it. It runs when the docs change or the code their reference pages are generated from does. Pages must
-# serve this repository from GitHub Actions (Settings, Pages, Source: GitHub Actions); see apps/docs/README.md.
+# Runs only for main: on a push to it that changes the docs or the code their reference pages are generated from, and when
+# started by hand. Pull requests and other branches run nothing here. It builds and checks harness-kit's documentation
+# site (apps/docs) and deploys it to GitHub Pages from main. Pages must serve this repository from GitHub Actions
+# (Settings, Pages, Source: GitHub Actions); see apps/docs/README.md.
 on:
   push:
     branches: [main]
-    paths:
-      - apps/docs/**
-      - packages/harness-kit/**
-      - packages/shell-syntax/**
-      - GLOSSARY.md
-      - package-lock.json
-      - .github/workflows/docs.yml
-  pull_request:
     paths:
       - apps/docs/**
       - packages/harness-kit/**
@@ -27,8 +20,8 @@ permissions: {}
 
 # One deployment at a time, and a deployment that has started finishes: a newer push waits for it.
 concurrency:
-  group: docs-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: docs-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   TURBO_TELEMETRY_DISABLED: '1'
@@ -62,14 +55,13 @@ jobs:
       - name: Build, test and check the site
         run: npx turbo run build test lint typecheck fmt:check --filter=@studio/docs --output-logs=new-only --ui=stream
       - name: Upload the site for Pages
-        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: apps/docs/dist/pages
 
   deploy:
     name: Deploy
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

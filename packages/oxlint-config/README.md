@@ -20,6 +20,10 @@ Copy `prefer-record-is-empty`, the smallest rule that passes this package's stri
 
 A module that may not import Effect, such as a bin's check of the platform and Node version that runs on whatever Node starts it, is linted with `PRE_EFFECT_MODULE_RULES` (`@studio/oxlint-config/pre-effect-module`), one override in the package's configuration: `{ files: [...], rules: PRE_EFFECT_MODULE_RULES }`, with a comment that says why those files may not import Effect. It turns off every rule that asks for a module, a service or an idiom of Effect in place of the language's own arrays, strings, numbers and errors and the platform's globals and builtins (`src/app/pre-effect-module.ts`); a new rule of that kind joins it.
 
+## The switch of a coverage run
+
+`COVERAGE` (`@studio/oxlint-config/coverage-run`, `src/app/coverage-run.ts`) is whether the test run is a package's `npm run test:coverage`, which sets `STUDIO_COVERAGE` (`STUDIO_COVERAGE=true vp test`). Every package's `vite.config.ts` imports it and sets `coverage.enabled` from it, so no configuration reads the variable itself. The module runs its `Config` read with `Effect.runSync`, since Vite loads a configuration outside any application runtime; it is the one module this package's configuration exempts from `studio/no-detached-effect-run` for that, so a detached run in a package's `vite.config.ts` is reported (the Site's, which starts its build's effects itself, is exempt in `SITE_EXEMPTIONS`).
+
 ## Asserting a message in a rule test
 
 The `RuleTester` refuses an error that gives both `message` and `messageId`, so one case cannot check the id and the rendered text of a report. Assert the id by default: `messageId` names the message, and `data` gives the values its placeholders fill (`tests/app/lint/child-named-messages.test.ts`). When the text is the point (a message that must name its fix), add a separate case with `message:` alone, whose string is the whole rendered message (`tests/app/lint/no-long-boolean-expression.test.ts`).

@@ -1,4 +1,5 @@
 import { reactRouter } from '@react-router/dev/vite';
+import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
 import { STUDIO_LINT } from '@studio/oxlint-config/preset';
 import tailwindcss from '@tailwindcss/vite';
@@ -89,6 +90,7 @@ export default defineConfig({
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's TypeScript modules; the
     // pages (`*.tsx`) are checked in the prerendered build instead.
     coverage: {
+      enabled: COVERAGE,
       // `src/app/cli.ts` only runs `writeGeneratedPages` on Node's file system, as `npm run build` does before the
       // build reads the content; the suites run `writeGeneratedPages` itself.
       exclude: ['src/app/cli.ts'],
