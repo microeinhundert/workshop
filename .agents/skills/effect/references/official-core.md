@@ -111,7 +111,7 @@ Sources: `ai-docs/src/01_effect/05_resources/*`, https://effect.website/docs/v4/
 
 Sources: https://effect.website/docs/v4/concurrency/fibers (and `deferred`, `queue`, `pubsub`, `semaphore`, `latch`), https://github.com/Effect-TS/effect/blob/main/migration/forking.md, `ai-docs/src/01_effect/07_pubsub/10_pubsub.ts`
 
-- Fork: `Effect.forkChild` (v3 `fork`), `Effect.forkScoped` (lives as long as the scope; Studio forks no fiber in `src/`, and `studio/no-fork-in-layer` rejects one in a layer), `Effect.forkDetach` (v3 `forkDaemon`), `Effect.forkIn(scope)`. Options: `{ startImmediately, uninterruptible }`.
+- Fork: `Effect.forkChild` (v3 `fork`), `Effect.forkScoped` (lives as long as the scope; Studio forks one fiber in `src/`, the detached cancel of `cancelStream` (`shared/lib/cancelled-stream.ts`), which owns no state and ends when storage settles the cancel or the request ends, and `studio/no-fork-in-layer` rejects one in a layer), `Effect.forkDetach` (v3 `forkDaemon`), `Effect.forkIn(scope)`. Options: `{ startImmediately, uninterruptible }`.
 - Fiber: `Fiber.join`, `Fiber.await`, `Fiber.interrupt`, `Fiber.joinAll`, `Fiber.interruptAll`.
 - Fiber groups: `FiberSet.make`, `FiberSet.run`, `FiberMap`, `FiberHandle`.
 - Racing/timeouts: `Effect.race`, `Effect.raceAll`, `Effect.timeout(duration)` (fails with `Cause.TimeoutError`), `Effect.timeoutOption`, `Effect.timeoutOrElse({ duration, orElse })`.

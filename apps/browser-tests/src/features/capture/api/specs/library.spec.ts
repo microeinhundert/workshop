@@ -52,7 +52,7 @@ test('captures the viewer of the library, its details, a favorite and the delete
   });
 
   await capture.interaction('viewer-favorite', async () => {
-    await viewer.locator('button[aria-label="Add to favorites"]').click();
+    await viewer.locator('button[aria-label="Favorite"]').click();
     await expect(viewer.locator('button[aria-pressed="true"]')).toBeVisible();
   });
 

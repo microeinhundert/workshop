@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { Array, Clock, Deferred, Duration, Effect, Fiber, Layer, MutableRef, Number, Ref, Tuple } from 'effect';
+import { Array, Clock, Deferred, Duration, Effect, Fiber, Layer, MutableRef, Number, Option, Ref, Tuple } from 'effect';
 
 import { ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';
 import { SnapshotFiles } from '#src/features/snapshots/model/snapshot-files.ts';
@@ -54,10 +54,12 @@ const holdingPreviews = Effect.gen(function* () {
       render: () => {
         return Deferred.await(gate).pipe(
           Effect.ensuring(Ref.update(held, Number.subtract(FILE_BYTES))),
-          Effect.as({
-            data: png(),
-            mime: 'image/png',
-          }),
+          Effect.as(
+            Option.some({
+              data: png(),
+              mime: 'image/png',
+            }),
+          ),
         );
       },
     }),

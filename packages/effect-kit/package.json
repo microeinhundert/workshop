@@ -1,7 +1,7 @@
 {
   "name": "@studio/effect-kit",
   "private": true,
-  "description": "Primitives the Studio builds from Effect's own parts where Effect has no single one: `LookupTable`, a static table read by a key that is not a literal, `runProcess`, which runs a child process to its end and returns its exit code with what it wrote, `ServerOnlyCause`, the schema of a failure's `cause` that is never encoded, and `unindent`, which removes the indentation an inline code snippet takes from the code around it.",
+  "description": "Primitives the Studio builds from Effect's own parts where Effect has no single one: `LookupTable`, a static table read by a key that is not a literal, `runProcess`, which runs a child process to its end and returns its exit code with what it wrote, `gzippedSize`, the size of some bytes once gzipped, failing with `GzipFailed`, `ServerOnlyCause`, the schema of a failure's `cause` that is never encoded, and `unindent`, which removes the indentation an inline code snippet takes from the code around it.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",

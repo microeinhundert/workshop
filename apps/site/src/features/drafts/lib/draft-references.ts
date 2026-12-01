@@ -3,12 +3,14 @@ import { Effect, Number, Option, Record, Ref, Result, Struct, Tuple } from 'effe
 import type { Images } from '#src/features/drafts/model/image-store.ts';
 import { requireReferenceBudget } from '#src/features/drafts/model/reference-budget.ts';
 import type { ReferenceImages } from '#src/features/drafts/model/reference-images.ts';
-import { REFERENCE_PREVIEW_KEY, type ReferencePreviewRenderer } from '#src/features/drafts/model/reference-preview.ts';
+import { AGENT_PREVIEW, type PreviewSize, type ReferencePreviewRenderer } from '#src/features/drafts/model/reference-preview.ts';
 import { domain } from '#src/shared/lib/domain-effect.ts';
 import { ignoreLogged } from '#src/shared/lib/logged-failures.ts';
+import type { ImageId } from '#src/shared/model/identifiers.ts';
 import type { ImageReference } from '#src/shared/model/images.ts';
+import type { Operation } from '#src/shared/model/operation.ts';
 import { assetOfBytes, type StoredAsset } from '#src/shared/model/stored-asset.ts';
-import { MissingReferenceError } from '#src/shared/model/studio-failures.ts';
+import { MissingReferenceError, PreviewUnavailableError } from '#src/shared/model/studio-failures.ts';
 
 /**
  * The signed-in user's image store, which holds the bytes and sizes of every reference.
@@ -110,45 +112,88 @@ type LoadedReference = ImageReference & {
 /**
  * What previewing a draft's references needs: the store that caches each preview beside its image and the renderer.
  */
-interface PreviewServices {
+export interface PreviewServices {
   readonly images: ImageStore;
   readonly previews: ReferencePreviewRenderer;
 }
 
 /**
- * Renders the bounded preview of a stored reference and caches it beside its image. A preview that cannot be cached
- * is still delivered and the failure logged as a warning; the next read renders it again.
+ * A stored reference to preview: its image ID, and its stored original, which is read only when a preview has to be
+ * rendered.
  */
-const renderPreview = Effect.fnUntraced(function* ({ images, previews }: PreviewServices, { asset, id }: LoadedReference) {
-  const data = yield* asset.readBytes;
+export interface PreviewSource {
+  readonly id: ImageId;
+  readonly original: Operation<StoredAsset>;
+}
 
-  const preview = yield* previews.render({
-    data,
+/**
+ * Reads a stored original whole with its media type.
+ */
+const readOriginal = Effect.fnUntraced(function* (original: Operation<StoredAsset>) {
+  const asset = yield* original;
+
+  return {
+    data: yield* asset.readBytes,
     mime: asset.mime,
-  });
-
-  yield* images.putPreview(id, REFERENCE_PREVIEW_KEY, preview).pipe(ignoreLogged(Effect.logWarning('reference_preview_uncached')));
-
-  return assetOfBytes(preview.data, preview.mime);
+  };
 });
 
 /**
- * Replaces one loaded reference's stored asset with the bounded preview an agent looks at: the cached one, or one
- * rendered now.
+ * The failure of a preview cache that reported a preview missing, then a rendering request to have cached it, and then
+ * lost it.
  */
-const previewReference = Effect.fnUntraced(function* (services: PreviewServices, [role, reference]: readonly [string, LoadedReference]) {
-  const cached = yield* services.images.getPreview(reference.id, REFERENCE_PREVIEW_KEY);
+const previewLost = () => {
+  return PreviewUnavailableError.make({
+    message: 'A saved reference could not be prepared for viewing. Read the draft again; do not ask for the photo again.',
+  });
+};
 
-  const preview = yield* Option.match(cached, {
+/**
+ * Renders the bounded preview of a stored reference and caches it beside its image. The renderer checks the cache
+ * again and reads the original once it holds the codec permit, so concurrent requests for one image render it once; a
+ * request that finds the preview cached meanwhile reads it. A preview that cannot be cached is still delivered and the
+ * failure logged as a warning; the next read renders it again.
+ */
+const renderPreview = Effect.fnUntraced(function* ({ images, previews }: PreviewServices, size: PreviewSize, { id, original }: PreviewSource) {
+  const rendered = yield* previews.render(readOriginal(original), size.maxSide, Effect.map(images.getPreview(id, size.key), Option.isNone));
+
+  if (Option.isNone(rendered)) {
+    const cached = yield* images.getPreview(id, size.key);
+
+    return yield* Effect.fromOption(cached).pipe(Effect.mapError(previewLost));
+  }
+
+  yield* images.putPreview(id, size.key, rendered.value).pipe(ignoreLogged(Effect.logWarning('reference_preview_uncached')));
+
+  return assetOfBytes(rendered.value.data, rendered.value.mime);
+});
+
+/**
+ * The bounded preview of one stored reference at the given size: the cached one, or one rendered now.
+ */
+export const previewAsset = Effect.fnUntraced(function* (services: PreviewServices, size: PreviewSize, source: PreviewSource) {
+  const cached = yield* services.images.getPreview(source.id, size.key);
+
+  return yield* Option.match(cached, {
     onNone: () => {
-      return renderPreview(services, reference);
+      return renderPreview(services, size, source);
     },
     onSome: Effect.succeed,
+  });
+});
+
+/**
+ * Replaces one loaded reference's stored asset with the bounded preview an agent looks at.
+ */
+const previewReference = Effect.fnUntraced(function* (services: PreviewServices, [role, reference]: readonly [string, LoadedReference]) {
+  const asset = yield* previewAsset(services, AGENT_PREVIEW, {
+    id: reference.id,
+    original: Effect.succeed(reference.asset),
   });
 
   return Tuple.make(role, {
     ...reference,
-    asset: preview,
+    asset,
   });
 });
 

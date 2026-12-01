@@ -20,16 +20,6 @@
   font: inherit;
 }
 
-.label span {
-  display: inline-flex;
+.day {
   transform: translateY(var(--space-2));
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-label);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--tracking-tight);
-  background: var(--glass-background);
-  backdrop-filter: var(--glass-filter);
-  border: var(--glass-border);
-  box-shadow: var(--glass-shadow);
 }

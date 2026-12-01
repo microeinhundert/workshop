@@ -41,6 +41,43 @@ interface SnapshotAssessmentPartOptions {
 }
 
 /**
+ * Options of {@link SnapshotAssessmentRating}: the rating it picks and whether it is the one held, as its `props`.
+ */
+interface SnapshotAssessmentRatingOptions {
+  readonly props: {
+    readonly isPressed: boolean;
+    readonly rating: number;
+  };
+}
+
+/**
+ * One rating button, a toggle chip.
+ */
+const SnapshotAssessmentRating = (h: Html.H<typeof SnapshotAssessmentMessage.Type>, options: SnapshotAssessmentRatingOptions) => {
+  const { isPressed, rating } = options.props;
+
+  return Chip(h, {
+    element: h.button.attr('type', 'button'),
+    props: {
+      label: String(rating),
+      size: 'control',
+      tone: 'field',
+    },
+  })
+    .key(`rating-${rating}`)
+    .attrs({
+      'aria-label': `Rate ${rating} of 5`,
+      'aria-pressed': String(isPressed),
+    })
+    .on(
+      'click',
+      SnapshotAssessmentMessage.PickedRating({
+        rating,
+      }),
+    );
+};
+
+/**
  * The five rating buttons, the one held pressed.
  */
 const SnapshotAssessmentRatings = (h: Html.H<typeof SnapshotAssessmentMessage.Type>, options: SnapshotAssessmentPartOptions) => {
@@ -52,24 +89,12 @@ const SnapshotAssessmentRatings = (h: Html.H<typeof SnapshotAssessmentMessage.Ty
     .class(styles.ratings)
     .children(
       ...Array.map(RATINGS, (rating) => {
-        return Chip(h, {
-          leading: [],
+        return SnapshotAssessmentRating(h, {
           props: {
-            label: String(rating),
-            removable: false,
+            isPressed: Option.contains(options.props.rating, rating),
+            rating,
           },
-        })
-          .key(`rating-${rating}`)
-          .attrs({
-            'aria-label': `Rate ${rating} of 5`,
-            'aria-pressed': String(Option.contains(options.props.rating, rating)),
-          })
-          .on(
-            'click',
-            SnapshotAssessmentMessage.PickedRating({
-              rating,
-            }),
-          );
+        });
       }),
     );
 };

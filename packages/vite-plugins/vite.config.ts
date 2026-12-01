@@ -10,7 +10,6 @@ const BUILD_TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] =
   files: ['src/**'],
   rules: {
     'studio/no-detached-effect-run': 'off',
-    'studio/no-effect-promise': 'off',
     'studio/no-encoded-failure-cause': 'off',
   },
 };

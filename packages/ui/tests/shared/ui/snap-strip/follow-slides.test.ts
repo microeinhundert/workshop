@@ -2,11 +2,11 @@ import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { documentContainer } from '@studio/test-kit/features/views/lib/document-container.ts';
 import { Array, Duration, Effect, Function, Option, pipe, Predicate, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { type SlideId, SlideIdSchema, SnapStrip, SnapStripSlide } from '#src/shared/ui/snap-strip/snap-strip.ts';
-import { documentContainer } from '#tests/helpers/document-container.ts';
 
 /**
  * The seasons the album under test shows, one slide each.
@@ -77,7 +77,7 @@ const mountAlbum = Effect.gen(function* () {
   container.setAttribute('style', 'position: relative; width: 400px; height: 300px;');
 
   yield* BrowserHost.mountEffect(Album, {}, container);
-  yield* settled(() => {
+  yield* settled('the carousel is drawn', () => {
     return Predicate.isNotNull(container.querySelector('[aria-roledescription="carousel"]'));
   });
   // The mount's listeners attach on its own fiber once the element is drawn, which nothing on the page shows, so the
@@ -94,7 +94,7 @@ const mountAlbum = Effect.gen(function* () {
  * Waits for the strip's smooth scroll to come to rest at `left`.
  */
 const restAt = (strip: HTMLElement, left: number) => {
-  return settled(() => {
+  return settled('the strip is scrolled to the position', () => {
     return strip.scrollLeft === left;
   });
 };

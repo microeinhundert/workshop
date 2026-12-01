@@ -53,8 +53,9 @@ const LIGHTBOX_KEYS = [
 ];
 
 /**
- * The lightbox of one snapshot, a modal dialog over the gallery (the kit `Dialog` of `Modal`): the photograph fitted to
- * the window with pan and zoom, and beside it a details panel, a sheet on a phone. It fetches the snapshot's detail
+ * The lightbox of one snapshot, a modal dialog over the gallery (the kit `Dialog` of `Modal`): the photograph filling
+ * the window edge to edge over a blurred copy of itself, with pan and zoom, a floating action pill (Favorite, Details,
+ * Reject) at its foot and the details panel, a sheet laid over its right side, a drawer on a phone. It fetches the snapshot's detail
  * lazily, only for the snapshot it shows, and shows the gallery's thumbnail and title until it arrives. The arrow keys
  * ask for the previous and the next snapshot, Escape and its close button for its close, C and its Copy ID button for the
  * copy of its snapshot's ID, `D` downloads the original while it is on offer, F and R ask for the snapshot to be

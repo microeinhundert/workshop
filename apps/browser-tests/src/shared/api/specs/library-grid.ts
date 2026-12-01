@@ -98,10 +98,10 @@ export const moveViewer = async (page: Page, name: string) => {
 };
 
 /**
- * Presses the star of the image the viewer shows, labelled `label`, and waits for it to be `pressed` or not.
+ * Presses the star of the image the viewer shows, named "Favorite", and waits for it to be `pressed` or not.
  */
-export const pressStar = async (page: Page, label: string, pressed: boolean) => {
-  await page.locator(`button[aria-label="${label}"]`).click();
+export const pressStar = async (page: Page, pressed: boolean) => {
+  await page.locator('button[aria-label="Favorite"]').click();
   await expect(page.locator('button[aria-pressed="true"]')).toHaveCount(pressed ? 1 : 0);
 };
 

@@ -1,7 +1,7 @@
 import { type Cookie, defineConfig, type PlaywrightTestConfig } from '@playwright/test';
 import { Config, Effect, Function, Option } from 'effect';
 
-import { BASELINE_FOLDER_VARIABLE, REPORT_FILE, SITE_ORIGIN_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
+import { BASELINE_FOLDER_VARIABLE, REFERENCE_FOLDER_VARIABLE, REPORT_FILE, SITE_ORIGIN_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { VIDEO_FRAME } from '#src/features/report/model/video-frame.ts';
 import { SIGN_IN_COOKIE_NAME, SIGN_IN_COOKIE_VALUE } from '#src/features/site/model/sign-in-cookie.ts';
 
@@ -21,6 +21,17 @@ const OUTPUT = Effect.runSync(Config.String(SPEC_OUTPUT_VARIABLE));
 const BASELINE_FOLDER = Config.String(BASELINE_FOLDER_VARIABLE).pipe(Config.option, Effect.runSync);
 
 /**
+ * Folder of the baseline a `capture` run keeps the matching screenshots of, which `toHaveScreenshot` compares with
+ * exactly as under `verify`.
+ */
+const REFERENCE_FOLDER = Config.String(REFERENCE_FOLDER_VARIABLE).pipe(Config.option, Effect.runSync);
+
+/**
+ * The folder `toHaveScreenshot` compares with: the baseline of `verify`, or else the baseline `capture` keeps.
+ */
+const COMPARED_FOLDER = Option.orElse(BASELINE_FOLDER, Function.constant(REFERENCE_FOLDER));
+
+/**
  * The options of where a run reads and writes the screenshots `toHaveScreenshot` compares with.
  */
 type SnapshotOptions = Pick<PlaywrightTestConfig, 'snapshotPathTemplate' | 'updateSnapshots'>;
@@ -30,7 +41,7 @@ type SnapshotOptions = Pick<PlaywrightTestConfig, 'snapshotPathTemplate' | 'upda
  * which a run never writes to, so a missing screenshot fails instead of becoming the reference. Without a baseline
  * folder Playwright's defaults stay, which no other spec reaches.
  */
-const SNAPSHOTS = Option.match(BASELINE_FOLDER, {
+const SNAPSHOTS = Option.match(COMPARED_FOLDER, {
   onNone: Function.constant({}),
   onSome: (folder): SnapshotOptions => {
     return {

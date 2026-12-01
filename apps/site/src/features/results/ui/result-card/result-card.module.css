@@ -1,0 +1,163 @@
+/**
+ * The result card: a dense glass card like the draft card, with a header and the images beneath it. A group's images sit
+ * in a tight grid that holds two columns at the narrowest chat width and widens with the frame.
+ */
+.card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-large);
+  background: var(--glass-background-dense);
+  border: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  color: var(--color-ink);
+  container-type: inline-size;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.id {
+  margin: 0;
+  min-width: 0;
+  color: var(--color-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-caption);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.images {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+}
+
+.single .images {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/**
+ * One image: its picture with the buttons over its corner, then the line of its size and day.
+ */
+.image {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.frame {
+  position: relative;
+  min-width: 0;
+}
+
+.picture {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-medium);
+  border: var(--glass-border);
+  background: var(--color-tile);
+  box-shadow: var(--shadow-image);
+}
+
+/**
+ * Where a picture is not shown: the stand-in keeps the picture's square, which is where a pending image will appear.
+ */
+.note {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  aspect-ratio: 1;
+  padding: var(--space-3);
+  border-radius: var(--radius-medium);
+  border: var(--size-border) dashed var(--color-line-strong);
+  background: var(--color-field);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  text-align: center;
+}
+
+/**
+ * The Download and Details buttons, a glass pill over the picture's lower corner, legible on any picture.
+ */
+.actions {
+  position: absolute;
+  inset-inline-end: var(--space-2);
+  inset-block-end: var(--space-2);
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-scrim-soft);
+  border: var(--glass-border);
+  backdrop-filter: var(--glass-filter-soft);
+}
+
+.actions .action {
+  width: var(--size-control);
+  height: var(--size-control);
+}
+
+/**
+ * In a group's small tiles the pill is tighter, so it covers less of the picture.
+ */
+.card:not(.single) .actions {
+  padding: var(--space-hairline);
+}
+
+.card:not(.single) .actions .action {
+  width: calc(var(--size-control) - var(--space-2));
+  height: calc(var(--size-control) - var(--space-2));
+}
+
+.summary {
+  min-width: 0;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-control);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/**
+ * A single image keeps its proportions, centred and no taller than the card's cover size, so a portrait image keeps its
+ * buttons in sight, with its line beneath it; its stand-in is wide rather than square.
+ */
+.single .image {
+  justify-items: center;
+}
+
+.single .frame {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.single .picture {
+  width: auto;
+  max-width: 100%;
+  max-height: var(--size-group-cover);
+  aspect-ratio: auto;
+}
+
+.single .note {
+  aspect-ratio: 16 / 9;
+  max-height: var(--size-group-cover);
+}
+
+.single .summary {
+  font-size: var(--font-size-small);
+}

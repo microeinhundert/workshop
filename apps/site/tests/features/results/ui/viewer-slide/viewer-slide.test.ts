@@ -9,6 +9,8 @@ import { Array, Effect, Predicate } from 'effect';
 import { IMAGES, SlideHost, type SlideHostProps } from '#tests/helpers/viewer-slide-fixtures.ts';
 
 import styles from '#src/features/results/ui/viewer-slide/viewer-slide.module.css';
+import ambient from '@studio/ui/shared/ui/ambient-backdrop/ambient-backdrop.module.css';
+import title from '@studio/ui/shared/ui/viewer-title/viewer-title.module.css';
 
 /**
  * Renders the slide on the server and hydrates it; succeeds with the slide, and fails when it drew none.
@@ -33,8 +35,8 @@ layer(TestHost.layer())('Viewer slide', (it) => {
           slide.id,
           slide.getAttribute('aria-label'),
           slide.querySelector(`.${styles.picture}`)?.getAttribute('alt'),
-          slide.querySelector(`.${styles.backdrop}`)?.getAttribute('aria-hidden'),
-          slide.querySelector(`.${styles.title}`)?.textContent,
+          slide.querySelector(`.${ambient.backdrop}`)?.getAttribute('aria-hidden'),
+          slide.querySelector(`.${title.title}`)?.textContent,
           slide.querySelector(`.${styles.position}`)?.textContent,
         ],
         ['slide-draft-ready', `${IMAGES.get('ready').label}, 2 of 3`, IMAGES.get('ready').label, 'true', 'Nov 19, 2026', '2 of 3'],
@@ -71,7 +73,7 @@ layer(TestHost.layer())('Viewer slide', (it) => {
         isShown: true,
       });
 
-      assert.deepStrictEqual([slide.querySelector(`.${styles.placeholder}`), Predicate.isNull(slide.querySelector(`.${styles.title} [data-placeholder]`))], [null, false]);
+      assert.deepStrictEqual([slide.querySelector(`.${styles.placeholder}`), Predicate.isNull(slide.querySelector(`.${title.title} [data-placeholder]`))], [null, false]);
     });
   });
 

@@ -1,11 +1,10 @@
 import type { Html } from '@effect/ui/html';
-import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
-import { Sheet, SheetPanel } from '@studio/ui/shared/ui/sheet/sheet.ts';
+import { Sheet, SheetPanel, type SheetParts } from '@studio/ui/shared/ui/sheet/sheet.ts';
+import { Option } from 'effect';
 
+import { SnapshotLightboxBar } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-bar.ts';
 import { LIGHTBOX_SHEET_KEY, SnapshotLightboxMessage } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightboxPanel, type SnapshotLightboxPanelProps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-panel.ts';
-
-import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.module.css';
 
 /**
  * Props of {@link SnapshotLightboxSheet}: what the panel shows, and whether the sheet is open.
@@ -29,13 +28,12 @@ interface SnapshotLightboxSheetPanelOptions {
 }
 
 /**
- * The details panel of the sheet, whose buttons and assessment ask the lightbox to copy the snapshot's ID, to reject it,
- * to favorite it, to put it in a collection or take it out and to save the rating and notes.
+ * The details panel of the sheet, whose button and assessment ask the lightbox to copy the snapshot's ID, to put it in a
+ * collection or take it out and to save the rating and notes.
  */
 const SnapshotLightboxSheetPanel = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxSheetPanelOptions) => {
   return SnapshotLightboxPanel(h, {
     onCopy: SnapshotLightboxMessage.RequestedCopyId(),
-    onReject: SnapshotLightboxMessage.RequestedReject(),
     onSaveAssessment: (draft) => {
       return SnapshotLightboxMessage.RequestedSaveAssessment(draft);
     },
@@ -44,14 +42,50 @@ const SnapshotLightboxSheetPanel = (h: Html.H<typeof SnapshotLightboxMessage.Typ
         collectionId,
       });
     },
-    onToggleFavorite: SnapshotLightboxMessage.RequestedToggleFavorite(),
     props: options.props,
   });
 };
 
 /**
- * The details panel as a sheet: docked beside the photograph on a wide screen and a drawer along the bottom on a phone,
- * with the round trigger that reopens it. Escape closes the lightbox, not only the sheet, so one press leaves it.
+ * Options of {@link SnapshotLightboxSheetContent}: the sheet's parts and what the panel shows, as its `props`.
+ */
+interface SnapshotLightboxSheetContentOptions {
+  readonly parts: SheetParts;
+  readonly props: SnapshotLightboxPanelProps;
+}
+
+/**
+ * What the sheet draws: the action pill, which holds its trigger, and the sheet's panel.
+ */
+const SnapshotLightboxSheetContent = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxSheetContentOptions) => {
+  const { parts, props } = options;
+
+  return h.div.children(
+    SnapshotLightboxBar(h, {
+      parts,
+      props: {
+        isFavorite: Option.isSome(props.favorite),
+      },
+    }),
+    SheetPanel(h, {
+      parts,
+      props: {
+        closeLabel: 'Close details',
+        label: 'Details',
+      },
+      view: [
+        SnapshotLightboxSheetPanel(h, {
+          props,
+        }),
+      ],
+    }),
+  );
+};
+
+/**
+ * The details panel as a sheet laid over the photograph: at the right on a wide screen and a drawer along the bottom on
+ * a phone, opened by the Details button of the action pill below it. Escape closes the lightbox, not only the sheet, so
+ * one press leaves it.
  */
 export const SnapshotLightboxSheet = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxSheetOptions) => {
   const { isOpen, ...panel } = options.props;
@@ -65,21 +99,10 @@ export const SnapshotLightboxSheet = (h: Html.H<typeof SnapshotLightboxMessage.T
       open: isOpen,
     },
     view: (drawer) => {
-      return h.div.children(
-        drawer.trigger(h.button.attr('aria-label', 'Details').class(styles.details)).children(InfoIcon(h)),
-        SheetPanel(h, {
-          parts: drawer,
-          props: {
-            closeLabel: 'Close details',
-            label: 'Details',
-          },
-          view: [
-            SnapshotLightboxSheetPanel(h, {
-              props: panel,
-            }),
-          ],
-        }),
-      );
+      return SnapshotLightboxSheetContent(h, {
+        parts: drawer,
+        props: panel,
+      });
     },
   });
 };

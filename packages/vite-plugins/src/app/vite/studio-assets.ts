@@ -3,10 +3,11 @@ import { Array, Effect, Function, HashSet, Layer, MutableRef, Option, Path, Reco
 import { Digest } from 'effect/crypto';
 import type { Plugin, ViteDevServer } from 'vite-plus';
 
-import { type BrowserEntries, bundleBrowserEntries, type KeptOutModule } from '#src/app/vite/browser-bundle.ts';
-import { BUNDLE_MODULES_PATH, ModuleSizesSchema } from '#src/app/vite/bundle-modules.ts';
-import { bundledModules, entryCode, hashFiles, servedFiles, stylesheetName } from '#src/app/vite/bundle-output.ts';
+import { type BrowserEntries, bundleBrowserEntries, type BundleFile, bundleWidgetEntry, type KeptOutModule } from '#src/app/vite/browser-bundle.ts';
+import { BUNDLE_MODULES_PATH, type ModuleSizes, ModuleSizesSchema } from '#src/app/vite/bundle-modules.ts';
+import { bundledModules, entryCode, hashFiles, servedFiles, stylesheetName, stylesheetText } from '#src/app/vite/bundle-output.ts';
 import { devToolsDefinesOf } from '#src/app/vite/studio-devtools.ts';
+import { checkWidgetBudget, type ScriptSize } from '#src/app/vite/widget-budget.ts';
 
 /**
  * Virtual module id through which the Worker imports its compiled browser assets.
@@ -34,12 +35,15 @@ const encodeFiles = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Sche
 const encodeModuleSizes = Schema.encodeEffect(Schema.fromJsonString(ModuleSizesSchema));
 
 /**
- * Options of {@link studioAssets}: the browser entries the Worker embeds, and the modules the browser bundle must not
- * hold, each with its reason.
+ * Options of {@link studioAssets}: the page entries the Worker serves, the modules the pages' bundle must not hold, each
+ * with its reason, and the source of the widget entry it inlines into the MCP Apps resource, with the budget its script
+ * must stay within.
  */
 interface StudioAssetsOptions {
   readonly entries: BrowserEntries;
   readonly keptOut: readonly KeptOutModule[];
+  readonly widget: string;
+  readonly widgetBudget: ScriptSize;
 }
 
 /**
@@ -53,35 +57,91 @@ interface CompiledStudioAssets {
 }
 
 /**
- * Compiles the browser entries and renders them as the JavaScript source of the `studio:assets` module.
+ * The files of the two browser builds, the pages' bundle and the widget's, and the size of every module of the pages'
+ * bundle.
  */
-const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (state: StudioAssetsState, { entries, keptOut }: StudioAssetsOptions) {
+interface StudioBundles {
+  readonly page: readonly BundleFile[];
+  readonly pageSizes: ModuleSizes;
+  readonly widget: readonly BundleFile[];
+}
+
+/**
+ * Builds the page entries and the widget entry side by side, on the project's root and defines.
+ */
+const bundleStudioAssets = Effect.fn('bundleStudioAssets')(function* (state: StudioAssetsState, { entries, keptOut, widget }: StudioAssetsOptions) {
+  const define = MutableRef.get(state.define);
   const root = MutableRef.get(state.root);
 
-  const { files, sizes: moduleSizes } = yield* bundleBrowserEntries({
-    define: MutableRef.get(state.define),
-    entries,
-    keptOut,
-    root,
-  });
+  const [page, widgetFiles] = yield* Effect.all(
+    [
+      bundleBrowserEntries({
+        define,
+        entries,
+        keptOut,
+        root,
+      }),
+      bundleWidgetEntry({
+        define,
+        entries: {
+          widget,
+        },
+        root,
+      }),
+    ],
+    {
+      concurrency: 'unbounded',
+    },
+  );
 
-  const version = yield* hashFiles(files);
+  const bundles: StudioBundles = {
+    page: page.files,
+    pageSizes: page.sizes,
+    widget: widgetFiles,
+  };
 
-  const [assetVersion, browserFiles, browserHydrate, stylesheet] = yield* Effect.all([encodeText(version), encodeFiles(servedFiles(files)), encodeText(entryCode(files, 'hydrate')), encodeText(stylesheetName(files))], {
-    concurrency: 'unbounded',
-  });
+  return bundles;
+});
 
-  const source = unindent`
+/**
+ * Renders the builds as the JavaScript source of the `studio:assets` module: the page's version, served files, hydrate
+ * script and stylesheet name, and the widget's script and stylesheet text. The version covers the page's files only,
+ * since the widget is never served by URL.
+ */
+const renderStudioAssets = Effect.fn('renderStudioAssets')(function* ({ page, widget }: StudioBundles) {
+  const version = yield* hashFiles(page);
+
+  const [assetVersion, browserFiles, browserHydrate, stylesheet, widgetScript, widgetStylesheet] = yield* Effect.all(
+    [encodeText(version), encodeFiles(servedFiles(page)), encodeText(entryCode(page, 'hydrate')), encodeText(stylesheetName(page)), encodeText(entryCode(widget, 'widget')), encodeText(stylesheetText(widget))],
+    {
+      concurrency: 'unbounded',
+    },
+  );
+
+  return unindent`
     export const assetVersion = ${assetVersion};
     export const browserFiles = ${browserFiles};
     export const browserHydrate = ${browserHydrate};
     export const stylesheet = ${stylesheet};
+    export const widgetScript = ${widgetScript};
+    export const widgetStylesheet = ${widgetStylesheet};
   `;
+});
 
-  const sizes = yield* encodeModuleSizes(moduleSizes);
+/**
+ * Compiles the page entries and the widget entry into the `studio:assets` module's source and the modules they were
+ * bundled from.
+ */
+const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (state: StudioAssetsState, options: StudioAssetsOptions) {
+  const bundles = yield* bundleStudioAssets(state, options);
+
+  yield* checkWidgetBudget(entryCode(bundles.widget, 'widget'), options.widgetBudget);
+
+  const source = yield* renderStudioAssets(bundles);
+  const sizes = yield* encodeModuleSizes(bundles.pageSizes);
 
   const compiled: CompiledStudioAssets = {
-    modules: bundledModules(files),
+    modules: HashSet.union(bundledModules(bundles.page), bundledModules(bundles.widget)),
     sizes,
     source,
   };
@@ -192,8 +252,8 @@ const watchBundleSources = (state: StudioAssetsState) => {
 };
 
 /**
- * Serves the compiled browser bundle and its stylesheet to the Worker as the virtual `studio:assets` module.
- * The Worker embeds them, so the deployment is the single `dist/server/index.js` module. In development, an edit
+ * Serves the compiled browser bundle, its stylesheet and the widget's script and stylesheet text to the Worker as the
+ * virtual `studio:assets` module. The Worker embeds them, so the deployment is the single `dist/server/index.js` module. In development, an edit
  * of any module the last bundle was built from, in the project or in a workspace package, reloads the module, which
  * recompiles the bundle on its next import; after a failed compile, an edit of any script or stylesheet does. The
  * browser build takes over the project config's Effect UI DevTools defines, and fails when the bundle holds a module

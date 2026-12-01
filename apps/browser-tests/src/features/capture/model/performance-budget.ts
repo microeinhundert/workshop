@@ -1,4 +1,4 @@
-import { Array, Function, Number, Option, Order, pipe, Record, Schema, String, Struct, Tuple } from 'effect';
+import { Array, Number, Order, pipe, Record, Schema, String, Struct, Tuple } from 'effect';
 
 import { CapturedInteractionSchema, CapturedLoadSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
 
@@ -27,16 +27,45 @@ const PerformanceBudgetSchema = Schema.Struct({
 export type PerformanceBudget = typeof PerformanceBudgetSchema.Type;
 
 /**
- * The budget file, as JSON indented by two spaces, so a change of the budget reads as a diff of its lines.
+ * The bundle totals file, as JSON indented by two spaces, so a change of the budget reads as a diff of its lines.
  */
-export const PerformanceBudgetFileSchema = Schema.fromJsonString(PerformanceBudgetSchema, {
+export const BundleBudgetFileSchema = Schema.fromJsonString(PerformanceBudgetSchema.fields.bundle, {
   space: 2,
 });
 
 /**
- * Name of the budget file in the performance folder of the capture folder.
+ * The part of the budget that belongs to one state: its loads and interactions, by their `<state>/<page>` names.
  */
-export const BUDGET_FILE = 'budget.json';
+const StateBudgetSchema = Schema.Struct(Struct.pick(PerformanceBudgetSchema.fields, ['interactions', 'loads']));
+
+/**
+ * The budget of one state.
+ */
+export type StateBudget = typeof StateBudgetSchema.Type;
+
+/**
+ * The state budget file, as JSON indented by two spaces.
+ */
+export const StateBudgetFileSchema = Schema.fromJsonString(StateBudgetSchema, {
+  space: 2,
+});
+
+/**
+ * Name of the folder of the budget in the performance folder of the capture folder. It holds one file for the bundle
+ * totals, which every capture measures anew, and one file per state, so two branches that capture different states
+ * change different files and merge without a conflict.
+ */
+export const BUDGET_FOLDER = 'budget';
+
+/**
+ * Name of the bundle totals file in the budget folder.
+ */
+export const BUNDLE_FILE = 'bundle.json';
+
+/**
+ * Name of the folder of the state files in the budget folder.
+ */
+export const STATE_BUDGETS_FOLDER = 'states';
 
 /**
  * The sum of the sizes of the files whose path ends with `extension`.
@@ -114,31 +143,39 @@ export const performanceBudget = (captured: readonly CapturedPage[]): Performanc
 };
 
 /**
- * The entries of a budget by `<state>/<page>` name that belong to none of the states.
+ * The entries of a record by `<state>/<page>` name that belong to `state`.
  */
-const entriesOfOtherStates = <Entry>(entries: { readonly [key: string]: Entry }, states: readonly string[]) => {
+const entriesOfState = <Entry>(entries: { readonly [key: string]: Entry }, state: string) => {
   return Record.filter(entries, (_, name) => {
-    return !Array.some(states, (state) => {
-      return pipe(name, String.startsWith(`${state}/`));
-    });
+    return pipe(name, String.startsWith(`${state}/`));
   });
 };
 
 /**
- * The budget of a capture of some `states` only, on top of the `earlier` budget: its loads and interactions of the other
- * states stay as they are and the measured entries of the captured states replace the earlier ones, all in alphabetical
- * order. The totals are the measured ones, since the bundle is the same whichever state is captured. Without an earlier
- * budget the measured one stands.
+ * The loads and interactions of the budget that belong to `state`.
  */
-export const mergedBudget = (measured: PerformanceBudget, earlier: Option.Option<PerformanceBudget>, states: readonly string[]): PerformanceBudget => {
-  return Option.match(earlier, {
-    onNone: Function.constant(measured),
-    onSome: (budget) => {
-      return {
-        bundle: measured.bundle,
-        interactions: byName(Struct.assign(entriesOfOtherStates(budget.interactions, states), measured.interactions)),
-        loads: byName(Struct.assign(entriesOfOtherStates(budget.loads, states), measured.loads)),
-      };
-    },
-  });
+export const stateBudget = (budget: PerformanceBudget, state: string): StateBudget => {
+  return {
+    interactions: entriesOfState(budget.interactions, state),
+    loads: entriesOfState(budget.loads, state),
+  };
+};
+
+/**
+ * The budget the bundle totals and the budgets of the states make together, their entries in alphabetical order.
+ */
+export const joinedBudget = (bundle: PerformanceBudget['bundle'], states: readonly StateBudget[]): PerformanceBudget => {
+  return {
+    bundle,
+    interactions: byName(
+      Array.reduce(states, {}, (entries, state) => {
+        return Struct.assign(entries, state.interactions);
+      }),
+    ),
+    loads: byName(
+      Array.reduce(states, {}, (entries, state) => {
+        return Struct.assign(entries, state.loads);
+      }),
+    ),
+  };
 };

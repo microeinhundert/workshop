@@ -1,5 +1,6 @@
-import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
+import { FactTile } from '@studio/ui/shared/ui/fact-tile/fact-tile.ts';
+import { FactTiles, FactTilesIdSchema } from '@studio/ui/shared/ui/fact-tiles/fact-tiles.ts';
 import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PrivacyDot } from '@studio/ui/shared/ui/privacy-dot/privacy-dot.ts';
 import { Array } from 'effect';
@@ -16,21 +17,6 @@ export interface ResultFactsProps {
   readonly isPlaceholder: boolean;
   readonly size: string;
 }
-
-/**
- * Options of {@link ResultFactsRow}: the fact's name as `props`, and its value.
- */
-interface ResultFactsRowOptions<Value> {
-  readonly props: string;
-  readonly view: Value;
-}
-
-/**
- * One fact about the image: its name and its value.
- */
-const ResultFactsRow = <Msg, Value extends View.Children<Msg>>(h: Html.H<Msg>, options: ResultFactsRowOptions<Value>) => {
-  return h.div.class(styles.row).children(h.dt.children(options.props), h.dd.children(options.view));
-};
 
 /**
  * One of the image's own facts: its name and its value, as a label.
@@ -80,7 +66,7 @@ const ownFacts = ({ dimensions, format, size }: ResultFactsProps): readonly Resu
 const ResultFactsValue = <Msg>(h: Html.H<Msg>, options: ResultFactsValueOptions) => {
   const { isPlaceholder, term, value } = options.props;
 
-  return ResultFactsRow(h, {
+  return FactTile(h, {
     props: term,
     view: [
       LoadingText(h, {
@@ -106,24 +92,24 @@ export interface ResultFactsOptions {
 export const ResultFacts = <Msg>(h: Html.H<Msg>, options: ResultFactsOptions) => {
   const { isPlaceholder } = options.props;
 
-  return h.section
-    .attr('aria-labelledby', 'result-facts-title')
-    .class(styles.facts)
-    .children(
-      h.h2.attr('id', 'result-facts-title').class(styles.label).children('About the file'),
-      h.dl.class(styles.list).children(
-        ResultFactsRow(h, {
-          props: 'Model',
-          view: [h.span.class(styles.model).children(PrivacyDot(h), h.span.children('BFL FLUX 3 Image'))],
-        }),
-        ...Array.map(ownFacts(options.props), (fact) => {
-          return ResultFactsValue(h, {
-            props: {
-              ...fact,
-              isPlaceholder,
-            },
-          });
-        }),
-      ),
-    );
+  return FactTiles(h, {
+    props: {
+      id: FactTilesIdSchema.make('result-facts-title'),
+      title: 'About the file',
+    },
+    view: [
+      FactTile(h, {
+        props: 'Model',
+        view: [h.span.class(styles.model).children(PrivacyDot(h), h.span.children('BFL FLUX 3 Image'))],
+      }),
+      ...Array.map(ownFacts(options.props), (fact) => {
+        return ResultFactsValue(h, {
+          props: {
+            ...fact,
+            isPlaceholder,
+          },
+        });
+      }),
+    ],
+  });
 };

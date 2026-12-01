@@ -54,7 +54,7 @@ Read a reference when its step comes up, one at a time, and reuse it for the res
 | [presentation-contract.md](references/presentation-contract.md)         | Screen copy, layouts and the actions of every response state.        |
 | [choice-ui.md](references/choice-ui.md)                                 | The choice renderer, callback payloads and menu validation.          |
 | [next-actions-and-results.md](references/next-actions-and-results.md)   | Contextual actions and the three paid callbacks.                     |
-| [rich-chat-ui.md](references/rich-chat-ui.md)                           | The segmented stepper and the photo cards.                           |
+| [rich-chat-ui.md](references/rich-chat-ui.md)                           | The segmented stepper, the chat cards and the photo cards.           |
 | [context-and-recovery.md](references/context-and-recovery.md)           | Minimal reads, failures, compact polling and recovery.               |
 | [draft-rules.md](references/draft-rules.md)                             | Answer persistence, reference roles and attachments.                 |
 | [generation-rules.md](references/generation-rules.md)                   | Modes, preflight, submission, polling and verification corrections.  |

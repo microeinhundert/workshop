@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import { Chip } from '@studio/ui/shared/ui/chip/chip.ts';
 import { VirtualGrid, type VirtualGridKeep } from '@studio/ui/shared/ui/virtual-grid/virtual-grid.ts';
 import { Array, Function, Option } from 'effect';
 
@@ -64,7 +65,18 @@ const ImageGridLabel = <Msg>(h: Html.H<Msg>, options: ImageGridLabelOptions) => 
   return Option.match(options.props.label, {
     onNone: Function.constant([]),
     onSome: (label) => {
-      return [h.h2.class(styles.label).children(h.span.children(label))];
+      return [
+        h.h2.class(styles.label).children(
+          Chip(h, {
+            element: h.span.class(styles.day),
+            props: {
+              label,
+              size: 'compact',
+              tone: 'glass',
+            },
+          }),
+        ),
+      ];
     },
   });
 };

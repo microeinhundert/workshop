@@ -1,15 +1,11 @@
-import { View } from '@effect/ui';
 import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { ModalPopup } from '@studio/ui/shared/ui/modal/modal.ts';
-import { Option } from 'effect';
+import { ViewerDialog } from '@studio/ui/shared/ui/viewer-dialog/viewer-dialog.ts';
 
 import { SnapshotLightboxControls } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-controls.ts';
 import type { SnapshotLightboxMessage } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightboxSheet, type SnapshotLightboxSheetProps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-sheet.ts';
 import { SnapshotLightboxStage } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-stage.ts';
-
-import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.module.css';
 
 /**
  * Props of {@link SnapshotLightboxDialog}: what the sheet shows and whether it is open, and whether the gallery has a
@@ -29,55 +25,33 @@ export interface SnapshotLightboxDialogOptions {
 }
 
 /**
- * The popup's content: the photograph, the controls over it and the details sheet.
- */
-const SnapshotLightboxDialogContent = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxDialogOptions) => {
-  const { hasNext, hasPrevious, ...sheet } = options.props;
-
-  return [
-    SnapshotLightboxStage(h, {
-      props: {
-        card: sheet.card,
-        isDocked: sheet.isOpen,
-        result: sheet.result,
-      },
-    }),
-    SnapshotLightboxControls(h, {
-      parts: options.parts,
-      props: {
-        hasNext,
-        hasPrevious,
-        isDocked: sheet.isOpen,
-      },
-    }),
-    SnapshotLightboxSheet(h, {
-      props: sheet,
-    }),
-  ];
-};
-
-/**
- * The lightbox's dialog while it is shown: the backdrop and the popup, which takes focus as the dialog opens, with the
- * photograph, the controls and the details sheet.
+ * The lightbox's dialog while it is shown, named "Snapshot detail": the backdrop and the popup, which takes focus as the
+ * dialog opens, with the photograph filling it, the controls over it and the details sheet laid over its right side.
  */
 export const SnapshotLightboxDialog = (h: Html.H<typeof SnapshotLightboxMessage.Type>, options: SnapshotLightboxDialogOptions) => {
-  const { parts } = options;
+  const { hasNext, hasPrevious, ...sheet } = options.props;
 
-  return Option.match(Option.fromUndefinedOr(parts.portal(h.dialog.attr('aria-label', 'Snapshot detail'))), {
-    onNone: () => {
-      return View.text('');
-    },
-    onSome: (portal) => {
-      return portal.children(
-        parts.backdrop(h.div.class(styles.backdrop)),
-        parts
-          .initialFocus(
-            ModalPopup(h, {
-              parts,
-            }).class(styles.popup),
-          )
-          .children(...SnapshotLightboxDialogContent(h, options)),
-      );
-    },
+  return ViewerDialog(h, {
+    parts: options.parts,
+    props: 'Snapshot detail',
+    view: [
+      SnapshotLightboxStage(h, {
+        props: {
+          card: sheet.card,
+          result: sheet.result,
+        },
+      }),
+      SnapshotLightboxControls(h, {
+        parts: options.parts,
+        props: {
+          hasNext,
+          hasPrevious,
+          isDocked: sheet.isOpen,
+        },
+      }),
+      SnapshotLightboxSheet(h, {
+        props: sheet,
+      }),
+    ],
   });
 };

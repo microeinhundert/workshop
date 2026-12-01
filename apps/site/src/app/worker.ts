@@ -2,7 +2,7 @@ import type { ExecutionContext } from '@cloudflare/workers-types';
 import { Cause, ConfigProvider, Context, Deferred, Effect, Function, Layer, ManagedRuntime } from 'effect';
 import { Aead, SecureRandom } from 'effect/crypto';
 import { HttpRouter } from 'effect/http';
-import { assetVersion, browserFiles, browserHydrate, stylesheet } from 'studio:assets';
+import { assetVersion, browserFiles, browserHydrate, stylesheet, widgetScript, widgetStylesheet } from 'studio:assets';
 
 import { applicationLayer } from '#src/app/application-layer.ts';
 import { BrowserAssets } from '#src/app/http/frontend-assets.ts';
@@ -48,6 +48,10 @@ const BROWSER_ASSETS = {
   hydrate: browserHydrate,
   stylesheet,
   version: assetVersion,
+  widget: {
+    script: widgetScript,
+    stylesheet: widgetStylesheet,
+  },
 };
 
 /**

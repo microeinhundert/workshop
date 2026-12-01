@@ -2,10 +2,11 @@ import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
 import { settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { documentContainer } from '@studio/test-kit/features/views/lib/document-container.ts';
 import { Array, Effect, Function, MutableRef, Option, Predicate, Schema } from 'effect';
 
 import { Sheet, SheetPanel } from '#src/shared/ui/sheet/sheet.ts';
-import { documentContainer, studioTokens } from '#tests/helpers/document-container.ts';
+import { studioTokens } from '#tests/helpers/studio-tokens.ts';
 
 import styles from '#src/shared/ui/sheet/sheet.module.css';
 
@@ -112,7 +113,7 @@ const watchedViewer = Effect.gen(function* () {
   const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Viewer, {}, container);
-  yield* settled(() => {
+  yield* settled('the details trigger is drawn', () => {
     return Predicate.isNotNull(document.querySelector('#details'));
   });
 
@@ -148,7 +149,7 @@ describe('Sheet in the browser, as it opens', () => {
       const states = yield* watchedViewer;
 
       Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>('#details'))).click();
-      yield* settled(() => {
+      yield* settled('the sheet shows its deferred content', () => {
         return Predicate.isNotNull(document.querySelector(`.${styles.sheet}:not([data-starting-style]) p`));
       });
       const seen = MutableRef.get(states);

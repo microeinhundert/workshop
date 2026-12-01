@@ -61,8 +61,8 @@ describe('Snapshot lightbox panel scene', () => {
       const scene = yield* loadedPanel;
 
       scene
-        .expect(Locator.tag('h2'))
-        .toHaveText('Photo 7')
+        .expect(exactText('Photo 7'))
+        .toExist()
         .expect(exactText('Dates'))
         .toExist()
         .expect(exactText('Camera'))
@@ -90,22 +90,36 @@ describe('Snapshot lightbox panel scene', () => {
     });
   });
 
-  it.effect('names the creator, the source, the licence and the facts of the file in badges under the title', () => {
+  it.effect('names the source, the licence and the size of the original under the title', () => {
+    return Effect.gen(function* () {
+      const scene = yield* loadedPanel;
+
+      scene.expect(Locator.text('Commons · CC BY-SA 4.0 · 4000 × 3000 · 12 MP')).toExist();
+    });
+  });
+
+  it.effect('states the facts of the photograph as tiles under About the photo', () => {
     return Effect.gen(function* () {
       const scene = yield* loadedPanel;
 
       scene
-        .expect(Locator.text('by Ada Example'))
+        .expect(exactText('About the photo'))
         .toExist()
         .expect(exactText('Commons'))
         .toExist()
         .expect(exactText('CC BY-SA 4.0'))
         .toExist()
-        .expect(Locator.text('4000 × 3000 · 12 MP'))
-        .toExist()
-        .expect(exactText('Landscape'))
+        .expect(exactText('4000 × 3000 px'))
         .toExist()
         .expect(exactText('JPEG'))
+        .toExist()
+        .expect(exactText('5.2 MB'))
+        .toExist()
+        .expect(exactText('March 14, 2025'))
+        .toExist()
+        .expect(exactText('Ada Example'))
+        .toExist()
+        .expect(exactText('Camera'))
         .toExist();
     });
   });
@@ -118,7 +132,7 @@ describe('Snapshot lightbox panel scene', () => {
         isFailed: false,
       });
 
-      scene.expect(Locator.tag('h2')).toHaveText('Photo 7').expect(exactText('Commons')).toExist();
+      scene.expect(exactText('Photo 7')).toExist().expect(Locator.text('Commons · CC BY-SA 4.0')).toExist();
     });
   });
 

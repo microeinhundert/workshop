@@ -136,6 +136,15 @@ configure any missing hosted secrets:
   AES-256. `openssl rand -hex 32` generates a 64-character key.
 - `MIGRATION_TOKEN`: the token used by the database initialization command.
 
+`STUDIO_ORIGIN` is the Site's own URL, the origin of the MCP Apps widget's frame
+(`_meta.ui.domain` of the widget resource). Set it as a hosted setting to the URL
+of this installation, such as `https://<site>.chatgpt.site`; without it the Worker
+uses the URL of the first deployment, so a separate installation must set it. A
+value that is not an `https://` origin fails `resources/read` of the widget. The
+widget opens the Download and Details links of a result card only on this origin,
+and the server builds them on the origin of the request, so the two must be equal
+(they are on Sites).
+
 The Snapshot Finder's provider settings are optional. The Worker starts and
 serves every other page without them, and the gallery names each missing one
 (`apps/site/README.md`, "Snapshot Finder providers"). Set them as hosted secrets

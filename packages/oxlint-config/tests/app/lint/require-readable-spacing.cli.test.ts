@@ -62,7 +62,7 @@ const makeProbe = Effect.fn('makeProbe')(function* ([firstText, secondText]: Pro
   const config = path.join(root, 'oxlint.json');
   const first = path.join(root, 'first.ts');
   const second = path.join(root, 'second.ts');
-  const specifier = path.resolve('src/app/studio-plugin.ts');
+  const specifier = path.join(import.meta.dirname, '..', '..', '..', 'src', 'app', 'studio-plugin.ts');
 
   const configText = yield* Schema.encodeEffect(OxlintConfig)({
     jsPlugins: [

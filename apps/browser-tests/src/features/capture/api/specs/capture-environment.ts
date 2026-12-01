@@ -1,6 +1,6 @@
 import { Config, Effect, Option } from 'effect';
 
-import { BASELINE_FOLDER_VARIABLE, CAPTURE_FOLDER_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
+import { BASELINE_FOLDER_VARIABLE, CAPTURE_FOLDER_VARIABLE, REFERENCE_FOLDER_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 
 /**
  * Folder the screenshots of the capture spec go to, set by the `capture` command.
@@ -12,6 +12,11 @@ export const CAPTURE_FOLDER = Config.String(CAPTURE_FOLDER_VARIABLE).pipe(Config
  * `toHaveScreenshot`) instead of writing their screenshots.
  */
 export const VERIFYING = Config.String(BASELINE_FOLDER_VARIABLE).pipe(Config.option, Effect.runSync, Option.isSome);
+
+/**
+ * Folder of the baseline whose screenshots a `capture` keeps while they match, set by the `capture` command.
+ */
+export const REFERENCE_FOLDER = Config.String(REFERENCE_FOLDER_VARIABLE).pipe(Config.option, Effect.runSync);
 
 /**
  * Folder of the run's report and artifacts, where the measurement files go.

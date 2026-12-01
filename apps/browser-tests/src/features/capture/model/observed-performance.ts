@@ -1,4 +1,5 @@
 import { Array, Filter, Function, Number, Option, Order, pipe, Result, Schema, String } from 'effect';
+import { Url, UrlParams } from 'effect/http';
 
 import type { LoadVitals } from '#src/features/capture/model/captured-page.ts';
 
@@ -301,6 +302,38 @@ const loadedPaths = (observed: ObservedPerformance, origin: string) => {
  */
 export const assetPaths = (observed: ObservedPerformance, origin: string) => {
   return Array.sort(loadedPaths(observed, origin), String.Order);
+};
+
+/**
+ * The path of the Site's entry script, whose `v` query parameter pins it to the build.
+ */
+const ENTRY_SCRIPT = '/assets/hydrate.js';
+
+/**
+ * The build hash an address carries when it is the Site's entry script on `origin`: its `v` query parameter.
+ */
+const entryBuild = (origin: string) => {
+  return (name: string) => {
+    return pipe(
+      Result.getSuccess(Url.fromString(name)),
+      Option.filter((url) => {
+        return url.origin === origin && url.pathname === ENTRY_SCRIPT;
+      }),
+      Option.flatMap((url) => {
+        return UrlParams.getFirst(Url.urlParams(url), 'v');
+      }),
+    );
+  };
+};
+
+/**
+ * The build hash of the Site the page loaded: the `v` query parameter of its `hydrate.js` address, a content hash of the
+ * whole build; none when the page loaded no `hydrate.js`.
+ */
+export const buildHash = (observed: ObservedPerformance, origin: string) => {
+  return Array.findFirst(observed.resources, ({ name }) => {
+    return entryBuild(origin)(name);
+  });
 };
 
 /**

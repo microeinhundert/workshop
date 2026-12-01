@@ -34,8 +34,9 @@
     "lint": "studio-lint",
     "prepare": "effect-tsgo patch --typescript && npm run css:types",
     "test": "vp test",
-    "test:artifact": "vp test tests/app/worker.artifact.test.ts",
-    "test:coverage": "vp test --coverage --testTimeout=30000",
+    "test:artifact": "vp test tests/app/worker.artifact",
+    "test:changed": "vp test run --changed",
+    "test:coverage": "STUDIO_COVERAGE=true vp test --coverage --testTimeout=30000",
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {

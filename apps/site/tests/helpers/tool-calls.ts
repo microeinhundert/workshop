@@ -46,6 +46,23 @@ type ToolError = (
 /**
  * The ways a test calls Studio tools over MCP: raw messages, any tool call, the images a read delivers, a tool that
  * must succeed and a tool that must fail.
+ *
+ * Use `tool` to test behaviour: it dies when the call fails and succeeds with the structured content decoded through
+ * the tool's success schema, so optional fields such as a poll's `progress` are `Option`s.
+ *
+ * ```ts
+ * const poll = yield* fixture.tool('compose_poll', { draftId });
+ * expect(Option.isSome(poll.progress)).toBe(true);
+ * ```
+ *
+ * Use `call` to test the wire shape or size: it succeeds with the raw `CallToolResult` (content blocks, `_meta`,
+ * `isError`, the structured content as sent), whatever the outcome, and nothing is decoded. A size test written with
+ * `tool` measures the decoded value, not what crosses the wire.
+ *
+ * ```ts
+ * const result = yield* fixture.call('compose_poll', { draftId });
+ * expect(JSON.stringify(result.structuredContent).length).toBeLessThan(2_000);
+ * ```
  */
 export interface ToolCalls {
   readonly call: Call;
@@ -56,7 +73,7 @@ export interface ToolCalls {
 }
 
 /**
- * Routing headers of a stateless MCP request; a tool call also names its tool.
+ * Routing headers of a stateless MCP request; a tool call also names its tool and a resource read its URI.
  */
 const mcpHeaders = (method: string, params: WireArguments) => {
   const headers = {
@@ -65,13 +82,15 @@ const mcpHeaders = (method: string, params: WireArguments) => {
     'mcp-protocol-version': PROTOCOL_VERSION,
   };
 
-  if (!Predicate.isString(params.name)) {
+  const target = Predicate.isString(params.name) ? params.name : params.uri;
+
+  if (!Predicate.isString(target)) {
     return headers;
   }
 
   return {
     ...headers,
-    'mcp-name': params.name,
+    'mcp-name': target,
   };
 };
 

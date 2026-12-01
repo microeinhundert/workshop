@@ -46,15 +46,16 @@ export const siteSpecsStub = Effect.fnUntraced(function* (answer: SpecAnswer) {
 /**
  * The load of the home page of `state` a capture measures: one script, and the Web Vitals of a fast page.
  */
-const homeLoad = (state: string) => {
+const homeLoad = (state: string, build = 'AbCd1234') => {
   return CapturedLoadSchema.make({
     assets: [
       {
         bytes: 3000,
         gzipBytes: 1000,
-        path: '/assets/studio.js',
+        path: '/assets/hydrate.js',
       },
     ],
+    build: Option.some(build),
     name: `${state}/home`,
     path: '/',
     vitals: {
@@ -76,15 +77,24 @@ export const MODULE_SIZES: ModuleSizes = {
 };
 
 /**
- * A capture spec that passed: it measured the home page of its state, named after its output folder, and the module
- * sizes of its bundle (`sizes`, {@link MODULE_SIZES} by default), and, with `problems`, checked it with them.
+ * What a stubbed capture measures beyond its defaults: the build a state's page loads (`build`, one build for every
+ * state by default) and the module sizes of its bundle (`sizes`, {@link MODULE_SIZES} by default).
  */
-export const capturedHome = (problems: readonly string[], sizes: ModuleSizes = MODULE_SIZES): SpecAnswer => {
+interface CapturedHomeOptions {
+  readonly build?: (state: string) => string;
+  readonly sizes?: ModuleSizes;
+}
+
+/**
+ * A capture spec that passed: it measured the home page of its state, named after its output folder, and the module
+ * sizes of its bundle, and, with `problems`, checked it with them.
+ */
+export const capturedHome = (problems: readonly string[], { build, sizes = MODULE_SIZES }: CapturedHomeOptions = {}): SpecAnswer => {
   return Effect.fnUntraced(function* ({ output }) {
     const path = yield* Path.Path;
     const state = path.basename(output);
 
-    yield* Effect.orDie(writeCapturedPage(output, homeLoad(state)));
+    yield* Effect.orDie(writeCapturedPage(output, homeLoad(state, build?.(state))));
     yield* Effect.orDie(
       writeCapturedPage(
         output,
