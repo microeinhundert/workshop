@@ -28,6 +28,40 @@ ruleTester.run('studio/no-effect-promise', noEffectPromise, {
         },
       ],
     },
+    {
+      code: 'const loaded = Effect.tryPromise({ catch: Cause.die, try: load });',
+      errors: [
+        {
+          messageId: 'dieInErrorChannel',
+        },
+      ],
+      name: 'a rejection that stays a Cause in the error channel',
+    },
+    {
+      code: 'const loaded = Effect.tryPromise({ catch: Cause.die, try: load }).pipe(Effect.timeout(limit));',
+      errors: [
+        {
+          messageId: 'dieInErrorChannel',
+        },
+      ],
+      name: 'a pipe without the catch that turns the Cause into a defect',
+    },
+    {
+      code: 'const loaded = Effect.tryPromise({ catch: Cause.die, try: load }).pipe(Effect.catch(Effect.fail));',
+      errors: [
+        {
+          messageId: 'dieInErrorChannel',
+        },
+      ],
+      name: 'a catch that fails with the Cause instead of its cause',
+    },
   ],
-  valid: ['const response = Effect.tryPromise({ catch: failure, try: () => { return answer(request); } });', 'const stored = io(() => { return bucket.get(key); });', 'const pending = runtime.promise(program);'],
+  valid: [
+    'const response = Effect.tryPromise({ catch: failure, try: () => { return answer(request); } });',
+    'const stored = io(() => { return bucket.get(key); });',
+    'const pending = runtime.promise(program);',
+    'const loaded = Effect.tryPromise({ catch: Cause.die, try: load }).pipe(Effect.catch(Effect.failCause));',
+    'const loaded = pipe(Effect.tryPromise({ catch: Cause.die, try: load }), Effect.catch(Effect.failCause));',
+    "import * as Fx from 'effect/Effect'; import { die } from 'effect/Cause'; const loaded = Fx.tryPromise({ catch: die, try: load }).pipe(Fx.catch(Fx.failCause));",
+  ],
 });

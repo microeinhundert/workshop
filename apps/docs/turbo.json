@@ -1,0 +1,17 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["artifact"],
+  "tasks": {
+    "build": {
+      "description": "Prerenders the docs site and lays it out in dist/pages as GitHub Pages serves it: every page as HTML, the data a navigation in the browser loads, the search index and the fallback page."
+    },
+    "test": {
+      "description": "Runs every suite, including the one that serves the built site from dist/pages below the Pages base path.",
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    },
+    "test:coverage": {
+      "dependsOn": ["$TURBO_EXTENDS$", "build"]
+    }
+  }
+}
