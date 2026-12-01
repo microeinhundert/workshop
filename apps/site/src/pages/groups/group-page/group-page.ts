@@ -4,6 +4,7 @@ import { BUSY, failedFor, IDLE, isBusy } from '@studio/ui/shared/model/mutation-
 import { Effect, Number, Option, Predicate } from 'effect';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
+import { RETRY_GENERATIONS } from '#src/features/generations/client/generation-retry.ts';
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { GroupProgress } from '#src/features/generations/client/progress-queries.ts';
 import { closingTile, keyAt, openingTile, viewerPlace, viewerPosition } from '#src/features/results/model/viewer-place.ts';
@@ -61,6 +62,19 @@ export class RefreshGroup extends Command.Service<RefreshGroup>()('@studio/site/
   },
   mode: 'queue',
 }) {
+  /**
+   * The command, which needs nothing: its invalidation does the work.
+   */
+  static readonly layer = this.toLayer(() => {
+    return Effect.void;
+  });
+}
+
+/**
+ * Loads the group again after its page failed to load it: it does nothing itself, and its run marks the entries of
+ * every query that shows generations stale, which refetches the watched ones.
+ */
+export class RetryGroup extends Command.Service<RetryGroup>()('@studio/site/pages/groups/group-page/group-page/RetryGroup', RETRY_GENERATIONS) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
@@ -185,6 +199,9 @@ export const GroupPageNoDeps = Html.component({
         isFollowing: true,
       }).run(RefreshGroup.make($.props.route.params));
     },
+    ClickedRetry: ($) => {
+      return $.run(RetryGroup.make({}));
+    },
     ClosedViewer: ($) => {
       return $.evolve({
         opener: Option.none(),
@@ -280,4 +297,4 @@ export const GroupPageNoDeps = Html.component({
  * The group's page, answering its queries, its refresh and its deletion through the Studio RPC client the entry
  * provides: over HTTP in the browser and in process on the server.
  */
-export const GroupPage = GroupPageNoDeps.pipe(Component.provide([DeleteGroup.layer, RefreshGroup.layer, GroupStatus.layer, GroupProgress.layer]));
+export const GroupPage = GroupPageNoDeps.pipe(Component.provide([DeleteGroup.layer, RefreshGroup.layer, RetryGroup.layer, GroupStatus.layer, GroupProgress.layer]));

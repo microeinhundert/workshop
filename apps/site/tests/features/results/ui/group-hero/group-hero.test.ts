@@ -43,8 +43,8 @@ layer(TestHost.layer())('Group hero', (it) => {
         cover: 2,
         covered: true,
         shimmers: false,
-        summary: 'Mar 4, 2026 · 2 ready · 2k resolution',
-        title: '2 images',
+        summary: '2 images · 2 ready · 2k resolution',
+        title: 'Mar 4, 2026',
       });
     });
   });

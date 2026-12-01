@@ -81,9 +81,10 @@ const LISTINGS = LookupTable.make({
 });
 
 /**
- * What the host is told: the listing opened the image at a position.
+ * What the host is told: the listing opened the image at a position, or asked to try again.
  */
 const ListingHostMessage = UiSchema.TaggedEnum({
+  ClickedRetry: {},
   OpenedImage: {
     index: Schema.Finite,
   },
@@ -109,6 +110,9 @@ const ListingHost = Html.component({
     };
   },
   update: {
+    ClickedRetry: ($) => {
+      return $.model;
+    },
     OpenedImage: ($, { index }) => {
       return $.evolve({
         opened: index,
@@ -131,6 +135,7 @@ const ListingHost = Html.component({
             index,
           });
         },
+        onRetry: ListingHostMessage.ClickedRetry(),
         props: {
           listing: props,
           state: STILL,

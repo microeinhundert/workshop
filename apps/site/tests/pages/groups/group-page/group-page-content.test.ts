@@ -15,12 +15,13 @@ import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
 import heroStyles from '#src/features/results/ui/group-hero/group-hero.module.css';
 
 /**
- * What the content reports: a click on "Add images", on "Delete group" or on "Refresh", and the image opened.
+ * What the content reports: a click on "Add images", on "Delete group" or on "Refresh", on "Try again" and the image opened.
  */
 const ContentHostMessage = UiSchema.TaggedEnum({
   ClickedAddImages: {},
   ClickedDeleteGroup: {},
   ClickedRefresh: {},
+  ClickedRetry: {},
   OpenedImage: {
     index: Schema.Int,
   },
@@ -61,6 +62,11 @@ const ContentHost = Html.component({
         reported: 'clicked refresh',
       });
     },
+    ClickedRetry: ($) => {
+      return $.evolve({
+        reported: 'clicked retry',
+      });
+    },
     OpenedImage: ($, { index }) => {
       return $.evolve({
         reported: `opened image ${index}`,
@@ -78,6 +84,7 @@ const ContentHost = Html.component({
           });
         },
         onRefresh: ContentHostMessage.ClickedRefresh(),
+        onRetry: ContentHostMessage.ClickedRetry(),
         props: {
           content: groupPageContentProps(CONTENT_RESULTS.get(h.props.state), false),
           state: {

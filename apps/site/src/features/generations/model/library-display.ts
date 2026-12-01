@@ -25,14 +25,12 @@ export const emptyLibraryCopy = (filter: LibraryFilter): EmptyListingCopy => {
   return Match.value(filter).pipe(
     Match.when('favorites', () => {
       return {
-        note: 'Star it. Find it here.',
         text: 'Open an image and tap its star, and it will appear here.',
         title: 'No favorites yet',
       };
     }),
     Match.orElse(() => {
       return {
-        note: 'Create in chat. Collect here.',
         text: 'Every image you compose appears here. Start with a scene and a person in your ChatGPT conversation.',
         title: 'Your library starts here',
       };

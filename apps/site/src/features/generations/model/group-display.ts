@@ -88,7 +88,7 @@ export const groupNotice = (group: GroupState): Option.Option<string> => {
 };
 
 /**
- * The title of a group on its page and its folder: how many images it holds, the deleted ones left out. A group is
+ * The count of a group's images, as its folder titles it and its page's summary opens: how many images it holds, the deleted ones left out. A group is
  * never titled by its prompt, which its page shows as the shared composition.
  */
 export const groupTitle = (group: Pick<GroupFacts, 'count' | 'counts'>) => {
@@ -103,10 +103,11 @@ export const groupDay = (group: Pick<GroupFacts, 'created'>) => {
 };
 
 /**
- * The one-line summary under a group's title: the day it was made, how many images are ready and its resolution.
+ * The one-line summary under a group's page title, the day it was made: how many images it holds, how many are ready
+ * and its resolution.
  */
 export const groupSummary = (group: GroupState) => {
-  return `${groupDay(group)} · ${group.counts.ready} ready · ${group.resolution} resolution`;
+  return `${groupTitle(group)} · ${group.counts.ready} ready · ${group.resolution} resolution`;
 };
 
 /**

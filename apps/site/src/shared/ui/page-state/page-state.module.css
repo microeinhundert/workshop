@@ -1,4 +1,7 @@
-.empty {
+/**
+ * The state of a page, an empty listing or a failed query, centred in the room the header and the dock leave.
+ */
+.state {
   min-height: var(--size-empty-state);
   display: grid;
   place-content: center;
@@ -9,7 +12,7 @@
 }
 
 /**
- * Below a form or tools the placeholder needs no room for the heading: it keeps a step of space above, takes the height of its content and draws its ghost tiles smaller, so it fits the screen with what is above.
+ * Below a form or tools the state needs no room for the heading: it keeps a step of space above, takes the height of its content and draws its ghost tiles smaller, so it fits the screen with what is above.
  */
 .below {
   min-height: auto;
@@ -77,14 +80,9 @@
 }
 
 /**
- * The type steps down from the title: a small accent eyebrow close above it, a semibold title that wraps in balanced
- * lines, and a muted body set at reading size whose last line keeps more than one word.
+ * The type steps down from the title: a semibold title that wraps in balanced lines, and a muted body set at reading
+ * size whose last line keeps more than one word.
  */
-.note {
-  margin-bottom: var(--space-3);
-  color: var(--color-accent);
-}
-
 .title {
   max-width: 24ch;
   margin-bottom: var(--space-2);

@@ -1,8 +1,9 @@
-import { Component, Head } from '@effect/ui';
+import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Schema } from 'effect';
+import { Effect, Function, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
+import { RETRY_GENERATIONS } from '#src/features/generations/client/generation-retry.ts';
 import { ListGroups } from '#src/features/generations/client/listing-queries.ts';
 import { GroupFolders, GroupFoldersCount, groupFoldersProps } from '#src/features/generations/ui/group-folders/group-folders.ts';
 import { GroupsPageMessage, GroupsPageModel } from '#src/pages/groups/groups-page/groups-page-messages.ts';
@@ -10,6 +11,17 @@ import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
 import { ANSWERS_AFTER, isListingTransition, JOINED_ENTER } from '#src/shared/ui/listing-answers.ts';
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
+
+/**
+ * Loads the groups' query again, for the "Try again" of a failed listing: it does nothing itself, and its run marks the
+ * entries of every query that shows generations stale, which refetches the watched ones.
+ */
+export class RetryGroups extends Command.Service<RetryGroups>()('@studio/site/pages/groups/groups-page/groups-page/RetryGroups', RETRY_GENERATIONS) {
+  /**
+   * The command, which needs nothing: its invalidation does the work.
+   */
+  static readonly layer = this.toLayer(Function.constant(Effect.void));
+}
 
 /**
  * The groups page without its query layer: it reads one page of the groups listing at the start its props name and
@@ -65,12 +77,16 @@ export const GroupsPageNoDeps = Html.component({
 
       return next.viewTransition(['groups']);
     },
+    ClickedRetry: ($) => {
+      return $.run(RetryGroups.make({}));
+    },
   },
   view: (h, model) => {
     const groupFolders = groupFoldersProps(h.queries.groups, h.props.start, JOINED_ENTER.get(model.listed));
 
     return PageShell(h, {
       content: GroupFolders(h, {
+        onRetry: GroupsPageMessage.ClickedRetry(),
         props: groupFolders,
       }),
       heading: [
@@ -92,4 +108,4 @@ export const GroupsPageNoDeps = Html.component({
  * The groups page, answering its query through the Studio RPC client the entry provides: over HTTP in the browser and
  * in process on the server.
  */
-export const GroupsPage = GroupsPageNoDeps.pipe(Component.provide(ListGroups.layer));
+export const GroupsPage = GroupsPageNoDeps.pipe(Component.provide([ListGroups.layer, RetryGroups.layer]));

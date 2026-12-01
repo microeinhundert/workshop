@@ -1,12 +1,24 @@
-import { Component, Head } from '@effect/ui';
+import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Function, Option } from 'effect';
+import { Effect, Function, Option } from 'effect';
 
+import { RETRY_GENERATIONS } from '#src/features/generations/client/generation-retry.ts';
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { ResultPageContent, resultPageContentProps } from '#src/pages/results/result-page/result-page-content.ts';
 import { ResultPageEvents, ResultPageMessage, ResultPageModel, ResultPageProps } from '#src/pages/results/result-page/result-page-messages.ts';
 import { lookupFailure } from '#src/shared/model/lookup-failure.ts';
 import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
+
+/**
+ * Loads the result's details again after its page failed to load them: it does nothing itself, and its run marks the
+ * entries of every query that shows generations stale, which refetches the watched ones.
+ */
+export class RetryResult extends Command.Service<RetryResult>()('@studio/site/pages/results/result-page/result-page/RetryResult', RETRY_GENERATIONS) {
+  /**
+   * The command, which needs nothing: its invalidation does the work.
+   */
+  static readonly layer = this.toLayer(Function.constant(Effect.void));
+}
 
 /**
  * The page of one finished generation without its query layer: the image full screen in the viewer's stage, with its
@@ -52,6 +64,9 @@ export const ResultPageNoDeps = Html.component({
         },
       });
     },
+    ClickedRetry: ($) => {
+      return $.run(RetryResult.make({}));
+    },
     DeletedImageViewer: ($) => {
       return $.emit(ResultPageEvents.RequestedLibrary());
     },
@@ -71,4 +86,4 @@ export const ResultPageNoDeps = Html.component({
  * The result's page, answering its query through the Studio RPC client the entry provides: over HTTP in the browser
  * and in process on the server.
  */
-export const ResultPage = ResultPageNoDeps.pipe(Component.provide([ResultInfo.layer]));
+export const ResultPage = ResultPageNoDeps.pipe(Component.provide([ResultInfo.layer, RetryResult.layer]));

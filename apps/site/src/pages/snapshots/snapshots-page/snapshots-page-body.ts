@@ -114,6 +114,7 @@ const SnapshotsPageList = (h: Html.H<typeof SnapshotsPageMessage.Type>, options:
     onOpen: openedSnapshot,
     onReject: rejectedSnapshot,
     onRequestMore: SnapshotsPageMessage.RequestedMoreSnapshots(),
+    onRetry: SnapshotsPageMessage.RequestedRetrySnapshots(),
     props: {
       ...listingOf(route, results),
       favoriteIds: favoriteIdsOf(results),
@@ -161,6 +162,7 @@ const SnapshotsPageCollectionsBody = (h: Html.H<typeof SnapshotsPageMessage.Type
   return PageInset(h, PAGE_INSET.full).children(
     SnapshotCollections(h, {
       onRequest: changedCollections,
+      onRetry: SnapshotsPageMessage.RequestedRetrySnapshots(),
       props: {
         lastCreatedId: options.props.lastCreatedId,
         result: options.props.results.collections,
@@ -189,6 +191,7 @@ export const SnapshotsPageBody = (h: Html.H<typeof SnapshotsPageMessage.Type>, o
     onOpen: openedSnapshot,
     onReject: rejectedSnapshot,
     onRequestMore: SnapshotsPageMessage.RequestedMoreSnapshots(),
+    onRetry: SnapshotsPageMessage.RequestedRetrySnapshots(),
     props: {
       favoriteIds: favoriteIdsOf(results),
       query,

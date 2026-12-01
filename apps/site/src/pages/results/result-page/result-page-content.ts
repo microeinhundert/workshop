@@ -10,7 +10,7 @@ import { ResultPageMessage } from '#src/pages/results/result-page/result-page-me
 import { STAND_IN_IMAGE } from '#src/pages/results/result-page/result-page-stand-in.ts';
 import type { CallFailure } from '#src/shared/model/call-failure.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
-import { PageFailure, type PageFailureOptions } from '#src/shared/ui/page-failure/page-failure.ts';
+import { PageFailure, type PageFailureProps } from '#src/shared/ui/page-failure/page-failure.ts';
 import { PAGE_INSET, PageInset } from '#src/shared/ui/page-inset/page-inset.ts';
 import { requireShownResult } from '#src/shared/ui/shown-result.ts';
 
@@ -61,10 +61,23 @@ export interface ResultPageContentOptions {
 }
 
 /**
- * The content of a result's page whose query failed: the failure state in the page's inset.
+ * Options of {@link ResultPageContentFailed}: its `props`.
  */
-const ResultPageContentFailed = <Msg>(h: Html.H<Msg>, options: PageFailureOptions) => {
-  return PageInset(h, PAGE_INSET.full).children(PageFailure(h, options));
+interface ResultPageContentFailedOptions {
+  readonly props: PageFailureProps;
+}
+
+/**
+ * The content of a result's page whose query failed: the failure state in the page's inset, whose "Try again" asks the
+ * page to load the result again.
+ */
+const ResultPageContentFailed = (h: Html.H<typeof ResultPageMessage.Type>, options: ResultPageContentFailedOptions) => {
+  return PageInset(h, PAGE_INSET.full).children(
+    PageFailure(h, {
+      onRetry: ResultPageMessage.ClickedRetry(),
+      props: options.props,
+    }),
+  );
 };
 
 /**

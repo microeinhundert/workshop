@@ -2,7 +2,7 @@ import type { Command } from '@effect/ui';
 import { LookupTable } from '@studio/effect-kit';
 import { type SnapshotId, SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import { Array, DateTime, Effect, Function, Match, Predicate, Schema, Struct } from 'effect';
+import { Array, DateTime, Effect, Function, Match, Predicate, Schema, Struct, Tuple } from 'effect';
 
 import { ListSnapshotFavorites, ListSnapshotRejections, ReadSnapshotPreferences } from '#src/features/snapshots/client/snapshot-choice-queries.ts';
 import { collectionPatchesOf, saveCollectionChoice, SnapshotCollectionChoiceSchema, type SnapshotCollectionClient } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
@@ -84,6 +84,16 @@ export interface SnapshotChoiceClient extends SnapshotCollectionClient {
  * How the saves of one kind of choice run: queued, in the order one issuer issued them.
  */
 const QUEUE: Command.Mode = 'queue';
+
+/**
+ * The options of the command that reads the time of a press to reject a snapshot: the press as the args, its runs queued
+ * per snapshot.
+ */
+export const REJECTION_TIME_READ = {
+  args: RejectionPressSchema.fields,
+  group: Tuple.make('id'),
+  mode: QUEUE,
+};
 
 /**
  * The query tags a choice refreshes once its run ends: the favorites for a favorite and a rating, the rejections for a

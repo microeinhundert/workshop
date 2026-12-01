@@ -2,10 +2,6 @@
   padding-top: var(--space-2);
 }
 
-.eyebrow {
-  margin-bottom: var(--space-3);
-}
-
 .returnLink {
   display: inline-flex;
   align-items: center;
