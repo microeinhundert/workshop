@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { StatePill } from '@studio/ui/shared/ui/state-pill/state-pill.ts';
+import { Chip, ChipDot } from '@studio/ui/shared/ui/chip/chip.ts';
 import type { Option, Redacted } from 'effect';
 
 import { connectionLabel, connectionTone, type ConnectionView, noticeTone } from '#src/features/connections/model/connection-view.ts';
@@ -37,6 +37,30 @@ const disconnectRowOf = <Msg>(h: Html.H<Msg>, options: DisconnectRowOfOptions<Ms
 };
 
 /**
+ * Options of {@link connectionDot}: the page whose state it shows, as its `props`.
+ */
+interface ConnectionDotOptions {
+  readonly props: ConnectionView;
+}
+
+/**
+ * The status dot of the connection chip, shown only while a key is saved.
+ */
+const connectionDot = <Msg>(h: Html.H<Msg>, options: ConnectionDotOptions) => {
+  if (!options.props.connected) {
+    return [];
+  }
+
+  return [
+    ChipDot(h, {
+      props: {
+        tone: 'success',
+      },
+    }),
+  ];
+};
+
+/**
  * Options of {@link ConnectionCardTop}: the page whose state it shows, as its `props`.
  */
 interface ConnectionCardTopOptions {
@@ -51,13 +75,17 @@ const ConnectionCardTop = <Msg>(h: Html.H<Msg>, options: ConnectionCardTopOption
 
   return h.div.class(styles.top).children(
     h.span.attr('aria-hidden', 'true').class(styles.monogram).children('BFL'),
-    StatePill(h, {
+    Chip(h, {
+      element: h.span.attr('data-state', connectionTone(view)).id('connection-state'),
+      leading: connectionDot(h, {
+        props: view,
+      }),
       props: {
-        tone: connectionTone(view),
+        label: connectionLabel(view),
+        size: 'compact',
+        tone: 'glass',
       },
-    })
-      .id('connection-state')
-      .children(connectionLabel(view)),
+    }),
   );
 };
 

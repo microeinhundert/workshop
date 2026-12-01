@@ -57,6 +57,7 @@ const ChipGroupChip = <Msg>(h: Html.H<Msg>, options: ChipGroupChipOptions) => {
 
   return parts.radio({
     element: Chip(h, {
+      element: h.button.attr('type', 'button'),
       leading: [
         parts
           .indicator({
@@ -67,7 +68,8 @@ const ChipGroupChip = <Msg>(h: Html.H<Msg>, options: ChipGroupChipOptions) => {
       ],
       props: {
         label: props.label,
-        removable: false,
+        size: 'control',
+        tone: 'field',
       },
     }),
     value: props.value,

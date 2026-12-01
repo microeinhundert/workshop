@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
+import { Chip, ChipDot } from '@studio/ui/shared/ui/chip/chip.ts';
 import { Eyebrow } from '@studio/ui/shared/ui/eyebrow/eyebrow.ts';
-import { StatePill } from '@studio/ui/shared/ui/state-pill/state-pill.ts';
 
 import type { DraftCardStatus } from '#src/features/drafts/model/draft-card-status.ts';
 import type { DraftId } from '#src/shared/model/identifiers.ts';
@@ -18,14 +18,14 @@ export interface DraftCardHeaderOptions {
 }
 
 /**
- * The tone of the status pill: ready once every image is attached.
+ * The tone of the status dot: good once every image is attached, waiting until then.
  */
-const pillTone = (isComplete: boolean) => {
+const dotTone = (isComplete: boolean) => {
   if (isComplete) {
-    return 'ready';
+    return 'success';
   }
 
-  return 'waiting';
+  return 'warning';
 };
 
 /**
@@ -39,13 +39,21 @@ export const DraftCardHeader = <Msg>(h: Html.H<Msg>, options: DraftCardHeaderOpt
     h.div.class(styles.topline).children(
       Eyebrow(h).children('Draft'),
       h.span.class(styles.id).children(id),
-      StatePill(h, {
+      Chip(h, {
+        element: h.span.class(styles.pill),
+        leading: [
+          ChipDot(h, {
+            props: {
+              tone: dotTone(status.isComplete),
+            },
+          }),
+        ],
         props: {
-          tone: pillTone(status.isComplete),
+          label: status.headline,
+          size: 'compact',
+          tone: 'glass',
         },
-      })
-        .class(styles.pill)
-        .children(status.headline),
+      }),
     ),
     h.h2.class(styles.summary).children(status.summary),
   );

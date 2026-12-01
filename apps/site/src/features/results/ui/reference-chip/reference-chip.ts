@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import { Chip } from '@studio/ui/shared/ui/chip/chip.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 
 import { referenceLabel, type ResultReference } from '#src/features/results/model/result-references.ts';
@@ -30,13 +31,12 @@ export interface ReferenceChipOptions {
 export const ReferenceChip = <Msg>(h: Html.H<Msg>, options: ReferenceChipOptions) => {
   const { key, reference } = options.props;
 
-  return h.span
-    .attrs({
+  return Chip(h, {
+    element: h.span.attrs({
       'data-tag': reference.tag,
       title: reference.tag,
-    })
-    .class(styles.chip)
-    .children(
+    }),
+    leading: [
       h.span.class(styles.thumbnail).children(
         PreviewImage(h, {
           key: `chip-${key}`,
@@ -50,6 +50,11 @@ export const ReferenceChip = <Msg>(h: Html.H<Msg>, options: ReferenceChipOptions
           },
         }),
       ),
-      h.span.class(styles.label).children(referenceLabel(reference)),
-    );
+    ],
+    props: {
+      label: referenceLabel(reference),
+      size: 'inline',
+      tone: 'field',
+    },
+  });
 };

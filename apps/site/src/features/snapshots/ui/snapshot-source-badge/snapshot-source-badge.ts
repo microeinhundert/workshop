@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
 import type { Originated } from '@studio/image-search/shared/model/snapshot-origins.ts';
-import { Badge, type BadgeTone } from '@studio/ui/shared/ui/badge/badge.ts';
+import { Chip, type ChipTone } from '@studio/ui/shared/ui/chip/chip.ts';
 
 import { sourceBadgeOf } from '#src/features/snapshots/model/snapshot-source-badge.ts';
 import { SNAPSHOT_SOURCE_ICONS } from '#src/features/snapshots/ui/snapshot-source-badge/snapshot-source-icons.ts';
@@ -11,7 +11,7 @@ import { SNAPSHOT_SOURCE_ICONS } from '#src/features/snapshots/ui/snapshot-sourc
 export interface SnapshotSourceBadgeOptions {
   readonly props: {
     readonly snapshot: Originated;
-    readonly tone: BadgeTone;
+    readonly tone: ChipTone;
   };
 }
 
@@ -24,10 +24,12 @@ export const SnapshotSourceBadge = <Msg>(h: Html.H<Msg>, options: SnapshotSource
   const { snapshot, tone } = options.props;
   const badge = sourceBadgeOf(snapshot);
 
-  return Badge(h, {
-    icon: SNAPSHOT_SOURCE_ICONS.get(badge.provider)(h),
+  return Chip(h, {
+    element: h.span,
+    leading: [SNAPSHOT_SOURCE_ICONS.get(badge.provider)(h)],
     props: {
       label: badge.label,
+      size: 'compact',
       tone,
     },
   });

@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import { Chip } from '@studio/ui/shared/ui/chip/chip.ts';
 import { Array, Option } from 'effect';
 import { Base64 } from 'effect/encoding';
 
@@ -65,7 +66,17 @@ const DraftCardPicture = <Msg>(h: Html.H<Msg>, options: DraftCardFigureOptions) 
  * One attachment of the draft: its picture, with its caption laid over its corner.
  */
 const DraftCardFigure = <Msg>(h: Html.H<Msg>, options: DraftCardFigureOptions) => {
-  return h.figure.class(styles.figure).children(DraftCardPicture(h, options), h.figcaption.class(styles.caption).children(STAGE_TITLES.get(options.props.role)));
+  return h.figure.class(styles.figure).children(
+    DraftCardPicture(h, options),
+    Chip(h, {
+      element: h.figcaption.class(styles.caption),
+      props: {
+        label: STAGE_TITLES.get(options.props.role),
+        size: 'compact',
+        tone: 'glass',
+      },
+    }),
+  );
 };
 
 /**

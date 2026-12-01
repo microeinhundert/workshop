@@ -1,37 +1,37 @@
 {
   "interactions": {
     "groups/addition-dialog": {
-      "inp": 64
+      "inp": 56
     }
   },
   "loads": {
     "groups/group-completed": {
       "cls": 0,
-      "fcp": 112,
-      "lcp": 112,
+      "fcp": 104,
+      "lcp": 104,
       "tbt": 0,
-      "ttfb": 39
+      "ttfb": 36
     },
     "groups/group-in-progress": {
-      "cls": 0,
-      "fcp": 148,
-      "lcp": 148,
-      "tbt": 0,
-      "ttfb": 47
-    },
-    "groups/groups": {
       "cls": 0,
       "fcp": 140,
       "lcp": 140,
       "tbt": 0,
-      "ttfb": 37
+      "ttfb": 44
     },
-    "groups/groups-with-completed": {
+    "groups/groups": {
       "cls": 0,
       "fcp": 132,
       "lcp": 132,
       "tbt": 0,
-      "ttfb": 36
+      "ttfb": 50
+    },
+    "groups/groups-with-completed": {
+      "cls": 0,
+      "fcp": 112,
+      "lcp": 112,
+      "tbt": 0,
+      "ttfb": 33
     }
   }
 }

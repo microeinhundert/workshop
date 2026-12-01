@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html';
+import { Chip } from '@studio/ui/shared/ui/chip/chip.ts';
 import { SectionTitle } from '@studio/ui/shared/ui/section-title/section-title.ts';
 import { Array, String } from 'effect';
 
@@ -45,7 +46,15 @@ const DraftCardChoices = <Msg>(h: Html.H<Msg>, options: DraftCardDetailsOptions)
           },
         ],
         ({ label, stage }) => {
-          return h.div.class(styles.choice).children(h.dt.class(styles.term).children(stage), h.dd.class(styles.value).children(label));
+          return Chip(h, {
+            element: h.div,
+            props: {
+              label,
+              size: 'compact',
+              term: stage,
+              tone: 'field',
+            },
+          });
         },
       ),
     );

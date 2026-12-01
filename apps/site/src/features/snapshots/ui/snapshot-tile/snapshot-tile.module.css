@@ -48,7 +48,7 @@
 }
 
 /**
- * The source badge (`Badge` of `@studio/ui` in its glass tone) sits on the tile's bottom left corner, over the
+ * The source badge (a compact `Chip` of `@studio/ui` in its glass tone) sits on the tile's bottom left corner, over the
  * photograph. It lets a press through to the Open button.
  */
 .source {
