@@ -1,11 +1,7 @@
 import { type DoubleQuotedPart, type FileRedirection, fileRedirections, type Location, type Script, type WordPart } from '@studio/shell-syntax';
-import { Array, Option, pipe, Predicate, Result, String } from 'effect';
+import { Array, pipe, Predicate, Result, String } from 'effect';
 
-/**
- * The redirection operators that open a file for writing; `>&` writes a file when its target is no descriptor, which
- * the parser tells by naming no file for it.
- */
-const WRITING_OPERATORS = ['>', '>>', '>|', '<>', '&>', '&>>', '>&'];
+import { writesFile } from '#src/shared/model/redirection-writes.ts';
 
 /**
  * The quoting and substitution characters a substituted target drops, so the words its substitution prints and the
@@ -41,20 +37,18 @@ export interface WritingRedirection extends FileRedirection {
 }
 
 /**
- * The redirections of a script that write a file, each with the form that writes it: in compound commands,
- * substitutions and the scripts of `sh -c` too.
+ * The redirections of a script that write a file (`writesFile`), each with the form that writes it: in compound
+ * commands, substitutions and the scripts of `sh -c` too.
  */
 export const writingRedirections = (script: Script, location: Location): readonly WritingRedirection[] => {
   return Array.filterMap(fileRedirections(script, location), (found) => {
-    const { path, redirection } = found;
-
-    if (!Array.contains(WRITING_OPERATORS, redirection.operator) || (redirection.operator === '>&' && Option.isNone(path))) {
+    if (!writesFile(found)) {
       return Result.failVoid;
     }
 
     return Result.succeed({
       ...found,
-      form: `a ${redirection.operator} redirection`,
+      form: `a ${found.redirection.operator} redirection`,
     });
   });
 };
