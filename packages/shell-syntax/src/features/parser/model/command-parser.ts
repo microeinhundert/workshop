@@ -2,7 +2,7 @@ import { LookupTable } from '@studio/effect-kit';
 import { Array, Function, Option, pipe, Predicate } from 'effect';
 
 import { parseCase, parseFor, parseTestCommand } from '#src/features/parser/model/clause-parser.ts';
-import { parseGroup, parseIf, parseLoop, parseSubshell } from '#src/features/parser/model/compound-parser.ts';
+import { parseArithmeticCommand, parseGroup, parseIf, parseLoop, parseSubshell } from '#src/features/parser/model/compound-parser.ts';
 import { expectOperator, isOperator, type Parser, peek, reservedWord, skipNewlines, spanSince, take, takeOperator } from '#src/features/parser/model/parser.ts';
 import { parseSimpleCommand } from '#src/features/parser/model/simple-command-parser.ts';
 import { AndOr, type Command, FunctionDefinition, Pipeline, Script, type SimpleCommand, Statement } from '#src/features/syntax/model/syntax-tree.ts';
@@ -126,7 +126,9 @@ export const parseCommand = (parser: Parser): Command => {
   const token = peek(parser);
 
   if (isOperator(token, ['('])) {
-    return parseSubshell(parser);
+    return Option.getOrElse(parseArithmeticCommand(parser), () => {
+      return parseSubshell(parser);
+    });
   }
 
   const parse = Option.getOrElse(LookupTable.lookup(COMPOUND_PARSERS, reservedWord(token)), Function.constant(parseSimpleOrFunction));

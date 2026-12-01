@@ -2,13 +2,10 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess, unindent } from '@studio/effect-kit';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, Path } from 'effect';
+import { Duration, Effect } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-/**
- * The bundled bin `npm run build` writes, from this file's folder.
- */
-const BUNDLED_BIN = ['..', '..', 'dist', 'cli.mjs'];
+import { freshBundledBin } from '#tests/helpers/bundled-bin.ts';
 
 /**
  * How long one scenario may take.
@@ -51,7 +48,7 @@ const KILLED_HOLDER = unindent`
  * arguments; returns what it printed.
  */
 const scenario = Effect.fn('scenario')(function* (script: string) {
-  const path = yield* Path.Path;
+  const bin = yield* freshBundledBin;
 
   const copy = yield* temporaryDirectory({
     '.git/HEAD': 'ref: refs/heads/main\n',
@@ -60,7 +57,7 @@ const scenario = Effect.fn('scenario')(function* (script: string) {
   const store = yield* temporaryDirectory({});
 
   const run = yield* runProcess(
-    ChildProcess.make('sh', ['-c', script, 'scenario', path.join(import.meta.dirname, ...BUNDLED_BIN), store], {
+    ChildProcess.make('sh', ['-c', script, 'scenario', bin, store], {
       cwd: copy,
       env: {
         HARNESS_KIT_GATE_DIR: store,

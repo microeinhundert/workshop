@@ -1,11 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@studio/effect-kit';
-import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Path, pipe, Record, Schema, String } from 'effect';
 
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type HookBin, hookCommand, type HookTarget, PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
-import { configProject } from '#tests/helpers/config-files.ts';
+import { configProject, rewriteConfig } from '#tests/helpers/config-files.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { failureMessage, GUARD_CONFIG, harnessKitIn, hooksIn } from '#tests/helpers/settings-project.ts';
 
@@ -224,7 +223,7 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['settings', 'check']);
       const relative = yield* hooksIn(root, '.claude/settings.json');
 
-      yield* writeFiles(root, {
+      yield* rewriteConfig(root, {
         'harness.config.json': {
           hookBin: '/opt/harness-kit/cli.mjs',
           policies: [],

@@ -120,7 +120,7 @@ export const runHook = Effect.fn('runHook')(function* (config: readonly Policy[]
   const policies = yield* policiesOf(config);
   const loggers = yield* Layer.build(Logger.layer([CONSOLE_LOGGER]));
 
-  const exit = yield* answerHook(input.event).pipe(
+  const exit = yield* answerHook(input._tag).pipe(
     Effect.provideService(Stdio.Stdio, hookStdio(payload)),
     Effect.provideService(HookPolicies, policies),
     Effect.provideService(Console.Console, callsJoined(console)),

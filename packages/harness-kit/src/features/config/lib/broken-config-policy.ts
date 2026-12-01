@@ -50,7 +50,7 @@ export type ResolvePath = (cwd: string, file: string) => string;
 type ToolCall = Extract<
   HookInput,
   {
-    readonly event: 'PreToolUse';
+    readonly _tag: 'PreToolUse';
   }
 >;
 
@@ -149,7 +149,7 @@ const toolCallDecision = (failure: ConfigFailure, resolvePath: ResolvePath, judg
  */
 const brokenConfigDecision = (failure: ConfigFailure, resolvePath: ResolvePath, judge: Effect.Effect<CommandJudge>) => {
   return Match.type<HookInput>().pipe(
-    Match.discriminators('event')({
+    Match.tags({
       PreToolUse: toolCallDecision(failure, resolvePath, judge),
       SessionStart: () => {
         return Effect.succeed(

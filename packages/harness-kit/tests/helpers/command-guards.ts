@@ -1,10 +1,10 @@
-import { Array, Effect, Function, Option, Schema, String } from 'effect';
+import { Array, Effect, Function, Option, Schema, String, Struct } from 'effect';
 
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import type { BashRule } from '#src/features/git/lib/bash-guard.ts';
 import { AgentIdSchema, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
-import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
 import { PolicyRoot, type PolicyServices } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import type { ProjectSettings } from '#src/features/project/model/project-settings.ts';
@@ -79,9 +79,8 @@ export const bashFromAgentSession = (command: string, agentType: string): HookIn
  */
 export const bashRan = (command: string, cwd = WORK.repository): HookInput => {
   return HookInputSchema.cases.PostToolUse.make({
-    ...preToolUse(command),
+    ...Struct.omit(preToolUse(command), ['_tag']),
     cwd,
-    event: 'PostToolUse',
   });
 };
 
@@ -150,7 +149,7 @@ export const readsOf = Effect.fnUntraced(function* (rule: GuardRuleOf, repositor
  */
 export const judgeInProject = (settings: ProjectSettings) => {
   return Effect.fnUntraced(function* (rule: GuardRuleOf, repositories: ScriptedRepositories, input: HookInput) {
-    const resolver = yield* projectResolverFor(settings);
+    const resolver = yield* makeProjectResolver(settings);
 
     return yield* answerOn(rule, repositories, input).pipe(
       Effect.provideService(

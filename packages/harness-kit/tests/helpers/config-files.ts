@@ -1,5 +1,5 @@
-import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { ConfigProvider, Effect, FileSystem, Path } from 'effect';
+import { type FileTree, temporaryDirectory, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { Array, ConfigProvider, Effect, FileSystem, Path, pipe, Record, String } from 'effect';
 
 /**
  * This package's folder, which a configuration in a temporary folder imports `@studio/harness-kit` from.
@@ -38,4 +38,41 @@ export const configProject = Effect.fnUntraced(function* (files: FileTree) {
   yield* fileSystem.symlink(packageRoot, path.join(root, 'node_modules', '@studio', 'harness-kit'));
 
   return root;
+});
+
+/**
+ * The configuration files Node imports as modules, by their ending, rather than reading them as JSON.
+ */
+const MODULE_ENDINGS = ['.ts', '.mts', '.js', '.mjs'];
+
+/**
+ * Writes configuration files into a test project, replacing those it holds. A configuration module the project holds
+ * already is refused, since Node imports a module once per process and serves the first version from its ES module
+ * cache to every later load by the same URL, so a test that rewrote one would silently run on the old configuration:
+ * such a test writes the new configuration as JSON, into a new project, or under a new name it passes with `--config`.
+ */
+export const rewriteConfig = Effect.fnUntraced(function* (root: string, files: FileTree) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const modules = pipe(
+    Record.keys(files),
+    Array.filter((file) => {
+      return Array.some(MODULE_ENDINGS, (ending) => {
+        return pipe(file, String.endsWith(ending));
+      });
+    }),
+  );
+
+  const loaded = yield* Effect.filter(modules, (file) => {
+    return fileSystem.exists(path.join(root, file));
+  });
+
+  if (Array.isReadonlyArrayNonEmpty(loaded)) {
+    return yield* Effect.die(
+      new Error(`${Array.join(loaded, ', ')} is a module, which Node imports once per process and serves from its ES module cache after a rewrite: write the new configuration as JSON, into a new project, or under a new name passed with --config.`),
+    );
+  }
+
+  return yield* writeFiles(root, files);
 });

@@ -172,7 +172,7 @@ export const keepAwakeAfterVerdict = (options: KeepAwakeOptions) => {
   const rearm = Predicate.isUndefined(options.rearmOnStopBlock) || options.rearmOnStopBlock;
 
   return (input: HookInput, verdict: Verdict) => {
-    return Match.value(keepAwakeStep(input.event, verdict, rearm)).pipe(
+    return Match.value(keepAwakeStep(input._tag, verdict, rearm)).pipe(
       Match.when('arm', () => {
         return armKeepAwake(input, commands);
       }),

@@ -32,7 +32,7 @@ const debugEntryName = Effect.fn('debugEntryName')(function* (input: HookInput) 
   const millis = yield* Clock.currentTimeMillis;
   const suffix = yield* Random.nextIntBetween(0, 1_000_000);
 
-  return `debug/${millis}-${input.event}-${suffix}.log`;
+  return `debug/${millis}-${input._tag}-${suffix}.log`;
 });
 
 /**

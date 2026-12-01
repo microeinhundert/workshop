@@ -114,6 +114,44 @@ layer(SESSION_STATE_LAYER)('self-protection', (it) => {
     });
   });
 
+  it.effect('refuses a redirect whose target expands a variable the line assigned from a command substitution', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['d=$(echo .claude); echo {} > "$d/settings.json"', `export d=$(echo .claude); echo {} > "\${d}/settings.json"`, 'd="$(printf %s .cla)ude" && echo {} >> $d/settings.json', 'd=`echo .claude`; (echo {}) > "$d/settings.json"'];
+
+      const refused = yield* refusals(list, project.root, commands);
+      const answer = yield* answerTo(list, bashIn(project.root, commands[0] ?? ''));
+
+      assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
+      assert.include(answer, 'command substitution');
+    });
+  });
+
+  it.effect('resolves a redirect target from a variable the line assigned a plain value, refusing it only when it names a protected file', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['d=.claude; echo {} > "$d/settings.json"', 'd=notes; echo {} > "$d/out.json"', 'd=$(mktemp -d); echo {} > "$d/out.json"'];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, [true, false, false]);
+    });
+  });
+
+  it.effect('refuses a write a command substitution inside arithmetic runs', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const commands = ['for ((i=$(rm -rf .claude); i<1; i++)); do :; done', '(( $(echo {} > .claude/settings.json) ))', 'echo $(( $(rm -rf .claude) + 1 ))'];
+
+      const refused = yield* refusals(list, project.root, commands);
+
+      assert.deepStrictEqual(refused, Array.replicate(true, commands.length));
+    });
+  });
+
   it.effect('lets a redirect into a command substitution that names no protected file through', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);

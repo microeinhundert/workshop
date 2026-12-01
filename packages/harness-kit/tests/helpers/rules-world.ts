@@ -3,7 +3,7 @@ import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/t
 import { Array, Effect, FileSystem, Function, Match, Order, Path, type Schema, String } from 'effect';
 
 import type { RuleEntry } from '#src/features/config/model/policy-constructor.ts';
-import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { DEFAULT_PROJECT_SETTINGS, type ProjectSettings } from '#src/features/project/model/project-settings.ts';
@@ -38,7 +38,7 @@ export interface RulesSession {
  */
 export const rulesStart = Effect.fnUntraced(function* (options: Schema.Json, session: RulesSession) {
   const rule = yield* Effect.fromResult(RULES_CONSTRUCTOR.requireRule(options, session.entry ?? {}));
-  const resolver = yield* projectResolverFor(session.projects ?? DEFAULT_PROJECT_SETTINGS);
+  const resolver = yield* makeProjectResolver(session.projects ?? DEFAULT_PROJECT_SETTINGS);
 
   const decision = yield* rule.run(sessionStartIn(session.cwd)).pipe(
     Effect.provideService(

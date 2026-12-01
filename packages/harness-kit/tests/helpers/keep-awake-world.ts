@@ -42,7 +42,6 @@ const callFields = (root: string, session: string) => {
 export const promptIn = (root: string, session: string) => {
   return HookInputSchema.cases.UserPromptSubmit.make({
     ...callFields(root, session),
-    event: 'UserPromptSubmit',
     prompt: 'Fix the build',
   });
 };
@@ -53,7 +52,6 @@ export const promptIn = (root: string, session: string) => {
 export const stopIn = (root: string, session: string) => {
   return HookInputSchema.cases.Stop.make({
     ...callFields(root, session),
-    event: 'Stop',
     lastAssistantMessage: Option.none(),
     stopHookActive: false,
   });

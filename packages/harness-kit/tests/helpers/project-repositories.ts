@@ -1,7 +1,7 @@
 import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Function, Option, Record, Schema } from 'effect';
 
-import { projectResolverFor } from '#src/features/project/lib/configured-resolver.ts';
+import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';
 import { PolicyRoot, type PolicyServices } from '#src/features/project/model/policy-root.ts';
 import { NotListed, type ProjectUnresolved } from '#src/features/project/model/project-failures.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
@@ -118,7 +118,7 @@ export const repository = Effect.fnUntraced(function* (origin: Option.Option<str
  * The project the given settings resolve the repository at the given root to, or its failure.
  */
 export const resolved = Effect.fnUntraced(function* (settings: ProjectSettings, root: string) {
-  const resolver = yield* projectResolverFor(settings);
+  const resolver = yield* makeProjectResolver(settings);
 
   return yield* Effect.result(resolver.resolve(root));
 });
@@ -127,7 +127,7 @@ export const resolved = Effect.fnUntraced(function* (settings: ProjectSettings, 
  * The `_tag` of the failure the given settings resolve the repository at the given root with.
  */
 export const failureOf = Effect.fnUntraced(function* (settings: ProjectSettings, root: string) {
-  const resolver = yield* projectResolverFor(settings);
+  const resolver = yield* makeProjectResolver(settings);
 
   return yield* Effect.flip(resolver.resolve(root));
 });
@@ -163,7 +163,7 @@ export const unlistedName = (failure: NotListed | ProjectUnresolved) => {
  */
 export const placedAt = (root: string) => {
   return Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, PolicyServices | Requirements>) {
-    const resolver = yield* projectResolverFor(DEFAULT_PROJECT_SETTINGS);
+    const resolver = yield* makeProjectResolver(DEFAULT_PROJECT_SETTINGS);
 
     return yield* effect.pipe(
       Effect.provideService(

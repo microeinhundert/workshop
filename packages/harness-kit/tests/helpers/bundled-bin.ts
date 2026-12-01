@@ -1,3 +1,4 @@
+import { inject } from '@effect/vitest';
 import { runProcess } from '@studio/effect-kit';
 import { Duration, Effect, FileSystem, Number, Option, Path, Stream, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
@@ -40,6 +41,22 @@ const RUN_TIME_REPORT = `--import=data:text/javascript,import{writeFileSync}from
  * The bundled bin `npm run build` writes, from this file's folder.
  */
 const BUNDLED_BIN = ['..', '..', 'dist', 'cli.mjs'];
+
+/**
+ * The path of the bundled bin, once the global setup found it built after its sources last changed; otherwise the test
+ * stops with what is wrong and the advice to build (`tests/helpers/bundle-freshness.ts`), since a stale bundle fails
+ * like a regression of the code.
+ */
+export const freshBundledBin = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const problem = inject('staleBundle');
+
+  if (problem !== '') {
+    return yield* Effect.die(new Error(problem));
+  }
+
+  return path.join(import.meta.dirname, ...BUNDLED_BIN);
+});
 
 /**
  * Where the bundled bin runs: the environment it gets beside the test's own, its Node options, and the project Claude
@@ -90,15 +107,14 @@ const projectOptions = (run: BinRun) => {
 /**
  * Runs the bundled bin with Node as the given run says, with the Node options a hook configuration passes
  * (`HOOK_NODE_OPTIONS`), on the given arguments with the given text on its standard input; returns its exit code and
- * what it wrote. Build the package first (`npm run build`; turbo builds it before the
- * tests).
+ * what it wrote. Build the package first (`npm run build`; turbo builds it before the tests).
  */
 const runNode = Effect.fn('runNode')(function* (run: BinRun, args: readonly string[], input: Effect.Effect<string>) {
-  const path = yield* Path.Path;
+  const bin = yield* freshBundledBin;
   const text = yield* input;
 
   return yield* runProcess(
-    ChildProcess.make('node', [...HOOK_NODE_OPTIONS, ...run.nodeOptions, path.join(import.meta.dirname, ...BUNDLED_BIN), ...args], {
+    ChildProcess.make('node', [...HOOK_NODE_OPTIONS, ...run.nodeOptions, bin, ...args], {
       ...projectOptions(run),
       forceKillAfter: SHUTDOWN_GRACE,
       stdin: Stream.encodeText(Stream.make(text)),

@@ -26,7 +26,7 @@ const shellWriteReader = loadChunk(() => {
 export type ToolCall = Extract<
   HookInput,
   {
-    readonly event: 'PreToolUse';
+    readonly _tag: 'PreToolUse';
   }
 >;
 
@@ -36,7 +36,7 @@ export type ToolCall = Extract<
 export type ToolUse = Extract<
   HookInput,
   {
-    readonly event: 'PostToolUse' | 'PreToolUse';
+    readonly _tag: 'PostToolUse' | 'PreToolUse';
   }
 >;
 

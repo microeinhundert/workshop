@@ -1,8 +1,8 @@
 import { Array, Function, Match, MutableRef, Option, pipe, Result, Schema, String } from 'effect';
 
-import { type BacktickReading, type Lexer, type NestedEnd, position, reportFailure as reportLexerFailure, startLexer } from '#src/features/lexer/model/lexer.ts';
+import { type BacktickReading, type Lexer, makeLexer, type NestedEnd, position, reportFailure as reportLexerFailure } from '#src/features/lexer/model/lexer.ts';
 import { parseCommand } from '#src/features/parser/model/command-parser.ts';
-import { type Grammar, NO_CLOSERS, startParser, takeOperator } from '#src/features/parser/model/parser.ts';
+import { type Grammar, makeParser, NO_CLOSERS, takeOperator } from '#src/features/parser/model/parser.ts';
 import { parseScript } from '#src/features/parser/model/script-parser.ts';
 import { Parsed, type ParseResult, Partial, SyntaxFailure } from '#src/features/syntax/model/parse-result.ts';
 import { emptySpanAt } from '#src/features/syntax/model/span.ts';
@@ -37,7 +37,7 @@ const GRAMMAR: Grammar = {
  */
 const parseNested = (lexer: Lexer, end: NestedEnd) => {
   const start = position(lexer) - 2;
-  const parser = startParser(lexer, GRAMMAR);
+  const parser = makeParser(lexer, GRAMMAR);
 
   return Match.value(end).pipe(
     Match.when('text', () => {
@@ -62,17 +62,17 @@ const parseNested = (lexer: Lexer, end: NestedEnd) => {
  * Reads a whole text with a fresh lexer and parser, collecting failures.
  */
 const parseText = (source: string, options: ParseOptions, failures: MutableRef.MutableRef<readonly SyntaxFailure[]>) => {
-  const lexer = startLexer(
+  const lexer = makeLexer(
     {
       backticks: options.backticks,
-      offset: 0,
+      callerOffset: Function.identity,
       parseNested,
       source,
     },
     failures,
   );
 
-  const parser = startParser(lexer, GRAMMAR);
+  const parser = makeParser(lexer, GRAMMAR);
 
   return parseScript(parser, NO_CLOSERS);
 };
