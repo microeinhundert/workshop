@@ -40,7 +40,7 @@ const readingFirstResult = Effect.gen(function* () {
   const posted = yield* postedMethods;
   const first = yield* Stream.runHead(windowBridge(host.viewWindow).toolResults).pipe(Effect.forkScoped);
 
-  yield* settled(() => {
+  yield* settled('the bridge posted ui/initialize', () => {
     return MutableRef.get(posted).includes('ui/initialize');
   });
 
@@ -59,7 +59,7 @@ describe('MCP Apps window bridge', () => {
 
       const reading = yield* Stream.runDrain(windowBridge(viewWindow).toolResults).pipe(Effect.forkScoped);
 
-      yield* settled(() => {
+      yield* settled('the bridge posted ui/initialize', () => {
         return MutableRef.get(posted).includes('ui/initialize');
       });
 
@@ -74,7 +74,7 @@ describe('MCP Apps window bridge', () => {
       const { host, posted } = yield* readingFirstResult;
 
       yield* host.sendFromHost(INITIALIZE_ANSWER);
-      yield* settled(() => {
+      yield* settled('the bridge posted ui/notifications/initialized', () => {
         return MutableRef.get(posted).includes('ui/notifications/initialized');
       });
 
@@ -102,7 +102,7 @@ describe('MCP Apps window bridge', () => {
 
       yield* bridge.openLink('https://studio.example/a');
       yield* bridge.openLink('https://studio.example/b');
-      yield* settled(() => {
+      yield* settled('the host opened two links', () => {
         return MutableRef.get(opened).length === 2;
       });
 

@@ -27,7 +27,7 @@ describe('MCP Apps window bridge without a parent frame', () => {
 
       const reading = yield* Stream.runHead(windowBridge(globalThis).toolResults).pipe(Effect.timeoutOption(Duration.millis(200)), Effect.forkScoped);
 
-      yield* settled(() => {
+      yield* settled('the bridge posted ui/initialize', () => {
         return MutableRef.get(posted).includes('ui/initialize');
       });
       yield* Effect.sync(() => {

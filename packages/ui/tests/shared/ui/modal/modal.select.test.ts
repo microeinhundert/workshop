@@ -171,7 +171,7 @@ const press = (keys: string) => {
  */
 const focusTrigger = Effect.gen(function* () {
   trigger()?.focus();
-  yield* settled(isTriggerFocused);
+  yield* settled('the select trigger has focus', isTriggerFocused);
 });
 
 describe('Modal with a select in the browser', () => {
@@ -180,16 +180,16 @@ describe('Modal with a select in the browser', () => {
       const container = yield* documentContainer;
 
       yield* BrowserHost.mountEffect(Page, {}, container);
-      yield* settled(() => {
+      yield* settled('the open button is drawn', () => {
         return Predicate.isNotNull(document.querySelector('#open'));
       });
       Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>('#open'))).click();
-      yield* settled(isModalReady);
+      yield* settled('the modal is ready', isModalReady);
       yield* focusTrigger;
       yield* press('{ArrowDown}');
-      yield* settled(isSelectOpen);
+      yield* settled('the select popup is open', isSelectOpen);
       yield* press('{Escape}');
-      yield* settled(() => {
+      yield* settled('the select popup is closed', () => {
         return !isSelectOpen();
       });
       yield* quiet(isClosed);
@@ -197,7 +197,7 @@ describe('Modal with a select in the browser', () => {
 
       yield* focusTrigger;
       yield* press('{Escape}');
-      yield* settled(() => {
+      yield* settled('the modal is closed', () => {
         return !isShown();
       });
 

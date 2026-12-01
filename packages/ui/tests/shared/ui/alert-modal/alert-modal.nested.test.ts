@@ -88,7 +88,7 @@ const openViewer = Effect.gen(function* () {
   const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Viewer, {}, container);
-  yield* settled(() => {
+  yield* settled('the delete dialog popup has started', () => {
     return Predicate.isNotNull(document.querySelector(`#delete-dialog .${modalStyles.popup}:not([data-starting-style])`));
   });
 });

@@ -131,13 +131,13 @@ const openSheet = Effect.gen(function* () {
   const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Page, {}, container);
-  yield* settled(() => {
+  yield* settled('the details trigger is drawn', () => {
     return Predicate.isNotNull(document.querySelector('#details'));
   });
 
   byId('details').focus();
   byId('details').click();
-  yield* settled(() => {
+  yield* settled('the sheet has started', () => {
     return Predicate.isNotNull(document.querySelector(`.${styles.sheet}:not([data-starting-style])`));
   });
 });
@@ -155,7 +155,7 @@ const sheetElement = () => {
 const press = (keys: string, shows: () => boolean) => {
   return Effect.promise(() => {
     return userEvent.keyboard(keys);
-  }).pipe(Effect.andThen(settled(shows)));
+  }).pipe(Effect.andThen(settled(`the page shows the outcome of ${keys}`, shows)));
 };
 
 /**
@@ -225,7 +225,7 @@ describe('Sheet in the browser', () => {
       });
       const afterShort = isSteadilyShown();
       yield* swipeDown(sheet, sheet.getBoundingClientRect().height * 0.8);
-      yield* settled(() => {
+      yield* settled('the sheet is closed', () => {
         return !isShown();
       });
 
@@ -247,7 +247,7 @@ describe('Sheet in the browser', () => {
       yield* openSheet;
 
       byId('notify').click();
-      yield* settled(() => {
+      yield* settled('the toast is drawn', () => {
         return Predicate.isNotNull(document.querySelector(`.${toastStyles.toast}`));
       });
       const toast = Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>(`.${toastStyles.toast}`)));

@@ -60,7 +60,7 @@ describe('Justified virtual grid in the browser', () => {
       container.setAttribute('style', 'width: 404px;');
 
       yield* BrowserHost.mountEffect(SquaresHost, {}, container);
-      yield* settled(() => {
+      yield* settled('the grid has four rows', () => {
         return cellsPerRow(container).length === 4;
       });
 
@@ -76,11 +76,11 @@ describe('Justified virtual grid in the browser', () => {
       container.setAttribute('style', 'width: 404px;');
 
       yield* BrowserHost.mountEffect(SquaresHost, {}, container);
-      yield* settled(() => {
+      yield* settled('the grid has four rows', () => {
         return cellsPerRow(container).length === 4;
       });
       container.setAttribute('style', 'width: 808px;');
-      yield* settled(() => {
+      yield* settled('the grid has two rows', () => {
         return cellsPerRow(container).length === 2;
       });
 

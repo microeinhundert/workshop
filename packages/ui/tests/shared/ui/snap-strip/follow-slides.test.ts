@@ -77,7 +77,7 @@ const mountAlbum = Effect.gen(function* () {
   container.setAttribute('style', 'position: relative; width: 400px; height: 300px;');
 
   yield* BrowserHost.mountEffect(Album, {}, container);
-  yield* settled(() => {
+  yield* settled('the carousel is drawn', () => {
     return Predicate.isNotNull(container.querySelector('[aria-roledescription="carousel"]'));
   });
   // The mount's listeners attach on its own fiber once the element is drawn, which nothing on the page shows, so the
@@ -94,7 +94,7 @@ const mountAlbum = Effect.gen(function* () {
  * Waits for the strip's smooth scroll to come to rest at `left`.
  */
 const restAt = (strip: HTMLElement, left: number) => {
-  return settled(() => {
+  return settled('the strip is scrolled to the position', () => {
     return strip.scrollLeft === left;
   });
 };

@@ -32,17 +32,17 @@ const pollUntil = (holds: () => boolean, attempts: number) => {
 /**
  * Waits until the page shows what the test expects, looking again shortly after each miss. A component's commands and
  * subscriptions run on their own fibers, so their outcome reaches the page after the interaction returns; after a
- * bounded number of looks without the condition holding it fails with `SettledTimedOut`, naming the condition by its
- * source text, so a wait on something that never happened fails there and not at a later assertion. It waits on the
+ * bounded number of looks without the condition holding it fails with `SettledTimedOut`, naming the short `description`
+ * of what it waited for, so a wait on something that never happened fails there and not at a later assertion. It waits on the
  * Clock, so a test drives it with `TestClock.adjust` under `it.effect` or runs it live under `it.live`.
  */
-export const settled = (shows: () => boolean) => {
+export const settled = (description: string, shows: () => boolean) => {
   return pollUntil(shows, SETTLE_ATTEMPTS).pipe(
     Effect.filterOrFail(Function.identity<boolean>, () => {
       return SettledTimedOut.make({
         attempts: SETTLE_ATTEMPTS,
-        message: `The page never showed what the test waited for after ${SETTLE_ATTEMPTS} looks: ${shows.toString()}`,
-        waitedFor: shows.toString(),
+        message: `The page never showed what the test waited for after ${SETTLE_ATTEMPTS} looks: ${description}`,
+        waitedFor: description,
       });
     }),
     Effect.asVoid,

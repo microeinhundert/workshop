@@ -29,7 +29,7 @@ const startedBridge = Effect.gen(function* () {
   const bridge = windowBridge(host.viewWindow);
 
   yield* Stream.runDrain(bridge.toolResults).pipe(Effect.forkScoped);
-  yield* settled(() => {
+  yield* settled('the bridge posted ui/initialize', () => {
     return MutableRef.get(posted).includes('ui/initialize');
   });
 
@@ -48,7 +48,7 @@ describe('MCP Apps window bridge target origin', () => {
 
       yield* host.sendFromHost(INITIALIZE_ANSWER, globalThis.location.origin);
       yield* bridge.openLink('https://studio.example/a');
-      yield* settled(() => {
+      yield* settled('the host opened one link', () => {
         return MutableRef.get(opened).length === 1;
       });
 

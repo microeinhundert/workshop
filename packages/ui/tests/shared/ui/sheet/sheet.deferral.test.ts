@@ -113,7 +113,7 @@ const watchedViewer = Effect.gen(function* () {
   const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Viewer, {}, container);
-  yield* settled(() => {
+  yield* settled('the details trigger is drawn', () => {
     return Predicate.isNotNull(document.querySelector('#details'));
   });
 
@@ -149,7 +149,7 @@ describe('Sheet in the browser, as it opens', () => {
       const states = yield* watchedViewer;
 
       Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>('#details'))).click();
-      yield* settled(() => {
+      yield* settled('the sheet shows its deferred content', () => {
         return Predicate.isNotNull(document.querySelector(`.${styles.sheet}:not([data-starting-style]) p`));
       });
       const seen = MutableRef.get(states);

@@ -10,7 +10,7 @@ describe('Component views', () => {
       const polls = MutableRef.make(0);
 
       const waiting = yield* Effect.forkChild(
-        settled(() => {
+        settled('the third look', () => {
           return MutableRef.incrementAndGet(polls) === 3;
         }),
       );
@@ -26,7 +26,7 @@ describe('Component views', () => {
     return Effect.gen(function* () {
       const never = MutableRef.make(false);
 
-      const waiting = yield* settled(() => {
+      const waiting = yield* settled('the flag is raised', () => {
         return MutableRef.get(never);
       }).pipe(Effect.flip, Effect.forkChild);
 
@@ -34,8 +34,8 @@ describe('Component views', () => {
       const failure = yield* Fiber.join(waiting);
 
       assert.strictEqual(failure._tag, 'SettledTimedOut');
-      assert.include(failure.waitedFor, 'never');
-      assert.include(failure.message, 'never');
+      assert.strictEqual(failure.waitedFor, 'the flag is raised');
+      assert.include(failure.message, 'the flag is raised');
     });
   });
 

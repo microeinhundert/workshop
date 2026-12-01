@@ -109,14 +109,14 @@ const openAlert = Effect.gen(function* () {
   const container = yield* documentContainer;
 
   yield* BrowserHost.mountEffect(Library, {}, container);
-  yield* settled(() => {
+  yield* settled('the delete button is drawn', () => {
     return Predicate.isNotNull(document.querySelector('#delete'));
   });
   const button = Option.getOrThrow(Option.fromNullOr(document.querySelector<HTMLElement>('#delete')));
 
   button.focus();
   button.click();
-  yield* settled(() => {
+  yield* settled('the alert modal is open with Keep image focused', () => {
     return focused() === 'Keep image' && Predicate.isNotNull(document.querySelector(`.${modalStyles.popup}:not([data-starting-style])`));
   });
 
@@ -172,7 +172,7 @@ describe('AlertModal in the browser', () => {
       yield* Effect.promise(() => {
         return userEvent.keyboard('{Escape}');
       });
-      yield* settled(() => {
+      yield* settled('the alert modal is closed with Delete focused', () => {
         return !isShown() && focused() === 'Delete';
       });
 
@@ -219,7 +219,7 @@ describe('AlertModal in the browser', () => {
       yield* Effect.promise(() => {
         return userEvent.keyboard('{Tab}{Enter}');
       });
-      yield* settled(() => {
+      yield* settled('the alert shows its message', () => {
         return alert.querySelector('[role="alert"]')?.textContent !== '';
       });
 

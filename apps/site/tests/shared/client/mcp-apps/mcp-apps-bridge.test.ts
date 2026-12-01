@@ -30,7 +30,7 @@ describe('MCP Apps bridge', () => {
 
       const first = yield* Stream.runHead(Context.get(bridgeContext, McpAppsBridge).toolResults).pipe(Effect.forkScoped);
 
-      yield* settled(() => {
+      yield* settled('the bridge posted ui/initialize', () => {
         return MutableRef.get(posted).includes('ui/initialize');
       });
       yield* sendFromHost(TOOL_RESULT);

@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 
 /**
  * A page that never showed what a test waited for: the condition still did not hold after the last look. It names the
- * condition by its source text, so the failing test points at the wait and not at an unrelated assertion after it.
+ * condition by the description the test gave, so the failing test points at the wait and not at an unrelated assertion after it.
  */
 export class SettledTimedOut extends Schema.TaggedError<
   SettledTimedOut,
