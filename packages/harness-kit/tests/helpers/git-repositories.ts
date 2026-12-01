@@ -17,14 +17,15 @@ export const commitAll = Effect.fnUntraced(function* (root: string, message: str
 });
 
 /**
- * A temporary clone of a bare repository, removed with the scope: one commit on `main`, pushed to `origin/main`, which
- * the clone tracks, and the clone checked out on `main`.
+ * A temporary clone of a bare repository, removed with the scope: the bare repository `<name>.git` and its clone
+ * `<name>` (`clone` unless named, a project's identity read from it), one commit on `main`, pushed to `origin/main`,
+ * which the clone tracks, and the clone checked out on `main`.
  */
-export const clonedRepository = Effect.gen(function* () {
+export const clonedRepository = Effect.fnUntraced(function* (name: string = 'clone') {
   const path = yield* Path.Path;
   const folder = yield* temporaryDirectory();
-  const origin = path.join(folder, 'origin.git');
-  const root = path.join(folder, 'clone');
+  const origin = path.join(folder, `${name}.git`);
+  const root = path.join(folder, name);
 
   yield* git(folder, ['init', '--quiet', '--bare', origin]);
   yield* git(folder, ['clone', '--quiet', origin, root]);

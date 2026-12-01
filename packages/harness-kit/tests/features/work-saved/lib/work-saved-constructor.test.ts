@@ -47,7 +47,7 @@ const workSavedAnswer = Effect.fnUntraced(function* (root: string, options: Sche
  * A clone of a repository with a branch `feature/login` checked out, which the session touched, and a stop in it.
  */
 const touchedFeatureBranch = Effect.gen(function* () {
-  const repository = yield* clonedRepository;
+  const repository = yield* clonedRepository();
   yield* git(repository.root, ['checkout', '--quiet', '-b', 'feature/login']);
   const stop = yield* stopOutside(repository.root);
   yield* recordTouch(stop, repository.root);
@@ -58,7 +58,7 @@ const touchedFeatureBranch = Effect.gen(function* () {
 layer(SESSION_STATE_LAYER)('work-saved', (it) => {
   it.effect('a session that recorded nothing owes nothing', () => {
     return Effect.gen(function* () {
-      const { root } = yield* clonedRepository;
+      const { root } = yield* clonedRepository();
       yield* git(root, ['checkout', '--quiet', '-b', 'feature/login']);
       yield* writeFiles(root, {
         'notes.md': 'draft',
@@ -162,7 +162,7 @@ layer(SESSION_STATE_LAYER)('work-saved', (it) => {
 
   it.effect('a turn on a protected branch owes nothing, nor on a deploy branch of the repository’s project', () => {
     return Effect.gen(function* () {
-      const { root } = yield* clonedRepository;
+      const { root } = yield* clonedRepository();
       const stop = yield* stopOutside(root);
       yield* recordTouch(stop, root);
       yield* writeFiles(root, {

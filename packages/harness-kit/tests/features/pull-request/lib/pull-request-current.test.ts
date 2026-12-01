@@ -20,7 +20,7 @@ layer(SESSION_STATE_LAYER)('pull request current', (it) => {
     'a push records a claim and a second command on the same branch adds none; recording asks the forge nothing',
     () => {
       return Effect.gen(function* () {
-        const { root } = yield* clonedRepository;
+        const { root } = yield* clonedRepository();
         yield* git(root, ['checkout', '--quiet', '-b', BRANCH]);
 
         const { recorded, stop } = yield* currentAnswer(root, Option.none(), [bashAfter('git push -u origin HEAD', root), bashAfter('git push', root)]);
@@ -35,7 +35,7 @@ layer(SESSION_STATE_LAYER)('pull request current', (it) => {
     'git log and a backticked mention record nothing; a merge records',
     () => {
       return Effect.gen(function* () {
-        const { root } = yield* clonedRepository;
+        const { root } = yield* clonedRepository();
         yield* git(root, ['checkout', '--quiet', '-b', BRANCH]);
 
         const read = yield* currentAnswer(root, Option.none(), [bashAfter('git log --oneline', root), bashAfter('echo "run `git push` later"', root)]);
@@ -52,7 +52,7 @@ layer(SESSION_STATE_LAYER)('pull request current', (it) => {
     'silent: no claim asks nothing; a fresh body, a thread answered open, a resolved thread and a merged request owe nothing',
     () => {
       return Effect.gen(function* () {
-        const { root: untouched } = yield* clonedRepository;
+        const { root: untouched } = yield* clonedRepository();
         const noClaim = yield* currentAnswer(untouched, Option.none());
 
         const { head, root } = yield* pushedWork();

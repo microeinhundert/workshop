@@ -69,7 +69,7 @@ layer(SESSION_STATE_LAYER)('stop-command scope', (it) => {
 
   it.effect('an unparseable start date falls back to the merge base, and the check fires', () => {
     return Effect.gen(function* () {
-      const repository = yield* clonedRepository;
+      const repository = yield* clonedRepository();
       const tools = yield* toolsWith('', '{"type":"user","timestamp":"yesterday"}\n');
       yield* git(repository.root, ['checkout', '--quiet', '-b', 'feature/login']);
       yield* recordTouch(stopIn(repository.root, tools), repository.root);
@@ -87,7 +87,7 @@ layer(SESSION_STATE_LAYER)('stop-command scope', (it) => {
 
   it.effect('a branch sitting on its merge base while main moved on passes, with and without a dated transcript', () => {
     return Effect.gen(function* () {
-      const { first, root } = yield* clonedRepository;
+      const { first, root } = yield* clonedRepository();
       yield* writeFiles(root, {
         'apps/web/main.ts': 'export {};',
       });

@@ -6,7 +6,7 @@ import { Config, Effect, FileSystem, Path, Record, Schema, Tuple } from 'effect'
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { runHook } from '#src/features/testing/lib/hook-run.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
-import { commitAll } from '#tests/helpers/git-repositories.ts';
+import { clonedRepository, commitAll } from '#tests/helpers/git-repositories.ts';
 import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
@@ -182,16 +182,11 @@ const harnessFolder = Effect.fnUntraced(function* (setup: ReferenceSetup) {
  * and pushed to `origin`, which the clone tracks.
  */
 const projectClone = Effect.fnUntraced(function* (files: FileTree) {
-  const path = yield* Path.Path;
-  const folder = yield* temporaryDirectory();
-  const root = path.join(folder, 'web-app');
+  const { root } = yield* clonedRepository('web-app');
 
-  yield* git(folder, ['init', '--quiet', '--bare', 'web-app.git']);
-  yield* git(folder, ['clone', '--quiet', 'web-app.git', root]);
-  yield* git(root, ['checkout', '--quiet', '-b', 'main']);
   yield* writeFiles(root, files);
-  yield* commitAll(root, 'Start the project', '2026-01-01T10:00:00Z');
-  yield* git(root, ['push', '--quiet', '-u', 'origin', 'main']);
+  yield* commitAll(root, 'Start the project', '2026-01-02T10:00:00Z');
+  yield* git(root, ['push', '--quiet', 'origin', 'main']);
 
   return root;
 });
