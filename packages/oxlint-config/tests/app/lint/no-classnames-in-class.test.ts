@@ -25,6 +25,36 @@ ruleTester.run('studio/no-classnames-in-class', noClassnamesInClass, {
       errors: [ERROR],
       name: 'a string key and a type assertion',
     },
+    {
+      code: "import { Html } from '@effect/ui/html';\nconst chip = element.class(styles.chip, Html.classNames(styles.tone));",
+      errors: [ERROR],
+      name: 'the joined tokens as a later argument',
+    },
+    {
+      code: "import * as html from '@effect/ui/html';\nconst chip = element.class(html.Html.classNames(styles.chip));",
+      errors: [ERROR],
+      name: 'a namespace import of the package',
+    },
+    {
+      code: "import * as Html from '@effect/ui/html/Html';\nconst chip = element.class(Html.classNames(styles.chip));",
+      errors: [ERROR],
+      name: 'a namespace import of the Html module',
+    },
+    {
+      code: "import { classNames } from '@effect/ui/html/Html';\nconst chip = element.class(classNames(styles.chip));",
+      errors: [ERROR],
+      name: 'classNames imported from the Html module',
+    },
+    {
+      code: "import { Html } from '@effect/ui/html';\nconst { classNames } = Html;\nconst chip = element.class(classNames(styles.chip));",
+      errors: [ERROR],
+      name: 'classNames destructured from Html',
+    },
+    {
+      code: "import { Html } from '@effect/ui/html';\nconst cn = Html.classNames;\nconst chip = element.class(cn(styles.chip));",
+      errors: [ERROR],
+      name: 'classNames aliased by a const',
+    },
   ],
   valid: [
     "import { Html } from '@effect/ui/html';\nconst chip = element.class(styles.chip, styles[tone]);",

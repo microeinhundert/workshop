@@ -9,6 +9,8 @@ import { Effect, Option } from 'effect';
 import { CONNECTED_NOTICE, type ConnectionView } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionCard } from '#src/features/connections/ui/connection-card/connection-card.ts';
 
+import chip from '@studio/ui/shared/ui/chip/chip.module.css';
+
 /**
  * A page without a saved key and nothing in flight.
  */
@@ -45,7 +47,7 @@ layer(TestHost.layer())('Connection card', (it) => {
       assert.strictEqual(card.querySelector('section')?.getAttribute('aria-labelledby'), 'connection-title');
       assert.strictEqual(card.querySelector('#connection-title')?.textContent, 'Black Forest Labs');
       assert.strictEqual(card.querySelector('#connection-state')?.textContent, 'Not connected');
-      assert.isNull(card.querySelector('#connection-state [aria-hidden="true"]'));
+      assert.isNull(card.querySelector(`#connection-state .${chip.dot}`));
       assert.isNotNull(card.querySelector('#connection-form'));
       assert.isNull(card.querySelector('#disconnect-row'));
     });
@@ -62,7 +64,7 @@ layer(TestHost.layer())('Connection card', (it) => {
       const status = card.querySelector<HTMLElement>('output#status');
 
       assert.strictEqual(card.querySelector('#connection-state')?.textContent, 'Connected');
-      assert.isNotNull(card.querySelector('#connection-state [aria-hidden="true"]'));
+      assert.isNotNull(card.querySelector(`#connection-state .${chip.dot}`));
       assert.isNotNull(card.querySelector('#disconnect-row'));
       assert.strictEqual(status?.textContent, CONNECTED_NOTICE);
       assert.strictEqual(status?.dataset.state, 'success');

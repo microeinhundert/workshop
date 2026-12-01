@@ -1,5 +1,5 @@
 import { Button as KitButton, type ButtonProps as KitButtonProps } from '@effect/ui-kit';
-import { Html } from '@effect/ui/html';
+import type { Html } from '@effect/ui/html';
 import { Match } from 'effect';
 
 import styles from '#src/shared/ui/button/button.module.css';
@@ -30,15 +30,15 @@ export interface ButtonLinkProps extends ButtonLook {
 }
 
 /**
- * The classes of a button with the given look.
+ * The class tokens of a button with the given look, for `.class(...)`.
  */
 const buttonClass = (look: ButtonLook) => {
   return Match.value(look.variant).pipe(
     Match.when('text', () => {
-      return styles.text;
+      return [styles.text];
     }),
     Match.orElse((variant) => {
-      return Html.classNames(styles.button, styles[variant], look.isWide === true && styles.wide);
+      return [styles.button, styles[variant], look.isWide === true && styles.wide];
     }),
   );
 };
@@ -59,7 +59,7 @@ export const Button = <Msg>(h: Html.H<Msg>, options: ButtonOptions<Msg>) => {
   return KitButton(h, {
     onPress: options.onPress,
     props: options.props,
-  }).class(buttonClass(options.props));
+  }).class(...buttonClass(options.props));
 };
 
 /**
@@ -74,5 +74,5 @@ export interface ButtonLinkOptions {
  * attributes.
  */
 export const ButtonLink = <Msg>(h: Html.H<Msg>, options: ButtonLinkOptions) => {
-  return h.a.attr('href', options.props.href).class(buttonClass(options.props));
+  return h.a.attr('href', options.props.href).class(...buttonClass(options.props));
 };

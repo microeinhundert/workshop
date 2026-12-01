@@ -1,6 +1,5 @@
-import type { Html } from '@effect/ui/html';
+import { Html } from '@effect/ui/html';
 import { LookupTable } from '@studio/effect-kit';
-import { classNames } from '@studio/ui/shared/model/class-names.ts';
 import { AmbientBackdrop } from '@studio/ui/shared/ui/ambient-backdrop/ambient-backdrop.ts';
 import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PanZoom } from '@studio/ui/shared/ui/pan-zoom/pan-zoom.ts';
@@ -150,7 +149,7 @@ const ViewerSlideZoom = <Msg>(h: Html.H<Msg>, options: ViewerSlideZoomOptions) =
         alt: image.label,
         class: styles.picture,
         fallback: 'labelled',
-        fallbackClass: classNames(styles.placeholder, styles.failed),
+        fallbackClass: Html.classNames(styles.placeholder, styles.failed),
         priority,
         sizes: SLIDE_SIZES,
         src,
