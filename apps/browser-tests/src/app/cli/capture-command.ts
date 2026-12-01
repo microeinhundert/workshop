@@ -160,17 +160,12 @@ const writeModuleSizes = Effect.fnUntraced(function* (folder: string, captured: 
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  yield* Effect.forEach(
-    Option.toArray(measuredModules(captured)),
-    (sizes) => {
+  yield* Effect.transposeOption(
+    Option.map(measuredModules(captured), (sizes) => {
       return Effect.flatMap(encodeModuleSizes(sizes), (text) => {
         return fileSystem.writeFileString(path.join(folder, MODULES_FILE), `${text}\n`);
       });
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
+    }),
   );
 });
 

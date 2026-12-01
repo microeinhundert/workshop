@@ -1,3 +1,4 @@
+import { ModuleSizesSchema } from '@studio/vite-plugins/bundle-modules';
 import { Array, Option, Order, pipe, Record, Schema, Tuple } from 'effect';
 
 import { CapturedModulesSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
@@ -6,12 +7,12 @@ import { CapturedModulesSchema, type CapturedPage } from '#src/features/capture/
  * The size of every module of the Site's browser bundle, by its name: the length of its rendered code before minifying,
  * as the dev server serves it (`moduleSizes` of `@studio/vite-plugins/bundle-modules`).
  */
-export type ModuleSizes = typeof CapturedModulesSchema.fields.sizes.Type;
+export type ModuleSizes = typeof ModuleSizesSchema.Type;
 
 /**
  * The module sizes file, as JSON indented by two spaces, so a change of a module's size reads as a diff of its line.
  */
-export const ModuleSizesFileSchema = Schema.fromJsonString(CapturedModulesSchema.fields.sizes, {
+export const ModuleSizesFileSchema = Schema.fromJsonString(ModuleSizesSchema, {
   space: 2,
 });
 

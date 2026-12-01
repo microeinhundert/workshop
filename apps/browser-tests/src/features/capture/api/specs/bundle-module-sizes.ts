@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { BUNDLE_MODULES_PATH } from '@studio/vite-plugins/bundle-modules';
+import { BUNDLE_MODULES_PATH, ModuleSizesSchema } from '@studio/vite-plugins/bundle-modules';
 import { Effect, Schema } from 'effect';
 
 import { attempt, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
@@ -9,7 +9,7 @@ import { CapturedModulesSchema } from '#src/features/capture/model/captured-page
 /**
  * Reads the module sizes the dev server answers with.
  */
-const decodeModuleSizes = Schema.decodeUnknownEffect(CapturedModulesSchema.fields.sizes);
+const decodeModuleSizes = Schema.decodeUnknownEffect(ModuleSizesSchema);
 
 /**
  * The size of every module of the bundle the Site's dev server built, as it serves them on `BUNDLE_MODULES_PATH`.

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path } from 'effect';
+import { Array, Effect, FileSystem, Path, String } from 'effect';
 import { Command } from 'effect/cli';
 import { TestConsole } from 'effect/testing';
 
@@ -56,7 +56,9 @@ const loggedLines = Effect.map(TestConsole.logLines, (lines) => {
   return Array.map(lines, globalThis.String);
 });
 
-layer(NodeServices.layer)('Verify command', (it) => {
+layer(NodeServices.layer, {
+  buildPerTest: true,
+})('Verify command', (it) => {
   it.effect('reports every module that grew since the capture, the largest growth first, and still passes on it alone', () => {
     return Effect.gen(function* () {
       const folder = yield* capturedFolder();
@@ -87,7 +89,10 @@ layer(NodeServices.layer)('Verify command', (it) => {
 
       const lines = yield* loggedLines;
 
+      const growthLines = Array.filter(lines, String.startsWith('Modules that grew'));
+
       assert.include(lines, 'No module of the bundle grew since the capture.');
+      assert.deepStrictEqual(growthLines, []);
     });
   });
 

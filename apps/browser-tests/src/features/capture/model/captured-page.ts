@@ -1,3 +1,4 @@
+import { ModuleSizesSchema } from '@studio/vite-plugins/bundle-modules';
 import { Schema } from 'effect';
 
 /**
@@ -78,7 +79,7 @@ export type CapturedCheck = typeof CapturedCheckSchema.Type;
  */
 export const CapturedModulesSchema = Schema.TaggedStruct('Modules', {
   name: Schema.NonEmptyString,
-  sizes: Schema.Record(Schema.String, MeasureSchema),
+  sizes: ModuleSizesSchema,
 });
 
 /**
