@@ -29,6 +29,7 @@ test('captures the viewer of a failed image, which has no page of its own', asyn
   await capture.interaction('viewer-failed', async () => {
     await page.locator('main button[data-state]').first().click();
     await expect(viewerImages(page)).toBeVisible();
+    await expect(imageViewer(page).getByText("This image didn't finish")).toBeInViewport();
   });
 });
 

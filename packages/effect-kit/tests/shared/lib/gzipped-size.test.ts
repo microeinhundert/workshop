@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import { GzipFailed } from '#src/shared/lib/gzip-failures.ts';
 import { gzippedSize } from '#src/shared/lib/gzipped-size.ts';
 
 describe('gzippedSize', () => {
@@ -20,6 +21,22 @@ describe('gzippedSize', () => {
       const size = yield* gzippedSize(new Uint8Array(0));
 
       assert.strictEqual(size, 20);
+    });
+  });
+
+  it.effect('fails with GzipFailed, keeping the rejection as its cause, when the compressor rejects', () => {
+    return Effect.gen(function* () {
+      const rejection = new Error('compression stream rejected');
+
+      const failure = yield* gzippedSize(new Uint8Array(1), {
+        compress: () => {
+          return Promise.reject(rejection);
+        },
+      }).pipe(Effect.flip);
+
+      assert.instanceOf(failure, GzipFailed);
+      assert.strictEqual(failure.cause, rejection);
+      assert.include(failure.message, 'compression stream rejected');
     });
   });
 });

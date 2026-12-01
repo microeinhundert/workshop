@@ -180,6 +180,14 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // `widget-origin.ts` is no boot module: a pure reader that queries the `Document` its caller passes in for the
+    // studio-origin meta, and touches no global, event or frame.
+    files: ['src/app/ui/widget-origin.ts'],
+    rules: {
+      'studio/no-dom-outside-primitives': 'off',
+    },
+  },
+  {
     // The forwarding contract test executes the shipped plugin snippet in an isolated Node context.
     // Effect has no JavaScript VM primitive; production Worker code never imports this test helper.
     files: ['tests/helpers/image-forwarding.ts'],

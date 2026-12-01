@@ -18,8 +18,8 @@ const templateSpecifier = ({ expressions, quasis }: ESTree.TemplateLiteral): Opt
     return Option.none();
   }
 
-  return Option.flatMap(Array.head(quasis), ({ value }) => {
-    return Option.fromNullishOr(value.cooked);
+  return Option.flatMapNullishOr(Array.head(quasis), ({ value }) => {
+    return value.cooked;
   });
 };
 
