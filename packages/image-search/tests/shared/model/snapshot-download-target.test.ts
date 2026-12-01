@@ -8,7 +8,7 @@ import { detailWith, detailWithoutOriginal, ORIGINAL_URL, PREVIEW_URL } from '#t
 
 describe('Snapshot download target', () => {
   it('caps a downloaded file at 32 MiB', () => {
-    assert.strictEqual(MAX_ORIGINAL_BYTES, ByteSize.toNumberUnsafe(ByteSize.mebibytes(32)));
+    assert.strictEqual(ByteSize.bytes(MAX_ORIGINAL_BYTES), ByteSize.mebibytes(32));
   });
 
   it('names the provider original when its rights, host, format and size allow it', () => {

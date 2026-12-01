@@ -46,43 +46,43 @@ describe('Byte size label', () => {
 
   it.each([
     {
-      bytes: 0,
       binary: '0 B',
+      bytes: 0,
       decimal: '0 B',
     },
     {
-      bytes: 999,
       binary: '999 B',
+      bytes: 999,
       decimal: '999 B',
     },
     {
-      bytes: 1023,
       binary: '1023 B',
+      bytes: 1023,
       decimal: '1 kB',
     },
     {
-      bytes: 79_462,
       binary: '77.6 KiB',
+      bytes: 79_462,
       decimal: '79.5 kB',
     },
     {
-      bytes: 999_950,
       binary: '976.5 KiB',
+      bytes: 999_950,
       decimal: '1 MB',
     },
     {
-      bytes: 1_048_525,
       binary: '1 MiB',
+      bytes: 1_048_525,
       decimal: '1 MB',
     },
     {
-      bytes: 5_249_999,
       binary: '5 MiB',
+      bytes: 5_249_999,
       decimal: '5.2 MB',
     },
     {
-      bytes: Number.MAX_SAFE_INTEGER,
       binary: '8 PiB',
+      bytes: Number.MAX_SAFE_INTEGER,
       decimal: '9 PB',
     },
   ])('labels $bytes bytes as $binary and $decimal', ({ binary, bytes, decimal }) => {
