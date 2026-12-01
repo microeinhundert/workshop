@@ -19,7 +19,7 @@ const withService = (body: string): string => {
  * Source that imports the process modules and `Effect`, then holds the body.
  */
 const withProcess = (body: string): string => {
-  return `import { Effect, pipe } from 'effect';\nimport { ChildProcess, ChildProcessSpawner } from 'effect/process';\n${body}`;
+  return `import { Effect, Function, pipe } from 'effect';\nimport { ChildProcess, ChildProcessSpawner } from 'effect/process';\n${body}`;
 };
 
 ruleTester.run('studio/no-raw-child-process-spawn', noRawChildProcessSpawn, {
@@ -98,6 +98,11 @@ ruleTester.run('studio/no-raw-child-process-spawn', noRawChildProcessSpawn, {
       code: withProcess("const run = pipe(ChildProcess.make('x', { stdin: 'ignore' }), Effect.scoped);"),
       errors: [ERROR],
       name: 'a command in a pipe call into Effect.scoped',
+    },
+    {
+      code: withProcess("const run = Function.pipe(ChildProcess.make('x', { stdin: 'ignore' }), Effect.scoped);"),
+      errors: [ERROR],
+      name: 'a command in a pipe call of the Function module into Effect.scoped',
     },
     {
       code: withProcess('const run = Effect.scoped(ChildProcess.make`x`);'),
