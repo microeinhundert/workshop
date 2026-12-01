@@ -20,8 +20,9 @@ export type SkipState = typeof SkipStateSchema.Type;
 /**
  * The options of the work-saved Policy, as a configuration writes them:
  *
- * - `protectedBranches`: globs of the branches that are never judged (default `main` and `master`); the deploy branches
- *   of the repository's project (`deploy_branches`) are never judged either.
+ * - `protectedBranches`: globs of the branches that are never judged (default the repository's default branch, the one
+ *   `<remote>/HEAD` names, else `main`); the deploy branches of the repository's project (`deploy_branches`) are never
+ *   judged either.
  * - `require`: what a touched branch must be (default both `committed` and `pushed`).
  * - `skipStates`: the operations in progress that spare a branch (default all four).
  * - `remote`: the remote a branch that was never pushed is pushed to (default `origin`).
@@ -37,11 +38,6 @@ export const WorkSavedOptionsSchema = Schema.Struct({
  * The options of the work-saved Policy.
  */
 export type WorkSavedOptions = typeof WorkSavedOptionsSchema.Type;
-
-/**
- * The branches that are never judged when the options name none.
- */
-export const DEFAULT_PROTECTED_BRANCHES = ['main', 'master'];
 
 /**
  * The entries of a git dir that show each operation in progress.
