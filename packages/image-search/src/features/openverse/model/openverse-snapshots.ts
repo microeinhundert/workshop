@@ -9,7 +9,7 @@ import { optionalField } from '#src/shared/lib/optional-field.ts';
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
 import { settingFromNames } from '#src/shared/model/setting-evidence.ts';
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
-import { resolveLocation } from '#src/shared/model/snapshot-location.ts';
+import { resolveLocation } from '#src/shared/model/snapshot-location-resolution.ts';
 import type { ProviderPage } from '#src/shared/model/snapshot-provider.ts';
 import { type PixelSize, type Snapshot, type SnapshotOrigin, SnapshotSchema } from '#src/shared/model/snapshot.ts';
 

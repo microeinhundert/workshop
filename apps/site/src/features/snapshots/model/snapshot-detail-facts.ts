@@ -4,10 +4,11 @@ import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-d
 import type { SnapshotDetail, SnapshotExif } from '@studio/image-search/shared/model/snapshot-detail.ts';
 import type { LocationEvidence, SnapshotLocation } from '@studio/image-search/shared/model/snapshot-location.ts';
 import type { PixelSizeSchema } from '@studio/image-search/shared/model/snapshot.ts';
-import { Array, ByteSize, DateTime, Function, Match, Number, Option, pipe, String } from 'effect';
+import { Array, DateTime, Function, Match, Number, Option, pipe, String } from 'effect';
 
 import { authenticityLabel, licenceLabel, obligationsLabel, settingLabel } from '#src/features/snapshots/model/snapshot-facts.ts';
 import { locationEvidenceLabel, locationPlacesLabel } from '#src/features/snapshots/model/snapshot-location-label.ts';
+import { byteSizeLabel } from '#src/shared/lib/byte-size-label.ts';
 
 /**
  * One fact of a snapshot's detail: what it is called and how it reads.
@@ -175,10 +176,7 @@ export const exposureLabel = (exif: SnapshotExif) => {
  * A size in bytes in the largest decimal unit below it, to one decimal (`5.2 MB`).
  */
 const sizeLabel = (bytes: number) => {
-  return ByteSize.format(ByteSize.bytes(bytes), {
-    precision: 1,
-    system: 'decimal',
-  });
+  return byteSizeLabel(bytes, 'decimal');
 };
 
 /**

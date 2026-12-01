@@ -4,7 +4,7 @@ import { UNKNOWN_LOCATION } from '@studio/image-search/shared/model/snapshot-loc
 import { ProviderStatusSchema, type SnapshotScan } from '@studio/image-search/shared/model/snapshot-page.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
 import { snapshotWith } from '@studio/image-search/tests/helpers/snapshots.ts';
-import { DateTime, Struct } from 'effect';
+import { ByteSize, DateTime, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 
 /**
@@ -71,7 +71,7 @@ export const commonsSnapshotDetail = (pageId: number): SnapshotDetail => {
     attribution: 'Ada Example / Wikimedia Commons',
     description: 'A street in Munich',
     download: {
-      bytes: 5_242_880,
+      bytes: ByteSize.toNumberUnsafe(ByteSize.mebibytes(5)),
       url: `https://upload.wikimedia.org/wikipedia/commons/a/ab/Photo_${pageId}.jpg`,
     },
     exif: {

@@ -1,7 +1,7 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { BUSY, IDLE } from '@studio/ui/shared/model/mutation-progress.ts';
-import { Number, Option, Schema } from 'effect';
+import { ByteSize, Number, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { RepeatProgress } from '#src/features/results/model/repeat-display.ts';
@@ -27,7 +27,7 @@ export const READY: RepeatProgress = AsyncResult.success({
     available: true,
     downloadUrl: '/download/draft/repeat',
     mime: 'image/png',
-    size: 2_097_152,
+    size: ByteSize.toNumberUnsafe(ByteSize.mebibytes(2)),
     viewUrl: REPEAT_PAGE,
   },
   status: 'Ready',

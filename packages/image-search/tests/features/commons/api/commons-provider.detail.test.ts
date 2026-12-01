@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { firstRequest } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { Effect, Function, pipe, String, Struct } from 'effect';
+import { ByteSize, Effect, Function, pipe, String, Struct } from 'effect';
 
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';
 import { SnapshotDetailSchema } from '#src/shared/model/snapshot-detail.ts';
@@ -35,7 +35,7 @@ layer(NodeServices.layer)('Commons provider detail', (it) => {
           creator: 'Ada Example',
           description: 'A busy street & its cafe',
           download: {
-            bytes: 5_242_880,
+            bytes: ByteSize.toNumberUnsafe(ByteSize.mebibytes(5)),
             url: 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Street.jpg',
           },
           exif: {

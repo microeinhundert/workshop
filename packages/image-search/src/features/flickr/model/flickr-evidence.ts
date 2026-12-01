@@ -1,7 +1,7 @@
 import { Array, Option, pipe, String } from 'effect';
 
 import { settingFromNames } from '#src/shared/model/setting-evidence.ts';
-import { resolveLocation } from '#src/shared/model/snapshot-location.ts';
+import { resolveLocation } from '#src/shared/model/snapshot-location-resolution.ts';
 import type { Snapshot } from '#src/shared/model/snapshot.ts';
 
 /**

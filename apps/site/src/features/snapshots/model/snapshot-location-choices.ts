@@ -1,4 +1,5 @@
-import { COUNTRY_BOUNDARIES } from '@studio/image-search/shared/model/geography/country-boundaries.ts';
+import { CountryCodeSchema } from '@studio/image-search/shared/model/geography/country-code.ts';
+import { countryNameOf } from '@studio/image-search/shared/model/geography/country-names.ts';
 import { PLACES } from '@studio/image-search/shared/model/geography/places.ts';
 import { Array, Order } from 'effect';
 
@@ -27,10 +28,10 @@ export const LOCATION_FILTER_CHOICES: readonly SnapshotFilterChoice[] = [
         value: '',
       },
       ...Array.sort(
-        Array.map(COUNTRY_BOUNDARIES, (boundary) => {
+        Array.map(CountryCodeSchema.literals, (code) => {
           return {
-            label: boundary.name,
-            value: boundary.alpha2,
+            label: countryNameOf(code),
+            value: code,
           };
         }),
         BY_LABEL,
