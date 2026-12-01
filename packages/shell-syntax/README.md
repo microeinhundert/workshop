@@ -9,7 +9,7 @@ const result = parse('sudo git push');
 const commands = invocations(result.script, { cwd: process.cwd(), environment: {} });
 ```
 
-- `parse(source, { backticks })` gives the syntax tree of `Schema.TaggedClass` nodes (`Script`, `Statement`, `SimpleCommand`, `Word` and the rest, with `ParseResult`: `Parsed` or `Partial` with its `SyntaxFailure`s), each with the `Span` of its text.
+- `parse(source, { backticks })` gives the syntax tree of `Schema.TaggedClass` nodes (`Script`, `Statement`, `SimpleCommand`, `Word` and the rest, with `ParseResult`: `Parsed` or `Partial` with its `SyntaxFailure`s), each with the `Span` of its text, exact also inside a backtick pair, whose escapes it maps back. An arithmetic command, `((…))` (`ArithmeticCommand`), and a C-style `for ((…))` (`ArithmeticFor`) keep their arithmetic as its source text, as `$((…))` does; a `((` whose parentheses do not close as a pair reads as nested subshells, as the shell reads it.
 - `invocations(script, { cwd, environment })` gives the commands the text would run, as `effect/process` `ChildProcess` commands.
 - `fileRedirections(script, { cwd, environment })` gives the files the text redirects to or from (`> out`, `2>> log`, `{ …; } > out`, also inside substitutions and the scripts of `sh -c` and `eval`), each with its absolute path when the walk knows its folder and target, followed through `cd` as `invocations` follows it.
 - `liveText(result)` gives the text a line runs as code, for scans that read text rather than commands.

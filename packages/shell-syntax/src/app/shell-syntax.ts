@@ -20,6 +20,8 @@ export { Span } from '#src/features/syntax/model/span.ts';
 export {
   AndOr,
   AnyRedirection,
+  ArithmeticCommand,
+  ArithmeticFor,
   Assignment,
   Branch,
   Case,

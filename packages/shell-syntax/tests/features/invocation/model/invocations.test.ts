@@ -52,6 +52,10 @@ describe('invocations', () => {
       assert.deepStrictEqual(Array.map(sources, commandsOf), [['git push'], ['true', 'git push'], ['false', 'git push'], ['true', 'git push'], ['git push']]);
     });
 
+    it('a command in the body of a C-style for loop and after an arithmetic command matches', () => {
+      assert.deepStrictEqual(commandsOf('for ((i = 0; i < 2; i++)); do git push; done; (( n++ )) && git status'), ['git push', 'git status']);
+    });
+
     it('a command inside zsh -ic, sh -c, bash -lc and zsh -i -c matches', () => {
       const sources = ["zsh -ic 'git push'", 'sh -c "git push"', "bash -lc 'git push'", "zsh -i -c 'git push'"];
 

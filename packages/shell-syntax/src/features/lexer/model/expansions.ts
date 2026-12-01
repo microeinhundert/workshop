@@ -26,6 +26,33 @@ const BACKTICK_PAIR = /^`((?:[^`\\]|\\[\s\S])*)`/u;
 const BACKTICK_ESCAPE = /\\([`$\\])/gu;
 
 /**
+ * Where each offset of a backtick pair's text, with its escapes removed, sits in the caller's text: the caller's offset
+ * of the text's first character, moved past every backslash removed before it, so that an escaped character's span
+ * starts at its backslash.
+ */
+const backtickOffsets = (lexer: Lexer, start: number, inner: string) => {
+  const removed = pipe(
+    inner,
+    String.matchAll(BACKTICK_ESCAPE),
+    Array.fromIterable,
+    Array.map((escape, index) => {
+      return (escape.index ?? 0) - index;
+    }),
+  );
+
+  return (offset: number) => {
+    return lexer.callerOffset(
+      start +
+        1 +
+        offset +
+        Array.countBy(removed, (escaped) => {
+          return escaped < offset;
+        }),
+    );
+  };
+};
+
+/**
  * The offset of the character that closes a bracket the text is already `depth` brackets inside, or nothing when it
  * never closes.
  */
@@ -175,7 +202,7 @@ const lexBacktickSubstitution = (lexer: Lexer, start: number) => {
     {
       ...lexer,
       backticks: 'substitution',
-      offset: lexer.offset + start + 1,
+      callerOffset: backtickOffsets(lexer, start, inner),
       source: pipe(inner, String.replaceAll(BACKTICK_ESCAPE, '$1')),
     },
     lexer.failures,
@@ -213,6 +240,33 @@ export const lexExpansion = (lexer: Lexer): Option.Option<Arithmetic | CommandSu
   }
 
   return lexBareParameter(lexer, start);
+};
+
+/**
+ * The text of an arithmetic command or `for` header, `((…))`, whose first `(` the cursor is right after, consumed; or
+ * nothing, the cursor left where it is, when no second `(` follows or the parentheses close as nested subshells
+ * (`((cd a && ls) | cat)`), which the shell then reads them as.
+ */
+export const lexArithmeticCommand = (lexer: Lexer): Option.Option<string> => {
+  const start = position(lexer) - 1;
+  const inside = pipe(rest(lexer), String.slice(1));
+
+  return pipe(
+    Option.liftPredicate(lexer, (opened) => {
+      return isAt(opened, '(');
+    }),
+    Option.flatMap(() => {
+      return closingIndex(inside, '()', 2);
+    }),
+    Option.filter((index) => {
+      return pipe(inside, String.charAt(index - 1), Option.contains(')'));
+    }),
+    Option.map((index) => {
+      advance(lexer, index + 2);
+
+      return pipe(lexer.source, String.slice(start, position(lexer)));
+    }),
+  );
 };
 
 /**

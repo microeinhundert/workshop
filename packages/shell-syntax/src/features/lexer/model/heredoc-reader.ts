@@ -1,6 +1,6 @@
 import { Function, MutableRef, Number, Option, pipe, RegExp, String } from 'effect';
 
-import { type Lexer, position, rest } from '#src/features/lexer/model/lexer.ts';
+import { type Lexer, position } from '#src/features/lexer/model/lexer.ts';
 import { Span } from '#src/features/syntax/model/span.ts';
 
 /**
@@ -26,24 +26,16 @@ export interface HeredocBody {
 const LEADING_TABS = /^\t+/gmu;
 
 /**
- * Where the next heredoc body of the current line starts: after the bodies already read for the line, or after the
- * line's newline; nothing when the line is the last.
+ * Where the next heredoc body of the current line starts: after the bodies already read for the line, or where the
+ * next line starts; nothing when the line is the last.
  */
-const nextBodyStart = (lexer: Lexer) => {
+const nextBodyStart = (lexer: Lexer, lineStart: Option.Option<number>) => {
   return pipe(
     MutableRef.get(lexer.heredocLine),
     Option.map(({ resume }) => {
       return resume;
     }),
-    Option.orElse(() => {
-      return pipe(
-        rest(lexer),
-        String.indexOf('\n'),
-        Option.map((index) => {
-          return position(lexer) + index + 1;
-        }),
-      );
-    }),
+    Option.orElse(Function.constant(lineStart)),
   );
 };
 
@@ -91,11 +83,12 @@ const closingLineIn = (text: string, opener: HeredocOpener) => {
 };
 
 /**
- * Reads the body of a heredoc opened on the current line, which the lexer then skips, or nothing when its delimiter
- * never arrives: the held lines are then read as commands, as if the opener were none.
+ * Reads the body of a heredoc opened on the current line, given where the next line starts, which the lexer then
+ * skips, or nothing when its delimiter never arrives: the held lines are then read as commands, as if the opener were
+ * none.
  */
-export const readHeredocBody = (lexer: Lexer, opener: HeredocOpener): Option.Option<HeredocBody> => {
-  return Option.flatMap(nextBodyStart(lexer), (bodyStart) => {
+export const readHeredocBody = (lexer: Lexer, opener: HeredocOpener, lineStart: Option.Option<number>): Option.Option<HeredocBody> => {
+  return Option.flatMap(nextBodyStart(lexer, lineStart), (bodyStart) => {
     const text = pipe(lexer.source, String.slice(bodyStart));
 
     return Option.map(closingLineIn(text, opener), (closing) => {
@@ -107,8 +100,8 @@ export const readHeredocBody = (lexer: Lexer, opener: HeredocOpener): Option.Opt
       return {
         body: opener.stripTabs ? pipe(body, String.replaceAll(LEADING_TABS, '')) : body,
         bodySpan: Span.make({
-          end: resume + lexer.offset,
-          start: bodyStart + lexer.offset,
+          end: lexer.callerOffset(resume),
+          start: lexer.callerOffset(bodyStart),
         }),
       };
     });

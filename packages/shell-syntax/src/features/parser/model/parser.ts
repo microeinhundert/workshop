@@ -49,7 +49,7 @@ export interface Parser {
 export const makeParser = (lexer: Lexer, grammar: Grammar): Parser => {
   return {
     grammar,
-    lastEnd: MutableRef.make(lexer.offset + MutableRef.get(lexer.cursor)),
+    lastEnd: MutableRef.make(lexer.callerOffset(MutableRef.get(lexer.cursor))),
     lexer,
     lookahead: MutableRef.make(Option.none()),
   };
@@ -138,6 +138,22 @@ export const reportFailure = (parser: Parser, message: string, span: Span) => {
       }),
     ),
   );
+};
+
+/**
+ * Reads, straight from the lexer, text the tokens cannot carry, such as the inside of `((…))`, after the token read
+ * ahead: when `read` takes it, that token is dropped and the last token taken ends where `read` stopped. `read` leaves
+ * the cursor where it is when it gives nothing.
+ */
+export const takeLexed = <Value>(parser: Parser, read: (lexer: Lexer) => Option.Option<Value>) => {
+  peek(parser);
+
+  return Option.map(read(parser.lexer), (value) => {
+    MutableRef.set(parser.lookahead, Option.none());
+    MutableRef.set(parser.lastEnd, parser.lexer.callerOffset(MutableRef.get(parser.lexer.cursor)));
+
+    return value;
+  });
 };
 
 /**

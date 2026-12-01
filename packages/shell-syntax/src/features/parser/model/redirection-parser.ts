@@ -2,6 +2,7 @@ import { Function, Option, pipe, Predicate } from 'effect';
 
 import { readHeredocBody } from '#src/features/lexer/model/heredoc-reader.ts';
 import { collectUntilNone } from '#src/features/lexer/model/lexer.ts';
+import { nextLineStart } from '#src/features/lexer/model/token-lexer.ts';
 import type { Operator, Token } from '#src/features/lexer/model/token.ts';
 import { matchOperator, type Parser, peek, reportFailure, spanSince, take } from '#src/features/parser/model/parser.ts';
 import { emptySpanAt } from '#src/features/syntax/model/span.ts';
@@ -56,10 +57,14 @@ const parseHeredoc = (parser: Parser, operator: Token, descriptor: Option.Option
   const target = parseTarget(parser, operator);
   const delimiter = wordText(target);
 
-  const body = readHeredocBody(parser.lexer, {
-    delimiter,
-    stripTabs,
-  });
+  const body = readHeredocBody(
+    parser.lexer,
+    {
+      delimiter,
+      stripTabs,
+    },
+    nextLineStart(parser.lexer),
+  );
 
   return Heredoc.make({
     body: Option.map(body, ({ body: text }) => {

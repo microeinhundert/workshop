@@ -1,9 +1,10 @@
-import { Array } from 'effect';
+import { Array, Option, pipe } from 'effect';
 
+import { lexArithmeticCommand } from '#src/features/lexer/model/expansions.ts';
 import { collectUntilNone } from '#src/features/lexer/model/lexer.ts';
-import { expectOperator, expectReserved, isReserved, type Parser, readIf, spanSince, take, takeReserved } from '#src/features/parser/model/parser.ts';
+import { expectOperator, expectReserved, isOperator, isReserved, type Parser, peek, readIf, spanSince, take, takeLexed, takeReserved } from '#src/features/parser/model/parser.ts';
 import { parseRedirections } from '#src/features/parser/model/redirection-parser.ts';
-import { Branch, Group, If, Loop, Subshell } from '#src/features/syntax/model/syntax-tree.ts';
+import { ArithmeticCommand, Branch, Group, If, Loop, Subshell } from '#src/features/syntax/model/syntax-tree.ts';
 
 /**
  * A script up to some reserved words.
@@ -12,6 +13,36 @@ export const scriptUntil = (parser: Parser, words: readonly string[]) => {
   return parser.grammar.script(parser, {
     operators: [],
     words,
+  });
+};
+
+/**
+ * The `((…))` at the head of the stream, taken, as its text: nothing when the head is no `(`, or its parentheses
+ * close as nested subshells.
+ */
+export const takeArithmetic = (parser: Parser) => {
+  return pipe(
+    Option.liftPredicate(peek(parser), (token) => {
+      return isOperator(token, ['(']);
+    }),
+    Option.flatMap(() => {
+      return takeLexed(parser, lexArithmeticCommand);
+    }),
+  );
+};
+
+/**
+ * An arithmetic command, `((…))`, when one is at the head of the stream.
+ */
+export const parseArithmeticCommand = (parser: Parser) => {
+  const start = peek(parser).span.start;
+
+  return Option.map(takeArithmetic(parser), (text) => {
+    return ArithmeticCommand.make({
+      redirections: parseRedirections(parser),
+      span: spanSince(parser, start),
+      text,
+    });
   });
 };
 

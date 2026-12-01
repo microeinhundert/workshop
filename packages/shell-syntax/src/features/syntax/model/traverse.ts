@@ -74,7 +74,7 @@ export const commandWords = (command: Command): readonly Word[] => {
  */
 export const commandScripts = (command: Command): readonly Script[] => {
   return Match.value(command).pipe(
-    Match.tag('For', 'FunctionDefinition', 'Group', 'Subshell', ({ body }) => {
+    Match.tag('ArithmeticFor', 'For', 'FunctionDefinition', 'Group', 'Subshell', ({ body }) => {
       return [body];
     }),
     Match.tag('Loop', ({ body, condition }) => {

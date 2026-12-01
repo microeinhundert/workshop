@@ -65,7 +65,7 @@ const parseText = (source: string, options: ParseOptions, failures: MutableRef.M
   const lexer = makeLexer(
     {
       backticks: options.backticks,
-      offset: 0,
+      callerOffset: Function.identity,
       parseNested,
       source,
     },

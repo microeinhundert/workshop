@@ -271,6 +271,33 @@ export class For extends Schema.TaggedClass<
 }) {}
 
 /**
+ * A C-style `for` loop, `for ((init; test; step))`: its header as its source text, and its body.
+ */
+export class ArithmeticFor extends Schema.TaggedClass<
+  ArithmeticFor,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ArithmeticFor', {
+  ...COMPOUND_FIELDS,
+  body: NestedScript,
+  header: Schema.String,
+}) {}
+
+/**
+ * An arithmetic command, `((…))`, kept as its source text.
+ */
+export class ArithmeticCommand extends Schema.TaggedClass<
+  ArithmeticCommand,
+  {
+    readonly brand: unique symbol;
+  }
+>()('ArithmeticCommand', {
+  ...COMPOUND_FIELDS,
+  text: Schema.String,
+}) {}
+
+/**
  * One arm of a `case` command: its patterns and its body.
  */
 export class CaseArm extends Schema.TaggedClass<
@@ -315,7 +342,7 @@ export class FunctionDefinition extends Schema.TaggedClass<
 /**
  * A command of any kind.
  */
-export const Command = Schema.Union([SimpleCommand, Subshell, Group, If, Loop, For, Case, FunctionDefinition]);
+export const Command = Schema.Union([SimpleCommand, Subshell, Group, If, Loop, For, ArithmeticFor, ArithmeticCommand, Case, FunctionDefinition]);
 
 /**
  * A command of any kind.
