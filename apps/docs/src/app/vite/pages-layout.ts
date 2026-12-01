@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Path, pipe, String } from 'effect';
+import { Effect, FileSystem, Function, Path, pipe, String } from 'effect';
 
 /**
  * The extension of the data React Router writes beside each path it prerenders, which a navigation in the browser loads
@@ -15,11 +15,11 @@ const resourceData = Effect.fn('resourceData')(function* (pages: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  const files = yield* fileSystem.readDirectory(pages, {
-    recursive: true,
+  const found = yield* fileSystem.glob(`**/*${DATA_EXTENSION}`, {
+    root: pages,
   });
 
-  return yield* Effect.filter(Array.filter(files, String.endsWith(DATA_EXTENSION)), (data) => {
+  return yield* Effect.filter(found, (data) => {
     return fileSystem.stat(path.join(pages, pipe(data, String.slice(0, -DATA_EXTENSION.length)))).pipe(
       Effect.map((info) => {
         return info.type === 'File';
