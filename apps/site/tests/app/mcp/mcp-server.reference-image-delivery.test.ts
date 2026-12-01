@@ -4,7 +4,7 @@ import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
 import { Array, Effect, Record, Schema, String } from 'effect';
 import { McpSchema } from 'effect/ai';
 
-import { MAX_PREVIEW_SIDE } from '#src/features/drafts/model/reference-preview.ts';
+import { CARD_THUMBNAIL, MAX_PREVIEW_SIDE } from '#src/features/drafts/model/reference-preview.ts';
 import { keysUnder } from '#tests/helpers/bucket.ts';
 import { forwardImages } from '#tests/helpers/image-forwarding.ts';
 import { dimensionsOf, storedFormOf } from '#tests/helpers/image-inspection.ts';
@@ -115,7 +115,7 @@ layer(NodeServices.layer)('Saved reference image delivery', (it) => {
     IMAGE_WORK_TIMEOUT,
   );
 
-  it.effect('caches the preview of each saved reference beside its image', () => {
+  it.effect('caches the preview and the card thumbnail of each saved reference beside its image', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
 
@@ -125,7 +125,9 @@ layer(NodeServices.layer)('Saved reference image delivery', (it) => {
 
       const scene = yield* Effect.fromNullishOr(read.images.scene);
 
-      assert.deepStrictEqual(keysUnder(fixture.bucket, imagePreviewPrefix(scene.id)), [`${imagePreviewPrefix(scene.id)}v1/agent-${MAX_PREVIEW_SIDE}`]);
+      const prefix = imagePreviewPrefix(scene.id);
+
+      assert.sameMembers(keysUnder(fixture.bucket, prefix), [`${prefix}v1/agent-${MAX_PREVIEW_SIDE}`, String.concat(prefix, CARD_THUMBNAIL.key)]);
     });
   });
 

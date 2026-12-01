@@ -1,13 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
 import { forgetCalls, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { Effect, Struct } from 'effect';
+import { Array, Effect, pipe, String, Struct } from 'effect';
 import { McpSchema } from 'effect/ai';
 
+import { CARD_THUMBNAIL } from '#src/features/drafts/model/reference-preview.ts';
 import { prepared } from '#tests/helpers/reference-scenarios.ts';
 import { blocksOf, summaryText } from '#tests/helpers/tool-content.ts';
 
 describe('Image-free draft state', () => {
-  it.effect('retains the reviewed draft and reference metadata without asset reads or writes', () => {
+  it.effect('retains the reviewed draft and reference metadata, reading only the cached card thumbnails', () => {
     return Effect.gen(function* () {
       const { draft, fixture } = yield* prepared;
 
@@ -26,7 +27,11 @@ describe('Image-free draft state', () => {
       const submissions = yield* fixture.submissions;
 
       assert.deepStrictEqual(state, Struct.omit(read, ['imageContents', 'images']));
-      assert.isEmpty(recordedCalls(fixture.bucket.gets));
+      assert.isTrue(
+        Array.every(recordedCalls(fixture.bucket.gets), ([key]) => {
+          return pipe(key, String.endsWith(`/${CARD_THUMBNAIL.key}`));
+        }),
+      );
       assert.isEmpty(recordedCalls(fixture.bucket.puts));
       assert.isEmpty(recordedCalls(fixture.bucket.deletes));
       assert.isEmpty(submissions);

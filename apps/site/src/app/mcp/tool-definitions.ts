@@ -54,7 +54,9 @@ export const ComposeCreate = Tool.make('compose_create', {
   description: 'Create an empty composition draft',
   failure: ToolFailureSchema,
   success: DraftViewSchema,
-}).annotateMerge(STUDIO_TOOL);
+})
+  .annotateMerge(STUDIO_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Lists the saved generations of every draft.
@@ -86,7 +88,9 @@ export const ComposeDraftState = Tool.make('compose_draft_state', {
   failure: ToolFailureSchema,
   parameters: DraftAddressSchema,
   success: DraftViewSchema,
-}).annotateMerge(READING_TOOL);
+})
+  .annotateMerge(READING_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Reads a draft with its reference images, which reach the model as image content.
@@ -113,6 +117,7 @@ export const ComposeAttachImage = Tool.make('compose_attach_image', {
 })
   .annotateMerge(STUDIO_TOOL)
   .annotate(Tool.Meta, {
+    ...TOOL_WIDGET_META,
     'openai/fileParams': ['file'],
   });
 
@@ -125,7 +130,9 @@ export const ComposeAttachImageUrl = Tool.make('compose_attach_image_url', {
   failure: ToolFailureSchema,
   parameters: WebAttachmentRequestSchema,
   success: DraftViewSchema,
-}).annotateMerge(OPEN_WORLD_TOOL);
+})
+  .annotateMerge(OPEN_WORLD_TOOL)
+  .annotate(Tool.Meta, TOOL_WIDGET_META);
 
 /**
  * Detaches one optional named reference from a draft.

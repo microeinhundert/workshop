@@ -24,10 +24,10 @@ export const WidgetAppCard = <Msg>(h: Html.H<Msg>, options: WidgetAppCardOptions
     },
     onSome: (card) => {
       return WidgetCard.match(card, {
-        DraftCard: ({ draftId }) => {
+        DraftCard: (draft) => {
           return DraftCard(h, {
             props: {
-              draftId,
+              card: draft.card,
             },
           });
         },

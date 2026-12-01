@@ -45,6 +45,7 @@ const makeDraftOperations = Effect.gen(function* () {
     read: draft.read,
     removeReference: committed(draft.removeReference),
     status: draft.status,
+    thumbnails: draft.thumbnails,
     update: committed(draft.update),
   };
 });

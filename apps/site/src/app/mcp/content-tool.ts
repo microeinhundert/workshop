@@ -40,6 +40,11 @@ type ToolFailure = AuthenticationError | StudioFailure;
 type Encode<Presented, Encoded> = (presented: Presented) => Effect.Effect<Encoded, OperationError>;
 
 /**
+ * The `_meta` of a tool result, which only the widget that shows the result receives.
+ */
+type ResultMeta = { readonly [Key in string]: Schema.Json };
+
+/**
  * How a tool whose result carries more than JSON answers MCP calls: the linked view it answers with, whose input
  * schema decodes the call's arguments, its structured content, its JSON text summary, the image or resource-link
  * content that follows the summary, and the error result of a failure.
@@ -47,6 +52,7 @@ type Encode<Presented, Encoded> = (presented: Presented) => Effect.Effect<Encode
 interface ContentSpec<Input, Value, Presented, Name extends string = string> {
   readonly blocks: (presented: Presented) => readonly McpSchema.ContentBlock[];
   readonly failure: (error: ToolFailure) => McpSchema.CallToolResult;
+  readonly meta?: Encode<Presented, ResultMeta>;
   readonly structured: Encode<Presented, unknown>;
   readonly summary: Encode<Presented, string>;
   readonly tool: ContentTool<Name>;
@@ -80,7 +86,7 @@ const presentationFailure = (cause: Schema.SchemaError) => {
 /**
  * Encodes values through a codec, reporting a failure as a value Studio cannot present.
  */
-const presentingWith = <Type, Encoded>(codec: Schema.Codec<Type, Encoded>) => {
+export const presentingWith = <Type, Encoded>(codec: Schema.Codec<Type, Encoded>) => {
   const encode = Schema.encodeEffect(codec);
 
   return (value: Type) => {
@@ -217,6 +223,19 @@ const describeTool = Effect.fnUntraced(function* (tool: ContentTool) {
 });
 
 /**
+ * The `_meta` of a successful call, which only the widget that shows the result receives: the tool's own, or none.
+ */
+const resultMeta = Effect.fnUntraced(function* <Input, Value, Presented>(spec: ContentSpec<Input, Value, Presented>, presented: Presented) {
+  if (Predicate.isUndefined(spec.meta)) {
+    return {};
+  }
+
+  return {
+    _meta: yield* spec.meta(presented),
+  };
+});
+
+/**
  * Presents a successful call: the structured content, its summary, then the tool's extra content.
  */
 const completeResult = Effect.fnUntraced(function* <Input, Value, Presented>(spec: ContentSpec<Input, Value, Presented>, input: Input) {
@@ -225,6 +244,7 @@ const completeResult = Effect.fnUntraced(function* <Input, Value, Presented>(spe
   const text = yield* spec.summary(presented);
 
   return McpSchema.CallToolResult.make({
+    ...(yield* resultMeta(spec, presented)),
     content: [
       McpSchema.TextContent.make({
         text,

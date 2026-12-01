@@ -5,12 +5,14 @@ import type { Studio } from '#src/app/lib/studio-service.ts';
 import { attachmentFailureResult, logAttachmentFailed, logAttachmentStarted } from '#src/app/mcp/attachment-diagnostics.ts';
 import { groupLink, inspectionImage, referenceImages, resultLink, snapshotImages } from '#src/app/mcp/content-blocks.ts';
 import { contentTool, encodeJsonWith, encodeWith, failureResult, outputs, type RegisteredContentTool, withoutBlocks } from '#src/app/mcp/content-tool.ts';
+import { draftCardMeta, draftCardOutputs } from '#src/app/mcp/draft-card-outputs.ts';
 import { inspectionOutput } from '#src/app/mcp/inspection-output.ts';
 import { referenceOutput } from '#src/app/mcp/reference-output.ts';
 import { snapshotInspectionOutput } from '#src/app/mcp/snapshot-inspection-output.ts';
-import { SnapshotInspect } from '#src/app/mcp/snapshot-tool-definitions.ts';
-import { ComposeAttachImage, ComposeAttachImageUrl, ComposeGenerateGroup, ComposeGroupStatus, ComposeInspectImage, ComposePollGroup, ComposeRead, ComposeResult, ComposeResultChunk } from '#src/app/mcp/tool-definitions.ts';
+import { ComposeAttachSnapshot, SnapshotInspect } from '#src/app/mcp/snapshot-tool-definitions.ts';
+import { ComposeAttachImage, ComposeAttachImageUrl, ComposeCreate, ComposeDraftState, ComposeGenerateGroup, ComposeGroupStatus, ComposeInspectImage, ComposePollGroup, ComposeRead, ComposeResult, ComposeResultChunk } from '#src/app/mcp/tool-definitions.ts';
 import type { ContentToolkit } from '#src/app/mcp/tool-registry.ts';
+import { withDraftCard } from '#src/app/views/draft-card-view.ts';
 import { LINKED_VIEWS } from '#src/app/views/linked-views.ts';
 import { SNAPSHOT_TOOL_VIEWS } from '#src/app/views/snapshot-tool-views.ts';
 import type { AttachmentRequest, WebAttachmentRequest } from '#src/features/drafts/model/attachment-request.ts';
@@ -46,24 +48,45 @@ type ContentToolName = keyof typeof ContentToolkit.tools;
  */
 const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName]: RegisteredContentTool<Name> }>({
   compose_attach_image: contentTool({
-    ...outputs(ComposeAttachImage.successSchema),
+    ...draftCardOutputs(ComposeAttachImage.successSchema),
     blocks: withoutBlocks,
     failure: attachmentFailureResult,
     tool: ComposeAttachImage,
-    view: {
+    view: withDraftCard({
       ...LINKED_VIEWS.attachImage,
       run: attachImage,
-    },
+    }),
   }),
   compose_attach_image_url: contentTool({
-    ...outputs(ComposeAttachImageUrl.successSchema),
+    ...draftCardOutputs(ComposeAttachImageUrl.successSchema),
     blocks: withoutBlocks,
     failure: attachmentFailureResult,
     tool: ComposeAttachImageUrl,
-    view: {
+    view: withDraftCard({
       ...LINKED_VIEWS.attachWebImage,
       run: attachWebImage,
-    },
+    }),
+  }),
+  compose_attach_snapshot: contentTool({
+    ...draftCardOutputs(ComposeAttachSnapshot.successSchema),
+    blocks: withoutBlocks,
+    failure: failureResult,
+    tool: ComposeAttachSnapshot,
+    view: withDraftCard(SNAPSHOT_TOOL_VIEWS.attachSnapshot),
+  }),
+  compose_create: contentTool({
+    ...draftCardOutputs(ComposeCreate.successSchema),
+    blocks: withoutBlocks,
+    failure: failureResult,
+    tool: ComposeCreate,
+    view: withDraftCard(LINKED_VIEWS.create),
+  }),
+  compose_draft_state: contentTool({
+    ...draftCardOutputs(ComposeDraftState.successSchema),
+    blocks: withoutBlocks,
+    failure: failureResult,
+    tool: ComposeDraftState,
+    view: withDraftCard(LINKED_VIEWS.draftState),
   }),
   compose_generate_group: contentTool({
     ...outputs(ComposeGenerateGroup.successSchema),
@@ -95,12 +118,19 @@ const CONTENT_TOOL_LAYERS = LookupTable.make<{ readonly [Name in ContentToolName
     view: LINKED_VIEWS.pollGroup,
   }),
   compose_read: contentTool({
-    blocks: referenceImages,
+    blocks: ({ view }) => {
+      return referenceImages(view);
+    },
     failure: failureResult,
-    structured: flow(referenceOutput, encodeWith(ComposeRead.successSchema)),
-    summary: encodeJsonWith(DraftReadSummarySchema),
+    meta: draftCardMeta,
+    structured: ({ view }) => {
+      return encodeWith(ComposeRead.successSchema)(referenceOutput(view));
+    },
+    summary: ({ view }) => {
+      return encodeJsonWith(DraftReadSummarySchema)(view);
+    },
     tool: ComposeRead,
-    view: LINKED_VIEWS.read,
+    view: withDraftCard(LINKED_VIEWS.read),
   }),
   compose_result: contentTool({
     ...outputs(ComposeResult.successSchema),
