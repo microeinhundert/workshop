@@ -1,4 +1,6 @@
-import { Array, Boolean, Function, Match, Option, pipe, Predicate, Schema, String } from 'effect';
+import { Array, Match, Option, pipe, Predicate, Schema, String } from 'effect';
+
+import { nameSegments, PathSegment, patternSegments, segmentsMeet } from '#src/shared/model/glob-match.ts';
 
 /**
  * What self-protection guards, each of which a configuration may switch off:
@@ -55,133 +57,152 @@ export interface ProtectedWrite {
 }
 
 /**
- * The names of Claude Code's settings files in a `.claude` folder.
+ * Any number of segments, none included.
  */
-const SETTINGS_FILES = ['settings.json', 'settings.local.json'];
+const ANY_DEPTH = PathSegment.AnyDepth();
 
 /**
- * A kit state folder in a git dir: `.git/harness-kit`, or a linked worktree's `.git/worktrees/<name>/harness-kit`.
+ * A path an area holds, as segments that may hold wildcards: `path`, which a write reaches by naming it (a removal of
+ * a folder holding it too, when `held`), or a folder only a removal reaches (`removal`).
  */
-const GIT_STATE_FOLDER = /\/\.git\/(?:worktrees\/[^/]+\/)?harness-kit(?:\/|$)/u;
+interface AreaPath {
+  readonly held: boolean;
+  readonly removal: boolean;
+  readonly segments: readonly PathSegment[];
+}
 
 /**
- * The segments of an absolute path.
+ * A path an area holds, which a write reaches by naming it, or a removal by naming a folder that holds it when `held`.
  */
-const segments = (path: string) => {
-  return pipe(path, String.split('/'), Array.filter(String.isNonEmpty));
-};
-
-/**
- * The last segment of a path, and the one before it.
- */
-const lastTwo = (path: string) => {
-  const parts = segments(path);
-
+const areaPath = (segments: readonly PathSegment[], held: boolean): AreaPath => {
   return {
-    folder: Option.getOrElse(Array.get(parts, parts.length - 2), Function.constant('')),
-    name: Option.getOrElse(Array.last(parts), Function.constant('')),
+    held,
+    removal: false,
+    segments,
   };
 };
 
 /**
- * Whether a path is the given folder or lies in it.
+ * The given places, each reached by a write naming it and by a removal of a folder that holds it.
  */
-const within = (folder: string) => {
-  return (path: string) => {
-    return path === folder || pipe(path, String.startsWith(`${pipe(folder, String.replace(/\/+$/u, ''))}/`));
-  };
+const placePaths = (places: readonly string[]) => {
+  return Array.map(places, (place) => {
+    return areaPath(nameSegments(place), true);
+  });
 };
 
 /**
- * Whether a write reaches one of the given places: names it, or, for a removal, names a folder that holds it.
+ * The given folders, each reached by a write into it and by a removal of a folder that holds it.
  */
-const reaches = (write: FileWrite, places: readonly string[]) => {
-  return Array.some(places, (place) => {
-    if (place === write.path) {
+const folderPaths = (folders: readonly string[]) => {
+  return Array.flatMap(folders, (folder) => {
+    return [areaPath([...nameSegments(folder), ANY_DEPTH], false), areaPath(nameSegments(folder), true)];
+  });
+};
+
+/**
+ * The paths that reach Claude Code's settings wherever they lie: a settings file in any `.claude` folder, and, for a
+ * removal, a `.claude` folder.
+ */
+const SETTINGS_PATTERNS: readonly AreaPath[] = [
+  areaPath(patternSegments('**/.claude/settings.json'), false),
+  areaPath(patternSegments('**/.claude/settings.local.json'), false),
+  {
+    held: false,
+    removal: true,
+    segments: patternSegments('**/.claude'),
+  },
+];
+
+/**
+ * The paths that reach a plugin's hooks wherever they lie: any `hooks/hooks.json`.
+ */
+const PLUGIN_HOOKS_PATTERNS: readonly AreaPath[] = [areaPath(patternSegments('**/hooks/hooks.json'), false)];
+
+/**
+ * The paths that reach the kit's state wherever it lies: a `harness-kit` folder in a git dir, `.git/harness-kit` or a
+ * linked worktree's `.git/worktrees/<name>/harness-kit`, and everything in it.
+ */
+const STATE_PATTERNS: readonly AreaPath[] = [areaPath(patternSegments('**/.git/harness-kit/**'), false), areaPath(patternSegments('**/.git/worktrees/*/harness-kit/**'), false)];
+
+/**
+ * The paths of an area, for its places.
+ */
+const areaPaths = (places: ProtectedPlaces, area: ProtectedArea): readonly AreaPath[] => {
+  return Match.value(area).pipe(
+    Match.when('config', () => {
+      return placePaths(places.config);
+    }),
+    Match.when('settings', () => {
+      return [...SETTINGS_PATTERNS, ...placePaths(places.settings)];
+    }),
+    Match.when('pluginHooks', () => {
+      return [...PLUGIN_HOOKS_PATTERNS, ...placePaths(places.pluginHooks)];
+    }),
+    Match.when('state', () => {
+      return [...STATE_PATTERNS, ...folderPaths(places.state)];
+    }),
+    Match.exhaustive,
+  );
+};
+
+/**
+ * Whether a write, as the segments of its path, may reach one of an area's paths: name it, or, for a removal, name a
+ * folder that holds it (`held`) or a folder only a removal reaches.
+ */
+const reachesPath = (written: readonly PathSegment[], removal: boolean) => {
+  return ({ held, removal: removalOnly, segments }: AreaPath) => {
+    if (removalOnly && !removal) {
+      return false;
+    }
+
+    if (segmentsMeet(written, segments)) {
       return true;
     }
 
-    return write.removal && within(write.path)(place);
-  });
+    if (!removal || !held) {
+      return false;
+    }
+
+    return segmentsMeet([...written, ANY_DEPTH], segments);
+  };
 };
 
 /**
- * Whether a write reaches Claude Code's settings: a settings file in a `.claude` folder, or, for a removal, a `.claude`
- * folder or a folder holding one of the given settings files.
+ * The first of some writes that may reach one of the guarded areas, with the area, each path read into segments by
+ * `segmentsOf`; none when every write stays out of them.
  */
-const reachesSettings = (write: FileWrite, places: readonly string[]) => {
-  const { folder, name } = lastTwo(write.path);
-  const settingsFile = folder === '.claude' && Array.contains(SETTINGS_FILES, name);
-  const settingsFolder = write.removal && name === '.claude';
+const firstReaching = (segmentsOf: (path: string) => readonly PathSegment[]) => {
+  return (places: ProtectedPlaces, guarded: readonly ProtectedArea[], writes: readonly FileWrite[]): Option.Option<ProtectedWrite> => {
+    return Array.findFirst(writes, (write) => {
+      const reaches = reachesPath(segmentsOf(write.path), write.removal);
 
-  return Boolean.some([settingsFile, settingsFolder, reaches(write, places)]);
-};
-
-/**
- * Whether a write reaches a plugin's hooks: a `hooks/hooks.json`, or one of the given ones.
- */
-const reachesPluginHooks = (write: FileWrite, places: readonly string[]) => {
-  const { folder, name } = lastTwo(write.path);
-
-  if (folder === 'hooks' && name === 'hooks.json') {
-    return true;
-  }
-
-  return reaches(write, places);
-};
-
-/**
- * Whether a write reaches the kit's state: a path in a state folder of a git dir or in one of the given ones, or, for a
- * removal, a folder that holds one of them.
- */
-const reachesState = (write: FileWrite, places: readonly string[]) => {
-  const inPlace = Array.some(places, (place) => {
-    return within(place)(write.path);
-  });
-
-  return Boolean.some([GIT_STATE_FOLDER.test(write.path), inPlace, reaches(write, places)]);
-};
-
-/**
- * Whether a write reaches the given area.
- */
-const reachesArea = (places: ProtectedPlaces, write: FileWrite) => {
-  return (area: ProtectedArea) => {
-    return Match.value(area).pipe(
-      Match.when('config', () => {
-        return reaches(write, places.config);
-      }),
-      Match.when('settings', () => {
-        return reachesSettings(write, places.settings);
-      }),
-      Match.when('pluginHooks', () => {
-        return reachesPluginHooks(write, places.pluginHooks);
-      }),
-      Match.when('state', () => {
-        return reachesState(write, places.state);
-      }),
-      Match.exhaustive,
-    );
+      return pipe(
+        Array.findFirst(guarded, (area) => {
+          return Array.some(areaPaths(places, area), reaches);
+        }),
+        Option.map((area) => {
+          return {
+            area,
+            write,
+          };
+        }),
+      );
+    });
   };
 };
 
 /**
  * The first of the given writes that reaches one of the guarded areas, with the area; none when every write stays out
- * of them.
+ * of them. Each path is read as written, whatever characters it holds.
  */
-export const protectedWrite = (places: ProtectedPlaces, guarded: readonly ProtectedArea[], writes: readonly FileWrite[]): Option.Option<ProtectedWrite> => {
-  return Array.findFirst(writes, (write) => {
-    return pipe(
-      Array.findFirst(guarded, reachesArea(places, write)),
-      Option.map((area) => {
-        return {
-          area,
-          write,
-        };
-      }),
-    );
-  });
-};
+export const protectedWrite = firstReaching(nameSegments);
+
+/**
+ * The first of the given writes whose path is a pattern the shell expands (`rm dist/*`, `tee .claude/{a,b}.json`)
+ * that may reach one of the guarded areas, with the area; none when no name it may expand to lies in them.
+ */
+export const patternWrite = firstReaching(patternSegments);
 
 /**
  * The text that names a protected area's places: the configuration's file names, the settings and plugin hook paths,
@@ -191,7 +212,7 @@ const areaMentions = (places: ProtectedPlaces, area: ProtectedArea) => {
   return Match.value(area).pipe(
     Match.when('config', () => {
       return Array.map(places.config, (file) => {
-        return lastTwo(file).name;
+        return pipe(file, String.split('/'), Array.lastNonEmpty);
       });
     }),
     Match.when('settings', () => {
