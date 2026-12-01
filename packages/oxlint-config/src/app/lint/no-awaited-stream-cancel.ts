@@ -10,16 +10,18 @@ import { staticKeyName } from '../../shared/lib/static-name.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * Whether a call is `source.cancel()`, a cancel that takes no argument.
+ * Whether a call is `source.cancel(…)`, with or without a reason: either returns the promise of the cancel.
  */
-const isCancelCall = ({ arguments: passed, callee }: ESTree.CallExpression): boolean => {
-  return (
-    Array.isReadonlyArrayEmpty(passed) &&
-    Option.exists(Option.liftPredicate(unwrapSyntax(callee), isNodeOfType('MemberExpression')), (member) => {
-      return isMemberNamed(member, 'cancel');
-    })
-  );
+const isCancelCall = ({ callee }: ESTree.CallExpression): boolean => {
+  return Option.exists(Option.liftPredicate(unwrapSyntax(callee), isNodeOfType('MemberExpression')), (member) => {
+    return isMemberNamed(member, 'cancel');
+  });
 };
+
+/**
+ * The Effect constructors whose function the effect waits on: a cancel returned from one is waited for.
+ */
+const WAITING_CONSTRUCTORS = ['Effect.tryPromise', 'Effect.promise'];
 
 /**
  * Whether a call's value is waited for: it is awaited, returned from a block, or the body of an arrow function.
@@ -35,15 +37,15 @@ const isWaitedFor = (call: ESTree.CallExpression): boolean => {
 };
 
 /**
- * Whether a function is the `try` of an `Effect.tryPromise` call, given as the property of its options or as its
- * first argument.
+ * Whether a function is the function of an `Effect.tryPromise` or `Effect.promise` call: the `try` property of its
+ * options or its first argument.
  */
 const isTryOfTryPromise = (references: References, candidate: ESTree.Node): boolean => {
   const { parent } = candidate;
 
   return Match.value(parent).pipe(
     Match.discriminator('type')('CallExpression', (call) => {
-      return isReferenceTo(references, call.callee, ['Effect.tryPromise']) && containsNode(Array.head(call.arguments), candidate);
+      return isReferenceTo(references, call.callee, WAITING_CONSTRUCTORS) && containsNode(Array.head(call.arguments), candidate);
     }),
     Match.discriminator('type')('Property', (property) => {
       return (
@@ -58,7 +60,7 @@ const isTryOfTryPromise = (references: References, candidate: ESTree.Node): bool
           Option.fromNullishOr(property.parent?.parent),
           Option.filter(isNodeOfType('CallExpression')),
           Option.exists(({ callee }) => {
-            return isReferenceTo(references, callee, ['Effect.tryPromise']);
+            return isReferenceTo(references, callee, WAITING_CONSTRUCTORS);
           }),
         )
       );
@@ -68,7 +70,7 @@ const isTryOfTryPromise = (references: References, candidate: ESTree.Node): bool
 };
 
 /**
- * Whether the function a call sits in is the `try` of an `Effect.tryPromise`.
+ * Whether the function a call sits in is the function of an `Effect.tryPromise` or `Effect.promise`.
  */
 const inTryPromise = (references: References, call: ESTree.CallExpression): boolean => {
   return pipe(
@@ -80,7 +82,7 @@ const inTryPromise = (references: References, call: ESTree.CallExpression): bool
 };
 
 /**
- * Bans waiting for a stream's `cancel()` inside the `try` of an `Effect.tryPromise`: the effect then holds its fiber
+ * Bans waiting for a stream's `cancel(…)` inside the function of an `Effect.tryPromise` or `Effect.promise`: the effect then holds its fiber
  * until storage settles the cancel, which it may never do, so an aborted request hangs on it. `cancelStream` starts
  * the cancel on a detached fiber and returns without waiting.
  */
@@ -103,10 +105,10 @@ export const noAwaitedStreamCancel = defineRule({
   },
   meta: {
     docs: {
-      description: 'Disallow waiting for a stream cancel inside `Effect.tryPromise`; use `cancelStream`.',
+      description: 'Disallow waiting for a stream cancel inside `Effect.tryPromise` or `Effect.promise`; use `cancelStream`.',
     },
     messages: {
-      awaitedCancel: 'This `Effect.tryPromise` waits for a `cancel()` that storage may never settle, which holds the fiber that gave the stream up. Release it with `cancelStream` (`shared/lib/cancelled-stream.ts`), or `releasedAssetBody` for a stored asset.',
+      awaitedCancel: 'This effect waits for a `cancel()` that storage may never settle, which holds the fiber that gave the stream up. Release it with `cancelStream` (`shared/lib/cancelled-stream.ts`), or `releasedAssetBody` for a stored asset.',
     },
     type: 'problem',
   },

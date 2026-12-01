@@ -45,7 +45,7 @@ describe('Opening a widget link', () => {
 
   it.effect('opens no link on another origin, over plain http, with userinfo or that is no URL', () => {
     return Effect.gen(function* () {
-      const opened = yield* openedFor(['https://evil.example/results', 'http://flux-compose-studio.freecoast8.chatgpt.site/', 'https://user:secret@flux-compose-studio.freecoast8.chatgpt.site/', 'file:///etc/passwd', 'not a url']);
+      const opened = yield* openedFor(['https://evil.example/results', STUDIO_ORIGIN.replace('https://', 'http://'), STUDIO_ORIGIN.replace('https://', 'https://user:secret@'), 'file:///etc/passwd', 'not a url']);
 
       assert.deepStrictEqual(opened, []);
     });
