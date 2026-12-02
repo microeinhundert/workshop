@@ -163,7 +163,7 @@ export const captureFolder = Effect.fnUntraced(function* (out: Option.Option<str
 /**
  * The states named by `--state`, or every state when none is named; fails when a name is no state.
  */
-const selectedStates = (names: readonly string[]) => {
+export const selectedStates = (names: readonly string[]) => {
   const stateNames = Array.map(CAPTURE_STATES, (state) => {
     return state.name;
   });
