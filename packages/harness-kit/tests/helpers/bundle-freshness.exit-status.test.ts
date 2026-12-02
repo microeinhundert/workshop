@@ -40,9 +40,12 @@ const NO_THRESHOLDS = ['--coverage.thresholds.lines=0', '--coverage.thresholds.b
 
 /**
  * The environment of the nested run beside this run's own: without what this Vitest run sets for its workers, so that the
- * nested Vitest starts as `npm run test:coverage` does in a shell.
+ * nested Vitest starts as `npm run test:coverage` does in a shell, and without colour, which Turborepo and CI turn on and
+ * whose codes would split the summary lines the cases read.
  */
 const NESTED_ENVIRONMENT = {
+  FORCE_COLOR: undefined,
+  NO_COLOR: '1',
   NODE_V8_COVERAGE: undefined,
   VITEST: undefined,
   VITEST_MODE: undefined,

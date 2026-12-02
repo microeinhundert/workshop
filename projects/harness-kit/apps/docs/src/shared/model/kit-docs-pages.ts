@@ -78,9 +78,10 @@ const SIBLING_LINK = /\]\((?<name>[a-z0-9-]+)\.md(?<anchor>#[^)]*)?\)/gu;
 const README_LINK = '](../README.md)';
 
 /**
- * A link to harness-kit's glossary, which the site does not render, with the section it points at.
+ * A link to harness-kit's glossary, which the site does not render, with the section it points at: any relative path
+ * up to a `GLOSSARY.md`, so the link holds wherever the kit's docs sit.
  */
-const GLOSSARY_LINK = /\]\(\.\.\/\.\.\/\.\.\/projects\/harness-kit\/GLOSSARY\.md(?<anchor>#[^)]*)?\)/gu;
+const GLOSSARY_LINK = /\]\((?:\.\.\/)+(?:[\w-]+\/)*GLOSSARY\.md(?<anchor>#[^)]*)?\)/gu;
 
 /**
  * harness-kit's glossary on the repository's default branch.
