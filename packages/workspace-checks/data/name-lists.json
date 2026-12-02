@@ -1,5 +1,96 @@
 {
-  "consumptionPoints": [],
+  "consumptionPoints": [
+    {
+      "file": ".agents/skills/impeccable/reference/new-work.md",
+      "projects": ["studio"],
+      "reason": "Not this project: a vendored third-party skill (.agents/VENDORED.md), installed by the skills CLI and not edited here, uses the word in its own text."
+    },
+    {
+      "file": ".agents/skills/pr/SKILL.md",
+      "projects": ["studio"],
+      "reason": "Not this project: a vendored third-party skill (.agents/VENDORED.md), installed by the skills CLI and not edited here, uses the word in its own text."
+    },
+    {
+      "file": ".claude/settings.json",
+      "projects": ["harness-kit"],
+      "reason": "The generated hook settings run the harness kit's bin, which the root consumes for its own hooks."
+    },
+    {
+      "file": ".github/workflows/harness-kit-release.yml",
+      "projects": ["harness-kit"],
+      "reason": "harness-kit's release workflow, named after the project."
+    },
+    {
+      "file": ".github/workflows/studio-browser-tests.yml",
+      "projects": ["studio"],
+      "reason": "The Studio's browser-tests workflow, named after the project."
+    },
+    {
+      "file": ".github/workflows/studio-release.yml",
+      "projects": ["studio"],
+      "reason": "The Studio's release workflow, named after the project."
+    },
+    {
+      "file": ".github/workflows/studio.yml",
+      "projects": ["studio"],
+      "reason": "The Studio's own CI workflow, named after the project."
+    },
+    {
+      "file": "GLOSSARY-MAP.md",
+      "projects": ["harness-kit", "studio"],
+      "reason": "The glossary map is the one index of the contexts, one per project."
+    },
+    {
+      "file": "harness.config.ts",
+      "projects": ["harness-kit"],
+      "reason": "The root's harness configuration imports the harness kit and names its paths; a person edits it (the kit's self-protection)."
+    },
+    {
+      "file": "package-lock.json",
+      "projects": ["harness-kit", "studio"],
+      "reason": "The lockfile names every workspace."
+    },
+    {
+      "file": "package.json",
+      "projects": ["harness-kit", "studio"],
+      "reason": "The root's dependency on the harness kit, and its scripts that run the Studio's dev server and browser-tests command."
+    },
+    {
+      "file": "projects/harness-kit/docs/reference-harness/inventory/01-core-hooks.md",
+      "projects": ["studio"],
+      "reason": "Not this project: the reference harness quotes another organisation, refine-studio, as written (its README)."
+    },
+    {
+      "file": "projects/harness-kit/docs/reference-harness/inventory/03-tracker-jira.md",
+      "projects": ["studio"],
+      "reason": "Not this project: the reference harness quotes another organisation, refine-studio, as written (its README)."
+    },
+    {
+      "file": "projects/harness-kit/docs/reference-harness/inventory/04-stacks-backend-frontend.md",
+      "projects": ["studio"],
+      "reason": "Not this project: the reference harness quotes another organisation, refine-studio, as written (its README)."
+    },
+    {
+      "file": "projects/harness-kit/docs/reference-harness/inventory/05-ops.md",
+      "projects": ["studio"],
+      "reason": "Not this project: the reference harness quotes another organisation, refine-studio, as written (its README)."
+    },
+    {
+      "file": "projects/harness-kit/docs/reference-harness/inventory/06-bin-tooling.md",
+      "projects": ["studio"],
+      "reason": "Not this project: the reference harness quotes another organisation, refine-studio, as written (its README)."
+    },
+    {
+      "file": "projects/harness-kit/docs/reference-harness/spec.md",
+      "projects": ["studio"],
+      "reason": "Not this project: the reference harness quotes another organisation, refine-studio, as written (its README)."
+    },
+    {
+      "file": "scripts/prepare.sh",
+      "projects": ["harness-kit"],
+      "reason": "The root's prepare script builds the harness kit on every install, so its hooks run."
+    }
+  ],
   "repository": {
     "name": "workshop",
     "places": [
@@ -18,6 +109,22 @@
       {
         "file": "docs/adr/0015-one-monorepo-of-projects.md",
         "reason": "The decision that named the repository records the name it chose."
+      },
+      {
+        "file": ".agents/skills/effect/references/community-sources.md",
+        "reason": "Not this repository: the playbook cites the external effect-workshop repository by its name."
+      },
+      {
+        "file": ".agents/skills/impeccable/reference/document.md",
+        "reason": "Not this repository: a vendored third-party text uses the word on its own (.agents/VENDORED.md)."
+      },
+      {
+        "file": ".agents/skills/impeccable/reference/shape.md",
+        "reason": "Not this repository: a vendored third-party text uses the word on its own (.agents/VENDORED.md)."
+      },
+      {
+        "file": ".agents/skills/impeccable/reference/visualize.md",
+        "reason": "Not this repository: a vendored third-party text uses the word on its own (.agents/VENDORED.md)."
       }
     ]
   },
