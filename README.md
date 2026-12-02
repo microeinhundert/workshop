@@ -17,7 +17,7 @@ The rest of the repository is development tooling that is never published: [`app
 - The plugin is app-backed: its tools, app identity and connection come from the Site. The plugin's own authored content is its skill ([`apps/plugin/skills/flux-person-compose-studio/`](apps/plugin/skills/flux-person-compose-studio/)), which tells ChatGPT how to run a composition with the `compose_*` tools. [`apps/plugin/.app.json`](apps/plugin/.app.json) binds the plugin to the Site's app.
 - Behavior changes to tools, pages or storage belong in `apps/site/`. Changes to conversational guidance belong in `apps/plugin/`.
 
-Development rules for the Site are in [`apps/site/AGENTS.md`](apps/site/AGENTS.md), [`apps/site/CONVENTIONS.md`](apps/site/CONVENTIONS.md) and [`apps/site/ARCHITECTURE.md`](apps/site/ARCHITECTURE.md); local development is described in [`apps/site/README.md`](apps/site/README.md).
+Development rules for the Site are in [`apps/site/AGENTS.md`](apps/site/AGENTS.md), [`apps/site/CONVENTIONS.md`](apps/site/CONVENTIONS.md) (on top of the repository's [`docs/conventions.md`](docs/conventions.md)) and [`apps/site/ARCHITECTURE.md`](apps/site/ARCHITECTURE.md); local development is described in [`apps/site/README.md`](apps/site/README.md).
 
 ## Development
 

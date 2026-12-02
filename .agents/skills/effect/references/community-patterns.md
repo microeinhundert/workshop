@@ -155,7 +155,7 @@ export class StorageFailure extends Schema.TaggedError<StorageFailure>()('Storag
 - **Edge gotcha (cloudstash v4 migration).** `Effect.runPromise` rejects with the typed error itself, and its `message` is empty.
   - Add `override get message()` on errors that can reach a Worker or HTTP boundary (huly-mcp, t3code).
   - Alternatively, map every error to a response before running.
-- **Fit for Studio?** Yes. Studio's errors are `Schema.TaggedError` classes in `*-failures.ts` modules, as CONVENTIONS.md requires.
+- **Fit for Studio?** Yes. Studio's errors are `Schema.TaggedError` classes in `*-failures.ts` modules, as `docs/conventions.md` requires.
 
 ### 2.2 Recover with `catchTag` / `catchTags`; reserve `catchCause` for edges
 
@@ -196,7 +196,7 @@ const hideUnexpected = Effect.fn('Http.hideUnexpected')(function* (cause: Cause.
 - Barake's stricter house rule bans `orDie`. Instead, use `Effect.die` in explicit `catchTag` branches, so the reason for the defect is visible.
 - Handle defects once, at the edge, with `Effect.catchCause` / `catchDefect` ✅.
 
-**Fit for Studio?** Yes. CONVENTIONS.md already restricts defects to foreign-API boundaries.
+**Fit for Studio?** Yes. `docs/conventions.md` already restricts defects to foreign-API boundaries.
 
 ---
 

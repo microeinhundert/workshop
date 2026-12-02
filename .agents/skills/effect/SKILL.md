@@ -5,7 +5,7 @@ description: Playbook for writing, reviewing or refactoring Studio code that use
 
 # Effect 4 playbook (Studio)
 
-Installed version: `effect@4.1.6` (with `effect/sql`), `@effect/sql-d1@4.1.6`, `@effect/vitest@4.1.6`, `@effect/platform-node@4.1.6` and `@effect/sql-sqlite-node@4.1.6` (tooling and tests only). The playbook covers the Site and every workspace package that uses Effect; a path without a package prefix (`src/…`, `tests/…`, `scripts/…`, `tooling/…`, `CONVENTIONS.md`) is the Site's, under `apps/site/`, and `node_modules/` is the repository root's. Every API name in this skill is an export of `node_modules/effect` 4.1.6; anything not checked is marked _(unverified)_. A note "verified in <version>" names the version its behaviour was probed on.
+Installed version: `effect@4.1.6` (with `effect/sql`), `@effect/sql-d1@4.1.6`, `@effect/vitest@4.1.6`, `@effect/platform-node@4.1.6` and `@effect/sql-sqlite-node@4.1.6` (tooling and tests only). The playbook covers the Site and every workspace package that uses Effect; a path without a package prefix (`src/…`, `tests/…`, `scripts/…`, `tooling/…`) is the Site's, under `apps/site/`, and `node_modules/` is the repository root's. Every API name in this skill is an export of `node_modules/effect` 4.1.6; anything not checked is marked _(unverified)_. A note "verified in <version>" names the version its behaviour was probed on.
 
 Authority order when sources disagree:
 
@@ -14,7 +14,7 @@ Authority order when sources disagree:
 3. `effect.website/docs/v4/*` and `github.com/Effect-TS/effect/migration/*.md`
 4. Anything written for Effect 3 (blog posts, older answers, training data): treat as wrong until verified.
 
-Project rules that shape every snippet below: arrow functions with block bodies (generators passed to `Effect.gen`/`Effect.fn` excepted), ≤ 10 statements and ≤ 30 lines per function, no returned ternaries, JSDoc on every function and module constant, hexagonal layering (see `CONVENTIONS.md`). Snippets omit JSDoc for brevity; real code must have it.
+Project rules that shape every snippet below: arrow functions with block bodies (generators passed to `Effect.gen`/`Effect.fn` excepted), ≤ 10 statements and ≤ 30 lines per function, no returned ternaries, JSDoc on every function and module constant, hexagonal layering (see `docs/conventions.md` at the repository root). Snippets omit JSDoc for brevity; real code must have it.
 
 ## Mental model
 

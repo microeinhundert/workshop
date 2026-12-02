@@ -4,4 +4,4 @@ Test support that knows nothing of the Site, for every package's tests. Its one 
 
 A helper that knows the Site stays in `apps/site/tests/helpers/`, the R2 bucket doubles among them.
 
-A test's `console` output shows in an agent session only with `npx vp test run --silent=false`: see "Seeing a test's output" in [`apps/site/CONVENTIONS.md`](../../apps/site/CONVENTIONS.md).
+A test's `console` output shows in an agent session only with `npx vp test run --silent=false`: see "Seeing a test's output" in [`docs/conventions.md`](../../docs/conventions.md).

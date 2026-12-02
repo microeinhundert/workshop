@@ -194,7 +194,7 @@ A job the fake never accepted polls as `Task not found`.
 
 ## Code rules
 
-The package follows the code rules of `apps/site/CONVENTIONS.md`, with these differences:
+The package follows the code rules of `docs/conventions.md`, with these differences:
 
 - Specs (the `specs/` folders below `src/features/*/api/` and `src/shared/api/`) use Playwright's Promise-based API with `async` functions.
 - A spec reads a value out of the page through `page.exposeFunction`: the page calls the exposed function and Node keeps what it was given, since the lint bans `window`, `Reflect.get` and type assertions. `recordFocusAtClose` in `src/shared/api/specs/library-grid.ts` exposes `FOCUS_REPORT`, which an init script calls with what has focus whenever a dialog closes.

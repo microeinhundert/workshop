@@ -44,7 +44,7 @@ Every package's `lint` script is `house-lint`, this package's bin (`src/app/cli.
 
 ## Stylesheet comments
 
-Oxlint reads no CSS, so the form of a stylesheet's comments (`apps/site/CONVENTIONS.md`) is checked by a test: `tests/shared/lib/stylesheet-comments.workspace.test.ts` reads every stylesheet `git ls-files` lists and names each comment that `strayCommentLines` (`src/shared/lib/stylesheet-comments.ts`) rejects as `<path>:<line>`. This package's `turbo.json` adds the stylesheets below every package's `src/` to the inputs of `test` and `test:coverage`, so the test reruns when one changes; the test also fails on a tracked stylesheet outside them, which those inputs would miss.
+Oxlint reads no CSS, so the form of a stylesheet's comments (`docs/conventions.md`) is checked by a test: `tests/shared/lib/stylesheet-comments.workspace.test.ts` reads every stylesheet `git ls-files` lists and names each comment that `strayCommentLines` (`src/shared/lib/stylesheet-comments.ts`) rejects as `<path>:<line>`. This package's `turbo.json` adds the stylesheets below every package's `src/` to the inputs of `test` and `test:coverage`, so the test reruns when one changes; the test also fails on a tracked stylesheet outside them, which those inputs would miss.
 
 ## Applying every lint fix
 

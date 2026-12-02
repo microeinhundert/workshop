@@ -17,7 +17,7 @@ The authority is the documentation of the **installed** version, read from the r
 5. The implementation in `node_modules/effect/src/internal/**` only to settle what an API does when its comment is silent. Behavior found there is fact, not a documented guarantee; say which it is.
 6. To find which module and export to read, the [primitive map](../skills/effect/references/primitive-map.md) of the playbook: a map of where to look, not evidence; what the export it leads to documents is the evidence.
 
-The project's own files are **claims to verify, not evidence**: the Effect playbook `.agents/skills/effect/SKILL.md` and its `references/`, `AGENTS.md` and `apps/site/AGENTS.md`, `apps/site/CONVENTIONS.md`, `apps/site/ARCHITECTURE.md` and the packages' `README.md` files. A project rule that is stricter than Effect's docs is the owner's choice and is not a finding. Code that follows the project rule but contradicts Effect's docs is a finding.
+The project's own files are **claims to verify, not evidence**: the Effect playbook `.agents/skills/effect/SKILL.md` and its `references/`, `AGENTS.md` and `apps/site/AGENTS.md`, `docs/conventions.md`, `apps/site/CONVENTIONS.md`, `apps/site/ARCHITECTURE.md` and the packages' `README.md` files. A project rule that is stricter than Effect's docs is the owner's choice and is not a finding. Code that follows the project rule but contradicts Effect's docs is a finding.
 
 Read `node_modules/effect/package.json` first and state the version you audited against.
 

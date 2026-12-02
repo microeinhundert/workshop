@@ -144,7 +144,7 @@ export const noVitestSpies = defineRule({
         'Do not import Vitest’s mocking (`vi`, `MockInstance` and the like). Script a double as Effect state (`scriptedEffect` for a port that returns an Effect, `scriptedOperation` for a Promise or plain port, `scriptedFetch`, `scriptedBucket`) or provide a layer.',
       mockMethod: 'This is the API of a Vitest mock. Script the double as Effect state (`answerNext`, `answerAlways`) and read its calls with `recordedCalls`.',
       vitestSpy:
-        'A test cannot stub a browser global. Take it through a layer seam that reads it from a thunk, as `Clipboard.layerFrom(() => navigator.clipboard)` does, and pass a scripted thunk in the test (CONVENTIONS.md, Browser globals). Otherwise do not spy or stub with Vitest: script the double as Effect state (`scriptedEffect` for a port that returns an Effect, `scriptedOperation` for a Promise or plain port, `scriptedFetch`, `scriptedBucket`) or provide a layer (`Layer.succeed(Service, …)`).',
+        'A test cannot stub a browser global. Take it through a layer seam that reads it from a thunk, as `Clipboard.layerFrom(() => navigator.clipboard)` does, and pass a scripted thunk in the test (`docs/conventions.md`, Browser globals). Otherwise do not spy or stub with Vitest: script the double as Effect state (`scriptedEffect` for a port that returns an Effect, `scriptedOperation` for a Promise or plain port, `scriptedFetch`, `scriptedBucket`) or provide a layer (`Layer.succeed(Service, …)`).',
     },
     type: 'problem',
   },

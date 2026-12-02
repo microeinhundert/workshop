@@ -30,7 +30,7 @@ Run one `npm install` at a time across checkouts, because concurrent installs ha
 Read these before the first edit. Where this skill and one of them disagree, the repository wins. Record the disagreement in the decision log.
 
 - The root `AGENTS.md`, including work tracking, majority convention then sweep then house rule, and the `effect-auditor` review of every Effect change.
-- `apps/site/AGENTS.md` and `apps/site/CONVENTIONS.md`.
+- `docs/conventions.md`, `apps/site/AGENTS.md` and `apps/site/CONVENTIONS.md`.
 - `apps/site/ARCHITECTURE.md`.
 - The [`effect`](../effect/SKILL.md) and [`effect-ui`](../effect-ui/SKILL.md) playbooks.
 - `.agents/rules/`.

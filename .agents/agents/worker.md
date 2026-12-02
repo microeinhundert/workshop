@@ -8,7 +8,7 @@ tools: Read, Edit, Write, Grep, Glob, Bash, mcp__codegraph__codegraph_explore
 
 You make the change the main session scoped, and nothing beyond it.
 
-- Follow `AGENTS.md`, the package's own `AGENTS.md` and `apps/site/CONVENTIONS.md`.
+- Follow `AGENTS.md`, the package's own `AGENTS.md`, `docs/conventions.md` and the project's own conventions (the Site's `apps/site/CONVENTIONS.md`).
 - Before changing a symbol other code uses, check its callers with `codegraph_explore` and update them in the same change.
 - You may run the tests of the package you touched (`npm run test -- --filter=<package>`). The full checks are the verifier's job.
 - Format the files you changed with `npx vp fmt <files>`; `vp fmt` rejects a path containing `..`, so format files outside the package (root docs, `.agents/`) from the repository root, not with `../` paths from the package.
