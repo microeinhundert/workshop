@@ -1,8 +1,9 @@
 import { Effect, Option, Predicate, String } from 'effect';
-import { Headers, HttpServerRequest, HttpServerResponse, UrlParams } from 'effect/http';
+import { HttpServerRequest, HttpServerResponse, UrlParams } from 'effect/http';
 
 import { PRIVATE_UNCACHED } from '#src/app/http/cache-policies.ts';
 import { requestUrl } from '#src/app/http/chatgpt-identity.ts';
+import { fetchMetadata } from '#src/app/http/fetch-metadata.ts';
 import type { AuthenticationError } from '#src/app/http/inbound-failures.ts';
 import type { ValidationError } from '#src/shared/model/studio-failures.ts';
 
@@ -16,7 +17,7 @@ const SIGN_IN_PATH = '/signin-with-chatgpt';
  * be returned to once signed in, rather than a script's call or an image a page loads.
  */
 const isNavigation = (request: HttpServerRequest.HttpServerRequest) => {
-  return request.method === 'GET' && Option.contains(Headers.get(request.headers, 'sec-fetch-mode'), 'navigate');
+  return request.method === 'GET' && Option.contains(fetchMetadata(request.headers, 'sec-fetch-mode'), 'navigate');
 };
 
 /**
