@@ -1,8 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
+import { workspaceFolderList, workspaceName } from '@microeinhundert/oxlint-config/workspace-folders';
 import { packageRoot, workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
-import { Array, Effect, FileSystem, Option, Order, Path, pipe, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Order, Path, pipe, String } from 'effect';
 
 /**
  * The workspace packages that run in neither runtime the Runtime bullet of `AGENTS.md` classifies: the Site itself,
@@ -40,34 +40,16 @@ const namesAfter = (guide: string, phrase: string): readonly string[] => {
 };
 
 /**
- * Decodes a package manifest into its name.
- */
-const decodePackageName = Schema.decodeEffect(
-  Schema.fromJsonString(
-    Schema.Struct({
-      name: Schema.String,
-    }),
-  ),
-);
-
-/**
  * The names of every workspace package, read from the `package.json` of each folder the root manifest's `workspaces`
  * globs name.
  */
 const workspacePackages = Effect.fn('workspacePackages')(function* (root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const folders = yield* workspaceFolderList(root);
 
   return yield* Effect.forEach(
     folders,
     (folder) => {
-      return Effect.gen(function* () {
-        const manifest = yield* fileSystem.readFileString(path.join(root, folder, 'package.json'));
-        const { name } = yield* decodePackageName(manifest);
-
-        return name;
-      });
+      return workspaceName(root, folder);
     },
     {
       concurrency: 1,

@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { workspaceFolderList, workspaceGlobs } from '#src/shared/lib/workspace-folders.ts';
+import { workspaceFolderList, workspaceGlobs, workspaceName } from '#src/shared/lib/workspace-folders.ts';
 import { fileTree } from '#tests/helpers/file-tree.ts';
 
 layer(NodeServices.layer)('workspace folders', (it) => {
@@ -71,6 +71,25 @@ layer(NodeServices.layer)('workspace folders', (it) => {
       const folders = yield* workspaceFolderList(root);
 
       assert.deepStrictEqual(folders, ['packages/kit']);
+    });
+  });
+
+  it.effect("reads a workspace's name from the manifest in its folder", () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'package.json': {
+          name: 'repository',
+          workspaces: ['projects/*/packages/*'],
+        },
+        'projects/atlas/packages/ui/package.json': {
+          name: '@microeinhundert/atlas-ui',
+          private: true,
+        },
+      });
+
+      const name = yield* workspaceName(root, 'projects/atlas/packages/ui');
+
+      assert.strictEqual(name, '@microeinhundert/atlas-ui');
     });
   });
 });

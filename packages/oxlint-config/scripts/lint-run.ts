@@ -1,9 +1,9 @@
-import { Array, Console, Duration, Effect, FileSystem, Option, Path, Schema, Stream } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Option, Path, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { lintRunMessage } from '../src/shared/lib/lint-report.ts';
 import { LintRunFailed } from '../src/shared/lib/lint-run-failures.ts';
-import { workspaceFolderList } from '../src/shared/lib/workspace-folders.ts';
+import { workspaceFolderList, workspaceName } from '../src/shared/lib/workspace-folders.ts';
 import { workspaceRoot } from '../src/shared/lib/workspace-root.ts';
 
 /**
@@ -27,18 +27,6 @@ export interface LintedPackage {
 }
 
 /**
- * A package manifest, reduced to its name.
- */
-const PackageNameSchema = Schema.Struct({
-  name: Schema.String,
-});
-
-/**
- * Decodes the text of a package's `package.json` into its name.
- */
-const decodePackageName = Schema.decodeEffect(Schema.fromJsonString(PackageNameSchema));
-
-/**
  * The package in a workspace folder below the root, when it lints with its own configuration (it holds a
  * `vite.config.ts`).
  */
@@ -52,8 +40,7 @@ const lintedPackageIn = Effect.fn('lintedPackageIn')(function* (root: string, fo
     return Option.none<LintedPackage>();
   }
 
-  const text = yield* fileSystem.readFileString(path.join(directory, 'package.json'));
-  const { name } = yield* decodePackageName(text);
+  const name = yield* workspaceName(root, folder);
 
   return Option.some<LintedPackage>({
     directory,

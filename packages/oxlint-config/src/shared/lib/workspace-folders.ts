@@ -8,6 +8,17 @@ import { globsOf, RootManifestSchema } from './root-manifest.ts';
 const MANIFEST_SUFFIX = /\/package\.json$/u;
 
 /**
+ * Decodes the text of a workspace's `package.json` into its name.
+ */
+const decodeWorkspaceManifest = Schema.decodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      name: Schema.String,
+    }),
+  ),
+);
+
+/**
  * Decodes the text of the root `package.json`.
  */
 const decodeRootManifest = Schema.decodeEffect(Schema.fromJsonString(RootManifestSchema));
@@ -78,4 +89,17 @@ export const workspaceFolderList = Effect.fn('workspaceFolderList')(function* (r
   );
 
   return pipe(folders, Array.flatten, Array.dedupe);
+});
+
+/**
+ * The name of the workspace in a folder below the root, read from its `package.json`: the one reader of a workspace's
+ * name for the repository's tooling and tests.
+ */
+export const workspaceName = Effect.fn('workspaceName')(function* (root: string, folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const text = yield* fileSystem.readFileString(path.join(root, folder, 'package.json'));
+  const { name } = yield* decodeWorkspaceManifest(text);
+
+  return name;
 });
