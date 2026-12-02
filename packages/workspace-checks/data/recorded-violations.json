@@ -279,7 +279,6 @@
     "packages/shell-syntax/src/app/shell-syntax.ts names harness-kit",
     "packages/shell-syntax/tests/app/shell-syntax.test.ts names harness-kit",
     "packages/shell-syntax/vite.config.ts names harness-kit",
-    "projects/harness-kit/apps/docs/README.md names studio",
     "projects/harness-kit/apps/docs/src/shared/model/profile.ts names studio",
     "projects/harness-kit/apps/docs/tests/shared/model/kit-docs-pages.test.ts names studio"
   ],

@@ -75,4 +75,4 @@ The pages speak to the person who uses harness-kit, in one voice:
 
 ## The app is React, unlike the Site
 
-The pages are React components (`.tsx`), because fumadocs is a React framework; the Site's rule of plain `.ts` Effect UI views (`projects/studio/apps/site/AGENTS.md`) does not reach this app. The house rules apply as everywhere else; the package's exemptions are in `vite.config.ts`, each with its reason.
+The pages are React components (`.tsx`), because fumadocs is a React framework; another project's rule of plain `.ts` Effect UI views does not reach this app. The house rules apply as everywhere else; the package's exemptions are in `vite.config.ts`, each with its reason.
