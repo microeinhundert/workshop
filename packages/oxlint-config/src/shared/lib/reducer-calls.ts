@@ -7,6 +7,12 @@ import { isReferenceTo, type References } from './references.ts';
 import { isSyntaxWrapper, unwrapSyntax } from './typed-wrappers.ts';
 
 /**
+ * The accumulator parameter of a reducer: a plain name, or an object or array pattern whose names all count as the
+ * accumulator.
+ */
+export type AccumulatorPattern = ESTree.ArrayPattern | ESTree.BindingIdentifier | ESTree.ObjectPattern;
+
+/**
  * Function expression passed to `reduce` or `reduceRight`.
  */
 export type ReducerFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
@@ -15,7 +21,7 @@ export type ReducerFunction = ESTree.ArrowFunctionExpression | ESTree.Function;
  * A `reduce` or `reduceRight` function, its accumulator parameter and the initial value the call passes.
  */
 export interface Reducer {
-  readonly accumulator: ESTree.BindingIdentifier;
+  readonly accumulator: AccumulatorPattern;
   readonly initialValue: Option.Option<ESTree.Argument>;
   readonly reducerFunction: ReducerFunction;
 }
@@ -97,27 +103,28 @@ const isReducerCall = (call: ESTree.CallExpression, reducerFunction: ESTree.Node
 };
 
 /**
- * A binding when it is a plain identifier.
+ * A binding when it is a plain identifier or a destructuring pattern.
  */
-const identifierBinding = (binding: ESTree.BindingPattern | ESTree.ParamPattern): Option.Option<ESTree.BindingIdentifier> => {
+const patternBinding = (binding: ESTree.BindingPattern | ESTree.ParamPattern): Option.Option<AccumulatorPattern> => {
   return Match.value(binding).pipe(
-    Match.discriminator('type')('Identifier', (identifier) => {
-      return Option.some(identifier);
+    Match.discriminator('type')('Identifier', 'ArrayPattern', 'ObjectPattern', (pattern) => {
+      return Option.some(pattern);
     }),
-    Match.orElse(Option.none<ESTree.BindingIdentifier>),
+    Match.orElse(Option.none<AccumulatorPattern>),
   );
 };
 
 /**
- * First parameter of a reducer function when it is a plain identifier, with or without a default value.
+ * First parameter of a reducer function when it is a plain identifier or a destructuring pattern, with or without a
+ * default value.
  */
-const accumulatorParameter = (reducerFunction: ReducerFunction): Option.Option<ESTree.BindingIdentifier> => {
+const accumulatorParameter = (reducerFunction: ReducerFunction): Option.Option<AccumulatorPattern> => {
   return Option.flatMap(Array.head(reducerFunction.params), (parameter) => {
     return Match.value(parameter).pipe(
       Match.discriminator('type')('AssignmentPattern', (assignment) => {
-        return identifierBinding(assignment.left);
+        return patternBinding(assignment.left);
       }),
-      Match.orElse(identifierBinding),
+      Match.orElse(patternBinding),
     );
   });
 };

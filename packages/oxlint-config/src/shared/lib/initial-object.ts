@@ -1,0 +1,23 @@
+import { Option, pipe } from 'effect';
+import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
+
+import { resolveArrayBinding } from './array-method.ts';
+import { isNodeOfType } from './node-types.ts';
+import { unwrapSyntax } from './typed-wrappers.ts';
+import { constInitializer } from './variable-bindings.ts';
+
+/**
+ * The object literal a value is: written inline, or the initializer of the `const` it names (one `const` deep).
+ */
+export const initialObject = (sourceCode: SourceCode, value: ESTree.Argument): Option.Option<ESTree.ObjectExpression> => {
+  const expression = unwrapSyntax(value);
+
+  return pipe(
+    resolveArrayBinding(sourceCode, expression),
+    Option.flatMap(constInitializer),
+    Option.orElse(() => {
+      return Option.some(expression);
+    }),
+    Option.filter(isNodeOfType('ObjectExpression')),
+  );
+};
