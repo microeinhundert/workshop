@@ -5,7 +5,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/microeinhundert/flux-person-compose-studio.git",
+    "url": "https://github.com/microeinhundert/workshop.git",
     "directory": "projects/harness-kit/packages/harness-kit"
   },
   "bin": {

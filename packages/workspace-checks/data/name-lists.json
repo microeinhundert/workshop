@@ -95,22 +95,6 @@
     "name": "workshop",
     "places": [
       {
-        "file": "package.json",
-        "reason": "The root package takes the repository's name."
-      },
-      {
-        "file": "package-lock.json",
-        "reason": "The lockfile names the root package."
-      },
-      {
-        "file": "README.md",
-        "reason": "The root README is titled after the repository it describes."
-      },
-      {
-        "file": "docs/adr/0015-one-monorepo-of-projects.md",
-        "reason": "The decision that named the repository records the name it chose."
-      },
-      {
         "file": ".agents/skills/effect/references/community-sources.md",
         "reason": "Not this repository: the playbook cites the external effect-workshop repository by its name."
       },
@@ -125,6 +109,42 @@
       {
         "file": ".agents/skills/impeccable/reference/visualize.md",
         "reason": "Not this repository: a vendored third-party text uses the word on its own (.agents/VENDORED.md)."
+      },
+      {
+        "file": "AGENTS.md",
+        "reason": "The agent instructions name the repository the issues live in, for `gh api`."
+      },
+      {
+        "file": "README.md",
+        "reason": "The root README is titled after the repository it describes."
+      },
+      {
+        "file": "docs/adr/0015-one-monorepo-of-projects.md",
+        "reason": "The decision that named the repository records the name it chose."
+      },
+      {
+        "file": "docs/agents/issue-tracker.md",
+        "reason": "The issue tracker's commands name the repository their REST paths and searches address."
+      },
+      {
+        "file": "package-lock.json",
+        "reason": "The lockfile names the root package."
+      },
+      {
+        "file": "package.json",
+        "reason": "The root package takes the repository's name."
+      },
+      {
+        "file": "projects/harness-kit/apps/docs/src/shared/model/profile.ts",
+        "reason": "The docs contribution links its pages' sources and the glossary to this repository on GitHub."
+      },
+      {
+        "file": "projects/harness-kit/apps/docs/tests/shared/model/kit-docs-pages.test.ts",
+        "reason": "The docs contribution's tests assert the links its pages make to this repository on GitHub."
+      },
+      {
+        "file": "projects/harness-kit/packages/harness-kit/package.json",
+        "reason": "The kit's published manifest names the repository it is published from (`repository.url`)."
       }
     ]
   },
