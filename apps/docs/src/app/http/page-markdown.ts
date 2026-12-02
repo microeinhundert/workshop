@@ -2,7 +2,7 @@ import { Array, Effect, Function, Option, pipe, String } from 'effect';
 
 import { pageMarkdown } from '#src/shared/lib/docs-llms.ts';
 import { docsSource } from '#src/shared/lib/docs-source.ts';
-import { DOCS_ROUTE } from '#src/shared/model/docs-site.ts';
+import { DOCS_ROUTE } from '#src/shared/model/site-paths.ts';
 
 /**
  * What the route reads of its URL: the path below the Markdown route, `docs/guides/testing.md`.

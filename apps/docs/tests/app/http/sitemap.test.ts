@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
+import { SITE_URL } from 'virtual:docs-site';
 
 import { loader } from '#src/app/http/sitemap.ts';
 
@@ -13,8 +14,8 @@ describe('The sitemap route', () => {
       });
 
       assert.include(response.headers.get('content-type'), 'application/xml');
-      assert.include(text, '<loc>https://microeinhundert.github.io/flux-person-compose-studio/</loc>');
-      assert.include(text, '<loc>https://microeinhundert.github.io/flux-person-compose-studio/docs/getting-started/quick-start</loc>');
+      assert.include(text, `<loc>${SITE_URL}</loc>`);
+      assert.include(text, `<loc>${SITE_URL}docs/guides/first-steps</loc>`);
     });
   });
 });

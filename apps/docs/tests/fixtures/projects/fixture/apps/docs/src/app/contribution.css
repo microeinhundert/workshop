@@ -1,0 +1,4 @@
+/**
+ * The fixture's stylesheet: Tailwind scans its folder for class names, and it sets no colours of its own.
+ */
+@source './';

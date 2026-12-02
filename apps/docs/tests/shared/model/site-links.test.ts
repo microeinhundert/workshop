@@ -7,28 +7,28 @@ import { brokenLinks, type BuiltPage } from '#src/shared/model/site-links.ts';
  */
 const PAGES: readonly BuiltPage[] = [
   {
-    html: '<a href="/flux-person-compose-studio/docs">Docs</a><a href="https://example.com/x#y">Out</a>',
+    html: '<a href="/base/docs">Docs</a><a href="https://example.com/x#y">Out</a>',
     path: '',
   },
   {
-    html: '<h2 id="a-hook-fails-closed">A hook</h2><a href="/flux-person-compose-studio/docs/guides/testing#run-it">Testing</a><a href="#a-hook-fails-closed">Here</a>',
+    html: '<h2 id="a-hook-fails-closed">A hook</h2><a href="/base/docs/guides/testing#run-it">Testing</a><a href="#a-hook-fails-closed">Here</a>',
     path: 'docs',
   },
   {
-    html: '<h2 id="run-it">Run it</h2><a href="/flux-person-compose-studio/docs/missing">Gone</a><a href="/flux-person-compose-studio/docs#no-such-heading">Lost</a>',
+    html: '<h2 id="run-it">Run it</h2><a href="/base/docs/missing">Gone</a><a href="/base/docs#no-such-heading">Lost</a>',
     path: 'docs/guides/testing',
   },
   {
-    html: '<h2 id="policy">Policy</h2><a href="/flux-person-compose-studio/docs/glossary/#policy">Self</a><a href="#nowhere">Nowhere</a><a href="/flux-person-compose-studio/assets/app.css">CSS</a>',
+    html: '<h2 id="policy">Policy</h2><a href="/base/docs/glossary/#policy">Self</a><a href="#nowhere">Nowhere</a><a href="/base/assets/app.css">CSS</a>',
     path: 'docs/glossary',
   },
 ];
 
 describe('brokenLinks', () => {
   it('names each link to a page the site does not have and each link to a heading its page does not have, and nothing else', () => {
-    assert.deepStrictEqual(brokenLinks(PAGES, '/flux-person-compose-studio/', ['assets/app.css']), [
-      'docs/guides/testing links /flux-person-compose-studio/docs/missing: no such page',
-      'docs/guides/testing links /flux-person-compose-studio/docs#no-such-heading: docs has no heading no-such-heading',
+    assert.deepStrictEqual(brokenLinks(PAGES, '/base/', ['assets/app.css']), [
+      'docs/guides/testing links /base/docs/missing: no such page',
+      'docs/guides/testing links /base/docs#no-such-heading: docs has no heading no-such-heading',
       'docs/glossary links #nowhere: docs/glossary has no heading nowhere',
     ]);
   });
@@ -38,14 +38,14 @@ describe('brokenLinks', () => {
       brokenLinks(
         [
           {
-            html: '<a href="/flux-person-compose-studio/llms.txt">llms</a>',
+            html: '<a href="/base/llms.txt">llms</a>',
             path: '',
           },
         ],
-        '/flux-person-compose-studio/',
+        '/base/',
         [],
       ),
-      ['(landing page) links /flux-person-compose-studio/llms.txt: no such page'],
+      ['(landing page) links /base/llms.txt: no such page'],
     );
   });
 
@@ -58,7 +58,7 @@ describe('brokenLinks', () => {
             path: 'docs',
           },
         ],
-        '/flux-person-compose-studio/',
+        '/base/',
         [],
       ),
       ['docs links #50%zz: docs has no heading 50%zz'],
@@ -70,11 +70,11 @@ describe('brokenLinks', () => {
       brokenLinks(
         [
           {
-            html: '<h2 id="über">Ü</h2><a href="/flux-person-compose-studio/docs?a=1&amp;b=2#%C3%BCber">x</a>',
+            html: '<h2 id="über">Ü</h2><a href="/base/docs?a=1&amp;b=2#%C3%BCber">x</a>',
             path: 'docs',
           },
         ],
-        '/flux-person-compose-studio/',
+        '/base/',
         [],
       ),
       [],

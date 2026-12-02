@@ -13,8 +13,8 @@ describe('The llms-full.txt route', () => {
 
         assert.strictEqual(full.status, 200);
         assert.include(full.type, 'text/plain');
-        assert.include(full.text, '# Quick start');
-        assert.include(full.text, '# Command line');
+        assert.include(full.text, '# First steps');
+        assert.include(full.text, '# Introduction');
       });
     },
     RENDER_TIMEOUT,

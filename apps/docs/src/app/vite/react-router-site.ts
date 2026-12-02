@@ -1,0 +1,87 @@
+import { NodeServices } from '@effect/platform-node';
+import type { Config } from '@react-router/dev/config';
+import { Array, Effect, FileSystem, Path, String } from 'effect';
+
+import { layOutForPages } from '#src/app/vite/pages-layout.ts';
+import { prerenderPaths } from '#src/app/vite/prerender-paths.ts';
+import { DOCS_BASE_PATH, siteLocation } from '#src/app/vite/site-location.ts';
+import type { DocsProfile } from '#src/shared/model/contribution.ts';
+import { encodeProjectMetadata, PROJECT_METADATA_FILE } from '#src/shared/model/project-metadata.ts';
+
+/**
+ * What a project's `react-router.config.ts` gives the shell: its docs app's folder, which holds `content/docs/` and
+ * receives `dist/`, and its profile.
+ */
+export interface DocsRouterOptions {
+  readonly directory: string;
+  readonly profile: DocsProfile;
+}
+
+/**
+ * The folder of the shell's app, which React Router reads the root layout and the route table from: the folder of this
+ * module's own folder.
+ */
+const APP_DIRECTORY = Effect.gen(function* () {
+  const path = yield* Path.Path;
+
+  return path.join(import.meta.dirname, '..');
+}).pipe(Effect.provide(NodeServices.layer), Effect.runSync);
+
+/**
+ * The MDX files of a docs app's `content/docs/`, relative to that folder.
+ */
+const contentFiles = Effect.fn('contentFiles')(function* (directory: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const files = yield* fileSystem.readDirectory(path.join(directory, 'content', 'docs'), {
+    recursive: true,
+  });
+
+  return Array.filter(files, String.endsWith('.mdx'));
+});
+
+/**
+ * Writes what the landing page of the documented projects lists the project by, beside the folder of the pages.
+ */
+const writeProjectMetadata = Effect.fn('writeProjectMetadata')(function* (buildDirectory: string, project: string, profile: DocsProfile) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const text = yield* encodeProjectMetadata({
+    description: profile.description,
+    project,
+    title: profile.title,
+  });
+
+  yield* fileSystem.writeFileString(path.join(buildDirectory, PROJECT_METADATA_FILE), `${text}\n`);
+});
+
+/**
+ * A static sub-site under the project's path below the deployment's base: no server rendering at request time, every page
+ * and the search index prerendered, then laid out in `dist/pages/` as Pages serves it, with the project's metadata beside
+ * it. The app (root layout, routes, pages) is the shell's, whose folder `appDirectory` names.
+ */
+export const docsRouterConfig = ({ directory, profile }: DocsRouterOptions): Config => {
+  const location = siteLocation(directory, DOCS_BASE_PATH);
+  const buildDirectory = `${directory}/dist`;
+
+  return {
+    appDirectory: APP_DIRECTORY,
+    basename: location.base,
+    buildDirectory,
+    buildEnd: () => {
+      return layOutForPages(buildDirectory, location.base).pipe(Effect.andThen(writeProjectMetadata(buildDirectory, location.project, profile)), Effect.provide(NodeServices.layer), Effect.runPromise);
+    },
+    prerender: ({ getStaticPaths }) => {
+      return contentFiles(directory).pipe(
+        Effect.map((files) => {
+          return [...prerenderPaths(getStaticPaths(), files)];
+        }),
+        Effect.provide(NodeServices.layer),
+        Effect.runPromise,
+      );
+    },
+    ssr: false,
+  };
+};

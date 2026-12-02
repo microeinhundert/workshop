@@ -24,24 +24,6 @@ export interface PageWidth {
 }
 
 /**
- * Where the step markers of the diagram of a hook call sit in its card: the card's padding as laid out, and each
- * marker's distance from the inner edge of the card's left border, in CSS pixels.
- */
-export interface MarkerInsets {
-  readonly markers: readonly number[];
-  readonly padding: number;
-}
-
-/**
- * The space between two wrapped lines of a step's title and of its detail in the diagram of a hook call: each one's
- * line height less its font size, in CSS pixels.
- */
-export interface StepLeading {
-  readonly detail: number;
-  readonly title: number;
-}
-
-/**
  * How wide the page lays out, and how wide its viewport is.
  */
 export const measurePageWidth = (): PageWidth => {
@@ -96,57 +78,5 @@ export const measureWideElements = (): readonly WideElement[] => {
         right: Math.round(right * 10) / 10,
       },
     ];
-  });
-};
-
-/**
- * Where the step markers of the diagram of a hook call (`data-step-marker` in its `data-hook-flow` card) sit in its
- * card, the card's padding read off where its first child starts; no markers when the page has no such card.
- */
-export const measureMarkerInsets = (): MarkerInsets => {
-  const card = document.querySelector('[data-hook-flow]');
-  const content = card?.firstElementChild;
-
-  if (card === null || content === null || content === undefined) {
-    return {
-      markers: [],
-      padding: 0,
-    };
-  }
-
-  const innerLeft = card.getBoundingClientRect().left + card.clientLeft;
-
-  return {
-    markers: [...card.querySelectorAll('[data-step-marker]')].map((marker) => {
-      return marker.getBoundingClientRect().left - innerLeft;
-    }),
-    padding: content.getBoundingClientRect().left - innerLeft,
-  };
-};
-
-/**
- * The space between the wrapped lines of each step's title and detail in the diagram of a hook call (the two
- * paragraphs after its `data-step-marker`), from their computed styles, which give both sizes in pixels (`28px`); none
- * when the page has no such diagram.
- */
-export const measureStepLeading = (): readonly StepLeading[] => {
-  /**
-   * An element's line height less its font size, in pixels.
-   */
-  const leading = (element: Element | null | undefined) => {
-    if (element === null || element === undefined) {
-      return 0;
-    }
-
-    const { fontSize, lineHeight } = getComputedStyle(element);
-
-    return Number(lineHeight.replace('px', '')) - Number(fontSize.replace('px', ''));
-  };
-
-  return [...document.querySelectorAll('[data-hook-flow] [data-step-marker]')].map((marker) => {
-    return {
-      detail: leading(marker.nextElementSibling?.nextElementSibling),
-      title: leading(marker.nextElementSibling),
-    };
   });
 };

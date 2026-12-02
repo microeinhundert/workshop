@@ -1,0 +1,166 @@
+import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
+
+import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assemble-failures.ts';
+import { LANDING_FILE, landingPage, LLMS_FILE, NOT_FOUND_FILE, notFoundPage, rootLlms, rootSitemap, SITEMAP_FILE } from '#src/app/cli/root-files.ts';
+import { projectOf } from '#src/app/vite/site-location.ts';
+import { decodeProjectMetadata, PROJECT_METADATA_FILE, type ProjectMetadata } from '#src/shared/model/project-metadata.ts';
+
+/**
+ * Where the docs app of every project lives, below the repository's root: the folder convention that makes a project's
+ * docs appear with no edit to the shell.
+ */
+export const DOCS_APP_GLOB = 'projects/*/apps/docs/package.json';
+
+/**
+ * A project whose docs are built: what it says of itself and the folder of its built sub-site.
+ */
+interface DocumentedProject {
+  readonly metadata: ProjectMetadata;
+  readonly pages: string;
+}
+
+/**
+ * The metadata the project's build wrote beside its pages, failing with what builds it when there is none.
+ */
+const builtMetadata = Effect.fn('builtMetadata')(function* (directory: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const file = path.join(directory, 'dist', PROJECT_METADATA_FILE);
+
+  const text = yield* fileSystem.readFileString(file).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.fail(
+        ProjectMetadataMissing.make({
+          message: `${file} is missing beside the built pages: build the docs app again (npm run build in ${directory}), which writes it.`,
+        }),
+      );
+    }),
+  );
+
+  return yield* decodeProjectMetadata(text);
+});
+
+/**
+ * The project's built docs, none when it has not built any: the folder of its docs app is `directory`.
+ */
+const documentedProject = Effect.fn('documentedProject')(function* (directory: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const pages = path.join(directory, 'dist', 'pages');
+  const built = yield* fileSystem.exists(pages);
+  const project = projectOf(directory);
+
+  if (!built || Option.isNone(project)) {
+    return Option.none<DocumentedProject>();
+  }
+
+  const metadata = yield* builtMetadata(directory);
+
+  return Option.some<DocumentedProject>({
+    metadata: {
+      ...metadata,
+      project: project.value,
+    },
+    pages,
+  });
+});
+
+/**
+ * The projects with built docs below the repository's root, sorted by name: every `projects/<project>/apps/docs` the
+ * convention finds; a project without such an app, or whose app has no `dist/pages`, is skipped.
+ */
+export const documentedProjects = Effect.fn('documentedProjects')(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const manifests = yield* fileSystem.glob(DOCS_APP_GLOB, {
+    root,
+  });
+
+  const found = yield* Effect.forEach(
+    Array.sort(manifests, String.Order),
+    (manifest) => {
+      return documentedProject(path.join(root, path.dirname(manifest)));
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return Array.getSomes(found);
+});
+
+/**
+ * Writes one file of the deployment's root.
+ */
+const writeRootFile = Effect.fn('writeRootFile')(function* (out: string, name: string, text: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  yield* fileSystem.writeFileString(path.join(out, name), text);
+});
+
+/**
+ * Writes the files beside the sub-sites: the page that lists the projects, the index for agents, the sitemap index and
+ * the page for a path with no file.
+ */
+const writeRootFiles = Effect.fn('writeRootFiles')(function* (out: string, projects: readonly ProjectMetadata[], basePath: string) {
+  yield* writeRootFile(out, LANDING_FILE, landingPage(projects, basePath));
+  yield* writeRootFile(out, LLMS_FILE, rootLlms(projects, basePath));
+  yield* writeRootFile(out, SITEMAP_FILE, rootSitemap(projects, basePath));
+  yield* writeRootFile(out, NOT_FOUND_FILE, notFoundPage(basePath));
+});
+
+/**
+ * Copies each project's built sub-site to `<out>/<project>/`, into an empty `out`.
+ */
+const copySubSites = Effect.fn('copySubSites')(function* (out: string, projects: readonly DocumentedProject[]) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  yield* fileSystem.remove(out, {
+    force: true,
+    recursive: true,
+  });
+  yield* fileSystem.makeDirectory(out, {
+    recursive: true,
+  });
+
+  yield* Effect.forEach(
+    projects,
+    (project) => {
+      return fileSystem.copy(project.pages, path.join(out, project.metadata.project));
+    },
+    {
+      concurrency: 1,
+      discard: true,
+    },
+  );
+});
+
+/**
+ * Assembles the deployment in `out`: each project's built sub-site copied to `<out>/<project>/`, the page that lists the
+ * projects at `/`, the root `llms.txt` that indexes them, a sitemap index of their sitemaps and the page for a path with no
+ * file. `basePath` is the path the deployment is served under, with a slash at each end. It fails when no project has built
+ * docs, and returns the names of the projects it assembled.
+ */
+export const assemble = Effect.fn('assemble')(function* (root: string, out: string, basePath: string) {
+  const projects = yield* documentedProjects(root);
+
+  if (Array.isReadonlyArrayEmpty(projects)) {
+    return yield* NoDocumentedProjects.make({
+      message: `no projects/*/apps/docs below ${root} has built docs (dist/pages): build them first, with npx turbo run build.`,
+    });
+  }
+
+  const metadata = Array.map(projects, (project) => {
+    return project.metadata;
+  });
+
+  yield* copySubSites(out, projects);
+  yield* writeRootFiles(out, metadata, basePath);
+
+  return Array.map(metadata, (entry) => {
+    return entry.project;
+  });
+});

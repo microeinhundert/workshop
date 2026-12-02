@@ -3,7 +3,7 @@ import { useStaticSearch } from 'fumadocs-core/search/client';
 import { SearchDialog as FumadocsSearchDialog, SearchDialogClose, SearchDialogContent, SearchDialogHeader, SearchDialogIcon, SearchDialogInput, SearchDialogList, SearchDialogOverlay, type SharedProps } from 'fumadocs-ui/components/dialog/search';
 import type { ReactElement } from 'react';
 
-import { SEARCH_INDEX_PATH } from '#src/shared/model/docs-site.ts';
+import { SEARCH_INDEX_PATH } from '#src/shared/model/site-paths.ts';
 
 /**
  * The search dialog: it downloads the index the build exported, once, and searches it in the browser, so search works

@@ -1,7 +1,6 @@
 import { index, route, type RouteConfig } from '@react-router/dev/routes';
 
-import { SEARCH_INDEX_PATH } from '#src/shared/model/docs-site.ts';
-import { SOCIAL_CARD_PATH } from '#src/shared/model/social-card.ts';
+import { SEARCH_INDEX_PATH, SOCIAL_CARD_PATH } from '#src/shared/model/site-paths.ts';
 
 /**
  * The routes of the site, by module path relative to `src/app/`: the landing page, the docs pages, the exported search

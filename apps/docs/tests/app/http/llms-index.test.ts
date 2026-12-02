@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
+import { SITE_URL } from 'virtual:docs-site';
 
 import { loader } from '#src/app/http/llms-index.ts';
 import { RENDER_TIMEOUT, routeResponse } from '#tests/helpers/route-response.ts';
@@ -15,9 +16,9 @@ describe('The llms.txt route', () => {
 
         assert.strictEqual(index.status, 200);
         assert.include(index.type, 'text/plain');
-        assert.include(index.text, '# harness-kit');
-        assert.include(index.text, '(https://microeinhundert.github.io/flux-person-compose-studio/markdown/docs/getting-started/quick-start.md)');
-        assert.include(index.text, '(https://microeinhundert.github.io/flux-person-compose-studio/markdown/docs/reference/cli.md)');
+        assert.include(index.text, '# Fixture');
+        assert.include(index.text, `(${SITE_URL}markdown/docs/guides/first-steps.md)`);
+        assert.include(index.text, `(${SITE_URL}markdown/docs.md)`);
       });
     },
     RENDER_TIMEOUT,

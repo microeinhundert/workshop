@@ -4,8 +4,8 @@ import { Duration, Effect } from 'effect';
 import { loader } from '#src/app/http/search-index.ts';
 
 /**
- * How long building the index may take: it compiles every page, the generated reference pages with their JSON Schemas
- * among them, which takes about 5 seconds under coverage on a loaded machine, Vitest's default limit.
+ * How long building the index may take: it compiles every page, which takes a few seconds under coverage on a loaded
+ * machine, about Vitest's default limit.
  */
 const INDEX_TIMEOUT = Duration.toMillis(Duration.seconds(30));
 
@@ -21,8 +21,8 @@ describe('The search index route', () => {
         });
 
         assert.strictEqual(response.status, 200);
-        assert.include(index, '"/docs/getting-started/how-a-hook-call-is-decided#a-hook-fails-closed"');
-        assert.include(index, '"/docs/reference/cli#harness-kit-settings-sync"');
+        assert.include(index, '"/docs/guides/first-steps#read-the-answer"');
+        assert.include(index, '"/docs/guides/first-steps"');
       });
     },
     INDEX_TIMEOUT,

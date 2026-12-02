@@ -1,8 +1,9 @@
 import { Cause, Effect, pipe, String } from 'effect';
 import { type InferPageType, llms } from 'fumadocs-core/source';
+import { DOCS_TITLE, SITE_URL } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
-import { DOCS_TITLE, markdownUrl, SITE_URL } from '#src/shared/model/docs-site.ts';
+import { markdownUrl } from '#src/shared/model/site-paths.ts';
 
 /**
  * A page of the docs, as the source gives it.
