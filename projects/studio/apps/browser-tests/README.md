@@ -7,8 +7,8 @@ A CLI that tests the Studio Site in a browser: it runs the Site's dev server wit
 The CLI runs TypeScript directly on Node.js 26 (see `.node-version` in the repository root). It is a package of the repository's npm workspace and depends on the Site package, whose own `vp dev` it starts; `npm ci` in the repository root installs both. It spawns `vp` and `playwright` by name from the `PATH` npm gives its scripts, so run it through `npm run browser-tests`, here in `projects/studio/apps/browser-tests/` or from the repository root, whose script forwards to this one: either way it runs in this folder, so a relative path (`--results out`, the default `./results`) is read from here. `--pr` also needs `gh` and `git` on the system `PATH`.
 
 ```sh
-# in projects/studio/apps/browser-tests/
-npm ci --prefix ../../../..
+npm ci                                         # once, from the repository root
+cd projects/studio/apps/browser-tests
 npx playwright install --only-shell chromium   # once, for `run`
 npm run browser-tests -- serve                 # the Site on http://localhost:5173
 npm run browser-tests -- serve --port 5199 --bfl-behaviour failed

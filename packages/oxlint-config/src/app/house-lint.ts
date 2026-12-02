@@ -39,7 +39,7 @@ export const HOUSE_LINT: OxlintConfig = {
     reportUnusedDisableDirectives: 'error',
     typeAware: true,
     // The typecheck task reports the same compiler diagnostics for whole projects; lint keeps them so that linting
-    // only the changed files, the gate run while working, still reports type errors (about 2 s of 11 s on the Site).
+    // only the changed files, the gate run while working, still reports type errors (about 2 s of 11 s on the largest package).
     typeCheck: true,
   },
   overrides: [...HOUSE_RULE_EXEMPTIONS, ...FILE_EXEMPTIONS],
