@@ -39,10 +39,24 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     },
   },
   {
+    // A rule's test names the code it checks in strings that hold `${…}` as text.
+    files: ['tests/tooling/lint/**'],
+    rules: {
+      'eslint/no-template-curly-in-string': 'off',
+    },
+  },
+  {
+    // The kit's own rule applies to its source, where a copy of the editing tools would go unnoticed by a Policy.
+    files: ['src/**'],
+    rules: {
+      'harness-kit/no-editing-tools-copy': 'error',
+    },
+  },
+  {
     // The one list of the editing tools, which every Policy reads.
     files: ['src/features/protection/model/editing-tools.ts'],
     rules: {
-      'house/no-editing-tools-copy': 'off',
+      'harness-kit/no-editing-tools-copy': 'off',
     },
   },
   {
@@ -122,11 +136,17 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 const TIMING_SUITES = ['tests/app/cli.startup.test.ts'];
 
 /**
+ * The suites of the kit's own lint rule (`tooling/lint/`), which run where Vitest installs its globals for RuleTester.
+ */
+const LINT_RULE_SUITES = ['tests/tooling/lint/**/*.test.ts'];
+
+/**
  * The lint configuration for this package: the shared preset of `@studio/oxlint-config` with its house rules, with
  * this package's import alias and exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
   ...HOUSE_LINT,
+  jsPlugins: [...(HOUSE_LINT.jsPlugins ?? []), './tooling/lint/harness-kit-plugin.ts'],
   overrides: [...(HOUSE_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
@@ -214,9 +234,18 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          exclude: [...configDefaults.exclude, ...TIMING_SUITES],
+          exclude: [...configDefaults.exclude, ...TIMING_SUITES, ...LINT_RULE_SUITES],
           include: ['tests/**/*.test.ts'],
           name: 'suites',
+        },
+      },
+      {
+        extends: true,
+        test: {
+          // Oxlint's RuleTester reports every rule case through the global `describe` and `it`.
+          globals: true,
+          include: LINT_RULE_SUITES,
+          name: 'lint-rules',
         },
       },
       {

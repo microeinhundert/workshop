@@ -1,7 +1,6 @@
+import { staticString } from '@studio/oxlint-config/rule-kit/static-name.ts';
 import { Array, Option, pipe } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
-
-import { staticString } from '../../shared/lib/static-name.ts';
 
 /**
  * The Claude Code tools that edit one file, as harness-kit's `EDITING_TOOLS` lists them.

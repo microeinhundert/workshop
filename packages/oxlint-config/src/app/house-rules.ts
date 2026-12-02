@@ -36,7 +36,6 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/no-dom-outside-primitives': 'error',
   'house/no-duration-string': 'error',
   // Enabled for source below; a test or an example names the tools its calls use.
-  'house/no-editing-tools-copy': 'off',
   'house/no-effect-fn-pipe': 'error',
   'house/no-effect-gen-wrapper': 'error',
   'house/no-effect-number-globals': 'error',
@@ -193,7 +192,6 @@ export const HOUSE_RULE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // Source.
     files: ['src/**'],
     rules: {
-      'house/no-editing-tools-copy': 'error',
       'house/no-manual-semaphore-permits': 'error',
       'house/no-sql-transaction': 'error',
       'house/no-throw': 'error',

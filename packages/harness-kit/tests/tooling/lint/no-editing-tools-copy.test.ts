@@ -1,5 +1,6 @@
-import { noEditingToolsCopy } from '#src/app/lint/no-editing-tools-copy.ts';
-import { ruleTester } from '#src/shared/lib/rule-tester.ts';
+import { ruleTester } from '@studio/oxlint-config/rule-tester';
+
+import { noEditingToolsCopy } from '#tooling/lint/no-editing-tools-copy.ts';
 
 /**
  * The diagnostic each rejected case reports.
@@ -8,7 +9,7 @@ const ERROR = {
   messageId: 'editingToolsCopy',
 };
 
-ruleTester.run('house/no-editing-tools-copy', noEditingToolsCopy, {
+ruleTester.run('harness-kit/no-editing-tools-copy', noEditingToolsCopy, {
   invalid: [
     {
       code: "const EDIT_TOOLS = ['Edit', 'MultiEdit', 'NotebookEdit', 'Write'];",

@@ -40,16 +40,6 @@ const MESSAGE_ID_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
 };
 
 /**
- * `house/no-editing-tools-copy` names the editing tools it looks for.
- */
-const EDITING_TOOLS_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
-  files: ['src/app/lint/no-editing-tools-copy.ts'],
-  rules: {
-    'house/no-editing-tools-copy': 'off',
-  },
-};
-
-/**
  * The error of `package-resolution-failures.ts` wraps the error of a failed package resolution, and the failure of `lint-run-failures.ts` the error of a failed lint run: only the script's own run reports them, and they cross no wire.
  */
 const FAILURE_CAUSE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
@@ -179,7 +169,6 @@ export default defineConfig({
       TOOLING_EXEMPTIONS,
       COVERAGE_RUN_EXEMPTIONS,
       MESSAGE_ID_EXEMPTIONS,
-      EDITING_TOOLS_EXEMPTIONS,
       FAILURE_CAUSE_EXEMPTIONS,
       PACKAGE_FILE_EXEMPTIONS,
       LOOKUP_TABLE_EXEMPTIONS,

@@ -2,7 +2,7 @@ import { Array } from 'effect';
 
 /**
  * The tools that edit one file, named by `file_path` or `notebook_path`: the one list every Policy reads
- * (`house/no-editing-tools-copy` refuses a copy in source).
+ * (`harness-kit/no-editing-tools-copy`, the rule of `tooling/lint/`, refuses a copy in source).
  */
 export const EDITING_TOOLS = ['Edit', 'MultiEdit', 'NotebookEdit', 'Write'];
 
