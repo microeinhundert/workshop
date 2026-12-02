@@ -34,7 +34,7 @@ ruleTester.run('house/log-event-name', logEventName, {
       errors: [PAYLOAD_ERROR],
     },
     {
-      code: "import { Effect } from 'effect'; const logged = Effect.logWarning('Studio could not read its reload mark');",
+      code: "import { Effect } from 'effect'; const logged = Effect.logWarning('Library could not read its reload mark');",
       errors: [EVENT_NAME_ERROR],
     },
     {
@@ -50,7 +50,7 @@ ruleTester.run('house/log-event-name', logEventName, {
       errors: [EVENT_NAME_ERROR],
     },
     {
-      code: "import { logInfo } from 'effect/Effect'; const logged = logInfo('studioRequest');",
+      code: "import { logInfo } from 'effect/Effect'; const logged = logInfo('libraryRequest');",
       errors: [EVENT_NAME_ERROR],
     },
     {
@@ -78,7 +78,7 @@ ruleTester.run('house/log-event-name', logEventName, {
       errors: [IGNORE_LOG_ERROR],
     },
     {
-      code: "import { Effect } from 'effect'; const logged = Effect.logWithLevel('Warn')('Studio could not read its reload mark');",
+      code: "import { Effect } from 'effect'; const logged = Effect.logWithLevel('Warn')('Library could not read its reload mark');",
       errors: [EVENT_NAME_ERROR],
     },
     {
@@ -87,7 +87,7 @@ ruleTester.run('house/log-event-name', logEventName, {
     },
   ],
   valid: [
-    "import { Effect } from 'effect'; const logged = Effect.logInfo('studio_request').pipe(Effect.annotateLogs({ requestId }));",
+    "import { Effect } from 'effect'; const logged = Effect.logInfo('library_request').pipe(Effect.annotateLogs({ requestId }));",
     "import { Effect } from 'effect'; const logged = Effect.logWarning(`preview_preparation_failed`);",
     "import { Effect } from 'effect'; const EVENT = 'reload_mark_unavailable'; const logged = Effect.logWarning(EVENT);",
     "import { Effect } from 'effect'; const logged = Effect.logWithLevel('Warn')('reload_mark_unavailable');",

@@ -109,7 +109,7 @@ export const checked = (tester: Pick<RuleTester, 'run'>, register: FailingRegist
 
 /**
  * Runs Oxlint rule cases as Vitest tests (RuleTester picks up the global `describe` and `it` that `test.globals` installs), parsing every case as a TypeScript module with the ECMAScript globals,
- * as the Studio sources are linted. An expected error whose `data` the message does not use fails.
+ * as the workspace sources are linted. An expected error whose `data` the message does not use fails.
  */
 export const ruleTester = checked(
   new RuleTester({

@@ -62,7 +62,6 @@ import { redactedSecretConfig } from '../redacted-secret-config.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
 import { requireChildProcessStdin } from '../require-child-process-stdin.ts';
 import { requireServiceOf } from '../require-service-of.ts';
-import { requireSettleCall } from '../require-settle-call.ts';
 import { resultFunctionName } from '../result-function-name.ts';
 import { serviceBindingName } from '../service-binding-name.ts';
 import { singleServiceModule } from '../single-service-module.ts';
@@ -136,7 +135,6 @@ export const effectRules = {
   'require-child-process-force-kill': requireChildProcessForceKill,
   'require-child-process-stdin': requireChildProcessStdin,
   'require-service-of': requireServiceOf,
-  'require-settle-call': requireSettleCall,
   'result-function-name': resultFunctionName,
   'service-binding-name': serviceBindingName,
   'single-service-module': singleServiceModule,

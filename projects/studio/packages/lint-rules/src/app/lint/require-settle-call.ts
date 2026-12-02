@@ -1,8 +1,7 @@
+import { EFFECT_UI } from '@studio/oxlint-config/rule-kit/effect-ui-components.ts';
+import { isReferenceTo, packageReferences } from '@studio/oxlint-config/rule-kit/references.ts';
+import { isInHandlerOfCommand, isInsideCommand } from '@studio/oxlint-config/rule-kit/ui-commands.ts';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
-
-import { EFFECT_UI } from '../../shared/lib/effect-ui-components.ts';
-import { isReferenceTo, packageReferences } from '../../shared/lib/references.ts';
-import { isInHandlerOfCommand, isInsideCommand } from '../../shared/lib/ui-commands.ts';
 
 /**
  * The combinators a command would settle its call with by hand.

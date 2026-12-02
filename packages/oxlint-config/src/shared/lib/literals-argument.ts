@@ -6,7 +6,7 @@ import { unwrapTypedExpression } from './typed-wrappers.ts';
 
 /**
  * Whether an argument can be a tuple of literals that `Schema.Literals` accepts: an array literal, or a property read,
- * whose declared type (`StudioFailureSchema.discriminants`, `Schema.Literals(…).literals`) may be a tuple. A call
+ * whose declared type (`FailureSchema.discriminants`, `Schema.Literals(…).literals`) may be a tuple. A call
  * (`Struct.keys(TABLE)`) or a name may return or hold a widened array; the rule asks for the literals inline rather than
  * follow it to a tuple (`Tuple.make(…)`).
  */

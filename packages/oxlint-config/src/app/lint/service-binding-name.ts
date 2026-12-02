@@ -7,7 +7,7 @@ import { isNodeOfType, isRuntimeFunction } from '../../shared/lib/node-types.ts'
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 
 /**
- * A name in CapitalCase that is more than an acronym: `StudioService`, not `STEPS` or `A`.
+ * A name in CapitalCase that is more than an acronym: `LibraryService`, not `STEPS` or `A`.
  */
 const SERVICE_NAME = /^[A-Z][a-z]\w*$/u;
 
@@ -159,7 +159,7 @@ const reportBinding = (context: Context, tag: string, binding: ESTree.Node): voi
 
 /**
  * Names a service binding after its tag: the tag in camelCase, with a trailing `Service` dropped. It applies to the
- * binding of a `yield*` (`const studio = yield* StudioService`, `const fileSystem = yield* FileSystem.FileSystem`) and
+ * binding of a `yield*` (`const library = yield* LibraryService`, `const fileSystem = yield* FileSystem.FileSystem`) and
  * to the first parameter of the callback of `Tag.use` and `Tag.useSync` (`Drafts.use((drafts) => …)`).
  */
 export const serviceBindingName = defineRule({

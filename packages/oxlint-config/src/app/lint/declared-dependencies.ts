@@ -15,7 +15,7 @@ const PACKAGE_NAME = /^(?:@[^/]+\/[^/]+|[^./#@][^/]*)/u;
 /**
  * The package a module specifier names: `effect` for `effect/Effect`, `@studio/ui` for `@studio/ui/shared/ui/modal.ts`.
  * None for what is no package: a relative path, a `#` subpath import of the package itself, a Node.js builtin and a
- * virtual module with a scheme (`node:fs`, `studio:assets`, `cloudflare:workers`).
+ * virtual module with a scheme (`node:fs`, `virtual:assets`, `cloudflare:workers`).
  */
 const packageOf = (specifier: string): Option.Option<string> => {
   return pipe(

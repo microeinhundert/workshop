@@ -36,11 +36,11 @@ export const SITE_LINT: OxlintConfig = {
     // The Worker reads a body into memory only through the bounded readers of `src/shared/api/byte-stream.ts`.
     'house/no-unbounded-byte-buffer': 'error',
     'house/no-worker-environment-import': 'error',
-    // `settleCall` lives in the Site (`src/shared/model/call-failure.ts`), so only the Site's commands can settle with it.
-    'house/require-settle-call': 'error',
     // A use case's `lib/*-service.ts` module exports exactly one service.
     'house/single-service-module': 'error',
     'site/hexagonal-architecture': 'error',
+    // `settleCall` lives in the Site (`src/shared/model/call-failure.ts`), so only the Site's commands can settle with it.
+    'studio/require-settle-call': 'error',
     // Every statement of a per-user SQL adapter names `user_id`; one scoped elsewhere or global carries `studio-allow-unscoped-sql`.
     'studio/require-user-scoped-sql': 'error',
   },

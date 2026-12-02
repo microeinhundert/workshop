@@ -29,12 +29,12 @@ ruleTester.run('house/service-binding-name', serviceBindingName, {
       ],
     },
     {
-      code: 'const run = Effect.gen(function* () { const app = yield* StudioService; });',
+      code: 'const run = Effect.gen(function* () { const app = yield* LibraryService; });',
       errors: [
         {
           data: {
-            expected: 'studio',
-            tag: 'StudioService',
+            expected: 'library',
+            tag: 'LibraryService',
           },
           messageId: 'serviceBindingName',
         },
@@ -121,7 +121,7 @@ ruleTester.run('house/service-binding-name', serviceBindingName, {
     'const run = Ledgers.use(({ read }) => { return read(); });',
     'const run = ledgers.use((value) => { return value; });',
     'const run = Effect.gen(function* () { const sqlClient = yield* SqlClient; });',
-    'const run = Effect.gen(function* () { const studio = yield* StudioService; });',
+    'const run = Effect.gen(function* () { const library = yield* LibraryService; });',
     'const run = Effect.gen(function* () { const fileSystem = yield* FileSystem.FileSystem; });',
     {
       code: 'const run = Effect.gen(function* () { const service = yield* Service; });',

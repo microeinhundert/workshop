@@ -1,5 +1,6 @@
+import { ruleTester } from '@studio/oxlint-config/rule-tester';
+
 import { requireSettleCall } from '#src/app/lint/require-settle-call.ts';
-import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
  * The diagnostic of a hand-written settle.
@@ -18,7 +19,7 @@ const IMPORTS = "import { Command } from '@effect/ui';\nimport { Effect } from '
  */
 const MATCH = 'Effect.match({ onFailure: () => Failed(), onSuccess: () => Saved() })';
 
-ruleTester.run('house/require-settle-call', requireSettleCall, {
+ruleTester.run('studio/require-settle-call', requireSettleCall, {
   invalid: [
     {
       code: "import { Command } from '@effect/ui';\nimport { match } from 'effect/Effect';\nexport const MintId = Command.make('notes/MintId', mint.pipe(match(cases)));",
