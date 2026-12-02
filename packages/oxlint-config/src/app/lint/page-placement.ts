@@ -101,21 +101,36 @@ const pagePlace = (filename: string): PagePlace => {
 };
 
 /**
+ * The climbs still to make after a specifier segment read from the right, and the directory it keeps: `..` adds a
+ * climb, `.` keeps nothing, and any other segment is cancelled by a pending climb or kept.
+ */
+const readSegment = (climbs: number, segment: string): readonly [number, readonly string[]] => {
+  return Match.value(segment).pipe(
+    Match.withReturnType<readonly [number, readonly string[]]>(),
+    Match.when(PARENT, () => {
+      return [climbs + 1, []];
+    }),
+    Match.when(CURRENT, () => {
+      return [climbs, []];
+    }),
+    Match.orElse(() => {
+      if (climbs > 0) {
+        return [climbs - 1, []];
+      }
+
+      return [climbs, [segment]];
+    }),
+  );
+};
+
+/**
  * The directories a relative specifier leads to from the given directories: `..` climbs one, `.` stays and every
  * other segment descends.
  */
 const resolvedDirectories = (from: readonly string[], segments: readonly string[]): readonly string[] => {
-  return Array.reduce(segments, from, (directories, segment) => {
-    return Match.value(segment).pipe(
-      Match.when(PARENT, () => {
-        return Array.dropRight(directories, 1);
-      }),
-      Match.when(CURRENT, Function.constant(directories)),
-      Match.orElse(() => {
-        return Array.append(directories, segment);
-      }),
-    );
-  });
+  const [climbs, kept] = Array.mapAccum(Array.reverse(segments), 0, readSegment);
+
+  return [...Array.dropRight(from, climbs), ...Array.reverse(Array.flatten(kept))];
 };
 
 /**

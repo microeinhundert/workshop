@@ -1,5 +1,5 @@
 import { frontMatter, type GeneratedPage, mdxText, pageText } from '@microeinhundert/docs/shared/model/markdown.ts';
-import { Array, Effect, Function, Option, pipe, String } from 'effect';
+import { Array, Effect, Function, Option, pipe, Predicate, String } from 'effect';
 
 /**
  * The file below `content/docs/` the Glossary page is written into, which only the build writes.
@@ -71,42 +71,33 @@ const termOfLine = (line: string) => {
 };
 
 /**
- * The entries with one more line of the section: a new entry for a term line, else the line added to the last entry;
- * lines before the first term (the section's lead) belong to none.
+ * Whether a line starts an entry.
  */
-const withLine = (found: readonly GlossaryEntry[], line: string): readonly GlossaryEntry[] => {
-  return Option.match(termOfLine(line), {
-    onNone: () => {
-      return Option.match(Array.last(found), {
-        onNone: Function.constant(found),
-        onSome: (entry) => {
-          return [
-            ...Array.dropRight(found, 1),
-            {
-              lines: [...entry.lines, line],
-              term: entry.term,
-            },
-          ];
-        },
-      });
-    },
-    onSome: (term) => {
-      return [
-        ...found,
-        {
-          lines: [],
-          term,
-        },
-      ];
-    },
-  });
+const isTermLine = (line: string): boolean => {
+  return Option.isSome(termOfLine(line));
 };
 
 /**
- * The entries of a section: each term line with the lines up to the next one.
+ * The entry a term line starts, with the lines up to the next term line, and the lines after it.
+ */
+const entryFrom = ([first, ...rest]: readonly [string, ...string[]]): readonly [GlossaryEntry, readonly string[]] => {
+  const [body, following] = Array.span(rest, Predicate.not(isTermLine));
+
+  return [
+    {
+      lines: body,
+      term: Option.getOrElse(termOfLine(first), Function.constant('')),
+    },
+    following,
+  ];
+};
+
+/**
+ * The entries of a section: each term line with the lines up to the next one; lines before the first term (the
+ * section's lead) belong to none.
  */
 const entries = (lines: readonly string[]) => {
-  return Array.reduce(lines, Array.empty<GlossaryEntry>(), withLine);
+  return Array.chop(Array.dropWhile(lines, Predicate.not(isTermLine)), entryFrom);
 };
 
 /**

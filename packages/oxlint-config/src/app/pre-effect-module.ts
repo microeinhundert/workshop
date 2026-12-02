@@ -48,4 +48,6 @@ export const PRE_EFFECT_MODULE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/prefer-string-emptiness': 'off',
   'house/prefer-struct-assign': 'off',
   'import/no-nodejs-modules': 'off',
+  // The shared preset turns this off for `house/no-reduce-accumulator-copy`, which covers reducers but not loops; here `house/no-loops` and `house/no-mutation` are off, so oxc's check of a spread in a loop stays, and its advice to push is allowed. A spread in a reducer is reported by both.
+  'oxc/no-accumulating-spread': 'error',
 };

@@ -58,15 +58,6 @@ const SUFFIX = /[#?].*$/su;
 const ANGLE_BRACKETS = /^<|>$/gu;
 
 /**
- * What the walk over the lines of a text has found so far: the marker of the code block it is in, if any, and the links
- * before the current line.
- */
-interface Walk {
-  readonly fence: Option.Option<string>;
-  readonly links: readonly Link[];
-}
-
-/**
  * The targets written on one line, outside inline code.
  */
 const lineTargets = (line: string): readonly string[] => {
@@ -112,30 +103,25 @@ const closes = (found: string, opened: string): boolean => {
 };
 
 /**
- * The walk after one more line: a fence line opens or closes a code block, a line inside one holds no links, and any
- * other line adds its links.
+ * The code block fence open after one more line and the links the line holds: a fence line opens or closes a code
+ * block, a line inside one holds no links, and any other line holds its links.
  */
-const step = (walk: Walk, line: string, index: number): Walk => {
+const step = (fence: Option.Option<string>, line: string, index: number): readonly [Option.Option<string>, readonly Link[]] => {
   const marker = fenceMarker(line);
 
-  if (Option.isSome(walk.fence)) {
-    const opened = walk.fence.value;
-
-    return {
-      fence: Option.filter(walk.fence, () => {
+  if (Option.isSome(fence)) {
+    return [
+      Option.filter(fence, (opened) => {
         return !Option.exists(marker, (found) => {
           return closes(found, opened);
         });
       }),
-      links: walk.links,
-    };
+      [],
+    ];
   }
 
   if (Option.isSome(marker)) {
-    return {
-      fence: marker,
-      links: walk.links,
-    };
+    return [marker, []];
   }
 
   const found = Array.map(lineTargets(line), (target) => {
@@ -145,27 +131,16 @@ const step = (walk: Walk, line: string, index: number): Walk => {
     };
   });
 
-  return {
-    fence: walk.fence,
-    links: [...walk.links, ...found],
-  };
+  return [fence, found];
 };
 
 /**
  * The links of a Markdown text with their lines, leaving out fenced code blocks and inline code.
  */
 const linksOf = (text: string): readonly Link[] => {
-  return pipe(
-    text,
-    String.split('\n'),
-    Array.reduce(
-      {
-        fence: Option.none<string>(),
-        links: Array.empty<Link>(),
-      },
-      step,
-    ),
-  ).links;
+  const [, links] = Array.mapAccum(String.split(text, '\n'), Option.none<string>(), step);
+
+  return Array.flatten(links);
 };
 
 /**
@@ -200,7 +175,7 @@ const segmentsFrom = (folder: readonly string[], relative: string): Option.Optio
 const resolved = (file: string, written: string): Option.Option<Option.Option<readonly string[]>> => {
   const target = pipe(written, String.replaceAll(ANGLE_BRACKETS, ''), String.replace(SUFFIX, ''));
 
-  if (target === '' || pipe(target, String.startsWith('/')) || SCHEME.test(target)) {
+  if (String.isEmpty(target) || pipe(target, String.startsWith('/')) || SCHEME.test(target)) {
     return Option.none();
   }
 

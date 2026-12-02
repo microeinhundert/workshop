@@ -1,4 +1,4 @@
-import { Array, Function, Option, pipe, Record, String } from 'effect';
+import { Array, pipe, String } from 'effect';
 
 /**
  * The local Markdown structure needed by reference validation, excluding fenced examples.
@@ -51,23 +51,15 @@ const numberedAnchor = (slug: string, count: number) => {
 const headingAnchors = (source: string) => {
   const titles = captures(source, /^#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/gmu);
 
-  return Array.reduce(
-    titles,
-    {
-      anchors: Array.empty<string>(),
-      counts: Record.empty<string, number>(),
-    },
-    (state, title) => {
-      const slug = headingSlug(title);
+  const slugs = Array.map(titles, headingSlug);
 
-      const count = Option.getOrElse(Record.get(state.counts, slug), Function.constant(0));
+  return Array.map(slugs, (slug, index) => {
+    const earlier = Array.filter(Array.take(slugs, index), (other) => {
+      return other === slug;
+    });
 
-      return {
-        anchors: Array.append(state.anchors, numberedAnchor(slug, count)),
-        counts: Record.set(state.counts, slug, count + 1),
-      };
-    },
-  ).anchors;
+    return numberedAnchor(slug, earlier.length);
+  });
 };
 
 /**

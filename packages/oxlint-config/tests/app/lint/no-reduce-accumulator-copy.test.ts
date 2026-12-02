@@ -8,6 +8,13 @@ const ERROR = {
   messageId: 'accumulatorCopy',
 };
 
+/**
+ * The diagnostic a spread inside a reducer reports.
+ */
+const SPREAD_ERROR = {
+  messageId: 'accumulatorSpread',
+};
+
 ruleTester.run('house/no-reduce-accumulator-copy', noReduceAccumulatorCopy, {
   invalid: [
     {
@@ -15,7 +22,7 @@ ruleTester.run('house/no-reduce-accumulator-copy', noReduceAccumulatorCopy, {
       errors: [
         {
           message:
-            'Do not copy the reducer accumulator on every iteration; growing copies can cause quadratic work. Build the result without a reducer: `Array.flatMap` or `Array.filterMap` for a list, `Record.fromEntries` for a record, or `Array.append` on a `Ref` or `MutableRef` when the value is built up over time. `push` is not an alternative, `house/no-mutation` bans it.',
+            'Do not copy the reducer accumulator on every iteration; growing copies can cause quadratic work, and a fixed-size state is better written out field by field. Carry the state with `Array.mapAccum`, which returns the final state and the mapped items, and join the items afterwards with `Array.flatten`; or build the result without a reducer: `Array.flatMap` or `Array.filterMap` for a list, `Record.fromEntries` for a record. `Array.append` on a `Ref` or `MutableRef` fits only a value built up across effects, and still copies the list each time. `push` is not an alternative, `house/no-mutation` bans it.',
         },
       ],
       name: 'the message names forms house/no-mutation accepts',
@@ -26,10 +33,6 @@ ruleTester.run('house/no-reduce-accumulator-copy', noReduceAccumulatorCopy, {
     },
     {
       code: 'items.reduceRight((acc, item) => Object.assign({}, acc, item), {});',
-      errors: [ERROR],
-    },
-    {
-      code: 'items.reduce((acc, item, index, array) => Object.assign({}, acc, item), {});',
       errors: [ERROR],
     },
     {
@@ -85,20 +88,8 @@ ruleTester.run('house/no-reduce-accumulator-copy', noReduceAccumulatorCopy, {
       errors: [ERROR],
     },
     {
-      code: 'items.reduce((acc, item) => acc.toSpliced(acc.length, 0, item), []);',
-      errors: [ERROR],
-    },
-    {
-      code: 'items.reduce((acc, item) => acc.toSorted(), []);',
-      errors: [ERROR],
-    },
-    {
-      code: 'items.reduce((acc, item) => acc.toReversed(), []);',
-      errors: [ERROR],
-    },
-    {
-      code: 'items.reduce((acc, item) => acc.with(0, item), []);',
-      errors: [ERROR],
+      code: 'items.reduce((acc, item) => [acc.toSpliced(acc.length, 0, item), acc.toSorted(), acc.toReversed(), acc.with(0, item)], []);',
+      errors: [ERROR, ERROR, ERROR, ERROR],
     },
     {
       code: "import { Array } from 'effect'; Array.reduce(items, [], (acc, item) => acc.concat(item));",
@@ -130,18 +121,122 @@ ruleTester.run('house/no-reduce-accumulator-copy', noReduceAccumulatorCopy, {
       errors: [ERROR],
       name: 'a record set copy',
     },
+    {
+      code: "import { Array } from 'effect'; const step = (walk, line) => ({ ...walk, links: [...walk.links, ...line] }); Array.reduce(items, { links: [] }, step);",
+      errors: [SPREAD_ERROR, SPREAD_ERROR],
+      name: 'spreads of the accumulator and of its property in a named arrow reducer',
+    },
+    {
+      code: "import { Array, pipe } from 'effect'; const step = (walk, line) => ({ fence: walk.fence, links: [...walk.links, ...line] }); pipe(items, Array.reduce({ fence: 0, links: [] }, step));",
+      errors: [SPREAD_ERROR],
+      name: 'a spread of an accumulator property in a data-last Effect reduce',
+    },
+    {
+      code: 'function step(acc, item) { return [...acc, item]; } items.reduce(step, []);',
+      errors: [SPREAD_ERROR],
+      name: 'a function declaration reducer',
+    },
+    {
+      code: "import { Array as A } from 'effect'; const step = function (acc, item) { return { ...acc, [item.id]: item }; }; A.reduce(items, {}, step);",
+      errors: [SPREAD_ERROR],
+      name: 'an aliased Array import and a function expression',
+    },
+    {
+      code: 'const step = (acc, item) => { const alias = acc; return [...alias, item]; }; items.reduce(step, []);',
+      errors: [SPREAD_ERROR],
+      name: 'a spread through a const alias',
+    },
+    {
+      code: 'const step = (acc, item) => acc.concat(item); items.reduceRight(step, []);',
+      errors: [ERROR],
+      name: 'a copy call in a named native reducer',
+    },
+    {
+      code: 'items.reduce((acc, item) => [...acc, item], []);',
+      errors: [SPREAD_ERROR],
+      name: 'a spread in an inline native reducer',
+    },
+    {
+      code: 'items.reduce((acc, item) => ({ ...acc, [item.id]: item }), {});',
+      errors: [SPREAD_ERROR],
+      name: 'an object spread in an inline native reducer',
+    },
+    {
+      code: "import { Array } from 'effect'; Array.reduce(items, [], (acc, item) => [...acc, item]);",
+      errors: [SPREAD_ERROR],
+      name: 'a spread in an inline Effect data-first reduce, which oxc missed',
+    },
+    {
+      code: "import { Array, pipe } from 'effect'; pipe(items, Array.reduce([], (acc, item) => [...acc, item]));",
+      errors: [SPREAD_ERROR],
+      name: 'a spread in an inline Effect data-last reduce',
+    },
+    {
+      code: "import { Array } from 'effect'; Array.reduceRight(items, { total: 0 }, (state, item) => ({ ...state, total: state.total + item }));",
+      errors: [SPREAD_ERROR],
+      name: 'a spread of a fixed-size state record',
+    },
+    {
+      code: "import { Array, Option } from 'effect'; const step = (acc, item) => Option.match(item, { onNone: () => acc, onSome: (value) => [...acc, value] }); Array.reduce(items, [], step);",
+      errors: [SPREAD_ERROR],
+      name: 'a spread in a match handler of a named reducer',
+    },
+    {
+      code: "import { Array, Option } from 'effect'; Array.reduce(items, [], (acc, item) => Option.match(item, { onNone: () => acc, onSome: (value) => Array.append(acc, value) }));",
+      errors: [ERROR],
+      name: 'a copy in a match handler of an inline reducer',
+    },
+    {
+      code: 'const make = (limit) => (acc, item) => [...acc, item.slice(limit)]; items.reduce(make(1), []);',
+      errors: [SPREAD_ERROR],
+      name: 'a reducer an arrow factory returns',
+    },
+    {
+      code: "import { Array } from 'effect'; function make(limit) { return (acc, item) => { return Array.append(acc, limit); }; } Array.reduce(items, [], make(1));",
+      errors: [ERROR],
+      name: 'a reducer a function declaration factory returns',
+    },
+    {
+      code: "import { Array } from 'effect'; Array.reduce(items, { lines: [] }, (acc, item) => ({ lines: Array.append(acc.lines, item) }));",
+      errors: [ERROR],
+      name: 'an Effect copier on a property of the accumulator',
+    },
+    {
+      code: 'items.reduce((acc, item) => ({ lines: acc.lines.concat(item) }), { lines: [] });',
+      errors: [ERROR],
+      name: 'an array copy method on a property that starts as an array',
+    },
+    {
+      code: "import { Array, pipe } from 'effect'; pipe(items, Array.reduce([], (acc, item) => Array.append(item)(acc)));",
+      errors: [ERROR],
+      name: 'a data-last copier applied to the accumulator',
+    },
+    {
+      code: "import { Array, pipe } from 'effect'; Array.reduce(items, [], (acc, item) => pipe(acc, Array.append(item)));",
+      errors: [ERROR],
+      name: 'a data-last copier piped from the accumulator',
+    },
+    {
+      code: "import { Array, Struct } from 'effect'; Array.reduce(items, {}, (acc, item) => Struct.assign(acc, item));",
+      errors: [ERROR],
+      name: 'Struct.assign copies the accumulator',
+    },
   ],
   valid: [
+    "import { Array, pipe } from 'effect'; Array.reduce(items, [], (acc, item) => pipe(item, Array.append(acc)));",
+    "import { Array } from 'effect'; Array.reduce(items, [], (acc, item) => Array.append(item)(item.tags));",
+
+    "items.reduce((acc, item) => ({ text: acc.text.concat(item) }), { text: '' });",
     "import { Array } from 'effect'; Array.reduce(items, 0, (total, item) => total + item.size);",
     "import { Array } from 'effect'; Array.reduce(items, [], (acc, item) => { acc.push(item); return acc; });",
     "import { Array } from 'effect'; Array.reduce(items, [], (acc, item) => Array.append(item.tags, acc));",
-    "import { Array, pipe } from 'effect'; pipe(items, Array.reduce([], (acc, item) => Array.append(item)(acc)));",
     "import { Array, Record } from 'effect'; Array.reduce(items, {}, (acc, item) => Record.set(acc, item));",
     "import { Array } from 'effect'; Array.map(items, (acc, item) => Array.append(acc, item));",
-    "import { Array } from 'effect'; Array.reduce(items, [], combine); const combine = (acc, item) => Array.append(acc, item);",
+    "import { Array } from 'effect'; const combine = (acc, item) => Array.append(acc, item); Array.map(items, combine);",
+    'const step = (acc, item) => [...acc, item]; const run = () => step([], 1);',
+    'const step = (acc, item) => ({ total: acc.total + item.size, tags: [...item.tags] }); items.reduce(step, { total: 0 });',
     'items.reduce((acc, item) => { acc.push(item); return acc; }, []);',
     'items.reduce((acc, item) => Object.assign(acc, item), {});',
-    'items.reduce((acc, item) => Object.assign(acc, acc, item), {});',
     'items.reduce((acc, item) => { acc[item.id] = { ...item }; return acc; }, {});',
     'items.reduce((acc, item) => { acc.push(Object.assign({}, item)); return acc; }, []);',
     'items.reduce((acc, item) => { acc.push(item.slice()); return acc; }, []);',
@@ -156,8 +251,8 @@ ruleTester.run('house/no-reduce-accumulator-copy', noReduceAccumulatorCopy, {
     'function run(Object) { return items.reduce((acc, item) => Object.assign({}, acc), {}); }',
     'const Array = custom; items.reduce((acc, item) => Array.from(acc), []);',
     'items.reduce((acc, item) => { let alias = acc; alias = item; return Object.assign({}, alias); }, {});',
-    // Spread copies are owned by the native oxc/no-accumulating-spread rule.
-    'items.reduce((acc, item) => [...acc, item], []);',
-    'items.reduce((acc, item) => ({ ...acc, [item.id]: item }), {});',
+    'items.reduce((acc, item) => [item, ...item.tags], []);',
+    'items.reduce((acc, item) => { const snapshot = () => [...acc]; return acc; }, []);',
+    "import { Array, Option } from 'effect'; const step = (acc, item) => Option.match(item, { onNone: () => acc, onSome: (value) => Array.append(value, 1) }); items.reduce(step, []);",
   ],
 });

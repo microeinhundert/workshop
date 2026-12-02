@@ -1,11 +1,11 @@
 import { Array, HashSet, Option, pipe, Predicate, Record } from 'effect';
 import { defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
+import { memberRoot, referencesAccumulator } from '../../shared/lib/accumulator-references.ts';
 import { arrayMethodTarget, isKnownArrayExpression, resolveArrayBinding } from '../../shared/lib/array-method.ts';
 import { enclosingReducer, type Reducer } from '../../shared/lib/reducer-calls.ts';
-import { packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
-import { constInitializer, isAmongVariables, isReassigned } from '../../shared/lib/variable-bindings.ts';
 
 /**
  * The accumulator binding of the enclosing reducer and the initial value it starts from.
@@ -13,14 +13,6 @@ import { constInitializer, isAmongVariables, isReassigned } from '../../shared/l
 interface Reduction {
   readonly accumulator: Variable;
   readonly initialValue: Option.Option<ESTree.Argument>;
-}
-
-/**
- * Search along `const` aliases for the accumulator; bindings already visited end the search.
- */
-interface AccumulatorSearch {
-  readonly accumulator: Variable;
-  readonly visited: readonly Variable[];
 }
 
 /**
@@ -40,6 +32,7 @@ const EFFECT_COPIERS: {
   'Array.prepend': 2,
   'Array.prependAll': 2,
   'Record.set': 3,
+  'Struct.assign': 2,
 };
 
 /**
@@ -57,44 +50,6 @@ const reduction = (sourceCode: SourceCode, reducer: Reducer): Option.Option<Redu
       accumulator: variable,
       initialValue: reducer.initialValue,
     };
-  });
-};
-
-/**
- * Whether an expression names the accumulator, directly or through never-reassigned `const` aliases.
- */
-const reachesAccumulator = (sourceCode: SourceCode, node: ESTree.Argument, search: AccumulatorSearch): boolean => {
-  const variable = Option.filter(resolveArrayBinding(sourceCode, node), (candidate) => {
-    return !isAmongVariables(search.visited, candidate);
-  });
-
-  if (Option.isNone(variable)) {
-    return false;
-  }
-
-  if (variable.value === search.accumulator) {
-    return true;
-  }
-
-  if (isReassigned(variable.value)) {
-    return false;
-  }
-
-  return Option.exists(constInitializer(variable.value), (initializer) => {
-    return reachesAccumulator(sourceCode, initializer, {
-      accumulator: search.accumulator,
-      visited: [...search.visited, variable.value],
-    });
-  });
-};
-
-/**
- * Whether an expression refers to the reducer's accumulator.
- */
-const referencesAccumulator = (sourceCode: SourceCode, node: ESTree.Argument, accumulator: Variable): boolean => {
-  return reachesAccumulator(sourceCode, node, {
-    accumulator,
-    visited: [],
   });
 };
 
@@ -170,45 +125,163 @@ const isArrayFromCopy = (sourceCode: SourceCode, accumulator: Variable): Predica
 };
 
 /**
- * Whether a call copies an array accumulator with a method such as `concat` or `slice`.
- * Only accumulators that start from a known array count, so string and custom collection methods stay allowed.
+ * The name a member or an object property is written under, when it is a plain name or a string.
+ */
+const staticName = (computed: boolean, key: ESTree.Node): Option.Option<string> => {
+  if (!computed && key.type === 'Identifier') {
+    return Option.some(key.name);
+  }
+
+  if (key.type === 'Literal' && Predicate.isString(key.value)) {
+    return Option.some(key.value);
+  }
+
+  return Option.none();
+};
+
+/**
+ * Whether the initial value is an object literal whose property `name` starts as a known array.
+ */
+const startsWithArrayProperty = (sourceCode: SourceCode, initialValue: ESTree.Argument, name: string): boolean => {
+  const initial = unwrapSyntax(initialValue);
+
+  if (initial.type !== 'ObjectExpression') {
+    return false;
+  }
+
+  return Array.some(initial.properties, (property) => {
+    if (property.type !== 'Property' || !Option.contains(staticName(property.computed, property.key), name)) {
+      return false;
+    }
+
+    return isKnownArrayExpression(sourceCode, property.value);
+  });
+};
+
+/**
+ * Whether the receiver of a copy method is an array the reducer carries: the accumulator that starts from a known
+ * array, or a property of it that starts as one.
+ */
+const holdsArray = (sourceCode: SourceCode, current: Reduction, receiver: ESTree.Expression): boolean => {
+  const expression = unwrapSyntax(receiver);
+
+  if (expression.type !== 'MemberExpression') {
+    return Option.exists(current.initialValue, (initialValue) => {
+      return isKnownArrayExpression(sourceCode, initialValue);
+    });
+  }
+
+  return (
+    referencesAccumulator(sourceCode, expression.object, current.accumulator) &&
+    Option.exists(Option.all([current.initialValue, staticName(expression.computed, expression.property)]), ([initialValue, name]) => {
+      return startsWithArrayProperty(sourceCode, initialValue, name);
+    })
+  );
+};
+
+/**
+ * Whether a call copies an array accumulator, or an array property of it, with a method such as `concat` or `slice`.
+ * Only arrays that start from a known array count, so string and custom collection methods stay allowed.
  */
 const isArrayMethodCopy = (sourceCode: SourceCode, current: Reduction): Predicate.Predicate<ESTree.CallExpression> => {
   return ({ callee }) => {
-    const isArrayAccumulator = Option.exists(current.initialValue, (initialValue) => {
-      return isKnownArrayExpression(sourceCode, initialValue);
-    });
+    return Option.exists(arrayMethodTarget(callee), (method) => {
+      if (!HashSet.has(ARRAY_COPY_METHODS, method.name) || !referencesAccumulator(sourceCode, memberRoot(method.object), current.accumulator)) {
+        return false;
+      }
 
-    return (
-      isArrayAccumulator &&
-      Option.exists(arrayMethodTarget(callee), (method) => {
-        return HashSet.has(ARRAY_COPY_METHODS, method.name) && referencesAccumulator(sourceCode, method.object, current.accumulator);
-      })
-    );
+      return holdsArray(sourceCode, current, method.object);
+    });
   };
+};
+
+/**
+ * The number of arguments the data-first form of the Effect copier a callee names takes, none for any other callee.
+ */
+const copierArity = (references: References, callee: ESTree.Node): Option.Option<number> => {
+  return Option.flatMap(referencePath(references, callee), (path) => {
+    return Record.get<string, number>(EFFECT_COPIERS, path);
+  });
+};
+
+/**
+ * Whether an expression is a data-last Effect copier ready to receive the accumulator, such as `Array.append(item)`.
+ */
+const isDataLastCopier = (references: References, node: ESTree.Argument): boolean => {
+  const expression = unwrapSyntax(node);
+
+  if (expression.type !== 'CallExpression') {
+    return false;
+  }
+
+  return Option.exists(copierArity(references, expression.callee), (arity) => {
+    return arity === expression.arguments.length + 1;
+  });
+};
+
+/**
+ * Whether an argument reaches the accumulator, directly or through a property of it.
+ */
+const reachesFrom = (references: References, accumulator: Variable, source: ESTree.Argument): boolean => {
+  return referencesAccumulator(references.sourceCode, memberRoot(source), accumulator);
 };
 
 /**
  * Whether a call is a data-first Effect copier such as `Array.append(accumulator, item)` or
  * `Record.set(accumulator, key, value)`.
  */
-const isEffectCopy = (references: References, accumulator: Variable): Predicate.Predicate<ESTree.CallExpression> => {
+const isDataFirstCopy = (references: References, accumulator: Variable): Predicate.Predicate<ESTree.CallExpression> => {
   return ({ arguments: passed, callee }) => {
-    const isDataFirstCopier = pipe(
-      referencePath(references, callee),
-      Option.flatMap((path) => {
-        return Record.get<string, number>(EFFECT_COPIERS, path);
-      }),
-      Option.contains(passed.length),
-    );
-
     return (
-      isDataFirstCopier &&
+      Option.contains(copierArity(references, callee), passed.length) &&
       Option.exists(Array.head(passed), (source) => {
-        return referencesAccumulator(references.sourceCode, source, accumulator);
+        return reachesFrom(references, accumulator, source);
       })
     );
   };
+};
+
+/**
+ * Whether a call applies a data-last Effect copier to the accumulator, as in `Array.append(item)(accumulator)`.
+ */
+const isDataLastCopy = (references: References, accumulator: Variable): Predicate.Predicate<ESTree.CallExpression> => {
+  return ({ arguments: passed, callee }) => {
+    return (
+      isDataLastCopier(references, callee) &&
+      Option.exists(Array.head(passed), (source) => {
+        return reachesFrom(references, accumulator, source);
+      })
+    );
+  };
+};
+
+/**
+ * Whether a call is `pipe(accumulator, ..., Array.append(item), ...)`, a data-last copier applied to the accumulator.
+ */
+const isPipedCopy = (references: References, accumulator: Variable): Predicate.Predicate<ESTree.CallExpression> => {
+  return ({ arguments: passed, callee }) => {
+    if (!isReferenceTo(references, callee, ['pipe'])) {
+      return false;
+    }
+
+    const startsAtAccumulator = Option.exists(Array.head(passed), (source) => {
+      return reachesFrom(references, accumulator, source);
+    });
+
+    return (
+      startsAtAccumulator &&
+      Array.some(Array.drop(passed, 1), (step) => {
+        return isDataLastCopier(references, step);
+      })
+    );
+  };
+};
+
+/**
+ * Whether a call is an Effect copier applied to the accumulator, data-first, data-last or piped.
+ */
+const isEffectCopy = (references: References, accumulator: Variable): Predicate.Predicate<ESTree.CallExpression> => {
+  return pipe(isDataFirstCopy(references, accumulator), Predicate.or(isDataLastCopy(references, accumulator)), Predicate.or(isPipedCopy(references, accumulator)));
 };
 
 /**
@@ -221,9 +294,23 @@ const copiesAccumulator = (references: References, call: ESTree.CallExpression, 
 };
 
 /**
- * Rejects non-spread copies of reducer accumulators, in a native `reduce` as well as the Effect `Array.reduce`, with
- * `Object.assign`, `Array.from`, array copy methods or the Effect copiers `Array.append`, `Array.appendAll`,
- * `Array.prepend`, `Array.prependAll` and `Record.set`; pairs with `oxc/no-accumulating-spread`.
+ * The accumulator of the reducer around a node, with its initial value.
+ */
+const reductionAround = (references: References, node: ESTree.Node): Option.Option<Reduction> => {
+  return Option.flatMap(enclosingReducer(references, node), (reducer) => {
+    return reduction(references.sourceCode, reducer);
+  });
+};
+
+/**
+ * Rejects copies of reducer accumulators, in a native `reduce` as well as the Effect `Array.reduce`, whether the reducer
+ * is written inline, passed by name or returned by a factory of the same module, and however deeply a callback such as a
+ * `match` handler nests the copy. It reports a spread of the accumulator or of a property of it (also of a fixed-size
+ * state record, which is written out field by field instead), `Object.assign`, `Array.from`, array copy methods and
+ * the Effect copiers `Array.append`, `Array.appendAll`, `Array.prepend`, `Array.prependAll`, `Record.set` and
+ * `Struct.assign` (data-first, data-last or as a step of a `pipe`), on the accumulator or on a property of it. It replaces `oxc/no-accumulating-spread`, which the shared preset turns off:
+ * oxc misses the Effect data-first `Array.reduce` and reducers passed by name, and its help tells authors to mutate
+ * the accumulator, which `house/no-mutation` bans (#1079).
  */
 export const noReduceAccumulatorCopy = defineRule({
   create: (context) => {
@@ -231,13 +318,7 @@ export const noReduceAccumulatorCopy = defineRule({
 
     return {
       CallExpression: (node) => {
-        if (Option.isNone(arrayMethodTarget(node.callee))) {
-          return;
-        }
-
-        const current = Option.flatMap(enclosingReducer(references, node), (reducer) => {
-          return reduction(context.sourceCode, reducer);
-        });
+        const current = reductionAround(references, node);
 
         if (Option.isNone(current) || !copiesAccumulator(references, node, current.value)) {
           return;
@@ -248,15 +329,29 @@ export const noReduceAccumulatorCopy = defineRule({
           node,
         });
       },
+      SpreadElement: (node) => {
+        const current = reductionAround(references, node);
+
+        if (Option.isNone(current) || !referencesAccumulator(context.sourceCode, memberRoot(node.argument), current.value.accumulator)) {
+          return;
+        }
+
+        context.report({
+          messageId: 'accumulatorSpread',
+          node,
+        });
+      },
     };
   },
   meta: {
     docs: {
-      description: 'Disallow copying growing reducer accumulators with Object.assign, Array.from, array copy methods, or the Effect Array and Record copiers.',
+      description: 'Disallow copying reducer accumulators with Object.assign, Array.from, array copy methods, or the Effect Array, Record and Struct copiers, data-first, data-last or in a pipe.',
     },
     messages: {
       accumulatorCopy:
-        'Do not copy the reducer accumulator on every iteration; growing copies can cause quadratic work. Build the result without a reducer: `Array.flatMap` or `Array.filterMap` for a list, `Record.fromEntries` for a record, or `Array.append` on a `Ref` or `MutableRef` when the value is built up over time. `push` is not an alternative, `house/no-mutation` bans it.',
+        'Do not copy the reducer accumulator on every iteration; growing copies can cause quadratic work, and a fixed-size state is better written out field by field. Carry the state with `Array.mapAccum`, which returns the final state and the mapped items, and join the items afterwards with `Array.flatten`; or build the result without a reducer: `Array.flatMap` or `Array.filterMap` for a list, `Record.fromEntries` for a record. `Array.append` on a `Ref` or `MutableRef` fits only a value built up across effects, and still copies the list each time. `push` is not an alternative, `house/no-mutation` bans it.',
+      accumulatorSpread:
+        'Do not spread the reducer accumulator, or one of its properties, on every iteration: a growing array or record is copied each time, which can cause quadratic work, and a fixed-size state is better written out field by field. Carry the state with `Array.mapAccum`, which returns the final state and the mapped items, and join the items afterwards with `Array.flatten`.',
     },
     type: 'problem',
   },

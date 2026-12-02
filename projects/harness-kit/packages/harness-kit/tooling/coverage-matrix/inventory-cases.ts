@@ -129,27 +129,34 @@ const belongsToField = (line: string) => {
 };
 
 /**
- * Adds a line of the edge-case field to the list items read so far: a new item, or the continuation of the last one.
+ * Whether a line opens a list item.
  */
-const readListLine = (items: readonly ListItem[], line: string): readonly ListItem[] => {
-  const item = LIST_ITEM.exec(line)?.groups;
+const opensItem = (line: string): boolean => {
+  return LIST_ITEM.test(line);
+};
 
-  if (Predicate.isNotUndefined(item)) {
-    return Array.append(items, {
-      indent: String.length(item.indent ?? ''),
-      text: item.text ?? '',
-    });
-  }
+/**
+ * The list item an opening line starts, with the lines that continue it joined to its text, and the lines after it.
+ */
+const readListItem = ([first, ...rest]: readonly [string, ...string[]]): readonly [ListItem, readonly string[]] => {
+  const [continuation, following] = Array.span(rest, Predicate.not(opensItem));
+  const groups = LIST_ITEM.exec(first)?.groups;
 
-  return Option.match(Array.last(items), {
-    onNone: Function.constant(items),
-    onSome: (last) => {
-      return Array.append(Array.dropRight(items, 1), {
-        indent: last.indent,
-        text: `${last.text} ${String.trim(line)}`,
-      });
+  return [
+    {
+      indent: String.length(groups?.indent ?? ''),
+      text: Array.join([groups?.text ?? '', ...Array.map(continuation, String.trim)], ' '),
     },
-  });
+    following,
+  ];
+};
+
+/**
+ * The list items of the edge-case field: a line that opens an item starts a new one, and any other line continues the
+ * item above it, or is ignored before the first.
+ */
+const readListItems = (fieldLines: readonly string[]): readonly ListItem[] => {
+  return Array.chop(Array.dropWhile(fieldLines, Predicate.not(opensItem)), readListItem);
 };
 
 /**
@@ -210,7 +217,7 @@ const edgeCasesOf = (lines: readonly string[]) => {
     Option.map((index) => {
       const inline = pipe(EDGE_CASES_FIELD.exec(lines[index] ?? '')?.groups?.inline ?? '', String.replace(INLINE_LEAD, ''));
       const fieldLines = pipe(lines, Array.drop(index + 1), Array.takeWhile(belongsToField));
-      const items = Array.reduce(fieldLines, Array.empty<ListItem>(), readListLine);
+      const items = readListItems(fieldLines);
 
       if (Array.isReadonlyArrayEmpty(items)) {
         return Array.filter([inline], String.isNonEmpty);

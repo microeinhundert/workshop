@@ -112,33 +112,26 @@ const leaderOf = (first: Snapshot, second: Snapshot) => {
 };
 
 /**
+ * Whether two snapshots list the same photograph.
+ */
+const sameOrigin = (first: Snapshot, second: Snapshot) => {
+  return originKeyOf(first) === originKeyOf(second);
+};
+
+/**
  * The snapshots with each photograph once, in the order each first appears: listings of one origin become the more
  * trusted provider's snapshot with every other origin kept in `alsoFrom`.
  */
 export const dedupeSnapshots = (snapshots: readonly Snapshot[]): readonly Snapshot[] => {
-  return Array.reduce(snapshots, Array.empty<Snapshot>(), (unique, snapshot) => {
-    const key = originKeyOf(snapshot);
+  return Array.map(Array.dedupeWith(snapshots, sameOrigin), (first) => {
+    const listings = Array.filter(snapshots, (listing) => {
+      return sameOrigin(listing, first);
+    });
 
-    return Option.match(
-      Array.findFirstIndex(unique, (known) => {
-        return originKeyOf(known) === key;
-      }),
-      {
-        onNone: () => {
-          return Array.append(unique, snapshot);
-        },
-        onSome: (index) => {
-          return Array.map(unique, (known, at) => {
-            if (at !== index) {
-              return known;
-            }
+    return Array.reduce(Array.drop(listings, 1), first, (known, snapshot) => {
+      const leader = leaderOf(known, snapshot);
 
-            const leader = leaderOf(known, snapshot);
-
-            return withOriginsOf(leader, leader === known ? snapshot : known);
-          });
-        },
-      },
-    );
+      return withOriginsOf(leader, leader === known ? snapshot : known);
+    });
   });
 };

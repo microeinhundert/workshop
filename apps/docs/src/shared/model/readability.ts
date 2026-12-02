@@ -87,37 +87,37 @@ const NEUTRAL = /^(?:#|import |export )/u;
 const LINK = /\[(?<text>[^\]]*)\]\([^)]*\)/gu;
 
 /**
- * Where a page's lines stand while they are read: inside a code block or how many accordions deep, the lines of the
- * block being read, and the blocks read so far.
+ * Where a page's lines stand while they are read: inside a code block or how many accordions deep, and the block being
+ * read.
  */
 interface LineScan {
   readonly accordions: number;
-  readonly blocks: readonly (readonly string[])[];
-  readonly current: readonly string[];
+  readonly block: number;
   readonly fenced: boolean;
 }
+
+/**
+ * A line that joins a block, as the number of that block in the page and the line.
+ */
+interface BlockLine {
+  readonly block: number;
+  readonly line: string;
+}
+
+/**
+ * Whether two lines belong to the same block.
+ */
+const sameBlock = (self: BlockLine, that: BlockLine): boolean => {
+  return self.block === that.block;
+};
 
 /**
  * The scan before the first line.
  */
 const NO_LINES: LineScan = {
   accordions: 0,
-  blocks: [],
-  current: [],
+  block: 0,
   fenced: false,
-};
-
-/**
- * The scan with the block being read ended, if it has lines, and the given block after it.
- */
-const endBlock = (scan: LineScan, ...next: readonly (readonly string[])[]): LineScan => {
-  const ended = Array.isReadonlyArrayEmpty(scan.current) ? scan.blocks : [...scan.blocks, scan.current];
-
-  return {
-    ...scan,
-    blocks: [...ended, ...next],
-    current: [],
-  };
 };
 
 /**
@@ -127,7 +127,8 @@ const endBlock = (scan: LineScan, ...next: readonly (readonly string[])[]): Line
 const scanSkipped = (scan: LineScan, line: string): LineScan => {
   if (scan.fenced) {
     return {
-      ...scan,
+      accordions: scan.accordions,
+      block: scan.block,
       fenced: !FENCE.test(line),
     };
   }
@@ -136,46 +137,86 @@ const scanSkipped = (scan: LineScan, line: string): LineScan => {
   const closes = ACCORDION_CLOSE.test(line) ? 1 : 0;
 
   return {
-    ...scan,
     accordions: scan.accordions + opens - closes,
+    block: scan.block,
     fenced: FENCE.test(line),
   };
 };
 
 /**
- * The scan one line further. A code block is one block of its own, its fence line kept, whatever blank lines it holds;
- * the content of an accordion is skipped; a blank line ends a block.
+ * The scan one line further, with the line, for a line that opens a code block or an accordion: the line is a block of
+ * its own, and the lines after it start another.
  */
-const scanLine = (scan: LineScan, line: string): LineScan => {
+const scanOpening = (scan: LineScan, line: string): readonly [LineScan, readonly BlockLine[]] => {
+  return [
+    {
+      accordions: ACCORDION_OPEN.test(line) ? 1 : 0,
+      block: scan.block + 2,
+      fenced: FENCE.test(line),
+    },
+    [
+      {
+        block: scan.block + 1,
+        line,
+      },
+    ],
+  ];
+};
+
+/**
+ * The scan one line further, with the line when it joins a block. A code block is one block of its own, its fence line
+ * kept, whatever blank lines it holds; the content of an accordion is skipped; a blank line ends a block.
+ */
+const scanLine = (scan: LineScan, line: string): readonly [LineScan, readonly BlockLine[]] => {
   if (scan.fenced || scan.accordions > 0) {
-    return scanSkipped(scan, line);
+    return [scanSkipped(scan, line), []];
   }
 
   if (ACCORDION_OPEN.test(line) || FENCE.test(line)) {
-    return {
-      ...endBlock(scan, [line]),
-      accordions: ACCORDION_OPEN.test(line) ? 1 : 0,
-      fenced: FENCE.test(line),
-    };
+    return scanOpening(scan, line);
   }
 
   if (String.isEmpty(String.trim(line))) {
-    return endBlock(scan);
+    return [
+      {
+        accordions: scan.accordions,
+        block: scan.block + 1,
+        fenced: scan.fenced,
+      },
+      [],
+    ];
   }
 
-  return {
-    ...scan,
-    current: [...scan.current, line],
-  };
+  return [
+    scan,
+    [
+      {
+        block: scan.block,
+        line,
+      },
+    ],
+  ];
 };
 
 /**
  * The blocks of a page below its front matter, as {@link scanLine} reads them.
  */
-const pageBlocks = (text: string) => {
+const pageBlocks = (text: string): readonly (readonly string[])[] => {
   const body = pipe(text, String.replace(FRONT_MATTER, ''));
+  const [, scanned] = Array.mapAccum(String.split(body, '\n'), NO_LINES, scanLine);
 
-  return endBlock(Array.reduce(String.split(body, '\n'), NO_LINES, scanLine)).blocks;
+  return pipe(
+    Array.flatten(scanned),
+    Array.match({
+      onEmpty: Array.empty<Array.NonEmptyArray<BlockLine>>,
+      onNonEmpty: Array.groupWith(sameBlock),
+    }),
+    Array.map((block) => {
+      return Array.map(block, ({ line }) => {
+        return line;
+      });
+    }),
+  );
 };
 
 /**
@@ -216,22 +257,6 @@ const opening = (lines: readonly string[]) => {
 };
 
 /**
- * How far the prose of a page has run: the paragraphs since the last break, and the problems found so far.
- */
-interface ProseRun {
-  readonly problems: readonly string[];
-  readonly run: number;
-}
-
-/**
- * The run before the first block.
- */
-const NO_PROSE: ProseRun = {
-  problems: [],
-  run: 0,
-};
-
-/**
  * The problems of one paragraph that makes a run of the given length: too many words, and a run one too long.
  */
 const paragraphProblems = (block: readonly string[], run: number, limits: ProseLimits): readonly string[] => {
@@ -254,27 +279,20 @@ const paragraphProblems = (block: readonly string[], run: number, limits: ProseL
 };
 
 /**
- * The run one block further: a break starts it over, a heading leaves it, and a paragraph adds to it and its problems.
+ * The run of paragraphs after one block, and the problems the block adds: a break starts the run over, a heading leaves
+ * it, and a paragraph adds to it and its problems.
  */
 const runBlock = (limits: ProseLimits) => {
-  return (state: ProseRun, block: readonly string[]): ProseRun => {
+  return (run: number, block: readonly string[]): readonly [number, readonly string[]] => {
     if (isBreak(block)) {
-      return {
-        problems: state.problems,
-        run: 0,
-      };
+      return [0, []];
     }
 
     if (!isProse(block)) {
-      return state;
+      return [run, []];
     }
 
-    const run = state.run + 1;
-
-    return {
-      problems: [...state.problems, ...paragraphProblems(block, run, limits)],
-      run,
-    };
+    return [run + 1, paragraphProblems(block, run + 1, limits)];
   };
 };
 
@@ -291,7 +309,9 @@ export const isDeepDive = (text: string) => {
  * on purpose, and is not checked.
  */
 export const proseProblems = (text: string, limits: ProseLimits): readonly string[] => {
-  return Array.reduce(pageBlocks(text), NO_PROSE, runBlock(limits)).problems;
+  const [, problems] = Array.mapAccum(pageBlocks(text), 0, runBlock(limits));
+
+  return Array.flatten(problems);
 };
 
 /**

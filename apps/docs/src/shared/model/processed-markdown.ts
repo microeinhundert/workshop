@@ -28,52 +28,64 @@ const INCLUDE = /<include[^>]*>[^<]*<\/include>/gu;
 const REWRITTEN_STARTS = ['<', '![', 'import ', 'export '];
 
 /**
- * The blocks of a page's source read so far, the lines of the one being read, and whether those lie in a code block.
+ * Where the lines of a page stand while they are read: the block being read, and whether the line before lies in a code
+ * block.
  */
 interface BlockScan {
-  readonly blocks: readonly string[];
-  readonly current: readonly string[];
+  readonly block: number;
   readonly inCode: boolean;
 }
+
+/**
+ * A line that joins a block, as the number of that block in the page and the line.
+ */
+interface BlockLine {
+  readonly block: number;
+  readonly line: string;
+}
+
+/**
+ * Whether two lines belong to the same block.
+ */
+const sameBlock = (self: BlockLine, that: BlockLine): boolean => {
+  return self.block === that.block;
+};
 
 /**
  * The scan before the first line.
  */
 const NO_BLOCKS: BlockScan = {
-  blocks: [],
-  current: [],
+  block: 0,
   inCode: false,
 };
 
 /**
- * The blocks read so far with the one being read closed, unless it is empty.
+ * The scan one line further, with the line when it joins a block: a blank line outside a code block ends the block being
+ * read and joins none, any other line joins it, and a fence line opens or closes a code block.
  */
-const closed = ({ blocks, current }: BlockScan): readonly string[] => {
-  if (Array.isReadonlyArrayEmpty(current)) {
-    return blocks;
-  }
-
-  return [...blocks, Array.join(current, '\n')];
-};
-
-/**
- * The scan one line further: a blank line outside a code block closes the block being read, any other line joins it,
- * and a fence line opens or closes a code block.
- */
-const scanLine = (scan: BlockScan, line: string): BlockScan => {
+const scanLine = (scan: BlockScan, line: string): readonly [BlockScan, readonly BlockLine[]] => {
   if (!scan.inCode && String.isEmpty(String.trim(line))) {
-    return {
-      blocks: closed(scan),
-      current: [],
-      inCode: false,
-    };
+    return [
+      {
+        block: scan.block + 1,
+        inCode: false,
+      },
+      [],
+    ];
   }
 
-  return {
-    blocks: scan.blocks,
-    current: [...scan.current, line],
-    inCode: FENCE_LINE.test(line) ? !scan.inCode : scan.inCode,
-  };
+  return [
+    {
+      block: scan.block,
+      inCode: FENCE_LINE.test(line) ? !scan.inCode : scan.inCode,
+    },
+    [
+      {
+        block: scan.block,
+        line,
+      },
+    ],
+  ];
 };
 
 /**
@@ -82,7 +94,23 @@ const scanLine = (scan: BlockScan, line: string): BlockScan => {
  */
 const keptBlocks = (source: string) => {
   const lines = pipe(source, String.replace(FRONT_MATTER, ''), String.split('\n'));
-  const blocks = closed(Array.reduce(lines, NO_BLOCKS, scanLine));
+  const [, scanned] = Array.mapAccum(lines, NO_BLOCKS, scanLine);
+
+  const blocks = pipe(
+    Array.flatten(scanned),
+    Array.match({
+      onEmpty: Array.empty<Array.NonEmptyArray<BlockLine>>,
+      onNonEmpty: Array.groupWith(sameBlock),
+    }),
+    Array.map((block) => {
+      return Array.join(
+        Array.map(block, ({ line }) => {
+          return line;
+        }),
+        '\n',
+      );
+    }),
+  );
 
   return Array.filter(blocks, (block) => {
     return !Array.some(REWRITTEN_STARTS, (start) => {

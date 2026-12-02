@@ -55,23 +55,38 @@ const tscMessage = (line: string) => {
 type Counts = { readonly [Key in string]: number };
 
 /**
- * Lines being deduplicated: the kept `lines`, the index of the first line of each message in `first`, how many more
- * locations each such line stands for in `repeats`, and whether the lines now read continue a dropped diagnostic.
+ * Lines being deduplicated: how many lines are kept so far, the index of the first line of each message in `first`, how
+ * many more locations each such line stands for in `repeats`, and whether the lines now read continue a dropped
+ * diagnostic.
  */
 interface Deduplication {
   readonly dropping: boolean;
   readonly first: Counts;
-  readonly lines: readonly string[];
+  readonly kept: number;
   readonly repeats: Counts;
 }
 
 /**
- * Reads one more line into a deduplication: a repeated diagnostic is counted on its first line and dropped with the
- * lines that continue it; every other line is kept.
+ * The deduplication with one more location counted for the line at the given index, dropping the lines that continue it.
  */
-const dedupeLine = (state: Deduplication, line: string): Deduplication => {
+const repeated = (state: Deduplication, index: number): Deduplication => {
+  const key = `${index}`;
+
+  return {
+    dropping: true,
+    first: state.first,
+    kept: state.kept,
+    repeats: Record.set(state.repeats, key, Option.getOrElse(Record.get(state.repeats, key), Function.constant(0)) + 1),
+  };
+};
+
+/**
+ * The deduplication one line further and the lines it keeps: a repeated diagnostic is counted on its first line and
+ * dropped with the lines that continue it; every other line is kept.
+ */
+const dedupeLine = (state: Deduplication, line: string): readonly [Deduplication, readonly string[]] => {
   if (state.dropping && isContinuation(line)) {
-    return state;
+    return [state, []];
   }
 
   const message = tscMessage(line);
@@ -81,26 +96,23 @@ const dedupeLine = (state: Deduplication, line: string): Deduplication => {
   });
 
   if (Option.isSome(firstIndex)) {
-    const key = `${firstIndex.value}`;
-
-    return {
-      ...state,
-      dropping: true,
-      repeats: Record.set(state.repeats, key, Option.getOrElse(Record.get(state.repeats, key), Function.constant(0)) + 1),
-    };
+    return [repeated(state, firstIndex.value), []];
   }
 
-  return {
-    ...state,
-    dropping: false,
-    first: Option.match(message, {
-      onNone: Function.constant(state.first),
-      onSome: (text) => {
-        return Record.set(state.first, text, state.lines.length);
-      },
-    }),
-    lines: Array.append(state.lines, line),
-  };
+  return [
+    {
+      dropping: false,
+      first: Option.match(message, {
+        onNone: Function.constant(state.first),
+        onSome: (text) => {
+          return Record.set(state.first, text, state.kept);
+        },
+      }),
+      kept: state.kept + 1,
+      repeats: state.repeats,
+    },
+    [line],
+  ];
 };
 
 /**
@@ -118,13 +130,13 @@ const dedupeTsc = (lines: readonly string[]): readonly ShownLine[] => {
   const start: Deduplication = {
     dropping: false,
     first: {},
-    lines: [],
+    kept: 0,
     repeats: {},
   };
 
-  const state = Array.reduce(lines, start, dedupeLine);
+  const [state, kept] = Array.mapAccum(lines, start, dedupeLine);
 
-  return Array.map(state.lines, (line, index) => {
+  return Array.map(Array.flatten(kept), (line, index) => {
     return {
       line,
       repeats: Record.get(state.repeats, `${index}`),
