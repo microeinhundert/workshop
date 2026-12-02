@@ -160,6 +160,9 @@ const commentRequirement = (context: Context) => {
     }
 
     context.report({
+      data: {
+        signature: pipe(context.sourceCode.getText(node), String.split('\n'), Array.headNonEmpty, String.trim),
+      },
       messageId: 'missing',
       node: target,
     });
@@ -236,7 +239,7 @@ export const requireBlockComments = defineRule({
       description: 'Require a multiline JSDoc block comment on every function, class, method, interface, type alias, enum and module-level constant.',
     },
     messages: {
-      missing: 'Document every function, class, method, interface, type alias, enum and module-level constant with a multiline /** ... */ block comment.',
+      missing: '`{{signature}}` needs a multiline /** ... */ block comment: every function, class, method, interface, type alias, enum and module-level constant has one, nested functions included.',
     },
     type: 'suggestion',
   },
