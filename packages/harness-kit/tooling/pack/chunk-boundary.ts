@@ -103,9 +103,7 @@ const referenceKeys = (node: Node): readonly string[] => {
     return keys;
   }
 
-  return Array.filter(keys, (key) => {
-    return !Array.contains(NAME_KEYS, key);
-  });
+  return Array.difference(keys, NAME_KEYS);
 };
 
 /**

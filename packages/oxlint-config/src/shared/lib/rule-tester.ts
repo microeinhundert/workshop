@@ -41,9 +41,7 @@ const unusedDataOf = (messages: Messages, entry: ErrorEntry): readonly string[] 
 
   const placeholders = placeholdersOf(messages[entry.messageId] ?? '');
 
-  const unused = Array.filter(Record.keys(entry.data), (key) => {
-    return !Array.contains(placeholders, key);
-  });
+  const unused = Array.difference(Record.keys(entry.data), placeholders);
 
   if (!Array.isReadonlyArrayNonEmpty(unused)) {
     return [];

@@ -48,7 +48,5 @@ export const lintRuleRequest = (args: readonly string[], packageNames: readonly 
 export const unknownCodes = (request: LintRuleRequest, ruleNames: readonly string[]): readonly string[] => {
   const known = Array.map(ruleNames, diagnosticCode);
 
-  return Array.filter(request.codes, (code) => {
-    return !Array.contains(known, code);
-  });
+  return Array.difference(request.codes, known);
 };

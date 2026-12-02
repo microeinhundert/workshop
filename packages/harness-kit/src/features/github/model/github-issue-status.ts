@@ -87,9 +87,7 @@ export const labelsAfter = (configured: readonly GitHubIssueStatus[], target: Gi
     return status.labels;
   });
 
-  const kept = Array.filter(current, (label) => {
-    return !Array.contains(statusLabels, label);
-  });
+  const kept = Array.difference(current, statusLabels);
 
   return Array.dedupe(Array.appendAll(kept, target.labels));
 };

@@ -133,6 +133,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/page-placement': 'error',
   'house/past-tense-messages': 'error',
   'house/pick-captured-context': 'error',
+  'house/prefer-array-difference': 'error',
   'house/prefer-array-sort-with': 'error',
   'house/prefer-chai-assert': 'error',
   'house/prefer-controlled-form-value': 'error',

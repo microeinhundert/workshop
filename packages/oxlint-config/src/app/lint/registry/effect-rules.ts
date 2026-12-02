@@ -45,6 +45,7 @@ import { noUncheckedDynamicRegexp } from '../no-unchecked-dynamic-regexp.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
+import { preferArrayDifference } from '../prefer-array-difference.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
 import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
@@ -118,6 +119,7 @@ export const effectRules = {
   'no-unsafe-effect-apis': noUnsafeEffectApis,
   'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
   'no-url-constructor': noUrlConstructor,
+  'prefer-array-difference': preferArrayDifference,
   'prefer-array-sort-with': preferArraySortWith,
   'prefer-effect-is-success': preferEffectIsSuccess,
   'prefer-effect-match': preferEffectMatch,
