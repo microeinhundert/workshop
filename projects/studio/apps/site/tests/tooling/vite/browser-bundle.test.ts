@@ -18,6 +18,12 @@ const SITE_ROOT = ['..', '..', '..'];
 const BUILD_TIMEOUT = Duration.toMillis(Duration.minutes(2));
 
 /**
+ * How long the case that parses the source of every module the bundle holds may take, in milliseconds: about 4.5 s
+ * alone, so Vitest's default of 5 s fails it on a machine loaded by other suites (#1062).
+ */
+const SOURCE_SCAN_TIMEOUT = Duration.toMillis(Duration.seconds(30));
+
+/**
  * The Site's browser bundle: the files the build emits and the Site's root, which names their modules.
  */
 interface BuiltBundle {
@@ -322,19 +328,23 @@ layer(Layer.provideMerge(siteBundleLayer, NodeServices.layer), {
     });
   });
 
-  it.effect('makes no call for its side effects alone that the pure constructors would drop, in the source of any module it holds', () => {
-    return Effect.gen(function* () {
-      const sources = yield* bundledSources;
+  it.effect(
+    'makes no call for its side effects alone that the pure constructors would drop, in the source of any module it holds',
+    () => {
+      return Effect.gen(function* () {
+        const sources = yield* bundledSources;
 
-      const dropped = Array.flatMap(sources, ([name, program]) => {
-        return Array.map(droppedStatements(program, PURE_CONSTRUCTORS), (callee) => {
-          return `${callee} ${name}`;
+        const dropped = Array.flatMap(sources, ([name, program]) => {
+          return Array.map(droppedStatements(program, PURE_CONSTRUCTORS), (callee) => {
+            return `${callee} ${name}`;
+          });
         });
-      });
 
-      assert.deepStrictEqual(dropped, []);
-    });
-  });
+        assert.deepStrictEqual(dropped, []);
+      });
+    },
+    SOURCE_SCAN_TIMEOUT,
+  );
 
   it.effect('would drop the Option.match statements that give focus back if Option were a pure constructor', () => {
     return Effect.gen(function* () {
