@@ -42,6 +42,18 @@ npm run fmt           # format every package and the files the root owns
 - A git worktree needs its own `npm ci`: without its own `node_modules`, Node resolves every `@microeinhundert/*` package to the main checkout's, so the worktree's apps run the main checkout's packages. The `workspace-links` Policy of `harness.config.ts` warns about it at session start.
 - There is no root `tsconfig.json`. Packages import their own modules through Node subpath imports (such as `#src/*` and `#tests/*`) instead of `paths`, so a package's imports resolve the same wherever another package type-checks them.
 - Inside a package's directory, `npx turbo run <task>` runs only that package's tasks (and what they depend on); from the root, `--filter=<package name>` selects packages. `npx turbo run <tasks> --affected` runs only the tasks whose inputs differ from `main`; `--dry` and `--summarize` show what would run and why a task missed the cache.
+- The browser suites (the docs shell's and each docs contribution's, the UI kit's) launch the Chromium build the pinned Playwright wants, in `$PLAYWRIGHT_BROWSERS_PATH`; `npx playwright install --dry-run chromium` names its revision. Where an older build is preinstalled and the download is blocked (a cloud session ships `chromium_headless_shell-1243` in `/opt/pw-browsers`), every browser case fails with `browserType.launch: Executable doesn't exist at …/chromium_headless_shell-1255/…`. Point Playwright at a folder of links that gives the installed builds the wanted names, without writing into the shared folder:
+
+  ```sh
+  links="${TMPDIR:-/tmp}/pw-browsers"; mkdir -p "$links"
+  for build in /opt/pw-browsers/*; do ln -sfn "$build" "$links/${build##*/}"; done
+  ln -sfn /opt/pw-browsers/chromium_headless_shell-1243 "$links/chromium_headless_shell-1255"
+  ln -sfn /opt/pw-browsers/chromium-1243 "$links/chromium-1255"
+  PLAYWRIGHT_BROWSERS_PATH="$links" npx turbo run test
+  ```
+
+  Turborepo passes `PLAYWRIGHT_BROWSERS_PATH` through to every task. A package that records video also needs Playwright's ffmpeg build, linked the same way (`ffmpeg-1011` as `ffmpeg-1013`); its README says so.
+
 - The agent instructions are [`AGENTS.md`](AGENTS.md); every TypeScript package follows [`docs/conventions.md`](docs/conventions.md).
 
 ## CI/CD
