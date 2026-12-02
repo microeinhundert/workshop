@@ -32,7 +32,8 @@ const gitFailed = (root: string, args: readonly string[], why: string) => {
 
 /**
  * Runs git with the given arguments in a working copy and gives its exit code and output, whatever the exit code; fails
- * with `GitFailed` when git cannot run, is stopped by a signal or takes longer than the given limit (10 seconds when none is given).
+ * with `GitFailed` when git cannot run, is stopped by a signal or takes longer than the given limit (10 seconds when
+ * none is given).
  */
 export const gitRun = Effect.fn('gitRun')(function* (root: string, args: readonly string[], timeout: Duration.Duration = GIT_TIMEOUT) {
   return yield* runProcess(

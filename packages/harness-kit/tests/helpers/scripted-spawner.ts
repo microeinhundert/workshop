@@ -118,25 +118,4 @@ export const recordingSpawner = Effect.gen(function* () {
  * program and arguments joined with spaces: the spawner, and what it recorded so far. Nothing really runs, so a test
  * that only asks which commands a start spawned never waits for a process.
  */
-export const recordingStandIn = Effect.gen(function* () {
-  const recorded = yield* Ref.make<readonly string[]>([]);
-  const standIn = printingSpawner('');
-
-  const recording = ChildProcessSpawner.make((command) => {
-    const line = Match.value(command).pipe(
-      Match.tag('StandardCommand', (standard) => {
-        return Array.join(Array.map([standard.command, ...standard.args], String), ' ');
-      }),
-      Match.orElse((other) => {
-        return other._tag;
-      }),
-    );
-
-    return Effect.andThen(Ref.update(recorded, Array.append(line)), standIn.spawn(command));
-  });
-
-  return {
-    spawned: Ref.get(recorded),
-    spawner: recording,
-  };
-});
+export const recordingStandIn = recordingSpawner.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner('')));

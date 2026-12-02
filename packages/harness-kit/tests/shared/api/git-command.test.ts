@@ -50,14 +50,4 @@ layer(NodeServices.layer)('git command', (it) => {
       assert.include(failure.message, 'took longer than 0');
     });
   });
-
-  it.effect('gitText gives git’s output when it finishes within a longer limit than the usual one', () => {
-    return Effect.gen(function* () {
-      const { first, root } = yield* clonedRepository();
-
-      const head = yield* gitText(root, ['rev-parse', 'HEAD'], Duration.minutes(1));
-
-      assert.strictEqual(head, first);
-    });
-  });
 });

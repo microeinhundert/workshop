@@ -13,7 +13,7 @@ import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
  * clipboard through the `Clipboard` service, which the entry provides, so a test answers it with a layer of its own.
  * A refused write is no page failure: it answers `FailedCopySnapshotId`, and the page tells the person to copy by hand.
  */
-export class CopySnapshotId extends Command.Service<CopySnapshotId>()('@studio/site/pages/snapshots/snapshots-page/snapshots-page/CopySnapshotId', {
+export class CopySnapshotId extends Command.Service<CopySnapshotId>()('@studio/site/pages/snapshots/snapshots-page/snapshots-page-commands/CopySnapshotId', {
   args: SnapshotChoiceRequestSchema,
   success: SnapshotsPageMessage,
 }) {
@@ -27,7 +27,7 @@ export class CopySnapshotId extends Command.Service<CopySnapshotId>()('@studio/s
  * Loads the query of the list the page shows again, for the "Try again" of a failed list: it does nothing itself, and its
  * run marks every entry of the list's query stale, which refetches each watched one.
  */
-export class RetrySnapshotList extends Command.Service<RetrySnapshotList>()('@studio/site/pages/snapshots/snapshots-page/snapshots-page/RetrySnapshotList', RETRY_SNAPSHOT_LIST) {
+export class RetrySnapshotList extends Command.Service<RetrySnapshotList>()('@studio/site/pages/snapshots/snapshots-page/snapshots-page-commands/RetrySnapshotList', RETRY_SNAPSHOT_LIST) {
   /**
    * The command, which needs nothing: its invalidation does the work.
    */
@@ -41,7 +41,7 @@ export class RetrySnapshotList extends Command.Service<RetrySnapshotList>()('@st
  * rejection it saves carries, so the Worker keeps the later press of this rejection and the root's undo. Its runs queue
  * per snapshot.
  */
-export const ReadRejectionTime = Command.make('@studio/site/pages/snapshots/snapshots-page/snapshots-page/ReadRejectionTime', REJECTION_TIME_READ, (press) => {
+export const ReadRejectionTime = Command.make('@studio/site/pages/snapshots/snapshots-page/snapshots-page-commands/ReadRejectionTime', REJECTION_TIME_READ, (press) => {
   return Effect.map(pressedRejection(press), SnapshotsPageMessage.CompletedReadRejectionTime);
 });
 
@@ -50,7 +50,7 @@ export const ReadRejectionTime = Command.make('@studio/site/pages/snapshots/snap
  * answers with the page's own message, a failure included: the page shows a failed favorite, rejection or defaults as a
  * toast and a failed rating in its assessment.
  */
-export class SaveSnapshotChoice extends Command.Service<SaveSnapshotChoice>()('@studio/site/pages/snapshots/snapshots-page/snapshots-page/SaveSnapshotChoice', {
+export class SaveSnapshotChoice extends Command.Service<SaveSnapshotChoice>()('@studio/site/pages/snapshots/snapshots-page/snapshots-page-commands/SaveSnapshotChoice', {
   ...CHOICE_SAVE,
   success: SnapshotsPageMessage,
 }) {
