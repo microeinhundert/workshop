@@ -24,6 +24,10 @@ It also screens calls of the `codegraph_explore` MCP tool, whose server answers 
 - built in the background where it has none, the call refused until it exists;
 - synced before each call, since no server watches it; a sync another call's sync turns away lets the call through with how to sync by hand.
 
+With `syncAtStop` (off by default) it also syncs the index when a session that touched files stops, so the next session or subagent reads it current without a CodeGraph MCP server watching it.
+
+A stop within `debounceMillis` (60 seconds) of the last sync at a stop skips it, and a sync that fails or outlasts `deadlineMillis` never holds the stop. Turning it on needs `harness-kit settings sync` once, since it adds the `Stop` hook.
+
 <include>../../policy-options/codegraph.mdx</include>
 
 ```text title="What the agent reads"
