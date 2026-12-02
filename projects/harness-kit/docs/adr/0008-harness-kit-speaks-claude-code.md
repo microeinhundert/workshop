@@ -6,7 +6,7 @@
 
 ## Context
 
-The reference harness (`docs/reference-harness/spec.md` §2.1) proposes neutral events (`pre_command`, `stop`) and decisions (`deny`, `block_stop`) mapped onto Claude Code underneath, so other agent runtimes could be served. This repository also serves Codex and ChatGPT, but only through instructions and MCP servers, not hooks.
+The reference harness (`projects/harness-kit/docs/reference-harness/spec.md` §2.1) proposes neutral events (`pre_command`, `stop`) and decisions (`deny`, `block_stop`) mapped onto Claude Code underneath, so other agent runtimes could be served. This repository also serves Codex and ChatGPT, but only through instructions and MCP servers, not hooks.
 
 ## Decision
 

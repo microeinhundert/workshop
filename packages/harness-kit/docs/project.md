@@ -2,7 +2,7 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
-**In short:** a Policy can be scoped to a [**stack**](../../../GLOSSARY.md#agent-harness) (the ecosystem of a folder, such as Ruby or Node) and runs in that folder. The kit also resolves the repository's [**project**](../../../GLOSSARY.md#agent-harness) from a catalog: its group, kind, gates and deploy branches.
+**In short:** a Policy can be scoped to a [**stack**](../../../projects/harness-kit/GLOSSARY.md#language) (the ecosystem of a folder, such as Ruby or Node) and runs in that folder. The kit also resolves the repository's [**project**](../../../projects/harness-kit/GLOSSARY.md#language) from a catalog: its group, kind, gates and deploy branches.
 
 ## A Policy runs where its stack is, and the kit resolves the repository's project
 

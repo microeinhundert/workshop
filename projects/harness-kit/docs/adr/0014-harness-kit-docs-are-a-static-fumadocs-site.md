@@ -1,6 +1,6 @@
 # harness-kit's docs are a static fumadocs site on React Router
 
-- Status: accepted
+- Status: accepted, amended by the repository's [0015](../../../../docs/adr/0015-one-monorepo-of-projects.md) (the docs app is a shell of every project's docs, served below the Pages base path at `/<project>/`)
 - Date: 2026-12-01
 - Issue: #738 (part of #643)
 

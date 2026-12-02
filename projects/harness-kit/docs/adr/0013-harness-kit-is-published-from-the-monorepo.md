@@ -1,6 +1,6 @@
 # harness-kit is published from this monorepo to GitHub Packages as `@microeinhundert/harness-kit`
 
-- Status: accepted
+- Status: accepted, amended by the repository's [0015](../../../../docs/adr/0015-one-monorepo-of-projects.md) (the project's folder and release tags of every project)
 - Date: 2026-12-01
 - Issue: #735 (part of #643); partly supersedes [0009](0009-harness-kit-lives-in-the-monorepo-until-it-moves-out.md)
 

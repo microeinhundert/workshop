@@ -10,6 +10,14 @@
       {
         "file": "package-lock.json",
         "reason": "The lockfile names the root package."
+      },
+      {
+        "file": "README.md",
+        "reason": "The root README is titled after the repository it describes."
+      },
+      {
+        "file": "docs/adr/0015-one-monorepo-of-projects.md",
+        "reason": "The decision that named the repository records the name it chose."
       }
     ]
   },

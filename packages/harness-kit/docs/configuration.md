@@ -2,7 +2,7 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
-**In short:** a hook loads `harness.config.ts` (or `.json`), checks it against the configuration's Schema, and runs the [Policies](../../../GLOSSARY.md#agent-harness) it names. A repository may extend a central configuration but only tighten it. This page also covers the tools around the file: `settings sync`, `config check` and `explain`.
+**In short:** a hook loads `harness.config.ts` (or `.json`), checks it against the configuration's Schema, and runs the [Policies](../../../projects/harness-kit/GLOSSARY.md#language) it names. A repository may extend a central configuration but only tighten it. This page also covers the tools around the file: `settings sync`, `config check` and `explain`.
 
 ## A hook runs the Policies of its configuration
 

@@ -1,18 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
+import { packageRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Layer, Path } from 'effect';
 import { Digest } from 'effect/crypto';
 
-import { coverageProblems } from '#tooling/coverage-matrix/coverage-check.ts';
+import { coverageProblems, INVENTORY_DIRECTORY } from '#tooling/coverage-matrix/coverage-check.ts';
 import { fingerprintEntry, inventoryEntries } from '#tooling/coverage-matrix/inventory-cases.ts';
 import { type IssueState, IssueStates } from '#tooling/coverage-matrix/issue-states.ts';
-
-/**
- * The package root, three folders above this file's folder.
- */
-const PACKAGE_ROOT = ['..', '..', '..'];
 
 /**
  * A source of issue states that reads none from the network: the given issues are closed, every other one is open.
@@ -31,9 +27,9 @@ const fixedIssueStates = (closed: readonly number[]) => {
  * The problems of this package's coverage matrix, with the given issues closed.
  */
 const problemsWithClosed = Effect.fn('problemsWithClosed')(function* (closed: readonly number[]) {
-  const path = yield* Path.Path;
+  const root = yield* packageRoot(import.meta.dirname);
 
-  return yield* Effect.provideService(coverageProblems(path.join(import.meta.dirname, ...PACKAGE_ROOT)), IssueStates, fixedIssueStates(closed));
+  return yield* Effect.provideService(coverageProblems(root), IssueStates, fixedIssueStates(closed));
 });
 
 /**
@@ -48,8 +44,9 @@ const STAND_IN_INVENTORY = unindent`
 `;
 
 /**
- * A stand-in package beside a stand-in inventory, whose matrix plans the inventory's one entry and both its cases on
- * the given issue; returns the package's folder.
+ * A stand-in repository (its root `package.json` declares the workspaces) with a stand-in inventory and a stand-in
+ * package whose matrix plans the inventory's one entry and both its cases on the given issue; returns the package's
+ * folder.
  */
 const plannedFixturePackage = Effect.fn('plannedFixturePackage')(function* (issue: number) {
   const path = yield* Path.Path;
@@ -79,7 +76,10 @@ const plannedFixturePackage = Effect.fn('plannedFixturePackage')(function* (issu
   });
 
   const root = yield* temporaryDirectory({
-    'docs/reference-harness/inventory/01-stand-in.md': STAND_IN_INVENTORY,
+    [`${INVENTORY_DIRECTORY}/01-stand-in.md`]: STAND_IN_INVENTORY,
+    'package.json': {
+      workspaces: ['packages/*'],
+    },
     'packages/stand-in/tooling/coverage-matrix/coverage-matrix.json': {
       entries: rows,
     },
@@ -99,9 +99,9 @@ layer(Layer.merge(NodeServices.layer, Digest.layerWebCrypto))('Coverage check', 
 
   it.effect('fail on rows still planned on an issue that has closed', () => {
     return Effect.gen(function* () {
-      const packageRoot = yield* plannedFixturePackage(655);
+      const fixture = yield* plannedFixturePackage(655);
 
-      const problems = yield* Effect.provideService(coverageProblems(packageRoot), IssueStates, fixedIssueStates([655]));
+      const problems = yield* Effect.provideService(coverageProblems(fixture), IssueStates, fixedIssueStates([655]));
 
       assert.deepStrictEqual(problems, ['Issue #655 is closed, but these ids are still planned on it: stand-in/guard-one, stand-in/guard-one/1, stand-in/guard-one/2.']);
     });

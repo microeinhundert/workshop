@@ -1,6 +1,6 @@
 # harness-kit and shell-syntax live in this monorepo under `@microeinhundert/*` until they move out
 
-- Status: accepted, partly superseded by [0013](0013-harness-kit-is-published-from-the-monorepo.md) (harness-kit is published now, as `@microeinhundert/harness-kit`)
+- Status: accepted, partly superseded by [0013](0013-harness-kit-is-published-from-the-monorepo.md) (harness-kit is published now, as `@microeinhundert/harness-kit`) and by the repository's [0015](../../../../docs/adr/0015-one-monorepo-of-projects.md) (harness-kit stays in this repository, in `projects/harness-kit/`)
 - Date: 2026-11-30
 - Issue: #644 (part of #643)
 

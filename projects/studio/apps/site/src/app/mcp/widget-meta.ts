@@ -55,7 +55,7 @@ export const TOOL_WIDGET_META = ToolWidgetMetaSchema.make({
 const WIDGET_ORIGIN_SETTING = 'STUDIO_ORIGIN';
 
 /**
- * The origin the widget's frame runs on, from the Worker's settings (`STUDIO_ORIGIN`, `docs/sites-deployment.md`):
+ * The origin the widget's frame runs on, from the Worker's settings (`STUDIO_ORIGIN`, `projects/studio/docs/sites-deployment.md`):
  * another installation of the Site sets it to its own URL. An unset setting is the deployed Site's URL (`STUDIO_ORIGIN`
  * of `shared/model/studio-origin.ts`), and a value that is no https origin fails the read.
  */

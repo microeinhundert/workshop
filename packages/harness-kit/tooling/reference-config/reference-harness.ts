@@ -7,7 +7,7 @@ import { PROJECTS } from './projects.ts';
 import { SESSION_POLICIES } from './session-policies.ts';
 
 /**
- * The reference configuration: every primitive of the reference harness in v1 scope (`docs/reference-harness/spec.md`
+ * The reference configuration: every primitive of the reference harness in v1 scope (`projects/harness-kit/docs/reference-harness/spec.md`
  * §3: P1, P2, P4–P16, P18 and P20) as harness-kit entries, written with stand-in names only (`stand-ins.ts`: the shared
  * branches `main`, `next` and `preview`, the tracker project `PROJ`, the second cluster CLI `opsctl`). Its folder is
  * kept whole, as a plugin's is, and every relative path in it is relative to that folder: the rules below `rules/`, and

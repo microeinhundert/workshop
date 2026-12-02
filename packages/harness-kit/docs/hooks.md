@@ -2,7 +2,7 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
-**In short:** one hook call runs every [Policy](../../../GLOSSARY.md#agent-harness) that applies to it at once, merges their [Decisions](../../../GLOSSARY.md#agent-harness) into one answer and writes it the way Claude Code reads it. Only one module knows Claude Code's wire format, and the process can only ever end with 0 or 2, so a crash never lets a call through.
+**In short:** one hook call runs every [Policy](../../../projects/harness-kit/GLOSSARY.md#language) that applies to it at once, merges their [Decisions](../../../projects/harness-kit/GLOSSARY.md#language) into one answer and writes it the way Claude Code reads it. Only one module knows Claude Code's wire format, and the process can only ever end with 0 or 2, so a crash never lets a call through.
 
 ## A hook call runs every Policy that applies to it
 

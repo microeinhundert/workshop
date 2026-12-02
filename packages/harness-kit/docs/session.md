@@ -2,7 +2,7 @@
 
 Part of the [`@microeinhundert/harness-kit` documentation](../README.md); paths are relative to the package, `packages/harness-kit/`.
 
-**In short:** each session keeps small records in `.git/harness-kit/<session>/`. A [**Touch**](../../../GLOSSARY.md#agent-harness) records that the session changed a branch; a stop check judges only touched branches, waits for background agents, and blocks once for each state of what it objects to.
+**In short:** each session keeps small records in `.git/harness-kit/<session>/`. A [**Touch**](../../../projects/harness-kit/GLOSSARY.md#language) records that the session changed a branch; a stop check judges only touched branches, waits for background agents, and blocks once for each state of what it objects to.
 
 ## Each session keeps its own state, and a stop check judges only what it touched
 

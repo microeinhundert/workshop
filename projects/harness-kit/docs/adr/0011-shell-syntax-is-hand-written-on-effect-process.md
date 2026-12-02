@@ -6,7 +6,7 @@
 
 ## Context
 
-Every guard over shell commands reads the same parse: where a command starts, what wrappers it hides behind, which folder it runs in. The reference harness does this in a bash library copied into five plugins (`docs/reference-harness/spec.md` §2.3), with deliberate rules: anchor matches only at a command start, keep a heredoc only when it feeds an interpreter, over-block rather than miss. Effect 4 builds and runs commands (`effect/process`: `CommandLine`, `ChildProcess`) but has no parser.
+Every guard over shell commands reads the same parse: where a command starts, what wrappers it hides behind, which folder it runs in. The reference harness does this in a bash library copied into five plugins (`projects/harness-kit/docs/reference-harness/spec.md` §2.3), with deliberate rules: anchor matches only at a command start, keep a heredoc only when it feeds an interpreter, over-block rather than miss. Effect 4 builds and runs commands (`effect/process`: `CommandLine`, `ChildProcess`) but has no parser.
 
 ## Decision
 

@@ -1,6 +1,6 @@
 # @microeinhundert/harness-kit-shell-syntax
 
-A hand-written POSIX shell parser on Effect, the one every guard that screens shell commands reads (`docs/adr/0011-shell-syntax-is-hand-written-on-effect-process.md`). It knows shell semantics only: git's options, tool tables and policies stay with their callers. Its entry (`src/app/shell-syntax.ts`) names the public API once, and it is the package's only export. It stays an internal workspace package, bundled into harness-kit's published build rather than published itself (`docs/adr/0013-harness-kit-is-published-from-the-monorepo.md`):
+A hand-written POSIX shell parser on Effect, the one every guard that screens shell commands reads (`projects/harness-kit/docs/adr/0011-shell-syntax-is-hand-written-on-effect-process.md`). It knows shell semantics only: git's options, tool tables and policies stay with their callers. Its entry (`src/app/shell-syntax.ts`) names the public API once, and it is the package's only export. It stays an internal workspace package, bundled into harness-kit's published build rather than published itself (`projects/harness-kit/docs/adr/0013-harness-kit-is-published-from-the-monorepo.md`):
 
 ```ts
 import { invocations, parse } from '@microeinhundert/harness-kit-shell-syntax';
@@ -39,4 +39,4 @@ An unquoted heredoc's body (`<<EOF`, `<<-EOF`) is expanded as the shell expands 
 
 ## The tests hold the reference harness's edge cases
 
-The tests under `tests/features/invocation/model/` name each parser edge case of `docs/reference-harness/inventory/01-core-hooks.md` (`lib.sh`) and `05-ops.md` (`guard-kubectl`) after the case it covers. A property test checks that parsing the command line `CommandLine.join` writes for any words gives the words back.
+The tests under `tests/features/invocation/model/` name each parser edge case of `projects/harness-kit/docs/reference-harness/inventory/01-core-hooks.md` (`lib.sh`) and `05-ops.md` (`guard-kubectl`) after the case it covers. A property test checks that parsing the command line `CommandLine.join` writes for any words gives the words back.

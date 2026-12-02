@@ -1,6 +1,6 @@
 # @microeinhundert/studio-image-search
 
-The Snapshot Finder's search over photograph providers. A **snapshot** is a provider photograph the finder found (`GLOSSARY.md`); this package turns a provider's answers into one canonical record and keeps out the ones the strict rules refuse. It depends on nothing but Effect and `@microeinhundert/effect-kit`, and its adapters run on the HTTP client they are given, so the Site's Worker and the tests share them.
+The Snapshot Finder's search over photograph providers. A **snapshot** is a provider photograph the finder found (the Studio's [`GLOSSARY.md`](../../GLOSSARY.md)); this package turns a provider's answers into one canonical record and keeps out the ones the strict rules refuse. It depends on nothing but Effect and `@microeinhundert/effect-kit`, and its adapters run on the HTTP client they are given, so the Site's Worker and the tests share them.
 
 ## Modules
 

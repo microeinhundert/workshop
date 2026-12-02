@@ -90,7 +90,7 @@ export type EntryRow = typeof EntryRowSchema.Type;
 
 /**
  * The coverage matrix of the reference harness (`tooling/coverage-matrix/coverage-matrix.json`): a row for every entry of
- * `docs/reference-harness/inventory/` and for every edge case its tests prove.
+ * `projects/harness-kit/docs/reference-harness/inventory/` and for every edge case its tests prove.
  */
 export const CoverageMatrixSchema = Schema.Struct({
   entries: Schema.Array(EntryRowSchema),

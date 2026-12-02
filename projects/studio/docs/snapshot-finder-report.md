@@ -84,7 +84,7 @@ Flickr was not run live: no key is configured.
 
 - **Install, run, migrate and test commands:** `projects/studio/apps/site/README.md`, "Development" and "Signing in locally".
 - **Provider settings:** `projects/studio/apps/site/README.md`, "Snapshot Finder providers". It covers what each setting does, what happens without it, and the live smoke commands.
-- **Hosted secrets:** `docs/sites-deployment.md`, "Configure hosting".
+- **Hosted secrets:** `projects/studio/docs/sites-deployment.md`, "Configure hosting".
 - **Local placeholders:** `projects/studio/apps/site/.env.example`.
 - **How each adapter reads its setting:** `projects/studio/packages/image-search/README.md`, "Settings".
 

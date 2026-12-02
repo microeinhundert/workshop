@@ -1,5 +1,6 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Effect, Layer, Path } from 'effect';
+import { packageRoot } from '@microeinhundert/oxlint-config/workspace-root';
+import { Array, Console, Effect, Layer } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { coverageProblems } from './coverage-check.ts';
@@ -10,8 +11,8 @@ import { IssueStates } from './issue-states.ts';
  * Checks the package's coverage matrix with the issue states GitHub reports, and fails with every problem found.
  */
 const checkCoverageMatrix = Effect.gen(function* () {
-  const path = yield* Path.Path;
-  const problems = yield* coverageProblems(path.join(import.meta.dirname, '..', '..'));
+  const root = yield* packageRoot(import.meta.dirname);
+  const problems = yield* coverageProblems(root);
 
   if (Array.isReadonlyArrayEmpty(problems)) {
     return yield* Console.log('The coverage matrix gives every inventory entry and edge case a test, a waiver or an open issue.');

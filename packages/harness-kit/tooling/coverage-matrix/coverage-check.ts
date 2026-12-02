@@ -1,3 +1,4 @@
+import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Array, Effect, FileSystem, Order, Path, pipe, Record, Result, Schema, String, Tuple } from 'effect';
 
 import { type CoverageMatrix, decodeCoverageMatrix, PlannedCoverageSchema, TestsCoverageSchema } from './coverage-matrix.ts';
@@ -12,9 +13,9 @@ import { declaredTestTitles } from './test-titles.ts';
 export const MATRIX_FILE = 'tooling/coverage-matrix/coverage-matrix.json';
 
 /**
- * The inventory of the reference harness, relative to the package.
+ * The inventory of the reference harness, relative to the repository root.
  */
-export const INVENTORY_DIRECTORY = '../../docs/reference-harness/inventory';
+export const INVENTORY_DIRECTORY = 'projects/harness-kit/docs/reference-harness/inventory';
 
 /**
  * How many issue states are read at once.
@@ -140,13 +141,16 @@ const closedIssueProblems = Effect.fn('closedIssueProblems')(function* (matrix: 
 
 /**
  * Everything wrong with the coverage matrix of the package at the given folder: what `matrixProblems` finds against the
- * inventory and the package's tests, and every closed issue rows are still planned on, as `IssueStates` reports it.
+ * inventory and the package's tests, and every closed issue rows are still planned on, as `IssueStates` reports it. The
+ * inventory is read from the repository root above the folder (`workspaceRoot`), which fails with
+ * `ManifestFolderMissing` outside a repository that declares its workspaces.
  */
 export const coverageProblems = Effect.fn('coverageProblems')(function* (packageRoot: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const matrix = yield* Effect.flatMap(fileSystem.readFileString(path.join(packageRoot, MATRIX_FILE)), decodeCoverageMatrix);
-  const inventory = yield* readInventory(path.join(packageRoot, INVENTORY_DIRECTORY));
+  const root = yield* workspaceRoot(packageRoot);
+  const inventory = yield* readInventory(path.join(root, INVENTORY_DIRECTORY));
   const declaredTests = yield* readDeclaredTests(packageRoot, matrix);
   const closedIssues = yield* closedIssueProblems(matrix);
 
