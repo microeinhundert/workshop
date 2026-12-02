@@ -247,7 +247,8 @@ export const readonlyTypes = defineRule({
         'Declare this record type as `{ readonly [key: string]: V }` (`string`, `number` or `symbol` keys) or `{ readonly [Key in K]: V }`, not `{{wrapper}}<Record<K, V>>`; a named dictionary is the alias `type Name = { readonly [Key in string]: V }`.',
       readonlySequence: 'Declare array and tuple types as readonly (`readonly T[]`, `readonly [A, B]`).',
       readonlyWrapper: 'Declare the members of this type as `readonly`, not through `{{wrapper}}<…>`.',
-      recordWrapper: 'Declare this record type as `{ readonly [key: string]: V }` (`string`, `number` or `symbol` keys) or `{ readonly [Key in K]: V }`, not `{{wrapper}}<K, V>`.',
+      recordWrapper:
+        'Declare this record type as `{ readonly [key: string]: V }` (`string`, `number` or `symbol` keys) or `{ readonly [Key in K]: V }`, not `{{wrapper}}<K, V>`; a named dictionary is the alias `type Name<V> = { readonly [Key in string]: V }`, the one shape `house/dictionary-type-alias` also accepts.',
     },
     type: 'suggestion',
   },
