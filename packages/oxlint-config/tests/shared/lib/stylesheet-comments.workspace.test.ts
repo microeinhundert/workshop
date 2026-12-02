@@ -4,12 +4,8 @@ import { Array, Duration, Effect, FileSystem, Path, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { strayCommentLines } from '#src/shared/lib/stylesheet-comments.ts';
+import { workspaceRoot } from '#src/shared/lib/workspace-root.ts';
 import { toolRun } from '#tests/helpers/tool-run.ts';
-
-/**
- * The repository root, five folders above this file's folder.
- */
-const REPOSITORY_ROOT = ['..', '..', '..', '..', '..'];
 
 /**
  * How long `git ls-files` gets to stop once the test is interrupted.
@@ -18,9 +14,9 @@ const GIT_SHUTDOWN_GRACE = Duration.seconds(2);
 
 /**
  * The folders whose stylesheets this package's `turbo.json` adds to the inputs of its `test` task, so a change to one
- * of them reruns this check: the `src/` of every package.
+ * of them reruns this check: the `src/` and the `tests/fixtures/` of every package, shared or of a project.
  */
-const HASHED_STYLESHEET = /^(?:apps|packages)\/[^/]+\/src\//u;
+const HASHED_STYLESHEET = /^(?:projects\/[^/]+\/)?(?:apps|packages)\/[^/]+\/(?:src|tests\/fixtures)\//u;
 
 /**
  * The paths of every stylesheet git tracks, from the repository root.
@@ -62,8 +58,7 @@ const isUnhashed = (stylesheet: string): boolean => {
 layer(NodeServices.layer)('stylesheet comments of the workspace', (it) => {
   it.effect('take the form of a TypeScript doc comment in every stylesheet git tracks, each in a folder the test task hashes', () => {
     return Effect.gen(function* () {
-      const path = yield* Path.Path;
-      const root = path.join(import.meta.dirname, ...REPOSITORY_ROOT);
+      const root = yield* workspaceRoot(import.meta.dirname);
       const listed = yield* trackedStylesheets(root);
       const stylesheets = Array.filter(listed, String.isNonEmpty);
 

@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'ignoredTimeout',
 };
 
-ruleTester.run('studio/no-per-test-layer-timeout', noPerTestLayerTimeout, {
+ruleTester.run('house/no-per-test-layer-timeout', noPerTestLayerTimeout, {
   invalid: [
     {
       code: "import { layer } from '@effect/vitest'; layer(NodeServices.layer, { buildPerTest: true, timeout: BUILD_TIMEOUT })('Builds', (it) => { it.effect('builds', () => build); });",

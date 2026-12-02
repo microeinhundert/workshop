@@ -3,9 +3,9 @@ import { describe } from '@effect/vitest';
 import { noUnsafeEffectApis } from '#src/app/lint/no-unsafe-effect-apis.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-describe('studio/no-unsafe-effect-apis', () => {
+describe('house/no-unsafe-effect-apis', () => {
   describe('rejects every unsafe API by default', () => {
-    ruleTester.run('studio/no-unsafe-effect-apis', noUnsafeEffectApis, {
+    ruleTester.run('house/no-unsafe-effect-apis', noUnsafeEffectApis, {
       invalid: [
         {
           code: "import * as R from 'effect/Ref'; const value = R.getUnsafe(ref);",
@@ -162,7 +162,7 @@ describe('studio/no-unsafe-effect-apis', () => {
   });
 
   describe('accepts the unsafe APIs its options allow', () => {
-    ruleTester.run('studio/no-unsafe-effect-apis', noUnsafeEffectApis, {
+    ruleTester.run('house/no-unsafe-effect-apis', noUnsafeEffectApis, {
       invalid: [
         {
           code: 'const permit = Semaphore.makeUnsafe(1);',

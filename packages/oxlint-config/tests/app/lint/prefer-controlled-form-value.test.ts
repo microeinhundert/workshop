@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'attributeForControlledState',
 };
 
-ruleTester.run('studio/prefer-controlled-form-value', preferControlledFormValue, {
+ruleTester.run('house/prefer-controlled-form-value', preferControlledFormValue, {
   invalid: [
     {
       code: "const view = (h, field) => field.control(h.input).attr('value', draft).on('input', typed);",

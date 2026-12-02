@@ -110,12 +110,13 @@ const isSpawner = (references: References, node: ESTree.Node, depth = 0): boolea
         return true;
       }
 
-      return (
-        depth < ALIAS_LIMIT &&
-        Option.exists(stableConstInitializer(binding), (initializer) => {
-          return isSpawner(references, initializer, depth + 1);
-        })
-      );
+      if (depth >= ALIAS_LIMIT) {
+        return false;
+      }
+
+      return Option.exists(stableConstInitializer(binding), (initializer) => {
+        return isSpawner(references, initializer, depth + 1);
+      });
     }),
   );
 };
@@ -265,7 +266,7 @@ const reportCommandRun = (context: Context, scope: MakeScope, node: ESTree.Node)
  * `Stream.fromEffect(command)` and `Layer.effect(Tag, command)` are outside the model and are not reported. A pipeline is read
  * up to its first step that is no `ChildProcess` combinator, so `command.pipe(runProcess, Effect.tap(f))` is not. The implementation of a spawner
  * (`ChildProcessSpawner.make(…)`), which delegates to another's `spawn`, is allowed, as is the primitive's own module
- * (`packages/effect-kit/vite.config.ts`) and the CLI test of this package (`vite.config.ts` of `@studio/oxlint-config`),
+ * (`packages/effect-kit/vite.config.ts`) and the CLI test of this package (`vite.config.ts` of `@microeinhundert/oxlint-config`),
  * which cannot depend on it. In a module of a `tests/` folder the helpers `string` and `lines` are reported too: they
  * return the standard output alone, so a command that fails shows only a missing substring; a test runs its process
  * through `runProcess`, whose failure carries the exit code and both outputs.
@@ -306,9 +307,9 @@ export const noRawChildProcessSpawn = defineRule({
     },
     messages: {
       helperInTests:
-        'In a test, `string` and `lines` drop the standard error and the exit code, so a command that fails shows only a missing substring. Run it through `runProcess` from `@studio/effect-kit`, whose result and failure carry the exit code and both outputs, and assert on those.',
+        'In a test, `string` and `lines` drop the standard error and the exit code, so a command that fails shows only a missing substring. Run it through `runProcess` from `@microeinhundert/effect-kit`, whose result and failure carry the exit code and both outputs, and assert on those.',
       rawSpawn:
-        "A raw `spawn` (also `yield*` of a command, which spawns it) returns a handle whose piped output nobody has to read, and a child that fills a pipe blocks. Run the process through `runProcess` from `@studio/effect-kit`, which reads stdout and stderr to their end, or through the service's helpers: `exitCode`, `string`, `lines`, `streamString` or `streamLines`, which drain what they do not return (stderr until stdout ends, unless `includeStderr`).",
+        "A raw `spawn` (also `yield*` of a command, which spawns it) returns a handle whose piped output nobody has to read, and a child that fills a pipe blocks. Run the process through `runProcess` from `@microeinhundert/effect-kit`, which reads stdout and stderr to their end, or through the service's helpers: `exitCode`, `string`, `lines`, `streamString` or `streamLines`, which drain what they do not return (stderr until stdout ends, unless `includeStderr`).",
     },
     type: 'problem',
   },

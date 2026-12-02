@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'pickCapturedContext',
 };
 
-ruleTester.run('studio/pick-captured-context', pickCapturedContext, {
+ruleTester.run('house/pick-captured-context', pickCapturedContext, {
   invalid: [
     {
       code: "import { Effect, pipe } from 'effect'; const provided = pipe(Effect.context<Ports>(), Effect.map((context) => Effect.provideContext(run, context)));",

@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'chained',
 };
 
-ruleTester.run('studio/no-chained-type-assertions', noChainedTypeAssertions, {
+ruleTester.run('house/no-chained-type-assertions', noChainedTypeAssertions, {
   invalid: [
     {
       code: 'const value = input as unknown as User;',

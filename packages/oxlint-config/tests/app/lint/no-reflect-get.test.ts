@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'reflectGet',
 };
 
-ruleTester.run('studio/no-reflect-get', noReflectGet, {
+ruleTester.run('house/no-reflect-get', noReflectGet, {
   invalid: [
     {
       code: 'const { get: read } = globalThis.Reflect; const value = read(owner, key);',

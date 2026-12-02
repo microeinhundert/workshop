@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'widenThenAssert',
 };
 
-ruleTester.run('studio/no-widen-then-assert', noWidenThenAssert, {
+ruleTester.run('house/no-widen-then-assert', noWidenThenAssert, {
   invalid: [
     {
       code: "const source = { id: 'second' }; const widened: unknown = source; const parsed = widened as { readonly id: string };",

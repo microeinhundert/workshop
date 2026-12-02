@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'instanceof',
 };
 
-ruleTester.run('studio/no-instanceof', noInstanceof, {
+ruleTester.run('house/no-instanceof', noInstanceof, {
   invalid: [
     {
       code: 'const isDate = value instanceof Date;',

@@ -2,7 +2,7 @@ import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 import { COVERAGE } from './src/app/coverage-run.ts';
-import { STUDIO_LINT } from './src/app/studio-lint.ts';
+import { HOUSE_LINT } from './src/app/house-lint.ts';
 
 /**
  * Where the preset's application rules do not fit this package: every module is lint tooling, which Oxlint loads
@@ -25,7 +25,7 @@ const TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
 const COVERAGE_RUN_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: ['src/app/coverage-run.ts'],
   rules: {
-    'studio/no-detached-effect-run': 'off',
+    'house/no-detached-effect-run': 'off',
   },
 };
 
@@ -35,17 +35,7 @@ const COVERAGE_RUN_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
 const MESSAGE_ID_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: ['src/app/lint/no-redundant-test-services.ts', 'src/shared/lib/banned-members.ts'],
   rules: {
-    'studio/require-branded-ids': 'off',
-  },
-};
-
-/**
- * `studio/no-editing-tools-copy` names the editing tools it looks for.
- */
-const EDITING_TOOLS_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
-  files: ['src/app/lint/no-editing-tools-copy.ts'],
-  rules: {
-    'studio/no-editing-tools-copy': 'off',
+    'house/require-branded-ids': 'off',
   },
 };
 
@@ -55,18 +45,18 @@ const EDITING_TOOLS_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] =
 const FAILURE_CAUSE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: ['src/shared/lib/lint-run-failures.ts', 'src/shared/lib/package-resolution-failures.ts'],
   rules: {
-    'studio/no-encoded-failure-cause': 'off',
+    'house/no-encoded-failure-cause': 'off',
   },
 };
 
 /**
- * `studio/package-layout`, `studio/declared-dependencies` and `studio/no-service-constructor-imports` (which reads the
+ * `house/package-layout`, `house/declared-dependencies` and `house/no-service-constructor-imports` (which reads the
  * module an import names) find a file's package by looking for a `package.json`
  * above it, read that manifest and check the files a test or an import names, which a rule does synchronously on every
  * linted file: Effect's `FileSystem` only runs inside an Effect, and its Node `access` is asynchronous, so
  * `Effect.runSync` cannot run it. `node:path` splits and joins with the platform's separators, which the paths Oxlint
  * hands the rule use; Effect's static `Path.layer` is POSIX-only, and providing `NodePath.layer` for each pure path call
- * would wrap plain string work in an Effect run. `studio/command-in-issuer-file` reads the component module beside a
+ * would wrap plain string work in an Effect run. `house/command-in-issuer-file` reads the component module beside a
  * commands module the same way. `node:module` lists the Node.js builtins that `declared-dependencies`
  * does not count as packages. The tests build their fixture paths the same way.
  */
@@ -95,10 +85,10 @@ const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
 };
 
 /**
- * `@studio/oxlint-config` lints `@studio/effect-kit`, so it cannot depend on it: its tables stay annotated tables,
+ * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit`, so it cannot depend on it: its tables stay annotated tables,
  * read through `Record.get<string, V>`, instead of a `LookupTable`. A table of functions keyed by name takes one of two
- * forms, since `Record<string, fn>` fails `studio/readonly-types` and a widened read fails
- * `studio/no-known-value-widening` unless the file is listed in `WIDENED_LOOKUP_EXEMPTIONS`:
+ * forms, since `Record<string, fn>` fails `house/readonly-types` and a widened read fails
+ * `house/no-known-value-widening` unless the file is listed in `WIDENED_LOOKUP_EXEMPTIONS`:
  *
  * - a few names: `Match.value(name).pipe(Match.when('a', …), Match.when('b', …), Match.orElse(…))`, with no table;
  * - a table: an object annotated `{ readonly [Key in Name]: Handler }` read with `Record.get<string, Handler>(TABLE, name)`
@@ -107,7 +97,7 @@ const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
 const LOOKUP_TABLE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: ['src/**', 'tests/**'],
   rules: {
-    'studio/prefer-lookup-table': 'off',
+    'house/prefer-lookup-table': 'off',
   },
 };
 
@@ -128,12 +118,12 @@ const WIDENED_LOOKUP_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] 
     'tests/shared/lib/effect-signatures.test.ts',
   ],
   rules: {
-    'studio/no-known-value-widening': 'off',
+    'house/no-known-value-widening': 'off',
   },
 };
 
 /**
- * `@studio/oxlint-config` lints `@studio/effect-kit` and so cannot depend on it: the CLI tests (through `toolRun` of
+ * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit` and so cannot depend on it: the CLI tests (through `toolRun` of
  * `tests/helpers/tool-run.ts`, or the root lint's own run) and `scripts/lint-run.ts` (which `scripts/lint-rule.ts` and `scripts/lint-fix.ts` run Oxlint through)
  * each need the exit code and both outputs of an Oxlint run (the script to print each run's standard error under its
  * package), so they spawn the process themselves and read both outputs to their end at once, as `runProcess` would.
@@ -141,7 +131,7 @@ const WIDENED_LOOKUP_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] 
 const EFFECT_KIT_CYCLE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: ['scripts/lint-run.ts', 'tests/app/check-wrapper.root-lint.test.ts', 'tests/helpers/tool-run.ts'],
   rules: {
-    'studio/no-raw-child-process-spawn': 'off',
+    'house/no-raw-child-process-spawn': 'off',
   },
 };
 
@@ -154,7 +144,7 @@ const CHECK_WRAPPER_EXEMPTION: NonNullable<OxlintConfig['overrides']>[number] = 
   rules: {
     'effecttsgo/process-env': 'off',
     'eslint/no-restricted-globals': 'off',
-    'studio/no-throw': 'off',
+    'house/no-throw': 'off',
   },
 };
 
@@ -171,15 +161,14 @@ const RULE_TEST_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
 
 export default defineConfig({
   lint: {
-    ...STUDIO_LINT,
+    ...HOUSE_LINT,
     // Generated by `npm run generate:effect-helpers`: a table of names, not code to read.
     ignorePatterns: ['src/shared/lib/effect-helper-names.ts'],
     overrides: [
-      ...(STUDIO_LINT.overrides ?? []),
+      ...(HOUSE_LINT.overrides ?? []),
       TOOLING_EXEMPTIONS,
       COVERAGE_RUN_EXEMPTIONS,
       MESSAGE_ID_EXEMPTIONS,
-      EDITING_TOOLS_EXEMPTIONS,
       FAILURE_CAUSE_EXEMPTIONS,
       PACKAGE_FILE_EXEMPTIONS,
       LOOKUP_TABLE_EXEMPTIONS,

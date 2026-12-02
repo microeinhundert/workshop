@@ -24,7 +24,7 @@ describe('Dependency violations', () => {
     },
     {
       source: 'src/features/drafts/model/draft.ts',
-      specifier: '@studio/kernel/model/identifier.ts',
+      specifier: '@microeinhundert/kernel/model/identifier.ts',
     },
     {
       source: 'src/shared/rpc/contract.ts',
@@ -74,9 +74,9 @@ describe('Dependency violations', () => {
       specifier: '#src/shared/ui/button.ts',
     },
     {
-      reason: 'domain code may not import @studio/kernel/api/bucket.ts.',
+      reason: 'domain code may not import @microeinhundert/kernel/api/bucket.ts.',
       source: 'src/features/drafts/model/draft.ts',
-      specifier: '@studio/kernel/api/bucket.ts',
+      specifier: '@microeinhundert/kernel/api/bucket.ts',
     },
     {
       reason: '#src/features/drafts/styles.css is outside the source architecture.',
@@ -118,14 +118,14 @@ describe('Dependency violations', () => {
   });
 
   it('gives a workspace package module the role the architecture declares for it', () => {
-    const role = workspaceRole(LAYERED_ARCHITECTURE, '@studio/kernel/model/identifier.ts');
+    const role = workspaceRole(LAYERED_ARCHITECTURE, '@microeinhundert/kernel/model/identifier.ts');
 
     assertSome(role, 'domain');
   });
 
   it.each([
     {
-      specifier: '@studio/kernel/api/bucket.ts',
+      specifier: '@microeinhundert/kernel/api/bucket.ts',
     },
     {
       specifier: 'effect',

@@ -181,7 +181,7 @@ export const preferPredicateCombinators = defineRule({
 
     return {
       ArrowFunctionExpression: (node) => {
-        if (nestsSearch(references, node)) {
+        if (nestsSearch(context.sourceCode, references, node)) {
           context.report({
             messageId: 'nestedSearch',
             node,

@@ -1,0 +1,223 @@
+import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { Array, ConfigProvider, Context, Effect, Function, Match, Option, type Schema } from 'effect';
+
+import { configuredPolicies } from '#src/features/config/lib/policy-source.ts';
+import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
+import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
+import { type HookInput, HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { HookPolicies, type HookPolicyList } from '#src/features/hook/model/hook-policies.ts';
+import { providePolicy } from '#src/features/hook/model/policy.ts';
+
+/**
+ * A stand-in project for the built-in Policies: a git working copy holding a harness configuration and other files, and
+ * the home folder of the user who runs the session.
+ */
+export interface ProtectedProject {
+  readonly home: string;
+  readonly root: string;
+}
+
+/**
+ * A git working copy on `main` holding `harness.config.json` with the given configuration and the given files, with a
+ * home folder of its own.
+ */
+export const protectedProject = Effect.fnUntraced(function* (config: Schema.Json, files: FileTree = {}) {
+  const root = yield* temporaryDirectory({
+    '.git/HEAD': 'ref: refs/heads/main\n',
+    'harness.config.json': config,
+    ...files,
+  });
+
+  const home = yield* temporaryDirectory();
+
+  const project: ProtectedProject = {
+    home,
+    root,
+  };
+
+  return project;
+});
+
+/**
+ * Variables of the environment a stand-in session started with, by name.
+ */
+export type SessionVariables = {
+  readonly [name in string]: string;
+};
+
+/**
+ * A stand-in `PreToolUse` call.
+ */
+type ToolCall = Extract<
+  HookInput,
+  {
+    readonly _tag: 'PreToolUse';
+  }
+>;
+
+/**
+ * The Policies the built-in constructors build from the project's configuration, loaded and run as a hook in the
+ * project loads and runs them: in an environment with `CLAUDE_PROJECT_DIR`, `HOME` and `TMPDIR` set for the project and
+ * the given variables of the session's environment.
+ */
+export const projectPolicies = Effect.fnUntraced(function* (project: ProtectedProject, variables: SessionVariables = {}) {
+  const environment = ConfigProvider.fromUnknown({
+    CLAUDE_PROJECT_DIR: project.root,
+    HOME: project.home,
+    TMPDIR: project.home,
+    ...variables,
+  });
+
+  const list = yield* configuredPolicies(BUILT_IN_CONSTRUCTORS, Option.none()).pipe(Effect.provideService(ConfigProvider.ConfigProvider, environment));
+
+  return HookPolicies.of({
+    policies: Array.map(list.policies, (policy) => {
+      return providePolicy(policy, Context.make(ConfigProvider.ConfigProvider, environment));
+    }),
+  });
+});
+
+/**
+ * The fields of a stand-in tool call in the given folder.
+ */
+const callFields = (cwd: string) => {
+  return {
+    agentId: Option.none(),
+    agentType: Option.none(),
+    cwd,
+    sessionId: SessionIdSchema.make('session-1'),
+    transcriptPath: '/work/transcript.jsonl',
+  };
+};
+
+/**
+ * A `PreToolUse` call of Bash with the given command, run in the given folder.
+ */
+export const bashIn = (cwd: string, command: string): ToolCall => {
+  return HookInputSchema.cases.PreToolUse.make({
+    ...callFields(cwd),
+    toolInput: {
+      command: Option.some(command),
+      filePath: Option.none(),
+      notebookPath: Option.none(),
+      raw: {},
+    },
+    toolName: 'Bash',
+    toolResponse: Option.none(),
+  });
+};
+
+/**
+ * A `PreToolUse` call of an editing tool on the given file, from the given folder.
+ */
+export const editIn = (cwd: string, toolName: string, file: string): ToolCall => {
+  const toolInput = Match.value(toolName).pipe(
+    Match.when('NotebookEdit', () => {
+      return {
+        command: Option.none(),
+        filePath: Option.none(),
+        notebookPath: Option.some(file),
+        raw: {},
+      };
+    }),
+    Match.orElse(() => {
+      return {
+        command: Option.none(),
+        filePath: Option.some(file),
+        notebookPath: Option.none(),
+        raw: {},
+      };
+    }),
+  );
+
+  return HookInputSchema.cases.PreToolUse.make({
+    ...callFields(cwd),
+    toolInput,
+    toolName,
+    toolResponse: Option.none(),
+  });
+};
+
+/**
+ * What the given Policies answer a Bash command run at the project's root: the denial's text, else the context, else
+ * `allowed`.
+ */
+export const answerTo = Effect.fn('answerTo')(function* (list: HookPolicyList, call: ToolCall) {
+  const verdict = yield* dispatchHook(list.policies, call);
+
+  return Option.getOrElse(verdict.denial, () => {
+    return Option.getOrElse(verdict.context, Function.constant('allowed'));
+  });
+});
+
+/**
+ * A configuration with no entries of its own, which keeps the Policies that are on by default.
+ */
+export const EMPTY_CONFIG = {
+  policies: [],
+};
+
+/**
+ * Whether the given Policies refuse a call.
+ */
+export const refuses = Effect.fn('refuses')(function* (list: HookPolicyList, call: ToolCall) {
+  const verdict = yield* dispatchHook(list.policies, call);
+
+  return Option.isSome(verdict.denial);
+});
+
+/**
+ * Whether the given Policies refuse each of the given Bash commands, run at the given folder.
+ */
+export const refusals = (list: HookPolicyList, cwd: string, commands: readonly string[]) => {
+  return Effect.forEach(
+    commands,
+    (command) => {
+      return refuses(list, bashIn(cwd, command));
+    },
+    {
+      concurrency: 1,
+    },
+  );
+};
+
+/**
+ * How Policies answer a call: `refuse` for a denial, `ask` for a question to the user, `allow` otherwise.
+ */
+export type Outcome = 'allow' | 'ask' | 'refuse';
+
+/**
+ * How the given Policies answer a call.
+ */
+export const outcomeOf = Effect.fn('outcomeOf')(function* (list: HookPolicyList, call: ToolCall) {
+  const verdict = yield* dispatchHook(list.policies, call);
+
+  const asked: Outcome = Option.isSome(verdict.question) ? 'ask' : 'allow';
+  const outcome: Outcome = Option.isSome(verdict.denial) ? 'refuse' : asked;
+
+  return outcome;
+});
+
+/**
+ * How the given Policies answer each of the given Bash commands, run at the given folder.
+ */
+export const outcomes = (list: HookPolicyList, cwd: string, commands: readonly string[]) => {
+  return Effect.forEach(
+    commands,
+    (command) => {
+      return outcomeOf(list, bashIn(cwd, command));
+    },
+    {
+      concurrency: 1,
+    },
+  );
+};
+
+/**
+ * The question the given Policies ask the user about a call, or `none`.
+ */
+export const questionTo = Effect.fn('questionTo')(function* (list: HookPolicyList, call: ToolCall) {
+  const verdict = yield* dispatchHook(list.policies, call);
+
+  return Option.getOrElse(verdict.question, Function.constant('none'));
+});

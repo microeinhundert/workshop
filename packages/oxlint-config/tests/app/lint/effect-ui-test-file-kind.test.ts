@@ -52,7 +52,7 @@ const HELPER_OPTIONS = [
   },
 ];
 
-ruleTester.run('studio/effect-ui-test-file-kind', effectUiTestFileKind, {
+ruleTester.run('house/effect-ui-test-file-kind', effectUiTestFileKind, {
   invalid: [
     {
       code: "import { layer } from '@effect/vitest';\nlayer(TestLayer)('story', (it) => {});",

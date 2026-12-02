@@ -1,4 +1,4 @@
-import type { LookupTable } from '@studio/effect-kit';
+import type { LookupTable } from '@microeinhundert/effect-kit';
 import type { HashMap } from 'effect';
 
 /**

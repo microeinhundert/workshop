@@ -10,13 +10,13 @@ const ERROR = {
   messageId: 'assign',
 };
 
-describe('studio/prefer-struct-assign metadata', () => {
+describe('house/prefer-struct-assign metadata', () => {
   it('offers no fix, since the replacement needs the `Struct` import', () => {
     assert.isUndefined(preferStructAssign.meta?.fixable);
   });
 });
 
-ruleTester.run('studio/prefer-struct-assign', preferStructAssign, {
+ruleTester.run('house/prefer-struct-assign', preferStructAssign, {
   invalid: [
     {
       code: 'const merged = { ...defaults, ...overrides };',

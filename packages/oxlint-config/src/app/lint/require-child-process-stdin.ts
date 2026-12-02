@@ -12,7 +12,7 @@ const STDIN_OPTION = 'stdin';
  * Requires `stdin` on every `ChildProcess.make` call and template (`` ChildProcess.make`…` ``). Left unset, the child
  * gets a pipe that nothing writes to or closes, so a child that reads its standard input (a tool that falls back to
  * prompting, `ffmpeg` waiting for a key) blocks and the run never ends. Pass `stdin: 'ignore'` where the child reads
- * nothing. Options the rule cannot see into, a variable or a spread, are accepted, as `studio/require-child-process-force-kill`
+ * nothing. Options the rule cannot see into, a variable or a spread, are accepted, as `house/require-child-process-force-kill`
  * accepts them: the rule sees only the syntax tree, so `{ ...command.options }` passes and the options it copies have to
  * come from a command that this rule checked. In `make(command, args)` an argument that is an array written out, or a name
  * bound to an array (a `const` of an array literal, or a binding typed `string[]`, `readonly string[]` or `Array<T>`), is

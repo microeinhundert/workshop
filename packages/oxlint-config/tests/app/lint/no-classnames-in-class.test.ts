@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'classNamesInClass',
 };
 
-ruleTester.run('studio/no-classnames-in-class', noClassnamesInClass, {
+ruleTester.run('house/no-classnames-in-class', noClassnamesInClass, {
   invalid: [
     {
       code: "import { Html } from '@effect/ui/html';\nconst chip = element.class(Html.classNames(styles.chip, styles[tone]));",

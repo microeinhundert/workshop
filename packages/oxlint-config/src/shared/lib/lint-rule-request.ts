@@ -2,7 +2,7 @@ import { Array, pipe, Predicate, String } from 'effect';
 
 /**
  * What a `lint:rule` command line asks for: the diagnostic codes of the rules to report, in the order it names them, and
- * the packages to lint by directory name, every package when it names none.
+ * the packages to lint by package name, every package when it names none.
  */
 export interface LintRuleRequest {
   readonly codes: readonly string[];
@@ -10,15 +10,15 @@ export interface LintRuleRequest {
 }
 
 /**
- * The diagnostic code of a rule as Oxlint's report reads it (`studio(no-throw)`): `no-throw` and `studio/no-throw` name
+ * The diagnostic code of a rule as Oxlint's report reads it (`house(no-throw)`): `no-throw` and `house/no-throw` name
  * the same rule.
  */
 export const diagnosticCode = (name: string): string => {
-  return `studio(${pipe(name, String.replace('studio/', ''))})`;
+  return `house(${pipe(name, String.replace('house/', ''))})`;
 };
 
 /**
- * Whether an argument is the directory name of one of the given packages.
+ * Whether an argument is the package name of one of the given packages.
  */
 const namesPackage = (packageNames: readonly string[]) => {
   return (argument: string): boolean => {
@@ -27,8 +27,8 @@ const namesPackage = (packageNames: readonly string[]) => {
 };
 
 /**
- * Reads the arguments of `lint:rule`: an argument that is the directory name of a linted package names that package,
- * and every other one names a rule, so `no-throw no-loops site ui` asks for two rules in two packages, in one lint run
+ * Reads the arguments of `lint:rule`: an argument that is the package name of a linted package names that package,
+ * and every other one names a rule, so `no-throw no-loops @microeinhundert/effect-kit @microeinhundert/test-kit` asks for two rules in two packages, in one lint run
  * of each.
  */
 export const lintRuleRequest = (args: readonly string[], packageNames: readonly string[]): LintRuleRequest => {
@@ -48,7 +48,5 @@ export const lintRuleRequest = (args: readonly string[], packageNames: readonly 
 export const unknownCodes = (request: LintRuleRequest, ruleNames: readonly string[]): readonly string[] => {
   const known = Array.map(ruleNames, diagnosticCode);
 
-  return Array.filter(request.codes, (code) => {
-    return !Array.contains(known, code);
-  });
+  return Array.difference(request.codes, known);
 };

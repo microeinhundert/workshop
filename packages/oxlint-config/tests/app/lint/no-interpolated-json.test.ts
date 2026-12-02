@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'interpolatedJson',
 };
 
-ruleTester.run('studio/no-interpolated-json', noInterpolatedJson, {
+ruleTester.run('house/no-interpolated-json', noInterpolatedJson, {
   invalid: [
     {
       code: 'const body = `{"name":"${name}"}`;',
@@ -47,10 +47,10 @@ ruleTester.run('studio/no-interpolated-json', noInterpolatedJson, {
     },
   ],
   valid: [
-    `const body = '{"name":' + '"studio"}';`,
+    `const body = '{"name":' + '"atlas"}';`,
     "const path = '/drafts/' + draftId;",
     'const total = count + 1;',
-    'const body = `{"name":"studio"}`;',
+    'const body = `{"name":"atlas"}`;',
     'const path = `/drafts/${draftId}`;',
     'const message = `Unknown field "${field}"`;',
     'const rule = `.${name} { color: red }`;',

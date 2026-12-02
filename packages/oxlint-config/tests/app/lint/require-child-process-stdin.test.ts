@@ -1,7 +1,7 @@
 import { requireChildProcessStdin } from '#src/app/lint/require-child-process-stdin.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/require-child-process-stdin', requireChildProcessStdin, {
+ruleTester.run('house/require-child-process-stdin', requireChildProcessStdin, {
   invalid: [
     {
       code: "import { ChildProcess as Process } from 'effect/process'; const command = Process.make('gh', ['pr', 'view']);",

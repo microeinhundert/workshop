@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'optionalUndefined',
 };
 
-ruleTester.run('studio/no-optional-undefined', noOptionalUndefined, {
+ruleTester.run('house/no-optional-undefined', noOptionalUndefined, {
   invalid: [
     {
       code: 'interface User { readonly name?: string | undefined }',

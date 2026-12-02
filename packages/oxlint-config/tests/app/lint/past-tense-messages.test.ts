@@ -6,7 +6,7 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
  */
 const UI_SCHEMA = "import { UiSchema } from '@effect/ui';\n";
 
-ruleTester.run('studio/past-tense-messages', pastTenseMessages, {
+ruleTester.run('house/past-tense-messages', pastTenseMessages, {
   invalid: [
     {
       code: `${UI_SCHEMA}export const NoteMessage = UiSchema.TaggedEnum({ SaveNote: {} }) satisfies NoteUnion;`,

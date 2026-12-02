@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'routerSubscription',
 };
 
-ruleTester.run('studio/router-subscription-in-root', routerSubscriptionInRoot, {
+ruleTester.run('house/router-subscription-in-root', routerSubscriptionInRoot, {
   invalid: [
     {
       code: "import { Router } from '@effect/ui'; const feed = Router.subscription(StudioRoute, model.route, toMessage);",

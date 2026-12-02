@@ -1,7 +1,7 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Effect, Function, Option, Path, Stdio } from 'effect';
+import { Array, Console, Effect, Function, Option, Stdio } from 'effect';
 
-import { checkExit, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
+import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
 
 /**
  * How many fix passes a package gets at most. A fix can orphan an import or unlock another rule's fix, which only the
@@ -10,10 +10,24 @@ import { checkExit, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from
 const MAX_PASSES = 6;
 
 /**
- * What the fix passes of one package left: the last pass's exit code and report, and whether the report stopped changing.
+ * The rules whose fixes the passes leave out, each turned off (`-A`) in the passes and reported by the last run for the
+ * person to repair by hand. `effecttsgo/yield-in-call-argument` names the binding of every `yield*` it lifts out of a
+ * call after the yielded value, so two such calls in one block yield two declarations of one name, which do not compile
+ * and stop the passes on a type error (#1057).
+ */
+const FIXES_LEFT_TO_HAND: readonly string[] = ['effecttsgo/yield-in-call-argument'];
+
+/**
+ * The options that turn the rules of {@link FIXES_LEFT_TO_HAND} off for a fix pass.
+ */
+const HAND_FIX_OPTIONS = Array.flatMap(FIXES_LEFT_TO_HAND, (rule) => {
+  return ['-A', rule];
+});
+
+/**
+ * What the fix passes of one package left: the last pass's report, and whether it stopped changing.
  */
 interface FixState {
-  readonly exitCode: number;
   readonly settled: boolean;
   readonly stdout: string;
 }
@@ -24,12 +38,11 @@ interface FixState {
  * one before: no fix changed a file, so none moved a line.
  */
 const fixPass = Effect.fnUntraced(function* (directory: string, name: string, state: FixState) {
-  const { exitCode, stdout } = yield* runLint(directory, name, ['--fix', '--fix-suggestions', '.']);
+  const { exitCode, stdout } = yield* runLint(directory, name, ['--fix', '--fix-suggestions', ...HAND_FIX_OPTIONS, '.']);
 
   yield* checkExit(name, 'the lint run', exitCode);
 
   const next: FixState = {
-    exitCode,
     settled: stdout === state.stdout,
     stdout,
   };
@@ -42,7 +55,6 @@ const fixPass = Effect.fnUntraced(function* (directory: string, name: string, st
  */
 const fixPasses = Effect.fn('fixPasses')(function* (directory: string, name: string) {
   const initial: FixState = {
-    exitCode: 0,
     settled: false,
     stdout: '',
   };
@@ -58,19 +70,21 @@ const fixPasses = Effect.fn('fixPasses')(function* (directory: string, name: str
 
 /**
  * Fixes one package: every fix, repeated until it settles, then the formatter over the result, so the output has no stray
- * line breaks. Returns what the last lint pass still reports, when it reports anything.
+ * line breaks, then one lint run with every rule on. Returns what that run still reports, the rules whose fixes are left
+ * to hand included, when it reports anything.
  */
-const fixPackage = Effect.fn('fixPackage')(function* (directory: string) {
-  const path = yield* Path.Path;
-  const name = path.basename(directory);
-
+const fixPackage = Effect.fn('fixPackage')(function* ({ directory, name }: LintedPackage) {
   yield* Console.error(`fixing ${name}...`);
 
-  const { exitCode, stdout } = yield* fixPasses(directory, name);
+  yield* fixPasses(directory, name);
 
   const formatted = yield* runTool(directory, name, ['vp', 'fmt']);
 
   yield* checkExit(name, 'the formatter', formatted.exitCode);
+
+  const { exitCode, stdout } = yield* runLint(directory, name, ['.']);
+
+  yield* checkExit(name, 'the lint run', exitCode);
 
   yield* Console.error(`fixed ${name}`);
 
@@ -81,16 +95,16 @@ const fixPackage = Effect.fn('fixPackage')(function* (directory: string) {
 });
 
 /**
- * The packages named on the command line by directory name (`site ui`), every package of the workspace when none is named.
+ * The packages named on the command line by package name (`@microeinhundert/effect-kit @microeinhundert/test-kit`), every package of the workspace
+ * when none is named.
  */
 const chosenPackages = Effect.gen(function* () {
-  const path = yield* Path.Path;
   const stdio = yield* Stdio.Stdio;
   const only = yield* stdio.args;
-  const all = yield* lintedPackages(path.join(import.meta.dirname, '..', '..', '..'));
+  const all = yield* lintedPackages();
 
-  return Array.filter(all, (directory) => {
-    return Array.isReadonlyArrayEmpty(only) || Array.contains(only, path.basename(directory));
+  return Array.filter(all, ({ name }) => {
+    return Array.isReadonlyArrayEmpty(only) || Array.contains(only, name);
   });
 });
 

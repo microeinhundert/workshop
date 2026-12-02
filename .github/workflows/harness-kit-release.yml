@@ -1,11 +1,11 @@
 name: harness-kit release
 
 # Pushing a tag harness-kit@x.y.z on a commit of main releases harness-kit (ADR 0013): CI verifies the commit, the tag
-# must match the `version` of packages/harness-kit/package.json, the kit is built and packed, the tarball is published
+# must match the `version` of projects/harness-kit/packages/harness-kit/package.json, the kit is built and packed, the tarball is published
 # to GitHub Packages as @microeinhundert/harness-kit with the run's own token, and a GitHub release for the tag carries
 # notes and the tarball. A manual run is a dry run: it does everything but publish the package and create the release,
 # the tag check, the build, the pack and `npm publish --dry-run` included, so the release can be checked by hand before
-# a tag. Pull requests and other branches run nothing here, like CI. The Site's v* tags stay with release.yml.
+# a tag. Pull requests and other branches run nothing here, like CI. Other projects release on tags of their own.
 on:
   push:
     tags: ['harness-kit@[0-9]+.[0-9]+.[0-9]+*']
@@ -26,7 +26,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
-      # CI's coverage-matrix check reads the states of the issues its rows are planned on.
+      # CI's tracker checks read the states of the issues the packages' documents cite.
       issues: read
 
   package:
@@ -73,12 +73,12 @@ jobs:
       - name: Require the tag to match the package version
         env:
           RELEASE_TAG: ${{ steps.tag.outputs.tag }}
-        run: node packages/harness-kit/tooling/release/check-release-tag.ts
+        run: node projects/harness-kit/packages/harness-kit/tooling/release/check-release-tag.ts
       - name: Build harness-kit
         run: npx turbo run build --filter=@microeinhundert/harness-kit --output-logs=new-only --ui=stream
       - name: Pack harness-kit
         id: pack
-        working-directory: packages/harness-kit
+        working-directory: projects/harness-kit/packages/harness-kit
         run: |
           mkdir "$RUNNER_TEMP/release"
           tarball="$(npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/release" | tail -n 1)"

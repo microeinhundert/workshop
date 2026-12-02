@@ -1,8 +1,10 @@
-import { Array, Console, Duration, Effect, FileSystem, Path, Stream, String } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Option, Path, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { lintRunMessage } from '../src/shared/lib/lint-report.ts';
 import { LintRunFailed } from '../src/shared/lib/lint-run-failures.ts';
+import { workspaceFolderList, workspaceName } from '../src/shared/lib/workspace-folders.ts';
+import { workspaceRoot } from '../src/shared/lib/workspace-root.ts';
 
 /**
  * How long a lint run gets to stop when its script is interrupted before it is killed.
@@ -16,45 +18,55 @@ const SHUTDOWN_GRACE = Duration.seconds(5);
 export const PACKAGE_CONCURRENCY = 3;
 
 /**
- * The paths of the entries of a directory of the workspace, in name order.
+ * A package of the workspace that lints with its own configuration: its directory and its package name, which the
+ * scripts select it by and name it with in their output.
  */
-const entriesOf = Effect.fn('entriesOf')(function* (root: string, group: string) {
+export interface LintedPackage {
+  readonly directory: string;
+  readonly name: string;
+}
+
+/**
+ * The package in a workspace folder below the root, when it lints with its own configuration (it holds a
+ * `vite.config.ts`).
+ */
+const lintedPackageIn = Effect.fn('lintedPackageIn')(function* (root: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const names = yield* fileSystem.readDirectory(path.join(root, group));
+  const directory = path.join(root, folder);
+  const configured = yield* fileSystem.exists(path.join(directory, 'vite.config.ts'));
 
-  return Array.map(Array.sort(names, String.Order), (name) => {
-    return path.join(root, group, name);
+  if (!configured) {
+    return Option.none<LintedPackage>();
+  }
+
+  const name = yield* workspaceName(root, folder);
+
+  return Option.some<LintedPackage>({
+    directory,
+    name,
   });
 });
 
 /**
- * The directories of the workspace's applications and packages that lint with their own configuration: the children of
- * `apps` and `packages` that hold a `vite.config.ts`.
+ * The workspace's packages that lint with their own configuration, from the folders the root manifest's `workspaces`
+ * globs name, in their order.
  */
-export const lintedPackages = Effect.fn('lintedPackages')(function* (root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+export const lintedPackages = Effect.fn('lintedPackages')(function* () {
+  const root = yield* workspaceRoot(import.meta.dirname);
+  const folders = yield* workspaceFolderList(root);
 
-  const candidates = yield* Effect.forEach(
-    ['apps', 'packages'],
-    (group) => {
-      return entriesOf(root, group);
+  const packages = yield* Effect.forEach(
+    folders,
+    (folder) => {
+      return lintedPackageIn(root, folder);
     },
     {
-      concurrency: 1,
+      concurrency: 'unbounded',
     },
   );
 
-  return yield* Effect.filter(
-    Array.flatten(candidates),
-    (directory) => {
-      return fileSystem.exists(path.join(directory, 'vite.config.ts'));
-    },
-    {
-      concurrency: 1,
-    },
-  );
+  return Array.getSomes(packages);
 });
 
 /**
@@ -117,8 +129,8 @@ export const runTool = Effect.fn('runTool')(
 
     // Printed whole in one call, so the runs that overlap never mix their lines, and before the exit is read, so a run a
     // signal ended still shows what it wrote.
-    if (stderr !== '') {
-      // Labelled as the tool's own: Wrangler, loaded by the Site's Vite configuration, warns here when a proxy is set.
+    if (String.isNonEmpty(stderr)) {
+      // Labelled as the tool's own: Wrangler, loaded by a Worker package's Vite configuration, warns here when a proxy is set.
       yield* Console.error(`--- standard error of the lint tool in ${name}: its own messages, not a report ---\n${stderr}`);
     }
 

@@ -4,7 +4,7 @@ import { isConstAssertion, type TypeAssertion } from '../../shared/lib/type-asse
 
 /**
  * Whether a node is the expression a `satisfies` checks: `value as const satisfies Type`, the one form a value whose
- * literal types are read downstream is checked against a type in (`studio/no-satisfies-without-as-const`).
+ * literal types are read downstream is checked against a type in (`house/no-satisfies-without-as-const`).
  */
 const isSatisfiesOperand = (node: TypeAssertion): boolean => {
   return node.parent.type === 'TSSatisfiesExpression' && node.parent.expression === node;

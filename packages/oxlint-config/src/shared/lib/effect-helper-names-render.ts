@@ -299,7 +299,7 @@ const exported = ({ body, documentation, name, type }: Declaration): string => {
 };
 
 /**
- * The source of `effect-helper-names.ts`: the tables `studio/prefer-pipe` reads, from the classification of the installed
+ * The source of `effect-helper-names.ts`: the tables `house/prefer-pipe` reads, from the classification of the installed
  * helpers.
  */
 export const renderHelperNames = (helpers: { readonly [key: string]: Classification }): string => {

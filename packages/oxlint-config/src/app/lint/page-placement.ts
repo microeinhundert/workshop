@@ -301,7 +301,7 @@ const importVisitors = (context: Context, place: PagePlace) => {
  * `Html.component` named `…Page`; no component of the source outside `src/pages/`, in `ui/` or elsewhere, is named
  * `…Page`; only the app shell (`src/app/`) and the tests import a page; and a page's modules import from their own page
  * directory but never from another page. Whether the folder of a page is the static segments of its URL needs the route
- * table, which a syntax tree does not hold, so the Site's `tests/tooling/architecture.page-folders.test.ts` checks it.
+ * table, which a syntax tree does not hold, so a package checks it with a test of its own.
  */
 export const pagePlacement = defineRule({
   create: (context) => {

@@ -8,7 +8,7 @@ const UNKNOWN_ERROR = {
   messageId: 'unknownAssertionType',
 };
 
-ruleTester.run('studio/no-unknown-assertion-type', noUnknownAssertionType, {
+ruleTester.run('house/no-unknown-assertion-type', noUnknownAssertionType, {
   invalid: [
     {
       code: "import { assert as check } from '@effect/vitest'; check.deepStrictEqual<unknown>(actual, expected);",

@@ -8,17 +8,17 @@ const ERROR = {
   messageId: 'accumulatorCopy',
 };
 
-ruleTester.run('studio/no-reduce-accumulator-copy', noReduceAccumulatorCopy, {
+ruleTester.run('house/no-reduce-accumulator-copy', noReduceAccumulatorCopy, {
   invalid: [
     {
       code: 'items.reduce((acc, item) => Object.assign({}, acc, item), {});',
       errors: [
         {
           message:
-            'Do not copy the reducer accumulator on every iteration; growing copies can cause quadratic work. Build the result without a reducer: `Array.flatMap` or `Array.filterMap` for a list, `Record.fromEntries` for a record, or `Array.append` on a `Ref` or `MutableRef` when the value is built up over time. `push` is not an alternative, `studio/no-mutation` bans it.',
+            'Do not copy the reducer accumulator on every iteration; growing copies can cause quadratic work. Build the result without a reducer: `Array.flatMap` or `Array.filterMap` for a list, `Record.fromEntries` for a record, or `Array.append` on a `Ref` or `MutableRef` when the value is built up over time. `push` is not an alternative, `house/no-mutation` bans it.',
         },
       ],
-      name: 'the message names forms studio/no-mutation accepts',
+      name: 'the message names forms house/no-mutation accepts',
     },
     {
       code: 'items.reduce((acc, item) => Object.assign({}, acc, { [item.id]: item }), {});',

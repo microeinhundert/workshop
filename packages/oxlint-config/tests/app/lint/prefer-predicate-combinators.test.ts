@@ -15,7 +15,7 @@ const rejected = (code: string, messageId: string) => {
   };
 };
 
-ruleTester.run('studio/prefer-predicate-combinators', preferPredicateCombinators, {
+ruleTester.run('house/prefer-predicate-combinators', preferPredicateCombinators, {
   invalid: [
     rejected('const kept = values.filter((value) => !isFoo(value));', 'negate'),
     rejected('const kept = values.filter((value) => { return !Predicate.isString(value); });', 'negate'),
@@ -35,6 +35,8 @@ ruleTester.run('studio/prefer-predicate-combinators', preferPredicateCombinators
     rejected("import { Array } from 'effect';\nconst found = Array.every(items, (item) => Array.some(item.tags, isKnown) || item.ignored);", 'nestedSearch'),
     rejected("import { Option } from 'effect';\nconst kept = Option.filter(owner, (value) => value.active && Option.exists(value.team, isBig));", 'nestedSearch'),
     rejected("import { Array, Option } from 'effect';\nconst found = Array.some(items, (item) => { return item.ready && (item.open || Option.exists(item.owner, isActive)); });", 'nestedSearch'),
+    rejected("import { Array, Option } from 'effect';\nconst found = Array.some(items, (item) => {\n  const builds = Option.exists(item.owner, isActive);\n  return item.ready || builds;\n});", 'nestedSearch'),
+    rejected("import { Array, Option } from 'effect';\nconst found = Option.exists(owner, (value) => {\n  const tagged = Array.some(value.tags, isKnown);\n  const ready = value.ready;\n  return ready && tagged;\n});", 'nestedSearch'),
   ],
   valid: [
     'const kept = values.filter((value) => !value.done);',
@@ -57,5 +59,10 @@ ruleTester.run('studio/prefer-predicate-combinators', preferPredicateCombinators
     "import { Array } from 'effect';\nconst found = Array.some(items, (item) => item.ready && isActive(item));",
     "import { Array, Option } from 'effect';\nconst found = items.some((item) => item.ready && Option.exists(item.owner, isActive));",
     "import { Option } from 'effect';\nconst found = Option.map(items, (item) => item.ready && Option.exists(item.owner, isActive));",
+    "import { Array, Option } from 'effect';\nconst found = Array.some(items, (item) => {\n  const builds = item.owner;\n  return item.ready || builds;\n});",
+    "import { Array, Option } from 'effect';\nconst found = Array.some(items, (item) => {\n  const builds = Option.exists(item.owner, isActive);\n  return builds;\n});",
+    "import { Array, Option } from 'effect';\nconst found = Array.some(items, (item) => {\n  let builds = Option.exists(item.owner, isActive);\n  return item.ready || builds;\n});",
+    "import { Array, Option } from 'effect';\nconst builds = Option.exists(owner, isActive);\nconst found = Array.some(items, (item) => item.ready || builds);",
+    "import { Array, Option } from 'effect';\nfunction f(owner, items) {\n  const allowed = Option.exists(owner, isActive);\n  return Array.some(items, (item) => item.public || allowed);\n}",
   ],
 });

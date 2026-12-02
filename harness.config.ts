@@ -9,8 +9,8 @@ const VERIFIER_COMMANDS = 'The verifier only runs: npm run check|lint|typecheck|
  * The files of harness-kit that make up its public surface, relative to the repository root: its published entries,
  * its command line and flags, its configuration's Schema, the constructors of its built-in Policies and the Schemas of
  * their options, its presets and its protocol, the modules the docs site's reference is generated from
- * (`packages/harness-kit/tooling/reference/`). A change to one updates the kit's docs in the same change (AGENTS.md);
- * `packages/harness-kit/tests/app/cli.repository-docs.test.ts` fails when the reference reads a file this list misses.
+ * (`projects/harness-kit/packages/harness-kit/tooling/reference/`). A change to one updates the kit's docs in the same change (AGENTS.md);
+ * `projects/harness-kit/packages/harness-kit/tests/app/cli.repository-docs.test.ts` fails when the reference reads a file this list misses.
  */
 const HARNESS_KIT_PUBLIC_SURFACE = [
   'src/app/harness-kit.ts',
@@ -62,7 +62,7 @@ const HARNESS_KIT_PUBLIC_SURFACE = [
   'src/shared/model/protocol-message.ts',
   'src/shared/model/protocol-schema.ts',
 ].map((file) => {
-  return `packages/harness-kit/${file}`;
+  return `projects/harness-kit/packages/harness-kit/${file}`;
 });
 
 /**
@@ -73,13 +73,13 @@ const SURFACE_PATHSPECS = HARNESS_KIT_PUBLIC_SURFACE.map((glob) => {
 }).join(' ');
 
 /**
- * Fails when the kit's docs did not change since the diff base (neither a tracked file of `packages/harness-kit/docs/`
+ * Fails when the kit's docs did not change since the diff base (neither a tracked file of `projects/harness-kit/packages/harness-kit/docs/`
  * differs from it nor a new one is there), naming each surface file that changed: the stop check blocks once for each
  * state of its output, so a later change to another surface file blocks again.
  */
 const HARNESS_KIT_DOCS_CHECK = [
-  'if git diff --quiet {diff_base} -- packages/harness-kit/docs && [ -z "$(git ls-files --others --exclude-standard -- packages/harness-kit/docs)" ]; then',
-  'echo "harness-kit\'s public surface changed, but packages/harness-kit/docs did not: update the slice\'s file in packages/harness-kit/docs (and the pages of apps/docs/content/docs that cover it) in the same change, or say in the hand-off why no doc changes. Changed:";',
+  'if git diff --quiet {diff_base} -- projects/harness-kit/packages/harness-kit/docs && [ -z "$(git ls-files --others --exclude-standard -- projects/harness-kit/packages/harness-kit/docs)" ]; then',
+  'echo "harness-kit\'s public surface changed, but projects/harness-kit/packages/harness-kit/docs did not: update the slice\'s file in projects/harness-kit/packages/harness-kit/docs (and the pages of projects/harness-kit/apps/docs/content/docs that cover it) in the same change, or say in the hand-off why no doc changes. Changed:";',
   `{ git diff --name-only {diff_base} -- ${SURFACE_PATHSPECS}; git ls-files --others --exclude-standard -- ${SURFACE_PATHSPECS}; } | sort -u;`,
   'exit 1;',
   'fi',
@@ -89,7 +89,7 @@ const HARNESS_KIT_DOCS_CHECK = [
  * The repository's Claude Code hooks, which `harness-kit settings sync` writes into `.claude/settings.json`:
  *
  * - At a session start, the checkout the session works in syncs its CodeGraph index, and is checked for workspace
- *   packages it would load from another checkout (`@studio/*` and the kit's own `@microeinhundert/harness-kit`) and,
+ *   packages it would load from another checkout (`@microeinhundert/*` and the kit's own `@microeinhundert/harness-kit`) and,
  *   in a worktree, for a stale base and a full disk. A subagent started in a worktree, which gets no session start,
  *   gets the same two checks once, at its first Bash or editing call there.
  * - A worktree agent's call of the CodeGraph MCP tool, whose server serves the main checkout, must name the worktree

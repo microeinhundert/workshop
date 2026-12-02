@@ -22,7 +22,7 @@ const METHOD_ERROR = {
   messageId: 'domMethod',
 };
 
-ruleTester.run('studio/no-dom-outside-primitives', noDomOutsidePrimitives, {
+ruleTester.run('house/no-dom-outside-primitives', noDomOutsidePrimitives, {
   invalid: [
     {
       code: "designSignal.addEventListener('change', redraw);",

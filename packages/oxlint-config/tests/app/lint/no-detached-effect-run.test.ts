@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'detachedRun',
 };
 
-ruleTester.run('studio/no-detached-effect-run', noDetachedEffectRun, {
+ruleTester.run('house/no-detached-effect-run', noDetachedEffectRun, {
   invalid: [
     {
       code: 'const bytes = Effect.runPromise(asset.readBytes);',

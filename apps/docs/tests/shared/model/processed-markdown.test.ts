@@ -11,7 +11,7 @@ const TABLE = '| Preset    | What it does   |\n| --------- | -------------- |\n|
 /**
  * A code block of the page with a blank line inside, as written and as the Markdown keeps it.
  */
-const CODE_BLOCK = '```console\n$ harness-kit explain\n\nDecision: deny\n```';
+const CODE_BLOCK = '```console\n$ tool explain\n\nDecision: deny\n```';
 
 /**
  * A page as written: front matter, prose before an embedded card, a heading, a table, a code block, an image and a
@@ -21,7 +21,7 @@ const SOURCE = Array.join(
   [
     '---\ntitle: Commands\ndescription: Screens commands.\n---',
     'Some commands should never come from an agent.',
-    '<include>../../policy-glance/commands.mdx</include>',
+    '<include>../../glance/commands.mdx</include>',
     '## Presets',
     TABLE,
     CODE_BLOCK,
@@ -39,7 +39,7 @@ const SOURCE = Array.join(
 const PROCESSED = Array.join(
   [
     'Some commands should never come from an agent.',
-    '<PolicyGlance guards="dangerous command lines" />',
+    '<GlanceCard guards="dangerous command lines" />',
     '## Presets [#presets]',
     TABLE,
     CODE_BLOCK,
@@ -56,14 +56,14 @@ describe('markdownLosses', () => {
   });
 
   it('names each block of the page the Markdown garbled or dropped, as a remark plugin that copies nodes does', () => {
-    const garbled = 'Some comman\n<PolicyGlance guards="dangerous command lines" />\n\n## Presets [#presets]\n\n-- |\n| `kubectl` | allows reading |\n';
+    const garbled = 'Some comman\n<GlanceCard guards="dangerous command lines" />\n\n## Presets [#presets]\n\n-- |\n| `kubectl` | allows reading |\n';
 
     assert.deepStrictEqual(markdownLosses(SOURCE, garbled), ['Some commands should never come from an agent.', TABLE, CODE_BLOCK]);
   });
 
   it('names a heading the Markdown lost, and an embed it left as written', () => {
-    const unexpanded = pipe(PROCESSED, String.replace('## Presets [#presets]', ''), String.concat('\n<include>../../policy-glance/commands.mdx</include>\n'));
+    const unexpanded = pipe(PROCESSED, String.replace('## Presets [#presets]', ''), String.concat('\n<include>../../glance/commands.mdx</include>\n'));
 
-    assert.deepStrictEqual(markdownLosses(SOURCE, unexpanded), ['## Presets', '<include>../../policy-glance/commands.mdx</include>']);
+    assert.deepStrictEqual(markdownLosses(SOURCE, unexpanded), ['## Presets', '<include>../../glance/commands.mdx</include>']);
   });
 });

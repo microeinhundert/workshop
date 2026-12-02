@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'liftThrowable',
 };
 
-ruleTester.run('studio/prefer-lift-throwable', preferLiftThrowable, {
+ruleTester.run('house/prefer-lift-throwable', preferLiftThrowable, {
   invalid: [
     {
       code: 'const decoded = (value: string): string => { try { return decodeURIComponent(value); } catch { return value; } };',

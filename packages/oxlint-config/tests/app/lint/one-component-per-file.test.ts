@@ -13,7 +13,7 @@ const SECOND_ERROR = {
  */
 const HTML = "import { Html } from '@effect/ui/html';\n";
 
-ruleTester.run('studio/one-component-per-file', oneComponentPerFile, {
+ruleTester.run('house/one-component-per-file', oneComponentPerFile, {
   invalid: [
     {
       code: `${HTML}export const Card = Html.component({ name: 'Card' }).make({ view });\nexport const Row = Html.component({ name: 'Row' }).make({ view });`,

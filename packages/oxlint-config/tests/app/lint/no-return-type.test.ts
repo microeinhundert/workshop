@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'returnType',
 };
 
-ruleTester.run('studio/no-return-type', noReturnType, {
+ruleTester.run('house/no-return-type', noReturnType, {
   invalid: [
     {
       code: 'const make = () => { return 1; }; type Made = ReturnType<typeof make>;',

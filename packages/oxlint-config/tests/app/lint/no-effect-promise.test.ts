@@ -1,7 +1,7 @@
 import { noEffectPromise } from '#src/app/lint/no-effect-promise.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/no-effect-promise', noEffectPromise, {
+ruleTester.run('house/no-effect-promise', noEffectPromise, {
   invalid: [
     {
       code: "import * as Fx from 'effect/Effect'; const response = Fx.promise(() => { return answer(request); });",

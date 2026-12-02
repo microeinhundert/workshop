@@ -40,7 +40,7 @@ const lineOf = (name: string, diagnostic: Diagnostic): string => {
 
 /**
  * The lines of the diagnostics that a rule reported, one each, where `code` is the rule as the report reads it
- * (`studio(no-throw)`).
+ * (`house(no-throw)`).
  */
 export const hitsOf = (name: string, diagnostics: readonly Diagnostic[], code: string): readonly string[] => {
   return Array.filterMap(diagnostics, (diagnostic) => {
@@ -80,7 +80,7 @@ export const lintRunMessage = (name: string, detail: string): string => {
 };
 
 /**
- * The lines each rule reported in the report a lint run printed, by the rule's code (`studio(no-throw)`). A report that does not decode fails the run with the
+ * The lines each rule reported in the report a lint run printed, by the rule's code (`house(no-throw)`). A report that does not decode fails the run with the
  * decoding error as its cause, and so does one with a diagnostic without a rule (usually a parse error), which leaves
  * its file's reports of the rule missing; the failure's message names the file and the message of each, and its
  * `diagnostics` are the diagnostics themselves.

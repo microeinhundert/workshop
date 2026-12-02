@@ -19,7 +19,7 @@ const rejected = (code: string, guard: string, name: string) => {
   };
 };
 
-ruleTester.run('studio/no-array-length-comparison', noArrayLengthComparison, {
+ruleTester.run('house/no-array-length-comparison', noArrayLengthComparison, {
   invalid: [
     rejected('const items: readonly string[] = read(); const none = items.length === 0;', 'Array.isReadonlyArrayEmpty(items)', 'an empty check'),
     rejected('const items: string[] = read(); const some = items.length > 0;', 'Array.isReadonlyArrayNonEmpty(items)', 'a check for any element with >'),

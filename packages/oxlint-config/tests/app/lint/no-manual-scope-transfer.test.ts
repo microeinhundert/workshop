@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'manualScopeTransfer',
 };
 
-ruleTester.run('studio/no-manual-scope-transfer', noManualScopeTransfer, {
+ruleTester.run('house/no-manual-scope-transfer', noManualScopeTransfer, {
   invalid: [
     {
       code: 'const answer = HttpEffect.scopeTransferToStream(HttpServerResponse.stream(body));',

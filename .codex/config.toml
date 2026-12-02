@@ -13,7 +13,7 @@ url = "https://docs.mcp.cloudflare.com/mcp"
 command = "npx"
 args = ["-y", "effect-mcp@0.1.16"]
 
-# Effect UI DevTools: the running Site's messages, state and dispatch, served by `vp dev` in apps/site while it runs.
+# Effect UI DevTools: a running application's messages, state and dispatch, served by `vp dev` in an application that mounts the DevTools while it runs.
 [mcp_servers.effect-ui-devtools]
 url = "http://127.0.0.1:4774/mcp"
 

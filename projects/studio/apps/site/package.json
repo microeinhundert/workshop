@@ -1,0 +1,87 @@
+{
+  "name": "@microeinhundert/studio-site",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#breakpoints": "@microeinhundert/studio-ui/shared/ui/styles/breakpoints.module.css",
+    "#scripts/*": "./scripts/*",
+    "#src/*.module.css": {
+      "types": "./src/*.module.css.d.ts",
+      "default": "./src/*.module.css"
+    },
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*",
+    "#tooling/*": "./tooling/*"
+  },
+  "exports": {
+    "./vite.config.ts": "./vite.config.ts",
+    "./tooling/vite/browser-bundle.ts": "./tooling/vite/browser-bundle.ts",
+    "./tests/helpers/*": "./tests/helpers/*",
+    "./import-meta-env": {
+      "types": "./src/app/import-meta-env.d.ts"
+    },
+    "./studio-assets": {
+      "types": "./src/app/assets.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "vp build",
+    "check": "turbo run fmt:check lint typecheck test",
+    "css:types": "vite-css-modules --silent 'src/**/*.module.css'",
+    "db": "node --env-file-if-exists=.env scripts/studio-db.ts",
+    "dev": "vp dev",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "house-lint",
+    "prepare": "effect-tsgo patch --typescript && npm run css:types",
+    "test": "vp test",
+    "test:artifact": "vp test tests/app/worker.artifact",
+    "test:changed": "vp test run --changed",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@effect/sql-d1": "4.1.6",
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
+    "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@e0b7cec",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
+    "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/studio-icons": "*",
+    "@microeinhundert/studio-image-search": "*",
+    "@microeinhundert/studio-ui": "*",
+    "effect": "4.1.6",
+    "purejsimage": "0.18.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.70.1",
+    "@cloudflare/workers-types": "5.20261124.1",
+    "@effect/platform-node": "4.1.6",
+    "@effect/sql-sqlite-node": "4.1.6",
+    "@effect/tsgo": "0.73.4",
+    "@effect/vitest": "4.1.6",
+    "@microeinhundert/architecture-lint": "*",
+    "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/studio-lint-rules": "*",
+    "@microeinhundert/studio-sites-vite-plugin": "*",
+    "@microeinhundert/studio-vite-plugins": "*",
+    "@microeinhundert/test-kit": "*",
+    "@microeinhundert/typescript-config": "*",
+    "@types/node": "26.6.6",
+    "@vitest/coverage-istanbul": "5.1.0",
+    "esbuild": "0.28.2",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "happy-dom": "21.0.4",
+    "oxc-parser": "0.160.0",
+    "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vite-plus": "1.7.0",
+    "wrangler": "4.167.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vitest": "5.1.0"
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  }
+}

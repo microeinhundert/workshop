@@ -8,7 +8,7 @@ const NAME_ERROR = {
   messageId: 'schemaTypeName',
 };
 
-ruleTester.run('studio/ui-schema-type-name', uiSchemaTypeName, {
+ruleTester.run('house/ui-schema-type-name', uiSchemaTypeName, {
   invalid: [
     {
       code: 'export type NoteEditorState = typeof NoteEditorModel.Type;',

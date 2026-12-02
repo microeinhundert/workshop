@@ -10,9 +10,9 @@ Source: `node_modules/effect/dist/http/HttpRouter.d.ts` (`toWebHandler` Gotchas)
 - Layer construction must not need request-time I/O; bindings come from `env` (or `cloudflare:workers` `env`).
 - No indefinite background work: prefer request-local effects and request-scoped transports. Shared fibers need a sync scheduler: `Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler('sync'))` provided to the app layer (JSDoc example).
 - Bound waits on shared work with request-local timeouts (`Effect.timeout`).
-- A client abort interrupts the request's fiber: `HttpEffect.toWebHandlerWith` (under `HttpRouter.toWebHandler`) interrupts it when `request.signal` aborts. Every matched route handler is interruptible unless it is registered with `uninterruptible: true` (`HttpRouter.ts`); only the global middleware and the route-miss path run uninterruptibly. On Workers the signal fires only under the conditions `community-patterns.md` ("Abort") gives, which Studio meets (it sets `enable_request_signal`). The RPC and MCP handlers run in separate fibers, which are interrupted when the request scope closes after the 499; the Worker keeps the request alive with `waitUntil` until that scope has closed (`reportRequestEnd` in `src/app/http/request-end.ts`). Studio serves every route from one `HttpRouter.toWebHandler` in `src/app/worker.ts` and keeps its route program wrapper in `src/app/http/effect-boundary.ts` (`runStudioProgram`).
+- A client abort interrupts the request's fiber: `HttpEffect.toWebHandlerWith` (under `HttpRouter.toWebHandler`) interrupts it when `request.signal` aborts. Every matched route handler is interruptible unless it is registered with `uninterruptible: true` (`HttpRouter.ts`); only the global middleware and the route-miss path run uninterruptibly. On Workers the signal fires only under the conditions `community-patterns.md` ("Abort") gives, which an application meets by setting `enable_request_signal`. The RPC and MCP handlers run in separate fibers, which are interrupted when the request scope closes after the 499; the Worker keeps the request alive with `waitUntil` until that scope has closed (a global middleware finalizer on the request scope). An application serves every route from one `HttpRouter.toWebHandler` and keeps one route program wrapper at its effect boundary.
 - Never import `@effect/platform-node` under `src/`; use `FetchHttpClient.layer`, `*.layerWebCrypto`.
-- `HttpServerRequest.schemaBodyForm` / `Multipart.toPersisted` need `FileSystem` + `Path`; on Workers decode `FormData` with `Schema.fromFormData` or stream the parts with `request.multipartStream` (`Multipart.makeChannel`). Studio does the latter in `src/app/http/request-form.ts` and tests it in `tests/app/http/studio-router.form-bodies.test.ts`: `Multipart.limitsServices` sets the limits, and the parser counts a part's headers against its size, so a limit of zero bytes rejects text parts too.
+- `HttpServerRequest.schemaBodyForm` / `Multipart.toPersisted` need `FileSystem` + `Path`; on Workers decode `FormData` with `Schema.fromFormData` or stream the parts with `request.multipartStream` (`Multipart.makeChannel`). An application can do the latter: `Multipart.limitsServices` sets the limits, and the parser counts a part's headers against its size, so a limit of zero bytes rejects text parts too.
 
 ## effect/http: client
 
@@ -32,12 +32,12 @@ const makeProviderClient = Effect.gen(function* () {
 - Requests: `client.get(url, { urlParams, headers })`, `client.post`, `client.execute(request)`; build with `HttpClientRequest.post(url)`, `HttpClientRequest.bodyJson(value)` (effect, typed `HttpBodyError`) or `bodyJsonUnsafe`, `schemaBodyJson(S)`, `bodyFormData`, `bodyUint8Array`, `bodyStream`, `setHeader`, `bearerToken`, `setUrlParams`.
 - Responses (verified 4.1.6 exports): `HttpClientResponse.schemaBodyJson(S)(response)`, `schemaBodyUrlParams` and `schemaHeaders` (re-exported from `HttpIncomingMessage`), `HttpClientResponse.schemaJson` (decodes `{ status, headers, body }`), `schemaNoBody`, `matchStatus(response, { '2xx': …, 404: …, orElse })` (exact statuses before classes; the handlers' return types are unified), `filterStatus`, `filterStatusOk`, `HttpClientResponse.stream(effect)`; response members `status`, `headers`, `json`, `text`, `arrayBuffer`, `formData` (effects typed with `HttpClientError`).
 - Errors: `HttpClientError.HttpClientError` with reasons `TransportError`, `StatusCodeError`, `DecodeError`, `InvalidUrlError`, `EmptyBodyError`, `EncodeError`; `HttpClient.isTransientError`.
-- Extras: `HttpClient.timeout`, `HttpClient.withRateLimiter`, `HttpClient.withCircuitBreaker`, `HttpClient.followRedirects`, `HttpClient.withScope`, `HttpClient.tap`, `HttpClient.TracerPropagationEnabled` (Studio disables header propagation to third parties).
+- Extras: `HttpClient.timeout`, `HttpClient.withRateLimiter`, `HttpClient.withCircuitBreaker`, `HttpClient.followRedirects`, `HttpClient.withScope`, `HttpClient.tap`, `HttpClient.TracerPropagationEnabled` (an application disables header propagation to third parties).
 - Map to domain errors right after decoding: `Effect.mapError((cause) => new ProviderError({ cause }))`.
-- Client-level policies (Studio `bfl-client.ts`, `chat-image-source.ts`): `client.pipe(HttpClient.transformResponse(Effect.mapError(toDomainError)), HttpClient.filterOrFail(predicate, (response) => domainError))` turns transport failures and refused responses (redirects, non-2xx) into the adapter's error before any body is read. A client that must vet redirects itself (the web image client of `chat-image-source.ts`) lets 3xx through its filter, and `requestWebImage` (`web-image-redirects.ts`) checks every `Location` against its URL policy, requests each hop in a scope forked with `Scope.fork` and closes it with `Scope.close` before the next hop, so only the final response stays open. Type a stored client as `HttpClient.HttpClient.With<E, Scope.Scope>`; `ReturnType` of a generic client factory loses `E`/`R` to `unknown`.
-- `HttpClient.retryTransient({ schedule, times })` retries transient errors and responses (408, 429, 500, 502, 503, 504; `Retry-After` sets the minimum delay) and returns the last response when retries run out. Apply it before `transformResponse(mapError)` so it still sees `HttpClientError`s, and only to idempotent calls, never to paid POSTs, with one exception: a paid API whose own SDKs retry the same failures (the Anthropic Messages API, whose SDKs retry 408, 429, 5xx, its overload status 529 and lost connections), as `apps/browser-tests/src/features/claude/api/claude.ts` does. Its retries nest a response loop inside an error loop, each with its own `times`; to cap all attempts at one `times`, turn every retried status into a failure first (`HttpClient.filterStatus`) and pass `retryOn: 'errors-only'`. In `it.effect` its sleeps wait on `TestClock`; test it with `it.live` or by adjusting the clock.
+- Client-level policies: `client.pipe(HttpClient.transformResponse(Effect.mapError(toDomainError)), HttpClient.filterOrFail(predicate, (response) => domainError))` turns transport failures and refused responses (redirects, non-2xx) into the adapter's error before any body is read. A client that must vet redirects itself lets 3xx through its filter, and a redirect helper checks every `Location` against its URL policy, requests each hop in a scope forked with `Scope.fork` and closes it with `Scope.close` before the next hop, so only the final response stays open. Type a stored client as `HttpClient.HttpClient.With<E, Scope.Scope>`; `ReturnType` of a generic client factory loses `E`/`R` to `unknown`.
+- `HttpClient.retryTransient({ schedule, times })` retries transient errors and responses (408, 429, 500, 502, 503, 504; `Retry-After` sets the minimum delay) and returns the last response when retries run out. Apply it before `transformResponse(mapError)` so it still sees `HttpClientError`s, and only to idempotent calls, never to paid POSTs, with one exception: a paid API whose own SDKs retry the same failures (the Anthropic Messages API, whose SDKs retry 408, 429, 5xx, its overload status 529 and lost connections). Its retries nest a response loop inside an error loop, each with its own `times`; to cap all attempts at one `times`, turn every retried status into a failure first (`HttpClient.filterStatus`) and pass `retryOn: 'errors-only'`. In `it.effect` its sleeps wait on `TestClock`; test it with `it.live` or by adjusting the clock.
 - `HttpClient.timeout` stops at response headers; body reads and decoding outside it are not covered, so deadlines that must bound the whole exchange stay `Effect.timeoutOrElse` around the scoped call.
-- Redaction: `Headers.CurrentRedactedNames` is a `Context.Reference` (defaults `authorization`, `cookie`, `set-cookie`, `x-api-key`; a custom list replaces them). Studio provides `[...Headers.CurrentRedactedNames.defaultValue(), 'x-key']` in `outboundTransport`'s `transformResponse` (`apps/site/src/shared/api/outbound-http-client.ts`; `outboundClient` scopes its responses, and the Snapshot Finder's providers, which scope their own, take `outboundTransport`), the fiber where the client records span header attributes. Header values are plain strings, so unwrap a `Redacted` with `Redacted.value` only when building the header.
+- Redaction: `Headers.CurrentRedactedNames` is a `Context.Reference` (defaults `authorization`, `cookie`, `set-cookie`, `x-api-key`; a custom list replaces them). An application provides `[...Headers.CurrentRedactedNames.defaultValue(), 'x-key']` in its outbound transport's `transformResponse`, the fiber where the client records span header attributes. Header values are plain strings, so unwrap a `Redacted` with `Redacted.value` only when building the header.
 - Untrusted URLs: `Url.fromString(text)` (`effect/http`) returns `Result<URL, Cause.IllegalArgumentError>`; `Schema.URLFromString` is the schema form.
 
 ## effect/http: server pieces
@@ -53,7 +53,7 @@ Sources: `dist/http/HttpServerResponse.d.ts`, `HttpServerRequest.d.ts`, `HttpRou
   - Single effect: `HttpEffect.toWebHandler(effect, middleware?)`, `HttpEffect.toWebHandlerLayer(effect, layer)`, `HttpEffect.fromWebHandler`.
 - Middleware: `HttpMiddleware.logger`, `HttpMiddleware.tracer`, `HttpMiddleware.cors`, `HttpMiddleware.compression`, `HttpMiddleware.xForwardedHeaders`.
 - Errors: `HttpServerError.RouteNotFound`, `RequestParseError`, `ResponseError`, `HttpServerError.causeResponse`.
-- Studio's `effect/http` serves every route, the MCP (`src/app/mcp/mcp-server.ts`) and RPC (`src/app/rpc/rpc-server.ts`) endpoints among them; the Effect UI pages are rendered on the server by `@effect/ui/html` (see the [`effect-ui`](../../effect-ui/SKILL.md) playbook). `effect/http-api` (`HttpApi`, `HttpApiBuilder`, `HttpApiTest`) is the schema-first alternative; the dependency policy prefers `effect/rpc` for browser data.
+- An application's `effect/http` can serve every route, the MCP and RPC endpoints among them; the Effect UI pages are rendered on the server by `@effect/ui/html` (see the [`effect-ui`](../../effect-ui/SKILL.md) playbook). `effect/http-api` (`HttpApi`, `HttpApiBuilder`, `HttpApiTest`) is the schema-first alternative; the dependency policy prefers `effect/rpc` for browser data.
 
 ## effect/rpc
 
@@ -62,18 +62,18 @@ Sources: `dist/rpc/Rpc.d.ts`, `RpcGroup.d.ts`, `RpcServer.d.ts`, `RpcClient.d.ts
 Contract (shared, domain layer only needs `effect`):
 
 ```ts
-export class StudioRpcs extends RpcGroup.make(Rpc.make('ReadDraft', { payload: { draftId: DraftId }, success: Draft, error: StudioFailure }), Rpc.make('WatchGeneration', { payload: { ref: GenerationRef }, success: GenerationStatus, stream: true })) {}
+export class AppRpcs extends RpcGroup.make(Rpc.make('ReadDraft', { payload: { draftId: DraftId }, success: Draft, error: AppFailure }), Rpc.make('WatchGeneration', { payload: { ref: GenerationRef }, success: GenerationStatus, stream: true })) {}
 ```
 
 - `Rpc.make(tag, { payload, success, error, defect, stream, primaryKey })`; `payload` takes struct fields or a schema. Errors must be schemas, so they should be `Schema.TaggedError` classes (a reason to migrate off `Data.TaggedError`).
 - Group: `RpcGroup.make(...rpcs)`, `.add`, `.merge`, `.omit`, `.prefix`, `.middleware(M)`, `.annotate`.
-- Handlers: `StudioRpcs.toLayer(Effect.gen(function* () { … return StudioRpcs.of({ ReadDraft: …, WatchGeneration: … }) }))`; single handler `toLayerHandler(tag, handler)`; stream handlers return a `Stream`.
+- Handlers: `AppRpcs.toLayer(Effect.gen(function* () { … return AppRpcs.of({ ReadDraft: …, WatchGeneration: … }) }))`; single handler `toLayerHandler(tag, handler)`; stream handlers return a `Stream`.
 - Server on Workers: `RpcServer.layerHttp({ group, path: '/rpc', protocol: 'http' })` inside an `HttpRouter` app served by `HttpRouter.toWebHandler`; or `RpcServer.toHttpEffect(group)` + `HttpEffect.toWebHandler`. Provide `RpcSerialization.layerNdjson` (needed for streams over HTTP) or `layerJson`.
 - Client: `RpcClient.make(group, { flatten })` with `RpcClient.layerProtocolHttp({ url: '/rpc' })` + `FetchHttpClient.layer` + same `RpcSerialization` layer. Calls: `client.ReadDraft({ draftId })`; flat client: `client('ReadDraft', payload)`. Client-only failure: `RpcClientError`.
 - Middleware: `RpcMiddleware.Service` (server side) and `RpcMiddleware.layerClient` (client side, e.g. headers); `RpcClient.withHeaders`.
 - Introspection: `OpenRpc` module.
-- Verified in Studio (4.1.4):
-  - `layerProtocolHttp({ url })` posts to `url` joined with a trailing slash (`/rpc` → `/rpc/`), so the route must accept both forms; under `FindMyWay.strictConfig`, which Studio's router uses, `HttpRouter.add('POST', '/rpc', …)` does not match `/rpc/`, which is why `studioEndpoints` (`app/http/studio-route.ts`) registers both paths of the RPC route. A relative `url` resolves against `location` in the browser.
+- Verified (4.1.4):
+  - `layerProtocolHttp({ url })` posts to `url` joined with a trailing slash (`/rpc` → `/rpc/`), so the route must accept both forms; under `FindMyWay.strictConfig`, which the application's router uses, `HttpRouter.add('POST', '/rpc', …)` does not match `/rpc/`, so the RPC route registers both paths. A relative `url` resolves against `location` in the browser.
   - Per-request server on Workers: `Effect.flatten(RpcServer.toHttpEffect(Group))` with the handler and serialization layers provided `{ local: true }` forks the server into the request scope, so no fiber outlives the response. Handler fibers see the request fiber's context (`Context.merge(entry.context, request.context)`), which is how request services such as the caller reach handlers.
   - NDJSON streams chunk by chunk through `HttpRouter.toWebHandler`; a stream handler can be a `Stream.paginate` whose step sleeps before the next poll.
   - Failures cross the wire as their schema; a defect's cause encodes through `Schema.Defect` as name and message without a stack.
@@ -82,7 +82,7 @@ export class StudioRpcs extends RpcGroup.make(Rpc.make('ReadDraft', { payload: {
 
 Sources: `dist/reactivity/AtomRpc.d.ts`, `Reactivity.d.ts`, `Atom.d.ts`, `AtomRegistry.d.ts`, `Hydration.d.ts`, `AsyncResult.d.ts`, MIGRATION.md (`@effect/experimental/Reactivity` → `effect/reactivity/Reactivity`)
 
-The Studio uses none of this module's atoms: its client data is Effect UI's `Query.Service` and `Command.Service` over the `RpcClient` (SKILL.md, "Browser↔server data"). The notes below are for reading the codebases that do.
+The repository uses none of this module's atoms: client data is Effect UI's `Query.Service` and `Command.Service` over the `RpcClient` (SKILL.md, "Browser↔server data"). The notes below are for reading the codebases that do.
 
 - `Reactivity` service (`Reactivity.layer`): key-based invalidation. `Reactivity.mutation(keys)(effect)` invalidates keys after success (not on failure); `Reactivity.query(keys)(effect)` → `Queue` of results rerun on invalidation; `Reactivity.stream(keys)(effect)` → `Stream`; `Reactivity.invalidate(keys)`.
 - Atoms: `Atom.make(valueOrEffect)`, `Atom.family(key => atom)`, `Atom.fn(effectFn)` (writable result function), `Atom.runtime(layer)` (atoms with services), `Atom.keepAlive`, `Atom.setIdleTTL`, `Atom.withReactivity(keys)`, `Atom.serializable({ key, schema })`, `Atom.refresh`, `Atom.swr` _(semantics of `swr` unverified)_.
@@ -91,13 +91,13 @@ The Studio uses none of this module's atoms: its client data is Effect UI's `Que
 - RPC binding:
 
 ```ts
-export class StudioClient extends AtomRpc.Service<StudioClient>()('Studio/StudioClient', {
-  group: StudioRpcs,
+export class AppClient extends AtomRpc.Service<AppClient>()('App/AppClient', {
+  group: AppRpcs,
   protocol: RpcClient.layerProtocolHttp({ url: '/rpc' }).pipe(Layer.provide([FetchHttpClient.layer, RpcSerialization.layerNdjson])),
 }) {}
 
-const draftAtom = StudioClient.query('ReadDraft', { draftId }, { reactivityKeys: ['draft', draftId] });
-const saveDraft = StudioClient.mutation('UpdateDraft'); // registry.set(saveDraft, { payload, reactivityKeys: ['draft', draftId] })
+const draftAtom = AppClient.query('ReadDraft', { draftId }, { reactivityKeys: ['draft', draftId] });
+const saveDraft = AppClient.mutation('UpdateDraft'); // registry.set(saveDraft, { payload, reactivityKeys: ['draft', draftId] })
 ```
 
 - `query(tag, payload, { headers, reactivityKeys, timeToLive, serializationKey })` → `Atom<AsyncResult<…>>` (streams → writable pull atom); `mutation(tag)` → `AtomResultFn` taking `{ payload, reactivityKeys, headers }`.
@@ -118,7 +118,7 @@ Sources: `dist/ai/McpServer.d.ts`, `McpTest.d.ts`, `Tool.d.ts`, `Toolkit.d.ts`, 
 - Protocol versions: `McpProtocol.v2024_11_05`, `v2025_03_26`, `v2025_06_18`, `v2025_11_25`, `v2026_07_28`.
 - Per-request auth/user: `McpServer.middleware<{ provides: CurrentUser }>()((effect, { headers }) => …)`, provided with `Layer.provide(Auth.layer)` on the registrations; tools declare `dependencies: [CurrentUser]`.
 - Errors: MCP errors extend `McpSchema.McpErrorBase`; `McpSchema` holds all protocol schemas (`CallToolResult`, `TextContent`, `ToolAnnotations`, …).
-- Studio serves MCP this way (`src/app/mcp/mcp-server.ts`, ARCHITECTURE.md "MCP server"). Verified in 4.1.4 (`src/ai/McpServer.ts`, `internal/mcpRuntime.ts`):
+- An application serves MCP this way. Verified in 4.1.4 (`src/ai/McpServer.ts`, `internal/mcpRuntime.ts`):
   - `layerHttpRequestScoped` accepts only stateless adapters; there is no `initialize`. HTTP admission (shared with `layerHttp`): POST with `content-type: application/json` (else 415) and an `Accept` listing both `application/json` and `text/event-stream` (else 406); a request carrying an `Origin` header not in `allowedOrigins` gets an empty 403, even GET; other methods get an empty 405 with `Allow: POST`. A 2026-07-28 request must send `MCP-Protocol-Version`, `Mcp-Method` and, for `tools/call`, `Mcp-Name` headers matching the body, plus `params._meta` with `io.modelcontextprotocol/protocolVersion` and `io.modelcontextprotocol/clientCapabilities` (else 400 JSON-RPC errors). Unknown methods answer 404 `MethodNotFound`.
   - Results gain `_meta['io.modelcontextprotocol/serverInfo']`, `resultType: 'complete'` and `isError: false`; `resources/list` adds `ttlMs`/`cacheScope`. Unknown tools are JSON-RPC `-32602` ("Tool 'x' not found"), not error results.
   - Toolkit registration (`registerToolkit`): `structuredContent` is the success value encoded with `Schema.toCodecJson(success)` and the text content is its `JSON.stringify`; `outputSchema` is published from the success schema; a declared failure that is an `Error` with a message becomes `{ isError: true, content: [{ text: message }] }`, any other failure an internal error. Undecodable arguments become an error result with the Schema issue text. `Tool.Strict` (`annotate(Tool.Strict, true)`) publishes `additionalProperties: false` and decodes with `onExcessProperty: 'error'`. Annotations always publish all four hints (`Destructive` and `OpenWorld` default to `true`).
@@ -130,7 +130,7 @@ Sources: `dist/ai/McpServer.d.ts`, `McpTest.d.ts`, `Tool.d.ts`, `Toolkit.d.ts`, 
 
 ## effect/crypto
 
-Sources: `dist/crypto/*.d.ts`; Studio usage `src/features/connections/api/encrypted-credential-vault.ts`
+Sources: `dist/crypto/*.d.ts`
 
 - Layers: `Aead.layerWebCrypto` (requires `SecureRandom`), `SecureRandom.layerWebCrypto`, `Digest.layerWebCrypto`, `Mac.layerWebCrypto`, `Kdf.layerWebCrypto`, `Signature.layerWebCrypto`, `WebCrypto.layer`.
 - AEAD: `Aead.key(Aead.aes256Gcm, bytes)` (also `aes128Gcm`, `chacha20Poly1305`, `xchacha20Poly1305`); service `Aead.Aead` with `generateKey`, `encrypt(key, plaintext, options)`, `decrypt(key, ciphertext, options)`; `Aead.fromCryptoKey`, `Aead.toBytes`.
@@ -158,6 +158,6 @@ Sources: `node_modules/@effect/vitest/dist/index.d.ts`, `ai-docs/src/09_testing/
 - `TestConsole`: `TestConsole.logLines`, `TestConsole.errorLines`, `TestConsole.layer`.
 - `TestSchema.Asserts`: see `official-schema.md`.
 - `RpcTest.makeClient(group, { flatten })`: in-memory client over the real server machinery without serialization; needs the group's handler layer (`Group.toLayer(…)`) and a `Scope` (provided by `it.effect`).
-- `McpTest.makeClient(registrations, { protocols: [McpProtocol.v2026_07_28] })`: in-memory MCP client (`client.listTools`, `client.callTool`, `client.readResource`, `client.getPrompt`); needs a `Scope` (`it.effect`). It skips HTTP, so no `HttpServerRequest` and no transport admission: Studio lists contracts with it (`tests/helpers/tool-contracts.ts`) and calls tools over HTTP.
+- `McpTest.makeClient(registrations, { protocols: [McpProtocol.v2026_07_28] })`: in-memory MCP client (`client.listTools`, `client.callTool`, `client.readResource`, `client.getPrompt`); needs a `Scope` (`it.effect`). It skips HTTP, so no `HttpServerRequest` and no transport admission: a test can list contracts with it and call tools over HTTP.
 - `HttpApiTest.groups(Api, ['users'])` for `effect/http-api`; `HttpServer.layerTestClient` / `HttpServer.makeTestClient` for router tests.
 - Error assertions: `const error = yield* effect.pipe(Effect.flip)` then `assert.strictEqual(error._tag, 'NotFound')`.

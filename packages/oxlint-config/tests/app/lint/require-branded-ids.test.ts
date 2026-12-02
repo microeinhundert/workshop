@@ -22,7 +22,7 @@ const PLAIN_SCHEMA_CONSTANT = {
   messageId: 'plainIdSchemaConstant',
 };
 
-ruleTester.run('studio/require-branded-ids', requireBrandedIds, {
+ruleTester.run('house/require-branded-ids', requireBrandedIds, {
   invalid: [
     {
       code: "import { Schema as S } from 'effect'; const DraftIdSchema = S.String;",

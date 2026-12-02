@@ -50,7 +50,7 @@ const spellsDuration = (node: ESTree.TemplateLiteral): boolean => {
 };
 
 /**
- * Rejects a time span written as a string, such as `Effect.sleep('2 seconds')` or `'Infinity'`; the Studio writes every
+ * Rejects a time span written as a string, such as `Effect.sleep('2 seconds')` or `'Infinity'`; code writes every
  * span with a `Duration` constructor (`Duration.seconds(2)`, `Duration.infinity`), so spans read, compare and convert the
  * same way everywhere. Prose that merely mentions a span, such as `'Wait 20 seconds'`, a key and a literal type are no
  * duration input and pass.

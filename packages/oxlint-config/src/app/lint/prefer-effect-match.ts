@@ -137,14 +137,15 @@ const isChainedLiteralDispatch = (sourceCode: SourceCode, test: ESTree.Expressio
       return isLiteral(left) || isLiteral(right);
     });
 
-    return (
-      hasLiteral &&
-      Array.some(Array.flatten(sides), (value) => {
-        return Array.every(sides, (pair) => {
-          return Array.contains(pair, value);
-        });
-      })
-    );
+    if (!hasLiteral) {
+      return false;
+    }
+
+    return Array.some(Array.flatten(sides), (value) => {
+      return Array.every(sides, (pair) => {
+        return Array.contains(pair, value);
+      });
+    });
   });
 };
 

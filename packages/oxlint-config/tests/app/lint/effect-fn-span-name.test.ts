@@ -15,7 +15,7 @@ const ANONYMOUS_ERROR = {
   messageId: 'anonymous',
 };
 
-ruleTester.run('studio/effect-fn-span-name', effectFnSpanName, {
+ruleTester.run('house/effect-fn-span-name', effectFnSpanName, {
   invalid: [
     {
       code: "import { Effect } from 'effect'; const readRecord = Effect.fn(function* () {});",

@@ -1,7 +1,7 @@
 import { preferMutableRefStep } from '#src/app/lint/prefer-mutable-ref-step.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/prefer-mutable-ref-step', preferMutableRefStep, {
+ruleTester.run('house/prefer-mutable-ref-step', preferMutableRefStep, {
   invalid: [
     {
       code: 'MutableRef.updateAndGet(cancels, Number.increment);',

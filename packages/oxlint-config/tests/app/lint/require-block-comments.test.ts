@@ -3,14 +3,14 @@ import { assert, describe, it } from '@effect/vitest';
 import { requireBlockComments } from '#src/app/lint/require-block-comments.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-describe('studio/require-block-comments', () => {
+describe('house/require-block-comments', () => {
   it('describes itself as a suggestion', () => {
     assert.strictEqual(requireBlockComments.meta?.type, 'suggestion');
     assert.isString(requireBlockComments.meta?.docs?.description);
   });
 
   describe('accepts declarations documented with a multiline block comment', () => {
-    ruleTester.run('studio/require-block-comments', requireBlockComments, {
+    ruleTester.run('house/require-block-comments', requireBlockComments, {
       invalid: [],
       valid: [
         '/**\n * Answer.\n */\nexport const ANSWER = 42;',
@@ -29,7 +29,7 @@ describe('studio/require-block-comments', () => {
   });
 
   describe('reports undocumented functions, constants, classes, interfaces, type aliases and enums', () => {
-    ruleTester.run('studio/require-block-comments', requireBlockComments, {
+    ruleTester.run('house/require-block-comments', requireBlockComments, {
       invalid: [
         {
           code: 'export const ANSWER = 42;',

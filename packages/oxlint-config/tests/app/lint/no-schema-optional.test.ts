@@ -1,7 +1,7 @@
 import { noSchemaOptional } from '#src/app/lint/no-schema-optional.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/no-schema-optional', noSchemaOptional, {
+ruleTester.run('house/no-schema-optional', noSchemaOptional, {
   invalid: [
     {
       code: "import { Schema as S } from 'effect'; const Props = S.Struct({ priority: S.optional(Priority) });",

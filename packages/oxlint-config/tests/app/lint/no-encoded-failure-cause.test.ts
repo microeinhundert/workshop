@@ -17,12 +17,12 @@ const TEXT_ERROR = {
   messageId: 'textCause',
 };
 
-describe('studio/no-encoded-failure-cause', () => {
-  it('names the import of ServerOnlyCause inside @studio/effect-kit, which reaches it by its #src path', () => {
-    assert.include(noEncodedFailureCause.meta?.messages?.encodedCause, 'inside `@studio/effect-kit` itself, import it from `#src/shared/lib/server-only-cause.ts`');
+describe('house/no-encoded-failure-cause', () => {
+  it('names the import of ServerOnlyCause inside @microeinhundert/effect-kit, which reaches it by its #src path', () => {
+    assert.include(noEncodedFailureCause.meta?.messages?.encodedCause, 'inside `@microeinhundert/effect-kit` itself, import it from `#src/shared/lib/server-only-cause.ts`');
   });
 
-  ruleTester.run('studio/no-encoded-failure-cause', noEncodedFailureCause, {
+  ruleTester.run('house/no-encoded-failure-cause', noEncodedFailureCause, {
     invalid: [
       {
         code: "import { Schema as S } from 'effect'; const FIELDS = { cause: S.Defect(), message: S.String };",

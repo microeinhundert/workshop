@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'transaction',
 };
 
-ruleTester.run('studio/no-sql-transaction', noSqlTransaction, {
+ruleTester.run('house/no-sql-transaction', noSqlTransaction, {
   invalid: [
     {
       code: 'const saved = sql.withTransaction(Effect.all([insertDraft, insertImages], { concurrency: 1 }));',

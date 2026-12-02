@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'spreadChildren',
 };
 
-ruleTester.run('studio/no-spread-view-children', noSpreadViewChildren, {
+ruleTester.run('house/no-spread-view-children', noSpreadViewChildren, {
   invalid: [
     {
       code: 'const header = (h, options) => h.p.children(...(options.facts ?? []));',

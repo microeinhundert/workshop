@@ -17,7 +17,7 @@ layer(NodeServices.layer)('The route table', (it) => {
       const modulesExist = yield* Effect.forEach(
         routes,
         (route) => {
-          return fileSystem.exists(path.join('src/app', route.file));
+          return fileSystem.exists(path.join(import.meta.dirname, '..', '..', 'src', 'app', route.file));
         },
         {
           concurrency: 'unbounded',

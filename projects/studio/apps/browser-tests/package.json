@@ -1,0 +1,52 @@
+{
+  "name": "@microeinhundert/studio-browser-tests",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
+  },
+  "scripts": {
+    "browser-tests": "node src/app/cli.ts",
+    "check": "turbo run fmt:check lint typecheck test",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "house-lint",
+    "test": "vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@effect/ai-anthropic": "4.1.6",
+    "@effect/platform-node": "4.1.6",
+    "@effect/vitest": "4.1.6",
+    "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/studio-site": "*",
+    "@microeinhundert/studio-vite-plugins": "*",
+    "@microeinhundert/test-kit": "*",
+    "@playwright/test": "1.65.1",
+    "axe-core": "4.14.1",
+    "effect": "4.1.6",
+    "ffmpeg-static": "5.3.0",
+    "oxc-parser": "0.160.0"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.73.4",
+    "@microeinhundert/typescript-config": "*",
+    "@types/node": "26.6.6",
+    "@vitest/coverage-v8": "5.1.0",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vite-plus": "1.7.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vitest": "5.1.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

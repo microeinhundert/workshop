@@ -15,7 +15,7 @@ const withProcess = (body: string): string => {
   return `import { Effect, pipe } from 'effect';\nimport { ChildProcess, ChildProcessSpawner } from 'effect/process';\n${body}`;
 };
 
-ruleTester.run('studio/no-raw-child-process-spawn effect functions', noRawChildProcessSpawn, {
+ruleTester.run('house/no-raw-child-process-spawn effect functions', noRawChildProcessSpawn, {
   invalid: [
     {
       code: withProcess("const run = Effect.matchEffect(first, { onFailure: () => ChildProcess.make('x', { stdin: 'ignore' }), onSuccess: log });"),

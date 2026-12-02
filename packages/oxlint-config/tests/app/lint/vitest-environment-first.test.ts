@@ -15,7 +15,7 @@ const ATTACHED = {
   messageId: 'attachedEnvironment',
 };
 
-ruleTester.run('studio/vitest-environment-first', vitestEnvironmentFirst, {
+ruleTester.run('house/vitest-environment-first', vitestEnvironmentFirst, {
   invalid: [
     {
       code: "// @vitest-environment happy-dom\nimport { Component } from '@effect/ui';",

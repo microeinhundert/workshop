@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'redundantSuspend',
 };
 
-ruleTester.run('studio/no-redundant-suspend', noRedundantSuspend, {
+ruleTester.run('house/no-redundant-suspend', noRedundantSuspend, {
   invalid: [
     {
       code: "import { Effect } from 'effect'; const page = Effect.suspend(() => { return Effect.tryPromise(() => { return fetch('/'); }); });",

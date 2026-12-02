@@ -1,0 +1,145 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { Effect, FileSystem, Option, Path, Struct } from 'effect';
+
+import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
+import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
+import { runBundledBin, runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
+import { configProject } from '#tests/helpers/config-files.ts';
+import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
+
+/**
+ * A `PostToolUse` call of `Edit` on the given file, from the given folder.
+ */
+const editIn = (cwd: string, file: string) => {
+  return HookInputSchema.cases.PostToolUse.make({
+    ...Struct.omit(preToolUse(''), ['_tag']),
+    cwd,
+    toolInput: {
+      command: Option.none(),
+      filePath: Option.some(file),
+      notebookPath: Option.none(),
+      raw: {},
+    },
+    toolName: 'Edit',
+  });
+};
+
+layer(NodeServices.layer)('Bundled bin with a configuration', (it) => {
+  it.effect('runs the Policies of the harness.config.ts at the project root, written in code on the kit and its Effect', () => {
+    return Effect.gen(function* () {
+      const root = yield* configProject({
+        'harness.config.ts': NO_PUSH_CONFIG,
+      });
+
+      const push = yield* runBundledBinIn(root, ['hook', 'PreToolUse'], hookPayloadOf(preToolUse('git push origin main')));
+      const status = yield* runBundledBinIn(root, ['hook', 'PreToolUse'], hookPayloadOf(preToolUse('git status')));
+
+      assert.deepStrictEqual([push.exitCode, status.exitCode], [2, 0]);
+      assert.include(push.stderr, 'Pushing is not allowed here.\nFix: Open a pull request instead.');
+    });
+  });
+
+  it.effect.each([
+    {
+      args: ['hook', 'PreToolUse'],
+      case: 'answering the call itself',
+    },
+    {
+      // `--log-level` is a flag only the command line reads, so the command line answers this call.
+      args: ['hook', 'PreToolUse', '--log-level', 'info'],
+      case: 'through its command line',
+    },
+  ])("writes a refusal to standard error as the Decision's reason and nothing else, $case", ({ args }) => {
+    return Effect.gen(function* () {
+      const root = yield* configProject({
+        'harness.config.ts': NO_PUSH_CONFIG,
+      });
+
+      const push = yield* runBundledBinIn(root, args, hookPayloadOf(preToolUse('git push origin main')));
+
+      assert.deepStrictEqual([push.exitCode, push.stdout, push.stderr], [2, '', 'Pushing is not allowed here.\nFix: Open a pull request instead.\n']);
+    });
+  });
+
+  it.effect('runs the Policies of the configuration --config names, as a plugin passes it', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const root = yield* configProject({
+        'plugin/harness.config.ts': NO_PUSH_CONFIG,
+      });
+
+      const push = yield* runBundledBin(['hook', 'PreToolUse', '--config', path.join(root, 'plugin', 'harness.config.ts')], hookPayloadOf(preToolUse('git push')));
+
+      assert.strictEqual(push.exitCode, 2);
+    });
+  });
+
+  it.effect('denies a tool call that writes while the configuration is broken, naming the error and the fix', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory({
+        'harness.config.json': '{ "policies": [',
+      });
+
+      const run = yield* runBundledBinIn(root, ['hook', 'PreToolUse'], hookPayloadOf(preToolUse('rm -rf build')));
+
+      assert.strictEqual(run.exitCode, 2);
+      assert.include(run.stderr, 'harness.config.json could not be loaded');
+      assert.include(run.stderr, 'Fix: Make');
+    });
+  });
+
+  it.effect('lets a read-only command through while the configuration is broken', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory();
+
+      const run = yield* runBundledBinIn(root, ['hook', 'PreToolUse'], hookPayloadOf(preToolUse('git diff')));
+
+      assert.strictEqual(run.exitCode, 0);
+    });
+  });
+
+  it.effect('shows a broken configuration at the session start without blocking it', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory();
+
+      const run = yield* runBundledBinIn(root, ['hook', 'SessionStart'], hookPayload('SessionStart'));
+
+      assert.strictEqual(run.exitCode, 0);
+      assert.include(run.stdout, 'No harness configuration was found');
+    });
+  });
+
+  it.effect('never blocks a stop while the configuration is broken', () => {
+    return Effect.gen(function* () {
+      const root = yield* temporaryDirectory();
+
+      const run = yield* runBundledBinIn(root, ['hook', 'Stop'], hookPayload('Stop'));
+
+      assert.deepStrictEqual([run.exitCode, run.stdout], [0, '']);
+    });
+  });
+
+  it.effect("records a Touch of an edit in a git repository under the session's state in .git", () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const root = yield* temporaryDirectory({
+        '.git/HEAD': 'ref: refs/heads/feature\n',
+        'harness.config.json': {
+          policies: [],
+        },
+        'src/main.ts': '',
+      });
+
+      const run = yield* runBundledBinIn(root, ['hook', 'PostToolUse'], hookPayloadOf(editIn(root, 'src/main.ts')));
+
+      const touches = yield* fileSystem.readDirectory(path.join(root, '.git', 'harness-kit', 'session-1', 'touches'));
+
+      assert.deepStrictEqual([run.exitCode, touches.length], [0, 1]);
+    });
+  });
+});

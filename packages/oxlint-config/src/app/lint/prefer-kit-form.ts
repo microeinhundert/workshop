@@ -125,8 +125,8 @@ const isBuilderForm = (member: ESTree.MemberExpression): boolean => {
 };
 
 /**
- * Reports an `h.form` that is not handed to the kit's `Form` root part as `form.root(h.form)`. The Studio's `Form` of
- * `@studio/ui` applies that part, so a bare `<form>` misses `novalidate`, the `Submitted` event with the named fields
+ * Reports an `h.form` that is not handed to the kit's `Form` root part as `form.root(h.form)`. A form component built on
+ * the kit applies that part, so a bare `<form>` misses `novalidate`, the `Submitted` event with the named fields
  * and the focus on the first invalid control after a submit.
  */
 export const preferKitForm = defineRule({
@@ -144,11 +144,10 @@ export const preferKitForm = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require the `<form>` builder to be drawn through the `Form` of `@studio/ui`.',
+      description: 'Require the `<form>` builder to be drawn through the `Form` of the UI kit.',
     },
     messages: {
-      bareForm:
-        "Draw the form through `Form` of `@studio/ui` (`@studio/ui/shared/ui/form/form.ts`), which applies Effect UI kit's `Form` root part: `novalidate`, a `Submitted` event with the named fields, and focus on the first invalid control after a submit.",
+      bareForm: "Draw the form through the UI kit's `Form`, which applies Effect UI kit's `Form` root part: `novalidate`, a `Submitted` event with the named fields, and focus on the first invalid control after a submit.",
     },
     type: 'suggestion',
   },

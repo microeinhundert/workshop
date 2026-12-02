@@ -265,7 +265,7 @@ const isLookupTableDeclarator = (sourceCode: SourceCode, declarator: ESTree.Vari
  */
 export const preferLookupTable = defineRule({
   create: (context) => {
-    const effectKit = packageReferences(context.sourceCode, '@studio/effect-kit');
+    const effectKit = packageReferences(context.sourceCode, '@microeinhundert/effect-kit');
     const effect = packageReferences(context.sourceCode, 'effect');
 
     return {
@@ -291,9 +291,9 @@ export const preferLookupTable = defineRule({
     },
     messages: {
       arrayLookupTable:
-        'A module-scope array searched by a key (`Array.findFirst(TABLE, (entry) => entry.key === key)`) does not have to cover the union of its keys. Make it a `LookupTable` with `LookupTable.make<Key, Value>({ … })`, keyed by the field, and read it with `table.get(key)`, from `@studio/effect-kit`.',
+        'A module-scope array searched by a key (`Array.findFirst(TABLE, (entry) => entry.key === key)`) does not have to cover the union of its keys. Make it a `LookupTable` with `LookupTable.make<Key, Value>({ … })`, keyed by the field, and read it with `table.get(key)`, from `@microeinhundert/effect-kit`.',
       lookupTable:
-        "A table read by a key that is not a literal, listed with `Record.toEntries`, `Record.keys` or `Object.keys` (a SCREAMING_CASE constant), or typed as a mapped type or an index signature (a SCREAMING_CASE constant used from other modules) is a `LookupTable`: write `LookupTable.make({ … })` and read it with `table.lookup(key)` for any string, `table.get(key)` for a key of the table, or `table.isKey(input)` to narrow a string, from `@studio/effect-kit`. Walk every entry with `table.toEntries()`. Its keys are string literals: key a numeric code by its string (`'0' | '4'`, read with `String(code)`).",
+        "A table read by a key that is not a literal, listed with `Record.toEntries`, `Record.keys` or `Object.keys` (a SCREAMING_CASE constant), or typed as a mapped type or an index signature (a SCREAMING_CASE constant used from other modules) is a `LookupTable`: write `LookupTable.make({ … })` and read it with `table.lookup(key)` for any string, `table.get(key)` for a key of the table, or `table.isKey(input)` to narrow a string, from `@microeinhundert/effect-kit`. Walk every entry with `table.toEntries()`. Its keys are string literals: key a numeric code by its string (`'0' | '4'`, read with `String(code)`).",
       makeAsConst: 'Drop `as const` on the entries of `LookupTable.make`: its `const` type parameter already infers literal keys and values.',
       makeInline: 'Pass the entries of `LookupTable.make` inline, as an object literal: an argument that is not one skips the excess-property check, so an extra key compiles and `isKey` narrows to it.',
       makeTypeArguments:

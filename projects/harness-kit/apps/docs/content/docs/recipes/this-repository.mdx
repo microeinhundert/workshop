@@ -1,0 +1,53 @@
+---
+title: "A complete setup: this repository's own"
+description: The configuration harness-kit's own repository runs on, part by part, from session-start checks to a read-only verifier subagent and a docs reminder at the stop.
+---
+
+**You'll:** see a real configuration in production, the one the repository that builds harness-kit runs every session on, and borrow its parts.
+
+<include meta='title="harness.config.ts"'>../../repository/harness.config.ts</include>
+
+## What each part does
+
+| Entries                                              | Event          | What it does                                                                                                                     |
+| ---------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `codegraph`, `workspace-links`, `worktree-health`    | `SessionStart` | <Decision kind="context" /> syncs the code index, warns about packages linked from another checkout, a stale base or a full disk |
+| `workspace-links`, `worktree-health`                 | `PreToolUse`   | <Decision kind="context" /> the same warnings for a subagent in a worktree, once, at its first Bash or editing call there        |
+| `codegraph`                                          | `PreToolUse`   | <Decision kind="deny" /> keeps a `codegraph_explore` call from a worktree to that worktree's own index                           |
+| `verifier-commands`, `verifier-npm`, `verifier-node` | `PreToolUse`   | <Decision kind="deny" /> keeps the `verifier` subagent to the repository's checks and read-only git                              |
+| `harness-kit-docs`                                   | `Stop`         | <Decision kind="deny">block-stop</Decision> reminds an agent that changed the kit's public surface to update its docs            |
+| `self-protection`, `hook-bypass` (no entry)          | `PreToolUse`   | <Decision kind="deny" /> keep every agent from switching the guardrails off                                                      |
+
+## Try it
+
+The `verifier` subagent tries to fix lint instead of reporting it:
+
+```text title="What the verifier reads"
+`npm run lint -- --fix` is refused: the npm command table denies one of its arguments.
+Fix: The verifier only runs: npm run check|lint|typecheck|test|fmt:check|boundaries, with no option but --filter and --; git status|diff|log|show, without --output; node -v.
+```
+
+`npm run lint` on its own passes: <Decision kind="allow" />
+
+<Accordions>
+<Accordion title="Why three tables for one subagent">
+
+`verifier-commands` is an allow-list: a table without `tool` screens every command, and `default: 'deny'` refuses what it does not name. Its items are word prefixes, so `npm run lint` would also admit `npm run lint -- --fix`. The two tables for `npm` and `node` close that gap by refusing every argument but the ones named.
+
+</Accordion>
+<Accordion title="Why the subagent needs no hook of its own">
+
+The project's `PreToolUse` entry fires inside subagents too, and an entry with `agentTypes` runs only for those agents. [Migrating hand-written hooks](/docs/guides/migrating) shows how these entries replaced the repository's old scripts.
+
+</Accordion>
+<Accordion title="A stop check written as a shell command">
+
+`harness-kit-docs` is a `stop-command` whose `run` is a shell script held in a constant: it fails when a public-surface file changed since the diff base and nothing in the kit's `docs/` did. A stop check blocks once for each state of its output, so a later change blocks again.
+
+</Accordion>
+</Accordions>
+
+## Related
+
+- [Commands](/docs/policies/commands): allow-lists for subagents.
+- [Session start](/docs/policies/session-start): `codegraph`, `workspace-links` and `worktree-health`.

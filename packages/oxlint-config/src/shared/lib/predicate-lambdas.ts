@@ -37,9 +37,9 @@ const calleeName = (callee: ESTree.Expression | ESTree.Super): Option.Option<str
 };
 
 /**
- * Whether an arrow function takes exactly one parameter.
+ * Whether a function takes exactly one parameter, which may be a rest parameter.
  */
-const takesOneParameter: Predicate.Predicate<ESTree.ArrowFunctionExpression> = ({ params }) => {
+export const takesOneParameter: Predicate.Predicate<ESTree.ArrowFunctionExpression | ESTree.Function> = ({ params }) => {
   return Predicate.isTupleOf(params, 1);
 };
 
@@ -96,30 +96,39 @@ export const booleanSoleParameter = (arrow: ESTree.ArrowFunctionExpression): Opt
 };
 
 /**
- * The expression an arrow function returns: its expression body, or the argument of the one `return` of its block.
+ * The argument of the one `return` of a block.
  */
-export const returnedExpression = (arrow: ESTree.ArrowFunctionExpression): Option.Option<ESTree.Expression> => {
-  return Match.value(arrow.body).pipe(
-    Match.discriminator('type')('BlockStatement', ({ body }) => {
-      return pipe(
-        Option.liftPredicate(body, (statements) => {
-          return Predicate.isTupleOf(statements, 1);
+const soleReturn = (statements: readonly ESTree.Statement[]): Option.Option<ESTree.Expression> => {
+  return pipe(
+    Option.liftPredicate(statements, (list) => {
+      return Predicate.isTupleOf(list, 1);
+    }),
+    Option.flatMap(Array.head),
+    Option.flatMap((statement) => {
+      return Match.value(statement).pipe(
+        Match.discriminator('type')('ReturnStatement', ({ argument }) => {
+          return Option.fromNullishOr(argument);
         }),
-        Option.flatMap(Array.head),
-        Option.flatMap((statement) => {
-          return Match.value(statement).pipe(
-            Match.discriminator('type')('ReturnStatement', ({ argument }) => {
-              return Option.fromNullishOr(argument);
-            }),
-            Match.orElse(Function.constant(Option.none())),
-          );
-        }),
+        Match.orElse(Function.constant(Option.none())),
       );
     }),
-    Match.orElse((expression) => {
-      return Option.some(expression);
-    }),
   );
+};
+
+/**
+ * The expression an arrow function or function expression returns: its expression body, or the argument of the one `return` of its block.
+ */
+export const returnedExpression = (arrow: ESTree.ArrowFunctionExpression | ESTree.Function): Option.Option<ESTree.Expression> => {
+  return Option.flatMap(Option.fromNullishOr(arrow.body), (lambdaBody) => {
+    return Match.value(lambdaBody).pipe(
+      Match.discriminator('type')('BlockStatement', ({ body }) => {
+        return soleReturn(body);
+      }),
+      Match.orElse((expression) => {
+        return Option.some(expression);
+      }),
+    );
+  });
 };
 
 /**

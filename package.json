@@ -1,23 +1,26 @@
 {
-  "name": "flux-person-compose-studio",
+  "name": "workshop",
   "private": true,
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "projects/*/apps/*",
+    "projects/*/packages/*"
   ],
   "type": "module",
   "scripts": {
     "boundaries": "turbo boundaries",
-    "browser-tests": "npm run browser-tests --workspace=@studio/browser-tests --",
+    "browser-tests": "npm run browser-tests --workspace=@microeinhundert/studio-browser-tests --",
     "build": "turbo run build",
-    "check": "turbo run fmt:check fmt:root:check lint typecheck test && turbo boundaries",
-    "dev": "turbo run dev --filter=@studio/site",
+    "check": "turbo run fmt:check fmt:root:check lint typecheck test settings:check && turbo boundaries",
+    "dev": "turbo run dev --filter=@microeinhundert/studio-site",
     "fmt": "turbo run fmt fmt:root",
     "fmt:check": "turbo run fmt:check fmt:root:check",
-    "fmt:root": "vp fmt . '!apps/**' '!packages/**'",
-    "fmt:root:check": "vp fmt --check . '!apps/**' '!packages/**'",
+    "fmt:root": "vp fmt . '!apps/**' '!packages/**' '!projects/*/apps/**' '!projects/*/packages/**'",
+    "fmt:root:check": "vp fmt --check . '!apps/**' '!packages/**' '!projects/*/apps/**' '!projects/*/packages/**'",
     "lint": "turbo run lint",
     "prepare": "sh scripts/prepare.sh",
+    "settings:check": "harness-kit settings check",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage --concurrency=1",
     "typecheck": "turbo run typecheck",
@@ -25,7 +28,7 @@
   },
   "devDependencies": {
     "@colbymchenry/codegraph": "1.6.4",
-    "@studio/oxlint-config": "*",
+    "@microeinhundert/oxlint-config": "*",
     "everystate": "0.4.2",
     "turbo": "2.11.13",
     "vite-plus": "1.7.0"

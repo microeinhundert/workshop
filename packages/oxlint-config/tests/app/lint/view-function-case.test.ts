@@ -8,7 +8,7 @@ const CASE_ERROR = {
   messageId: 'camelCaseView',
 };
 
-ruleTester.run('studio/view-function-case', viewFunctionCase, {
+ruleTester.run('house/view-function-case', viewFunctionCase, {
   invalid: [
     {
       code: 'const cardTop = (h, view) => { return h.div.class(styles.top).children(view.title); };',

@@ -73,7 +73,7 @@ const readSources = Effect.fnUntraced(function* (root: string) {
 const withoutUnarySteps = (prefix: string, classification: Classification): Classification => {
   return {
     ...classification,
-    unary: classification.unary && prefix === '',
+    unary: classification.unary && String.isEmpty(prefix),
   };
 };
 

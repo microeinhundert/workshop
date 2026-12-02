@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'swallowedConfigError',
 };
 
-ruleTester.run('studio/no-swallowed-config-error', noSwallowedConfigError, {
+ruleTester.run('house/no-swallowed-config-error', noSwallowedConfigError, {
   invalid: [
     {
       code: "const agent = Config.option(Config.string('WIKIMEDIA_USER_AGENT')).pipe(Effect.orElseSucceed(() => Option.none()));",

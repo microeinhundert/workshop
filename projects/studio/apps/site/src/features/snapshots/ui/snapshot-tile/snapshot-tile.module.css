@@ -1,0 +1,83 @@
+/**
+ * A snapshot's tile fills its cell of the justified gallery: its preview covers the cell, over the loading sweep
+ * (`IMAGE_SHEEN` of `@microeinhundert/studio-ui`) while the preview loads, and only its badges lie over the photograph.
+ */
+.tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-medium);
+  background: var(--color-tile);
+  color: var(--color-ink);
+}
+
+/**
+ * The button that opens the snapshot covers the whole tile; the badges sit over it, never inside it.
+ */
+.open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.open:focus-visible {
+  outline-offset: calc(-1 * var(--size-focus-ring));
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--spring-smooth);
+}
+
+@media (hover: hover) {
+  .tile:hover .picture {
+    transform: scale(var(--scale-hover));
+  }
+}
+
+/**
+ * The source badge (a compact `Chip` of `@microeinhundert/studio-ui` in its glass tone) sits on the tile's bottom left corner, over the
+ * photograph. It lets a press through to the Open button.
+ */
+.source {
+  position: absolute;
+  inset: auto auto var(--space-2) var(--space-2);
+  display: flex;
+  max-width: calc(100% - var(--space-4));
+  pointer-events: none;
+}
+
+/**
+ * The star that marks a favorite on the top left corner of its tile, in a small round well over the preview.
+ */
+.star {
+  position: absolute;
+  inset: var(--space-2) auto auto var(--space-2);
+  display: grid;
+  place-items: center;
+  width: var(--size-control);
+  height: var(--size-control);
+  border-radius: var(--radius-round);
+  color: var(--color-ink);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  pointer-events: none;
+}
+
+.star svg {
+  width: var(--size-icon-small);
+  height: var(--size-icon-small);
+  fill: currentColor;
+}

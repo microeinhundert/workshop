@@ -1,7 +1,7 @@
 import { preferNumberStep } from '#src/app/lint/prefer-number-step.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/prefer-number-step', preferNumberStep, {
+ruleTester.run('house/prefer-number-step', preferNumberStep, {
   invalid: [
     {
       code: 'const next = (count) => count + 1;',

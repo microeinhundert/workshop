@@ -28,7 +28,7 @@ const LOG_WITH_LEVEL: readonly string[] = ['Effect.logWithLevel'];
 const IGNORE_FUNCTIONS: readonly string[] = ['Effect.ignore', 'Effect.ignoreCause'];
 
 /**
- * An event name: lowercase words joined by underscores, such as `studio_request` or `preview_preparation_failed`.
+ * An event name: lowercase words joined by underscores, such as `library_request` or `preview_preparation_failed`.
  */
 const EVENT_NAME = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/u;
 
@@ -113,7 +113,7 @@ const reportLogEntry = (context: Context, node: ESTree.CallExpression): void => 
   if (Array.isReadonlyArrayNonEmpty(payload)) {
     context.report({
       messageId: 'payload',
-      node: payload[0],
+      node: Array.headNonEmpty(payload),
     });
   }
 
@@ -131,7 +131,7 @@ const reportLogEntry = (context: Context, node: ESTree.CallExpression): void => 
 
 /**
  * Requires every `Effect.log*` and `Effect.logWithLevel(level)` entry to be one event-name literal and nothing else: the message names the event
- * (`Effect.logInfo('studio_request')`) and `Effect.annotateLogs` carries its ids, states and sizes, so log lines stay
+ * (`Effect.logInfo('library_request')`) and `Effect.annotateLogs` carries its ids, states and sizes, so log lines stay
  * searchable by event and a payload passed along cannot write messages, URLs or secrets into them. For the same
  * reason `Effect.ignore` and `Effect.ignoreCause` take no `log` option, which writes the whole cause.
  */
@@ -163,9 +163,9 @@ export const logEventName = defineRule({
       description: 'Require a log entry to be one event-name literal, with its fields in `Effect.annotateLogs`.',
     },
     messages: {
-      eventName: 'A log message is an event-name literal in lowercase words joined by underscores (`studio_request`), inline or as a module constant, so log lines are searchable by event. Put what varies, a tag included, into `Effect.annotateLogs` fields.',
+      eventName: 'A log message is an event-name literal in lowercase words joined by underscores (`library_request`), inline or as a module constant, so log lines are searchable by event. Put what varies, a tag included, into `Effect.annotateLogs` fields.',
       ignoreLog:
-        'A `log` option on `Effect.ignore` or `Effect.ignoreCause` logs the whole cause it drops, messages and stack included. In the Site, use `ignoreLogged` or `ignoreCauseLogged` of `shared/lib/logged-failures.ts` instead; each logs the event with annotated fields, then drops the failure. Elsewhere, log an annotated `Effect.log*` event with `Effect.tapError` (or `Effect.tapCause`), then `Effect.ignore`.',
+        'A `log` option on `Effect.ignore` or `Effect.ignoreCause` logs the whole cause it drops, messages and stack included. Where the package has helpers that log the event with annotated fields and then drop the failure (such as `ignoreLogged` and `ignoreCauseLogged`), use them; elsewhere, log an annotated `Effect.log*` event with `Effect.tapError` (or `Effect.tapCause`), then `Effect.ignore`.',
       payload: 'A log entry takes its event name only. Carry ids, states and sizes in `Effect.annotateLogs` fields, never a payload argument, which writes whatever it holds (messages, URLs, secrets) into the log.',
     },
     type: 'suggestion',

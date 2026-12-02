@@ -1,0 +1,24 @@
+# harness-kit: agent instructions
+
+harness-kit is the configurable kit of agent-harness guardrails on Effect that answers Claude Code hooks from one TypeScript configuration; it is published from this repository to GitHub Packages as `@microeinhundert/harness-kit` ([`README.md`](README.md)). These instructions add to the root [`AGENTS.md`](../../AGENTS.md), which every project follows.
+
+## Where the code is
+
+- The kit is [`projects/harness-kit/packages/harness-kit/`](packages/harness-kit/README.md) and its shell parser [`projects/harness-kit/packages/shell-syntax/`](packages/shell-syntax/README.md) (`@microeinhundert/harness-kit-shell-syntax`, bundled into the kit).
+- Its docs contribution is [`apps/docs/`](apps/docs/), served by the repository's docs shell at `/<base>/harness-kit/`.
+- Its own skill, [`harness-kit-effect`](.agents/skills/harness-kit-effect/SKILL.md) (with `.claude/skills` → `.agents/skills`), names where the kit already follows each rule of the repository's `effect` playbook.
+- The kit follows the repository's conventions ([`docs/conventions.md`](../../docs/conventions.md)) with the differences its README lists; its design is spec #643.
+
+## Docs move with the public surface
+
+A change to harness-kit's public surface (its commands and flags, configuration keys, built-in Policies and presets, protocol operations or package exports) updates its docs in the same change: the slice's file in `projects/harness-kit/packages/harness-kit/docs/`, which the docs site renders, and the hand-written pages of the docs contribution that cover it (a built-in Policy's area page under `policies/`, the concepts, the guides). The reference pages are generated from the code at build time, and the contribution's tests fail when a page names a command, flag, key, built-in, preset or operation the code does not have, or a page's code example does not type-check or run. The repository's `harness.config.ts` reminds the agent at a stop when the public surface changed and `projects/harness-kit/packages/harness-kit/docs/` did not.
+
+## The repository runs on the kit
+
+The repository's own hooks run the kit (`.claude/settings.json`, generated from the root `harness.config.ts`). The kit's `self-protection` refuses an agent's writes to both files: a person changes the configuration, runs `npx harness-kit settings sync` and commits both, since CI runs the root's `settings:check` task. The root `prepare` script builds the kit on every `npm ci`; when its `dist/` is missing, the hook blocks every tool call until `npm run build -w @microeinhundert/harness-kit` (typed bare) rebuilds it.
+
+## Domain
+
+- The kit's terms are in [`GLOSSARY.md`](GLOSSARY.md): a Policy, a Decision, a Preset, a Gate, a Touch, a Stack, each in its one sense.
+- Its decisions are [`docs/adr/`](docs/adr/) (0008 to 0014). The reference harness it is measured against is [`docs/reference-harness/`](docs/reference-harness/), whose every case the kit's coverage matrix maps to a test, a waiver or an open issue (`npm run tracker:check` in the kit; CI runs the `tracker:check` task).
+- Releases are `harness-kit@x.y.z` tags on `main` ([`.github/workflows/harness-kit-release.yml`](../../.github/workflows/harness-kit-release.yml), ADR 0013).

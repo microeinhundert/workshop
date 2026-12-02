@@ -3,8 +3,8 @@ import { describe } from '@effect/vitest';
 import { readonlyTypes } from '#src/app/lint/readonly-types.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-describe('studio/readonly-types Readonly wrappers', () => {
-  ruleTester.run('studio/readonly-types', readonlyTypes, {
+describe('house/readonly-types Readonly wrappers', () => {
+  ruleTester.run('house/readonly-types', readonlyTypes, {
     invalid: [
       {
         code: 'type Crates = Readonly<{ a: string; readonly b: number }>;',
@@ -87,7 +87,7 @@ describe('studio/readonly-types Readonly wrappers', () => {
         output: null,
       },
       {
-        code: "import type { Crate } from '@studio/crates'; type Crates = Readonly<Crate>;",
+        code: "import type { Crate } from '@microeinhundert/crates'; type Crates = Readonly<Crate>;",
         errors: [
           {
             messageId: 'readonlyGeneric',
@@ -126,6 +126,6 @@ describe('studio/readonly-types Readonly wrappers', () => {
         output: 'const read = (options?: { readonly a: string }) => options;',
       },
     ],
-    valid: ['type Readonly<T> = { readonly value: T }; type Crates = Readonly<string>;', "declare module 'studio:crates' { interface Crates { names: Readonly<Record<string, string>>; list: ReadonlyArray<string> } }"],
+    valid: ['type Readonly<T> = { readonly value: T }; type Crates = Readonly<string>;', "declare module 'atlas:crates' { interface Crates { names: Readonly<Record<string, string>>; list: ReadonlyArray<string> } }"],
   });
 });

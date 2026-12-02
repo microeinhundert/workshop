@@ -1,0 +1,198 @@
+// @vitest-environment happy-dom
+
+import { Html } from '@effect/ui/html';
+import { ssr } from '@effect/ui/html/testing';
+import { TestHost } from '@effect/ui/testing';
+import { assert, layer } from '@effect/vitest';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { Array, Effect, Filter, Function, Layer, pipe, Predicate, Schema } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+
+import type { ResultInfoSchema } from '#src/features/results/model/result-views.ts';
+import { ResultPageContent, resultPageContentProps } from '#src/pages/results/result-page/result-page-content.ts';
+import { ResultPageMessage } from '#src/pages/results/result-page/result-page-messages.ts';
+import type { CallFailure } from '#src/shared/model/call-failure.ts';
+import { NotFoundError } from '#src/shared/model/studio-failures.ts';
+import { generationRef } from '#tests/helpers/addresses.ts';
+import { CITING_RESULT } from '#tests/helpers/citing-result.ts';
+import { finishedResult } from '#tests/helpers/page-views.ts';
+import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
+
+/**
+ * The states of the result's query the content is drawn for: loading, loaded with its references and lineage, loaded
+ * without any, and failed.
+ */
+const ContentState = Schema.Literals(['empty', 'failed', 'loaded', 'loading']);
+
+/**
+ * A result without references, layout or lineage.
+ */
+const BARE_RESULT = finishedResult(generationRef('draft', 'result'));
+
+/**
+ * The result of the result's query in each state the content is drawn for.
+ */
+const CONTENT_RESULTS = LookupTable.make<typeof ContentState.Type, AsyncResult.AsyncResult<typeof ResultInfoSchema.Type, CallFailure>>({
+  empty: AsyncResult.success(BARE_RESULT),
+  failed: AsyncResult.fail(
+    NotFoundError.make({
+      message: 'Generation not found',
+    }),
+  ),
+  loaded: AsyncResult.success(CITING_RESULT),
+  loading: AsyncResult.initial(),
+});
+
+/**
+ * A component that draws the content of the result's page for its query in the given state.
+ */
+const ContentHost = Html.component({
+  message: ResultPageMessage,
+  model: Schema.Struct({}),
+  name: 'ContentHost',
+  props: Schema.Struct({
+    state: ContentState,
+  }),
+}).make({
+  init: Function.constant({}),
+  update: ($) => {
+    return $.model;
+  },
+  view: (h) => {
+    return h.main.children(
+      ResultPageContent(h, {
+        props: resultPageContentProps(CONTENT_RESULTS.get(h.props.state)),
+      }),
+    );
+  },
+});
+
+/**
+ * The test host, with the Studio RPC client the viewer's commands and details query through.
+ */
+const contentLayer = studioClientLayer.pipe(Layer.provideMerge(TestHost.layer()));
+
+/**
+ * Renders the content on the server and hydrates it in the given state.
+ */
+const renderedContent = (state: typeof ContentState.Type) => {
+  return ssr(ContentHost, {
+    state,
+  });
+};
+
+/**
+ * What a rendered result page content shows: its alert, whether its stage is an inert stand-in, the image, the way
+ * back and the labels of its actions.
+ */
+interface ShownContent {
+  readonly actions: readonly (null | string)[];
+  readonly alert: string | undefined;
+  readonly back: null | string | undefined;
+  readonly busy: boolean;
+  readonly image: null | string | undefined;
+}
+
+/**
+ * What the content shows.
+ */
+const shownContent = (view: Element): ShownContent => {
+  return {
+    actions: pipe(
+      Array.fromIterable(view.querySelectorAll('button[aria-label]')),
+      Array.filterMap((button) => {
+        return pipe(
+          button.getAttribute('aria-label'),
+          Filter.fromPredicate((label) => {
+            return label !== 'Previous image' && label !== 'Next image';
+          }),
+        );
+      }),
+    ),
+    alert: view.querySelector('[role="alert"]')?.textContent,
+    back: view.querySelector('a[aria-label="Back"]')?.getAttribute('href'),
+    busy: Predicate.isNotNull(view.querySelector('[aria-busy="true"] > [inert]')),
+    image: view.querySelector('[aria-roledescription="slide"] img[alt="Generated image"]')?.getAttribute('src'),
+  };
+};
+
+layer(contentLayer, {
+  buildPerTest: true,
+})('Result page content', (it) => {
+  it.effect('draws the loading result as an inert stand-in slide without its actions, the way back live', () => {
+    return Effect.gen(function* () {
+      const page = yield* renderedContent('loading');
+
+      assert.deepStrictEqual<ShownContent>(shownContent(page.container), {
+        actions: [],
+        alert: undefined,
+        back: '/library',
+        busy: true,
+        image: undefined,
+      });
+    });
+  });
+
+  it.effect('draws the loaded result full screen with its star, its details and its deletion, and the way back to the library', () => {
+    return Effect.gen(function* () {
+      const page = yield* renderedContent('loaded');
+
+      assert.deepStrictEqual<ShownContent>(shownContent(page.container), {
+        actions: ['Favorite', 'Details', 'Delete'],
+        alert: undefined,
+        back: '/library',
+        busy: false,
+        image: CITING_RESULT.previewUrl,
+      });
+    });
+  });
+
+  it.effect('draws a result without references or lineage as any other', () => {
+    return Effect.gen(function* () {
+      const page = yield* renderedContent('empty');
+
+      assert.deepStrictEqual<ShownContent>(shownContent(page.container), {
+        actions: ['Favorite', 'Details', 'Delete'],
+        alert: undefined,
+        back: '/library',
+        busy: false,
+        image: BARE_RESULT.previewUrl,
+      });
+    });
+  });
+
+  it.effect('shows why the result could not load as an alert, without the image', () => {
+    return Effect.gen(function* () {
+      const page = yield* renderedContent('failed');
+
+      assert.deepStrictEqual<ShownContent>(shownContent(page.container), {
+        actions: [],
+        alert: 'Generation not found',
+        back: undefined,
+        busy: false,
+        image: undefined,
+      });
+    });
+  });
+
+  it.effect('passes every accessibility check, loading, loaded, empty and failed', () => {
+    return Effect.gen(function* () {
+      const pages = yield* Effect.forEach(ContentState.literals, renderedContent, {
+        concurrency: 1,
+      });
+
+      const violations = yield* Effect.forEach(
+        pages,
+        ({ container }) => {
+          return accessibilityViolations(container);
+        },
+        {
+          concurrency: 1,
+        },
+      );
+
+      assert.deepStrictEqual(violations.flat(), []);
+    });
+  });
+});

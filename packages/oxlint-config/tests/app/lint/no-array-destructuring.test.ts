@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'destructure',
 };
 
-ruleTester.run('studio/no-array-destructuring', noArrayDestructuring, {
+ruleTester.run('house/no-array-destructuring', noArrayDestructuring, {
   invalid: [
     {
       code: 'const [first] = node.arguments;',

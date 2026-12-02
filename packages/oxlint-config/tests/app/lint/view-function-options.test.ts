@@ -6,7 +6,7 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
  */
 const FILENAME = 'src/ui/connection-card/connection-card.ts';
 
-ruleTester.run('studio/view-function-options', viewFunctionOptions, {
+ruleTester.run('house/view-function-options', viewFunctionOptions, {
   invalid: [
     {
       code: 'const disconnectRowOf = (h, view: ConnectionView, onDisconnect: Msg) => { return []; };',

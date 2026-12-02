@@ -1,0 +1,31 @@
+import type { Component, Router } from '@effect/ui';
+import { describe, expectTypeOf, it } from '@effect/vitest';
+import type { Clipboard } from '@microeinhundert/studio-ui/shared/ui/clipboard/clipboard.ts';
+
+import type { StudioApp } from '#src/app/ui/studio-app/studio-app.ts';
+import type { ConnectionPage } from '#src/pages/connect/connection-page/connection-page.ts';
+import type { GroupPage } from '#src/pages/groups/group-page/group-page.ts';
+import type { GroupsPage } from '#src/pages/groups/groups-page/groups-page.ts';
+import type { LibraryPage } from '#src/pages/library/library-page/library-page.ts';
+import type { ResultPage } from '#src/pages/results/result-page/result-page.ts';
+import type { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
+
+/**
+ * What the pages that patch the URL's search need on top of the RPC client.
+ */
+type PatchesSearch = Router.PatchSearch | StudioRpcClient;
+
+/**
+ * A page or the root whose requirement widens to `unknown` (a headless view placed wrongly, say) fails its own line
+ * here, instead of surfacing as "missing service `unknown`" in `pages-controller.ts`, `hydrate-entry.ts` and the app tests.
+ */
+describe('Studio app requirements', () => {
+  it('leaves each page with the services the entry provides, and the root with the routing services too', () => {
+    expectTypeOf<Component.Requirements<typeof ConnectionPage>>().toEqualTypeOf<StudioRpcClient>();
+    expectTypeOf<Component.Requirements<typeof GroupPage>>().toEqualTypeOf<PatchesSearch>();
+    expectTypeOf<Component.Requirements<typeof GroupsPage>>().toEqualTypeOf<StudioRpcClient>();
+    expectTypeOf<Component.Requirements<typeof LibraryPage>>().toEqualTypeOf<PatchesSearch>();
+    expectTypeOf<Component.Requirements<typeof ResultPage>>().toEqualTypeOf<StudioRpcClient>();
+    expectTypeOf<Component.Requirements<typeof StudioApp>>().toEqualTypeOf<Clipboard | Router.Load | Router.PatchSearch | Router.Push | Router.Router | StudioRpcClient>();
+  });
+});

@@ -1,7 +1,7 @@
 import { serviceBindingName } from '#src/app/lint/service-binding-name.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/service-binding-name', serviceBindingName, {
+ruleTester.run('house/service-binding-name', serviceBindingName, {
   invalid: [
     {
       code: 'const run = Pool.use((item) => { return item.read(); });',
@@ -29,12 +29,12 @@ ruleTester.run('studio/service-binding-name', serviceBindingName, {
       ],
     },
     {
-      code: 'const run = Effect.gen(function* () { const app = yield* StudioService; });',
+      code: 'const run = Effect.gen(function* () { const app = yield* LibraryService; });',
       errors: [
         {
           data: {
-            expected: 'studio',
-            tag: 'StudioService',
+            expected: 'library',
+            tag: 'LibraryService',
           },
           messageId: 'serviceBindingName',
         },
@@ -121,7 +121,7 @@ ruleTester.run('studio/service-binding-name', serviceBindingName, {
     'const run = Ledgers.use(({ read }) => { return read(); });',
     'const run = ledgers.use((value) => { return value; });',
     'const run = Effect.gen(function* () { const sqlClient = yield* SqlClient; });',
-    'const run = Effect.gen(function* () { const studio = yield* StudioService; });',
+    'const run = Effect.gen(function* () { const library = yield* LibraryService; });',
     'const run = Effect.gen(function* () { const fileSystem = yield* FileSystem.FileSystem; });',
     {
       code: 'const run = Effect.gen(function* () { const service = yield* Service; });',

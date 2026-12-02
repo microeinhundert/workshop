@@ -6,7 +6,7 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
  */
 const RESULT = "import { Result } from 'effect';\n";
 
-ruleTester.run('studio/result-function-name', resultFunctionName, {
+ruleTester.run('house/result-function-name', resultFunctionName, {
   invalid: [
     {
       code: `${RESULT}const imageDimensions = (data: Uint8Array): Result.Result<ImageSize, ValidationError> => { return decode(data); };`,

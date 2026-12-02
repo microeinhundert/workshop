@@ -60,7 +60,7 @@ const isStrayComment = (css: string, token: string, offset: number): boolean => 
 
 /**
  * The lines, counted from 1, on which each comment of a stylesheet that does not take the form of a TypeScript doc
- * comment opens (apps/site/CONVENTIONS.md): a comment on one line, one that opens with `/*` or with text after `/**`,
+ * comment opens (docs/conventions.md): a comment on one line, one that opens with `/*` or with text after `/**`,
  * one after a declaration on its line, a line of text without its ` * `, and a closer that does not stand alone.
  */
 export const strayCommentLines = (css: string): readonly number[] => {

@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'dictionaryAlias',
 };
 
-ruleTester.run('studio/dictionary-type-alias', dictionaryTypeAlias, {
+ruleTester.run('house/dictionary-type-alias', dictionaryTypeAlias, {
   invalid: [
     {
       code: 'interface Names { readonly [key: string]: number }',

@@ -23,11 +23,11 @@ describe('unindent', () => {
     it('drops the empty first line, the blank last line and the common indentation', () => {
       const text = unindent`
         {
-          "name": "studio"
+          "name": "atlas"
         }
       `;
 
-      assert.strictEqual(text, '{\n  "name": "studio"\n}');
+      assert.strictEqual(text, '{\n  "name": "atlas"\n}');
     });
 
     it('keeps the lines of an interpolated value as they are', () => {
@@ -43,14 +43,14 @@ describe('unindent', () => {
     });
 
     it('counts a line that opens with an interpolated value', () => {
-      const name = 'studio';
+      const name = 'atlas';
 
       const text = unindent`
           ${name}
         end
       `;
 
-      assert.strictEqual(text, '  studio\nend');
+      assert.strictEqual(text, '  atlas\nend');
     });
 
     it('interpolates numbers, booleans and big integers as text', () => {

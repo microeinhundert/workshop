@@ -14,4 +14,4 @@ export interface GzipCompressorPort {
  * The port of the gzip compressor `gzippedSize` measures with: an adapter's layer provides it, such as the platform's
  * gzip (`platformGzip` of `src/shared/api/platform-gzip.ts`), and a test provides a compressor of its own.
  */
-export class GzipCompressor extends Context.Service<GzipCompressor, GzipCompressorPort>()('@studio/effect-kit/shared/model/gzip-compressor/GzipCompressor') {}
+export class GzipCompressor extends Context.Service<GzipCompressor, GzipCompressorPort>()('@microeinhundert/effect-kit/shared/model/gzip-compressor/GzipCompressor') {}

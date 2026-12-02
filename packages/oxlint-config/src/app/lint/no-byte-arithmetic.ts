@@ -1,4 +1,4 @@
-import { Array, ByteSize, Option, pipe, Predicate, String } from 'effect';
+import { Array, ByteSize, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -15,21 +15,6 @@ const MEBIBYTE = ByteSize.toNumberUnsafe(ByteSize.mebibytes(1));
  * The bases of the byte units, decimal and binary, which a unit ladder raises to a computed power (`1000 ** unit`).
  */
 const UNIT_BASES = [1000, KIBIBYTE];
-
-/**
- * The files that write sizes by hand on purpose, each with its reason, matched by the end of the linted path.
- */
-const EXEMPT_FILES = [
-  // The byte size label of code the browser loads: `effect/ByteSize` would add about 1.3 KB gzipped to the browser
-  // bundle the Site's performance budget holds, so this file labels sizes with plain numbers, property-tested to give
-  // `ByteSize.format`'s text.
-  'apps/site/src/shared/lib/byte-size-label.ts',
-  // The stand-in of the result details the browser shows while they load holds a size of the browser bundle too.
-  'apps/site/src/features/results/ui/result-details/result-details-stand-in.ts',
-  // `MAX_ORIGINAL_BYTES` is loaded by the browser too, so it is a count of bytes rather than `ByteSize.mebibytes(32)`,
-  // held to 32 MiB by its test.
-  'packages/image-search/src/shared/model/snapshot-download-target.ts',
-];
 
 /**
  * The operators that scale a number by a unit.
@@ -182,31 +167,19 @@ const labelsDecimalUnit = (node: ESTree.TemplateLiteral): boolean => {
 };
 
 /**
- * Whether a linted file is one of the files that write sizes by hand on purpose.
- */
-const isExempt = (filename: string): boolean => {
-  return Array.some(EXEMPT_FILES, (file) => {
-    return pipe(filename, String.endsWith(file));
-  });
-};
-
-/**
  * Rejects a byte size computed or labelled by hand: arithmetic on 1024 (`9 * 1024 * 1024`, `size / 1024`,
  * `1024 ** 2`), a unit base raised to a computed power (`base ** unit`, `1000 ** unit`), a shift by a binary unit's bits
- * (`1 << 20`), a whole number of mebibytes spelled out (`1_048_576`, `33_554_432`), and a label built from a value that ends in ` KB`, ` MB` or ` GB` (`${(size / mebibyte).toFixed(1)} MB`). The Studio
+ * (`1 << 20`), a whole number of mebibytes spelled out (`1_048_576`, `33_554_432`), and a label built from a value that ends in ` KB`, ` MB` or ` GB` (`${(size / mebibyte).toFixed(1)} MB`). Code
  * writes every size with an `effect/ByteSize` constructor (`ByteSize.mebibytes(9)`, converted with
  * `ByteSize.toNumberUnsafe` where an API takes a number of bytes), compares it with `ByteSize.isLessThanOrEqualTo` and
  * prints it with `ByteSize.format`, so a size reads, converts and is labelled the same way everywhere (`KiB`, never a
- * `KB` or `MB` that means a power of 1024). Code the browser loads labels sizes with the Site's `byteSizeLabel` instead,
- * since `effect/ByteSize` adds about 1.3 KB gzipped to the browser bundle, and is listed in `EXEMPT_FILES`. A 1024 that is no factor, such as a width of 1024 pixels, passes. A chain
+ * `KB` or `MB` that means a power of 1024). A module the browser loads may label sizes by hand,
+ * since `effect/ByteSize` adds about 1.3 KB gzipped to a browser bundle: its package exempts it in its lint
+ * configuration, with the reason. A 1024 that is no factor, such as a width of 1024 pixels, passes. A chain
  * such as `9 * 1024 * 1024` is reported once, at its outermost step.
  */
 export const noByteArithmetic = defineRule({
   create: (context) => {
-    if (isExempt(context.filename)) {
-      return {};
-    }
-
     /**
      * Reports a hand-written size.
      */
@@ -241,7 +214,7 @@ export const noByteArithmetic = defineRule({
     },
     messages: {
       byteArithmetic:
-        "Write this size with an `effect/ByteSize` constructor, such as `ByteSize.mebibytes(9)` (`ByteSize.toNumberUnsafe` where an API takes a number of bytes), compare it with `ByteSize.isLessThanOrEqualTo` and print it with `ByteSize.format` (`system: 'binary'` labels it `KiB`, `MiB`, `GiB`), not arithmetic on 1024, a shift or a hand-made `KB`, `MB` or `GB` label. Code the browser loads is the exception: `effect/ByteSize` adds about 1.3 KB gzipped to the Site's browser bundle, so there a size is a count of bytes printed with `byteSizeLabel` (`apps/site/src/shared/lib/byte-size-label.ts`), and the file joins this rule's exemptions with its reason.",
+        "Write this size with an `effect/ByteSize` constructor, such as `ByteSize.mebibytes(9)` (`ByteSize.toNumberUnsafe` where an API takes a number of bytes), compare it with `ByteSize.isLessThanOrEqualTo` and print it with `ByteSize.format` (`system: 'binary'` labels it `KiB`, `MiB`, `GiB`), not arithmetic on 1024, a shift or a hand-made `KB`, `MB` or `GB` label. Code the browser loads may be the exception: `effect/ByteSize` adds about 1.3 KB gzipped to a browser bundle, so there a size may be a count of bytes with a label of the package's own, and the package exempts the file in its lint configuration with the reason.",
     },
     type: 'suggestion',
   },

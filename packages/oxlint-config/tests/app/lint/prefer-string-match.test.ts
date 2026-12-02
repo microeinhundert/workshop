@@ -13,7 +13,7 @@ const ERROR = {
   messageId: 'stringMatch',
 };
 
-ruleTester.run('studio/prefer-string-match', preferStringMatch, {
+ruleTester.run('house/prefer-string-match', preferStringMatch, {
   invalid: [
     {
       code: `${IMPORT_EFFECT}const match = Option.fromNullOr(PATTERN.exec(text));`,

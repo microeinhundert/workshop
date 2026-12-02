@@ -15,10 +15,10 @@ const LINE_ARRAY_ERROR = {
   messageId: 'lineArrayJoin',
 };
 
-ruleTester.run('studio/require-unindent', requireUnindent, {
+ruleTester.run('house/require-unindent', requireUnindent, {
   invalid: [
     {
-      code: 'const config = `{\n"name": "studio"\n}`;',
+      code: 'const config = `{\n"name": "atlas"\n}`;',
       errors: [ERROR],
       name: 'snippet that continues at column 0',
     },
@@ -43,11 +43,11 @@ ruleTester.run('studio/require-unindent', requireUnindent, {
       name: 'tag that is a member named unindent',
     },
     {
-      code: 'const fallback = `{\n"name": "studio"\n}`;',
+      code: 'const fallback = `{\n"name": "atlas"\n}`;',
       errors: [
         {
           message:
-            'This template literal continues at column 0. Indent its lines with the surrounding code and tag it with `unindent` from `@studio/effect-kit`, which removes that indentation; where that package is unavailable (`@studio/oxlint-config`, which `@studio/effect-kit` lints with), indent the lines with the code where the indentation does not matter.',
+            'This template literal continues at column 0. Indent its lines with the surrounding code and tag it with `unindent` from `@microeinhundert/effect-kit`, which removes that indentation; where that package is unavailable (`@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with), indent the lines with the code where the indentation does not matter.',
         },
       ],
       name: 'message that names the fallback where the tag is unavailable',
@@ -64,8 +64,8 @@ ruleTester.run('studio/require-unindent', requireUnindent, {
     },
   ],
   valid: [
-    'const config = unindent`\n  {\n    "name": "studio"\n  }\n`;',
-    'const config = unindent`{\n"name": "studio"\n}`;',
+    'const config = unindent`\n  {\n    "name": "atlas"\n  }\n`;',
+    'const config = unindent`{\n"name": "atlas"\n}`;',
     'const line = `one line ${value}`;',
     'const lines = `first\n  second\n\n  third`;',
     'const lines = `first\n`;',

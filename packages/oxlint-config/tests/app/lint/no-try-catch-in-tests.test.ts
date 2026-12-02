@@ -17,13 +17,13 @@ const CATCH_ERROR = {
   messageId: 'promiseCatch',
 };
 
-describe('studio/no-try-catch-in-tests', () => {
+describe('house/no-try-catch-in-tests', () => {
   it('names, for whether a Promise settled, the Effect.catchIf that lets every unexpected rejection die before Effect.isSuccess', () => {
     assert.include(noTryCatchInTests.meta?.messages?.promiseCatch, '`Effect.tryPromise({ catch, try })`, then `Effect.catchIf` to `Effect.die` every rejection but the expected one, then `Effect.isSuccess`');
     assert.notInclude(noTryCatchInTests.meta?.messages?.promiseCatch, 'Effect.isSuccess(Effect.tryPromise(');
   });
 
-  ruleTester.run('studio/no-try-catch-in-tests', noTryCatchInTests, {
+  ruleTester.run('house/no-try-catch-in-tests', noTryCatchInTests, {
     invalid: [
       {
         code: "it('rejects a missing draft', () => { try { readDraft(id); } catch (error) { assert.instanceOf(error, DraftNotFound); } });",

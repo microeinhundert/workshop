@@ -1,0 +1,217 @@
+import { assert, layer } from '@effect/vitest';
+import { forgetCalls, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { Effect, pipe, Schema, String } from 'effect';
+
+import type { PreviewRequest } from '#src/features/results/model/preview-spec.ts';
+import { PREVIEW_VERSION } from '#src/shared/lib/preview-images.ts';
+import { type GenerationRef, GenerationRefSchema } from '#src/shared/model/identifiers.ts';
+import { ApplicationFixture, applicationLayer, detached } from '#tests/helpers/application-fixture.ts';
+import { completed, prepared } from '#tests/helpers/application-scenarios.ts';
+import { isStored, keysUnder } from '#tests/helpers/bucket.ts';
+import { beforeFirstPut } from '#tests/helpers/put-hooks.ts';
+import { previewPrefix, resultKey } from '#tests/helpers/storage-keys.ts';
+
+/**
+ * A request for the 320-pixel tile preview.
+ */
+const TILE_320: PreviewRequest = {
+  version: PREVIEW_VERSION,
+  view: 'tile',
+  width: 320,
+};
+
+/**
+ * A request for the 960-pixel detail preview, which is rendered when it is first requested.
+ */
+const DETAIL_960: PreviewRequest = {
+  version: PREVIEW_VERSION,
+  view: 'detail',
+  width: 960,
+};
+
+/**
+ * Deletes a generation just before the first write to a storage key under the given prefix lands.
+ */
+const deleteBeforeWrite = Effect.fn('deleteBeforeWrite')(function* (ref: GenerationRef, prefix: string) {
+  const applicationFixture = yield* ApplicationFixture;
+
+  const action = yield* detached((app) => {
+    return app.deleteGeneration(ref);
+  });
+
+  beforeFirstPut(
+    applicationFixture.ports.bucket,
+    (write) => {
+      return Effect.succeed(pipe(write.key, String.startsWith(prefix)));
+    },
+    action,
+  );
+});
+
+/**
+ * The wire form of a generation reference, as storage keys spell it.
+ */
+const wireRef = Schema.encodeEffect(GenerationRefSchema);
+
+/**
+ * How many previews the renderer rendered.
+ */
+const renders = ApplicationFixture.useSync((applicationFixture) => {
+  return recordedCalls(applicationFixture.ports.previewRenderer.render).length;
+});
+
+/**
+ * Forgets the previews rendered so far, so a case counts only the renders of its act phase.
+ */
+const forgetRenders = ApplicationFixture.useSync((applicationFixture) => {
+  forgetCalls(applicationFixture.ports.previewRenderer.render);
+});
+
+layer(applicationLayer, {
+  buildPerTest: true,
+})('Stored results', (it) => {
+  it.effect('reassembles the original from successive chunks', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* completed;
+
+      const first = yield* app.resultChunk({
+        ...ref,
+        offset: 0,
+      });
+
+      const last = yield* app.resultChunk({
+        ...ref,
+        offset: first.nextOffset,
+      });
+
+      assert.deepStrictEqual(first.data, applicationFixture.bytes);
+      assert.lengthOf(last.data, 0);
+      assert.isTrue(last.eof);
+    });
+  });
+
+  it.effect('rejects a negative chunk offset', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* completed;
+
+      const failure = yield* Effect.flip(
+        app.resultChunk({
+          ...ref,
+          offset: -1,
+        }),
+      );
+
+      assert.strictEqual(failure._tag, 'ValidationError');
+    });
+  });
+
+  it.effect('downloads the original byte for byte', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* completed;
+
+      const original = yield* app.download(ref);
+
+      const bytes = yield* original.asset.readBytes;
+      assert.deepStrictEqual(bytes, applicationFixture.bytes);
+    });
+  });
+
+  it.effect('renders a preview from ranged reads of the original', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* completed;
+
+      const preview = yield* app.image(ref, TILE_320);
+
+      const bytes = yield* preview.readBytes;
+      assert.deepStrictEqual(bytes, applicationFixture.bytes.slice(0, 16));
+    });
+  });
+
+  it.effect('renders a preview once, when it is first requested', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* completed;
+      yield* forgetRenders;
+
+      yield* app.image(ref, DETAIL_960);
+      yield* app.image(ref, DETAIL_960);
+
+      const rendered = yield* renders;
+      assert.strictEqual(rendered, 1);
+    });
+  });
+
+  it.effect('inspects the original once for its detail description', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* completed;
+
+      yield* app.resultInfo(ref);
+      yield* app.resultInfo(ref);
+
+      assert.lengthOf(recordedCalls(applicationFixture.ports.previewRenderer.inspect), 1);
+    });
+  });
+
+  it.effect('rejects an unsupported preview width before rendering', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* completed;
+      yield* forgetRenders;
+
+      const failure = yield* Effect.flip(
+        app.image(ref, {
+          version: PREVIEW_VERSION,
+          view: 'detail',
+          width: 999_999,
+        }),
+      );
+
+      assert.strictEqual(failure._tag, 'ValidationError');
+      const rendered = yield* renders;
+      assert.strictEqual(rendered, 0);
+    });
+  });
+
+  it.effect('does not serve a cached preview of a deleted generation', () => {
+    return Effect.gen(function* () {
+      const { app, ref } = yield* completed;
+      yield* app.image(ref, TILE_320);
+
+      yield* app.deleteGeneration(ref);
+
+      const failure = yield* Effect.flip(app.image(ref, TILE_320));
+      assert.strictEqual(failure._tag, 'NotFoundError');
+    });
+  });
+
+  it.effect('purges a preview whose generation was deleted while it was cached', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* completed;
+      const wire = yield* wireRef(ref);
+      yield* deleteBeforeWrite(ref, previewPrefix(wire));
+
+      const failure = yield* Effect.flip(app.image(ref, DETAIL_960));
+
+      assert.strictEqual(failure._tag, 'NotFoundError');
+      assert.deepStrictEqual(keysUnder(applicationFixture.ports.bucket, previewPrefix(wire)), []);
+    });
+  });
+
+  it.effect('purges an original whose generation was deleted while it was stored', () => {
+    return Effect.gen(function* () {
+      const applicationFixture = yield* ApplicationFixture;
+      const { app, ref } = yield* prepared;
+      yield* app.generate(ref);
+      const wire = yield* wireRef(ref);
+      yield* deleteBeforeWrite(ref, resultKey(wire));
+
+      const failure = yield* Effect.flip(app.poll(ref));
+
+      assert.strictEqual(failure._tag, 'NotFoundError');
+      assert.isFalse(isStored(applicationFixture.ports.bucket, resultKey(wire)));
+    });
+  });
+});

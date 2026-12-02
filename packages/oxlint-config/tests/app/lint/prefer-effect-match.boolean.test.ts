@@ -8,7 +8,7 @@ const BOOLEAN = {
   messageId: 'booleanMatch',
 };
 
-ruleTester.run('studio/prefer-effect-match (booleans)', preferEffectMatch, {
+ruleTester.run('house/prefer-effect-match (booleans)', preferEffectMatch, {
   invalid: [
     {
       code: "import { Match } from 'effect';\nconst pick = Match.value(isReady(call)).pipe(Match.when(true, () => first), Match.orElse(() => second));",

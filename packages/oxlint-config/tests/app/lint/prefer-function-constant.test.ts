@@ -23,7 +23,7 @@ const rejected = (code: string, helper: string) => {
   };
 };
 
-ruleTester.run('studio/prefer-function-constant', preferFunctionConstant, {
+ruleTester.run('house/prefer-function-constant', preferFunctionConstant, {
   invalid: [
     rejected('const f = () => true;', 'Function.constTrue'),
     rejected('const f = () => { return false; };', 'Function.constFalse'),

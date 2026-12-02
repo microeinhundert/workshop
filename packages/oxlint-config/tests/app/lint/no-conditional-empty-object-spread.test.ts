@@ -10,13 +10,13 @@ const ERROR = {
   messageId: 'avoid',
 };
 
-describe('studio/no-conditional-empty-object-spread metadata', () => {
+describe('house/no-conditional-empty-object-spread metadata', () => {
   it('offers no fix, since dropping the spread changes which properties exist', () => {
     assert.isUndefined(noConditionalEmptyObjectSpread.meta?.fixable);
   });
 });
 
-ruleTester.run('studio/no-conditional-empty-object-spread', noConditionalEmptyObjectSpread, {
+ruleTester.run('house/no-conditional-empty-object-spread', noConditionalEmptyObjectSpread, {
   invalid: [
     {
       code: 'const result = { ...(value !== undefined ? { value } : {}) };',

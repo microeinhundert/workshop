@@ -1,10 +1,8 @@
-import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
-import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+import { Function, Match, Option, pipe, Predicate } from 'effect';
+import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
-import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapParentheses } from '../../shared/lib/typed-wrappers.ts';
+import { localConstExpression } from '../../shared/lib/variable-bindings.ts';
 
 /**
  * The fewest operands of a boolean expression that must be named.
@@ -46,53 +44,6 @@ const isNegation = (expression: ESTree.Expression): boolean => {
  * Whether an expression is a `&&`/`||` join or a negation, which a single operand is not.
  */
 const isBooleanJoin: Predicate.Predicate<ESTree.Expression> = pipe(isLogicalJoin, Predicate.or(isNegation));
-
-/**
- * Whether a node is a `const` declaration.
- */
-const isConstDeclaration: Predicate.Predicate<ESTree.Node> = (node) => {
-  return node.type === 'VariableDeclaration' && node.kind === 'const';
-};
-
-/**
- * Whether a node is inside a function.
- */
-const isInFunction: Predicate.Predicate<ESTree.Node> = (node) => {
-  return enclosingBoundary(node).type !== 'Program';
-};
-
-/**
- * Whether a declaration is a `const` inside a function.
- */
-const isLocalConst: Predicate.Predicate<ESTree.Node> = pipe(isConstDeclaration, Predicate.and(isInFunction));
-
-/**
- * The expression a local `const` of a function is bound to: the sole definition of the identifier, a plain name rather than a destructuring pattern.
- */
-const boundExpression = (sourceCode: SourceCode, identifier: ESTree.IdentifierReference): Option.Option<ESTree.Expression> => {
-  return pipe(
-    resolveVariable(sourceCode, identifier),
-    Option.filter(({ defs }) => {
-      return Predicate.isTupleOf(defs, 1);
-    }),
-    Option.flatMap(({ defs }) => {
-      return Array.head(defs);
-    }),
-    Option.map(({ node }) => {
-      return node;
-    }),
-    Option.filter(isNodeOfType('VariableDeclarator')),
-    Option.filter(({ id }) => {
-      return id.type === 'Identifier';
-    }),
-    Option.filter(({ parent }) => {
-      return isLocalConst(parent);
-    }),
-    Option.flatMapNullishOr(({ init }) => {
-      return init;
-    }),
-  );
-};
 
 /**
  * The join a local `const` binds an identifier to, or the expression itself when it is no such identifier or the
@@ -162,7 +113,7 @@ export const noLongBooleanExpression = defineRule({
      * The expression a local `const` is bound to.
      */
     const resolve: Resolve = (identifier) => {
-      return boundExpression(context.sourceCode, identifier);
+      return localConstExpression(context.sourceCode, identifier);
     };
 
     /**

@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'untypedNone',
 };
 
-ruleTester.run('studio/no-untyped-option-none-fallback', noUntypedOptionNoneFallback, {
+ruleTester.run('house/no-untyped-option-none-fallback', noUntypedOptionNoneFallback, {
   invalid: [
     {
       code: "import { Match, Option } from 'effect'; const found = Match.value(input).pipe(Match.when('a', Option.some), Match.orElse(Option.none));",

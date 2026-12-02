@@ -57,7 +57,7 @@ export const classifySource = <Role extends string>(architecture: Architecture<R
 };
 
 /**
- * The role a workspace package module plays in the architecture, by its import specifier (`@studio/ui/shared/ui/button/button.ts`),
+ * The role a workspace package module plays in the architecture, by its import specifier (`@microeinhundert/atlas-ui/shared/ui/button/button.ts`),
  * or none when the architecture gives the package no role.
  */
 export const workspaceRole = <Role extends string>(architecture: Architecture<Role>, specifier: string): Option.Option<Role> => {
@@ -65,7 +65,7 @@ export const workspaceRole = <Role extends string>(architecture: Architecture<Ro
 };
 
 /**
- * Package name of a bare import specifier (`effect/unstable/http` → `effect`, `@studio/ui/shared/ui/button/button.ts` → `@studio/ui`).
+ * Package name of a bare import specifier (`effect/unstable/http` → `effect`, `@microeinhundert/atlas-ui/shared/ui/button/button.ts` → `@microeinhundert/atlas-ui`).
  */
 const packageOf = (specifier: string): string => {
   const segments = String.split(specifier, '/');

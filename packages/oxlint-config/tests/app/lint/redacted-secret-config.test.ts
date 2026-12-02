@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'plainSecret',
 };
 
-ruleTester.run('studio/redacted-secret-config', redactedSecretConfig, {
+ruleTester.run('house/redacted-secret-config', redactedSecretConfig, {
   invalid: [
     {
       code: "import { Config } from 'effect'; const key = Config.String('ANTHROPIC_API_KEY');",

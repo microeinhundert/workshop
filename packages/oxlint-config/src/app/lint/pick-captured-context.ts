@@ -10,7 +10,7 @@ import { outermostTypedWrapper } from '../../shared/lib/typed-wrappers.ts';
 
 /**
  * The functions that give an effect, a stream, a channel, a sink or a layer a context, a partial list of the ones the
- * Studio uses: others that take a context are not reported.
+ * workspace uses: others that take a context are not reported.
  */
 const PROVIDERS = ['Effect.provide', 'Effect.provideContext', 'Stream.provide', 'Stream.provideContext', 'Channel.provide', 'Channel.provideContext', 'Sink.provideContext', 'Layer.succeedContext', 'Layer.syncContext', 'Layer.effectContext'];
 

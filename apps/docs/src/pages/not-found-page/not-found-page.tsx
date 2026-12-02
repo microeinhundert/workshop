@@ -1,8 +1,9 @@
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import type { ReactElement } from 'react';
 import { Link, type MetaDescriptor } from 'react-router';
+import { DOCS_TITLE } from 'virtual:docs-site';
 
-import { DOCS_ROUTE, DOCS_TITLE } from '#src/shared/model/docs-site.ts';
+import { DOCS_ROUTE } from '#src/shared/model/site-paths.ts';
 import { LAYOUT_OPTIONS } from '#src/shared/ui/layout-options.ts';
 
 /**

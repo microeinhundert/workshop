@@ -13,7 +13,7 @@ const RUN_ERROR = {
  */
 const COMPONENT = "import { Html } from '@effect/ui/html';\nimport { Effect } from 'effect';\nexport const Card = Html.component(definition).make(behaviour);\n";
 
-ruleTester.run('studio/no-effect-run-in-components', noEffectRunInComponents, {
+ruleTester.run('house/no-effect-run-in-components', noEffectRunInComponents, {
   invalid: [
     {
       code: "import { Html } from '@effect/ui/html';\nimport { Effect } from 'effect';\nexport default Html.component(definition).make(behaviour);\nEffect.runFork(Effect.void);",

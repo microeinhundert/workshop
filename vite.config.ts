@@ -6,7 +6,7 @@ import { defineConfig } from 'vite-plus';
 // and pass them, so it stops and names the command that lints them from the package. Only a process that may run
 // Oxlint loads the check, which brings Effect, so `vp fmt` reads this file as fast as before.
 if (process.argv[1]?.includes('oxlint')) {
-  const { refuseRootLint } = await import('@studio/oxlint-config/check-wrapper');
+  const { refuseRootLint } = await import('@microeinhundert/oxlint-config/check-wrapper');
 
   refuseRootLint();
 }
@@ -26,7 +26,7 @@ const VENDORED_AGENT_FILES = ['.agents/rules/cloudflare-workers.md', ...Object.k
 /**
  * Build output, generated typings, local state and license notices kept as their authors wrote them.
  */
-const GENERATED_FILES = ['**/.wrangler/**', '**/*.module.css.d.ts', '**/dist/**', '.claude/**', '.codegraph/**', '**/LICENSE', 'apps/browser-tests/generated-specs/**', 'package-lock.json'];
+const GENERATED_FILES = ['**/.wrangler/**', '**/*.module.css.d.ts', '**/dist/**', '.claude/**', '.codegraph/**', '**/LICENSE', '**/generated-specs/**', 'package-lock.json'];
 
 /**
  * The one format configuration of the workspace. `vp fmt` discovers it from any directory, so a package's `fmt` and

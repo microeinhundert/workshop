@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'noReturnTernary',
 };
 
-ruleTester.run('studio/no-return-ternary', noReturnTernary, {
+ruleTester.run('house/no-return-ternary', noReturnTernary, {
   invalid: [
     {
       code: 'const pick = () => { return ready ? value : fallback; };',

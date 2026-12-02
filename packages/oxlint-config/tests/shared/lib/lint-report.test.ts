@@ -18,13 +18,13 @@ const REPORT = `{
       },
       {
         "message": "A thrown exception escapes.",
-        "code": "studio(no-throw)",
+        "code": "house(no-throw)",
         "filename": "src/good.ts",
         "labels": [{ "span": { "line": 9, "column": 3 } }]
       },
       {
         "message": "Other.",
-        "code": "studio(other)",
+        "code": "house(other)",
         "filename": "src/other.ts",
         "labels": []
       }
@@ -55,15 +55,15 @@ describe('the report of a lint run', () => {
 
   it.effect('reads a file of a Windows report with forward slashes', () => {
     return Effect.gen(function* () {
-      const report = yield* decodeReport(String.raw`{"diagnostics":[{"message":"M","code":"studio(r)","filename":"src\\lib\\a.ts","labels":[]}]}`);
+      const report = yield* decodeReport(String.raw`{"diagnostics":[{"message":"M","code":"house(r)","filename":"src\\lib\\a.ts","labels":[]}]}`);
 
-      assert.deepStrictEqual(hitsOf('site', report.diagnostics, 'studio(r)'), ['site/src/lib/a.ts:1:1 M']);
+      assert.deepStrictEqual(hitsOf('site', report.diagnostics, 'house(r)'), ['site/src/lib/a.ts:1:1 M']);
     });
   });
 
   it.effect('fails with the decoding error when the report does not decode', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(readHits('site', 'not json', ['studio(no-throw)']));
+      const failure = yield* Effect.flip(readHits('site', 'not json', ['house(no-throw)']));
 
       assert.instanceOf(failure, LintRunFailed);
       assert.include(failure.message, 'The lint run of site failed: its report did not decode');
@@ -74,7 +74,7 @@ describe('the report of a lint run', () => {
 
   it.effect('fails with the diagnostics without a rule when the report holds a parse error', () => {
     return Effect.gen(function* () {
-      const failure = yield* Effect.flip(readHits('site', REPORT, ['studio(no-throw)']));
+      const failure = yield* Effect.flip(readHits('site', REPORT, ['house(no-throw)']));
 
       assert.instanceOf(failure, LintRunFailed);
       assert.include(failure.message, 'a diagnostic without a rule (usually a parse error)');
@@ -112,22 +112,22 @@ describe('the report of a lint run', () => {
 
   it.effect('reads the hits of a report without a parse error', () => {
     return Effect.gen(function* () {
-      const hits = yield* readHits('site', '{"diagnostics":[{"message":"M","code":"studio(r)","filename":"a.ts","labels":[]}]}', ['studio(r)']);
+      const hits = yield* readHits('site', '{"diagnostics":[{"message":"M","code":"house(r)","filename":"a.ts","labels":[]}]}', ['house(r)']);
 
       assert.deepStrictEqual(hits, {
-        'studio(r)': ['site/a.ts:1:1 M'],
+        'house(r)': ['site/a.ts:1:1 M'],
       });
     });
   });
 
   it.effect('reads the hits of several rules from one report, by rule, with none for a rule it does not hold', () => {
     return Effect.gen(function* () {
-      const hits = yield* readHits('site', '{"diagnostics":[{"message":"M","code":"studio(r)","filename":"a.ts","labels":[]},{"message":"N","code":"studio(s)","filename":"b.ts","labels":[]}]}', ['studio(s)', 'studio(r)', 'studio(t)']);
+      const hits = yield* readHits('site', '{"diagnostics":[{"message":"M","code":"house(r)","filename":"a.ts","labels":[]},{"message":"N","code":"house(s)","filename":"b.ts","labels":[]}]}', ['house(s)', 'house(r)', 'house(t)']);
 
       assert.deepStrictEqual(hits, {
-        'studio(r)': ['site/a.ts:1:1 M'],
-        'studio(s)': ['site/b.ts:1:1 N'],
-        'studio(t)': [],
+        'house(r)': ['site/a.ts:1:1 M'],
+        'house(s)': ['site/b.ts:1:1 N'],
+        'house(t)': [],
       });
     });
   });
@@ -136,8 +136,8 @@ describe('the report of a lint run', () => {
     return Effect.gen(function* () {
       const report = yield* decodeReport(REPORT);
 
-      assert.deepStrictEqual(hitsOf('site', report.diagnostics, 'studio(no-throw)'), ['site/src/good.ts:9:3 A thrown exception escapes.']);
-      assert.deepStrictEqual(hitsOf('site', report.diagnostics, 'studio(other)'), ['site/src/other.ts:1:1 Other.']);
+      assert.deepStrictEqual(hitsOf('site', report.diagnostics, 'house(no-throw)'), ['site/src/good.ts:9:3 A thrown exception escapes.']);
+      assert.deepStrictEqual(hitsOf('site', report.diagnostics, 'house(other)'), ['site/src/other.ts:1:1 Other.']);
     });
   });
 });

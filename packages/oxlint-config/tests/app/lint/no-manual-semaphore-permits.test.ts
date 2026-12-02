@@ -15,7 +15,7 @@ const CONSTRUCTION = {
   messageId: 'semaphoreConstruction',
 };
 
-ruleTester.run('studio/no-manual-semaphore-permits', noManualSemaphorePermits, {
+ruleTester.run('house/no-manual-semaphore-permits', noManualSemaphorePermits, {
   invalid: [
     {
       code: "import { Semaphore } from 'effect'; const permit = Semaphore.makeUnsafe(1); const held = permit.take(1);",

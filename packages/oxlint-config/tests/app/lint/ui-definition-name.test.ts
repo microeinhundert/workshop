@@ -13,7 +13,7 @@ const NAME_ERROR = {
   messageId: 'definitionName',
 };
 
-ruleTester.run('studio/ui-definition-name', uiDefinitionName, {
+ruleTester.run('house/ui-definition-name', uiDefinitionName, {
   invalid: [
     {
       code: `${UI}const DrawChart = Mount.make('Draw', {}, draw);`,
@@ -61,7 +61,7 @@ ruleTester.run('studio/ui-definition-name', uiDefinitionName, {
   ],
   valid: [
     `${UI}const DrawChart = Mount.make('DrawChart', {}, draw);`,
-    `${UI}export const MintId = Command.make('@studio/site/notes/MintId', body);`,
+    `${UI}export const MintId = Command.make('@microeinhundert/atlas-site/notes/MintId', body);`,
     `${UI}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {}`,
     "import { Command } from 'effect/unstable/cli';\nconst runCommand = Command.make('run', options);",
     `${UI}const DrawChart = Mount.make(name, {}, draw);`,

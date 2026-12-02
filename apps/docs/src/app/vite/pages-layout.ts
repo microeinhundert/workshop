@@ -31,7 +31,7 @@ const resourceData = Effect.fn('resourceData')(function* (pages: string) {
 
 /**
  * Lays the browser build out as GitHub Pages serves it, in `<buildDirectory>/pages/`. React Router writes the
- * prerendered pages below a folder named after the base path (`client/flux-person-compose-studio/`), the assets beside
+ * prerendered pages below a folder named after the base path (`client/<base path>/<project>/`), the assets beside
  * that folder and the page that answers any other path in the browser as `client/index.html`; Pages serves the
  * uploaded folder itself under the base path and answers a path with no file with `404.html`. So the pages move to the
  * top, the assets join them, the fallback page becomes `404.html`, and the data no navigation loads, beside the files

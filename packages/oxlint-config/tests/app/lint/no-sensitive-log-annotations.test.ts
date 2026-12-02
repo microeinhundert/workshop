@@ -8,15 +8,15 @@ const ERROR = {
   messageId: 'sensitiveAnnotation',
 };
 
-ruleTester.run('studio/no-sensitive-log-annotations', noSensitiveLogAnnotations, {
+ruleTester.run('house/no-sensitive-log-annotations', noSensitiveLogAnnotations, {
   invalid: [
     {
-      code: "import { Effect as Fx } from 'effect'; const logged = Fx.logInfo('studio_request').pipe(Fx.annotateLogs({ requestId, url: request.url }));",
+      code: "import { Effect as Fx } from 'effect'; const logged = Fx.logInfo('atlas_request').pipe(Fx.annotateLogs({ requestId, url: request.url }));",
       errors: [ERROR],
       name: 'an aliased import',
     },
     {
-      code: "import { Effect } from 'effect'; const logged = Effect.logInfo('studio_request').pipe(Effect.annotateLogs({ requestId, url: request.url }));",
+      code: "import { Effect } from 'effect'; const logged = Effect.logInfo('atlas_request').pipe(Effect.annotateLogs({ requestId, url: request.url }));",
       errors: [ERROR],
     },
     {

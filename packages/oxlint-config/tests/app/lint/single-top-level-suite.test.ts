@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'secondSuite',
 };
 
-ruleTester.run('studio/single-top-level-suite', singleTopLevelSuite, {
+ruleTester.run('house/single-top-level-suite', singleTopLevelSuite, {
   invalid: [
     {
       code: "import { describe, it } from '@effect/vitest'; describe('Drafts', () => { it('reads', read); }); describe('Draft copy', () => { it('names', name); });",
@@ -43,7 +43,7 @@ ruleTester.run('studio/single-top-level-suite', singleTopLevelSuite, {
     "import { describe, it } from '@effect/vitest'; describe('Drafts', () => { describe('copy', cases); describe('ids', cases); it('reads', read); });",
     "import { it, layer } from '@effect/vitest'; layer(TestLayer)('Drafts', (it) => { it.layer(StoreLayer)('store', cases); });",
     "import { describe } from '@effect/vitest'; const cases = () => {}; describe('Drafts', cases);",
-    "ruleTester.run('studio/drafts', rule, { invalid: [], valid: [] }); ruleTester.run('studio/draft-copy', rule, { invalid: [], valid: [] });",
+    "ruleTester.run('atlas/drafts', rule, { invalid: [], valid: [] }); ruleTester.run('atlas/draft-copy', rule, { invalid: [], valid: [] });",
     "import { it } from '@effect/vitest'; it('reads', read); it('names', name);",
     "const describe = (name: string) => { return name; }; describe('Drafts'); describe('Draft copy');",
   ],

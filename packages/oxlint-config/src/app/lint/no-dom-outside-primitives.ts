@@ -248,8 +248,8 @@ export const noDomOutsidePrimitives = defineRule({
       description: 'Disallow DOM globals and DOM methods outside the UI kit primitives and the browser boundaries.',
     },
     messages: {
-      domGlobal: '`{{name}}` reaches the DOM. Draw with the view helper, and reach the element through a mount or a primitive of `@studio/ui`.',
-      domMethod: 'This reaches the DOM. Draw with the view helper, and reach the element through a mount or a primitive of `@studio/ui`.',
+      domGlobal: '`{{name}}` reaches the DOM. Draw with the view helper, and reach the element through a mount or a primitive of the UI kit.',
+      domMethod: 'This reaches the DOM. Draw with the view helper, and reach the element through a mount or a primitive of the UI kit.',
     },
     type: 'problem',
   },

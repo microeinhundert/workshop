@@ -17,13 +17,13 @@ const FAILURE_ERROR = {
   messageId: 'isFailure',
 };
 
-describe('studio/prefer-effect-is-success', () => {
+describe('house/prefer-effect-is-success', () => {
   it('names, for a Promise, the Effect.catchIf that lets every unexpected rejection die before Effect.isSuccess', () => {
     assert.include(preferEffectIsSuccess.meta?.messages?.isSuccess, '`Effect.tryPromise({ catch, try })`, then `Effect.catchIf` to `Effect.die` every rejection but the expected one, then `Effect.isSuccess`');
     assert.notInclude(preferEffectIsSuccess.meta?.messages?.isSuccess, 'Effect.isSuccess(Effect.tryPromise(');
   });
 
-  ruleTester.run('studio/prefer-effect-is-success', preferEffectIsSuccess, {
+  ruleTester.run('house/prefer-effect-is-success', preferEffectIsSuccess, {
     invalid: [
       {
         code: 'const settled = effect.pipe(Effect.match({ onFailure: Function.constFalse, onSuccess: Function.constTrue }));',

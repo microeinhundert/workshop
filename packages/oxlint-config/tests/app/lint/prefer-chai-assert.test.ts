@@ -13,7 +13,7 @@ const chaiError = (replacement: string) => {
   };
 };
 
-ruleTester.run('studio/prefer-chai-assert', preferChaiAssert, {
+ruleTester.run('house/prefer-chai-assert', preferChaiAssert, {
   invalid: [
     {
       code: "import { assertDefined, fail } from '@effect/vitest/utils';",

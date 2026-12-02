@@ -8,7 +8,7 @@ const CHANGED_ERROR = {
   messageId: 'changedAfterLoaded',
 };
 
-ruleTester.run('studio/no-changed-after-loaded', noChangedAfterLoaded, {
+ruleTester.run('house/no-changed-after-loaded', noChangedAfterLoaded, {
   invalid: [
     {
       code: "story.loaded('note', note).send(NoteMessage.ChangedNote()).expectNone();",

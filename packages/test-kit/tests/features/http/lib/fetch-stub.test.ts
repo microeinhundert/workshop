@@ -10,7 +10,7 @@ describe('Fetch stubs', () => {
       const fetch = neverAnswering();
 
       const answer = yield* Effect.promise(() => {
-        return fetch.run('https://studio.test/slow');
+        return fetch.run('https://atlas.test/slow');
       }).pipe(Effect.timeoutOption(Duration.millis(20)));
 
       assert.deepStrictEqual([Option.isNone(answer), recordedCalls(fetch).length], [true, 1]);
@@ -24,14 +24,14 @@ describe('Fetch stubs', () => {
       });
 
       const response = yield* Effect.promise(() => {
-        return fetch.run('https://studio.test/images?page=2');
+        return fetch.run('https://atlas.test/images?page=2');
       });
 
       const text = yield* Effect.promise(() => {
         return response.text();
       });
 
-      assert.strictEqual(text, 'https://studio.test/images?page=2');
+      assert.strictEqual(text, 'https://atlas.test/images?page=2');
     });
   });
 
@@ -43,10 +43,10 @@ describe('Fetch stubs', () => {
 
       yield* Effect.promise(() => {
         return Promise.all([
-          fetch.run('https://studio.test/images', {
+          fetch.run('https://atlas.test/images', {
             method: 'POST',
           }),
-          fetch.run('https://studio.test/groups'),
+          fetch.run('https://atlas.test/groups'),
         ]);
       });
 
@@ -55,11 +55,11 @@ describe('Fetch stubs', () => {
       assert.deepStrictEqual(requests('/groups'), [
         {
           init: undefined,
-          url: 'https://studio.test/groups',
+          url: 'https://atlas.test/groups',
         },
       ]);
       assert.strictEqual(firstRequest(fetch).init?.method, 'POST');
-      assert.lengthOf(requests('studio.test'), 2);
+      assert.lengthOf(requests('atlas.test'), 2);
     });
   });
 

@@ -24,7 +24,7 @@ const rootLintRun = Effect.fn('rootLintRun')(function* () {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
   const handle = yield* childProcessSpawner.spawn(
-    ChildProcess.make('effect-tsgo', ['--tsrs-lint', 'vp', 'lint', 'packages/oxlint-config/src/app/studio-lint.ts'], {
+    ChildProcess.make('effect-tsgo', ['--tsrs-lint', 'vp', 'lint', 'packages/oxlint-config/src/app/house-lint.ts'], {
       cwd: path.resolve('../..'),
       forceKillAfter: LINT_SHUTDOWN_GRACE,
       stdin: 'ignore',

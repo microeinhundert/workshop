@@ -36,7 +36,7 @@ const INLINE_ERROR = {
   messageId: 'makeInline',
 };
 
-ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
+ruleTester.run('house/prefer-lookup-table', preferLookupTable, {
   invalid: [
     {
       code: "export const LABELS: { readonly [Key in Scene]: string } = { a: 'A', b: 'B' };",
@@ -134,42 +134,42 @@ ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
       name: 'destructured by a computed key',
     },
     {
-      code: "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 } satisfies { readonly [Key in 'error']: number });",
+      code: "import { LookupTable } from '@microeinhundert/effect-kit'; const TONES = LookupTable.make({ error: 1 } satisfies { readonly [Key in 'error']: number });",
       errors: [MAKE_ERROR],
       name: 'a satisfies on the entries of LookupTable.make',
     },
     {
-      code: "import { LookupTable as Table } from '@studio/effect-kit'; const TONES = Table.make({ error: 1 } as { readonly error: number });",
+      code: "import { LookupTable as Table } from '@microeinhundert/effect-kit'; const TONES = Table.make({ error: 1 } as { readonly error: number });",
       errors: [MAKE_ERROR],
       name: 'an as on the entries of LookupTable.make under an alias',
     },
     {
-      code: "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 } satisfies { readonly error: number }; const TONES = LookupTable.make(ENTRIES);",
+      code: "import { LookupTable } from '@microeinhundert/effect-kit'; const ENTRIES = { error: 1 } satisfies { readonly error: number }; const TONES = LookupTable.make(ENTRIES);",
       errors: [MAKE_ERROR],
       name: 'a satisfies on a const passed to LookupTable.make',
     },
     {
-      code: "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 } as { readonly error: number }; const TONES = LookupTable.make(ENTRIES);",
+      code: "import { LookupTable } from '@microeinhundert/effect-kit'; const ENTRIES = { error: 1 } as { readonly error: number }; const TONES = LookupTable.make(ENTRIES);",
       errors: [MAKE_ERROR],
       name: 'an as on a const passed to LookupTable.make',
     },
     {
-      code: "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 } as const);",
+      code: "import { LookupTable } from '@microeinhundert/effect-kit'; const TONES = LookupTable.make({ error: 1 } as const);",
       errors: [AS_CONST_ERROR],
       name: 'as const on the entries of LookupTable.make',
     },
     {
-      code: "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 } as const; const TONES = LookupTable.make(ENTRIES);",
+      code: "import { LookupTable } from '@microeinhundert/effect-kit'; const ENTRIES = { error: 1 } as const; const TONES = LookupTable.make(ENTRIES);",
       errors: [AS_CONST_ERROR],
       name: 'as const on a const passed to LookupTable.make',
     },
     {
-      code: "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 }; const TONES = LookupTable.make(ENTRIES);",
+      code: "import { LookupTable } from '@microeinhundert/effect-kit'; const ENTRIES = { error: 1 }; const TONES = LookupTable.make(ENTRIES);",
       errors: [INLINE_ERROR],
       name: 'a const that is not passed inline to LookupTable.make',
     },
     {
-      code: "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make(build());",
+      code: "import { LookupTable } from '@microeinhundert/effect-kit'; const TONES = LookupTable.make(build());",
       errors: [INLINE_ERROR],
       name: 'a call result passed to LookupTable.make',
     },
@@ -187,16 +187,16 @@ ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
     "const TONES = { error: 1 }; const has = () => 'error' in TONES;",
     "const TONES = { error: 1 }; const read = () => { const { error: tone } = TONES; const { ['error']: other } = TONES; return [tone, other]; };",
     "import { Record, pipe } from 'effect'; const TONES = { error: 1 }; const read = (key) => pipe(other, Record.get(key)) ?? TONES.error;",
-    "import { LookupTable } from '@studio/effect-kit'; const ENTRIES = { error: 1 } satisfies { readonly error: number }; const OTHER = other(ENTRIES);",
-    "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make<'error', number>({ error: 1 });",
+    "import { LookupTable } from '@microeinhundert/effect-kit'; const ENTRIES = { error: 1 } satisfies { readonly error: number }; const OTHER = other(ENTRIES);",
+    "import { LookupTable } from '@microeinhundert/effect-kit'; const TONES = LookupTable.make<'error', number>({ error: 1 });",
     'const TONES = LookupTable.make({ error: 1 } satisfies { readonly error: number });',
-    "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 });",
+    "import { LookupTable } from '@microeinhundert/effect-kit'; const TONES = LookupTable.make({ error: 1 });",
     'const CONFIG = { retries: 3 }; const read = () => CONFIG.retries;',
     "const CONFIG = { retries: 3 }; const read = () => CONFIG['retries'];",
     'const CONFIG = { retries: 3 }; const copy = { ...CONFIG };',
     'let tones = { error: 1 }; const read = (key) => tones[key];',
     'const TONES = makeTable(); const read = (key) => TONES[key];',
-    "import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make({ error: 1 }); const read = (key) => TONES.lookup(key);",
+    "import { LookupTable } from '@microeinhundert/effect-kit'; const TONES = LookupTable.make({ error: 1 }); const read = (key) => TONES.lookup(key);",
     'const TONES = { error: 1 }; const read = (key) => Record.get(other, key) ?? TONES.error;',
     'const TONES = { error: 1 }; const read = (key) => Object.hasOwn(other, key) && TONES.error;',
   ],

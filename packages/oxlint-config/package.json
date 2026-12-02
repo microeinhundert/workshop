@@ -1,9 +1,9 @@
 {
-  "name": "@studio/oxlint-config",
+  "name": "@microeinhundert/oxlint-config",
   "private": true,
-  "description": "The Studio's Oxlint configuration: the house rules (the `studio` plugin) and the shared preset every package lints with.",
+  "description": "The house lint configuration every workspace package lints with: the house rules (the `house` plugin), the shared preset, which takes a project's own rule plugins, and the helpers a project's rules are built from (`rule-kit`).",
   "bin": {
-    "studio-lint": "./src/app/cli.ts"
+    "house-lint": "./src/app/cli.ts"
   },
   "type": "module",
   "imports": {
@@ -12,24 +12,28 @@
     "#tests/*": "./tests/*"
   },
   "exports": {
-    "./plugin": "./src/app/studio-plugin.ts",
+    "./plugin": "./src/app/house-plugin.ts",
     "./check-wrapper": "./src/app/check-wrapper.ts",
     "./coverage-run": "./src/app/coverage-run.ts",
     "./pre-effect-module": "./src/app/pre-effect-module.ts",
-    "./preset": "./src/app/studio-lint.ts",
+    "./preset": "./src/app/house-lint.ts",
     "./effect-replacements": "./src/shared/model/effect-replacements.ts",
     "./mirrored-sources": "./src/shared/lib/mirrored-sources.ts",
-    "./rule-tester": "./src/shared/lib/rule-tester.ts"
+    "./rule-tester": "./src/shared/lib/rule-tester.ts",
+    "./rule-kit/*": "./src/shared/lib/*",
+    "./rule-plugins": "./src/app/rule-plugins.ts",
+    "./workspace-folders": "./src/shared/lib/workspace-folders.ts",
+    "./workspace-root": "./src/shared/lib/workspace-root.ts"
   },
   "scripts": {
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "generate:effect-helpers": "node scripts/generate-effect-helpers.ts && vp fmt src/shared/lib/effect-helper-names.ts",
-    "lint": "studio-lint",
+    "lint": "house-lint",
     "lint:fix": "node scripts/lint-fix.ts",
     "lint:rule": "node scripts/lint-rule.ts",
     "test": "vp test",
-    "test:coverage": "STUDIO_COVERAGE=true vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
@@ -45,7 +49,7 @@
     "@effect/platform-node-shared": "4.1.6",
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/vitest": "4.1.6",
-    "@studio/typescript-config": "*",
+    "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.0",
     "typescript": "7.0.2",

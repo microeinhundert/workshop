@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
 import { Array } from 'effect';
 
 import { isDeepDive, MAIN_PATH_LIMITS, MAX_SOURCE_PATHS, readabilityProblems } from '#src/shared/model/readability.ts';

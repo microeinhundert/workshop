@@ -14,7 +14,7 @@ const invisible = (hex: string) => {
   };
 };
 
-ruleTester.run('studio/no-invisible-spaces', noInvisibleSpaces, {
+ruleTester.run('house/no-invisible-spaces', noInvisibleSpaces, {
   invalid: [
     {
       code: "expect(Locator.text('2.3\u00A0MiB'));",

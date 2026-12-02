@@ -13,7 +13,7 @@ const ERROR = {
  */
 const IMPORTS = "import { Command } from '@effect/ui';\nimport { Effect } from 'effect';\n";
 
-ruleTester.run('studio/no-silent-command-failure', noSilentCommandFailure, {
+ruleTester.run('house/no-silent-command-failure', noSilentCommandFailure, {
   invalid: [
     {
       code: `${IMPORTS}export class SaveNote extends Command.Service<SaveNote>()('notes/SaveNote', options) {\n  static readonly layer = this.toLayer((note) => save(note).pipe(Effect.ignore));\n}`,

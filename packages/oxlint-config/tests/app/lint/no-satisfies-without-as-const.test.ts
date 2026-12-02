@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'satisfies',
 };
 
-ruleTester.run('studio/no-satisfies-without-as-const', noSatisfiesWithoutAsConst, {
+ruleTester.run('house/no-satisfies-without-as-const', noSatisfiesWithoutAsConst, {
   invalid: [
     {
       code: 'const user = { id: 1 } satisfies User;',

@@ -1,6 +1,6 @@
 # One source layout for every package
 
-Every workspace package lays out its TypeScript in the same fixed folders, and the house rule `studio/package-layout` rejects any module outside them. The Site's layers and segments are the model: other packages take the same names instead of inventing their own (`rules/`, `views/`, `primitives/`, `commands/`, `bfl/`, ...), so a module's path says what it is in any package, and a reader learns one layout instead of fourteen.
+Every workspace package lays out its TypeScript in the same fixed folders, and the house rule `house/package-layout` rejects any module outside them. One set of layers and segments is the model: every package takes the same names instead of inventing its own (`rules/`, `views/`, `primitives/`, `commands/`, `bfl/`, ...), so a module's path says what it is in any package, and a reader learns one layout instead of fourteen.
 
 ## The layout
 
@@ -13,7 +13,7 @@ Every workspace package lays out its TypeScript in the same fixed folders, and t
   src/
     app/<module>.ts               the composition root and entry points (worker.ts, cli.ts, plugin.ts)
     app/<adapter>/[<folder>/]…    inbound adapters and the app shell, one folder per kind
-    pages/<url>/<page>/…          pages, placed by their route (studio/page-placement)
+    pages/<url>/<page>/…          pages, placed by their route (house/page-placement)
     features/<slice>/<segment>/[<folder>/]<module>.ts
     shared/<segment>/[<folder>/]<module>.ts
 ```
@@ -39,19 +39,16 @@ Every workspace package lays out its TypeScript in the same fixed folders, and t
 - **Depth**: below a segment or an adapter, a module sits directly or in exactly one folder: a concept folder, or a component's directory below `ui/`. Nothing nests deeper. `scripts/` and `tooling/` follow the same rule.
 - **Names**: every folder and module name is kebab-case.
 
-The rule checks paths only. What belongs in which segment is checked by each package's architecture (`@studio/architecture-lint`) where it declares one, and otherwise in review.
+The rule checks paths only. What belongs in which segment is checked by each package's architecture (`@microeinhundert/architecture-lint`) where it declares one, and otherwise in review.
 
 ## Considered options
 
-- **Keep each package's own layout and enforce only `src/`, `tests/`, `scripts/` and `tooling/`** (the earlier `studio/package-layout`). Rejected: the same kind of module sat in `rules/`, `commands/`, `views/`, `primitives/` or at the root, depending on the package.
+- **Keep each package's own layout and enforce only `src/`, `tests/`, `scripts/` and `tooling/`** (the earlier `house/package-layout`). Rejected: the same kind of module sat in `rules/`, `commands/`, `views/`, `primitives/` or at the root, depending on the package.
 - **Segments without layers in small packages.** Rejected: two layouts again, and a package that grows a second concept would have to be reorganised.
-- **Re-export short public paths** (`@studio/ui/button` for `src/shared/ui/button/button.ts`). Rejected: package exports keep mapping `./*` to `src/*`, so a specifier is the module's path.
+- **Re-export short public paths** (`<package>/button` for `src/shared/ui/button/button.ts`). Rejected: package exports keep mapping `./*` to `src/*`, so a specifier is the module's path.
 
 ## Consequences
 
-- Wildcard-exported packages change their specifiers. For example, `@studio/ui/primitives/button/button.ts` becomes `@studio/ui/shared/ui/button/button.ts` and `@studio/test-kit/recorded-console.ts` becomes `@studio/test-kit/features/logs/lib/recorded-console.ts`. Packages with named exports change only their `exports` map.
-- In the Site:
-  - `src/shared/routes/` moves to `src/shared/model/routes/`.
-  - The RPC contract moves to `src/shared/model/rpc/`, and its browser client to `src/shared/client/rpc/`.
-  - The database migrations become `src/shared/api/migrations/`.
+- Wildcard-exported packages change their specifiers. For example, `@microeinhundert/test-kit/recorded-console.ts` becomes `@microeinhundert/test-kit/features/logs/lib/recorded-console.ts`. Packages with named exports change only their `exports` map.
+- In an Effect UI application, route definitions move to `src/shared/model/routes/`, an RPC contract to `src/shared/model/rpc/` with its browser client in `src/shared/client/rpc/`, and database migrations to `src/shared/api/migrations/`.
 - Tests follow their modules, since `tests/` mirrors `src/`.

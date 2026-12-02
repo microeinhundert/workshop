@@ -22,7 +22,7 @@ const HOST_ERROR = {
   messageId: 'redundantTestHost',
 };
 
-ruleTester.run('studio/no-redundant-test-services', noRedundantTestServices, {
+ruleTester.run('house/no-redundant-test-services', noRedundantTestServices, {
   invalid: [
     {
       code: "import { TestConsole as Console } from 'effect/testing'; const logged = bus.pipe(Layer.provideMerge(Console.layer));",

@@ -15,7 +15,7 @@ const EFFECT_ERROR = {
   messageId: 'effectFilterMap',
 };
 
-ruleTester.run('studio/no-array-filter-map', noArrayFilterMap, {
+ruleTester.run('house/no-array-filter-map', noArrayFilterMap, {
   invalid: [
     {
       code: '[].filter(active).map(email);',

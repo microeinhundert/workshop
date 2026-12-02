@@ -15,7 +15,7 @@ const IMPORT_ERROR = {
   messageId: 'renameImport',
 };
 
-ruleTester.run('studio/no-rename-alias', noRenameAlias, {
+ruleTester.run('house/no-rename-alias', noRenameAlias, {
   invalid: [
     {
       code: "import { Effect as Fx } from 'effect'; Fx.void;",

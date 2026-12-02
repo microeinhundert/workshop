@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'catchCause',
 };
 
-ruleTester.run('studio/no-catch-cause', noCatchCause, {
+ruleTester.run('house/no-catch-cause', noCatchCause, {
   invalid: [
     {
       code: "import { Effect as Fx } from 'effect'; const rendered = render(source).pipe(Fx.catchCause(previewUnavailable));",

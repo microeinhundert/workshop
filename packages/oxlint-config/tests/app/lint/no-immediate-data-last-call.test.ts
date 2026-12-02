@@ -1,7 +1,7 @@
 import { noImmediateDataLastCall } from '#src/app/lint/no-immediate-data-last-call.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/no-immediate-data-last-call', noImmediateDataLastCall, {
+ruleTester.run('house/no-immediate-data-last-call', noImmediateDataLastCall, {
   invalid: [
     {
       code: "import { Equivalence, Option } from 'effect';\nconst same = Option.containsWith(Equivalence.strictEqual<string>())('a')(maybe);",

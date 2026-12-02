@@ -1,9 +1,9 @@
 import { Config, Effect } from 'effect';
 
 /**
- * The environment variable every package's `npm run test:coverage` sets (`STUDIO_COVERAGE=true vp test`).
+ * The environment variable every package's `npm run test:coverage` sets (`HOUSE_COVERAGE=true vp test`).
  */
-export const COVERAGE_VARIABLE = 'STUDIO_COVERAGE';
+export const COVERAGE_VARIABLE = 'HOUSE_COVERAGE';
 
 /**
  * Whether this is the test run of `npm run test:coverage`, read once as `Config.Boolean` of {@link COVERAGE_VARIABLE}.

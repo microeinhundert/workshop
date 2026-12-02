@@ -6,7 +6,7 @@ import type { OxlintConfig } from 'vite-plus/lint';
  */
 const STORAGE_GLOBALS = Array.map(['localStorage', 'sessionStorage'], (name) => {
   return {
-    message: 'Web storage throws when the browser blocks site data or the quota is full; reach it only through a getter that the reading module runs inside `Effect.try`, as `StorageAccess` of `apps/site/src/app/ui/hydration-chunk.ts` does.',
+    message: 'Web storage throws when the browser blocks site data or the quota is full; reach it only through a getter that the reading module runs inside `Effect.try`.',
     name,
   };
 });

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { ruleTester } from '@studio/oxlint-config/rule-tester';
+import { ruleTester } from '@microeinhundert/oxlint-config/rule-tester';
 
 import { hexagonalArchitectureRule } from '#src/app/lint/hexagonal-architecture-rule.ts';
 import { LAYERED_ARCHITECTURE } from '#tests/helpers/layered-architecture.ts';
@@ -68,7 +68,7 @@ ruleTester.run('hexagonal-architecture', hexagonalArchitectureRule(LAYERED_ARCHI
       filename: CONTRACT,
     },
     {
-      code: "import { Identifier } from '@studio/kernel/model/identifier.ts';",
+      code: "import { Identifier } from '@microeinhundert/kernel/model/identifier.ts';",
       filename: CONTRACT,
     },
     {

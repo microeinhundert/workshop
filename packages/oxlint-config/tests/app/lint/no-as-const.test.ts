@@ -15,7 +15,7 @@ const ARGUMENT_ERROR = {
   messageId: 'asConstArgument',
 };
 
-ruleTester.run('studio/no-as-const', noAsConst, {
+ruleTester.run('house/no-as-const', noAsConst, {
   invalid: [
     {
       code: 'const pair = [key, value] as const;',

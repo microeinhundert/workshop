@@ -18,7 +18,7 @@ const errorOf = (callee: string) => {
  */
 const ARRAY_ERROR = errorOf('Array.filterMap');
 
-ruleTester.run('studio/no-option-in-filter-map', noOptionInFilterMap, {
+ruleTester.run('house/no-option-in-filter-map', noOptionInFilterMap, {
   invalid: [
     {
       code: 'const found = Array.filterMap(names, (name) => Option.fromNullishOr(lookup(name)));',

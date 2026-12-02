@@ -28,7 +28,7 @@ const rejected = (code: string, names: readonly string[], checksEvery = false) =
   };
 };
 
-ruleTester.run('studio/no-import-in-page-function', noImportInPageFunction, {
+ruleTester.run('house/no-import-in-page-function', noImportInPageFunction, {
   invalid: [
     rejected("import { Predicate } from 'effect';\nawait page.evaluate(() => Predicate.isString(document.title));", ['Predicate']),
     rejected('const PREFIX = "a";\nawait page.evaluate(() => PREFIX);', ['PREFIX']),

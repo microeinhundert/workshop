@@ -3,8 +3,8 @@ import { describe } from '@effect/vitest';
 import { readonlyTypes } from '#src/app/lint/readonly-types.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-describe('studio/readonly-types record wrappers', () => {
-  ruleTester.run('studio/readonly-types', readonlyTypes, {
+describe('house/readonly-types record wrappers', () => {
+  ruleTester.run('house/readonly-types', readonlyTypes, {
     invalid: [
       {
         code: 'type Crates = Record<string, number>;',
@@ -221,7 +221,7 @@ describe('studio/readonly-types record wrappers', () => {
       'type Crates<Record> = Record;',
       "import type { Record } from './record.ts'; type Crates = Record<string, number>;",
       "import { Record } from 'other'; type Crates = Record.ReadonlyRecord<string, number>;",
-      'type Crates = Studio.Record<string, number>;',
+      'type Crates = Atlas.Record<string, number>;',
       'declare global { interface Window { crates: Record<string, string> } }',
     ],
   });

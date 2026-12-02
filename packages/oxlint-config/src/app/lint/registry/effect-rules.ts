@@ -45,7 +45,9 @@ import { noUncheckedDynamicRegexp } from '../no-unchecked-dynamic-regexp.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
+import { preferArrayDifference } from '../prefer-array-difference.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
+import { preferContainsWith } from '../prefer-contains-with.ts';
 import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
 import { preferFlatMapNullish } from '../prefer-flat-map-nullish.ts';
@@ -62,8 +64,6 @@ import { redactedSecretConfig } from '../redacted-secret-config.ts';
 import { requireChildProcessForceKill } from '../require-child-process-force-kill.ts';
 import { requireChildProcessStdin } from '../require-child-process-stdin.ts';
 import { requireServiceOf } from '../require-service-of.ts';
-import { requireSettleCall } from '../require-settle-call.ts';
-import { requireUserScopedSql } from '../require-user-scoped-sql.ts';
 import { resultFunctionName } from '../result-function-name.ts';
 import { serviceBindingName } from '../service-binding-name.ts';
 import { singleServiceModule } from '../single-service-module.ts';
@@ -120,7 +120,9 @@ export const effectRules = {
   'no-unsafe-effect-apis': noUnsafeEffectApis,
   'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
   'no-url-constructor': noUrlConstructor,
+  'prefer-array-difference': preferArrayDifference,
   'prefer-array-sort-with': preferArraySortWith,
+  'prefer-contains-with': preferContainsWith,
   'prefer-effect-is-success': preferEffectIsSuccess,
   'prefer-effect-match': preferEffectMatch,
   'prefer-flat-map-nullish': preferFlatMapNullish,
@@ -137,8 +139,6 @@ export const effectRules = {
   'require-child-process-force-kill': requireChildProcessForceKill,
   'require-child-process-stdin': requireChildProcessStdin,
   'require-service-of': requireServiceOf,
-  'require-settle-call': requireSettleCall,
-  'require-user-scoped-sql': requireUserScopedSql,
   'result-function-name': resultFunctionName,
   'service-binding-name': serviceBindingName,
   'single-service-module': singleServiceModule,

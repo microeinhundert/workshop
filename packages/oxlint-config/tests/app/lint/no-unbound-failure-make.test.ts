@@ -6,7 +6,7 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
  */
 const DECLARED = "import { Schema } from 'effect';\nclass LicenceUnknown extends Schema.TaggedError<LicenceUnknown>()('LicenceUnknown', {}) {}\n";
 
-ruleTester.run('studio/no-unbound-failure-make', noUnboundFailureMake, {
+ruleTester.run('house/no-unbound-failure-make', noUnboundFailureMake, {
   invalid: [
     {
       code: `${DECLARED}const fail = Option.match(option, { onNone: LicenceUnknown.make, onSome: Function.identity });`,

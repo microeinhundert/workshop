@@ -1,5 +1,5 @@
-# @studio/typescript-config
+# @microeinhundert/typescript-config
 
-The Studio's shared TypeScript configurations, which every TypeScript package of the workspace extends; there is no root `tsconfig.json`.
+The shared TypeScript configurations, which every TypeScript package of the workspace extends; there is no root `tsconfig.json`.
 
-Code that runs in the Workers runtime or the browser checks with `worker.json` (no ambient types); tooling, configuration and tests check with `node.json` (Node.js types). The Site and `@studio/ui` check their sources with `worker.json` and their tests and tooling with `node.json`; every other TypeScript package extends `node.json` only.
+Code that runs in the Workers runtime or the browser checks with `worker.json` (no ambient types); tooling, configuration and tests check with `node.json` (Node.js types). A package that runs in the Workers runtime or the browser checks its sources with `worker.json` and its tests and tooling with `node.json`; every other TypeScript package extends `node.json` only.

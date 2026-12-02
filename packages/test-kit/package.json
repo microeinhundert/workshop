@@ -1,7 +1,7 @@
 {
-  "name": "@studio/test-kit",
+  "name": "@microeinhundert/test-kit",
   "private": true,
-  "description": "Test support every Studio package can use: scripted operations, fetch and HTTP client stubs, a recording console, the lines one run printed to the test console, metric and log helpers, a fork that waits until the effect under test sleeps, git isolated from the machine's configuration, image fixtures, helpers that wait for a rendered view's outcome, Effect UI view hosts and accessibility checks.",
+  "description": "Test support every package of the workspace can use: scripted operations, fetch and HTTP client stubs, a recording console, the lines one run printed to the test console, metric and log helpers, a fork that waits until the effect under test sleeps, git isolated from the machine's configuration, image fixtures, helpers that wait for a rendered view's outcome, Effect UI view hosts and accessibility checks.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
@@ -13,24 +13,24 @@
   "scripts": {
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "lint": "studio-lint",
+    "lint": "house-lint",
     "test": "vp test",
-    "test:coverage": "STUDIO_COVERAGE=true vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
     "@effect/vitest": "4.1.6",
-    "@studio/effect-kit": "*",
+    "@microeinhundert/effect-kit": "*",
     "axe-core": "4.14.1",
     "effect": "4.1.6"
   },
   "devDependencies": {
     "@effect/platform-node": "4.1.6",
     "@effect/tsgo": "0.73.4",
-    "@studio/oxlint-config": "*",
-    "@studio/typescript-config": "*",
+    "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.0",
     "eslint-plugin-perfectionist": "5.14.0",

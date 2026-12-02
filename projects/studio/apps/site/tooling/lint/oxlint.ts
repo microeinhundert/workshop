@@ -1,0 +1,54 @@
+import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
+import { STUDIO_RULES } from '@microeinhundert/studio-lint-rules/rules';
+import type { OxlintConfig } from 'vite-plus/lint';
+
+import { GENERATED_PATHS } from '../vite/project-paths.ts';
+import { SITE_EXEMPTIONS } from './site-exemptions.ts';
+
+/**
+ * The house preset with the Studio's own rules.
+ */
+const PRESET_WITH_STUDIO_RULES = withRulePlugins(HOUSE_LINT, [STUDIO_RULES]);
+
+/**
+ * The Site's Oxlint configuration: the house preset with the Studio's own rules, the Site's architecture rule (the `site` plugin in
+ * `tooling/lint/`) and the Site's own exemptions. Generated files are not linted.
+ */
+export const SITE_LINT: OxlintConfig = {
+  ...PRESET_WITH_STUDIO_RULES,
+  ignorePatterns: GENERATED_PATHS,
+  jsPlugins: [...(PRESET_WITH_STUDIO_RULES.jsPlugins ?? []), './tooling/lint/site-plugin.ts'],
+  overrides: [...(PRESET_WITH_STUDIO_RULES.overrides ?? []), ...SITE_EXEMPTIONS],
+  rules: {
+    ...PRESET_WITH_STUDIO_RULES.rules,
+    // The UI kit's `Modal`, `AlertModal` and `Sheet` wrap the kit's `Dialog`, so their `onOpen` carries a request.
+    'house/child-named-messages': [
+      'error',
+      {
+        requestWrappers: ['AlertModal', 'Modal', 'Sheet'],
+      },
+    ],
+    // `libraryScene` renders the library page with `HtmlScene.make`, so its tests are scenes.
+    'house/effect-ui-test-file-kind': [
+      'error',
+      {
+        sceneHelpers: ['libraryScene'],
+      },
+    ],
+    // The Site lifts a `Result` with `domain(() => …)`, and no module reads configuration from the Worker's `env` record.
+    'house/no-effect-from-result': 'error',
+    // A command settles its call with `settleCall` (`src/shared/model/call-failure.ts`), never with `Effect.ignore`.
+    'house/no-silent-command-failure': 'error',
+    // The Worker reads a body into memory only through the bounded readers of `src/shared/api/byte-stream.ts`.
+    'house/no-unbounded-byte-buffer': 'error',
+    'house/no-worker-environment-import': 'error',
+    // A use case's `lib/*-service.ts` module exports exactly one service.
+    'house/single-service-module': 'error',
+    'site/hexagonal-architecture': 'error',
+    // `settleCall` lives in the Site (`src/shared/model/call-failure.ts`), so only the Site's commands can settle with it.
+    'studio/require-settle-call': 'error',
+    // Every statement of a per-user SQL adapter names `user_id`; one scoped elsewhere or global carries `studio-allow-unscoped-sql`.
+    'studio/require-user-scoped-sql': 'error',
+  },
+};
