@@ -7,7 +7,7 @@ FLUX Person Compose Studio composes a person into a scene with FLUX and keeps th
 - **The Site** ([`apps/site/`](apps/site/)) and the UI kit ([`packages/ui/`](packages/ui/)) follow [`apps/site/AGENTS.md`](apps/site/AGENTS.md): its workflow, gates and house-rule exemptions. The Site's conventions are [`apps/site/CONVENTIONS.md`](apps/site/CONVENTIONS.md), on top of the repository's [`docs/conventions.md`](../../docs/conventions.md), and its architecture is [`apps/site/ARCHITECTURE.md`](apps/site/ARCHITECTURE.md).
 - **The other workspaces** (the plugin, the browser-tests CLI and the packages in [`packages/`](packages/)) follow the repository's conventions, with the differences their `README.md` lists.
 - **The Studio's own lint rules** are `studio/…`, in [`packages/lint-rules/`](packages/lint-rules/) (`@microeinhundert/studio-lint-rules`); the Site enables them.
-- **Its own skills and rules** sit in [`.agents/`](.agents/) of this folder, beside the repository's playbooks of the stack (`effect`, `effect-ui`).
+- **Its own skills and rules** sit in [`.agents/`](.agents/) of this folder (with `.claude/skills` → `.agents/skills`), beside the repository's playbooks of the stack (`effect`, `effect-ui`): [`studio-effect`](.agents/skills/studio-effect/SKILL.md) and [`studio-effect-ui`](.agents/skills/studio-effect-ui/SKILL.md) hold the Site's exemplars for each rule of those playbooks, and [`.agents/rules/effect-ui.md`](.agents/rules/effect-ui.md) maps each `@effect/ui-kit` component to the `@microeinhundert/studio-ui` primitive to build on.
 
 ## Domain
 
