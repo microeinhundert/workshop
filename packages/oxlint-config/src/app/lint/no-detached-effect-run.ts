@@ -5,7 +5,7 @@ import { bannedMembersRule } from '../../shared/lib/banned-members.ts';
  * application loggers, error reporters or scheduler. A foreign Promise or stream callback is bridged on the calling
  * fiber's services instead. Every spelling counts: an aliased or namespace import of `effect/Effect` or `effect`, and a
  * function imported by name (`import { runPromise } from 'effect/Effect'`). Code with no application runtime around it
- * is exempt in the lint configuration: the browser entry points, the Site's `vite.config.ts` and
+ * is exempt in the lint configuration: the browser entry points, a package's `vite.config.ts` that runs one and
  * `src/app/coverage-run.ts` of this package, whose `COVERAGE` every package's `vite.config.ts` imports instead of
  * reading `HOUSE_COVERAGE` itself, so a detached run in any other `vite.config.ts` is reported.
  */

@@ -134,13 +134,5 @@ ruleTester.run('house/no-byte-arithmetic', noByteArithmetic, {
     'const version = 0x02_10_00_00;',
     'const pixels = 16_000_000;',
     'const width = 2048;',
-    {
-      code: 'const factor = base ** unit; const limit = 33_554_432;',
-      filename: '/repo/apps/site/src/shared/lib/byte-size-label.ts',
-    },
-    {
-      code: 'export const MAX_ORIGINAL_BYTES = 33_554_432;',
-      filename: '/repo/packages/image-search/src/shared/model/snapshot-download-target.ts',
-    },
   ],
 });

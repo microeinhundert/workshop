@@ -1714,7 +1714,6 @@
     "packages/oxlint-config/src/app/lint/child-named-messages.ts names studio",
     "packages/oxlint-config/src/app/lint/declared-dependencies.ts names studio",
     "packages/oxlint-config/src/app/lint/log-event-name.ts names studio",
-    "packages/oxlint-config/src/app/lint/no-byte-arithmetic.ts names studio",
     "packages/oxlint-config/src/app/lint/no-dom-outside-primitives.ts names studio",
     "packages/oxlint-config/src/app/lint/no-duration-string.ts names studio",
     "packages/oxlint-config/src/app/lint/no-encoded-failure-cause.ts names studio",

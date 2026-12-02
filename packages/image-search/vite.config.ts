@@ -11,6 +11,14 @@ const IMAGE_SEARCH_LINT: OxlintConfig = {
   overrides: [
     ...(HOUSE_LINT.overrides ?? []),
     {
+      // `MAX_ORIGINAL_BYTES` is loaded by the browser too, so it is a count of bytes rather than `ByteSize.mebibytes(32)`,
+      // whose module would add to the browser bundle; its test holds it to 32 MiB.
+      files: ['src/shared/model/snapshot-download-target.ts'],
+      rules: {
+        'house/no-byte-arithmetic': 'off',
+      },
+    },
+    {
       // The capture window counts in Berlin's calendar: its zone is built once, from an id every runtime knows.
       files: ['src/shared/model/capture-window.ts'],
       rules: {
