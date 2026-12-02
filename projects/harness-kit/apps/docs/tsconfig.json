@@ -4,5 +4,6 @@
     "jsx": "react-jsx",
     "types": ["node", "vite/client"]
   },
-  "include": ["examples/**/*.ts", "src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "vite.config.ts", "react-router.config.ts"]
+  "include": ["examples/**/*.ts", "src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "vite.config.ts", "react-router.config.ts"],
+  "exclude": ["src/app/**/+types"]
 }
