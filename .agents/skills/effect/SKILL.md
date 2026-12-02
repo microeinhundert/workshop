@@ -115,6 +115,7 @@ Project rules that shape every snippet below: arrow functions with block bodies 
 - **Calling Effect from foreign code**
   - Use: `ManagedRuntime.make(layer)` or `HttpRouter.toWebHandler` at module scope
   - Not: `Effect.runPromise(effect.pipe(Effect.provide(...)))` per call when a layer is reused
+  - Except: a hook of a build tool's configuration (a Vite plugin, a React Router `buildEnd` or `prerender`) provides the platform layer on each run (`Effect.provide(NodeServices.layer), Effect.runPromise`), since the configuration has no place to dispose a runtime and the layer acquires nothing until it is used
 - **Follow state across polls**
   - Use: `Stream.paginate(first, poll)` returning `[[value], Option<next>]`; `Effect.sleep` inside `poll` paces it
   - Not: `Stream.repeat` with mutable cursors
