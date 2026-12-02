@@ -27,6 +27,10 @@ A papercut is any small flaw met along the way that is not the task itself but c
 - **A subagent that cannot file issues** lists its papercuts in its report, each with where it is and why it hurts; the session that spawned it files them.
 - **Once the planned work is done**, take the papercuts up in the same session, on the same branch and pull request unless one is large enough to ship on its own. One that will not be fixed closes as `wontfix` with the reason in the final sweep (step 4). Done when every papercut found is fixed or closed with a reason.
 
+### Git workflow
+
+A session branch whose pull request already merged continues without a force push (`git merge -s ours` of the old remote branch onto a restart from `main`): see `docs/agents/git-workflow.md`.
+
 ### Triage labels
 
 The five default triage labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`. See `docs/agents/triage-labels.md`.
