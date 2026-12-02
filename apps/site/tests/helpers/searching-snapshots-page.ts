@@ -2,8 +2,9 @@ import { Component } from '@effect/ui';
 import type { Layer } from 'effect';
 
 import type { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';
+import { CopySnapshotId, RetrySnapshotList, SaveSnapshotChoice } from '#src/pages/snapshots/snapshots-page/snapshots-page-commands.ts';
 import { SNAPSHOTS_PAGE_LIST_LAYERS } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
-import { CopySnapshotId, RetrySnapshotList, SaveSnapshotChoice, SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
+import { SnapshotsPageNoDeps } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 
 /**
  * The snapshots page with the page's own layers (`SNAPSHOTS_PAGE_LIST_LAYERS`, `CopySnapshotId`, `RetrySnapshotList` and `SaveSnapshotChoice`) and

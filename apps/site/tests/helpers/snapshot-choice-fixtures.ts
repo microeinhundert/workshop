@@ -3,8 +3,8 @@ import { ToastIdSchema, Toasts } from '@studio/ui/shared/ui/studio-toasts/studio
 import { DateTime, Option } from 'effect';
 
 import { type SnapshotChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import { ReadRejectionTime, SaveSnapshotChoice } from '#src/pages/snapshots/snapshots-page/snapshots-page-commands.ts';
 import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { ReadRejectionTime, SaveSnapshotChoice } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 
 /**
