@@ -232,6 +232,9 @@ ruleTester.run('studio/package-layout', packageLayout, {
     accepted('tests/app/lint/package-layout.aspect.test.ts'),
     accepted('tests/shared/lib/effect-helper-names.test.ts'),
     accepted('tests/shared/lib/temporary-files.test.ts', OTHER_ROOT),
+    // `tests/files/` holds the tests of files that are no module (a stylesheet, a document): no module to mirror.
+    accepted('tests/files/no-such-module.test.ts'),
+    accepted('tests/files/deep/no-such-module.aspect.test.ts'),
     // Only a `<module>.test.ts` is checked: helpers and other files have no source counterpart.
     accepted('tests/helpers/any-name.ts'),
     accepted('tests/anything/deep/er/than/one/module.ts'),

@@ -339,7 +339,7 @@ const mirrorViolation = (root: string, relativePath: string): Option.Option<Viol
  * only, nothing nests more than one folder below a segment or an adapter, and every folder and module name is
  * kebab-case (dotted suffixes such as `.test.ts` allowed). `scripts/` and `tooling/` allow one folder; `tests/` mirrors the
  * source: a `<module>[.<aspect>].test.ts` there needs its module at the mirrored path (`src/`, `tooling/` or `scripts/`),
- * and only `helpers/` files have no source counterpart. At the package root only configuration files
+ * and only `helpers/` files and the tests of non-module files in `tests/files/` have no source counterpart. At the package root only configuration files
  * (`*.config.ts`) may sit. A file outside any package (no `package.json` above it) is not checked.
  */
 export const packageLayout = defineRule({
@@ -385,7 +385,7 @@ export const packageLayout = defineRule({
       unknownAdapter: '`{{name}}` is not an adapter of `app/`. Use one of: {{allowed}}, or put the module directly in `app/`.',
       unknownSegment: '`{{name}}` is not a segment. Use one of: {{allowed}}.',
       unmirrored:
-        '`{{path}}` tests no module: none of {{allowed}} exists. Name a test file after the module it tests (`tests/<path>/<module>[.<aspect>].test.ts` tests `src/<path>/<module>.ts`; `tests/tooling/…` and `tests/scripts/…` test `tooling/…` and `scripts/…`, `tests/helpers/<module>.test.ts` tests the helper `tests/helpers/<module>.ts`), or move or rename the file.',
+        '`{{path}}` tests no module: none of {{allowed}} exists. Name a test file after the module it tests (`tests/<path>/<module>[.<aspect>].test.ts` tests `src/<path>/<module>.ts`; `tests/tooling/…` and `tests/scripts/…` test `tooling/…` and `scripts/…`, `tests/helpers/<module>.test.ts` tests the helper `tests/helpers/<module>.ts`), put a test of a file that is no module (a stylesheet, a document) in `tests/files/`, or move or rename the file.',
       wrongLayer: '`src/{{path}}` is not in a layer of `src/`. Use one of: {{allowed}}, as `src/<layer>/…`.',
     },
     type: 'problem',

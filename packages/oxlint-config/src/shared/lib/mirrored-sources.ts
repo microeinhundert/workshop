@@ -18,6 +18,12 @@ const TOOLING_DIRECTORIES = ['scripts/', 'tooling/'];
 const HELPERS_DIRECTORY = 'helpers/';
 
 /**
+ * The test directory of the tests of files that are no module (a stylesheet, a document): there is no module to mirror,
+ * so a test file there names no source and is not checked.
+ */
+const FILES_DIRECTORY = 'tests/files/';
+
+/**
  * Whether a module path lies in one of the Node.js tooling directories.
  */
 const isToolingModule = (modulePath: string) => {
@@ -46,9 +52,13 @@ const moduleFiles = (modulePath: string) => {
  * tests `src/<path>/<module>.ts`, `tests/tooling/<path>/<module>[.<aspect>].test.ts` tests
  * `tooling/<path>/<module>.ts`, `tests/scripts/<path>/<module>[.<aspect>].test.ts` tests `scripts/<path>/<module>.ts` and
  * `tests/helpers/<path>/<module>[.<aspect>].test.ts` tests the helper `tests/helpers/<path>/<module>.ts`.
- * None when the path is not a test file.
+ * None when the path is not a test file, or is one below `tests/files/`, which tests files that are no module.
  */
 export const mirroredSources = (testPath: string): Option.Option<readonly string[]> => {
+  if (pipe(testPath, String.startsWith(FILES_DIRECTORY))) {
+    return Option.none();
+  }
+
   return pipe(
     testPath,
     String.match(TEST_FILE),
