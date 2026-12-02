@@ -1,0 +1,43 @@
+import { COVERAGE } from '@studio/oxlint-config/coverage-run';
+import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { defineConfig } from 'vite-plus';
+import type { OxlintConfig } from 'vite-plus/lint';
+
+/**
+ * Where a house rule does not apply in this package, with its reason.
+ */
+const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
+  {
+    // Vite takes its configuration as a default export.
+    files: ['vite.config.ts'],
+    rules: {
+      'import/no-default-export': 'off',
+    },
+  },
+];
+
+export default defineConfig({
+  lint: {
+    ...STUDIO_LINT,
+    overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+  },
+  test: {
+    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
+    coverage: {
+      enabled: COVERAGE,
+      include: ['src/**/*.ts'],
+      provider: 'v8',
+      // A failing suite still prints the coverage table and the thresholds it misses, so one run shows both.
+      reportOnFailure: true,
+      thresholds: {
+        branches: 90,
+        functions: 90,
+        lines: 90,
+      },
+    },
+    include: ['tests/**/*.test.ts'],
+    isolate: false,
+    restoreMocks: true,
+    unstubGlobals: true,
+  },
+});

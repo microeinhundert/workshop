@@ -21,7 +21,7 @@ Development rules for the Site are in [`apps/site/AGENTS.md`](apps/site/AGENTS.m
 
 ## Development
 
-The repository is one npm workspace with the packages in `apps/` and `packages/`; [Turborepo](https://turborepo.dev) runs their tasks ([`turbo.json`](turbo.json) and each package's `turbo.json`):
+The repository is one npm workspace with the packages in `apps/` and `packages/`, which [#1007](https://github.com/microeinhundert/flux-person-compose-studio/issues/1007) restructures into one folder per project under `projects/`; [`@microeinhundert/workspace-checks`](packages/workspace-checks/README.md) checks that structure, against a record of what is still to move; [Turborepo](https://turborepo.dev) runs their tasks ([`turbo.json`](turbo.json) and each package's `turbo.json`):
 
 ```sh
 npm ci                # install every package; patches TypeScript for Effect and generates the CSS-module typings

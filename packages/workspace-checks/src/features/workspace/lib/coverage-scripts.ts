@@ -1,5 +1,7 @@
 import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Record, Schema, String, Tuple } from 'effect';
 
+import { workspaceFolders, workspaceGlobs } from '#src/shared/api/workspaces.ts';
+
 /**
  * The one form a package's `test:coverage` script takes: environment assignments, the coverage switch among them, then
  * `vp test` with no argument of its own. The package's `vite.config.ts` turns the coverage on from `STUDIO_COVERAGE`, so
@@ -28,13 +30,6 @@ export const flagEndedCoverageScripts = (scripts: CoverageScripts): CoverageScri
 };
 
 /**
- * The root manifest's `workspaces` globs, each a folder followed by `/*`.
- */
-const RootManifestSchema = Schema.Struct({
-  workspaces: Schema.Array(Schema.String.check(Schema.isPattern(/\/\*$/u))),
-});
-
-/**
  * A package manifest, reduced to its `test:coverage` script.
  */
 const PackageManifestSchema = Schema.Struct({
@@ -42,11 +37,6 @@ const PackageManifestSchema = Schema.Struct({
     'test:coverage': Schema.String.pipe(Schema.optionalKey),
   }).pipe(Schema.optionalKey),
 });
-
-/**
- * Decodes the text of the root `package.json`.
- */
-const decodeRootManifest = Schema.decodeEffect(Schema.fromJsonString(RootManifestSchema));
 
 /**
  * Decodes the text of a package's `package.json`.
@@ -79,33 +69,16 @@ const coverageScript = Effect.fn('coverageScript')(function* (root: string, fold
 });
 
 /**
- * The package folders below the root that a `workspaces` glob (`apps/*`) names, relative to the root.
- */
-const workspaceFolders = Effect.fn('workspaceFolders')(function* (root: string, workspace: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const parent = pipe(workspace, String.slice(0, -2));
-  const names = yield* fileSystem.readDirectory(path.join(root, parent));
-
-  return Array.map(names, (name) => {
-    return path.join(parent, name);
-  });
-});
-
-/**
  * The `test:coverage` script of every workspace package that has one, by its folder relative to the repository root
  * (`apps/site`), from the folders the root manifest's `workspaces` name.
  */
 export const workspaceCoverageScripts = Effect.fn('workspaceCoverageScripts')(function* (root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const text = yield* fileSystem.readFileString(path.join(root, 'package.json'));
-  const { workspaces } = yield* decodeRootManifest(text);
+  const globs = yield* workspaceGlobs(root);
 
   const folders = yield* Effect.forEach(
-    workspaces,
-    (workspace) => {
-      return workspaceFolders(root, workspace);
+    globs,
+    (glob) => {
+      return workspaceFolders(root, glob);
     },
     {
       concurrency: 'unbounded',

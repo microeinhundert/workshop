@@ -1,14 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { Effect, FileSystem, Path, Record } from 'effect';
 
-import { unindent } from '#src/shared/lib/unindent.ts';
-import { claudeServers, codexServers } from '#tooling/agents/mcp-servers.ts';
-
-/**
- * The repository root, five folders above this file's folder.
- */
-const REPOSITORY_ROOT = ['..', '..', '..', '..', '..'];
+import { claudeServers, codexServers } from '#src/features/agents/lib/mcp-servers.ts';
+import { workspaceRoot } from '#src/shared/lib/workspace-root.ts';
 
 /**
  * A Codex configuration with a remote and a local server, comments and blank lines.
@@ -87,7 +83,7 @@ layer(NodeServices.layer)('MCP server configurations', (it) => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = path.join(import.meta.dirname, ...REPOSITORY_ROOT);
+      const root = yield* workspaceRoot(import.meta.dirname);
       const claudeText = yield* fileSystem.readFileString(path.join(root, '.mcp.json'));
       const codexText = yield* fileSystem.readFileString(path.join(root, '.codex', 'config.toml'));
       const claude = yield* claudeServers(claudeText);

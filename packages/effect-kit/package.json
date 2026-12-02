@@ -5,8 +5,7 @@
   "type": "module",
   "imports": {
     "#src/*": "./src/*",
-    "#tests/*": "./tests/*",
-    "#tooling/*": "./tooling/*"
+    "#tests/*": "./tests/*"
   },
   "exports": {
     ".": {

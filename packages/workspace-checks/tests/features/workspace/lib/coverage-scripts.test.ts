@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 
-import { flagEndedCoverageScripts, isOpenCoverageScript } from '#tooling/workspace/coverage-scripts.ts';
+import { flagEndedCoverageScripts, isOpenCoverageScript } from '#src/features/workspace/lib/coverage-scripts.ts';
 
 describe('coverage scripts', () => {
   describe('isOpenCoverageScript', () => {

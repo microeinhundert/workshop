@@ -1,0 +1,41 @@
+{
+  "name": "@microeinhundert/workspace-checks",
+  "private": true,
+  "description": "The repository-wide checks: where each workspace sits and what it is called, which workspaces depend on which, where a project's name may appear, the retired names, each project's own files, the MCP configuration parity, the Effect playbook's primitive map and the coverage-script convention.",
+  "type": "module",
+  "imports": {
+    "#scripts/*": "./scripts/*",
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
+  },
+  "scripts": {
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "studio-lint",
+    "record": "node scripts/record-violations.ts && vp fmt data/recorded-violations.json",
+    "test": "vp test",
+    "test:coverage": "STUDIO_COVERAGE=true vp test",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.1.6",
+    "@studio/effect-kit": "*",
+    "effect": "4.1.6"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.73.4",
+    "@effect/vitest": "4.1.6",
+    "@studio/oxlint-config": "*",
+    "@studio/test-kit": "*",
+    "@studio/typescript-config": "*",
+    "@types/node": "26.6.6",
+    "@vitest/coverage-v8": "5.1.0",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vite-plus": "1.7.0"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

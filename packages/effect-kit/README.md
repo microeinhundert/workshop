@@ -68,19 +68,6 @@ const script = unindent`
 
 `studio/require-unindent` reports a multi-line template literal with a line at column 0 that is not tagged `unindent`; `@studio/oxlint-config`, which this package lints with and so cannot depend on, indents its snippets where the indentation does not matter.
 
-## The repository's agent resources are checked here
-
-`tooling/agents/` holds two checks of files the repository keeps for its agents, which no other package owns, run with this package's tests:
-
-- `tests/tooling/agents/primitive-map.test.ts` checks the Effect playbook's [primitive map](../../.agents/skills/effect/references/primitive-map.md) that `effect-auditor` searches with: every module it names exists in the installed packages and is exported, and every command it shows is a single read-only `grep`, `find` or `sed -n`, so the map fails when an Effect upgrade renames or removes a module.
-- `tests/tooling/agents/mcp-servers.test.ts` checks that `.mcp.json` (Claude Code) and `.codex/config.toml` (Codex) declare the same MCP servers with the same addresses, commands and arguments.
-
-This package's `turbo.json` adds the primitive map, `.mcp.json` and `.codex/config.toml` to the inputs of `test` and `test:coverage`, so the checks rerun when one of them changes.
-
-## Every package's coverage script passes its arguments on
-
-Every workspace package's `test:coverage` script is `STUDIO_COVERAGE=true vp test`, and its `vite.config.ts` turns the coverage on (`coverage.enabled`) with `COVERAGE` of `@studio/oxlint-config/coverage-run`, which reads `STUDIO_COVERAGE`, so the arguments after `npm run test:coverage --` (`run <files>`, `<files>`, `--run`, `--coverage.include=<file>`) read as they would after `vp test`; a script ending in a flag (`vp test --coverage`) takes a trailing `run` as that flag's value or a file filter. `tests/tooling/workspace/coverage-scripts.workspace.test.ts` reads every package manifest the root `package.json`'s `workspaces` name and fails on a script of any other form (`isOpenCoverageScript`, `tooling/workspace/coverage-scripts.ts`). This package's `turbo.json` adds those manifests to the inputs of `test` and `test:coverage`, so the test reruns when one changes.
-
 ## ServerOnlyCause
 
 The schema of the `cause` field of a failure class (`Schema.TaggedError`): the underlying error, kept for diagnostics only. It never encodes, so the message of a foreign error a failure wraps cannot reach a client over RPC or MCP, and a decoded failure carries none. The Site's `FAILURE_FIELDS`, the finder's failures and the failures of `@studio/ui` share this one codec.

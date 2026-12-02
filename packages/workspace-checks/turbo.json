@@ -1,0 +1,14 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tags": ["tooling"],
+  "tasks": {
+    "test": {
+      "description": "Runs every suite, including the checks of the whole repository: they read every tracked file, so every file of the repository is an input.",
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/**"]
+    },
+    "test:coverage": {
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/**"]
+    }
+  }
+}

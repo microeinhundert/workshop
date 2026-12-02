@@ -1,6 +1,6 @@
 import { Array, Effect, Filter, Function, Option, pipe, Record, Schema, String } from 'effect';
 
-import { McpConfigInvalid } from '#tooling/agents/mcp-server-failures.ts';
+import { McpConfigInvalid } from '#src/features/agents/lib/mcp-server-failures.ts';
 
 /**
  * An MCP server as both agent configurations declare it, reduced to what decides how it starts: the address of a remote

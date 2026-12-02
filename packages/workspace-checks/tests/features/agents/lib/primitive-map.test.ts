@@ -1,14 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { unindent } from '@studio/effect-kit';
 import { Array, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 
-import { unindent } from '#src/shared/lib/unindent.ts';
-import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, parseSpecifier, tasksWithoutModules } from '#tooling/agents/primitive-map.ts';
-
-/**
- * The repository root, five folders above this file's folder.
- */
-const REPOSITORY_ROOT = ['..', '..', '..', '..', '..'];
+import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, parseSpecifier, tasksWithoutModules } from '#src/features/agents/lib/primitive-map.ts';
+import { workspaceRoot } from '#src/shared/lib/workspace-root.ts';
 
 /**
  * The map's path relative to the repository root.
@@ -166,7 +162,7 @@ layer(NodeServices.layer)('Primitive map', (it) => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = path.join(import.meta.dirname, ...REPOSITORY_ROOT);
+      const root = yield* workspaceRoot(import.meta.dirname);
       yield* assertInstalled(root);
 
       const text = yield* fileSystem.readFileString(path.join(root, ...PRIMITIVE_MAP));
