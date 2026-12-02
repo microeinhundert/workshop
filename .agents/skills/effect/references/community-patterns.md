@@ -90,7 +90,6 @@ export const layer = Layer.effect(Drafts, make);
 const AppLive = Layer.mergeAll(Drafts.layer, Generations.layer, Results.layer).pipe(Layer.provideMerge(Storage.layer), Layer.provide(Clock.layer));
 ```
 
-
 The per-user part of an application's graph is not a layer: it is a `Context` of the user's repositories that a wrapper provides around each use-case call, while the application layer is built once per isolate. If opening a user's repositories ever gets expensive, consider `LayerMap.Service` ✅ keyed by user id. Where the adapters are cheap, that is unnecessary.
 
 ### 1.3 Service-driven development and ports
@@ -99,11 +98,9 @@ The per-user part of an application's graph is not a layer: it is a `Context` of
 
 - Swap real I/O for `Layer.succeed(Port, Port.of({...}))` in tests. No module mocks; cloudstash decision 0005 bans them.
 
-
 ### 1.4 `ManagedRuntime` / `run*` only at boundaries
 
 **Rationale.** In t3code, Barake and opencode, `Effect.run*` appears only in entry points: the Worker `fetch`, HTTP boundary glue, and the atom runtime. Never call it inside Effect code. Bridge callbacks with `Effect.callback`, `Queue`, `Deferred` or `FiberSet`.
-
 
 ### 1.5 Wrapping a Promise SDK
 
@@ -121,7 +118,6 @@ const use = Effect.fn('Generator.use')(function* <A>(call: (signal: AbortSignal)
 ```
 
 `Effect.tryPromise({ try: (signal) => …, catch })` passes an `AbortSignal` that fires on interruption ✅.
-
 
 ---
 
@@ -160,7 +156,6 @@ export class StorageFailure extends Schema.TaggedError<StorageFailure>()('Storag
 - Never use `instanceof`, and never write a generic `toXError(unknown)` helper (Barake RULES.md).
 - Add a log or span before any catch-all or retry, so failures are not silently dropped. 14.ai calls the risk "happy path bias"; Niser gives the same advice.
 
-
 ### 2.3 Map errors at the transport layer, in one place
 
 **Rationale.** The domain error union is mapped once per transport.
@@ -179,7 +174,6 @@ const hideUnexpected = Effect.fn('Http.hideUnexpected')(function* (cause: Cause.
 
 `HttpServerResponse.json` returns an `Effect` that can fail with `HttpBodyError` ✅.
 
-
 ### 2.4 Defects are bugs, not control flow
 
 **Rationale.**
@@ -187,7 +181,6 @@ const hideUnexpected = Effect.fn('Http.hideUnexpected')(function* (cause: Cause.
 - Configuration or invariant failures at startup can `orDie` (effect-solutions).
 - Barake's stricter house rule bans `orDie`. Instead, use `Effect.die` in explicit `catchTag` branches, so the reason for the defect is visible.
 - Handle defects once, at the edge, with `Effect.catchCause` / `catchDefect` ✅.
-
 
 ---
 
@@ -205,7 +198,6 @@ export const PromptText = Schema.NonEmptyString.check(Schema.isTrimmed(), Schema
 
 - opencode attaches `statics(schema => ({ create: () => schema.make('ses_' + ...) }))` for id creation ⚠️. `statics` is a house helper, not Effect.
 
-
 ### 3.2 Records, variants and tagged unions
 
 **Rationale.**
@@ -219,7 +211,6 @@ export const PromptText = Schema.NonEmptyString.check(Schema.isTrimmed(), Schema
 export const GenerationState = Schema.Union([Queued, Running, Succeeded, Failed]).pipe(Schema.toTaggedUnion('_tag'));
 ```
 
-
 ### 3.3 Decode once at every boundary; JSON only through Schema
 
 **Rationale.** All codebases and guides agree:
@@ -228,12 +219,10 @@ export const GenerationState = Schema.Union([Queued, Running, Succeeded, Failed]
 - Use `Schema.fromJsonString(S)` / `Schema.UnknownFromJsonString` ✅. Never use `JSON.parse` / `stringify` (opencode, Barake, huly-mcp).
 - Derive types with `typeof S.Type`; never write a parallel interface (huly-mcp).
 
-
 ### 3.4 Schema-derived JSON Schema for tool contracts
 
 **Rationale.** huly-mcp builds MCP `inputSchema` from the same Schema it decodes with:
 `JsonSchema.toDocumentDraft07(Schema.toJsonSchemaDocument(schema, { onExcessProperty: 'error' }))`. `toJsonSchemaDocument` ✅; the `JsonSchema` conversion function name is ⚠️.
-
 
 ---
 
@@ -282,7 +271,6 @@ export default {
 - **Status.** This is ⚠️ unverified end-to-end on 4.1.4. Whether the cached router leaks `Layer.CurrentMemoMap` into request-time `Effect.provide` calls was not verified.
 - **Defensive variant.** If in doubt, copy alchemy: `Layer.buildWithMemoMap(...)` then `Effect.map(Context.omit(Layer.CurrentMemoMap))` ✅. Both exports exist.
 
-
 ### 4.2 One `Context.Service` per binding, built by a validated layer
 
 **Rationale.** effect-cf (`R2.ts`, `Binding.ts`), liminal (`R2.ts`) and Mattrax (`packages/enterprise-core/src/r2.ts`) follow the same rules:
@@ -303,7 +291,6 @@ export const layerFromBucket = (bucket: R2Bucket) => {
 };
 ```
 
-
 ### 4.3 env → config: decode strings once, keep secrets `Redacted`
 
 **Rationale.**
@@ -312,14 +299,12 @@ export const layerFromBucket = (bucket: R2Bucket) => {
 - **peterpme's skill** forbids `Config` for Worker settings and passes explicit, Schema-decoded values instead. Its argument is that config is static per deploy and explicit values are simpler.
 - **Mattrax** decodes `env` with Schema once, from `import { env } from 'cloudflare:workers'`.
 
-
 ### 4.4 `waitUntil` as a service
 
 **Rationale.** effect-cf `WorkerContext.waitUntil(effect)` and alchemy `EventLifetime.runInBackground` work the same way:
 
 - Run the effect as `Effect.runPromiseWith(context)(Effect.scoped(effect))` ✅, register the promise with `ctx.waitUntil`, and log failures.
 - Never use request-scoped resources inside it. The response scope may already be closed (effect#10364, open).
-
 
 ### 4.5 Client abort → interruption, streaming keeps the scope
 
@@ -328,13 +313,11 @@ export const layerFromBucket = (bucket: R2Bucket) => {
 - **Abort.** alchemy and effect-cf map `request.signal` abort to fiber interruption, and keep the event alive with `waitUntil` until finalizers finish. On Workers, `request.signal` fires on a client disconnect only from `compatibility_date` 2026-11-17, or earlier with the `enable_request_signal` compatibility flag (Cloudflare docs, Workers "Request" API and the changelog "Request.signal will be enabled by default in Workers on November 17"). An application keeps the event alive the same way: it passes a promise to `ExecutionContext.waitUntil`, which a global middleware finalizer on the request scope settles once the scope has closed, after the interrupted handler fibers finish their uninterruptible writes. Setting `compatibility_flags: ['enable_request_signal']` enables only this behaviour without the date's other runtime defaults, so a disconnect interrupts the request's fiber. A write must not be cut half done: a route that is one write is registered `uninterruptible: true` of `HttpRouter.route`; an operation that calls a provider or downloads first wraps only its write step in `Effect.uninterruptible`.
 - **Streaming.** For streamed bodies, `HttpEffect.scopeTransferToStream(response)` keeps the scope open while the body is sent, which `toWebHandlerWith` already does for every stream body it sends; calling it by hand is banned (`house/no-manual-scope-transfer`).
 
-
 ### 4.6 Durable Objects (if an application adds them)
 
 - The DO owns one `ManagedRuntime` built in its constructor, which lives as long as the object (liminal `ActorRuntime.ts`, jpowersdev guide).
 - All entry methods call `this.runtime.runPromise(effect.pipe(Effect.onError(Effect.logError)))`.
 - `effect/rpc` over a WebSocket in a DO: `RpcServer.makeProtocolWithHttpEffectWebsocket` ✅ + `RpcServer.make(group)` + `Effect.forkScoped`.
-
 
 ---
 
@@ -352,7 +335,6 @@ export const LoadDraft = Rpc.make('LoadDraft', { error: DraftError, payload: { d
 
 export const AppRpcs = RpcGroup.make(LoadDraft, SaveDraft, WatchGeneration).middleware(UserScope);
 ```
-
 
 ### 5.2 Handlers: `group.toLayer(Effect.gen(...))` + `group.of({...})`, handlers only delegate
 
@@ -372,11 +354,9 @@ export const AppRpcHandlers = AppRpcs.toLayer(
 - **Serving over HTTP:** `RpcServer.layerHttp({ group, path: '/rpc', protocol: 'http' })` ✅ + `RpcSerialization.layerNdjson` (or `layerJson`) ✅.
 - **Serving over WebSocket:** `RpcServer.makeProtocolWithHttpEffectWebsocket` ✅ (t3code).
 
-
 ### 5.3 Instrument RPC with group middleware, not inside handlers
 
 **Rationale.** t3code's `RpcInstrumentation.ts` wraps every RPC in an `RpcMiddleware` that records metrics and spans. Handlers only call `Effect.annotateCurrentSpan` ✅ for domain attributes.
-
 
 ### 5.4 HTTP client hygiene
 
@@ -397,14 +377,12 @@ const fetchJob = Effect.fn('Generator.fetchJob')(function* (jobId: JobId) {
 });
 ```
 
-
 ### 5.5 MCP: Schema-first tools; prefer `Tool`/`Toolkit` + `McpServer.toolkit`, hand-roll only when needed
 
 **Rationale.**
 
 - **huly-mcp** (the largest v4 MCP server) uses `McpServer.addTool` imperatively with a Schema-derived `inputSchema`. Tool descriptions are written for LLM readers, and errors are mapped to MCP codes centrally. It patches `effect` to add unknown-tool handling, which is a sign of the limits of the imperative API.
 - **The official declarative path** is `Tool.make` + `Toolkit.make` + `McpServer.toolkit` / `registerToolkit` ✅, plus `McpServer.layerHttp` ✅. It derives JSON Schema and decoding from the same Schema.
-
 
 ---
 
@@ -434,7 +412,6 @@ export const saveDraftAtom = AppClient.mutation('SaveDraft');
 - **Query options:** `timeToLive` and `serializationKey` ✅ (for hydration).
 - **Status:** `AtomRpc.Service` options, `query` and `mutation` ✅. The exact `RpcClient.layerProtocolHttp` options ⚠️.
 
-
 ### 6.2 Derived atoms, equality and lifetime
 
 - Derive with `Atom.map`. Add `Atom.withEquality(Equal.equals)` so structurally equal results do not re-render (t3code `state/vcs.ts`).
@@ -442,11 +419,9 @@ export const saveDraftAtom = AppClient.mutation('SaveDraft');
 - Render `AsyncResult` exhaustively with `AsyncResult.match(result, { onInitial, onFailure, onSuccess })` ✅ (beep `App.tsx`). Use `AsyncResult.builder` ✅ for richer cases (waiting, interrupted).
 - Use a single `Atom.runtime(layer)` per app, so all atoms share one MemoMap (Barake).
 
-
 ### 6.3 Streaming RPC into atoms
 
 **Rationale.** Barake's `effect-atom-chat` streams results into the UI. A `stream: true` RPC queried through `AtomRpc` yields an `Atom.Writable<PullResult>` ✅ that pulls chunks progressively.
-
 
 ---
 
@@ -469,7 +444,6 @@ it.effect('reuses the stored result', () => {
 });
 ```
 
-
 ### 7.2 Never synchronise on wall-clock time
 
 **Rationale.** Barake RULES.md and beep `.patterns/testing-patterns.md`:
@@ -485,7 +459,6 @@ yield * TestClock.adjust(Duration.seconds(30));
 const status = yield * Fiber.join(fiber);
 ```
 
-
 ### 7.3 Exercise the real composition; replace only true external edges
 
 **Rationale.**
@@ -494,7 +467,6 @@ const status = yield * Fiber.join(fiber);
 - opencode blocks the network in tests by providing a refusing `FetchHttpClient.Fetch` ✅ (`packages/core/test/lib/effect.ts`), so accidental real HTTP fails loudly.
 - For RPC, use `RpcTest.makeClient(group)` ✅ against the handler layer. It needs no HTTP.
 - For Workers bindings, effect-cf's `Vitest.layer` takes `WorkerEnvironment` from `cloudflare:test`. Where vitest-pool-workers cannot be used (Vitest 5 vs pool support), an in-memory R2 stand-in serves instead.
-
 
 ---
 
@@ -510,7 +482,6 @@ const status = yield * Fiber.join(fiber);
 
 **Workers cost.** `Effect.fn` captures stack traces, which costs startup CPU (effect#8038). The mitigation in the surveybeat research is `Error.stackTraceLimit = 0` in production builds ⚠️.
 
-
 ### 8.2 Structured logs, annotated; spans at I/O boundaries
 
 **Rationale.**
@@ -519,7 +490,6 @@ const status = yield * Fiber.join(fiber);
 - On Workers, `Logger.layer([Logger.consoleStructured])` ✅ (or `consoleJson`) makes Workers Logs index the fields (peterpme).
 - Set the level through `References.MinimumLogLevel` ✅, e.g. from `env.DEBUG` (alchemy).
 - Niser: put `withSpan` inside `Effect.result` so the span records the failure. Use `Clock`, not `Date.now()`.
-
 
 ### 8.3 Tracing export on Workers is hard; do it per event or not at all
 
@@ -532,7 +502,6 @@ const status = yield * Fiber.join(fiber);
   - effect-cf `CloudflareTracer.layer` maps Effect spans into Cloudflare's native trace view. It must be in the per-event layer.
   - liminal proxies `/otel/v1/*` from the browser through the Worker.
 - **Node apps** (opencode) use `OtlpLogger.make` ✅ from `effect/observability`, plus `@effect/opentelemetry` `NodeSdk`.
-
 
 ---
 
