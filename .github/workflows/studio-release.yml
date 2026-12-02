@@ -1,15 +1,17 @@
 name: Studio release
 
-# Pushing a tag such as v1.2.0 verifies the commit, then publishes a GitHub release with the Site's built Worker and the plugin.
-# Publishing the Site to ChatGPT Sites and updating the plugin through Plugin Creator stay manual steps; see the README.
+# Pushing a tag studio@x.y.z (such as studio@1.2.0) verifies the commit with CI and the Studio's workflow, then publishes
+# a GitHub release with the Site's built Worker and the plugin. The Studio's earlier releases were tagged v1.2.0 and keep
+# those tags. Publishing the Site to ChatGPT Sites and updating the plugin through Plugin Creator stay manual steps; see
+# projects/studio/README.md.
 on:
   push:
-    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+    tags: ['studio@[0-9]+.[0-9]+.[0-9]+*']
 
 permissions: {}
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: studio-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -60,14 +62,16 @@ jobs:
         env:
           TURBO_TELEMETRY_DISABLED: '1'
         run: npx turbo run build --filter=@microeinhundert/studio-site --output-logs=new-only --ui=stream
+      # The assets keep the names of the releases before the studio@ tags: the version after a v (site-v1.2.0).
       - name: Package the release assets
         env:
           TAG: ${{ github.ref_name }}
         run: |
+          version="${TAG#studio@}"
           mkdir release
-          tar -czf "release/flux-person-compose-studio-site-$TAG.tar.gz" -C projects/studio/apps/site/dist .
+          tar -czf "release/flux-person-compose-studio-site-v$version.tar.gz" -C projects/studio/apps/site/dist .
           npm exec -- studio-plugin stage projects/studio/apps/plugin "$RUNNER_TEMP/plugin-stage"
-          (cd "$RUNNER_TEMP/plugin-stage" && zip -qr "$GITHUB_WORKSPACE/release/flux-person-compose-studio-plugin-$TAG.zip" .)
+          (cd "$RUNNER_TEMP/plugin-stage" && zip -qr "$GITHUB_WORKSPACE/release/flux-person-compose-studio-plugin-v$version.zip" .)
           (cd release && sha256sum -- * > SHA256SUMS)
       - name: Upload the release assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -85,16 +89,26 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-assets
           path: release
+      # The notes list the changes since the Studio's previous release: its latest studio@ tag, or before the first one
+      # its latest v tag, never another project's tag.
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          prerelease=()
-          [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
-          gh release create "$TAG" release/* --verify-tag --generate-notes --title "$TAG" "${prerelease[@]}"
+          version="${TAG#studio@}"
+          previous="$(git tag --list 'studio@*' --sort=-v:refname | grep -vxF "$TAG" | head -n 1 || true)"
+          [[ -z "$previous" ]] && previous="$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1 || true)"
+          options=(--verify-tag --generate-notes --title "$TAG")
+          [[ -n "$previous" ]] && options+=(--notes-start-tag "$previous")
+          [[ "$version" == *-* ]] && options+=(--prerelease)
+          gh release create "$TAG" release/* "${options[@]}"

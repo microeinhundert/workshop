@@ -18,4 +18,4 @@ FLUX Person Compose Studio composes a person into a scene with FLUX and keeps th
 
 - `npm run dev` at the repository root serves the Site; while it runs, the `effect-ui-devtools` MCP server reads its Effect UI messages and state.
 - The Site's browser checks are `npm run browser-tests -- <command>` ([`apps/browser-tests/README.md`](apps/browser-tests/README.md)); CI runs them in the Studio's own workflow, [`.github/workflows/studio.yml`](../../.github/workflows/studio.yml), beside the Sites checkout build.
-- The Studio's release workflow is [`.github/workflows/studio-release.yml`](../../.github/workflows/studio-release.yml); publishing the Site to ChatGPT Sites and updating the plugin stay manual ([`README.md`](README.md)).
+- The Studio's releases are `studio@x.y.z` tags on `main`, released by [`.github/workflows/studio-release.yml`](../../.github/workflows/studio-release.yml); publishing the Site to ChatGPT Sites and updating the plugin stay manual ([`README.md`](README.md)).
