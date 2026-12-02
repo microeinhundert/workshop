@@ -1,0 +1,81 @@
+import { unindent } from '@microeinhundert/effect-kit';
+import { Effect, Option, Schema } from 'effect';
+import type { Plugin } from 'vite-plus';
+
+import type { SiteLocation } from '#src/app/vite/site-location.ts';
+
+/**
+ * The import name of the module that tells the shell's app which project it builds.
+ */
+const MODULE_ID = 'virtual:docs-site';
+
+/**
+ * The id Vite gives the generated module: the `\0` prefix keeps other plugins from reading it as a file.
+ */
+const RESOLVED_ID = `\0${MODULE_ID}`;
+
+/**
+ * A text as a JavaScript string literal.
+ */
+const literal = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
+
+/**
+ * Where a project's sub-site is built from: the module that exports its contribution, and where the sub-site is served.
+ */
+export interface DocsSite {
+  readonly contributionModule: string;
+  readonly location: SiteLocation;
+}
+
+/**
+ * The id Vite loads the module by, none for any other import.
+ */
+export const resolveSiteModule = (moduleName: string) => {
+  return Option.liftPredicate(RESOLVED_ID, () => {
+    return moduleName === MODULE_ID;
+  });
+};
+
+/**
+ * The source of `virtual:docs-site`: the project's contribution, what the app reads of it by name, and the place its
+ * sub-site is served, which the app imports instead of importing a project, so the shell's source names none. None for
+ * any other module id.
+ */
+export const loadSiteModule = Effect.fn('loadSiteModule')(function* (site: DocsSite, moduleName: string) {
+  if (moduleName !== RESOLVED_ID) {
+    return Option.none<string>();
+  }
+
+  const contribution = yield* literal(site.contributionModule);
+  const project = yield* literal(site.location.project);
+  const base = yield* literal(site.location.base);
+  const url = yield* literal(site.location.url);
+
+  return Option.some(unindent`
+    import contribution from ${contribution};
+    export const CONTRIBUTION = contribution;
+    export const DOCS_TITLE = contribution.title;
+    export const REPOSITORY_URL = contribution.repositoryUrl;
+    export const SOCIAL_CARD_ALT = contribution.socialCard.alt;
+    export const SOCIAL_CARD_SVG = contribution.socialCard.svg;
+    export const PROJECT = ${project};
+    export const SITE_BASE = ${base};
+    export const SITE_URL = ${url};
+  `);
+});
+
+/**
+ * The Vite plugin that serves `virtual:docs-site` for the project being built. Vite calls its hooks outside any
+ * application runtime, so `load` starts its own effect and hands Vite the promise it awaits.
+ */
+export const docsSitePlugin = (site: DocsSite): Plugin => {
+  return {
+    load: (moduleName) => {
+      return loadSiteModule(site, moduleName).pipe(Effect.map(Option.getOrNull), Effect.runPromise);
+    },
+    name: 'docs-site',
+    resolveId: (moduleName) => {
+      return Option.getOrNull(resolveSiteModule(moduleName));
+    },
+  };
+};

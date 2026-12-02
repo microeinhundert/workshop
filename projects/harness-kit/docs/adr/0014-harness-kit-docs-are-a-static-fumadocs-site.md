@@ -22,3 +22,4 @@ The docs are their own app, `apps/docs/` (`@microeinhundert/docs`), built with f
 
 - The repository holds React and `.tsx` files in `apps/docs/` only; the Site stays on Effect UI.
 - A page exists only if the build prerendered it; a path with no file is answered in the browser.
+- Amended by the repository's 0015: the app is now the repository's docs shell (`apps/docs/`, `@microeinhundert/docs`), and harness-kit's pages, generators and tests are its contribution in `projects/harness-kit/apps/docs/` (`@microeinhundert/harness-kit-docs`), served at `/<base>/harness-kit/`.

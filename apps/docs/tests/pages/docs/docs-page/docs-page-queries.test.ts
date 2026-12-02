@@ -5,7 +5,7 @@ import { deserializePageTree } from 'fumadocs-core/source/client';
 import { docsPageData } from '#src/pages/docs/docs-page/docs-page-queries.ts';
 
 describe('docsPageData', () => {
-  it.effect('gives the MDX file a docs URL names and the sidebar that lists it, its sections open, Internals last', () => {
+  it.effect('gives the MDX file a docs URL names and the sidebar that lists it, its sections open', () => {
     return Effect.gen(function* () {
       const data = yield* docsPageData('');
 
@@ -17,7 +17,7 @@ describe('docsPageData', () => {
       });
 
       assert.strictEqual(sidebar.children[0]?.$id, 'index.mdx');
-      assert.lengthOf(sections, 9);
+      assert.lengthOf(sections, 1);
       assert.isTrue(
         Array.every(sidebar.children, (node) => {
           return node.type !== 'folder';
@@ -28,12 +28,12 @@ describe('docsPageData', () => {
 
   it.effect("gives what the page's head says of it: its title, its description and its path below the site's base", () => {
     return Effect.gen(function* () {
-      const data = yield* docsPageData('getting-started/quick-start/');
+      const data = yield* docsPageData('guides/first-steps/');
 
       assert.deepStrictEqual(data.summary, {
-        description: 'Write a first harness.config.ts, turn the hooks on, and watch a call being refused.',
-        path: 'docs/getting-started/quick-start',
-        title: 'Quick start',
+        description: 'Run the fixture and read what it prints.',
+        path: 'docs/guides/first-steps',
+        title: 'First steps',
       });
     });
   });

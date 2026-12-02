@@ -1,8 +1,8 @@
 import { Array, String } from 'effect';
 import type { MetaDescriptor } from 'react-router';
+import { DOCS_TITLE, SITE_URL, SOCIAL_CARD_ALT } from 'virtual:docs-site';
 
-import { DOCS_TITLE, SITE_URL } from '#src/shared/model/docs-site.ts';
-import { SOCIAL_CARD_ALT, SOCIAL_CARD_HEIGHT, SOCIAL_CARD_PATH, SOCIAL_CARD_WIDTH } from '#src/shared/model/social-card.ts';
+import { SOCIAL_CARD_HEIGHT, SOCIAL_CARD_PATH, SOCIAL_CARD_WIDTH } from '#src/shared/model/site-paths.ts';
 
 /**
  * What a page says about itself: its title, its description and its path below the site's base (the landing page's is

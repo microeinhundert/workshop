@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
+import { SITE_URL, SOCIAL_CARD_ALT } from 'virtual:docs-site';
 
 import { pageMeta, sitemap } from '#src/shared/model/page-meta.ts';
 
@@ -12,7 +13,7 @@ describe('page meta', () => {
       }),
       [
         {
-          title: 'Quick start | harness-kit',
+          title: 'Quick start | Fixture',
         },
         {
           content: 'How a hook call is decided.',
@@ -27,11 +28,11 @@ describe('page meta', () => {
           property: 'og:description',
         },
         {
-          content: 'https://microeinhundert.github.io/flux-person-compose-studio/docs/getting-started/quick-start',
+          content: `${SITE_URL}docs/getting-started/quick-start`,
           property: 'og:url',
         },
         {
-          content: 'harness-kit',
+          content: 'Fixture',
           property: 'og:site_name',
         },
         {
@@ -39,7 +40,7 @@ describe('page meta', () => {
           property: 'og:type',
         },
         {
-          content: 'https://microeinhundert.github.io/flux-person-compose-studio/social-card.png',
+          content: `${SITE_URL}social-card.png`,
           property: 'og:image',
         },
         {
@@ -51,7 +52,7 @@ describe('page meta', () => {
           property: 'og:image:height',
         },
         {
-          content: 'harness-kit: guardrails for coding agents',
+          content: SOCIAL_CARD_ALT,
           property: 'og:image:alt',
         },
         {
@@ -59,7 +60,7 @@ describe('page meta', () => {
           name: 'twitter:card',
         },
         {
-          href: 'https://microeinhundert.github.io/flux-person-compose-studio/docs/getting-started/quick-start',
+          href: `${SITE_URL}docs/getting-started/quick-start`,
           rel: 'canonical',
           tagName: 'link',
         },
@@ -71,14 +72,14 @@ describe('page meta', () => {
     const tags = pageMeta({
       description: 'Guardrails.',
       path: '',
-      title: 'harness-kit',
+      title: 'Fixture',
     });
 
     assert.deepStrictEqual(tags[0], {
-      title: 'harness-kit',
+      title: 'Fixture',
     });
     assert.deepStrictEqual(tags[4], {
-      content: 'https://microeinhundert.github.io/flux-person-compose-studio/',
+      content: SITE_URL,
       property: 'og:url',
     });
     assert.deepStrictEqual(tags[6], {
@@ -90,7 +91,7 @@ describe('page meta', () => {
   it('writes a sitemap that lists every page by its absolute URL', () => {
     assert.strictEqual(
       sitemap(['', 'docs', 'docs/faq']),
-      '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://microeinhundert.github.io/flux-person-compose-studio/</loc></url>\n<url><loc>https://microeinhundert.github.io/flux-person-compose-studio/docs</loc></url>\n<url><loc>https://microeinhundert.github.io/flux-person-compose-studio/docs/faq</loc></url>\n</urlset>\n',
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${SITE_URL}</loc></url>\n<url><loc>${SITE_URL}docs</loc></url>\n<url><loc>${SITE_URL}docs/faq</loc></url>\n</urlset>\n`,
     );
   });
 });

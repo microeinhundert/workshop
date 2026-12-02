@@ -4,11 +4,11 @@ import { DocsLayout } from 'fumadocs-ui/layouts/docs';
 import { DocsBody, DocsDescription, DocsTitle, DocsPage as FumadocsDocsPage, MarkdownCopyButton } from 'fumadocs-ui/layouts/docs/page';
 import { type ReactElement, use } from 'react';
 import { type LoaderFunctionArgs, type MetaDescriptor, useLoaderData } from 'react-router';
+import { CONTRIBUTION } from 'virtual:docs-site';
 
 import { docsPageData } from '#src/pages/docs/docs-page/docs-page-queries.ts';
-import { docs } from '#src/shared/lib/docs-source.ts';
-import { markdownUrl } from '#src/shared/model/docs-site.ts';
 import { pageMeta, type PageSummary } from '#src/shared/model/page-meta.ts';
+import { markdownUrl } from '#src/shared/model/site-paths.ts';
 import { LAYOUT_OPTIONS } from '#src/shared/ui/layout-options.ts';
 import { MDX_COMPONENTS } from '#src/shared/ui/mdx-components.ts';
 
@@ -55,7 +55,7 @@ export const meta = ({ loaderData }: DocsPageMetaArgs): readonly MetaDescriptor[
 const DocsPageContent = ({ markdownHref, path }: DocsPageContentProps): ReactElement => {
   // The loader took the path from the same collection, so a page is always there; React's error boundary reports a
   // broken build otherwise.
-  const page = Option.getOrThrow(Option.fromUndefinedOr(docs.getPage(path)));
+  const page = Option.getOrThrow(Option.fromUndefinedOr(CONTRIBUTION.docs.getPage(path)));
   const { toc } = use(page.load());
   const Body = page.body;
 

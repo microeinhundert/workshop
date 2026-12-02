@@ -14,7 +14,8 @@ layer(NodeServices.layer)('checkBuiltSite', (it) => {
       const failure = yield* Effect.flip(checkBuiltSite(path.join(folder, 'pages')));
 
       assert.strictEqual(failure._tag, 'SiteNotBuilt');
-      assert.include(failure.message, 'npm run build --prefix apps/docs');
+      assert.include(failure.message, 'npm run build');
+      assert.include(failure.message, '...@microeinhundert/docs');
     });
   });
 

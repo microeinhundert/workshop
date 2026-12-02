@@ -1,6 +1,5 @@
 import sharp from 'sharp';
-
-import { SOCIAL_CARD_SVG } from '#src/shared/model/social-card.ts';
+import { SOCIAL_CARD_SVG } from 'virtual:docs-site';
 
 /**
  * The social card rasterized to PNG, which link previews read (few of them read SVG).

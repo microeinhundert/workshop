@@ -1,7 +1,7 @@
 import { Array } from 'effect';
 import { createGetUrl, getSlugs } from 'fumadocs-core/source';
 
-import { DOCS_ROUTE, markdownUrl } from '#src/shared/model/docs-site.ts';
+import { DOCS_ROUTE, markdownUrl } from '#src/shared/model/site-paths.ts';
 
 /**
  * The URL of a docs page from its slugs.

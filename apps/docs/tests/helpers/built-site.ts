@@ -23,7 +23,7 @@ export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: str
 
   if (!built) {
     return yield* SiteNotBuilt.make({
-      message: `${folder} is missing: the suites of the built site read the build, so build it first with \`npm run build --prefix apps/docs\` (or \`npx turbo run build --filter=@microeinhundert/docs\`).`,
+      message: `${folder} is missing: the suites of the built site read the build, so build it first with \`npm run build\` in the docs app of the project (or \`npx turbo run build --filter=...@microeinhundert/docs\`).`,
     });
   }
 
@@ -31,7 +31,7 @@ export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: str
 });
 
 /**
- * The pages of the built site by their path below the base path (`docs/policies`, the landing page as the empty path),
+ * The pages of the built site by their path below the base path (`docs/guides/first-steps`, the landing page as the empty path),
  * which Pages serves from each folder's `index.html`.
  */
 export const builtPagePaths = Effect.gen(function* () {
