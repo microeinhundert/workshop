@@ -24,6 +24,11 @@ const STARTUP_LIMIT = Duration.seconds(90);
 const PORT_CHECK_LIMIT = Duration.seconds(5);
 
 /**
+ * How long a stopped dev server may take to let go of its port.
+ */
+const RELEASE_LIMIT = Duration.seconds(15);
+
+/**
  * Pause between two readiness probes.
  */
 const PROBE_INTERVAL = Duration.millis(250);
@@ -115,6 +120,26 @@ const checkFreePort = (origin: string, output: Ref.Ref<readonly string[]>) => {
 };
 
 /**
+ * Completes once nothing answers at the origin any more, or after the release limit: a stopped dev server's process
+ * group is killed, but its port frees a moment later, and the next Site on the same port must not start before.
+ */
+export const awaitReleased = (origin: string) => {
+  return HttpClient.get(origin).pipe(Effect.flip, Effect.retry(Schedule.spaced(PROBE_INTERVAL)), Effect.timeout(RELEASE_LIMIT), Effect.ignore);
+};
+
+/**
+ * Adds a finalizer to the calling scope that waits for the origin to be released, so it runs after the dev server's
+ * process was stopped, which was added later.
+ */
+const releasedOnClose = Effect.fnUntraced(function* (origin: string) {
+  const httpClient = yield* HttpClient.HttpClient;
+
+  yield* Effect.addFinalizer(() => {
+    return awaitReleased(origin).pipe(Effect.provideService(HttpClient.HttpClient, httpClient));
+  });
+});
+
+/**
  * Completes once the dev server answers a request, whatever the answer.
  */
 const answering = (origin: string) => {
@@ -176,6 +201,7 @@ export const siteDevServer = Effect.fn('siteDevServer')(function* (options: Site
 
   const ended = yield* Deferred.make<void, PlatformError.PlatformError>();
 
+  yield* releasedOnClose(origin);
   yield* Effect.forkScoped(runServer(command, output, ended));
   yield* awaitStart(ended, output, origin);
   yield* migrateDatabase(origin, output);
