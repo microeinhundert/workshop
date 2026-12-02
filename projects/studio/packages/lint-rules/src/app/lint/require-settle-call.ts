@@ -22,7 +22,7 @@ const isRead = (node: ESTree.Node): boolean => {
  * reported, under any import or destructured name, since
  * `settleCall` maps the failure to the component's failure message with the text a page shows for it
  * (`callFailureMessage`) and a hand-written match skips that text. `settleCall` lives in the Site, so only the Site
- * enables the rule (`apps/site/tooling/lint/oxlint.ts`).
+ * enables the rule (`projects/studio/apps/site/tooling/lint/oxlint.ts`).
  */
 export const requireSettleCall = defineRule({
   create: (context) => {

@@ -85,7 +85,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site-dist
-          path: apps/site/dist
+          path: projects/studio/apps/site/dist
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
@@ -121,10 +121,10 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-test-${{ matrix.shard }}-
       - name: Install dependencies
         run: npm ci
-      # The UI kit's browser suites (`packages/ui/vite.config.ts`, `BROWSER_SUITES`) run in Playwright's Chromium.
+      # The UI kit's browser suites (`projects/studio/packages/ui/vite.config.ts`, `BROWSER_SUITES`) run in Playwright's Chromium.
       - name: Install the browser
         run: npx playwright install --with-deps --only-shell chromium
-        working-directory: packages/ui
+        working-directory: projects/studio/packages/ui
       - name: Test
         run: npx turbo run test --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream -- --shard=${{ matrix.shard }}/4 --passWithNoTests
       - name: Save the Turborepo cache
@@ -156,15 +156,15 @@ jobs:
       # The UI kit's browser suites run in Playwright's Chromium, as in the test shards.
       - name: Install the browser
         run: npx playwright install --with-deps --only-shell chromium
-        working-directory: packages/ui
+        working-directory: projects/studio/packages/ui
       - name: Test with coverage
         run: npx turbo run test:coverage --concurrency=1 --continue --output-logs=new-only --ui=stream
 
   # The Site in a real browser against the stand-in BFL, on one runner, since every step starts the Site's dev server
   # on the same local storage: the hand-written fixed case, the seeding of every scenario builder, the end-to-end flows
-  # and the visual, accessibility and budget check of every captured page against apps/site/tests/browser. `verify`
+  # and the visual, accessibility and budget check of every captured page against projects/studio/apps/site/tests/browser. `verify`
   # leaves out LCP, TTFB and INP, which only a quiet machine measures comparably. `run` records a failed case as a
-  # result and still succeeds, so the manifest's verdicts are checked here. See apps/browser-tests/README.md.
+  # result and still succeeds, so the manifest's verdicts are checked here. See projects/studio/apps/browser-tests/README.md.
   browser:
     name: Browser
     runs-on: ubuntu-latest
@@ -173,7 +173,7 @@ jobs:
       contents: read
     defaults:
       run:
-        working-directory: apps/browser-tests
+        working-directory: projects/studio/apps/browser-tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -183,7 +183,7 @@ jobs:
           node-version-file: .node-version
           cache: npm
           cache-dependency-path: package-lock.json
-      # From the repository root, as apps/browser-tests/README.md installs it: `npm ci` in a workspace folder installs
+      # From the repository root, as projects/studio/apps/browser-tests/README.md installs it: `npm ci` in a workspace folder installs
       # only that workspace's dependencies but still runs the root `prepare`, whose `turbo` is a root dependency.
       - name: Install dependencies
         run: npm ci --prefix ../..
@@ -204,11 +204,11 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-results
-          path: apps/browser-tests/results
+          path: projects/studio/apps/browser-tests/results
           if-no-files-found: ignore
           retention-days: 7
 
-  # ChatGPT Sites builds the apps/site/ subtree on its own; this builds it the same way, prepared by @microeinhundert/studio-sites-checkout.
+  # ChatGPT Sites builds the projects/studio/apps/site/ subtree on its own; this builds it the same way, prepared by @microeinhundert/studio-sites-checkout.
   sites-checkout:
     name: Sites checkout
     runs-on: ubuntu-latest
@@ -222,14 +222,14 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
-      - name: Export the apps/site/ subtree
+      - name: Export the projects/studio/apps/site/ subtree
         run: |
           mkdir "$RUNNER_TEMP/site"
-          git archive HEAD:apps/site | tar -x -C "$RUNNER_TEMP/site"
+          git archive HEAD:projects/studio/apps/site | tar -x -C "$RUNNER_TEMP/site"
       - name: Install the workspace
         run: npm ci
       - name: Prepare the checkout for publishing
-        run: node packages/sites-checkout/src/app/cli.ts "$RUNNER_TEMP/site"
+        run: node projects/studio/packages/sites-checkout/src/app/cli.ts "$RUNNER_TEMP/site"
       - name: Install and build as Sites does
         working-directory: ${{ runner.temp }}/site
         run: |

@@ -11,7 +11,7 @@ layer(NodeServices.layer)('the workspace', (it) => {
       const value = yield* workspaceRoot(import.meta.dirname);
       const scripts = yield* workspaceCoverageScripts(value);
 
-      assert.include(Record.keys(scripts), 'apps/site');
+      assert.include(Record.keys(scripts), 'projects/studio/apps/site');
       assert.include(Record.keys(scripts), 'packages/effect-kit');
       assert.deepStrictEqual(flagEndedCoverageScripts(scripts), {});
     });

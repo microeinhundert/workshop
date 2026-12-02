@@ -6,7 +6,7 @@
 
 ## Context
 
-`StudioService` (`apps/site/src/app/lib/studio-service.ts`) mostly renames operations of the feature services, so by
+`StudioService` (`projects/studio/apps/site/src/app/lib/studio-service.ts`) mostly renames operations of the feature services, so by
 the deletion test it looks like a pass-through. An architecture review proposed folding it into its callers.
 
 ## Decision

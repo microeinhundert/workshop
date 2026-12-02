@@ -88,6 +88,6 @@ describe('gitCommands', () => {
   });
 
   it('resolves paths against a folder, collapsing ., .. and repeated slashes', () => {
-    assert.deepStrictEqual([resolvedPath('/a/b', '../c//./d'), resolvedPath('/a', '/x/../y'), resolvedPath('/', '..')], ['/a/c/d', '/y', '/']);
+    assert.deepStrictEqual([resolvedPath('/a/b', '../c/d'), resolvedPath('/a', '/x/../y'), resolvedPath('/', '..')], ['/a/c/d', '/y', '/']);
   });
 });

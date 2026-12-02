@@ -1,6 +1,6 @@
 # Deploy and update ChatGPT Sites
 
-Deploy `apps/site/` from a standalone Sites source checkout with its workspace
+Deploy `projects/studio/apps/site/` from a standalone Sites source checkout with its workspace
 packages vendored. The GitHub repository and Sites source repository are separate;
 a GitHub commit or release alone does not publish the Site. Initial setup and
 updates use the same build process; updates retain the existing identity, audience,
@@ -8,7 +8,7 @@ storage bindings and secrets.
 
 ## Select the Site
 
-Read `apps/site/.openai/hosting.json` and resolve its `project_id` with Sites
+Read `projects/studio/apps/site/.openai/hosting.json` and resolve its `project_id` with Sites
 `get_site`. The configured Studio URL is
 <https://flux-compose-studio.freecoast8.chatgpt.site>.
 
@@ -53,13 +53,13 @@ consistent. The Site project ID, app ID and plugin ID are distinct identifiers.
    `.env`. Never apply this cleanup to the monorepo or use a blanket directory
    deletion or `git clean -fdx`.
 
-   Export `git archive HEAD:apps/site` from the clean release worktree into this
+   Export `git archive HEAD:projects/studio/apps/site` from the clean release worktree into this
    checkout. Archive extraction overwrites files but does not delete files removed
    upstream: skipping cleanup can publish obsolete modules or vendored packages.
    Do not copy the monorepo's `.git` directory. Inspect the resulting source diff
    against the intended export before preparing it.
 
-   Keep `node_modules` in `apps/site/.gitignore`: the standalone checkout does not
+   Keep `node_modules` in `projects/studio/apps/site/.gitignore`: the standalone checkout does not
    inherit the monorepo root's ignore rules. Installed dependencies, including a
    `node_modules` symlink, must stay out of the source commit. If a local publish
    commit contains dependencies, stop the upload and reopen the same Site in a
@@ -77,12 +77,12 @@ consistent. The Site project ID, app ID and plugin ID are distinct identifiers.
    ```sh
    npm ci
    npm run check
-   node packages/sites-checkout/src/app/cli.ts /absolute/path/to/sites-checkout
+   node projects/studio/packages/sites-checkout/src/app/cli.ts /absolute/path/to/sites-checkout
    ```
 
    Preparation copies transitive workspace packages into `vendor/`, rewrites local
    dependencies and creates the standalone lockfile. Keep these prepared files in
-   the Sites checkout rather than committing them into `apps/site/`.
+   the Sites checkout rather than committing them into `projects/studio/apps/site/`.
 
 5. From the **Sites checkout**, run the Sites `install-dependencies.mjs` helper.
    Installation patches TypeScript and generates the Site's CSS typings; the build
@@ -154,7 +154,7 @@ and the server builds them on the origin of the request, so the two must be equa
 
 The Snapshot Finder's provider settings are optional. The Worker starts and
 serves every other page without them, and the gallery names each missing one
-(`apps/site/README.md`, "Snapshot Finder providers"). Set them as hosted secrets
+(`projects/studio/apps/site/README.md`, "Snapshot Finder providers"). Set them as hosted secrets
 when the provider is wanted:
 
 - `WIKIMEDIA_USER_AGENT`: required for Wikimedia Commons, the finder's main
@@ -231,7 +231,7 @@ Set `STUDIO_SITE_URL` to the selected Site's returned production URL,
 `MIGRATION_TOKEN` to the securely retained hosted secret through the process
 environment. The CLI adds the Sites `Bearer` scheme itself. Never print the
 environment or embed token values in a logged command. From
-`apps/site/` in the monorepo, run:
+`projects/studio/apps/site/` in the monorepo, run:
 
 ```sh
 npm run db -- migrate --target hosted
@@ -270,7 +270,7 @@ and encryption key through any recovery.
 ## Connect the plugin
 
 Publishing with the `mcp` capability provisions the Site's app and plugin. Update
-that app-backed plugin with the authored skills from `apps/plugin/`, retain its
+that app-backed plugin with the authored skills from `projects/studio/apps/plugin/`, retain its
 app binding and synchronize the version in both plugin manifests. Site publication
 refreshes MCP tools; authored plugin skills are published separately.
 

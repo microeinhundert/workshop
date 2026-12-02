@@ -4,7 +4,7 @@ name: Browser tests
 # branch the run is started on. The default branch is refused. Claude plans test cases for the pull request, runs them
 # in a recorded browser against the Site with a fake BFL, and posts the results as one comment on the pull request.
 # The result is advisory: failed cases show in the comment and leave the check green; the workflow fails only when the
-# run itself could not be carried out. See apps/browser-tests/README.md.
+# run itself could not be carried out. See projects/studio/apps/browser-tests/README.md.
 on:
   workflow_dispatch:
     inputs:
@@ -101,7 +101,7 @@ jobs:
         run: npm ci
       - name: Install the browser
         run: npx playwright install --with-deps --only-shell chromium
-        working-directory: apps/browser-tests
+        working-directory: projects/studio/apps/browser-tests
       - name: Plan and run the test cases
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -110,13 +110,13 @@ jobs:
           TIME_LIMIT: ${{ inputs.time-limit }}
           MODEL: ${{ inputs.model }}
         run: npm run browser-tests -- run --pr "$PULL_REQUEST" --max-cases "$MAX_CASES" --time-limit "$TIME_LIMIT" --model "$MODEL" --results results
-        working-directory: apps/browser-tests
+        working-directory: projects/studio/apps/browser-tests
       - name: Upload the results
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-test-results
-          path: apps/browser-tests/results
+          path: projects/studio/apps/browser-tests/results
           if-no-files-found: error
           retention-days: 14
 
@@ -146,11 +146,11 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: browser-test-results
-          path: apps/browser-tests/results
+          path: projects/studio/apps/browser-tests/results
       - name: Post the report
         env:
           GH_TOKEN: ${{ secrets.BROWSER_TESTS_TOKEN }}
           PULL_REQUEST: ${{ needs.test.outputs.pull-request }}
           ARTIFACT_URL: ${{ needs.test.outputs.artifact-url }}
         run: npm run browser-tests -- report --pr "$PULL_REQUEST" --results results --artifact-url "$ARTIFACT_URL"
-        working-directory: apps/browser-tests
+        working-directory: projects/studio/apps/browser-tests

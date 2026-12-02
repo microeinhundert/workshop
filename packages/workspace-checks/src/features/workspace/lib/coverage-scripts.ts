@@ -10,7 +10,7 @@ import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Record, Schem
 const OPEN_COVERAGE_SCRIPT = /^(?:\w+=\S+ )*HOUSE_COVERAGE=true (?:\w+=\S+ )*vp test$/u;
 
 /**
- * The `test:coverage` scripts of the workspace, by package folder relative to the repository root (`apps/site`).
+ * The `test:coverage` scripts of the workspace, by package folder relative to the repository root (`projects/studio/apps/site`).
  */
 type CoverageScripts = { readonly [folder in string]: string };
 
@@ -63,7 +63,7 @@ const coverageScript = Effect.fn('coverageScript')(function* (root: string, fold
 
 /**
  * The `test:coverage` script of every workspace package that has one, by its folder relative to the repository root
- * (`apps/site`), from the folders the root manifest's `workspaces` name.
+ * (`projects/studio/apps/site`), from the folders the root manifest's `workspaces` name.
  */
 export const workspaceCoverageScripts = Effect.fn('workspaceCoverageScripts')(function* (root: string) {
   const folders = yield* workspaceFolderList(root);

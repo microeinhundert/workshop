@@ -59,8 +59,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           mkdir release
-          tar -czf "release/flux-person-compose-studio-site-$TAG.tar.gz" -C apps/site/dist .
-          npm exec -- studio-plugin stage apps/plugin "$RUNNER_TEMP/plugin-stage"
+          tar -czf "release/flux-person-compose-studio-site-$TAG.tar.gz" -C projects/studio/apps/site/dist .
+          npm exec -- studio-plugin stage projects/studio/apps/plugin "$RUNNER_TEMP/plugin-stage"
           (cd "$RUNNER_TEMP/plugin-stage" && zip -qr "$GITHUB_WORKSPACE/release/flux-person-compose-studio-plugin-$TAG.zip" .)
           (cd release && sha256sum -- * > SHA256SUMS)
       - name: Upload the release assets

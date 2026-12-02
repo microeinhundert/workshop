@@ -14,7 +14,7 @@ The brief (v1.0, 2026-11-28) is not recorded in the repository or in any issue (
 
 The partial items need a browser run: a real page load, scroll, focus and selection. The suites behind every other item pass on this branch:
 
-- `packages/image-search`: 58 files, 542 tests;
+- `projects/studio/packages/image-search`: 58 files, 542 tests;
 - the Site's snapshot suites: 81 files, 499 tests.
 
 Both pass with no provider setting in the environment.
@@ -23,7 +23,7 @@ Both pass with no provider setting in the environment.
 
 ## Live smoke run
 
-Run on 2026-11-30 from `packages/image-search`. Wikimedia was given a generic agent that names no operator, and no Openverse or Flickr setting was set.
+Run on 2026-11-30 from `projects/studio/packages/image-search`. Wikimedia was given a generic agent that names no operator, and no Openverse or Flickr setting was set.
 
 ```sh
 SNAPSHOTS_LIVE=1 WIKIMEDIA_USER_AGENT='StudioSnapshotSmoke/1.0 (live smoke test)' npm run test:live -- --reporter=verbose tests/features/commons tests/features/openverse
@@ -82,11 +82,11 @@ Flickr was not run live: no key is configured.
 
 ## Setup
 
-- **Install, run, migrate and test commands:** `apps/site/README.md`, "Development" and "Signing in locally".
-- **Provider settings:** `apps/site/README.md`, "Snapshot Finder providers". It covers what each setting does, what happens without it, and the live smoke commands.
+- **Install, run, migrate and test commands:** `projects/studio/apps/site/README.md`, "Development" and "Signing in locally".
+- **Provider settings:** `projects/studio/apps/site/README.md`, "Snapshot Finder providers". It covers what each setting does, what happens without it, and the live smoke commands.
 - **Hosted secrets:** `docs/sites-deployment.md`, "Configure hosting".
-- **Local placeholders:** `apps/site/.env.example`.
-- **How each adapter reads its setting:** `packages/image-search/README.md`, "Settings".
+- **Local placeholders:** `projects/studio/apps/site/.env.example`.
+- **How each adapter reads its setting:** `projects/studio/packages/image-search/README.md`, "Settings".
 
 No provider setting is required for the Worker to start. `WIKIMEDIA_USER_AGENT` is needed for Commons. Without it, the gallery stays empty, because Openverse states no capture dates.
 
@@ -94,23 +94,23 @@ The Workers Cache API keeps provider responses only on a custom domain or route,
 
 ## Stories
 
-| #    | Story                                                 | Status  | Evidence                                                                                                                                                                          |
-| ---- | ----------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| #387 | Justified-rows layout for the virtual grid            | done    | `packages/ui/tests/shared/model/justified-rows.test.ts`, `justified-virtual-grid.{scene,browser,}.test.ts`; #387 comment of 2026-11-29                                            |
-| #388 | Live Commons gallery at `/snapshots`                  | partial | AC-01 and the tile's loading placeholder need a browser; `/snapshots` 404s on a direct load at `e285346` (Known bugs). #388 comments of 2026-11-30                                |
-| #389 | Strict filters that explain themselves                | done    | `packages/image-search/tests/shared/model/eligibility*.test.ts`, `licence.test.ts`, `snapshot-search.paging.test.ts`; `snapshots-page.scene.test.ts`                              |
-| #390 | Geography with location evidence                      | done    | `commons-provider.location.test.ts`, `snapshot-location.test.ts`, `location-filter.test.ts`, `snapshot-search.location.test.ts`; #390 comment                                     |
-| #391 | Scene presets and German/English query mapping        | done    | `scene.test.ts`, `search-query.test.ts`, `snapshot-search.query.test.ts`, `snapshot-query.test.ts`; #391 comment                                                                  |
-| #392 | Detail lightbox                                       | done    | AC-21, the shortcuts, the lazy detail and sanitizing: unit and scene tests. AC-13 and AC-22: checked live in the browser run (48906aa). #392 comments                             |
-| #393 | Openverse and a unified multi-provider feed           | done    | `snapshot-search.providers*.test.ts`, `snapshots-page.paging.scene.test.ts`, `snapshots-page.refilter.play.test.ts`, `cached-http-client.test.ts`; #393 comments                  |
-| #394 | Original download with attribution manifest           | done    | `snapshot-file-source*.test.ts`, `studio-router.snapshot-downloads*.test.ts`, `snapshot-manifest.test.ts`; #394 comment. The lightbox links and the `D` key await the browser run |
-| #395 | Favorites, rejection and preferences                  | done    | `sql-snapshot-choices.test.ts`, `snapshots-page.choices.scene.test.ts`, `snapshots-page.favorites.scene.test.ts`, `snapshots-page.defaults.scene.test.ts`; #395 comment           |
-| #396 | Flickr adapter, off unless configured                 | done    | `snapshot-search.flickr.test.ts`, `flickr-provider*.test.ts`; #396 comment. Not run live (no key), and its fixtures follow the documented API shapes, not captured answers        |
-| #397 | Copy a snapshot ID to use it in ChatGPT               | done    | Copy ID, the `C` key and a pasted `?snapshot=`: tests. The ID is selectable and copies by hand: checked live (48906aa). #397 comments                                             |
-| #398 | Collections                                           | done    | `tests/app/d1-database.test.ts`, `sql-snapshot-collections*.test.ts`, `snapshots-page.collection.scene.test.ts`; #398 comment                                                     |
-| #399 | Attach a snapshot as a draft's scene, with provenance | done    | `studio-service.snapshot-scene*.test.ts`, `result-credit.test.ts`, `studio-router.scene-credit.test.ts`; #399 comments (provenance needs no SQL migration)                        |
-| #400 | MCP tools to find and attach snapshots                | done    | `mcp-server.snapshot-*.test.ts`, `tool-definitions.snapshot-tools.test.ts`, the TLA+ model in `packages/image-search/specs/snapshot-paging/`; #400 comment                        |
-| #401 | Plugin skill: use a snapshot as the scene             | done    | `apps/plugin/skills/flux-person-compose-studio/references/snapshot-scenes.md`, validated by `@microeinhundert/studio-plugin-cli`; no automated behaviour test (#608)              |
+| #    | Story                                                 | Status  | Evidence                                                                                                                                                                             |
+| ---- | ----------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| #387 | Justified-rows layout for the virtual grid            | done    | `projects/studio/packages/ui/tests/shared/model/justified-rows.test.ts`, `justified-virtual-grid.{scene,browser,}.test.ts`; #387 comment of 2026-11-29                               |
+| #388 | Live Commons gallery at `/snapshots`                  | partial | AC-01 and the tile's loading placeholder need a browser; `/snapshots` 404s on a direct load at `e285346` (Known bugs). #388 comments of 2026-11-30                                   |
+| #389 | Strict filters that explain themselves                | done    | `projects/studio/packages/image-search/tests/shared/model/eligibility*.test.ts`, `licence.test.ts`, `snapshot-search.paging.test.ts`; `snapshots-page.scene.test.ts`                 |
+| #390 | Geography with location evidence                      | done    | `commons-provider.location.test.ts`, `snapshot-location.test.ts`, `location-filter.test.ts`, `snapshot-search.location.test.ts`; #390 comment                                        |
+| #391 | Scene presets and German/English query mapping        | done    | `scene.test.ts`, `search-query.test.ts`, `snapshot-search.query.test.ts`, `snapshot-query.test.ts`; #391 comment                                                                     |
+| #392 | Detail lightbox                                       | done    | AC-21, the shortcuts, the lazy detail and sanitizing: unit and scene tests. AC-13 and AC-22: checked live in the browser run (48906aa). #392 comments                                |
+| #393 | Openverse and a unified multi-provider feed           | done    | `snapshot-search.providers*.test.ts`, `snapshots-page.paging.scene.test.ts`, `snapshots-page.refilter.play.test.ts`, `cached-http-client.test.ts`; #393 comments                     |
+| #394 | Original download with attribution manifest           | done    | `snapshot-file-source*.test.ts`, `studio-router.snapshot-downloads*.test.ts`, `snapshot-manifest.test.ts`; #394 comment. The lightbox links and the `D` key await the browser run    |
+| #395 | Favorites, rejection and preferences                  | done    | `sql-snapshot-choices.test.ts`, `snapshots-page.choices.scene.test.ts`, `snapshots-page.favorites.scene.test.ts`, `snapshots-page.defaults.scene.test.ts`; #395 comment              |
+| #396 | Flickr adapter, off unless configured                 | done    | `snapshot-search.flickr.test.ts`, `flickr-provider*.test.ts`; #396 comment. Not run live (no key), and its fixtures follow the documented API shapes, not captured answers           |
+| #397 | Copy a snapshot ID to use it in ChatGPT               | done    | Copy ID, the `C` key and a pasted `?snapshot=`: tests. The ID is selectable and copies by hand: checked live (48906aa). #397 comments                                                |
+| #398 | Collections                                           | done    | `tests/app/d1-database.test.ts`, `sql-snapshot-collections*.test.ts`, `snapshots-page.collection.scene.test.ts`; #398 comment                                                        |
+| #399 | Attach a snapshot as a draft's scene, with provenance | done    | `studio-service.snapshot-scene*.test.ts`, `result-credit.test.ts`, `studio-router.scene-credit.test.ts`; #399 comments (provenance needs no SQL migration)                           |
+| #400 | MCP tools to find and attach snapshots                | done    | `mcp-server.snapshot-*.test.ts`, `tool-definitions.snapshot-tools.test.ts`, the TLA+ model in `projects/studio/packages/image-search/specs/snapshot-paging/`; #400 comment           |
+| #401 | Plugin skill: use a snapshot as the scene             | done    | `projects/studio/apps/plugin/skills/flux-person-compose-studio/references/snapshot-scenes.md`, validated by `@microeinhundert/studio-plugin-cli`; no automated behaviour test (#608) |
 
 ### Deferred stories
 
@@ -150,10 +150,10 @@ The person-placement suitability is the user's manual rating. All of this is def
 | ----- | ------------------------------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | AC-01 | A fresh install shows real Commons photos at `/snapshots`, Germany and the five-year window by default, no mock photos          | partial | The live smoke run above shows real Commons snapshots through the Worker's RPC. The default search: `snapshot-query.test.ts`, `snapshots-page.location.scene.test.ts`. Still open: the page on a direct load (404 at `e285346`) and the browser run |
 | AC-02 | Both providers share one gallery and one detail layout, with source attribution and provider status                             | done    | `snapshot-search.providers.test.ts`, `snapshots-page.providers.scene.test.ts`, `openverse-provider.detail.test.ts`, `snapshot-lightbox-panel.scene.test.ts`                                                                                         |
-| AC-03 | Captured 2021-11-27 is excluded and 2021-11-28 passes on 2026-11-28, whatever the upload date                                   | done    | `packages/image-search/tests/shared/model/capture-window.test.ts`, `apps/site/tests/app/rpc/rpc-handlers.snapshots.test.ts`                                                                                                                         |
+| AC-03 | Captured 2021-11-27 is excluded and 2021-11-28 passes on 2026-11-28, whatever the upload date                                   | done    | `projects/studio/packages/image-search/tests/shared/model/capture-window.test.ts`, `projects/studio/apps/site/tests/app/rpc/rpc-handlers.snapshots.test.ts`                                                                                         |
 | AC-04 | Unknown, future, conflicting or boundary-ambiguous capture dates are excluded in strict mode                                    | done    | `capture-window.test.ts`                                                                                                                                                                                                                            |
 | AC-05 | An uploader in Germany without capture-location evidence is no German match                                                     | done    | `commons-provider.location.test.ts`                                                                                                                                                                                                                 |
-| AC-06 | A 4000×3000 original passes 6 MP; a 1024 px preview or unknown original dimensions do not                                       | done    | `packages/image-search/tests/shared/model/eligibility.test.ts` ("judges a $width by $height original against $minMegapixels megapixels", "reads the resolution from the original, never the preview")                                               |
+| AC-06 | A 4000×3000 original passes 6 MP; a 1024 px preview or unknown original dimensions do not                                       | done    | `projects/studio/packages/image-search/tests/shared/model/eligibility.test.ts` ("judges a $width by $height original against $minMegapixels megapixels", "reads the resolution from the original, never the preview")                               |
 | AC-07 | A creator's SOOC statement shows as _creator-declared SOOC_; EXIF without editing evidence shows no guarantee                   | done    | `commons-provider.authenticity.test.ts`; `flickr-provider.test.ts` ("never takes the owner tag sooc as proof …")                                                                                                                                    |
 | AC-08 | Known AI-generated artwork, stylized tags and heavy processing are excluded or ranked down; unknown stays reviewable            | done    | `commons-provider.authenticity.test.ts`, `eligibility.source.test.ts` ("judges a $status snapshot under the $authenticity filter"), `eligibility.test.ts` (ranking)                                                                                 |
 | AC-09 | Commercial mode admits CC BY and CC BY-SA and excludes CC BY-NC and ND, each with its obligations                               | done    | `licence.test.ts`, `eligibility.test.ts` ("judges a $kind licence in $licenceMode mode")                                                                                                                                                            |
@@ -166,7 +166,7 @@ The person-placement suitability is the user's manual rating. All of this is def
 | AC-16 | A timeout or 429 leaves the other provider working, names the provider, bounds requests, honours Retry-After                    | done    | `snapshot-search.providers.failures.test.ts`, `snapshot-search.blocks.test.ts`, `snapshots-page.providers.scene.test.ts`                                                                                                                            |
 | AC-17 | Without a valid Flickr key the app works on Commons and Openverse, shows the issue and makes no Flickr request                  | done    | `snapshot-search.flickr.test.ts`, `flickr-provider.settings.test.ts`; also the live Worker run above                                                                                                                                                |
 | AC-18 | An unsafe redirect, unsupported MIME type or oversized file is refused safely                                                   | done    | `snapshot-file-source.addresses.test.ts`, `snapshot-file-source.test.ts`, `snapshot-download-target.test.ts`                                                                                                                                        |
-| AC-19 | A filter change while a search is pending never lets outdated results overwrite the gallery                                     | done    | `apps/site/tests/pages/snapshots/snapshots-page/snapshots-page.refilter.play.test.ts`                                                                                                                                                               |
+| AC-19 | A filter change while a search is pending never lets outdated results overwrite the gallery                                     | done    | `projects/studio/apps/site/tests/pages/snapshots/snapshots-page/snapshots-page.refilter.play.test.ts`                                                                                                                                               |
 | AC-20 | An empty result names its active constraints and per-rule drop counts, and offers explicit relaxation                           | done    | `snapshots-page.scene.test.ts` ("names what the search looked for and why nothing passed, and offers to widen the search, one constraint at a time")                                                                                                |
 | AC-21 | A selected snapshot shows its dimensions, evidence, creator, source link, licence and download variant; missing reads _unknown_ | done    | `snapshot-detail-facts.test.ts`, `snapshot-lightbox-panel.scene.test.ts`, `commons-provider.detail.test.ts`                                                                                                                                         |
 | AC-22 | A keyboard-only user can search, filter, move through the gallery, and open and close the detail                                | done    | `snapshot-lightbox.scene.test.ts`, `snapshots-page.scene.test.ts`, and a live keyboard-only walk: search, chips, filters, tiles, open, next, Escape twice, focus back to the tile (48906aa)                                                         |
@@ -180,7 +180,7 @@ Two slice boxes outside AC-01 to AC-22 are open too, and both wait on the browse
 
 ### Bugs
 
-- **`/snapshots` and its sibling pages answer 404 on a direct load at `e285346`.** `pageRoutes` in `apps/site/src/app/http/pages-controller.ts` registers no snapshot page. Navigating inside the app works, but a reload, a shared search link or a pasted `?snapshot=` link does not. It was found by the parallel browser run (#616), and commit `468abf4` ("serve the Snapshot Finder's pages on a direct load") fixes it on that branch.
+- **`/snapshots` and its sibling pages answer 404 on a direct load at `e285346`.** `pageRoutes` in `projects/studio/apps/site/src/app/http/pages-controller.ts` registers no snapshot page. Navigating inside the app works, but a reload, a shared search link or a pasted `?snapshot=` link does not. It was found by the parallel browser run (#616), and commit `468abf4` ("serve the Snapshot Finder's pages on a direct load") fixes it on that branch.
 - **The lightbox's → stops at the last loaded snapshot** instead of loading the next page (#564).
 - **A shared link with over-long search words silently loses them** (#560).
 - **The favorites view silently drops favorites past 500** (#612).
@@ -195,18 +195,18 @@ Two slice boxes outside AC-01 to AC-22 are open too, and both wait on the browse
 
 - **Old cursors** (#400): a cursor older than the provider cache, about 10 minutes, may repeat or skip a few results when the providers' answers changed.
 - **Dead providers** (#400): a provider that stays unavailable for good keeps the cursor alive, with empty pages, once the others have ended.
-- **One-off invalid answers** (`packages/image-search/README.md`): one invalid response ends that provider's results for the rest of the search.
+- **One-off invalid answers** (`projects/studio/packages/image-search/README.md`): one invalid response ends that provider's results for the rest of the search.
 - **Private-address redirects** (#394): the tests cover a private address on the first redirect only. Every hop runs the same vetting, but no test puts the address on hop 2 or 3.
 - **Collections** (#398): adding a snapshot to a collection straight from the grid is not built; the tile's button opens the lightbox.
 - **Licence mode in the lightbox** (#395): the lightbox's licence-mode source has no test of its own.
-- **Flickr is untested live**: its fixtures follow the documented API shapes, not captured answers, and its `bbox` and `tags` mapping is unverified against the live API. Commons's `nearcoord:` term is unverified against the live search as well (`packages/image-search/README.md`).
+- **Flickr is untested live**: its fixtures follow the documented API shapes, not captured answers, and its `bbox` and `tags` mapping is unverified against the live API. Commons's `nearcoord:` term is unverified against the live search as well (`projects/studio/packages/image-search/README.md`).
 - **Geography**: the bundled boundaries cover 20 European countries, with no Nordic, Baltic or eastern countries yet. A camera there reads as _unknown_.
 - **Plugin skill**: it has no eval harness for the behaviours it promises (#608), and its snapshot ID grammar is copied by hand (#609).
 - **Provider cache**: it works only on a custom domain or route, and whether the hosted Sites domain keeps it is unverified (#563).
 
 ### Decisions taken, and still open to review
 
-- **Repeated photographs.** A photograph that two providers list under different IDs may show twice with one `originKey`. This is accepted: the gallery and `snapshot_search` clients deduplicate by `originKey`, and two expected-fail configurations of the TLA+ model in `packages/image-search/specs/snapshot-paging/` pin it. Perceptual deduplication is deferred (#624).
+- **Repeated photographs.** A photograph that two providers list under different IDs may show twice with one `originKey`. This is accepted: the gallery and `snapshot_search` clients deduplicate by `originKey`, and two expected-fail configurations of the TLA+ model in `projects/studio/packages/image-search/specs/snapshot-paging/` pin it. Perceptual deduplication is deferred (#624).
 - **Openverse dates.** Openverse states no capture date. Its photographs pass the strict date rule only through a Commons origin, so without `WIKIMEDIA_USER_AGENT` the gallery is empty. The live run spent 6 requests on 80 Openverse candidates and showed none.
 - **Provenance storage.** The scene's provenance is stored as an optional key on the image reference, with no SQL migration (#399, comment of 2026-11-30).
 - **Rejections** are hidden by the gallery on the client, not by the search (#623).

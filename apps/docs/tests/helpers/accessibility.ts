@@ -7,7 +7,7 @@ import { waitedInTime, withinTime } from '#tests/helpers/settled-in-time.ts';
 
 /**
  * The axe rule tags the pages are checked for: WCAG 2.2 at level AA, as the Site's browser checks run them
- * (`apps/browser-tests`), every success criterion of levels A and AA from WCAG 2.0, 2.1 and 2.2; and axe's best
+ * (`projects/studio/apps/browser-tests`), every success criterion of levels A and AA from WCAG 2.0, 2.1 and 2.2; and axe's best
  * practices, which hold the headings to their order (`heading-order`) and the landmarks to one `main`.
  */
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];

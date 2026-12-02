@@ -17,11 +17,11 @@ program.
 
 Effect UI is experimental and not published to npm: its only distribution is the [pkg.pr.new](https://pkg.pr.new)
 snapshot built for every commit. Every one of its exports is marked `@stability experimental`. The dependency policy
-(`apps/site/AGENTS.md`, "Dependency policy") allows only exact, stable releases.
+(`projects/studio/apps/site/AGENTS.md`, "Dependency policy") allows only exact, stable releases.
 
 ## Decision
 
-- The Site's frontend is rewritten in place in `apps/site` on Effect UI (#240). `@microeinhundert/studio-ui` becomes the Studio's design
+- The Site's frontend is rewritten in place in `projects/studio/apps/site` on Effect UI (#240). `@microeinhundert/studio-ui` becomes the Studio's design
   system on Effect UI; its Remix component binding is retired once no page uses it.
 - `@effect/ui` and `@effect/ui-kit` are installed from pkg.pr.new, both pinned to one commit of `Effect-TS/ui` by its
   short SHA in an exact URL (`https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec`), recorded with its integrity hash in

@@ -20,4 +20,4 @@ node_modules
 .scratch/
 
 # A capture killed before it promotes its screenshots leaves its staging folder.
-apps/site/tests/browser/.staging-*
+projects/studio/apps/site/tests/browser/.staging-*
