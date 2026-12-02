@@ -3,7 +3,6 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Path, Struct } from 'effect';
 
-import { BundledWorkspaceMissing } from '#tooling/pack/pack-failures.ts';
 import { bundledSources, OWN_SOURCES } from '#tooling/pack/source-hashes.ts';
 
 /**
@@ -47,7 +46,7 @@ layer(NodeServices.layer)('Bundled sources', (it) => {
 
       const failure = yield* Effect.flip(bundledSources(path.join(root, 'projects', 'atlas', 'packages', 'kit')));
 
-      assert.instanceOf(failure, BundledWorkspaceMissing);
+      assert.strictEqual(failure._tag, 'BundledWorkspaceMissing');
       assert.include(failure.message, '@microeinhundert/harness-kit-shell-syntax');
     });
   });
