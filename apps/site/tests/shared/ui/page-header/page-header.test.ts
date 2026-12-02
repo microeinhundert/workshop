@@ -4,7 +4,7 @@ import { Html } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { Effect, Schema } from 'effect';
 
 import { PageHeader } from '#src/shared/ui/page-header/page-header.ts';

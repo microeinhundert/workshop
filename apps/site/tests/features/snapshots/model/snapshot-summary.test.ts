@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
-import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-date.ts';
-import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { originOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
-import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import { CaptureDateEvidence } from '@microeinhundert/studio-image-search/shared/model/capture-date.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { originOf } from '@microeinhundert/studio-image-search/shared/model/snapshot-origins.ts';
+import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
 
 import { snapshotSummary } from '#src/features/snapshots/model/snapshot-summary.ts';
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';

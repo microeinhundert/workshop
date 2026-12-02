@@ -1,4 +1,4 @@
-import type { WireArguments } from '@studio/test-kit/shared/lib/wire.ts';
+import type { WireArguments } from '@microeinhundert/test-kit/shared/lib/wire.ts';
 import { Array, Effect, MutableRef } from 'effect';
 
 import { CAPTION, imageFile } from '#tests/helpers/draft-inputs.ts';

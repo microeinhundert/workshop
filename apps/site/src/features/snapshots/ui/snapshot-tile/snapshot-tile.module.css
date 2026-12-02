@@ -1,6 +1,6 @@
 /**
  * A snapshot's tile fills its cell of the justified gallery: its preview covers the cell, over the loading sweep
- * (`IMAGE_SHEEN` of `@studio/ui`) while the preview loads, and only its badges lie over the photograph.
+ * (`IMAGE_SHEEN` of `@microeinhundert/studio-ui`) while the preview loads, and only its badges lie over the photograph.
  */
 .tile {
   position: relative;
@@ -48,7 +48,7 @@
 }
 
 /**
- * The source badge (a compact `Chip` of `@studio/ui` in its glass tone) sits on the tile's bottom left corner, over the
+ * The source badge (a compact `Chip` of `@microeinhundert/studio-ui` in its glass tone) sits on the tile's bottom left corner, over the
  * photograph. It lets a press through to the Open button.
  */
 .source {

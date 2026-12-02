@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
-import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { encodeJson, type WireArguments } from '@studio/test-kit/shared/lib/wire.ts';
+import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
+import { answerAlways } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { encodeJson, type WireArguments } from '@microeinhundert/test-kit/shared/lib/wire.ts';
 import { Array, Effect, Function, Schema } from 'effect';
 
 import { AttachmentFailureContentSchema, attachmentFailureResult } from '#src/app/mcp/attachment-diagnostics.ts';

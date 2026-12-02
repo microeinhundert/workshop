@@ -17,7 +17,7 @@ type ClassificationsByName = {
 /**
  * The helpers of the installed Effect, read from its syntax trees once for the suite.
  */
-class HelperClassifications extends Context.Service<HelperClassifications, ClassificationsByName>()('@studio/oxlint-config/tests/shared/lib/effect-helpers.test/HelperClassifications') {}
+class HelperClassifications extends Context.Service<HelperClassifications, ClassificationsByName>()('@microeinhundert/oxlint-config/tests/shared/lib/effect-helpers.test/HelperClassifications') {}
 
 /**
  * How long the suite waits for the syntax trees of every module of Effect, which takes seconds on a loaded machine.

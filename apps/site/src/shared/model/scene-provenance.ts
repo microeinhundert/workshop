@@ -1,7 +1,7 @@
-import { CalendarDateSchema } from '@studio/image-search/shared/model/capture-date.ts';
-import { SnapshotDownloadVariantSchema } from '@studio/image-search/shared/model/snapshot-download-target.ts';
-import { SnapshotIdSchema, SnapshotProviderNameSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { SnapshotLicenceSchema } from '@studio/image-search/shared/model/snapshot.ts';
+import { CalendarDateSchema } from '@microeinhundert/studio-image-search/shared/model/capture-date.ts';
+import { SnapshotDownloadVariantSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
+import { SnapshotIdSchema, SnapshotProviderNameSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { SnapshotLicenceSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
 import { Schema } from 'effect';
 
 /**

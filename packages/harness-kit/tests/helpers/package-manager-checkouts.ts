@@ -1,5 +1,5 @@
-import { LookupTable } from '@studio/effect-kit';
-import { type FileTree, temporaryDirectory, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path, Struct } from 'effect';
 
 import type { SupportedPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';

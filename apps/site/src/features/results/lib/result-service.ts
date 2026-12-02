@@ -76,7 +76,7 @@ const make = Effect.gen(function* () {
 /**
  * Describes, slices and downloads the stored results of finished generations.
  */
-export class ResultService extends Context.Service<ResultService>()('@studio/site/features/results/lib/result-service/ResultService', {
+export class ResultService extends Context.Service<ResultService>()('@microeinhundert/studio-site/features/results/lib/result-service/ResultService', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

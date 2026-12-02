@@ -1,11 +1,11 @@
-import { ModuleSizesSchema } from '@studio/vite-plugins/bundle-modules';
+import { ModuleSizesSchema } from '@microeinhundert/studio-vite-plugins/bundle-modules';
 import { Array, Option, Order, pipe, Record, Schema, Tuple } from 'effect';
 
 import { CapturedModulesSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
 
 /**
  * The size of every module of the Site's browser bundle, by its name: the length of its final code, tree-shaken and
- * minified, as the dev server serves it (`moduleSizes` of `@studio/vite-plugins/bundle-modules`).
+ * minified, as the dev server serves it (`moduleSizes` of `@microeinhundert/studio-vite-plugins/bundle-modules`).
  */
 export type ModuleSizes = typeof ModuleSizesSchema.Type;
 

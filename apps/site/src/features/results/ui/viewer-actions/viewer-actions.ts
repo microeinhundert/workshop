@@ -1,10 +1,10 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
-import { TrashIcon } from '@studio/icons/shared/ui/trash.ts';
-import { ActionPill, ActionPillButton } from '@studio/ui/shared/ui/action-pill/action-pill.ts';
-import { AlertModal, type AlertModalProps } from '@studio/ui/shared/ui/alert-modal/alert-modal.ts';
-import { Sheet, SheetPanel, type SheetParts } from '@studio/ui/shared/ui/sheet/sheet.ts';
+import { InfoIcon } from '@microeinhundert/studio-icons/shared/ui/info.ts';
+import { TrashIcon } from '@microeinhundert/studio-icons/shared/ui/trash.ts';
+import { ActionPill, ActionPillButton } from '@microeinhundert/studio-ui/shared/ui/action-pill/action-pill.ts';
+import { AlertModal, type AlertModalProps } from '@microeinhundert/studio-ui/shared/ui/alert-modal/alert-modal.ts';
+import { Sheet, SheetPanel, type SheetParts } from '@microeinhundert/studio-ui/shared/ui/sheet/sheet.ts';
 import { Function, Option } from 'effect';
 
 import { imageState, type ViewerImage } from '#src/features/results/model/viewer-image.ts';

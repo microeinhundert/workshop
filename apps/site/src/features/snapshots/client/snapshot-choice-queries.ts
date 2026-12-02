@@ -10,7 +10,7 @@ import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
  * The snapshots the person saved as favorites, newest first, with their attribution record, rating and notes. It stays
  * fresh until a command that favorites, unfavorites or rates invalidates its tag.
  */
-export class ListSnapshotFavorites extends Query.Service<ListSnapshotFavorites>()('@studio/site/features/snapshots/client/snapshot-choice-queries/ListSnapshotFavorites', {
+export class ListSnapshotFavorites extends Query.Service<ListSnapshotFavorites>()('@microeinhundert/studio-site/features/snapshots/client/snapshot-choice-queries/ListSnapshotFavorites', {
   error: CallFailureSchema,
   staleTime: Duration.infinity,
   success: SnapshotFavoritesSchema,
@@ -31,7 +31,7 @@ export class ListSnapshotFavorites extends Query.Service<ListSnapshotFavorites>(
 /**
  * The ids of the snapshots the person rejected, which the gallery leaves out.
  */
-export class ListSnapshotRejections extends Query.Service<ListSnapshotRejections>()('@studio/site/features/snapshots/client/snapshot-choice-queries/ListSnapshotRejections', {
+export class ListSnapshotRejections extends Query.Service<ListSnapshotRejections>()('@microeinhundert/studio-site/features/snapshots/client/snapshot-choice-queries/ListSnapshotRejections', {
   error: CallFailureSchema,
   staleTime: Duration.infinity,
   success: SnapshotRejectionsSchema,
@@ -53,7 +53,7 @@ export class ListSnapshotRejections extends Query.Service<ListSnapshotRejections
  * The search defaults the person saved, the filters' own defaults while none are saved: the filters a search applies
  * when its address names none.
  */
-export class ReadSnapshotPreferences extends Query.Service<ReadSnapshotPreferences>()('@studio/site/features/snapshots/client/snapshot-choice-queries/ReadSnapshotPreferences', {
+export class ReadSnapshotPreferences extends Query.Service<ReadSnapshotPreferences>()('@microeinhundert/studio-site/features/snapshots/client/snapshot-choice-queries/ReadSnapshotPreferences', {
   error: CallFailureSchema,
   staleTime: Duration.infinity,
   success: SnapshotPreferencesSchema,

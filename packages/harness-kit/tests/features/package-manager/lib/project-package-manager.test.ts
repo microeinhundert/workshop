@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, MutableHashMap, Number, Option, Path, Ref } from 'effect';
 
 import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';

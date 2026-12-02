@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { unusedCrypto } from '@studio/test-kit/shared/lib/unused-crypto.ts';
+import { unusedCrypto } from '@microeinhundert/test-kit/shared/lib/unused-crypto.ts';
 import { Effect } from 'effect';
 
 import { EncryptedCredentialVault } from '#src/features/connections/api/encrypted-credential-vault.ts';

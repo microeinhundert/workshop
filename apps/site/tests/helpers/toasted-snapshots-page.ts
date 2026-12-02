@@ -1,5 +1,5 @@
 import { Html } from '@effect/ui/html';
-import { StudioToasts } from '@studio/ui/shared/ui/studio-toasts/studio-toasts.ts';
+import { StudioToasts } from '@microeinhundert/studio-ui/shared/ui/studio-toasts/studio-toasts.ts';
 import { Effect, Function, Schema } from 'effect';
 
 import { SearchSnapshots } from '#src/features/snapshots/client/snapshot-queries.ts';

@@ -1,5 +1,5 @@
-import { unindent } from '@studio/effect-kit';
-import { type FileTree, temporaryDirectory, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { unindent } from '@microeinhundert/effect-kit';
+import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Cause, Duration, Effect, FileSystem, Path, pipe, Schedule, String } from 'effect';
 
 import { INDEX_FILE } from '#src/features/codegraph/model/codegraph-build.ts';

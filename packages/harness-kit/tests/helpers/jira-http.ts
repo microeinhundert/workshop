@@ -1,4 +1,4 @@
-import { decodeJson, encodeJson, type WireValue } from '@studio/test-kit/shared/lib/wire.ts';
+import { decodeJson, encodeJson, type WireValue } from '@microeinhundert/test-kit/shared/lib/wire.ts';
 import { Array, Effect, Function, Match, Option, pipe, Predicate, Redacted, Ref, type Schema, Struct } from 'effect';
 import { HttpClient, HttpClientError, type HttpClientRequest, HttpClientResponse } from 'effect/http';
 

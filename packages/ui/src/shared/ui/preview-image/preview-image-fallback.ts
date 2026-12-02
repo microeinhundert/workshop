@@ -1,6 +1,6 @@
 import { Component, Mount } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { ImageOffIcon } from '@studio/icons/shared/ui/image-off.ts';
+import { ImageOffIcon } from '@microeinhundert/studio-icons/shared/ui/image-off.ts';
 
 import { Motion } from '#src/shared/ui/motion/motion.ts';
 

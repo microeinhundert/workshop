@@ -2,7 +2,7 @@
 
 import { HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import { TrackZoomGestures } from '@studio/ui/shared/ui/pan-zoom/zoom-gestures.ts';
+import { TrackZoomGestures } from '@microeinhundert/studio-ui/shared/ui/pan-zoom/zoom-gestures.ts';
 import { Effect } from 'effect';
 
 import { SlideHost } from '#tests/helpers/viewer-slide-fixtures.ts';

@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
-import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Option, Path } from 'effect';
 
 import { PR_GET_OPERATION } from '#src/features/forge/model/forge-operations.ts';

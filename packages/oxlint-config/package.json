@@ -1,5 +1,5 @@
 {
-  "name": "@studio/oxlint-config",
+  "name": "@microeinhundert/oxlint-config",
   "private": true,
   "description": "The house lint configuration every workspace package lints with: the house rules (the `house` plugin), the shared preset, which takes a project's own rule plugins, and the helpers a project's rules are built from (`rule-kit`).",
   "bin": {
@@ -49,7 +49,7 @@
     "@effect/platform-node-shared": "4.1.6",
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/vitest": "4.1.6",
-    "@studio/typescript-config": "*",
+    "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.0",
     "typescript": "7.0.2",

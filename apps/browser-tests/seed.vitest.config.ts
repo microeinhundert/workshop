@@ -1,4 +1,4 @@
-import siteConfig from '@studio/site/vite.config.ts';
+import siteConfig from '@microeinhundert/studio-site/vite.config.ts';
 import { Result } from 'effect';
 import { Url } from 'effect/http';
 

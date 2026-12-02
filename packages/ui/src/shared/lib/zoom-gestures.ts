@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Match, Number, Option, Predicate } from 'effect';
 
 import type { Pointer, PointerMove, PressedPointers } from '#src/shared/model/pressed-pointers.ts';

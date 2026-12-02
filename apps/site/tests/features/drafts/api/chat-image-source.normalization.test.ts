@@ -1,9 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { iccProfile } from '@studio/test-kit/features/images/lib/icc-profiles.ts';
-import { exifOrientation, iccSegments, IPTC_RECORD, type JpegSegment, jpegSegments, withJpegSegments, XMP_WITH_GPS } from '@studio/test-kit/features/images/lib/jpeg-segments.ts';
-import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { iccProfile } from '@microeinhundert/test-kit/features/images/lib/icc-profiles.ts';
+import { exifOrientation, iccSegments, IPTC_RECORD, type JpegSegment, jpegSegments, withJpegSegments, XMP_WITH_GPS } from '@microeinhundert/test-kit/features/images/lib/jpeg-segments.ts';
+import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { Array, Effect, Number, Option, Result } from 'effect';
 
 import { ImageUpload } from '#src/features/drafts/model/image-upload.ts';

@@ -1,4 +1,4 @@
-import { type Invocation, invocations, liveText, parse, type ParseResult } from '@studio/shell-syntax';
+import { type Invocation, invocations, liveText, parse, type ParseResult } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Function, Option, Predicate } from 'effect';
 
 import { type ParsedLine, withExemptions } from '#src/features/command/lib/command-exemption.ts';

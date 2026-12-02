@@ -1,8 +1,8 @@
-import { type RpcClients, rpcClients } from '@studio/site/tests/helpers/rpc-client.ts';
-import { TEST_KEY } from '@studio/site/tests/helpers/studio-network.ts';
-import { type ToolCalls, toolCalls } from '@studio/site/tests/helpers/tool-calls.ts';
-import { type Scenarios, scenarios } from '@studio/site/tests/helpers/tool-scenarios.ts';
-import { createSend } from '@studio/site/tests/helpers/worker-requests.ts';
+import { type RpcClients, rpcClients } from '@microeinhundert/studio-site/tests/helpers/rpc-client.ts';
+import { TEST_KEY } from '@microeinhundert/studio-site/tests/helpers/studio-network.ts';
+import { type ToolCalls, toolCalls } from '@microeinhundert/studio-site/tests/helpers/tool-calls.ts';
+import { type Scenarios, scenarios } from '@microeinhundert/studio-site/tests/helpers/tool-scenarios.ts';
+import { createSend } from '@microeinhundert/studio-site/tests/helpers/worker-requests.ts';
 import { Effect, MutableRef, Redacted, type Schema } from 'effect';
 
 import { siteHandler } from '#src/features/seeding/api/site-handler.ts';

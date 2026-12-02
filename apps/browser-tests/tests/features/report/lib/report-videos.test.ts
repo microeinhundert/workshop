@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, HashMap, Layer, Option, Path, Record, Ref } from 'effect';
 
 import { VideoUploads } from '#src/features/report/api/video-uploads.ts';

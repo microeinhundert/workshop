@@ -1,5 +1,5 @@
-import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { decodeJson } from '@studio/test-kit/shared/lib/wire.ts';
+import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { decodeJson } from '@microeinhundert/test-kit/shared/lib/wire.ts';
 import { Duration, Effect, FileSystem, Path } from 'effect';
 
 import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';

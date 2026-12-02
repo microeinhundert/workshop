@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Function, Option } from 'effect';
 
 import { optionalField } from '#src/shared/lib/optional-field.ts';

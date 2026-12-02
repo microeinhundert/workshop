@@ -2,14 +2,14 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { renderedSendingView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { renderedSendingView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Effect, Option } from 'effect';
 
 import { CONNECTED_NOTICE, type ConnectionView } from '#src/features/connections/model/connection-view.ts';
 import { ConnectionCard } from '#src/features/connections/ui/connection-card/connection-card.ts';
 
-import chip from '@studio/ui/shared/ui/chip/chip.module.css';
+import chip from '@microeinhundert/studio-ui/shared/ui/chip/chip.module.css';
 
 /**
  * A page without a saved key and nothing in flight.

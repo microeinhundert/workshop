@@ -1,8 +1,8 @@
 import type { Component, View } from '@effect/ui';
 import { Select as KitSelect, type SelectProps as KitSelectProps, type SelectValue } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { CheckIcon } from '@studio/icons/shared/ui/check.ts';
-import { ChevronDownIcon } from '@studio/icons/shared/ui/chevron-down.ts';
+import { CheckIcon } from '@microeinhundert/studio-icons/shared/ui/check.ts';
+import { ChevronDownIcon } from '@microeinhundert/studio-icons/shared/ui/chevron-down.ts';
 import { Array, Function, Match, Option, Predicate } from 'effect';
 
 import { FORM_FIELD_CONTROL, FORM_FIELD_LABEL, FORM_FIELD_STACK, FormFieldWell } from '#src/shared/ui/form-field/form-field.ts';

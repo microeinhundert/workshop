@@ -1,4 +1,4 @@
-import { guardedRule } from '@studio/oxlint-config/rule-kit/guarded-rule.ts';
+import { guardedRule } from '@microeinhundert/oxlint-config/rule-kit/guarded-rule.ts';
 import { Record } from 'effect';
 import { definePlugin } from 'vite-plus/lint/plugins';
 

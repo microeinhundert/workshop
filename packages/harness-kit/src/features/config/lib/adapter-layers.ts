@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Effect, Layer, Match, Option, Record } from 'effect';
 import type { ChildProcessSpawner } from 'effect/process';
 

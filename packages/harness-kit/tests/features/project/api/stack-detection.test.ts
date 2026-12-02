@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertNone } from '@effect/vitest/utils';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Option } from 'effect';
 
 import { detectStack, scopeRoot } from '#src/features/project/api/stack-detection.ts';

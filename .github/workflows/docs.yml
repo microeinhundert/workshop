@@ -53,7 +53,7 @@ jobs:
       # not have, a guide's example does not type-check (the type check covers apps/docs/examples), a link leads to no
       # page or heading, or axe finds a violation.
       - name: Build, test and check the site
-        run: npx turbo run build test lint typecheck fmt:check --filter=@studio/docs --output-logs=new-only --ui=stream
+        run: npx turbo run build test lint typecheck fmt:check --filter=@microeinhundert/docs --output-logs=new-only --ui=stream
       - name: Upload the site for Pages
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

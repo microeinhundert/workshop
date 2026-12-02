@@ -81,7 +81,7 @@ interface RequestRunner {
  * viewer, on that request's storage and with links on its public origin. A program that hits a defect fails with an
  * opaque, reported operation failure.
  */
-class McpCaller extends Context.Service<McpCaller, RequestRunner>()('@studio/site/app/mcp/mcp-caller/McpCaller') {}
+class McpCaller extends Context.Service<McpCaller, RequestRunner>()('@microeinhundert/studio-site/app/mcp/mcp-caller/McpCaller') {}
 
 /**
  * The failure of an MCP request whose URL cannot be parsed; the Workers runtime only hands over absolute URLs.

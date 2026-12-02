@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 
 import type { LineageRelation } from '#src/features/generations/model/generation-lineage.ts';
 

@@ -6,7 +6,7 @@ import { Html } from '@effect/ui/html';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import { startedDialog } from '@studio/test-kit/features/views/lib/kit-dialogs.ts';
+import { startedDialog } from '@microeinhundert/test-kit/features/views/lib/kit-dialogs.ts';
 import { Effect, Function, Schema } from 'effect';
 
 import { Sheet, SheetPanel } from '#src/shared/ui/sheet/sheet.ts';

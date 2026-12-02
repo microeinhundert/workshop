@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Option } from 'effect';
 
 import { encodeAnswer } from '#src/features/hook/model/claude-code/hook-answer-codec.ts';

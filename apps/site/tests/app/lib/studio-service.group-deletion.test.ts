@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Exit, Function, Option, Predicate } from 'effect';
 
 import { ProviderObservationSchema } from '#src/features/generations/model/provider-outcome.ts';

@@ -1,5 +1,5 @@
 import { inject } from '@effect/vitest';
-import { runProcess } from '@studio/effect-kit';
+import { runProcess } from '@microeinhundert/effect-kit';
 import { Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 

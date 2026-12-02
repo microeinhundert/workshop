@@ -1,6 +1,6 @@
-import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { HOUSE_LINT } from '@studio/oxlint-config/preset';
-import { withRulePlugins } from '@studio/oxlint-config/rule-plugins';
+import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
+import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 

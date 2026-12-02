@@ -11,7 +11,7 @@ import { StudioRpcs } from '#src/shared/model/rpc/studio-rpcs.ts';
  * a server render answers the same calls in process with the RPC handlers, as the signed-in viewer. The queries and
  * commands stay the same on both sides; only this client is swapped.
  */
-export class StudioRpcClient extends Context.Service<StudioRpcClient>()('@studio/site/shared/client/rpc/studio-rpc-client/StudioRpcClient', {
+export class StudioRpcClient extends Context.Service<StudioRpcClient>()('@microeinhundert/studio-site/shared/client/rpc/studio-rpc-client/StudioRpcClient', {
   make: RpcClient.make(StudioRpcs),
 }) {
   /**

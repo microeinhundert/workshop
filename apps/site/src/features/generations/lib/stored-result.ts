@@ -208,7 +208,7 @@ const make = Effect.gen(function* () {
  * generation has a ready result, reads it in ranges, and stores originals and previews only while their generation
  * exists.
  */
-export class StoredResult extends Context.Service<StoredResult>()('@studio/site/features/generations/lib/stored-result/StoredResult', {
+export class StoredResult extends Context.Service<StoredResult>()('@microeinhundert/studio-site/features/generations/lib/stored-result/StoredResult', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

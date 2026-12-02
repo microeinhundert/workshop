@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Option, pipe, Result, Schema, String } from 'effect';
 
 import { PackageManagerConflict, type PackageManagerFailure, PackageManagerUnsupported } from '#src/features/package-manager/model/package-manager-failures.ts';

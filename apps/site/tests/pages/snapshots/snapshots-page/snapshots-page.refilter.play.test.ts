@@ -4,7 +4,7 @@ import { Router } from '@effect/ui';
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Duration, Effect, Layer } from 'effect';
 import { TestClock } from 'effect/testing';
 

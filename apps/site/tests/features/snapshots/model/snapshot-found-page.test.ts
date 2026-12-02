@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { SnapshotCursorSchema } from '@studio/image-search/shared/model/snapshot-cursor.ts';
-import { ProviderRateLimited } from '@studio/image-search/shared/model/snapshot-failures.ts';
-import { ProviderStatusSchema, type SnapshotPage } from '@studio/image-search/shared/model/snapshot-page.ts';
+import { SnapshotCursorSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-cursor.ts';
+import { ProviderRateLimited } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
+import { ProviderStatusSchema, type SnapshotPage } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
 import { Array } from 'effect';
 
 import { MAX_FOUND_SNAPSHOTS } from '#src/features/snapshots/model/snapshot-find-request.ts';

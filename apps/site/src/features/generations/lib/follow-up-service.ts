@@ -63,7 +63,7 @@ const make = Effect.gen(function* () {
 /**
  * Branches a new draft from a completed generation, starting from its saved input.
  */
-export class FollowUpService extends Context.Service<FollowUpService>()('@studio/site/features/generations/lib/follow-up-service/FollowUpService', {
+export class FollowUpService extends Context.Service<FollowUpService>()('@microeinhundert/studio-site/features/generations/lib/follow-up-service/FollowUpService', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

@@ -1,4 +1,4 @@
-import { workspaceFolderList } from '@studio/oxlint-config/workspace-folders';
+import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
 import { Effect, Path, Record } from 'effect';
 
 import type { Workspace, WorkspacePackage } from '#src/features/vendoring/model/vendoring-plan.ts';

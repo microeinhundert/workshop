@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Function, Option, type Schema } from 'effect';
 
 import { configuredPolicies } from '#src/features/config/lib/policy-source.ts';

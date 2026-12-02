@@ -1,9 +1,9 @@
 import type { AlertDialogParts } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
-import { AlertIcon } from '@studio/icons/shared/ui/alert.ts';
-import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
-import { ModalHead } from '@studio/ui/shared/ui/modal-head/modal-head.ts';
-import { Modal, ModalIdSchema, ModalPanel } from '@studio/ui/shared/ui/modal/modal.ts';
+import { AlertIcon } from '@microeinhundert/studio-icons/shared/ui/alert.ts';
+import { IconButton } from '@microeinhundert/studio-ui/shared/ui/icon-button/icon-button.ts';
+import { ModalHead } from '@microeinhundert/studio-ui/shared/ui/modal-head/modal-head.ts';
+import { Modal, ModalIdSchema, ModalPanel } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
 import { Array, Number, Option, pipe } from 'effect';
 
 import { noticeCountOf, SnapshotSearchNoticesSchema } from '#src/features/snapshots/model/snapshot-search-notices.ts';

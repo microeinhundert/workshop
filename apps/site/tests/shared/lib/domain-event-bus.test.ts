@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { structuredLogs } from '@studio/test-kit/features/logs/lib/structured-logs.ts';
+import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
 import { Context, Effect, Layer, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -22,7 +22,7 @@ const SliceEventSchema = Schema.TaggedUnion({
 /**
  * The bus the slice under test publishes its events on.
  */
-class SliceEvents extends Context.Service<SliceEvents, EventBus<typeof SliceEventSchema.Type>>()('@studio/site/tests/shared/lib/domain-event-bus.test/SliceEvents') {}
+class SliceEvents extends Context.Service<SliceEvents, EventBus<typeof SliceEventSchema.Type>>()('@microeinhundert/studio-site/tests/shared/lib/domain-event-bus.test/SliceEvents') {}
 
 /**
  * The logging bus, with message and annotations of every log line written to the test console.

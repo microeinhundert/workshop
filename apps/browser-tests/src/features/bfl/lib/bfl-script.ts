@@ -77,7 +77,7 @@ const makeBflScript = Effect.gen(function* () {
  * Scripts the fake BFL: a test case selects a behaviour, and each job keeps the behaviour it was submitted under, so
  * a state seeded under one behaviour stays as it is when the next is selected.
  */
-export class BflScript extends Context.Service<BflScript>()('@studio/browser-tests/features/bfl/lib/bfl-script/BflScript', {
+export class BflScript extends Context.Service<BflScript>()('@microeinhundert/studio-browser-tests/features/bfl/lib/bfl-script/BflScript', {
   make: makeBflScript,
 }) {
   /**

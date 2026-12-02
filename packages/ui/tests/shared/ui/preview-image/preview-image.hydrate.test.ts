@@ -3,7 +3,7 @@
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, describe, layer } from '@effect/vitest';
-import { erroredImageSource, loadedImageSource } from '@studio/test-kit/features/views/lib/image-outcomes.ts';
+import { erroredImageSource, loadedImageSource } from '@microeinhundert/test-kit/features/views/lib/image-outcomes.ts';
 import { Effect } from 'effect';
 
 import { PreviewImage } from '#src/shared/ui/preview-image/preview-image.ts';

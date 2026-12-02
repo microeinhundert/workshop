@@ -37,4 +37,4 @@ export const preparingOnce = (preparation: PreviewPreparing): PreviewPreparing =
 /**
  * The preview preparation service the generation checks depend on.
  */
-export class PreviewPreparation extends Context.Service<PreviewPreparation, PreviewPreparing>()('@studio/site/features/generations/model/preview-preparation/PreviewPreparation') {}
+export class PreviewPreparation extends Context.Service<PreviewPreparation, PreviewPreparing>()('@microeinhundert/studio-site/features/generations/model/preview-preparation/PreviewPreparation') {}

@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Exit, FileSystem, Number, Option, Order, Path, PlatformError, Ref } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';

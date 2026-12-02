@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Bytes, ByteSize, Effect, Function, Option, Stream } from 'effect';
 import { type ImageDecoder, type ImageEncoder, MemorySource, type PixelBlock, type PreservedMetadata, Uint8ArraySink } from 'purejsimage/browser';
 import { jpegCodec } from 'purejsimage/codecs/jpeg';

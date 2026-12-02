@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { Array, Effect, Number, Option, Predicate } from 'effect';
 
 import { MAX_CARD_PREVIEW_BYTES, MAX_CARD_PREVIEW_TOTAL_BYTES, MAX_SINGLE_CARD_PREVIEW_BYTES } from '#src/features/results/model/result-card-budget.ts';

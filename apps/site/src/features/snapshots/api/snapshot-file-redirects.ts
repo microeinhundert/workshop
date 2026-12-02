@@ -1,6 +1,6 @@
-import { LookupTable } from '@studio/effect-kit';
-import { SNAPSHOT_ORIGINAL_HOSTS, SNAPSHOT_VARIANT_HOSTS } from '@studio/image-search/shared/model/snapshot-download-hosts.ts';
-import type { SnapshotDownloadVariant } from '@studio/image-search/shared/model/snapshot-download-target.ts';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { SNAPSHOT_ORIGINAL_HOSTS, SNAPSHOT_VARIANT_HOSTS } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-hosts.ts';
+import type { SnapshotDownloadVariant } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
 import { Array } from 'effect';
 
 import { fileHttpFailure, urlInvalid, urlRefused } from '#src/features/snapshots/api/snapshot-file-refusals.ts';

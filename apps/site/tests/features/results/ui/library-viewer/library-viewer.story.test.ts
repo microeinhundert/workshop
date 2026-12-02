@@ -1,6 +1,6 @@
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { BUSY, failedFor, IDLE } from '@studio/ui/shared/model/mutation-progress.ts';
+import { BUSY, failedFor, IDLE } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Effect, Option } from 'effect';
 
 import { cardImage } from '#src/features/results/model/viewer-image.ts';

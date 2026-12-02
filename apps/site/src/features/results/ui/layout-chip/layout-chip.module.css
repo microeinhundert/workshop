@@ -1,5 +1,5 @@
 /**
- * The row's id is set in the monospace face, on the chip of `@studio/ui` the link is drawn on.
+ * The row's id is set in the monospace face, on the chip of `@microeinhundert/studio-ui` the link is drawn on.
  */
 .id {
   font-family: var(--font-family-mono);

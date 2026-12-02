@@ -1,4 +1,4 @@
-import type { SnapshotDownloadTarget } from '@studio/image-search/shared/model/snapshot-download-target.ts';
+import type { SnapshotDownloadTarget } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
 import { Effect, Function, Option, Result } from 'effect';
 
 import { fileTooLarge } from '#src/features/snapshots/api/snapshot-file-refusals.ts';

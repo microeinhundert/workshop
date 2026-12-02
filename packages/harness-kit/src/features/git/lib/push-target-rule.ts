@@ -1,4 +1,4 @@
-import type { Location } from '@studio/shell-syntax';
+import type { Location } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Option } from 'effect';
 
 import { bashRule } from '#src/features/git/lib/bash-guard.ts';

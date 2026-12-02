@@ -3,7 +3,7 @@
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { Effect } from 'effect';
 
 import { Owner } from '#tests/helpers/group-addition-count-owner.ts';

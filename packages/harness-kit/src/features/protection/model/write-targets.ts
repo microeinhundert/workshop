@@ -1,4 +1,4 @@
-import { type AnyRedirection, type Invocation, programName } from '@studio/shell-syntax';
+import { type AnyRedirection, type Invocation, programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, Predicate, Result, Struct } from 'effect';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';

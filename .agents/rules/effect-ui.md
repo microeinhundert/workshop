@@ -1,11 +1,11 @@
 ---
-description: Which @effect/ui-kit component or @studio/ui primitive to build on before hand-writing a widget, motion, notification or form validation in the Site or @studio/ui.
+description: Which @effect/ui-kit component or @microeinhundert/studio-ui primitive to build on before hand-writing a widget, motion, notification or form validation in the Site or @microeinhundert/studio-ui.
 alwaysApply: false
 ---
 
 # Effect UI kit
 
-`@effect/ui-kit` is Effect UI's kit of headless, accessible components, installed (pinned) in `@studio/ui` and the Site and allowed in both by their architecture (`packages/ui/tooling/architecture.ts`, `apps/site/tooling/architecture.ts`). Treat it as the **first source** for any interactive widget: before writing a component, mount or helper for one of the jobs below, build on the component named for it. Its source is the reference (`node_modules/@effect/ui-kit/src/<Component>.ts`), with `node_modules/@effect/ui-kit/AGENTS.md` and `node_modules/@effect/ui-kit/ai-docs/` for how a headless component composes, mounts and server-renders.
+`@effect/ui-kit` is Effect UI's kit of headless, accessible components, installed (pinned) in `@microeinhundert/studio-ui` and the Site and allowed in both by their architecture (`packages/ui/tooling/architecture.ts`, `apps/site/tooling/architecture.ts`). Treat it as the **first source** for any interactive widget: before writing a component, mount or helper for one of the jobs below, build on the component named for it. Its source is the reference (`node_modules/@effect/ui-kit/src/<Component>.ts`), with `node_modules/@effect/ui-kit/AGENTS.md` and `node_modules/@effect/ui-kit/ai-docs/` for how a headless component composes, mounts and server-renders.
 
 Wrap a kit component once in `packages/ui/src/shared/ui/` (as `modal/modal.ts` wraps `Dialog`), in the Studio's terms and styles, and have the Site use the primitive. When you adopt a kit component, move its row below to **In use** and name the primitive.
 
@@ -34,7 +34,7 @@ Wrap a kit component once in `packages/ui/src/shared/ui/` (as `modal/modal.ts` w
   - Studio status: **Ready** for the first "more actions" or right-click menu.
 - **`Select`, `Combobox`, `Autocomplete`, `Typeahead`, `ListNavigation`**
   - Job: Custom single-choice pickers, searchable pickers, roving focus
-  - Studio status: **In use** for `Select` through `select/select.ts` (`Select` of `@studio/ui`: a labelled trigger that opens a glass popup of choices, with the kit's keyboard, an icon in front of the trigger, the chosen value a hidden form value under its `name`, the empty-string choice mapped to a value of its own since the kit counts `''` as no value, and the popup not modal so a select inside a dialog leaves the dialog's focus and dismissal alone); the caller owns `open` and `value` (a screen with several selects keeps one open choice in its Model, as `SnapshotFilterDialog` does) and a native `<select>` is not used. **Ready** for `Combobox`, `Autocomplete`, `Typeahead` and `ListNavigation` at the first picker that searches.
+  - Studio status: **In use** for `Select` through `select/select.ts` (`Select` of `@microeinhundert/studio-ui`: a labelled trigger that opens a glass popup of choices, with the kit's keyboard, an icon in front of the trigger, the chosen value a hidden form value under its `name`, the empty-string choice mapped to a value of its own since the kit counts `''` as no value, and the popup not modal so a select inside a dialog leaves the dialog's focus and dismissal alone); the caller owns `open` and `value` (a screen with several selects keeps one open choice in its Model, as `SnapshotFilterDialog` does) and a native `<select>` is not used. **Ready** for `Combobox`, `Autocomplete`, `Typeahead` and `ListNavigation` at the first picker that searches.
 - **`Tabs`**
   - Job: Tab lists switching panels inside one page, with roving focus
   - Studio status: **Ready** for the first in-page panel switch. A choice between pages (the library's All / Favorites) stays links with `aria-current`.
@@ -43,7 +43,7 @@ Wrap a kit component once in `packages/ui/src/shared/ui/` (as `modal/modal.ts` w
   - Studio status: **Ready** for the first group of related disclosures. A lone disclosure stays native `<details>`.
 - **`Switch`, `Toggle`, `ToggleGroup`, `Checkbox`, `RadioGroup`**
   - Job: On/off and choice form values
-  - Studio status: **In use** for `RadioGroup` through `chip-group/chip-group.ts` (`ChipGroup` of `@studio/ui`: chips of which one is chosen or none, the choice a form value under its `name`, with the kit's roving focus, its tick the kit's `indicator` part passed to the shared `Chip` of `chip/chip.ts`, which also draws the removable filter chips, the pressed toggle chips of the snapshot lightbox (collections, ratings)), the Snapshot Finder's scene chips. **Ready** for the first on/off setting submitted with a form. An action that runs a command on press stays a button, a toggle one with `aria-pressed`: the lightbox's Favorite is an `ActionPillButton` of its action pill with a star glyph and `aria-pressed`, and its Copy ID a secondary `Button`.
+  - Studio status: **In use** for `RadioGroup` through `chip-group/chip-group.ts` (`ChipGroup` of `@microeinhundert/studio-ui`: chips of which one is chosen or none, the choice a form value under its `name`, with the kit's roving focus, its tick the kit's `indicator` part passed to the shared `Chip` of `chip/chip.ts`, which also draws the removable filter chips, the pressed toggle chips of the snapshot lightbox (collections, ratings)), the Snapshot Finder's scene chips. **Ready** for the first on/off setting submitted with a form. An action that runs a command on press stays a button, a toggle one with `aria-pressed`: the lightbox's Favorite is an `ActionPillButton` of its action pill with a star glyph and `aria-pressed`, and its Copy ID a secondary `Button`.
 - **`Field`**
   - Job: A labelled control with its description and its error, marked invalid
   - Studio status: **In use** through `form-field/form-field.ts` (`FormField`, with `FORM_FIELD_CONTROL` for a text box and an optional `icon` in front of the control, drawn in a `FormFieldWell` that `Select` shares): the Snapshot Finder's filters, the group-addition count and the connection key. A form that validates with `Validation` of `@effect/ui` passes the kit's `fieldValidationProps`.
@@ -53,7 +53,7 @@ Wrap a kit component once in `packages/ui/src/shared/ui/` (as `modal/modal.ts` w
 
 ## Motion
 
-The kit has no motion. The Studio's motion is `Motion` of `@studio/ui` (`motion/motion.ts`), Effect UI mounts on Web Animations springs that play nothing under reduced motion: `Motion.Animate` for an element's entrance, layout moves and exit, and `Motion.EnterPage` for a page's entrance, which `PageTransition` (`page-transition/page-transition.ts`) plays on every page after the first. A listing whose items leave swaps under `$.viewTransition` with a `viewTransitionName` per item, as the groups and library pages do. New motion extends `Motion`.
+The kit has no motion. The Studio's motion is `Motion` of `@microeinhundert/studio-ui` (`motion/motion.ts`), Effect UI mounts on Web Animations springs that play nothing under reduced motion: `Motion.Animate` for an element's entrance, layout moves and exit, and `Motion.EnterPage` for a page's entrance, which `PageTransition` (`page-transition/page-transition.ts`) plays on every page after the first. A listing whose items leave swaps under `$.viewTransition` with a `viewTransitionName` per item, as the groups and library pages do. New motion extends `Motion`.
 
 ## Outside the kit
 
@@ -61,7 +61,7 @@ These Studio primitives have no counterpart in the kit; keep them: `PanZoom` (`p
 
 ## Verification
 
-A component built on the kit or a primitive is checked with axe in its suite (`accessibilityViolations` of `@studio/test-kit/features/views/lib/accessibility.ts`) and, on its page, in a real browser by `verify` of `apps/browser-tests/` (WCAG 2.2 AA, which happy-dom cannot check for contrast or target size, and the page's screenshots at every capture width). A flow it adds or changes belongs in the end-to-end flows of `e2e` (`apps/browser-tests/src/features/e2e/api/specs/`).
+A component built on the kit or a primitive is checked with axe in its suite (`accessibilityViolations` of `@microeinhundert/test-kit/features/views/lib/accessibility.ts`) and, on its page, in a real browser by `verify` of `apps/browser-tests/` (WCAG 2.2 AA, which happy-dom cannot check for contrast or target size, and the page's screenshots at every capture width). A flow it adds or changes belongs in the end-to-end flows of `e2e` (`apps/browser-tests/src/features/e2e/api/specs/`).
 
 ## Upgrades
 

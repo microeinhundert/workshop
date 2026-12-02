@@ -1,8 +1,8 @@
 import { describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { LookupTable } from '@studio/effect-kit';
-import { withFreshMetrics } from '@studio/test-kit/features/logs/lib/metric-registry.ts';
-import { counted } from '@studio/test-kit/features/logs/lib/metrics.ts';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { withFreshMetrics } from '@microeinhundert/test-kit/features/logs/lib/metric-registry.ts';
+import { counted } from '@microeinhundert/test-kit/features/logs/lib/metrics.ts';
 import { Effect, Redacted, Tuple } from 'effect';
 
 import { DEFAULT_RESOLUTION } from '#src/features/drafts/model/resolution.ts';

@@ -1,4 +1,4 @@
-import { programName } from '@studio/shell-syntax';
+import { programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Option, pipe, Predicate, Result, String } from 'effect';
 
 import { launchedCommand } from '#src/shared/model/package-launchers.ts';

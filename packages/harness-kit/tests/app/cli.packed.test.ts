@@ -1,13 +1,15 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess, unindent } from '@studio/effect-kit';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect, FileSystem, Path, String } from 'effect';
+import { runProcess, unindent } from '@microeinhundert/effect-kit';
+import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { Array, Duration, Effect, FileSystem, Path, Record, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 import { ChildProcess } from 'effect/process';
 
 import { hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { binEnvironment, freshBundledBin, runBundleCopyIn } from '#tests/helpers/bundled-bin.ts';
+import { repositoryPath } from '#tests/helpers/repository-files.ts';
 
 /**
  * How long the case may run: packing, an install that may fetch Effect into a cold npm cache, a type check and four
@@ -130,6 +132,41 @@ const typeScriptCompiler = Effect.gen(function* () {
 });
 
 /**
+ * A package manifest, reduced to its name and its runtime dependencies.
+ */
+const InstalledManifestSchema = Schema.Struct({
+  dependencies: Schema.Record(Schema.String, Schema.String).pipe(Schema.optionalKey),
+  name: Schema.String,
+});
+
+/**
+ * Decodes a package manifest's text.
+ */
+const decodeInstalledManifest = Schema.decodeEffect(Schema.fromJsonString(InstalledManifestSchema));
+
+/**
+ * The names of the repository's workspace packages, none of which is published but the kit itself.
+ */
+const workspaceNames = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* repositoryPath('.');
+  const folders = yield* workspaceFolderList(root);
+
+  return yield* Effect.forEach(
+    folders,
+    (folder) => {
+      return Effect.map(Effect.flatMap(fileSystem.readFileString(path.join(root, folder, 'package.json')), decodeInstalledManifest), ({ name }) => {
+        return name;
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+});
+
+/**
  * Packs the package's build into a tarball in the given folder and returns the tarball's path. Every path is given to
  * npm explicitly, since `npm run` hands the tests a `npm_config_prefix` that would otherwise point npm at the package.
  */
@@ -160,6 +197,7 @@ layer(NodeServices.layer, {
     'installs into another project, whose configuration type-checks against it and whose hooks it answers',
     () => {
       return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const packFolder = yield* temporaryDirectory();
         const tarball = yield* packedTarball(packFolder);
@@ -180,6 +218,13 @@ layer(NodeServices.layer, {
         const sync = yield* runIn(project, command, ['settings', 'sync']);
         const check = yield* runIn(project, command, ['config', 'check']);
 
+        const installed = yield* Effect.flatMap(fileSystem.readFileString(path.join(project, 'node_modules', '@microeinhundert', 'harness-kit', 'package.json')), decodeInstalledManifest);
+        const workspaces = yield* workspaceNames;
+
+        const workspaceDependencies = Array.filter(Record.keys(installed.dependencies ?? {}), (name) => {
+          return Array.contains(workspaces, name);
+        });
+
         const bin = {
           bin: path.join(project, 'node_modules', '@microeinhundert', 'harness-kit', 'dist', 'cli.mjs'),
           env: {},
@@ -189,6 +234,7 @@ layer(NodeServices.layer, {
         const refused = yield* runBundleCopyIn(bin, ['hook', 'PreToolUse'], hookPayloadOf(preToolUse('rm -rf build')));
         const allowed = yield* runBundleCopyIn(bin, ['hook', 'PreToolUse'], hookPayloadOf(preToolUse('ls build')));
 
+        assert.deepStrictEqual(workspaceDependencies, [], 'the packed manifest names a workspace package, which is not published');
         assert.deepStrictEqual([typeCheck.exitCode, typeCheck.stdout], [0, '']);
         assert.deepStrictEqual([sync.exitCode, check.exitCode], [0, 0], String.concat(sync.stderr, check.stderr));
         assert.include(check.stdout, 'holds the hook entries the configuration needs');

@@ -1,6 +1,6 @@
 import { Command, Component, Mount, View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Function, Match, Number, Option, Schema } from 'effect';
 
 import { FADE_IN, PreviewImageFallback } from '#src/shared/ui/preview-image/preview-image-fallback.ts';

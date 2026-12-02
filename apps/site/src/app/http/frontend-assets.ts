@@ -21,4 +21,4 @@ export interface FrontendAssets {
 /**
  * The browser bundle this deployment serves, which the asset routes answer from and every page's document links to.
  */
-export class BrowserAssets extends Context.Service<BrowserAssets, FrontendAssets>()('@studio/site/app/http/frontend-assets/BrowserAssets') {}
+export class BrowserAssets extends Context.Service<BrowserAssets, FrontendAssets>()('@microeinhundert/studio-site/app/http/frontend-assets/BrowserAssets') {}

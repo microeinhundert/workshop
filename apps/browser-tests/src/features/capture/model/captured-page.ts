@@ -1,4 +1,4 @@
-import { ModuleSizesSchema } from '@studio/vite-plugins/bundle-modules';
+import { ModuleSizesSchema } from '@microeinhundert/studio-vite-plugins/bundle-modules';
 import { Schema } from 'effect';
 
 /**
@@ -76,7 +76,7 @@ export type CapturedCheck = typeof CapturedCheckSchema.Type;
 /**
  * The size of every module of the Site's browser bundle a page loaded, by its name, under the name
  * `<state>/bundle-modules`: the length of its final code, tree-shaken and minified, as the dev server serves it
- * (`moduleSizes` of `@studio/vite-plugins/bundle-modules`). Every load of a state writes it again, since every page loads
+ * (`moduleSizes` of `@microeinhundert/studio-vite-plugins/bundle-modules`). Every load of a state writes it again, since every page loads
  * the same bundle.
  */
 export const CapturedModulesSchema = Schema.TaggedStruct('Modules', {

@@ -1,11 +1,11 @@
-import { LookupTable } from '@studio/effect-kit';
-import type { AuthenticityStatus } from '@studio/image-search/shared/model/authenticity.ts';
-import { CaptureDateEvidence, type CaptureDatePrecision } from '@studio/image-search/shared/model/capture-date.ts';
-import { type LicenceKind, licenceObligations } from '@studio/image-search/shared/model/licence.ts';
-import type { SettingStatus, SnapshotSetting } from '@studio/image-search/shared/model/setting.ts';
-import type { SnapshotId, SnapshotProviderName } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { type Originated, originsOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
-import type { PixelSizeSchema, SnapshotLicenceSchema } from '@studio/image-search/shared/model/snapshot.ts';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import type { AuthenticityStatus } from '@microeinhundert/studio-image-search/shared/model/authenticity.ts';
+import { CaptureDateEvidence, type CaptureDatePrecision } from '@microeinhundert/studio-image-search/shared/model/capture-date.ts';
+import { type LicenceKind, licenceObligations } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
+import type { SettingStatus, SnapshotSetting } from '@microeinhundert/studio-image-search/shared/model/setting.ts';
+import type { SnapshotId, SnapshotProviderName } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { type Originated, originsOf } from '@microeinhundert/studio-image-search/shared/model/snapshot-origins.ts';
+import type { PixelSizeSchema, SnapshotLicenceSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
 import { Array, DateTime, Function, Match, Number, Option } from 'effect';
 
 /**

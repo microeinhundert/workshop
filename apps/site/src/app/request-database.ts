@@ -24,7 +24,7 @@ interface DatabaseOpener {
  * Opens each request's database. The Worker opens the request's D1 binding; tests replace this service with an
  * in-memory database.
  */
-export class Databases extends Context.Service<Databases, DatabaseOpener>()('@studio/site/app/request-database/Databases') {
+export class Databases extends Context.Service<Databases, DatabaseOpener>()('@microeinhundert/studio-site/app/request-database/Databases') {
   static readonly layer = Layer.succeed(
     this,
     this.of({

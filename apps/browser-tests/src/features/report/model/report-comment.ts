@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, HashMap, Match, Option, pipe, String } from 'effect';
 
 import type { VideoPlacement } from '#src/features/report/model/video-placement.ts';

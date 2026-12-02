@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { workspaceFolderList } from '@studio/oxlint-config/workspace-folders';
-import { Array, Effect, FileSystem, Path, Record, Schema, String } from 'effect';
+import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
+import { Array, Effect, FileSystem, Path, Record, Schema } from 'effect';
 
 import { repositoryPath } from '#tests/helpers/repository-files.ts';
 import { PACKAGE_ENTRIES } from '#tooling/pack/package-entries.ts';
@@ -74,6 +74,29 @@ const manifestTextAt = Effect.fn('manifestTextAt')(function* (directory: string)
  * A workspace folder that holds an app: one in `apps/`, shared or of a project.
  */
 const APP_FOLDER = /(?:^|\/)apps\/[^/]+$/u;
+
+/**
+ * The names of every workspace package of the repository.
+ */
+const workspaceNames = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const root = yield* repositoryPath('.');
+  const folders = yield* workspaceFolderList(root);
+
+  const manifests = yield* Effect.forEach(
+    folders,
+    (folder) => {
+      return Effect.flatMap(manifestTextAt(path.join(root, folder)), decodePackageName);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return Array.map(manifests, (manifest) => {
+    return manifest.name;
+  });
+});
 
 /**
  * The names of the repository's apps, which a package that is to move out of the repository may not depend on.
@@ -194,11 +217,15 @@ layer(NodeServices.layer)('Package entries', (it) => {
     return Effect.gen(function* () {
       const manifest = yield* packageManifest;
 
-      const workspaceDependencies = Array.filter(Record.keys(manifest.dependencies ?? {}), String.startsWith('@studio/'));
+      const workspaces = yield* workspaceNames;
+
+      const workspaceDependencies = Array.filter(Record.keys(manifest.dependencies ?? {}), (name) => {
+        return Array.contains(workspaces, name);
+      });
 
       assert.deepStrictEqual(manifest.files, ['bin', 'dist']);
       assert.deepStrictEqual(workspaceDependencies, []);
-      assert.include(Record.keys(manifest.devDependencies ?? {}), '@studio/shell-syntax');
+      assert.include(Record.keys(manifest.devDependencies ?? {}), '@microeinhundert/harness-kit-shell-syntax');
     });
   });
 
@@ -211,7 +238,7 @@ layer(NodeServices.layer)('Package entries', (it) => {
         return Array.contains(apps, name);
       });
 
-      assert.isTrue(Array.some(apps, String.startsWith('@studio/')));
+      assert.isNotEmpty(apps);
       assert.deepStrictEqual(appDependencies, []);
     });
   });

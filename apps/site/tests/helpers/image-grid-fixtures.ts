@@ -1,6 +1,6 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Option, Schema } from 'effect';
 
 import { cardImage, imageKey, type ViewerImage } from '#src/features/results/model/viewer-image.ts';

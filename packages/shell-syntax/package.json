@@ -1,5 +1,5 @@
 {
-  "name": "@studio/shell-syntax",
+  "name": "@microeinhundert/harness-kit-shell-syntax",
   "private": true,
   "description": "A hand-written POSIX shell parser on Effect: a syntax tree of Schema classes with source spans, and the commands a shell command line would run as effect/process commands, with their folder, environment and the wrappers they hide behind, for the guards that screen shell commands.",
   "type": "module",
@@ -19,14 +19,14 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@studio/effect-kit": "*",
+    "@microeinhundert/effect-kit": "*",
     "effect": "4.1.6"
   },
   "devDependencies": {
     "@effect/tsgo": "0.73.4",
     "@effect/vitest": "4.1.6",
-    "@studio/oxlint-config": "*",
-    "@studio/typescript-config": "*",
+    "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.0",
     "eslint-plugin-perfectionist": "5.14.0",

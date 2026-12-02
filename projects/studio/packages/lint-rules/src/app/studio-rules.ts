@@ -1,4 +1,4 @@
-import type { RulePlugin } from '@studio/oxlint-config/rule-plugins';
+import type { RulePlugin } from '@microeinhundert/oxlint-config/rule-plugins';
 
 /**
  * The Studio's rule plugin as every Studio package adds it to the house preset (`withRulePlugins`): the plugin and the

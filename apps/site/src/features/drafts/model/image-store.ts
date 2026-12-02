@@ -23,4 +23,4 @@ export interface ImageStore {
  *
  * @effect-leakable-service
  */
-export class Images extends Context.Service<Images, ImageStore>()('@studio/site/features/drafts/model/image-store/Images') {}
+export class Images extends Context.Service<Images, ImageStore>()('@microeinhundert/studio-site/features/drafts/model/image-store/Images') {}

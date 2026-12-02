@@ -1,4 +1,4 @@
-import type { Location } from '@studio/shell-syntax';
+import type { Location } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Function, Match, Option } from 'effect';
 
 import { type BranchSwitchOptions, readCheckout } from '#src/features/agents/model/branch-switch.ts';

@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { answerAlways, forgetCalls, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways, forgetCalls, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Function, HashSet } from 'effect';
 
 import { BflError, BflRequestFailed } from '#src/shared/model/bfl-failures.ts';

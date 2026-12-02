@@ -1,4 +1,4 @@
-# @studio/sites-vite-plugin
+# @microeinhundert/studio-sites-vite-plugin
 
 The ChatGPT Sites Vite plugin, rebuilt on Effect: emulated ChatGPT sign-in for loopback requests during development and the hosting manifest in the build output.
 

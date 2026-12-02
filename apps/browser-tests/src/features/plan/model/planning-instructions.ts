@@ -1,4 +1,4 @@
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
 
 /**
  * The rules Claude plans under. The catalogue of scenario builders and the BFL behaviours reach it through the JSON

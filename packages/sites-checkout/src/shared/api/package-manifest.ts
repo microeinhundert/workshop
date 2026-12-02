@@ -64,7 +64,7 @@ const encodeManifest = Schema.encodeEffect(ManifestTextSchema);
 /**
  * The scope every workspace package is published under.
  */
-const STUDIO_SCOPE = '@studio/';
+const STUDIO_SCOPE = '@microeinhundert/';
 
 /**
  * The names of the workspace packages a dependency section lists, in its order.

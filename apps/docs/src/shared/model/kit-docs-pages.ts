@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Effect, Option, Order, pipe, Predicate, String } from 'effect';
 
 import { DOCS_ROUTE, REPOSITORY_URL } from '#src/shared/model/docs-site.ts';

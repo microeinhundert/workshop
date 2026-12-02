@@ -85,7 +85,7 @@ const PACKAGE_FILE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
 };
 
 /**
- * `@studio/oxlint-config` lints `@studio/effect-kit`, so it cannot depend on it: its tables stay annotated tables,
+ * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit`, so it cannot depend on it: its tables stay annotated tables,
  * read through `Record.get<string, V>`, instead of a `LookupTable`. A table of functions keyed by name takes one of two
  * forms, since `Record<string, fn>` fails `house/readonly-types` and a widened read fails
  * `house/no-known-value-widening` unless the file is listed in `WIDENED_LOOKUP_EXEMPTIONS`:
@@ -123,7 +123,7 @@ const WIDENED_LOOKUP_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] 
 };
 
 /**
- * `@studio/oxlint-config` lints `@studio/effect-kit` and so cannot depend on it: the CLI tests (through `toolRun` of
+ * `@microeinhundert/oxlint-config` lints `@microeinhundert/effect-kit` and so cannot depend on it: the CLI tests (through `toolRun` of
  * `tests/helpers/tool-run.ts`, or the root lint's own run) and `scripts/lint-run.ts` (which `scripts/lint-rule.ts` and `scripts/lint-fix.ts` run Oxlint through)
  * each need the exit code and both outputs of an Oxlint run (the script to print each run's standard error under its
  * package), so they spawn the process themselves and read both outputs to their end at once, as `runProcess` would.

@@ -1,4 +1,4 @@
-# @studio/ui
+# @microeinhundert/studio-ui
 
 A design system and a kit of Effect UI primitives (`@effect/ui`, `@effect/ui-kit`), reusable by any Effect UI application. The Studio Site builds its pages on it and bundles it into the Worker and the browser bundle. An application restyles the kit by overriding the tokens' custom properties.
 

@@ -1,6 +1,6 @@
+import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { STUDIO_RULES } from '@microeinhundert/studio-lint-rules/rules';
-import { HOUSE_LINT } from '@studio/oxlint-config/preset';
-import { withRulePlugins } from '@studio/oxlint-config/rule-plugins';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 import { GENERATED_PATHS } from '../vite/project-paths.ts';

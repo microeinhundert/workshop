@@ -3,7 +3,7 @@
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { Array, Effect, pipe } from 'effect';
 
 import { STEP_ATTRIBUTE } from '#src/shared/ui/snap-strip/slide-steps.ts';

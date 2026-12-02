@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { LicenceNotPermitted, LicenceUnknown, OriginalUnavailable, ProviderRestricted } from '@studio/image-search/shared/model/snapshot-failures.ts';
+import { LicenceNotPermitted, LicenceUnknown, OriginalUnavailable, ProviderRestricted } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
 
 import { refusalNote } from '#src/features/snapshots/model/snapshot-download-notes.ts';
 

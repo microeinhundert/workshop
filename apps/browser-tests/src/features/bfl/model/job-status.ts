@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Option } from 'effect';
 
 import type { StatusAnswer } from '#src/features/bfl/model/bfl-answers.ts';

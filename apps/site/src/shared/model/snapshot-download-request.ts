@@ -1,6 +1,6 @@
-import { LicenceModeSchema } from '@studio/image-search/shared/model/licence.ts';
-import { SnapshotDownloadVariantSchema } from '@studio/image-search/shared/model/snapshot-download-target.ts';
-import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { LicenceModeSchema } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
+import { SnapshotDownloadVariantSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
 import { Effect, Schema } from 'effect';
 
 /**

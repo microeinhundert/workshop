@@ -1,4 +1,4 @@
-import { ruleTester } from '@studio/oxlint-config/rule-tester';
+import { ruleTester } from '@microeinhundert/oxlint-config/rule-tester';
 
 import { noEditingToolsCopy } from '#tooling/lint/no-editing-tools-copy.ts';
 

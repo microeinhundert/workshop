@@ -29,4 +29,4 @@ export interface ProviderBlocksPort {
  * The blocks of the providers that were rate-limited: a search skips a provider until its block ends, and lists it as
  * rate-limited meanwhile.
  */
-export class ProviderBlocks extends Context.Service<ProviderBlocks, ProviderBlocksPort>()('@studio/image-search/shared/model/provider-blocks/ProviderBlocks') {}
+export class ProviderBlocks extends Context.Service<ProviderBlocks, ProviderBlocksPort>()('@microeinhundert/studio-image-search/shared/model/provider-blocks/ProviderBlocks') {}

@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Duration, Function, Option, pipe, Predicate, Schema, String, Tuple } from 'effect';
 
 import { COMMAND_CLEANUP_ALLOWANCE } from '#src/features/session/model/session-start-deadline.ts';

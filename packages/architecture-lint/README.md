@@ -1,4 +1,4 @@
-# @studio/architecture-lint
+# @microeinhundert/architecture-lint
 
 The hexagonal-architecture Oxlint rule. A package declares its architecture (`Architecture` in `src/shared/model/architecture.ts`, documented field by field), and the rule rejects every import that breaks it.
 

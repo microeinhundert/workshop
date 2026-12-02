@@ -1,13 +1,13 @@
 import { Html } from '@effect/ui/html';
-import { LookupTable } from '@studio/effect-kit';
-import { AmbientBackdrop } from '@studio/ui/shared/ui/ambient-backdrop/ambient-backdrop.ts';
-import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
-import { PanZoom } from '@studio/ui/shared/ui/pan-zoom/pan-zoom.ts';
-import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
-import { SlideIdSchema, SnapStripSlide } from '@studio/ui/shared/ui/snap-strip/snap-strip.ts';
-import { ThinkingAura } from '@studio/ui/shared/ui/thinking-aura/thinking-aura.ts';
-import { ViewerPosition } from '@studio/ui/shared/ui/viewer-position/viewer-position.ts';
-import { ViewerTitle } from '@studio/ui/shared/ui/viewer-title/viewer-title.ts';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { AmbientBackdrop } from '@microeinhundert/studio-ui/shared/ui/ambient-backdrop/ambient-backdrop.ts';
+import { LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
+import { PanZoom } from '@microeinhundert/studio-ui/shared/ui/pan-zoom/pan-zoom.ts';
+import { PreviewImage } from '@microeinhundert/studio-ui/shared/ui/preview-image/preview-image.ts';
+import { SlideIdSchema, SnapStripSlide } from '@microeinhundert/studio-ui/shared/ui/snap-strip/snap-strip.ts';
+import { ThinkingAura } from '@microeinhundert/studio-ui/shared/ui/thinking-aura/thinking-aura.ts';
+import { ViewerPosition } from '@microeinhundert/studio-ui/shared/ui/viewer-position/viewer-position.ts';
+import { ViewerTitle } from '@microeinhundert/studio-ui/shared/ui/viewer-title/viewer-title.ts';
 import { Function, Option } from 'effect';
 
 import { imageState, slideId, type ViewerImage, type ViewerImageState } from '#src/features/results/model/viewer-image.ts';

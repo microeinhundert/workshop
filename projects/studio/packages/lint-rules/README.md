@@ -1,6 +1,6 @@
 # @microeinhundert/studio-lint-rules
 
-The Studio's own lint rules, the `studio` Oxlint plugin (`src/app/studio-plugin.ts`). They name the Studio's code, so they live in the Studio and not in the house preset of [`@studio/oxlint-config`](../../../../packages/oxlint-config/README.md):
+The Studio's own lint rules, the `studio` Oxlint plugin (`src/app/studio-plugin.ts`). They name the Studio's code, so they live in the Studio and not in the house preset of [`@microeinhundert/oxlint-config`](../../../../packages/oxlint-config/README.md):
 
 - `studio/prefer-studio-select` reports a native `h.select`, which the Studio's select component of its design system replaces.
 - `studio/require-settle-call` reports a command of the Site that settles its call with a hand-written `Effect.match` or one of its variants instead of `settleCall` (`src/shared/model/call-failure.ts` of the Site).
@@ -8,7 +8,7 @@ The Studio's own lint rules, the `studio` Oxlint plugin (`src/app/studio-plugin.
 
 ## Adopting it
 
-A Studio package adds `STUDIO_RULES` (`src/app/studio-rules.ts`) to the house preset with `withRulePlugins` of `@studio/oxlint-config/rule-plugins`, which loads the plugin and enables `studio/prefer-studio-select`:
+A Studio package adds `STUDIO_RULES` (`src/app/studio-rules.ts`) to the house preset with `withRulePlugins` of `@microeinhundert/oxlint-config/rule-plugins`, which loads the plugin and enables `studio/prefer-studio-select`:
 
 ```ts
 const PACKAGE_LINT = withRulePlugins(HOUSE_LINT, [STUDIO_RULES]);
@@ -18,4 +18,4 @@ The Site enables `studio/require-settle-call` and `studio/require-user-scoped-sq
 
 ## Development
 
-A rule is built from the AST helpers of the house rules, `@studio/oxlint-config/rule-kit/<module>.ts`, and tested with `ruleTester` of `@studio/oxlint-config/rule-tester`. Oxlint loads the plugin's modules before any subpath import resolves, so `src/` imports its neighbours relatively; Vitest runs with `globals: true`, because `RuleTester` reports its cases through the global `describe` and `it`.
+A rule is built from the AST helpers of the house rules, `@microeinhundert/oxlint-config/rule-kit/<module>.ts`, and tested with `ruleTester` of `@microeinhundert/oxlint-config/rule-tester`. Oxlint loads the plugin's modules before any subpath import resolves, so `src/` imports its neighbours relatively; Vitest runs with `globals: true`, because `RuleTester` reports its cases through the global `describe` and `it`.

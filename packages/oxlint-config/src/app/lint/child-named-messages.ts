@@ -110,7 +110,7 @@ const reportInconsistent = (context: Context, mapped: readonly Mapping[]): void 
 };
 
 /**
- * The `@studio/ui` wrappers whose `onOpen` and `onClose` options carry a request of the kit's `Dialog`.
+ * The `@microeinhundert/studio-ui` wrappers whose `onOpen` and `onClose` options carry a request of the kit's `Dialog`.
  */
 const REQUEST_WRAPPERS = HashSet.make('AlertModal', 'Modal', 'Sheet');
 

@@ -1,4 +1,4 @@
-# harness-kit and shell-syntax live in this monorepo under `@studio/*` until they move out
+# harness-kit and shell-syntax live in this monorepo under `@microeinhundert/*` until they move out
 
 - Status: accepted, partly superseded by [0013](0013-harness-kit-is-published-from-the-monorepo.md) (harness-kit is published now, as `@microeinhundert/harness-kit`)
 - Date: 2026-11-30
@@ -10,13 +10,13 @@ harness-kit is meant for any project, not only this one, and will become its own
 
 ## Decision
 
-`packages/harness-kit` (`@studio/harness-kit`) and `packages/shell-syntax` (`@studio/shell-syntax`) are private workspace packages under the house scope, following every convention of this repository. Nothing is published yet. They depend only on shared workspace packages (`@studio/effect-kit`, `@studio/test-kit`, the config presets), never on app code, so the move stays a copy.
+`packages/harness-kit` (`@microeinhundert/harness-kit`) and `packages/shell-syntax` (`@microeinhundert/harness-kit-shell-syntax`) are private workspace packages under the house scope, following every convention of this repository. Nothing is published yet. They depend only on shared workspace packages (`@microeinhundert/effect-kit`, `@microeinhundert/test-kit`, the config presets), never on app code, so the move stays a copy.
 
-`effect` and `@effect/platform-node` are pinned dependencies, and harness-kit re-exports Effect as `@studio/harness-kit/effect`, so custom Policies never load a second copy. The hook bin runs `vp pack` output rather than source, to keep a warm `PreToolUse` hook under 200 ms (the source-run CLI of the hooks package it replaced took about 610 ms).
+`effect` and `@effect/platform-node` are pinned dependencies, and harness-kit re-exports Effect as `@microeinhundert/harness-kit/effect`, so custom Policies never load a second copy. The hook bin runs `vp pack` output rather than source, to keep a warm `PreToolUse` hook under 200 ms (the source-run CLI of the hooks package it replaced took about 610 ms).
 
 ## Considered options
 
-- **Publish now under a personal npm scope.** Rejected for now: a release workflow, a scope and a break from the `@studio/*` names, before anyone outside this repository uses it.
+- **Publish now under a personal npm scope.** Rejected for now: a release workflow, a scope and a break from the `@microeinhundert/*` names, before anyone outside this repository uses it.
 - **A separate repository from the start.** Rejected: the first consumer, the tooling and the reviewers are here.
 
 ## Consequences

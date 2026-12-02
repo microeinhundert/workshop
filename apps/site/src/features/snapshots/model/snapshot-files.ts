@@ -1,5 +1,5 @@
-import type { SnapshotDownloadTarget } from '@studio/image-search/shared/model/snapshot-download-target.ts';
-import type { SnapshotFileMediaType } from '@studio/image-search/shared/model/snapshot-file-format.ts';
+import type { SnapshotDownloadTarget } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
+import type { SnapshotFileMediaType } from '@microeinhundert/studio-image-search/shared/model/snapshot-file-format.ts';
 import { Context, type Effect, type Option, type Scope, type Stream } from 'effect';
 
 import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
@@ -39,4 +39,4 @@ export interface SnapshotFilesPort {
 /**
  * The snapshot file source the download use cases depend on.
  */
-export class SnapshotFiles extends Context.Service<SnapshotFiles, SnapshotFilesPort>()('@studio/site/features/snapshots/model/snapshot-files/SnapshotFiles') {}
+export class SnapshotFiles extends Context.Service<SnapshotFiles, SnapshotFilesPort>()('@microeinhundert/studio-site/features/snapshots/model/snapshot-files/SnapshotFiles') {}

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { neverAnswering, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { neverAnswering, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { Duration, Effect, Exit, Fiber, MutableRef, Option, Scope } from 'effect';
 import { TestClock } from 'effect/testing';
 

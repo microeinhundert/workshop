@@ -1,4 +1,4 @@
-import type { DoubleQuotedPart, FileRedirection, Script, WordPart } from '@studio/shell-syntax';
+import type { DoubleQuotedPart, FileRedirection, Script, WordPart } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Match, pipe, Record, RegExp, Result, String, Struct } from 'effect';
 
 import { assignedValues, lineAssignments, referencedValues, type Variables } from '#src/features/protection/model/line-variables.ts';

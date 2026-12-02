@@ -1,5 +1,5 @@
-import { LookupTable } from '@studio/effect-kit';
-import { type MutationProgress, MutationProgressSchema } from '@studio/ui/shared/model/mutation-progress.ts';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { type MutationProgress, MutationProgressSchema } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Schema, Struct } from 'effect';
 
 import { PageNoticeSchema } from '#src/shared/model/page-notice.ts';

@@ -1,4 +1,4 @@
-import { guardedRule } from '@studio/oxlint-config/rule-kit/guarded-rule.ts';
+import { guardedRule } from '@microeinhundert/oxlint-config/rule-kit/guarded-rule.ts';
 import { definePlugin } from 'vite-plus/lint/plugins';
 
 import { noEditingToolsCopy } from './no-editing-tools-copy.ts';

@@ -10,7 +10,7 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
 /**
  * The saved state of the group its arguments address, with its members' favorite marks.
  */
-export class GroupStatus extends Query.Service<GroupStatus>()('@studio/site/features/generations/client/group-queries/GroupStatus', {
+export class GroupStatus extends Query.Service<GroupStatus>()('@microeinhundert/studio-site/features/generations/client/group-queries/GroupStatus', {
   args: GenerationRefSchema,
   error: CallFailureSchema,
   staleTime: Duration.infinity,

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
-import type { FileTree } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { unindent } from '@microeinhundert/effect-kit';
+import type { FileTree } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Layer, Option, Result, String } from 'effect';
 
 import { externalTracker } from '#src/features/tracker/api/external-tracker.ts';

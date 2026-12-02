@@ -1,4 +1,4 @@
-import { type Invocation, programName } from '@studio/shell-syntax';
+import { type Invocation, programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, pipe, Predicate, Record, Result, String } from 'effect';
 
 import type { CommandTable } from '#src/features/command/model/command-table.ts';

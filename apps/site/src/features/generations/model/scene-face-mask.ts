@@ -14,4 +14,4 @@ export interface SceneFaceMasking {
 /**
  * The scene face masking service the generation submission depends on.
  */
-export class SceneFaceMask extends Context.Service<SceneFaceMask, SceneFaceMasking>()('@studio/site/features/generations/model/scene-face-mask/SceneFaceMask') {}
+export class SceneFaceMask extends Context.Service<SceneFaceMask, SceneFaceMasking>()('@microeinhundert/studio-site/features/generations/model/scene-face-mask/SceneFaceMask') {}

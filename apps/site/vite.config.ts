@@ -1,10 +1,10 @@
 import { NodeFileSystem, NodeStdio } from '@effect/platform-node';
-import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { sites } from '@studio/sites-vite-plugin';
-import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
-import { studioAssets } from '@studio/vite-plugins/studio-assets';
-import { studioClock } from '@studio/vite-plugins/studio-clock';
-import { studioDevTools } from '@studio/vite-plugins/studio-devtools';
+import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
+import { sites } from '@microeinhundert/studio-sites-vite-plugin';
+import { STUDIO_CSS, studioCssModules } from '@microeinhundert/studio-vite-plugins/css-modules';
+import { studioAssets } from '@microeinhundert/studio-vite-plugins/studio-assets';
+import { studioClock } from '@microeinhundert/studio-vite-plugins/studio-clock';
+import { studioDevTools } from '@microeinhundert/studio-vite-plugins/studio-devtools';
 import { Array, Cause, Config, Effect, FileSystem, Layer, Option, Schema, Stdio, String } from 'effect';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import { configDefaults } from 'vite-plus/test/config';

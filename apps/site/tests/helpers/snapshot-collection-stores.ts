@@ -1,4 +1,4 @@
-import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
 import { Array, DateTime, Effect } from 'effect';
 
 import { SqlSnapshotChoices } from '#src/features/snapshots/api/sql-snapshot-choices.ts';

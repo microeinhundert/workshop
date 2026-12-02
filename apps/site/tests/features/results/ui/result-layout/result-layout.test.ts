@@ -2,8 +2,8 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Array, Effect, Option } from 'effect';
 
 import { ResultLayout } from '#src/features/results/ui/result-layout/result-layout.ts';

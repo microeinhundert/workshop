@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Clock, Duration, Effect, Option, Ref } from 'effect';
 
 import { MAX_POLL_WAIT } from '#src/features/generations/model/polling-policy.ts';

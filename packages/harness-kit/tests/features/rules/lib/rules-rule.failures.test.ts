@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Duration, Effect, Path } from 'effect';
 
 import { RULES_CONSTRUCTOR } from '#src/features/rules/lib/rules-constructor.ts';

@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
+import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
 import { Function, Option } from 'effect';
 
 import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.module.css';

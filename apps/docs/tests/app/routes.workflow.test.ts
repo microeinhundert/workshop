@@ -35,7 +35,7 @@ layer(NodeServices.layer)('The docs workflow', (it) => {
       assert.include(paths, 'branches: [main]');
       assert.include(workflow, '\n  workflow_dispatch:\n');
       assert.notInclude(workflow, 'pull_request');
-      assert.include(workflow, 'npx turbo run build test lint typecheck fmt:check --filter=@studio/docs');
+      assert.include(workflow, 'npx turbo run build test lint typecheck fmt:check --filter=@microeinhundert/docs');
     });
   });
 

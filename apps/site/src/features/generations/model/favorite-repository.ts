@@ -23,4 +23,4 @@ export interface FavoriteRepository {
  *
  * @effect-leakable-service
  */
-export class Favorites extends Context.Service<Favorites, FavoriteRepository>()('@studio/site/features/generations/model/favorite-repository/Favorites') {}
+export class Favorites extends Context.Service<Favorites, FavoriteRepository>()('@microeinhundert/studio-site/features/generations/model/favorite-repository/Favorites') {}

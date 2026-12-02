@@ -1,9 +1,9 @@
 import { Command } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { GroupsIcon } from '@studio/icons/shared/ui/groups.ts';
-import { Button } from '@studio/ui/shared/ui/button/button.ts';
-import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/form-field.ts';
-import { Form } from '@studio/ui/shared/ui/form/form.ts';
+import { GroupsIcon } from '@microeinhundert/studio-icons/shared/ui/groups.ts';
+import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { FORM_FIELD_CONTROL, FormField } from '@microeinhundert/studio-ui/shared/ui/form-field/form-field.ts';
+import { Form } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
 import { Effect, Function, Option, Record, Schema } from 'effect';
 
 import { SnapshotCollectionChoiceSchema } from '#src/features/snapshots/client/snapshot-collection-saves.ts';
@@ -21,7 +21,7 @@ import styles from '#src/features/snapshots/ui/snapshot-collection-create/snapsh
  * submitted.
  */
 export const MintCollectionId = Command.make(
-  '@studio/site/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create/MintCollectionId',
+  '@microeinhundert/studio-site/features/snapshots/ui/snapshot-collection-create/snapshot-collection-create/MintCollectionId',
   {
     args: {
       name: Schema.String,

@@ -1,4 +1,4 @@
-import { chainTag } from '@studio/oxlint-config/rule-kit/builder-chain-tag.ts';
+import { chainTag } from '@microeinhundert/oxlint-config/rule-kit/builder-chain-tag.ts';
 import { Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
@@ -18,7 +18,7 @@ const isBuilderSelect = (member: ESTree.MemberExpression): boolean => {
 };
 
 /**
- * Reports an `h.select`. The Studio's `Select` of `@studio/ui` is the list of choices of every screen: it draws a
+ * Reports an `h.select`. The Studio's `Select` of `@microeinhundert/studio-ui` is the list of choices of every screen: it draws a
  * labelled trigger and a glass popup on Effect UI kit's `Select`, with the Studio's icon, states and motion, which a
  * native `<select>` cannot be styled to.
  */
@@ -37,10 +37,10 @@ export const preferStudioSelect = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require a list of choices to be drawn through the `Select` of `@studio/ui`, not a native `<select>`.',
+      description: 'Require a list of choices to be drawn through the `Select` of `@microeinhundert/studio-ui`, not a native `<select>`.',
     },
     messages: {
-      nativeSelect: "Draw the list of choices through `Select` of `@studio/ui` (`@studio/ui/shared/ui/select/select.ts`), which builds on Effect UI kit's `Select` and the field's look, not a native `<select>`.",
+      nativeSelect: "Draw the list of choices through `Select` of `@microeinhundert/studio-ui` (`@microeinhundert/studio-ui/shared/ui/select/select.ts`), which builds on Effect UI kit's `Select` and the field's look, not a native `<select>`.",
     },
     type: 'suggestion',
   },

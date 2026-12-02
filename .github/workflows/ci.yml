@@ -51,7 +51,7 @@ jobs:
         run: npx turbo run fmt:check fmt:root:check lint typecheck build --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
       # Restores dist/ from the cache when the tasks above built it.
       - name: Build the Site
-        run: npx turbo run build --filter=@studio/site --output-logs=new-only --ui=stream
+        run: npx turbo run build --filter=@microeinhundert/studio-site --output-logs=new-only --ui=stream
       - name: Check package boundaries
         run: npx turbo boundaries
       # `harness-kit settings sync` writes the hook entries of .claude/settings.json from harness.config.ts; this fails
@@ -208,7 +208,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # ChatGPT Sites builds the apps/site/ subtree on its own; this builds it the same way, prepared by @studio/sites-checkout.
+  # ChatGPT Sites builds the apps/site/ subtree on its own; this builds it the same way, prepared by @microeinhundert/studio-sites-checkout.
   sites-checkout:
     name: Sites checkout
     runs-on: ubuntu-latest

@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Match, Option, pipe, Record, String, Struct } from 'effect';
 
 import { takeWrapper, type Unwrapped } from '#src/features/invocation/model/unwrapped.ts';

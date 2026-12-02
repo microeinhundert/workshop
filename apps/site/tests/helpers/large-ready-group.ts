@@ -1,5 +1,5 @@
-import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import type { WireArguments } from '@studio/test-kit/shared/lib/wire.ts';
+import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
+import type { WireArguments } from '@microeinhundert/test-kit/shared/lib/wire.ts';
 import { Array, Effect, MutableRef } from 'effect';
 
 import type { WireRef } from '#tests/helpers/addresses.ts';

@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import type { FileTree } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import type { FileTree } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Option } from 'effect';
 
 import { afterEdit, formatConfig } from '#tests/helpers/format-project.ts';

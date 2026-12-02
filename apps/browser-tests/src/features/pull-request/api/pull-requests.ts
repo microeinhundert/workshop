@@ -76,7 +76,7 @@ const make = Effect.gen(function* () {
 /**
  * The pull requests of the repository the CLI runs in.
  */
-export class PullRequests extends Context.Service<PullRequests>()('@studio/browser-tests/features/pull-request/api/pull-requests/PullRequests', {
+export class PullRequests extends Context.Service<PullRequests>()('@microeinhundert/studio-browser-tests/features/pull-request/api/pull-requests/PullRequests', {
   make,
 }) {
   /**

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
 import { Effect, Function, Option, pipe, Schema, String } from 'effect';
 
 import type { FunctionRange } from '#tooling/compile-hints/chunk-syntax.ts';

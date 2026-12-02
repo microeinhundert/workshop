@@ -2,8 +2,8 @@
 
 import { View } from '@effect/ui';
 import { assert, describe, it } from '@effect/vitest';
-import { ProviderRateLimited } from '@studio/image-search/shared/model/snapshot-failures.ts';
-import { ProviderStatusSchema, type SnapshotPage } from '@studio/image-search/shared/model/snapshot-page.ts';
+import { ProviderRateLimited } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
+import { ProviderStatusSchema, type SnapshotPage } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
 import { Array, Effect, pipe, Predicate } from 'effect';
 
 import { SnapshotNoticesDialog } from '#src/features/snapshots/ui/snapshot-notices-dialog/snapshot-notices-dialog.ts';

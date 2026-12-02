@@ -212,7 +212,7 @@ const make = Effect.gen(function* () {
  * Claude as the CLI uses it: it works on one task at a time, reads the checkout and a scratch folder through its
  * file tools, and answers in a given structure. The CLI authenticates with `ANTHROPIC_API_KEY`.
  */
-export class Claude extends Context.Service<Claude>()('@studio/browser-tests/features/claude/api/claude', {
+export class Claude extends Context.Service<Claude>()('@microeinhundert/studio-browser-tests/features/claude/api/claude', {
   make,
 }) {
   /**

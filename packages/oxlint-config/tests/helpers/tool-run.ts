@@ -19,7 +19,7 @@ const collectText = (stream: ChildProcessSpawner.ChildProcessHandle['stdout']) =
 
 /**
  * Runs a command to its end and returns its exit code and both of its outputs. Both are read to their end at once, so
- * neither pipe fills, and the exit code after them, as `runProcess` of `@studio/effect-kit` does, which this package lints
+ * neither pipe fills, and the exit code after them, as `runProcess` of `@microeinhundert/effect-kit` does, which this package lints
  * and so cannot depend on; a test that fails on the run shows the exit code and the standard error, not only a missing
  * substring.
  */

@@ -1,6 +1,6 @@
 import { DevTools } from '@effect/ui-devtools';
 import { BrowserRouter, HtmlHydrate } from '@effect/ui/html';
-import { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
+import { Clipboard } from '@microeinhundert/studio-ui/shared/ui/clipboard/clipboard.ts';
 import { Effect, Function, Layer, Option, Schema } from 'effect';
 
 import { RenderedStateSchema } from '#src/app/ui/rendered-state.ts';

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { ByteSize, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 import ffmpegPath from 'ffmpeg-static';

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { parse, type Script, type Word } from '@studio/shell-syntax';
+import { parse, type Script, type Word } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Option, Predicate, Result } from 'effect';
 
 import { lineBindings } from '#src/features/protection/model/line-bindings.ts';

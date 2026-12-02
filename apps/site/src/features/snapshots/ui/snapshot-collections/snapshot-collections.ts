@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
-import { ChevronRightIcon } from '@studio/icons/shared/ui/chevron-right.ts';
-import { GroupsIcon } from '@studio/icons/shared/ui/groups.ts';
-import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
+import { ChevronRightIcon } from '@microeinhundert/studio-icons/shared/ui/chevron-right.ts';
+import { GroupsIcon } from '@microeinhundert/studio-icons/shared/ui/groups.ts';
+import { LoadingRegion } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
 import { Array, Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

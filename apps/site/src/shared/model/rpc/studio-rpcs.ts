@@ -1,5 +1,5 @@
-import { SnapshotDetailSchema } from '@studio/image-search/shared/model/snapshot-detail.ts';
-import { SnapshotPageSchema, SnapshotSearchStartSchema } from '@studio/image-search/shared/model/snapshot-page.ts';
+import { SnapshotDetailSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
+import { SnapshotPageSchema, SnapshotSearchStartSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
 import { Rpc, RpcGroup } from 'effect/rpc';
 
 import { ConnectionRequestSchema } from '#src/features/connections/model/connection-request.ts';

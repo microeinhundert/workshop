@@ -11,7 +11,7 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
  * The details of the finished generation its arguments address. A finished result changes only in its favorite mark, so
  * only a command that marks or unmarks a favorite invalidates it.
  */
-export class ResultInfo extends Query.Service<ResultInfo>()('@studio/site/features/results/client/result-queries/ResultInfo', {
+export class ResultInfo extends Query.Service<ResultInfo>()('@microeinhundert/studio-site/features/results/client/result-queries/ResultInfo', {
   args: GenerationRefSchema,
   error: CallFailureSchema,
   staleTime: Duration.infinity,

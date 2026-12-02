@@ -1,8 +1,8 @@
 import type { Html } from '@effect/ui/html';
-import { TrashIcon } from '@studio/icons/shared/ui/trash.ts';
-import { AlertModal } from '@studio/ui/shared/ui/alert-modal/alert-modal.ts';
-import { Button } from '@studio/ui/shared/ui/button/button.ts';
-import { ModalIdSchema } from '@studio/ui/shared/ui/modal/modal.ts';
+import { TrashIcon } from '@microeinhundert/studio-icons/shared/ui/trash.ts';
+import { AlertModal } from '@microeinhundert/studio-ui/shared/ui/alert-modal/alert-modal.ts';
+import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ModalIdSchema } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
 import { Option } from 'effect';
 
 import type { SnapshotCollection } from '#src/features/snapshots/model/snapshot-collections.ts';

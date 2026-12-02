@@ -1,4 +1,4 @@
-import { BUSY, failedFor, IDLE } from '@studio/ui/shared/model/mutation-progress.ts';
+import { BUSY, failedFor, IDLE } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Function, Option, Record, Struct } from 'effect';
 
 import type { LibraryViewerModel, LibraryViewerRepeatModel, LibraryViewerRepeats } from '#src/features/results/ui/library-viewer/library-viewer-messages.ts';

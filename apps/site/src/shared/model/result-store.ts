@@ -27,4 +27,4 @@ export interface ResultStore {
  *
  * @effect-leakable-service
  */
-export class Results extends Context.Service<Results, ResultStore>()('@studio/site/shared/model/result-store/Results') {}
+export class Results extends Context.Service<Results, ResultStore>()('@microeinhundert/studio-site/shared/model/result-store/Results') {}

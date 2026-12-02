@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Cause, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Record, Result, Schema, String } from 'effect';
 
 import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';

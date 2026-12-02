@@ -1,5 +1,5 @@
-import { LookupTable } from '@studio/effect-kit';
-import type { Location } from '@studio/shell-syntax';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import type { Location } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Function, Match, Option, Predicate } from 'effect';
 
 import type { GitReads } from '#src/features/git/api/git-reads.ts';

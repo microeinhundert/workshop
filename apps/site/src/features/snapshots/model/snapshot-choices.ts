@@ -1,5 +1,5 @@
-import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { SnapshotSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
 import { Schema, Struct } from 'effect';
 
 import { DEFAULT_SNAPSHOT_QUERY, SnapshotQuerySchema } from '#src/shared/model/snapshot-query.ts';

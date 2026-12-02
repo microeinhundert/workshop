@@ -1,5 +1,5 @@
-import type { Architecture, RoleRule } from '@studio/architecture-lint/architecture';
-import { LookupTable } from '@studio/effect-kit';
+import type { Architecture, RoleRule } from '@microeinhundert/architecture-lint/architecture';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { HashMap } from 'effect';
 
 /**
@@ -24,7 +24,7 @@ export const UI_ARCHITECTURE: Architecture<UiRole> = {
   pathRoles: [[/^src\//u, 'presentation']],
   roleRules: LookupTable.make<UiRole, RoleRule<UiRole>>({
     presentation: {
-      packages: ['effect', '@effect/ui', '@effect/ui-kit', '@studio/effect-kit', '@studio/icons'],
+      packages: ['effect', '@effect/ui', '@effect/ui-kit', '@microeinhundert/effect-kit', '@microeinhundert/studio-icons'],
       roles: ['presentation'],
     },
   }),

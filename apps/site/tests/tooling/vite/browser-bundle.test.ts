@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { bundleBrowserEntries, type BundleFile, PURE_CONSTRUCTORS } from '@studio/vite-plugins/browser-bundle';
-import { moduleName } from '@studio/vite-plugins/bundle-modules';
+import { bundleBrowserEntries, type BundleFile, PURE_CONSTRUCTORS } from '@microeinhundert/studio-vite-plugins/browser-bundle';
+import { moduleName } from '@microeinhundert/studio-vite-plugins/bundle-modules';
 import { Array, Context, Duration, Effect, FileSystem, Layer, Match, MutableList, Order, Path, pipe, Record, Result, String, Tuple } from 'effect';
 import { type BindingPattern, type Expression, parseSync, type Program, Visitor } from 'oxc-parser';
 
@@ -28,7 +28,7 @@ interface BuiltBundle {
 /**
  * The Site's browser bundle, built once for every case of the suite.
  */
-class SiteBundle extends Context.Service<SiteBundle, BuiltBundle>()('@studio/site/tests/tooling/vite/browser-bundle.test/SiteBundle') {}
+class SiteBundle extends Context.Service<SiteBundle, BuiltBundle>()('@microeinhundert/studio-site/tests/tooling/vite/browser-bundle.test/SiteBundle') {}
 
 /**
  * Builds the Site's browser bundle once, as the Worker embeds it.
@@ -201,7 +201,7 @@ const isTakenAsPure = (pure: readonly string[], callee: string) => {
 /**
  * The calls of a module's source made for their side effects alone (a statement whose result nothing reads) that the
  * bundler would drop with `pure` as its pure functions, as the names of their callees, one entry per call. Listing
- * `Option` dropped every `Option.match(…, { onSome: … })` statement of `@studio/ui`, among them the one that lifts the
+ * `Option` dropped every `Option.match(…, { onSome: … })` statement of `@microeinhundert/studio-ui`, among them the one that lifts the
  * page's `inert` when a modal closes (`modal/inert-page.ts`), so the Snapshot Finder's notices dialog no longer gave
  * focus back to its button (#938).
  */

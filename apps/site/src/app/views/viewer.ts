@@ -17,7 +17,7 @@ interface RequestViewer {
  * Who asks for a Studio view: the signed-in user it runs as, and the public origin of their request that its links
  * are built on. Every inbound adapter provides it for the request it answers.
  */
-export class Viewer extends Context.Service<Viewer, RequestViewer>()('@studio/site/app/views/viewer') {}
+export class Viewer extends Context.Service<Viewer, RequestViewer>()('@microeinhundert/studio-site/app/views/viewer') {}
 
 /**
  * The links of the Studio on the viewer's origin, which every view the viewer receives is linked with.

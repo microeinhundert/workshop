@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, HashSet, Match, Option, Predicate, Struct } from 'effect';
 import type { Function as FunctionNode, Node, Program } from 'oxc-parser';
 

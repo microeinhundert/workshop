@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { createRequests, firstRequest, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { createRequests, firstRequest, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { ConfigProvider, Effect, pipe, String } from 'effect';
 
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';

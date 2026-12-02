@@ -104,7 +104,7 @@ const make = Effect.gen(function* () {
 /**
  * The comments of a pull request, to read, add to and change.
  */
-export class PullRequestComments extends Context.Service<PullRequestComments>()('@studio/browser-tests/features/pull-request/api/pull-request-comments/PullRequestComments', {
+export class PullRequestComments extends Context.Service<PullRequestComments>()('@microeinhundert/studio-browser-tests/features/pull-request/api/pull-request-comments/PullRequestComments', {
   make,
 }) {
   /**

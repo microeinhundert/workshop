@@ -16,7 +16,7 @@ export interface RecordedHistory {
 /**
  * The history of the Router that {@link studioAppRecording} builds, so a test can read the URLs a page writes.
  */
-export class AddressHistory extends Context.Service<AddressHistory, RecordedHistory>()('@studio/site/tests/helpers/studio-app-at/AddressHistory') {}
+export class AddressHistory extends Context.Service<AddressHistory, RecordedHistory>()('@microeinhundert/studio-site/tests/helpers/studio-app-at/AddressHistory') {}
 
 /**
  * The Studio app on a Router at the given URL, answering its queries through the given Studio RPC client. Each build

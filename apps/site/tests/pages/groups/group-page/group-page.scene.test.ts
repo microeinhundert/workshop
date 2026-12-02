@@ -4,7 +4,7 @@ import { Component } from '@effect/ui';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import { InertPage } from '@studio/ui/shared/ui/modal/inert-page.ts';
+import { InertPage } from '@microeinhundert/studio-ui/shared/ui/modal/inert-page.ts';
 import { Effect } from 'effect';
 
 import { GroupPageEvents } from '#src/pages/groups/group-page/group-page-messages.ts';

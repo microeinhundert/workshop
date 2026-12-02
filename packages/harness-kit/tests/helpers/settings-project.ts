@@ -1,5 +1,5 @@
-import { unindent } from '@studio/effect-kit';
-import { readJson } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { unindent } from '@microeinhundert/effect-kit';
+import { readJson } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 

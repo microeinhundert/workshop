@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Schema } from 'effect';
 
 import { CommonsContinuationSchema } from '#src/features/commons/model/commons-continuation.ts';

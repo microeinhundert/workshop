@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Clock, Duration, Effect, FileSystem, Function, Layer, Option } from 'effect';
 import { TestConsole } from 'effect/testing';
 

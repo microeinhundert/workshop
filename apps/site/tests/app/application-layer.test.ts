@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { countOf } from '@studio/test-kit/features/logs/lib/metrics.ts';
-import { encodeJson } from '@studio/test-kit/shared/lib/wire.ts';
+import { countOf } from '@microeinhundert/test-kit/features/logs/lib/metrics.ts';
+import { encodeJson } from '@microeinhundert/test-kit/shared/lib/wire.ts';
 import { Effect, Metric } from 'effect';
 import { UrlParams } from 'effect/http';
 

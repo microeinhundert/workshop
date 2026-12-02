@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, pipe, Predicate } from 'effect';
 
 import { parseCase, parseFor, parseSelect, parseTestCommand } from '#src/features/parser/model/clause-parser.ts';

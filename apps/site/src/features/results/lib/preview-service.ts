@@ -340,7 +340,7 @@ const make = Effect.gen(function* () {
 /**
  * Selects, renders and caches the private preview variants of finished generations.
  */
-export class PreviewService extends Context.Service<PreviewService>()('@studio/site/features/results/lib/preview-service/PreviewService', {
+export class PreviewService extends Context.Service<PreviewService>()('@microeinhundert/studio-site/features/results/lib/preview-service/PreviewService', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

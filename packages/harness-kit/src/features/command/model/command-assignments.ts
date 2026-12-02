@@ -1,4 +1,4 @@
-import { type Invocation, programName } from '@studio/shell-syntax';
+import { type Invocation, programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Option, pipe, Predicate, Record } from 'effect';
 
 import { rawSegments } from '#src/features/command/model/command-call.ts';

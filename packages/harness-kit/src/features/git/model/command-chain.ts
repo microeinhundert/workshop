@@ -1,4 +1,4 @@
-import { parse, type Span } from '@studio/shell-syntax';
+import { parse, type Span } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option } from 'effect';
 
 /**

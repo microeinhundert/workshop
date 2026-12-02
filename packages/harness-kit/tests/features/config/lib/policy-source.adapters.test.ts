@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { unindent } from '@microeinhundert/effect-kit';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Context, Duration, Effect, FileSystem, Function, Layer, Option, Path, Ref, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 

@@ -1,8 +1,8 @@
 import { UiSchema } from '@effect/ui';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { assert, describe, it } from '@effect/vitest';
-import { settled } from '@studio/test-kit/features/views/lib/component-views.ts';
-import { documentContainer } from '@studio/test-kit/features/views/lib/document-container.ts';
+import { settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
+import { documentContainer } from '@microeinhundert/test-kit/features/views/lib/document-container.ts';
 import { Array, Effect, Function, MutableRef, Option, Predicate, Schema } from 'effect';
 
 import { Sheet, SheetPanel } from '#src/shared/ui/sheet/sheet.ts';

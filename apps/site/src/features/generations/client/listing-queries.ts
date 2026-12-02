@@ -12,7 +12,7 @@ import { ListingStartSchema } from '#src/shared/model/listing-start.ts';
  * library's pagination links do, so the cursor is an argument of an ordinary query, not an infinite one. Pages stay
  * fresh until a command invalidates a tag they carry.
  */
-export class ListFavorites extends Query.Service<ListFavorites>()('@studio/site/features/generations/client/listing-queries/ListFavorites', {
+export class ListFavorites extends Query.Service<ListFavorites>()('@microeinhundert/studio-site/features/generations/client/listing-queries/ListFavorites', {
   args: ListingStartSchema,
   error: CallFailureSchema,
   staleTime: Duration.infinity,
@@ -34,7 +34,7 @@ export class ListFavorites extends Query.Service<ListFavorites>()('@studio/site/
 /**
  * One page of every live image from the start its arguments name.
  */
-export class ListImages extends Query.Service<ListImages>()('@studio/site/features/generations/client/listing-queries/ListImages', {
+export class ListImages extends Query.Service<ListImages>()('@microeinhundert/studio-site/features/generations/client/listing-queries/ListImages', {
   args: ListingStartSchema,
   error: CallFailureSchema,
   staleTime: Duration.infinity,
@@ -57,7 +57,7 @@ export class ListImages extends Query.Service<ListImages>()('@studio/site/featur
  * One page of the groups from the start its arguments name. A group card shows no favorite mark, so only the
  * generations tag invalidates it.
  */
-export class ListGroups extends Query.Service<ListGroups>()('@studio/site/features/generations/client/listing-queries/ListGroups', {
+export class ListGroups extends Query.Service<ListGroups>()('@microeinhundert/studio-site/features/generations/client/listing-queries/ListGroups', {
   args: ListingStartSchema,
   error: CallFailureSchema,
   staleTime: Duration.infinity,

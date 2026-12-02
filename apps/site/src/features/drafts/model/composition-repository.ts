@@ -29,4 +29,4 @@ export interface CompositionRepository {
  *
  * @effect-leakable-service
  */
-export class Compositions extends Context.Service<Compositions, CompositionRepository>()('@studio/site/features/drafts/model/composition-repository/Compositions') {}
+export class Compositions extends Context.Service<Compositions, CompositionRepository>()('@microeinhundert/studio-site/features/drafts/model/composition-repository/Compositions') {}

@@ -1,10 +1,10 @@
-import { snapshotDetail } from '@studio/image-search/shared/lib/snapshot-detail.ts';
-import { searchSnapshots } from '@studio/image-search/shared/lib/snapshot-search.ts';
-import { ProviderBlocks } from '@studio/image-search/shared/model/provider-blocks.ts';
-import type { SnapshotCursorError, SnapshotNotFoundError, SnapshotProviderError } from '@studio/image-search/shared/model/snapshot-failures.ts';
-import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
-import type { SnapshotSearchStart } from '@studio/image-search/shared/model/snapshot-page.ts';
-import { SnapshotProviders } from '@studio/image-search/shared/model/snapshot-provider.ts';
+import { snapshotDetail } from '@microeinhundert/studio-image-search/shared/lib/snapshot-detail.ts';
+import { searchSnapshots } from '@microeinhundert/studio-image-search/shared/lib/snapshot-search.ts';
+import { ProviderBlocks } from '@microeinhundert/studio-image-search/shared/model/provider-blocks.ts';
+import type { SnapshotCursorError, SnapshotNotFoundError, SnapshotProviderError } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
+import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import type { SnapshotSearchStart } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
+import { SnapshotProviders } from '@microeinhundert/studio-image-search/shared/model/snapshot-provider.ts';
 import { Context, Effect, Layer } from 'effect';
 
 import { SnapshotSearchError } from '#src/shared/model/snapshot-search-failures.ts';
@@ -88,7 +88,7 @@ const make = Effect.gen(function* () {
  * The Snapshot Finder's use cases: one page of the gallery's search and the detail of one snapshot, whose provider
  * failures, missing photographs and foreign cursors become Studio failures.
  */
-export class SnapshotService extends Context.Service<SnapshotService>()('@studio/site/features/snapshots/lib/snapshot-service/SnapshotService', {
+export class SnapshotService extends Context.Service<SnapshotService>()('@microeinhundert/studio-site/features/snapshots/lib/snapshot-service/SnapshotService', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

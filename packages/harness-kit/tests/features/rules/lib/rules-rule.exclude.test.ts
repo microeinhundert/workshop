@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path, type Schema } from 'effect';
 
 import { gitRepository, rulesStart } from '#tests/helpers/rules-world.ts';

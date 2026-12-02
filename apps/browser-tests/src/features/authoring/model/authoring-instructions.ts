@@ -1,4 +1,4 @@
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
 
 /**
  * The rules Claude writes, judges and repairs specs under.

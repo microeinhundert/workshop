@@ -1,4 +1,4 @@
-import type { FileRedirection } from '@studio/shell-syntax';
+import type { FileRedirection } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Option } from 'effect';
 
 /**

@@ -1,7 +1,7 @@
 import { HtmlScene } from '@effect/ui/html/testing';
-import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { InertPage } from '@studio/ui/shared/ui/modal/inert-page.ts';
-import { TrackZoomGestures } from '@studio/ui/shared/ui/pan-zoom/zoom-gestures.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { InertPage } from '@microeinhundert/studio-ui/shared/ui/modal/inert-page.ts';
+import { TrackZoomGestures } from '@microeinhundert/studio-ui/shared/ui/pan-zoom/zoom-gestures.ts';
 import { Effect, Option } from 'effect';
 
 import type { SnapshotLightboxProps } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';

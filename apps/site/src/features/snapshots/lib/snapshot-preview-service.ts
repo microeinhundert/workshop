@@ -1,6 +1,6 @@
-import type { LicenceMode } from '@studio/image-search/shared/model/licence.ts';
-import type { SnapshotDownloadTarget } from '@studio/image-search/shared/model/snapshot-download-target.ts';
-import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
+import type { LicenceMode } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
+import type { SnapshotDownloadTarget } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
+import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
 import { Array, Context, Duration, Effect, Layer, Schema, Struct } from 'effect';
 
 import { MAX_ATTACHMENT_BYTES } from '#src/features/drafts/model/image-size-limits.ts';
@@ -195,7 +195,7 @@ const make = Effect.gen(function* () {
  * The use case that previews snapshots, given their ids, at a bounded size, so a model can judge free space, crowding
  * and lighting without any snapshot becoming a Studio image.
  */
-export class SnapshotPreviewService extends Context.Service<SnapshotPreviewService>()('@studio/site/features/snapshots/lib/snapshot-preview-service/SnapshotPreviewService', {
+export class SnapshotPreviewService extends Context.Service<SnapshotPreviewService>()('@microeinhundert/studio-site/features/snapshots/lib/snapshot-preview-service/SnapshotPreviewService', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

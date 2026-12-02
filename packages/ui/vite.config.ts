@@ -1,8 +1,8 @@
+import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
+import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { STUDIO_RULES } from '@microeinhundert/studio-lint-rules/rules';
-import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { HOUSE_LINT } from '@studio/oxlint-config/preset';
-import { withRulePlugins } from '@studio/oxlint-config/rule-plugins';
-import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
+import { STUDIO_CSS, studioCssModules } from '@microeinhundert/studio-vite-plugins/css-modules';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 import { playwright } from 'vite-plus/test/browser-playwright';

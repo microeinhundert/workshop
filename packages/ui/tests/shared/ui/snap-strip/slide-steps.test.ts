@@ -2,7 +2,7 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
+import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Effect, MutableRef, Option, Tuple } from 'effect';
 
 import { Slides } from '#src/shared/ui/snap-strip/follow-slides.ts';

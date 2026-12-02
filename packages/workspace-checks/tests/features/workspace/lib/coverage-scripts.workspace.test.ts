@@ -1,9 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Effect, Record } from 'effect';
 
 import { flagEndedCoverageScripts, workspaceCoverageScripts } from '#src/features/workspace/lib/coverage-scripts.ts';
-import { workspaceRoot } from '@studio/oxlint-config/workspace-root';
 
 layer(NodeServices.layer)('the workspace', (it) => {
   it.effect("runs every package's coverage as `HOUSE_COVERAGE=true vp test`, so arguments after `npm run test:coverage --` read as after `vp test`", () => {

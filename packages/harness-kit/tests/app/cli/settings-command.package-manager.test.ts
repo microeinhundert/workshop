@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { readJson, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { readJson, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 import { TestConsole } from 'effect/testing';
 

@@ -161,7 +161,7 @@ const make = Effect.gen(function* () {
  * stream. It keeps a group's saved summary current whenever one of its members changes, so callers never maintain
  * group projections themselves. The signed-in user's repositories come from each call's context.
  */
-export class GenerationService extends Context.Service<GenerationService>()('@studio/site/features/generations/lib/generation-service/GenerationService', {
+export class GenerationService extends Context.Service<GenerationService>()('@microeinhundert/studio-site/features/generations/lib/generation-service/GenerationService', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

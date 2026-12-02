@@ -1,9 +1,9 @@
 import type { Html } from '@effect/ui/html';
-import { ConnectionIcon } from '@studio/icons/shared/ui/connection.ts';
-import { GroupsIcon } from '@studio/icons/shared/ui/groups.ts';
-import { LibraryIcon } from '@studio/icons/shared/ui/library.ts';
-import { SnapshotsIcon } from '@studio/icons/shared/ui/snapshots.ts';
-import { ProgressiveBlur } from '@studio/ui/shared/ui/progressive-blur/progressive-blur.ts';
+import { ConnectionIcon } from '@microeinhundert/studio-icons/shared/ui/connection.ts';
+import { GroupsIcon } from '@microeinhundert/studio-icons/shared/ui/groups.ts';
+import { LibraryIcon } from '@microeinhundert/studio-icons/shared/ui/library.ts';
+import { SnapshotsIcon } from '@microeinhundert/studio-icons/shared/ui/snapshots.ts';
+import { ProgressiveBlur } from '@microeinhundert/studio-ui/shared/ui/progressive-blur/progressive-blur.ts';
 import { Function } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';

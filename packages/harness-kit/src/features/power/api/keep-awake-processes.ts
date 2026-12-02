@@ -1,4 +1,4 @@
-import { runProcess, unindent } from '@studio/effect-kit';
+import { runProcess, unindent } from '@microeinhundert/effect-kit';
 import { Array, Context, Duration, Effect, Layer, Option, pipe, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 

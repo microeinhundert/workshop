@@ -4,7 +4,7 @@ import { Query, UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import { StarIcon } from '@studio/icons/shared/ui/star.ts';
+import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
 import { Duration, Effect, Function, Schema } from 'effect';
 
 import { Button } from '#src/shared/ui/button/button.ts';

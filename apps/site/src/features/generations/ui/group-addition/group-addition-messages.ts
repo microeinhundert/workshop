@@ -1,5 +1,5 @@
 import { UiSchema } from '@effect/ui';
-import { MutationProgressSchema } from '@studio/ui/shared/model/mutation-progress.ts';
+import { MutationProgressSchema } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Schema } from 'effect';
 
 import { AdditionValidation } from '#src/features/generations/ui/group-addition/group-addition-state.ts';

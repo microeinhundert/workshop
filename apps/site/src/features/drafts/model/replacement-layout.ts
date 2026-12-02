@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, type Option, Predicate, Result, Schema } from 'effect';
 
 import type { BoundingBox } from '#src/features/drafts/model/bounding-box.ts';

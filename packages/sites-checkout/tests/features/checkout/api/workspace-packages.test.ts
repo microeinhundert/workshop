@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Record } from 'effect';
 
 import { readWorkspacePackages } from '#src/features/checkout/api/workspace-packages.ts';
@@ -17,20 +17,20 @@ layer(NodeServices.layer, {
         },
         'packages/.DS_Store': 'junk',
         'packages/alpha/package.json': {
-          name: '@studio/alpha',
+          name: '@microeinhundert/alpha',
         },
         'packages/notes/README.md': '# Notes\n',
         'packages/README.md': '# Packages\n',
         'projects/atlas/packages/ui/package.json': {
-          name: '@studio/atlas-ui',
+          name: '@microeinhundert/atlas-ui',
         },
       });
 
       const workspace = yield* readWorkspacePackages(repository);
 
-      assert.deepStrictEqual(Record.keys(workspace), ['@studio/alpha', '@studio/atlas-ui']);
-      assert.strictEqual(workspace['@studio/alpha']?.directory, 'packages/alpha');
-      assert.strictEqual(workspace['@studio/atlas-ui']?.directory, 'projects/atlas/packages/ui');
+      assert.deepStrictEqual(Record.keys(workspace), ['@microeinhundert/alpha', '@microeinhundert/atlas-ui']);
+      assert.strictEqual(workspace['@microeinhundert/alpha']?.directory, 'packages/alpha');
+      assert.strictEqual(workspace['@microeinhundert/atlas-ui']?.directory, 'projects/atlas/packages/ui');
     });
   });
 });

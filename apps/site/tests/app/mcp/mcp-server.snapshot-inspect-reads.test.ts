@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { Array, Clock, Deferred, Duration, Effect, Fiber, Layer, MutableRef, Number, Option, Ref, Tuple } from 'effect';
 
 import { ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';

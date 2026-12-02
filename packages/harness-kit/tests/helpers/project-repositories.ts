@@ -1,4 +1,4 @@
-import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Function, Option, Record, Schema } from 'effect';
 
 import { makeProjectResolver } from '#src/features/project/lib/configured-resolver.ts';

@@ -1,4 +1,4 @@
-import { answerAlways, type ScriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways, type ScriptedOperation } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, MutableRef, type Predicate } from 'effect';
 
 import type { GenerationRecord } from '#src/features/generations/model/generation-record.ts';

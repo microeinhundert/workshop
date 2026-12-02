@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
 import { DateTime, Option } from 'effect';
 
 import { toggledFavorite } from '#src/features/snapshots/model/snapshot-favorite-choice.ts';

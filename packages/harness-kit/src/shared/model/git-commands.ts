@@ -1,4 +1,4 @@
-import { type Location, programName } from '@studio/shell-syntax';
+import { type Location, programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Chunk, Function, Match, Option, pipe, Record, Result, String } from 'effect';
 
 import { type GitInvocation, gitInvocation } from '#src/shared/model/git-invocation.ts';

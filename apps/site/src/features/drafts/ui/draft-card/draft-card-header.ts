@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { Chip, ChipDot } from '@studio/ui/shared/ui/chip/chip.ts';
-import { Eyebrow } from '@studio/ui/shared/ui/eyebrow/eyebrow.ts';
+import { Chip, ChipDot } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
+import { Eyebrow } from '@microeinhundert/studio-ui/shared/ui/eyebrow/eyebrow.ts';
 
 import type { DraftCardStatus } from '#src/features/drafts/model/draft-card-status.ts';
 import type { DraftId } from '#src/shared/model/identifiers.ts';

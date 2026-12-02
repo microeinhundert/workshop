@@ -1,4 +1,4 @@
-import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
+import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
 import { Array, Effect, Function, Match, Schema, Struct } from 'effect';
 
 import { ListSnapshotCollectionMembers, ListSnapshotCollections, ListSnapshotMemberships } from '#src/features/snapshots/client/snapshot-collection-queries.ts';

@@ -1,6 +1,6 @@
+import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
 import { Array, Effect, FileSystem, Path, Record, Schema } from 'effect';
 
-import { workspaceFolderList } from '@studio/oxlint-config/workspace-folders';
 import type { Workspace } from '#src/shared/model/workspace.ts';
 
 /**

@@ -93,7 +93,7 @@ const make = Effect.gen(function* () {
 /**
  * Returns bounded image pixels only for the signed-in user's ready, visible generations.
  */
-export class InspectionService extends Context.Service<InspectionService>()('@studio/site/features/results/lib/inspection-service/InspectionService', {
+export class InspectionService extends Context.Service<InspectionService>()('@microeinhundert/studio-site/features/results/lib/inspection-service/InspectionService', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

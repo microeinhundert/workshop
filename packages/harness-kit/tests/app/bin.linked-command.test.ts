@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@studio/effect-kit';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { runProcess } from '@microeinhundert/effect-kit';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Duration, Effect, FileSystem, Path, Schema } from 'effect';
 import { ChildProcess } from 'effect/process';
 

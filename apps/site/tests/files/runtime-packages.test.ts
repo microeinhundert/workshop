@@ -1,14 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { workspaceFolderList } from '@studio/oxlint-config/workspace-folders';
-import { packageRoot, workspaceRoot } from '@studio/oxlint-config/workspace-root';
+import { workspaceFolderList } from '@microeinhundert/oxlint-config/workspace-folders';
+import { packageRoot, workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Array, Effect, FileSystem, Option, Order, Path, pipe, Schema, String } from 'effect';
 
 /**
  * The workspace packages that run in neither runtime the Runtime bullet of `AGENTS.md` classifies: the Site itself,
  * the documentation site, the plugin deliverable and the configuration-only TypeScript preset.
  */
-const UNCLASSIFIED_PACKAGES: readonly string[] = ['@studio/docs', '@studio/plugin', '@studio/site', '@studio/typescript-config'];
+const UNCLASSIFIED_PACKAGES: readonly string[] = ['@microeinhundert/docs', '@microeinhundert/studio-plugin', '@microeinhundert/studio-site', '@microeinhundert/typescript-config'];
 
 /**
  * The scoped package names a Runtime bullet lists.

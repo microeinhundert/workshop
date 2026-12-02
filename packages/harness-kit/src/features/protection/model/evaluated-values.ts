@@ -1,4 +1,4 @@
-import { type Word, wordValue } from '@studio/shell-syntax';
+import { type Word, wordValue } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Match, Option, Record } from 'effect';
 
 import { type Binding, bindingsOf, holdsAt } from '#src/features/protection/model/line-bindings.ts';

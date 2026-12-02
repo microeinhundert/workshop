@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
+import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Effect, FileSystem, Path, Record } from 'effect';
 
 import { claudeServers, codexServers } from '#src/features/agents/lib/mcp-servers.ts';
-import { workspaceRoot } from '@studio/oxlint-config/workspace-root';
 
 /**
  * A Codex configuration with a remote and a local server, comments and blank lines.

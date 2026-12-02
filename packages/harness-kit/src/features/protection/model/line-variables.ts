@@ -1,4 +1,4 @@
-import { allPipelines, type DoubleQuotedPart, type Literal, type Script, type SimpleCommand, type Word, type WordPart } from '@studio/shell-syntax';
+import { allPipelines, type DoubleQuotedPart, type Literal, type Script, type SimpleCommand, type Word, type WordPart } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, Record, String } from 'effect';
 
 /**

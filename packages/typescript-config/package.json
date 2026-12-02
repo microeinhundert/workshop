@@ -1,5 +1,5 @@
 {
-  "name": "@studio/typescript-config",
+  "name": "@microeinhundert/typescript-config",
   "private": true,
   "description": "The Studio's shared TypeScript configurations: base.json, worker.json for code that runs in the Workers runtime, node.json for Node.js tooling and tests.",
   "exports": {

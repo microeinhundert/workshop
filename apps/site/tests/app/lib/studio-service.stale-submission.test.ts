@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
-import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
+import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Duration, Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 

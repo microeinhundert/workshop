@@ -1,4 +1,4 @@
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
 
 /**
  * A `harness.config.ts` as a repository writes one: typed with `defineConfig` from `@microeinhundert/harness-kit`, with

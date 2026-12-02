@@ -1,5 +1,5 @@
-import { manifestFileName, snapshotFileName } from '@studio/image-search/shared/model/snapshot-file-name.ts';
-import { snapshotManifest } from '@studio/image-search/shared/model/snapshot-manifest.ts';
+import { manifestFileName, snapshotFileName } from '@microeinhundert/studio-image-search/shared/model/snapshot-file-name.ts';
+import { snapshotManifest } from '@microeinhundert/studio-image-search/shared/model/snapshot-manifest.ts';
 import { Context, DateTime, Effect, Layer } from 'effect';
 
 import { planDownload } from '#src/features/snapshots/lib/snapshot-download-plan.ts';
@@ -61,7 +61,7 @@ const make = Effect.gen(function* () {
  * The Snapshot Finder's download use cases: a snapshot's original or, when asked for, its preview, and the attribution
  * manifest that goes with it, each after the rights are checked again.
  */
-export class SnapshotDownloadService extends Context.Service<SnapshotDownloadService>()('@studio/site/features/snapshots/lib/snapshot-download-service/SnapshotDownloadService', {
+export class SnapshotDownloadService extends Context.Service<SnapshotDownloadService>()('@microeinhundert/studio-site/features/snapshots/lib/snapshot-download-service/SnapshotDownloadService', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

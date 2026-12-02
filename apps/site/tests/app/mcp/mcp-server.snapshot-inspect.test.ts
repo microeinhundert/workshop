@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { createRequests } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { createRequests } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
 import { Array, Effect } from 'effect';
 import { McpSchema } from 'effect/ai';
 

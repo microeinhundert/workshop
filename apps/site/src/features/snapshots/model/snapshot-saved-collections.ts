@@ -1,4 +1,4 @@
-import type { LicenceMode } from '@studio/image-search/shared/model/licence.ts';
+import type { LicenceMode } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
 import { Array, Result, Schema } from 'effect';
 
 import type { SnapshotCollection, SnapshotCollectionMembersSchema } from '#src/features/snapshots/model/snapshot-collections.ts';

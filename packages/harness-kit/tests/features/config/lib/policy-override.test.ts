@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, ConfigProvider, Context, Duration, Effect, FileSystem, Function, Option, Path, pipe } from 'effect';
 
 import { withOverride } from '#src/features/config/lib/policy-override.ts';

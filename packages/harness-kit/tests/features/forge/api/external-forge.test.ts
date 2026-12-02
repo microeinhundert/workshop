@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
 import { Context, Effect, Layer, String } from 'effect';
 
 import { externalForge } from '#src/features/forge/api/external-forge.ts';

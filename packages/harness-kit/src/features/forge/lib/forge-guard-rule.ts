@@ -1,5 +1,5 @@
-import { LookupTable } from '@studio/effect-kit';
-import type { Location } from '@studio/shell-syntax';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import type { Location } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Match, Option } from 'effect';
 
 import { classifyWords } from '#src/features/forge/lib/command-classification.ts';

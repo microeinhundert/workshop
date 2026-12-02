@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { unindent } from '@microeinhundert/effect-kit';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Function, Option, Result } from 'effect';
 
 import { FORMAT_ON_EDIT } from '#src/features/format/lib/format-on-edit-constructor.ts';

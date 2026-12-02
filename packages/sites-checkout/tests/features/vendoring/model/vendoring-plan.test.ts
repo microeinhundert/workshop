@@ -53,13 +53,13 @@ const workspace = (packages: { readonly [key: string]: PackageManifest }): Works
 /**
  * A package that depends on `kit` at runtime and on `lint` for development.
  */
-const UI = manifest('@studio/ui', {
+const UI = manifest('@microeinhundert/studio-ui', {
   dependencies: {
-    '@studio/kit': '*',
+    '@microeinhundert/kit': '*',
     effect: '4.1.5',
   },
   devDependencies: {
-    '@studio/lint': '*',
+    '@microeinhundert/lint': '*',
   },
   scripts: {
     test: 'vp test',
@@ -70,21 +70,21 @@ const UI = manifest('@studio/ui', {
  * A workspace of `ui` and its dependencies.
  */
 const WORKSPACE = workspace({
-  kit: manifest('@studio/kit'),
-  lint: manifest('@studio/lint'),
+  kit: manifest('@microeinhundert/kit'),
+  lint: manifest('@microeinhundert/lint'),
   ui: UI,
 });
 
 /**
  * A Site that depends on `ui` and develops with `lint`.
  */
-const SITE = manifest('@studio/site', {
+const SITE = manifest('@microeinhundert/studio-site', {
   dependencies: {
-    '@studio/ui': '*',
+    '@microeinhundert/studio-ui': '*',
     effect: '4.1.5',
   },
   devDependencies: {
-    '@studio/lint': '*',
+    '@microeinhundert/lint': '*',
   },
 });
 
@@ -95,19 +95,19 @@ const PLAN: readonly VendoredPackage[] = [
   {
     directory: 'packages/ui',
     folder: 'ui',
-    name: '@studio/ui',
+    name: '@microeinhundert/studio-ui',
     section: 'dependencies',
   },
   {
     directory: 'packages/lint',
     folder: 'lint',
-    name: '@studio/lint',
+    name: '@microeinhundert/lint',
     section: 'devDependencies',
   },
   {
     directory: 'packages/kit',
     folder: 'kit',
-    name: '@studio/kit',
+    name: '@microeinhundert/kit',
     section: 'indirect',
   },
 ];
@@ -120,10 +120,10 @@ describe('Vendoring plan', () => {
   });
 
   it('vendors a package that several packages require only once, in the section it was first required in', () => {
-    const site = manifest('@studio/site', {
+    const site = manifest('@microeinhundert/studio-site', {
       dependencies: {
-        '@studio/kit': '*',
-        '@studio/ui': '*',
+        '@microeinhundert/kit': '*',
+        '@microeinhundert/studio-ui': '*',
       },
     });
 
@@ -133,44 +133,44 @@ describe('Vendoring plan', () => {
       {
         directory: 'packages/kit',
         folder: 'kit',
-        name: '@studio/kit',
+        name: '@microeinhundert/kit',
         section: 'dependencies',
       },
       {
         directory: 'packages/ui',
         folder: 'ui',
-        name: '@studio/ui',
+        name: '@microeinhundert/studio-ui',
         section: 'dependencies',
       },
     ]);
   });
 
   it('fails on a workspace dependency that is no package in packages/', () => {
-    const site = manifest('@studio/site', {
+    const site = manifest('@microeinhundert/studio-site', {
       dependencies: {
-        '@studio/missing': '*',
+        '@microeinhundert/missing': '*',
       },
     });
 
     const plan = requireVendoringPlan(site, WORKSPACE);
 
-    assertFailure(plan, preparationFailed('@studio/missing, a dependency of @studio/site, is not a workspace package of the repository.'));
+    assertFailure(plan, preparationFailed('@microeinhundert/missing, a dependency of @microeinhundert/studio-site, is not a workspace package of the repository.'));
   });
 
   it('fails on a runtime dependency of a vendored package that is no package in packages/', () => {
     const plan = requireVendoringPlan(
       SITE,
       workspace({
-        lint: manifest('@studio/lint'),
-        ui: manifest('@studio/ui', {
+        lint: manifest('@microeinhundert/lint'),
+        ui: manifest('@microeinhundert/studio-ui', {
           dependencies: {
-            '@studio/kit': '*',
+            '@microeinhundert/kit': '*',
           },
         }),
       }),
     );
 
-    assertFailure(plan, preparationFailed('@studio/kit, a dependency of @studio/ui, is not a workspace package of the repository.'));
+    assertFailure(plan, preparationFailed('@microeinhundert/kit, a dependency of @microeinhundert/studio-ui, is not a workspace package of the repository.'));
   });
 
   it('points the Site’s workspace dependencies at their copies in vendor/', () => {
@@ -178,13 +178,13 @@ describe('Vendoring plan', () => {
 
     assert.deepStrictEqual(prepared, {
       dependencies: {
-        '@studio/ui': 'file:vendor/ui',
+        '@microeinhundert/studio-ui': 'file:vendor/ui',
         effect: '4.1.5',
       },
       devDependencies: {
-        '@studio/lint': 'file:vendor/lint',
+        '@microeinhundert/lint': 'file:vendor/lint',
       },
-      name: '@studio/site',
+      name: '@microeinhundert/studio-site',
       type: 'module',
     });
   });
@@ -194,10 +194,10 @@ describe('Vendoring plan', () => {
 
     assert.deepStrictEqual(ui, {
       dependencies: {
-        '@studio/kit': 'file:../kit',
+        '@microeinhundert/kit': 'file:../kit',
         effect: '4.1.5',
       },
-      name: '@studio/ui',
+      name: '@microeinhundert/studio-ui',
       type: 'module',
     });
   });

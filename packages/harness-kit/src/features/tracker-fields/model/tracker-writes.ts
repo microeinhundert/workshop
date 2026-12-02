@@ -1,4 +1,4 @@
-import type { Location } from '@studio/shell-syntax';
+import type { Location } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, Order, pipe, Record, Schema, String } from 'effect';
 
 import type { TrackerCapabilities } from '#src/features/tracker/model/tracker-records.ts';

@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import type { Originated } from '@studio/image-search/shared/model/snapshot-origins.ts';
-import { Chip, type ChipTone } from '@studio/ui/shared/ui/chip/chip.ts';
+import type { Originated } from '@microeinhundert/studio-image-search/shared/model/snapshot-origins.ts';
+import { Chip, type ChipTone } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
 
 import { sourceBadgeOf } from '#src/features/snapshots/model/snapshot-source-badge.ts';
 import { SNAPSHOT_SOURCE_ICONS } from '#src/features/snapshots/ui/snapshot-source-badge/snapshot-source-icons.ts';

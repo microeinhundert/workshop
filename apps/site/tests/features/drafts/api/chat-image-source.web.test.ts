@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { createRequests, type FetchStub, respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { createRequests, type FetchStub, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { Effect } from 'effect';
 
 import { AttachmentError, AttachmentHttpFailure, AttachmentUrlRejected } from '#src/shared/model/attachment-failures.ts';

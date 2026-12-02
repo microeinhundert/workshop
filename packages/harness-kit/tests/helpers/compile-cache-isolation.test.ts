@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, inject, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path, pipe, String } from 'effect';
 
 import { hookPayload } from '#src/features/testing/lib/hook-payloads.ts';

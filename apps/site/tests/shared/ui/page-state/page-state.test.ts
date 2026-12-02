@@ -2,9 +2,9 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { GroupsIcon } from '@studio/icons/shared/ui/groups.ts';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
+import { GroupsIcon } from '@microeinhundert/studio-icons/shared/ui/groups.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Effect } from 'effect';
 
 import { EMPTY_GROUPS_COPY } from '#src/features/generations/model/group-folders.ts';

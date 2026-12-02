@@ -1,6 +1,6 @@
-import { LicenceModeSchema } from '@studio/image-search/shared/model/licence.ts';
-import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { PixelSizeSchema } from '@studio/image-search/shared/model/snapshot.ts';
+import { LicenceModeSchema } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { PixelSizeSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
 import { Schema, Struct } from 'effect';
 
 /**

@@ -13,4 +13,4 @@ export interface UprightImages {
 /**
  * The image normalization service the submission of stored references depends on.
  */
-export class ImageNormalizer extends Context.Service<ImageNormalizer, UprightImages>()('@studio/site/features/drafts/model/image-normalizer/ImageNormalizer') {}
+export class ImageNormalizer extends Context.Service<ImageNormalizer, UprightImages>()('@microeinhundert/studio-site/features/drafts/model/image-normalizer/ImageNormalizer') {}

@@ -1,4 +1,4 @@
-import { ServerOnlyCause } from '@studio/effect-kit';
+import { ServerOnlyCause } from '@microeinhundert/effect-kit';
 import { Schema } from 'effect';
 
 import { SnapshotIdSchema, SnapshotProviderNameSchema } from '#src/shared/model/snapshot-id.ts';

@@ -1,4 +1,4 @@
-import { HOUSE_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 
 export default defineConfig({

@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
-import type { FileTree } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { unindent } from '@microeinhundert/effect-kit';
+import type { FileTree } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Layer, Path, Tuple } from 'effect';
 
 import { GIT_CONVENTIONS } from '#src/features/git/model/git-conventions.ts';

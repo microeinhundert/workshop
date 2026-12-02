@@ -1,6 +1,6 @@
-import { type FetchStub, scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
-import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { type FetchStub, scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { stubClient } from '@microeinhundert/test-kit/features/http/lib/http-client-stub.ts';
+import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Redacted } from 'effect';
 
 import { BflImageGenerator } from '#src/features/generations/api/bfl-generator.ts';

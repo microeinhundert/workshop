@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Duration, Effect, FileSystem, Option, Path } from 'effect';
 
 import { openStore, pollInterval, readHolder, removeEntry } from '#src/features/gate/api/gate-store.ts';

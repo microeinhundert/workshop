@@ -230,7 +230,7 @@ const make = Effect.gen(function* () {
 /**
  * Reads what the result card of a tool shows of finished generations: their facts and size-capped preview pictures.
  */
-export class ResultCardService extends Context.Service<ResultCardService>()('@studio/site/features/results/lib/result-card-service/ResultCardService', {
+export class ResultCardService extends Context.Service<ResultCardService>()('@microeinhundert/studio-site/features/results/lib/result-card-service/ResultCardService', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

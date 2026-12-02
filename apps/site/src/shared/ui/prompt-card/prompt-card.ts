@@ -1,6 +1,6 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
+import { LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
 
 import { textOr } from '#src/shared/lib/present-text.ts';
 

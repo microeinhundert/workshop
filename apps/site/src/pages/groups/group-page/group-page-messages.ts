@@ -1,5 +1,5 @@
 import { UiSchema } from '@effect/ui';
-import { MutationProgressSchema } from '@studio/ui/shared/model/mutation-progress.ts';
+import { MutationProgressSchema } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Schema } from 'effect';
 
 import { OpenerTileSchema } from '#src/features/results/model/viewer-place.ts';

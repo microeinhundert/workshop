@@ -34,7 +34,7 @@ export const HOUSE_LINT: OxlintConfig = {
   },
   // Effect's strict preset: the `effecttsgo` plugin with every Effect language-service rule as an error.
   extends: [strict],
-  jsPlugins: ['eslint-plugin-perfectionist', '@studio/oxlint-config/plugin'],
+  jsPlugins: ['eslint-plugin-perfectionist', '@microeinhundert/oxlint-config/plugin'],
   options: {
     reportUnusedDisableDirectives: 'error',
     typeAware: true,

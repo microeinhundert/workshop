@@ -1,10 +1,10 @@
 import type { AlertDialogParts } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
-import { SlidersIcon } from '@studio/icons/shared/ui/sliders.ts';
-import { Button } from '@studio/ui/shared/ui/button/button.ts';
-import { ModalHead } from '@studio/ui/shared/ui/modal-head/modal-head.ts';
-import { Modal, ModalIdSchema, ModalPanel } from '@studio/ui/shared/ui/modal/modal.ts';
-import { VISUALLY_HIDDEN } from '@studio/ui/shared/ui/visually-hidden/visually-hidden.ts';
+import { SlidersIcon } from '@microeinhundert/studio-icons/shared/ui/sliders.ts';
+import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ModalHead } from '@microeinhundert/studio-ui/shared/ui/modal-head/modal-head.ts';
+import { Modal, ModalIdSchema, ModalPanel } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
+import { VISUALLY_HIDDEN } from '@microeinhundert/studio-ui/shared/ui/visually-hidden/visually-hidden.ts';
 import { Array, Number, Option, pipe } from 'effect';
 
 import { activeFiltersOf } from '#src/features/snapshots/model/snapshot-active-filters.ts';

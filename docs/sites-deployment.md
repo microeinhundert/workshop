@@ -294,7 +294,7 @@ From the release worktree with dependencies installed, validate the staged packa
 npm exec -- studio-plugin validate --catalog-skill flux-person-compose-studio /absolute/path/plugin-stage
 ```
 
-This uses `@studio/plugin-cli` to check the manifests, App binding, skill
+This uses `@microeinhundert/studio-plugin-cli` to check the manifests, App binding, skill
 frontmatter and reference graph. Keep the CLI and its dependencies in the release
 worktree; do not copy validation tooling into the plugin stage or archive.
 

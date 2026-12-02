@@ -1,5 +1,5 @@
-import { LookupTable } from '@studio/effect-kit';
-import type { ArithmeticPart, DoubleQuotedPart, Word, WordPart } from '@studio/shell-syntax';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import type { ArithmeticPart, DoubleQuotedPart, Word, WordPart } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, String, Struct } from 'effect';
 
 /**

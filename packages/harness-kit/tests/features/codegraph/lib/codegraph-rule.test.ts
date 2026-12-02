@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
-import { dyingFileSystem } from '@studio/test-kit/shared/lib/failing-file-system.ts';
-import { forkUntilSleeping } from '@studio/test-kit/shared/lib/sleeping-fiber.ts';
-import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { dyingFileSystem } from '@microeinhundert/test-kit/shared/lib/failing-file-system.ts';
+import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
+import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Duration, Effect, Fiber, FileSystem, Option, Path } from 'effect';
 import { TestClock } from 'effect/testing';
 

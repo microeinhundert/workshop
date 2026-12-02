@@ -1,3 +1,4 @@
+import { packageRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Array, Effect, FileSystem, Option, Path, pipe, Schema, String } from 'effect';
 
 import { GLOSSARY_MAP, projectFileViolations } from '#src/features/structure/lib/project-files.ts';
@@ -10,7 +11,6 @@ import { NameListsSchema } from '#src/features/structure/model/name-lists.ts';
 import { PROJECTS_FOLDER } from '#src/features/structure/model/project-folder.ts';
 import { trackedFilePaths, trackedFiles } from '#src/shared/api/tracked-files.ts';
 import { workspaces } from '#src/shared/api/workspaces.ts';
-import { packageRoot } from '@studio/oxlint-config/workspace-root';
 
 /**
  * The folder of this package's data files, which the checks read and never check: they name the projects, the retired

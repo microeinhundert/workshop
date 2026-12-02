@@ -1,5 +1,5 @@
+import { unindent } from '@microeinhundert/effect-kit';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { unindent } from '@studio/effect-kit';
 import { Array, MutableRef } from 'effect';
 
 import { imageViewer, viewerImages } from '#src/shared/api/specs/image-viewer.ts';

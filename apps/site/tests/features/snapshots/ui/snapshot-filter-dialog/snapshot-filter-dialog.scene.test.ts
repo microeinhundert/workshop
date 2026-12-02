@@ -4,7 +4,7 @@ import { Dialog, DialogEvents, Form, FormEvents, RadioGroup, RadioGroupEvents, S
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import { InertPage } from '@studio/ui/shared/ui/modal/inert-page.ts';
+import { InertPage } from '@microeinhundert/studio-ui/shared/ui/modal/inert-page.ts';
 import { Effect } from 'effect';
 
 import { SnapshotFilterDialogEvents } from '#src/features/snapshots/ui/snapshot-filter-dialog/snapshot-filter-dialog-messages.ts';

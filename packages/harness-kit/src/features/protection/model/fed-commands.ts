@@ -1,4 +1,4 @@
-import { type Invocation, programName, SHELLS } from '@studio/shell-syntax';
+import { type Invocation, programName, SHELLS } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Match, Option, pipe, Predicate, String } from 'effect';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';

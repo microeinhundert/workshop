@@ -6,7 +6,7 @@
 
 ## Context
 
-The Site's pages are Remix 3 components (`remix/component`) that meet Effect only through the binding of `@studio/ui`
+The Site's pages are Remix 3 components (`remix/component`) that meet Effect only through the binding of `@microeinhundert/studio-ui`
 (`useAtom`, `onEvent`, `mutate`, …), hand-written glue that keeps Effect programs in step with a component lifecycle
 that knows nothing of them. [Effect UI](https://github.com/Effect-TS/ui) (`@effect/ui`, `@effect/ui-kit`) is a
 frontend framework built on Effect itself: each component is an Elm Architecture program described with Schemas, its
@@ -21,7 +21,7 @@ snapshot built for every commit. Every one of its exports is marked `@stability 
 
 ## Decision
 
-- The Site's frontend is rewritten in place in `apps/site` on Effect UI (#240). `@studio/ui` becomes the Studio's design
+- The Site's frontend is rewritten in place in `apps/site` on Effect UI (#240). `@microeinhundert/studio-ui` becomes the Studio's design
   system on Effect UI; its Remix component binding is retired once no page uses it.
 - `@effect/ui` and `@effect/ui-kit` are installed from pkg.pr.new, both pinned to one commit of `Effect-TS/ui` by its
   short SHA in an exact URL (`https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec`), recorded with its integrity hash in
@@ -29,7 +29,7 @@ snapshot built for every commit. Every one of its exports is marked `@stability 
   `@effect/ui` with the same URL, so `@effect/ui-kit`'s peer (`^0.0.0` in the snapshot) resolves to the pinned snapshot
   and one copy is installed. Both packages always move together to one new SHA, in a change of its own that passes
   `npm run check`.
-- The Effect language service's `experimentalApiUsage` diagnostic is off (`@studio/typescript-config/base.json`), as
+- The Effect language service's `experimentalApiUsage` diagnostic is off (`@microeinhundert/typescript-config/base.json`), as
   `unstableApiUsage` already is: it flags every Effect UI call, so it carries no signal while the whole framework is
   experimental.
 - Remix stays for HTTP only: `remix/router`, its middleware and responses serve the pages, files, forms, RPC and admin

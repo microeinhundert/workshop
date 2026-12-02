@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Chip } from '@studio/ui/shared/ui/chip/chip.ts';
+import { Chip } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
 import { Array } from 'effect';
 
 import type { ActiveFilter } from '#src/features/snapshots/model/snapshot-active-filters.ts';

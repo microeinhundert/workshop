@@ -1,7 +1,7 @@
-import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
-import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
-import { HOUSE_LINT } from '@studio/oxlint-config/preset';
+import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
+import { RESTRICTED_GLOBALS } from '@microeinhundert/oxlint-config/effect-replacements';
+import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
+import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
 import { Array } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -138,7 +138,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 ];
 
 /**
- * The lint configuration for this package: the shared preset of `@studio/oxlint-config` with its house rules,
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules,
  * with this package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {

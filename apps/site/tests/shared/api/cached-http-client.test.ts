@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
-import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { stubClient } from '@microeinhundert/test-kit/features/http/lib/http-client-stub.ts';
+import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Option, Record, Ref } from 'effect';
 import { type HttpClient, HttpClientRequest } from 'effect/http';
 

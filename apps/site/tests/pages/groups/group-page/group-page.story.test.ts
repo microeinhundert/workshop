@@ -1,7 +1,7 @@
 import { Component, Subscription } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { BUSY, failedFor, IDLE } from '@studio/ui/shared/model/mutation-progress.ts';
+import { BUSY, failedFor, IDLE } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Effect, Option, Schema } from 'effect';
 
 import { GroupPageEvents, GroupPageMessage, GroupPageModel } from '#src/pages/groups/group-page/group-page-messages.ts';

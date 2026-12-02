@@ -1,9 +1,9 @@
-# @studio/shell-syntax
+# @microeinhundert/harness-kit-shell-syntax
 
 A hand-written POSIX shell parser on Effect, the one every guard that screens shell commands reads (`docs/adr/0011-shell-syntax-is-hand-written-on-effect-process.md`). It knows shell semantics only: git's options, tool tables and policies stay with their callers. Its entry (`src/app/shell-syntax.ts`) names the public API once, and it is the package's only export. It stays an internal workspace package, bundled into harness-kit's published build rather than published itself (`docs/adr/0013-harness-kit-is-published-from-the-monorepo.md`):
 
 ```ts
-import { invocations, parse } from '@studio/shell-syntax';
+import { invocations, parse } from '@microeinhundert/harness-kit-shell-syntax';
 
 const result = parse('sudo git push');
 const commands = invocations(result.script, { cwd: process.cwd(), environment: {} });

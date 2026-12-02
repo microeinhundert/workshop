@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 
 import type { CountryCode } from '#src/shared/model/geography/country-code.ts';
 

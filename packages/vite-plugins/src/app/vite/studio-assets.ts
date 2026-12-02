@@ -1,4 +1,4 @@
-import { platformGzip, unindent } from '@studio/effect-kit';
+import { platformGzip, unindent } from '@microeinhundert/effect-kit';
 import { Array, Effect, Function, HashSet, MutableRef, Option, Path, Record, Schema } from 'effect';
 import { Digest } from 'effect/crypto';
 import type { Plugin, ViteDevServer } from 'vite-plus';

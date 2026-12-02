@@ -28,4 +28,4 @@ export interface CorrectionBudgetRepository {
  *
  * @effect-leakable-service
  */
-export class CorrectionBudgets extends Context.Service<CorrectionBudgets, CorrectionBudgetRepository>()('@studio/site/features/generations/model/correction-budget-repository/CorrectionBudgets') {}
+export class CorrectionBudgets extends Context.Service<CorrectionBudgets, CorrectionBudgetRepository>()('@microeinhundert/studio-site/features/generations/model/correction-budget-repository/CorrectionBudgets') {}

@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { LoadingRegion } from '@studio/ui/shared/ui/loading/loading.ts';
-import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
+import { LoadingRegion } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
+import { Placeholder } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
 import { Option, type Redacted } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

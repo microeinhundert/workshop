@@ -1,5 +1,5 @@
 import { NodeServices } from '@effect/platform-node';
-import { type GzipCompressor, platformGzip } from '@studio/effect-kit';
+import { type GzipCompressor, platformGzip } from '@microeinhundert/effect-kit';
 import { type Effect, Layer, ManagedRuntime, Path } from 'effect';
 
 /**

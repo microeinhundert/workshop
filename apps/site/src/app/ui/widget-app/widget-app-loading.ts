@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { LoadingImage, LoadingRegion, LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
+import { LoadingImage, LoadingRegion, LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
 
 import styles from '#src/app/ui/widget-app/widget-app.module.css';
 

@@ -1,4 +1,4 @@
-import type { Invocation, ParseResult } from '@studio/shell-syntax';
+import type { Invocation, ParseResult } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Function, Option, Path, pipe, Predicate } from 'effect';
 
 import { commonGitDir } from '#src/features/command/api/repository-identity.ts';

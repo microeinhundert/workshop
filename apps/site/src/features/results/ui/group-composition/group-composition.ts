@@ -1,6 +1,6 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { Button } from '@studio/ui/shared/ui/button/button.ts';
+import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { Array, Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
@@ -28,7 +28,7 @@ const SCOPE = 'group';
  * Loads the details of the composition's member again: it does nothing itself, and its run marks their entry stale,
  * which refetches it.
  */
-export class RefetchMemberInfo extends Command.Service<RefetchMemberInfo>()('@studio/site/features/results/ui/group-composition/group-composition/RefetchMemberInfo', {
+export class RefetchMemberInfo extends Command.Service<RefetchMemberInfo>()('@microeinhundert/studio-site/features/results/ui/group-composition/group-composition/RefetchMemberInfo', {
   args: GenerationRefSchema,
   invalidates: (address) => {
     return [ResultInfo.entry(address)];

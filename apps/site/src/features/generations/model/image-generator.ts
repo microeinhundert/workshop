@@ -37,4 +37,4 @@ export interface ImageGenerator {
 /**
  * The image provider service the generation use cases depend on.
  */
-export class Generator extends Context.Service<Generator, ImageGenerator>()('@studio/site/features/generations/model/image-generator/Generator') {}
+export class Generator extends Context.Service<Generator, ImageGenerator>()('@microeinhundert/studio-site/features/generations/model/image-generator/Generator') {}

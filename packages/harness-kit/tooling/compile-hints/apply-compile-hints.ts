@@ -1,5 +1,5 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { runProcess, unindent } from '@studio/effect-kit';
+import { runProcess, unindent } from '@microeinhundert/effect-kit';
 import { Array, Console, Duration, Effect, FileSystem, Number, Option, Path, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -83,7 +83,7 @@ const PROFILED_CALLS: readonly ProfiledCall[] = [
   {
     event: 'PreToolUse',
     input: HookInputSchema.cases.PreToolUse.make({
-      ...preToolUse('npm run test -- --filter=@studio/site'),
+      ...preToolUse('npm run test -- --filter=@microeinhundert/studio-site'),
       agentType: Option.some('verifier'),
     }),
   },

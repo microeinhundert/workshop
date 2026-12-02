@@ -12,4 +12,4 @@ export interface KeyVerifier {
 /**
  * The image provider's key check, which confirms a key works before the connection saves it.
  */
-export class KeyVerification extends Context.Service<KeyVerification, KeyVerifier>()('@studio/site/features/connections/model/key-verification/KeyVerification') {}
+export class KeyVerification extends Context.Service<KeyVerification, KeyVerifier>()('@microeinhundert/studio-site/features/connections/model/key-verification/KeyVerification') {}

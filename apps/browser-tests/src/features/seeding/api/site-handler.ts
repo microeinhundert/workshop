@@ -1,4 +1,4 @@
-import type { Handler } from '@studio/site/tests/helpers/worker-requests.ts';
+import type { Handler } from '@microeinhundert/studio-site/tests/helpers/worker-requests.ts';
 import { Result, String } from 'effect';
 import { Url } from 'effect/http';
 

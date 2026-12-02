@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Effect, FileSystem, Function, Match, MutableHashSet, Option, Path, pipe, Predicate, Record, Result, String, Tuple } from 'effect';
 import { Url } from 'effect/http';
 import { type CallExpression, type Expression, type IdentifierName, type ObjectExpression, parseSync, type PrivateIdentifier, type Program, type Span, type VariableDeclaration, Visitor } from 'oxc-parser';

@@ -1,7 +1,7 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { Button } from '@studio/ui/shared/ui/button/button.ts';
-import { SheetActions } from '@studio/ui/shared/ui/sheet-actions/sheet-actions.ts';
+import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { SheetActions } from '@microeinhundert/studio-ui/shared/ui/sheet-actions/sheet-actions.ts';
 
 /**
  * Options of {@link SnapshotLightboxActions}: the message that asks to copy the snapshot's ID (`onCopy`) and the

@@ -2,13 +2,37 @@
   "consumptionPoints": [],
   "repository": {
     "name": "workshop",
-    "places": []
+    "places": [
+      {
+        "file": "package.json",
+        "reason": "The root package takes the repository's name."
+      },
+      {
+        "file": "package-lock.json",
+        "reason": "The lockfile names the root package."
+      }
+    ]
   },
   "retired": [
-    { "allowedIn": [], "name": "@studio/" },
-    { "allowedIn": [], "name": "studio-lint" },
-    { "allowedIn": [], "name": "STUDIO_LINT" },
-    { "allowedIn": [], "name": "STUDIO_COVERAGE" },
-    { "allowedIn": ["projects/studio/"], "name": "flux-person-compose-studio" }
+    {
+      "allowedIn": [],
+      "name": "@studio/"
+    },
+    {
+      "allowedIn": [],
+      "name": "studio-lint"
+    },
+    {
+      "allowedIn": [],
+      "name": "STUDIO_LINT"
+    },
+    {
+      "allowedIn": [],
+      "name": "STUDIO_COVERAGE"
+    },
+    {
+      "allowedIn": ["projects/studio/"],
+      "name": "flux-person-compose-studio"
+    }
   ]
 }

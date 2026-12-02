@@ -1,5 +1,5 @@
 import { Html, HtmlServer } from '@effect/ui/html';
-import { Springs } from '@studio/ui/shared/ui/motion/springs.ts';
+import { Springs } from '@microeinhundert/studio-ui/shared/ui/motion/springs.ts';
 import { Array, pipe, Record, String } from 'effect';
 
 import { DOCUMENT_CLASSES } from '#src/app/ui/document-styles.ts';

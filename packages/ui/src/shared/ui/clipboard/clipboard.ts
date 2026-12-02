@@ -14,7 +14,7 @@ export interface BrowserClipboard {
  * The person's clipboard as a service, so a Command that copies reaches it through a layer and a test answers it
  * without a browser: {@link Clipboard.layerBrowser} writes through the browser's.
  */
-export class Clipboard extends Context.Service<Clipboard, ClipboardPort>()('@studio/ui/shared/ui/clipboard/clipboard') {
+export class Clipboard extends Context.Service<Clipboard, ClipboardPort>()('@microeinhundert/studio-ui/shared/ui/clipboard/clipboard') {
   /**
    * A clipboard that writes through the one `read` finds each time a write runs, exactly as given; a write is refused,
    * with the cause kept, when `read` finds none or the clipboard rejects it.

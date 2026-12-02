@@ -46,7 +46,7 @@ const make = Effect.gen(function* () {
 /**
  * Where the commands run their specs: on the Site's dev server and in Playwright, against the command's stand-in.
  */
-export class SiteSpecs extends Context.Service<SiteSpecs>()('@studio/browser-tests/features/run/lib/site-specs/SiteSpecs', {
+export class SiteSpecs extends Context.Service<SiteSpecs>()('@microeinhundert/studio-browser-tests/features/run/lib/site-specs/SiteSpecs', {
   make,
 }) {
   /**

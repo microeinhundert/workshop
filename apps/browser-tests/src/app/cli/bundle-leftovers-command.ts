@@ -1,6 +1,6 @@
-import { BROWSER_ENTRIES } from '@studio/site/tooling/vite/browser-bundle.ts';
-import { type BundleFile, bundleUnminifiedEntries, type UnminifiedBuild, type UnminifiedBundle } from '@studio/vite-plugins/browser-bundle';
-import { lineModules } from '@studio/vite-plugins/bundle-modules';
+import { BROWSER_ENTRIES } from '@microeinhundert/studio-site/tooling/vite/browser-bundle.ts';
+import { type BundleFile, bundleUnminifiedEntries, type UnminifiedBuild, type UnminifiedBundle } from '@microeinhundert/studio-vite-plugins/browser-bundle';
+import { lineModules } from '@microeinhundert/studio-vite-plugins/bundle-modules';
 import { Array, Console, Effect, Inspectable, Order } from 'effect';
 import { Command } from 'effect/cli';
 

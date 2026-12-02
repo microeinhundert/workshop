@@ -19,4 +19,4 @@ export interface PreviewRenderer {
 /**
  * The preview renderer service the result use cases depend on.
  */
-export class PreviewImages extends Context.Service<PreviewImages, PreviewRenderer>()('@studio/site/features/results/model/preview-renderer/PreviewImages') {}
+export class PreviewImages extends Context.Service<PreviewImages, PreviewRenderer>()('@microeinhundert/studio-site/features/results/model/preview-renderer/PreviewImages') {}

@@ -40,4 +40,4 @@ type GenerationEvent = typeof GenerationEventSchema.Type;
 /**
  * The bus the generation use cases publish their events on.
  */
-export class GenerationEvents extends Context.Service<GenerationEvents, EventBus<GenerationEvent>>()('@studio/site/features/generations/model/generation-events/GenerationEvents') {}
+export class GenerationEvents extends Context.Service<GenerationEvents, EventBus<GenerationEvent>>()('@microeinhundert/studio-site/features/generations/model/generation-events/GenerationEvents') {}

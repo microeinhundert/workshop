@@ -1,4 +1,4 @@
-# @studio/docs
+# @microeinhundert/docs
 
 The documentation site of harness-kit ([`packages/harness-kit/`](../../packages/harness-kit/README.md)): [fumadocs](https://fumadocs.dev) on React Router and Vite, prerendered to static HTML with a static search index, and served by GitHub Pages at <https://microeinhundert.github.io/flux-person-compose-studio/> ([ADR 0014](../../docs/adr/0014-harness-kit-docs-are-a-static-fumadocs-site.md)). `npm run dev` serves it with hot reload below the base path, at `http://localhost:5173/flux-person-compose-studio/`; `npm run build` writes the site, laid out as Pages serves it, into `dist/pages/`.
 

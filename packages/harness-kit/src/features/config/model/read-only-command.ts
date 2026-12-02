@@ -1,4 +1,4 @@
-import { fileRedirections, invocations, type Location, parse, programName } from '@studio/shell-syntax';
+import { fileRedirections, invocations, type Location, parse, programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 

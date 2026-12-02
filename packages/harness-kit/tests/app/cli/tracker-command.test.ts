@@ -1,5 +1,5 @@
 import { assert, describe, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Function, Option, Ref, String } from 'effect';
 
 import { AccountIdSchema, type IssueDetails, LinkIdSchema } from '#src/features/tracker/model/tracker-records.ts';

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { capturesOf } from '@studio/test-kit/features/views/lib/html-captures.ts';
+import { capturesOf } from '@microeinhundert/test-kit/features/views/lib/html-captures.ts';
 import { Array, Cause, Effect, Exit, Option, pipe, String } from 'effect';
 import { HttpServerResponse, Url } from 'effect/http';
 

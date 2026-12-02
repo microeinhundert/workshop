@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 
 /**
  * A spring the Studio moves on: `snappy` for small, quick moves, `bouncy` for one that

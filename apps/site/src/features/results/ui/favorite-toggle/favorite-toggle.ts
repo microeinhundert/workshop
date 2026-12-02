@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { StarIcon } from '@studio/icons/shared/ui/star.ts';
-import { ActionPillButton } from '@studio/ui/shared/ui/action-pill/action-pill.ts';
+import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
+import { ActionPillButton } from '@microeinhundert/studio-ui/shared/ui/action-pill/action-pill.ts';
 import { Function, Option } from 'effect';
 
 import { FAVORITE_LABEL } from '#src/features/generations/model/favorite-display.ts';

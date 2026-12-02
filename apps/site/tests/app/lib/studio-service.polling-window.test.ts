@@ -1,5 +1,5 @@
 import { assert, describe, layer } from '@effect/vitest';
-import { answerAlways, answerNext, forgetCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways, answerNext, forgetCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Clock, Duration, Effect, Function, Number, Option, Ref, Schema } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';

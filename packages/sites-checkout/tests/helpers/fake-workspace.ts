@@ -1,5 +1,5 @@
-import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
-import { type FileTree, temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { type FileTree, temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path, type Schema } from 'effect';
 
 /**
@@ -10,8 +10,8 @@ type Manifest = {
 };
 
 /**
- * The files of a workspace with three packages: `@studio/alpha`, which depends on `@studio/beta` at runtime and on
- * `@studio/gamma` only for development, `@studio/beta`, and `@studio/gamma`.
+ * The files of a workspace with three packages: `@microeinhundert/alpha`, which depends on `@microeinhundert/beta` at runtime and on
+ * `@microeinhundert/gamma` only for development, `@microeinhundert/beta`, and `@microeinhundert/gamma`.
  */
 const WORKSPACE_FILES: FileTree = {
   'package.json': {
@@ -24,22 +24,22 @@ const WORKSPACE_FILES: FileTree = {
   'packages/alpha/lib/nested.js': 'export const nested = 1;\n',
   'packages/alpha/package.json': {
     dependencies: {
-      '@studio/beta': '*',
+      '@microeinhundert/beta': '*',
     },
     devDependencies: {
-      '@studio/gamma': '*',
+      '@microeinhundert/gamma': '*',
     },
-    name: '@studio/alpha',
+    name: '@microeinhundert/alpha',
     scripts: {
       test: 'vp test',
     },
     type: 'module',
   },
   'packages/beta/package.json': {
-    name: '@studio/beta',
+    name: '@microeinhundert/beta',
   },
   'packages/gamma/package.json': {
-    name: '@studio/gamma',
+    name: '@microeinhundert/gamma',
   },
 };
 

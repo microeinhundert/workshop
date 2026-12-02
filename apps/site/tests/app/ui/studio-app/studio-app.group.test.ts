@@ -74,7 +74,7 @@ layer(studioAppAt('/groups'), {
         {
           adopted: true,
           failedLookup: Option.none(),
-          fetched: ['@studio/site/features/generations/client/progress-queries/GroupProgress', '@studio/site/features/results/client/result-queries/ResultInfo'],
+          fetched: ['@microeinhundert/studio-site/features/generations/client/progress-queries/GroupProgress', '@microeinhundert/studio-site/features/results/client/result-queries/ResultInfo'],
           props: undefined,
           summary: '2 images · 2 ready · 2k resolution',
           title: 'Group · FLUX Person Compose Studio',
@@ -96,7 +96,7 @@ layer(studioAppAt('/groups'), {
           return pipe(
             fetch,
             Filter.fromPredicate(({ query }) => {
-              return query === '@studio/site/features/generations/client/group-queries/GroupStatus';
+              return query === '@microeinhundert/studio-site/features/generations/client/group-queries/GroupStatus';
             }),
             Result.map(({ trigger }) => {
               return trigger;

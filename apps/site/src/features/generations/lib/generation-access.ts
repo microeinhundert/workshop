@@ -45,7 +45,7 @@ const make = Effect.gen(function* () {
 /**
  * Loads a visible individual generation after confirming its draft is accessible.
  */
-export class GenerationAccess extends Context.Service<GenerationAccess>()('@studio/site/features/generations/lib/generation-access/GenerationAccess', {
+export class GenerationAccess extends Context.Service<GenerationAccess>()('@microeinhundert/studio-site/features/generations/lib/generation-access/GenerationAccess', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

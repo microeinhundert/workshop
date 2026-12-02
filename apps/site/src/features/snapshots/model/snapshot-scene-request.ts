@@ -1,4 +1,4 @@
-import { LicenceModeSchema } from '@studio/image-search/shared/model/licence.ts';
+import { LicenceModeSchema } from '@microeinhundert/studio-image-search/shared/model/licence.ts';
 import { Effect, Schema } from 'effect';
 
 import { DraftIdSchema } from '#src/shared/model/identifiers.ts';

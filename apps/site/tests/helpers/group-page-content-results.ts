@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

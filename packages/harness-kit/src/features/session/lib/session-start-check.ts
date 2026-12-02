@@ -1,4 +1,4 @@
-import type { ProcessSignalled } from '@studio/effect-kit';
+import type { ProcessSignalled } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Function, Option, type PlatformError, Result, String } from 'effect';
 
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';

@@ -1,4 +1,4 @@
-import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
+import { RESTRICTED_GLOBALS } from '@microeinhundert/oxlint-config/effect-replacements';
 import { Array } from 'effect';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -172,7 +172,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
   },
   {
     // The boot modules schedule the first paint, follow the page's lifecycle, hydrate the document and reload the page
-    // when hydration cannot go on, before and beneath every component. The reload stays here and in no `@studio/ui`
+    // when hydration cannot go on, before and beneath every component. The reload stays here and in no `@microeinhundert/studio-ui`
     // primitive: the primitives are components of the hydrated tree, which exists only once hydration has succeeded,
     // and `page-lifecycle.ts` and `first-paint.ts` need the page's events and frames in the same place anyway.
     files: ['src/app/ui/first-paint.ts', 'src/app/ui/hydrate-entry.ts', 'src/app/ui/page-lifecycle.ts', 'src/app/ui/studio-hydrate.ts', 'src/app/ui/widget-entry.ts', 'src/shared/client/mcp-apps/mcp-apps-window-bridge.ts'],

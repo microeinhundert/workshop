@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
-import { encodeJson } from '@studio/test-kit/shared/lib/wire.ts';
+import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
+import { answerAlways } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
+import { encodeJson } from '@microeinhundert/test-kit/shared/lib/wire.ts';
 import { Effect, Function } from 'effect';
 
 import type { DraftCardRole } from '#src/features/drafts/model/draft-card.ts';

@@ -1,6 +1,6 @@
 import { NodeHttpServer, NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@studio/effect-kit';
+import { runProcess } from '@microeinhundert/effect-kit';
 import { Array, Context, Duration, Effect, FileSystem, Layer, Path, pipe, Ref, Schema, String } from 'effect';
 import { SecureRandom } from 'effect/crypto';
 import { HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } from 'effect/http';
@@ -131,7 +131,7 @@ const makeInstallFixture = Effect.gen(function* () {
  * (`~/.npm`); the installs after the first take Effect from it. Each install's own registry URL (`registryFor`) keeps
  * the kit itself from being answered from it.
  */
-class InstallFixture extends Context.Service<InstallFixture>()('@studio/docs/tests/shared/model/code-examples.install.test/InstallFixture', {
+class InstallFixture extends Context.Service<InstallFixture>()('@microeinhundert/docs/tests/shared/model/code-examples.install.test/InstallFixture', {
   make: makeInstallFixture,
 }) {
   /**

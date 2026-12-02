@@ -1,8 +1,8 @@
 import type { Html } from '@effect/ui/html';
-import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { originKeyOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
-import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import { JustifiedVirtualGrid } from '@studio/ui/shared/ui/justified-virtual-grid/justified-virtual-grid.ts';
+import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { originKeyOf } from '@microeinhundert/studio-image-search/shared/model/snapshot-origins.ts';
+import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
+import { JustifiedVirtualGrid } from '@microeinhundert/studio-ui/shared/ui/justified-virtual-grid/justified-virtual-grid.ts';
 import { Array, Option } from 'effect';
 
 import { SnapshotTile, type SnapshotTileProps } from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.ts';

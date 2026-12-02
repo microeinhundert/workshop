@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { scriptedFetch } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { scriptedFetch } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, ConfigProvider, Effect, Option, pipe, String } from 'effect';
 
 import { snapshotDetail } from '#src/shared/lib/snapshot-detail.ts';

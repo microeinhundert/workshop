@@ -1,10 +1,10 @@
 import type { View } from '@effect/ui';
 import type { AlertDialogParts } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { ChevronLeftIcon } from '@studio/icons/shared/ui/chevron-left.ts';
-import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
-import { Modal } from '@studio/ui/shared/ui/modal/modal.ts';
-import { ViewerDialog } from '@studio/ui/shared/ui/viewer-dialog/viewer-dialog.ts';
+import { ChevronLeftIcon } from '@microeinhundert/studio-icons/shared/ui/chevron-left.ts';
+import { IconButton } from '@microeinhundert/studio-ui/shared/ui/icon-button/icon-button.ts';
+import { Modal } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
+import { ViewerDialog } from '@microeinhundert/studio-ui/shared/ui/viewer-dialog/viewer-dialog.ts';
 
 import type { ViewerImage } from '#src/features/results/model/viewer-image.ts';
 import { VIEWER_ID } from '#src/features/results/ui/image-viewer/viewer-id.ts';

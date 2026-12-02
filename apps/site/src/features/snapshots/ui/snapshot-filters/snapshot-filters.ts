@@ -1,11 +1,11 @@
 import type { Html } from '@effect/ui/html';
-import { SceneSchema } from '@studio/image-search/shared/model/scene.ts';
-import { MAX_TEXT_LENGTH } from '@studio/image-search/shared/model/snapshot-filters.ts';
-import { Button } from '@studio/ui/shared/ui/button/button.ts';
-import { ChipGroup, type ChipGroupItem } from '@studio/ui/shared/ui/chip-group/chip-group.ts';
-import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/form-field.ts';
-import { Form } from '@studio/ui/shared/ui/form/form.ts';
-import { Select } from '@studio/ui/shared/ui/select/select.ts';
+import { SceneSchema } from '@microeinhundert/studio-image-search/shared/model/scene.ts';
+import { MAX_TEXT_LENGTH } from '@microeinhundert/studio-image-search/shared/model/snapshot-filters.ts';
+import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { ChipGroup, type ChipGroupItem } from '@microeinhundert/studio-ui/shared/ui/chip-group/chip-group.ts';
+import { FORM_FIELD_CONTROL, FormField } from '@microeinhundert/studio-ui/shared/ui/form-field/form-field.ts';
+import { Form } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
+import { Select } from '@microeinhundert/studio-ui/shared/ui/select/select.ts';
 import { Array, Option, pipe } from 'effect';
 
 import type { SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choice.ts';

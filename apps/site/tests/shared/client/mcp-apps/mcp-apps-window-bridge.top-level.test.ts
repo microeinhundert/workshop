@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { assert, describe, it } from '@effect/vitest';
-import { settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
 import { Duration, Effect, Fiber, MutableRef, Option, Stream } from 'effect';
 
 import { windowBridge } from '#src/shared/client/mcp-apps/mcp-apps-window-bridge.ts';

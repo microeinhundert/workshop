@@ -1,4 +1,4 @@
-import type { Word } from '@studio/shell-syntax';
+import type { Word } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Option, pipe, String } from 'effect';
 
 import { literalText, optionHolds } from '#src/features/protection/model/evaluated-text.ts';

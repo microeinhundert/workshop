@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { HOUSE_LINT } from '@studio/oxlint-config/preset';
-import { withRulePlugins } from '@studio/oxlint-config/rule-plugins';
+import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
+import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { Array, Option, pipe } from 'effect';
 import type { OxlintConfig } from 'vite-plus/lint';
 

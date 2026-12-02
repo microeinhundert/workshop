@@ -3,8 +3,8 @@
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
-import { RELEASES_NOTICE } from '@studio/image-search/shared/model/snapshot-releases-notice.ts';
+import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
+import { RELEASES_NOTICE } from '@microeinhundert/studio-image-search/shared/model/snapshot-releases-notice.ts';
 import { Effect, Option, Struct } from 'effect';
 
 import { commonsSnapshotDetail } from '#tests/helpers/snapshot-fixtures.ts';

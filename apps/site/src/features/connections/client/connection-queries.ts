@@ -8,7 +8,7 @@ import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
 /**
  * Whether the signed-in user has saved a key. Connecting and disconnecting write the state they answer with into it.
  */
-export class ConnectionStatus extends Query.Service<ConnectionStatus>()('@studio/site/features/connections/client/connection-queries/ConnectionStatus', {
+export class ConnectionStatus extends Query.Service<ConnectionStatus>()('@microeinhundert/studio-site/features/connections/client/connection-queries/ConnectionStatus', {
   error: CallFailureSchema,
   staleTime: Duration.infinity,
   success: ConnectionStateSchema,

@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { ProviderUnavailable, SnapshotProviderError } from '@studio/image-search/shared/model/snapshot-failures.ts';
-import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { ProviderUnavailable, SnapshotProviderError } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
+import { answerAlways } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Layer, Schema } from 'effect';
 
 import { ReferencePreviews } from '#src/features/drafts/model/reference-preview.ts';

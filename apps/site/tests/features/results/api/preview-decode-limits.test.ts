@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { Array, ByteSize, Effect, Option } from 'effect';
 
 import { ImagePreviewRenderer } from '#src/features/results/api/image-preview-renderer.ts';

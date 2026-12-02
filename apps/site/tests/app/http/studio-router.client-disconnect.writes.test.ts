@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { createRequests } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { answerNext } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { createRequests } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Deferred, Duration, Effect, Fiber, Function, MutableRef, Option } from 'effect';
 
 import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';

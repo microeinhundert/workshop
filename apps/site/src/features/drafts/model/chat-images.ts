@@ -14,4 +14,4 @@ export interface ChatImages {
 /**
  * The chat attachment service the draft use cases depend on.
  */
-export class Attachments extends Context.Service<Attachments, ChatImages>()('@studio/site/features/drafts/model/chat-images/Attachments') {}
+export class Attachments extends Context.Service<Attachments, ChatImages>()('@microeinhundert/studio-site/features/drafts/model/chat-images/Attachments') {}

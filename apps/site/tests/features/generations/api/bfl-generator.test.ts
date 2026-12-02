@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { bodyText, type FetchStub, firstRequest, respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { bodyText, type FetchStub, firstRequest, respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Option, Record, Result, Schema } from 'effect';
 
 import { referenceImagesOf } from '#src/features/drafts/model/reference-images.ts';

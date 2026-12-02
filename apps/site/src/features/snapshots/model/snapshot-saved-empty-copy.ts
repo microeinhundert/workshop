@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 
 import type { EmptyListingCopy } from '#src/shared/model/empty-listing-copy.ts';
 

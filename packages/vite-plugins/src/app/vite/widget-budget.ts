@@ -1,4 +1,4 @@
-import { gzippedSize } from '@studio/effect-kit';
+import { gzippedSize } from '@microeinhundert/effect-kit';
 import { Effect } from 'effect';
 
 import { WidgetBudgetError } from '#src/app/vite/widget-budget-failures.ts';

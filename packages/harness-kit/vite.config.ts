@@ -1,6 +1,6 @@
-import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
-import { HOUSE_LINT } from '@studio/oxlint-config/preset';
+import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
+import { PRE_EFFECT_MODULE_RULES } from '@microeinhundert/oxlint-config/pre-effect-module';
+import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 import { configDefaults } from 'vite-plus/test/config';
@@ -23,7 +23,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // Each published entry names the modules of its subpath once, so that a consumer imports them from
     // `@microeinhundert/harness-kit`, `@microeinhundert/harness-kit/testing`, `@microeinhundert/harness-kit/effect`
     // (and its subpaths) or an adapter's subpath such as `@microeinhundert/harness-kit/jira` instead of from deep
-    // paths; the same exemption as the entry of `@studio/effect-kit`.
+    // paths; the same exemption as the entry of `@microeinhundert/effect-kit`.
     files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts', 'src/app/github-adapter.ts', 'src/app/harness-kit.ts', 'src/app/jira-adapter.ts', 'src/app/testing.ts'],
     rules: {
       'house/no-re-export': 'off',
@@ -141,7 +141,13 @@ const TIMING_SUITES = ['tests/app/cli.startup.test.ts'];
 const LINT_RULE_SUITES = ['tests/tooling/lint/**/*.test.ts'];
 
 /**
- * The lint configuration for this package: the shared preset of `@studio/oxlint-config` with its house rules, with
+ * The workspace packages the kit imports, which are not published, so the bundle and its declarations carry them: named
+ * one by one, since the repository's private packages share the kit's published scope.
+ */
+const BUNDLED_WORKSPACES = [/^@microeinhundert\/effect-kit(?:\/|$)/u, /^@microeinhundert\/harness-kit-shell-syntax(?:\/|$)/u];
+
+/**
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, with
  * this package's import alias and exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
@@ -156,14 +162,14 @@ export default defineConfig({
     // Every entry in one run: Effect and the kit go into chunks the entries share, so a configuration that imports
     // `@microeinhundert/harness-kit/effect` loads the copy the bin already loaded. Dependencies are bundled too, since
     // loading Effect unbundled from node_modules alone takes longer than a hook's startup budget, and so are the
-    // workspace packages the kit uses (`@studio/shell-syntax`, `@studio/effect-kit`), which are not published.
+    // workspace packages the kit uses (`@microeinhundert/harness-kit-shell-syntax`, `@microeinhundert/effect-kit`), which are not published.
     deps: {
       alwaysBundle: [/.*/u],
       // The declarations carry the types of the workspace packages too, and name Effect's by import: Effect and
       // `@effect/platform-node` are the published package's dependencies for their types alone, at the versions the
       // bundle is built with.
       dts: {
-        alwaysBundle: [/^@studio\//u],
+        alwaysBundle: BUNDLED_WORKSPACES,
         neverBundle: [/^effect(?:\/|$)/u, /^@effect\//u],
       },
       onlyBundle: false,

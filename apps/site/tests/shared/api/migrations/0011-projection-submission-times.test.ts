@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
 import { Array, Effect } from 'effect';
 
 import { SqlGenerations } from '#src/features/generations/api/sql-generations.ts';

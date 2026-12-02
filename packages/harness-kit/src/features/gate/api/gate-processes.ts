@@ -1,4 +1,4 @@
-import { type ProcessRun, type ProcessSignalled, runProcess, unindent } from '@studio/effect-kit';
+import { type ProcessRun, type ProcessSignalled, runProcess, unindent } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Function, Option, type PlatformError, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 

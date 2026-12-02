@@ -55,4 +55,4 @@ export interface SnapshotProvidersPort {
 /**
  * The providers the finder searches, each implemented by an adapter (`CommonsProvider`, `OpenverseProvider`).
  */
-export class SnapshotProviders extends Context.Service<SnapshotProviders, SnapshotProvidersPort>()('@studio/image-search/shared/model/snapshot-provider/SnapshotProviders') {}
+export class SnapshotProviders extends Context.Service<SnapshotProviders, SnapshotProvidersPort>()('@microeinhundert/studio-image-search/shared/model/snapshot-provider/SnapshotProviders') {}

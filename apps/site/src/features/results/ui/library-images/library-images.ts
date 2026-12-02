@@ -1,9 +1,9 @@
 import type { Html } from '@effect/ui/html';
-import { LibraryIcon } from '@studio/icons/shared/ui/library.ts';
-import { StarIcon } from '@studio/icons/shared/ui/star.ts';
-import { ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
-import { LoadingRegion, LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
-import { Placeholder, type Shown } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
+import { LibraryIcon } from '@microeinhundert/studio-icons/shared/ui/library.ts';
+import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
+import { ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { LoadingRegion, LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
+import { Placeholder, type Shown } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
 import { Data, Function, Match, Result } from 'effect';
 import type { AsyncResult } from 'effect/reactivity';
 

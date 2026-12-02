@@ -1,4 +1,4 @@
-import { MAX_ORIGINAL_BYTES } from '@studio/image-search/shared/model/snapshot-download-target.ts';
+import { MAX_ORIGINAL_BYTES } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
 
 import { fileNotDelivered, fileTooLarge, type SnapshotFileFailure } from '#src/features/snapshots/api/snapshot-file-refusals.ts';
 import type { DownloadLimit } from '#src/shared/api/bounded-download.ts';

@@ -1,7 +1,7 @@
-import { LookupTable } from '@studio/effect-kit';
-import { countryNameOf } from '@studio/image-search/shared/model/geography/country-names.ts';
-import { placeOf } from '@studio/image-search/shared/model/geography/places.ts';
-import type { LocationEvidence, SnapshotLocation } from '@studio/image-search/shared/model/snapshot-location.ts';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { countryNameOf } from '@microeinhundert/studio-image-search/shared/model/geography/country-names.ts';
+import { placeOf } from '@microeinhundert/studio-image-search/shared/model/geography/places.ts';
+import type { LocationEvidence, SnapshotLocation } from '@microeinhundert/studio-image-search/shared/model/snapshot-location.ts';
 import { Array, Function, Match, Option } from 'effect';
 
 /**

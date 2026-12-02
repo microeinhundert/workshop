@@ -42,7 +42,7 @@ interface UserDataOpener {
  * per request, bound to that request's Worker bindings; it fails while the database schema is behind the code, and a
  * missing or malformed credential key fails only the credential operations that need it.
  */
-export class UserData extends Context.Service<UserData, UserDataOpener>()('@studio/site/app/lib/user-data/UserData') {}
+export class UserData extends Context.Service<UserData, UserDataOpener>()('@microeinhundert/studio-site/app/lib/user-data/UserData') {}
 
 /**
  * Runs a Studio program as the given signed-in user, on that user's repositories in the current request's storage.

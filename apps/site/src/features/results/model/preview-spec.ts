@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Effect, Result, Schema, SchemaTransformation } from 'effect';
 
 import { PREVIEW_VERSION, PREVIEW_VIEW_WIDTHS } from '#src/shared/lib/preview-images.ts';

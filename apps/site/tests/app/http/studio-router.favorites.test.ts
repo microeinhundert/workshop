@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { capturesOf } from '@studio/test-kit/features/views/lib/html-captures.ts';
+import { capturesOf } from '@microeinhundert/test-kit/features/views/lib/html-captures.ts';
 import { Effect } from 'effect';
 
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
@@ -9,7 +9,7 @@ import { redirectOf } from '#tests/helpers/response-redirects.ts';
 import { studio } from '#tests/helpers/studio-fixture.ts';
 
 import tile from '#src/features/results/ui/image-tile/image-tile.module.css';
-import pill from '@studio/ui/shared/ui/action-pill/action-pill.module.css';
+import pill from '@microeinhundert/studio-ui/shared/ui/action-pill/action-pill.module.css';
 
 /**
  * The favorites page of the library.

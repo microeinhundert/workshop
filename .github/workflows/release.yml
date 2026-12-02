@@ -53,7 +53,7 @@ jobs:
       - name: Build the Site
         env:
           TURBO_TELEMETRY_DISABLED: '1'
-        run: npx turbo run build --filter=@studio/site --output-logs=new-only --ui=stream
+        run: npx turbo run build --filter=@microeinhundert/studio-site --output-logs=new-only --ui=stream
       - name: Package the release assets
         env:
           TAG: ${{ github.ref_name }}

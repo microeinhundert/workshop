@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
-import { forgetCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
+import { forgetCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Predicate, Struct } from 'effect';
 import { Url } from 'effect/http';
 

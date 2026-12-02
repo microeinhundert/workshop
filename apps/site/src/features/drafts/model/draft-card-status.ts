@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array } from 'effect';
 
 import type { DraftCard } from '#src/features/drafts/model/draft-card.ts';

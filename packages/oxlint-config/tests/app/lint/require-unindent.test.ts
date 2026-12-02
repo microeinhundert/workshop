@@ -47,7 +47,7 @@ ruleTester.run('house/require-unindent', requireUnindent, {
       errors: [
         {
           message:
-            'This template literal continues at column 0. Indent its lines with the surrounding code and tag it with `unindent` from `@studio/effect-kit`, which removes that indentation; where that package is unavailable (`@studio/oxlint-config`, which `@studio/effect-kit` lints with), indent the lines with the code where the indentation does not matter.',
+            'This template literal continues at column 0. Indent its lines with the surrounding code and tag it with `unindent` from `@microeinhundert/effect-kit`, which removes that indentation; where that package is unavailable (`@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with), indent the lines with the code where the indentation does not matter.',
         },
       ],
       name: 'message that names the fallback where the tag is unavailable',

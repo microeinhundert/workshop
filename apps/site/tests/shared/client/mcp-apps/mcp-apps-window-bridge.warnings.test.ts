@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { assert, describe, it } from '@effect/vitest';
-import { settled } from '@studio/test-kit/features/views/lib/component-views.ts';
+import { settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
 import { Console, Effect, MutableRef, Stream } from 'effect';
 import { TestConsole } from 'effect/testing';
 

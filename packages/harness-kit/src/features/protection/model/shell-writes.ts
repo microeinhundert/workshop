@@ -1,4 +1,4 @@
-import { commandLineWalk, liveText, type Location, parse } from '@studio/shell-syntax';
+import { commandLineWalk, liveText, type Location, parse } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, pipe, Predicate, Record, RegExp, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 

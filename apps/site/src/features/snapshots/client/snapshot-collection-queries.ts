@@ -10,7 +10,7 @@ import { CallFailureSchema } from '#src/shared/model/call-failure.ts';
  * The collections the person made, newest first, with the number of snapshots in each. It stays fresh until a save of
  * a collection invalidates its tag.
  */
-export class ListSnapshotCollections extends Query.Service<ListSnapshotCollections>()('@studio/site/features/snapshots/client/snapshot-collection-queries/ListSnapshotCollections', {
+export class ListSnapshotCollections extends Query.Service<ListSnapshotCollections>()('@microeinhundert/studio-site/features/snapshots/client/snapshot-collection-queries/ListSnapshotCollections', {
   error: CallFailureSchema,
   staleTime: Duration.infinity,
   success: SnapshotCollectionsSchema,
@@ -31,7 +31,7 @@ export class ListSnapshotCollections extends Query.Service<ListSnapshotCollectio
 /**
  * One collection with its snapshots, newest first, with the finder's record of each.
  */
-export class ListSnapshotCollectionMembers extends Query.Service<ListSnapshotCollectionMembers>()('@studio/site/features/snapshots/client/snapshot-collection-queries/ListSnapshotCollectionMembers', {
+export class ListSnapshotCollectionMembers extends Query.Service<ListSnapshotCollectionMembers>()('@microeinhundert/studio-site/features/snapshots/client/snapshot-collection-queries/ListSnapshotCollectionMembers', {
   args: SnapshotCollectionRequestSchema,
   error: CallFailureSchema,
   staleTime: Duration.infinity,
@@ -53,7 +53,7 @@ export class ListSnapshotCollectionMembers extends Query.Service<ListSnapshotCol
 /**
  * The collections one snapshot is in, which the lightbox reads to mark the collections of the snapshot it shows.
  */
-export class ListSnapshotMemberships extends Query.Service<ListSnapshotMemberships>()('@studio/site/features/snapshots/client/snapshot-collection-queries/ListSnapshotMemberships', {
+export class ListSnapshotMemberships extends Query.Service<ListSnapshotMemberships>()('@microeinhundert/studio-site/features/snapshots/client/snapshot-collection-queries/ListSnapshotMemberships', {
   args: SnapshotMembershipsRequestSchema,
   error: CallFailureSchema,
   staleTime: Duration.infinity,

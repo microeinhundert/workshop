@@ -1,5 +1,5 @@
 {
-  "name": "@studio/architecture-lint",
+  "name": "@microeinhundert/architecture-lint",
   "private": true,
   "description": "The hexagonal-architecture Oxlint rule: a package declares its layers, the roles its paths imply and what each role may import, and the rule rejects every import that breaks them.",
   "type": "module",
@@ -21,15 +21,15 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@studio/effect-kit": "*",
+    "@microeinhundert/effect-kit": "*",
     "effect": "4.1.6",
     "vite-plus": "1.7.0"
   },
   "devDependencies": {
     "@effect/tsgo": "0.73.4",
     "@effect/vitest": "4.1.6",
-    "@studio/oxlint-config": "*",
-    "@studio/typescript-config": "*",
+    "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.0",
     "eslint-plugin-perfectionist": "5.14.0",

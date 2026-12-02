@@ -71,7 +71,7 @@ interface DraftLookup {
 /**
  * Application service that resolves draft ids to stored compositions.
  */
-export class DraftAccess extends Context.Service<DraftAccess, DraftLookup>()('@studio/site/features/drafts/lib/draft-access/DraftAccess') {
+export class DraftAccess extends Context.Service<DraftAccess, DraftLookup>()('@microeinhundert/studio-site/features/drafts/lib/draft-access/DraftAccess') {
   static readonly layer = Layer.succeed(
     DraftAccess,
     DraftAccess.of({

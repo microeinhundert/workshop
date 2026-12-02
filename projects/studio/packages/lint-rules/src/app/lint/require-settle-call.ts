@@ -1,6 +1,6 @@
-import { EFFECT_UI } from '@studio/oxlint-config/rule-kit/effect-ui-components.ts';
-import { isReferenceTo, packageReferences } from '@studio/oxlint-config/rule-kit/references.ts';
-import { isInHandlerOfCommand, isInsideCommand } from '@studio/oxlint-config/rule-kit/ui-commands.ts';
+import { EFFECT_UI } from '@microeinhundert/oxlint-config/rule-kit/effect-ui-components.ts';
+import { isReferenceTo, packageReferences } from '@microeinhundert/oxlint-config/rule-kit/references.ts';
+import { isInHandlerOfCommand, isInsideCommand } from '@microeinhundert/oxlint-config/rule-kit/ui-commands.ts';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**

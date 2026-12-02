@@ -18,4 +18,4 @@ export interface CredentialVault {
  *
  * @effect-leakable-service
  */
-export class Credentials extends Context.Service<Credentials, CredentialVault>()('@studio/site/features/connections/model/credential-vault/Credentials') {}
+export class Credentials extends Context.Service<Credentials, CredentialVault>()('@microeinhundert/studio-site/features/connections/model/credential-vault/Credentials') {}

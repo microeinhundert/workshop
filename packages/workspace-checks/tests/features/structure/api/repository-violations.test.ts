@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, FileSystem, Path } from 'effect';
 
 import { projects, repositoryViolations } from '#src/features/structure/api/repository-violations.ts';

@@ -127,7 +127,7 @@ layer(NodeServices.layer, {
 
         const payload = hookPayloadOf(
           HookInputSchema.cases.PreToolUse.make({
-            ...preToolUse('npm run test -- --filter=@studio/site'),
+            ...preToolUse('npm run test -- --filter=@microeinhundert/studio-site'),
             agentType: Option.some('verifier'),
           }),
         );

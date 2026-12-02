@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { Effect, Predicate, Schema } from 'effect';
 import { McpSchema } from 'effect/ai';
 

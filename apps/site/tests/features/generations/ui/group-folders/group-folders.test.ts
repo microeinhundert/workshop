@@ -2,9 +2,9 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { renderedSendingView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
-import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
+import { Placeholder } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { renderedSendingView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Data, Effect, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

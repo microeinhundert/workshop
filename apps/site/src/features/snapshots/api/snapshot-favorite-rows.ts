@@ -1,4 +1,4 @@
-import { SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
+import { SnapshotSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
 import { Predicate, Schema, Struct } from 'effect';
 
 import { type SnapshotFavorite, SnapshotNotesSchema, SnapshotRatingSchema } from '#src/features/snapshots/model/snapshot-choices.ts';

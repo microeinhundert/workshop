@@ -1,8 +1,8 @@
 import type { Validation } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { MinusIcon } from '@studio/icons/shared/ui/minus.ts';
-import { PlusIcon } from '@studio/icons/shared/ui/plus.ts';
-import { type FieldParts, FormField, FormFieldIdSchema } from '@studio/ui/shared/ui/form-field/form-field.ts';
+import { MinusIcon } from '@microeinhundert/studio-icons/shared/ui/minus.ts';
+import { PlusIcon } from '@microeinhundert/studio-icons/shared/ui/plus.ts';
+import { type FieldParts, FormField, FormFieldIdSchema } from '@microeinhundert/studio-ui/shared/ui/form-field/form-field.ts';
 
 import { ADDITION_COPY, isStepOff } from '#src/features/generations/model/group-addition.ts';
 

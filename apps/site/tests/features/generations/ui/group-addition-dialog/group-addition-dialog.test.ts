@@ -5,9 +5,9 @@ import { Html, HtmlServer } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { placedServerMarkup } from '@studio/test-kit/features/views/lib/server-markup.ts';
-import { BUSY, failedFor, IDLE, MutationProgressSchema } from '@studio/ui/shared/model/mutation-progress.ts';
+import { BUSY, failedFor, IDLE, MutationProgressSchema } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { placedServerMarkup } from '@microeinhundert/test-kit/features/views/lib/server-markup.ts';
 import { Effect, Schema } from 'effect';
 
 import { COUNT_RANGE_MESSAGE } from '#src/features/drafts/model/group-request-count.ts';

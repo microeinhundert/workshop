@@ -13,7 +13,7 @@ import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
  * Loads the result's details again after its page failed to load them: it does nothing itself, and its run marks the
  * entry of the result's details stale, which refetches it.
  */
-export class RetryResult extends Command.Service<RetryResult>()('@studio/site/pages/results/result-page/result-page/RetryResult', {
+export class RetryResult extends Command.Service<RetryResult>()('@microeinhundert/studio-site/pages/results/result-page/result-page/RetryResult', {
   args: GenerationRefSchema,
   invalidates: (address) => {
     return [ResultInfo.entry(address)];

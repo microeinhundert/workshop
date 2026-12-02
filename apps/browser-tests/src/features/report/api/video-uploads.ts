@@ -127,7 +127,7 @@ const make = Effect.gen(function* () {
 /**
  * Uploads a recording to GitHub so a pull request comment can play it inline, and returns its URL.
  */
-export class VideoUploads extends Context.Service<VideoUploads>()('@studio/browser-tests/features/report/api/video-uploads/VideoUploads', {
+export class VideoUploads extends Context.Service<VideoUploads>()('@microeinhundert/studio-browser-tests/features/report/api/video-uploads/VideoUploads', {
   make,
 }) {
   /**

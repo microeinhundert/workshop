@@ -1,9 +1,9 @@
-import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
-import type { SnapshotDownloadTarget } from '@studio/image-search/shared/model/snapshot-download-target.ts';
-import { SnapshotNotFoundError, type SnapshotProviderError } from '@studio/image-search/shared/model/snapshot-failures.ts';
-import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
-import type { ProviderPage, ProviderSearch } from '@studio/image-search/shared/model/snapshot-provider.ts';
-import { type ScriptedOperation, scriptedOperation } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
+import type { SnapshotDownloadTarget } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
+import { SnapshotNotFoundError, type SnapshotProviderError } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
+import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import type { ProviderPage, ProviderSearch } from '@microeinhundert/studio-image-search/shared/model/snapshot-provider.ts';
+import { type ScriptedOperation, scriptedOperation } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Option, type Scope } from 'effect';
 
 import { readSnapshotFile } from '#src/features/snapshots/api/snapshot-file-read.ts';

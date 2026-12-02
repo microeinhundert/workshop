@@ -105,7 +105,7 @@ interface LoadedWorker {
 /**
  * The built Worker, loaded once for every check of the suite.
  */
-class BuiltWorker extends Context.Service<BuiltWorker, LoadedWorker>()('@studio/site/tests/app/worker.artifact.test/BuiltWorker') {}
+class BuiltWorker extends Context.Service<BuiltWorker, LoadedWorker>()('@microeinhundert/studio-site/tests/app/worker.artifact.test/BuiltWorker') {}
 
 /**
  * The bindings of one request: the suite's database and fresh in-memory blob storage.

@@ -1,4 +1,4 @@
-import type { BrowserEntries, KeptOutModule } from '@studio/vite-plugins/browser-bundle';
+import type { BrowserEntries, KeptOutModule } from '@microeinhundert/studio-vite-plugins/browser-bundle';
 
 /**
  * The browser entries the Worker embeds: the classes of the server-rendered document, whose entry brings the
@@ -17,7 +17,7 @@ export const BROWSER_KEPT_OUT: readonly KeptOutModule[] = [
   {
     module: '../../packages/effect-kit/src/shared/lib/run-process.ts',
     reason:
-      '`runProcess` runs a child process, which only Node can, and added about 1.2 KB (rendered) to the browser bundle through the `@studio/effect-kit` barrel; a browser build resolves the package to its browser entry (`src/app/effect-kit-browser.ts`), which leaves it out',
+      '`runProcess` runs a child process, which only Node can, and added about 1.2 KB (rendered) to the browser bundle through the `@microeinhundert/effect-kit` barrel; a browser build resolves the package to its browser entry (`src/app/effect-kit-browser.ts`), which leaves it out',
   },
   {
     module: '../../packages/effect-kit/src/shared/lib/process-failures.ts',
@@ -26,7 +26,7 @@ export const BROWSER_KEPT_OUT: readonly KeptOutModule[] = [
   {
     module: '../../packages/effect-kit/src/shared/api/platform-gzip.ts',
     reason:
-      '`platformGzip`, the gzip measurement only build and test tooling runs, added 233 B (rendered) to the browser bundle through the `@studio/effect-kit` barrel, since a layer built at the top of its module stays when nothing reads it (#990); the package’s browser entry leaves it out',
+      '`platformGzip`, the gzip measurement only build and test tooling runs, added 233 B (rendered) to the browser bundle through the `@microeinhundert/effect-kit` barrel, since a layer built at the top of its module stays when nothing reads it (#990); the package’s browser entry leaves it out',
   },
   {
     module: '../../packages/effect-kit/src/shared/lib/gzipped-size.ts',

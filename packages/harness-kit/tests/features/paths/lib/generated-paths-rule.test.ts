@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
 import { Array, Effect, Option } from 'effect';
 
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';

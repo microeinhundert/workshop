@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { classifySource, dependencyViolation, workspaceRole } from '@studio/architecture-lint/dependency-violation';
+import { classifySource, dependencyViolation, workspaceRole } from '@microeinhundert/architecture-lint/dependency-violation';
 import { Array, Duration, Effect, Function, HashMap, HashSet, MutableHashSet, Option, pipe, Record, String } from 'effect';
 import { parseSync } from 'oxc-parser';
 

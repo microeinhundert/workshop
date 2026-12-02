@@ -1,6 +1,6 @@
 import { Array, Option, pipe, String } from 'effect';
 
-import { fileLines, matchingLines, wordPattern } from '#src/features/structure/lib/name-lines.ts';
+import { fileLines, matchingLines, tokenPattern, wordPattern } from '#src/features/structure/lib/name-lines.ts';
 import type { NameLists, RetiredName } from '#src/features/structure/model/name-lists.ts';
 import { type Violation, violation } from '#src/features/structure/model/violation.ts';
 import type { TrackedFile } from '#src/shared/model/tracked-file.ts';
@@ -13,8 +13,10 @@ const retiredIn = (file: TrackedFile, retired: RetiredName): Option.Option<Viola
     return pipe(file.path, String.startsWith(folder));
   });
 
+  const pattern = tokenPattern(retired.name);
+
   const lines = matchingLines(file.text, (line) => {
-    return pipe(line, String.includes(retired.name));
+    return pattern.test(line);
   });
 
   if (allowed || !Array.isReadonlyArrayNonEmpty(lines)) {

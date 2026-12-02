@@ -89,7 +89,7 @@ const HARNESS_KIT_DOCS_CHECK = [
  * The repository's Claude Code hooks, which `harness-kit settings sync` writes into `.claude/settings.json`:
  *
  * - At a session start, the checkout the session works in syncs its CodeGraph index, and is checked for workspace
- *   packages it would load from another checkout (`@studio/*` and the kit's own `@microeinhundert/harness-kit`) and,
+ *   packages it would load from another checkout (`@microeinhundert/*` and the kit's own `@microeinhundert/harness-kit`) and,
  *   in a worktree, for a stale base and a full disk. A subagent started in a worktree, which gets no session start,
  *   gets the same two checks once, at its first Bash or editing call there.
  * - A worktree agent's call of the CodeGraph MCP tool, whose server serves the main checkout, must name the worktree

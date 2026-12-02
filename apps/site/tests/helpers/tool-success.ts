@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, type Effect, Schema, Tuple } from 'effect';
 import type { McpSchema } from 'effect/ai';
 

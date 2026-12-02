@@ -5,9 +5,9 @@ import { ToastProvider } from '@effect/ui-kit';
 import { BrowserHost, Html } from '@effect/ui/html';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, describe, it as inDocument, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { settled } from '@studio/test-kit/features/views/lib/component-views.ts';
-import { documentContainer } from '@studio/test-kit/features/views/lib/document-container.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
+import { documentContainer } from '@microeinhundert/test-kit/features/views/lib/document-container.ts';
 import { Duration, Effect, Function, pipe, Predicate, Schema, String } from 'effect';
 import { TestClock } from 'effect/testing';
 

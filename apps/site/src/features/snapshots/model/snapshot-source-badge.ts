@@ -1,6 +1,6 @@
-import { LookupTable } from '@studio/effect-kit';
-import type { SnapshotProviderName } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { type Originated, originsOf } from '@studio/image-search/shared/model/snapshot-origins.ts';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import type { SnapshotProviderName } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { type Originated, originsOf } from '@microeinhundert/studio-image-search/shared/model/snapshot-origins.ts';
 import { Array, pipe } from 'effect';
 
 /**

@@ -1,6 +1,6 @@
 import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { SnapshotSchema } from '@studio/image-search/shared/model/snapshot.ts';
+import { SnapshotSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
 import { Function, Schema } from 'effect';
 
 import { SnapshotTile } from '#src/features/snapshots/ui/snapshot-tile/snapshot-tile.ts';

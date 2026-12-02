@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
-import { writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Effect, Option } from 'effect';
 
 import { ThreadIdSchema } from '#src/features/forge/model/forge-records.ts';

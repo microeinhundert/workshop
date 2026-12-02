@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
-import { isBusy, type MutationProgress, progressFailure } from '@studio/ui/shared/model/mutation-progress.ts';
-import type { AlertModalProps } from '@studio/ui/shared/ui/alert-modal/alert-modal.ts';
-import { ModalIdSchema } from '@studio/ui/shared/ui/modal/modal.ts';
+import { isBusy, type MutationProgress, progressFailure } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
+import type { AlertModalProps } from '@microeinhundert/studio-ui/shared/ui/alert-modal/alert-modal.ts';
+import { ModalIdSchema } from '@microeinhundert/studio-ui/shared/ui/modal/modal.ts';
 import { Option } from 'effect';
 
 import { deletionChoices, deletionDescription, deletionTitle } from '#src/features/generations/model/deletion-copy.ts';

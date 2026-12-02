@@ -1,4 +1,4 @@
-import { ruleTester } from '@studio/oxlint-config/rule-tester';
+import { ruleTester } from '@microeinhundert/oxlint-config/rule-tester';
 
 import { preferStudioSelect } from '#src/app/lint/prefer-studio-select.ts';
 

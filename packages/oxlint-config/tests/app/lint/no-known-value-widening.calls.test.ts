@@ -44,10 +44,10 @@ ruleTester.run('house/no-known-value-widening (calls)', noKnownValueWidening, {
       errors: [
         {
           message:
-            'The explicit type arguments of `Record.get` widen a table of known keys to a dictionary. Make the table a `LookupTable` (`LookupTable.make({ … })`) and read it with `table.lookup(key)` from `@studio/effect-kit` instead of widening it. Inside @studio/oxlint-config, which cannot import `LookupTable`, see `LOOKUP_TABLE_EXEMPTIONS` in its vite.config.ts: type the table by annotation (`const TABLE: { readonly [Key in Name]: Value } = { … }`) and list the file in `WIDENED_LOOKUP_EXEMPTIONS`.',
+            'The explicit type arguments of `Record.get` widen a table of known keys to a dictionary. Make the table a `LookupTable` (`LookupTable.make({ … })`) and read it with `table.lookup(key)` from `@microeinhundert/effect-kit` instead of widening it. Inside @microeinhundert/oxlint-config, which cannot import `LookupTable`, see `LOOKUP_TABLE_EXEMPTIONS` in its vite.config.ts: type the table by annotation (`const TABLE: { readonly [Key in Name]: Value } = { … }`) and list the file in `WIDENED_LOOKUP_EXEMPTIONS`.',
         },
       ],
-      name: 'the message names the form that passes inside @studio/oxlint-config',
+      name: 'the message names the form that passes inside @microeinhundert/oxlint-config',
     },
     {
       code: `import { Record } from 'effect'; const TABLE = { png: 1 } as const; Record.get<string, number>(key)(TABLE);`,
@@ -89,7 +89,7 @@ ruleTester.run('house/no-known-value-widening (calls)', noKnownValueWidening, {
     "import { Schema } from 'effect'; const Id = Schema.Literals(Other.literals);",
     'const Schema = { Literals: (names) => names }; const Id = Schema.Literals(Struct.keys(TABLE));',
     `import { Record } from 'effect'; const TABLE = { png: 1 } satisfies { readonly [Key in 'png']: number }; const a = isKey(key) ? Record.get(TABLE, key) : undefined;`,
-    `import { LookupTable } from '@studio/effect-kit'; const TONES = LookupTable.make<'png', number>({ png: 1 });`,
+    `import { LookupTable } from '@microeinhundert/effect-kit'; const TONES = LookupTable.make<'png', number>({ png: 1 });`,
     `import { Record } from 'effect'; declare const names: { readonly [key: string]: number }; Record.get<string, number>(names, key);`,
     `import { Record } from 'effect'; const TABLE = { png: 1 }; Record.map<'png', number, string>(TABLE, (value) => String(value));`,
     `import { Record } from 'effect'; const TABLE = { png: 1 }; Record.map<string, number, string>(TABLE, (value) => String(value));`,

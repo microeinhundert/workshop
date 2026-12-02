@@ -1,8 +1,8 @@
 import type { Html } from '@effect/ui/html';
-import { FactTile, FactTileMarked } from '@studio/ui/shared/ui/fact-tile/fact-tile.ts';
-import { FactTiles, FactTilesIdSchema } from '@studio/ui/shared/ui/fact-tiles/fact-tiles.ts';
-import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
-import { PrivacyDot } from '@studio/ui/shared/ui/privacy-dot/privacy-dot.ts';
+import { FactTile, FactTileMarked } from '@microeinhundert/studio-ui/shared/ui/fact-tile/fact-tile.ts';
+import { FactTiles, FactTilesIdSchema } from '@microeinhundert/studio-ui/shared/ui/fact-tiles/fact-tiles.ts';
+import { LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
+import { PrivacyDot } from '@microeinhundert/studio-ui/shared/ui/privacy-dot/privacy-dot.ts';
 import { Array } from 'effect';
 
 /**

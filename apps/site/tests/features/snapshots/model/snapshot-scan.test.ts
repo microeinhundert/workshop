@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { ProviderRateLimited } from '@studio/image-search/shared/model/snapshot-failures.ts';
-import { ProviderStatusSchema, type SnapshotScan } from '@studio/image-search/shared/model/snapshot-page.ts';
+import { ProviderRateLimited } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
+import { ProviderStatusSchema, type SnapshotScan } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
 import { Option } from 'effect';
 
 import { coverageOf } from '#src/features/snapshots/model/snapshot-scan.ts';

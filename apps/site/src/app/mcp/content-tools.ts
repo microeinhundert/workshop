@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Effect, flow, Layer, Struct } from 'effect';
 
 import type { Studio } from '#src/app/lib/studio-service.ts';

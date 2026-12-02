@@ -3,15 +3,15 @@
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { Array, Effect, Predicate } from 'effect';
 
 import { IMAGES, SlideHost, type SlideHostProps } from '#tests/helpers/viewer-slide-fixtures.ts';
 
 import styles from '#src/features/results/ui/viewer-slide/viewer-slide.module.css';
-import ambient from '@studio/ui/shared/ui/ambient-backdrop/ambient-backdrop.module.css';
-import position from '@studio/ui/shared/ui/viewer-position/viewer-position.module.css';
-import title from '@studio/ui/shared/ui/viewer-title/viewer-title.module.css';
+import ambient from '@microeinhundert/studio-ui/shared/ui/ambient-backdrop/ambient-backdrop.module.css';
+import position from '@microeinhundert/studio-ui/shared/ui/viewer-position/viewer-position.module.css';
+import title from '@microeinhundert/studio-ui/shared/ui/viewer-title/viewer-title.module.css';
 
 /**
  * Renders the slide on the server and hydrates it; succeeds with the slide, and fails when it drew none.

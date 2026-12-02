@@ -1,4 +1,4 @@
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
 
 import { DOCS_TITLE } from '#src/shared/model/docs-site.ts';
 

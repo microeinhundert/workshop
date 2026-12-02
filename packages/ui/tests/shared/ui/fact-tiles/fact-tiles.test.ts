@@ -2,8 +2,8 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
 import { Array, Effect } from 'effect';
 
 import { FactTile } from '#src/shared/ui/fact-tile/fact-tile.ts';

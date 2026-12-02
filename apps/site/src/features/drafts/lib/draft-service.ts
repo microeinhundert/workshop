@@ -172,7 +172,7 @@ const make = Effect.gen(function* () {
 /**
  * Application service for creating, reading and editing composition drafts.
  */
-export class DraftService extends Context.Service<DraftService>()('@studio/site/features/drafts/lib/draft-service/DraftService', {
+export class DraftService extends Context.Service<DraftService>()('@microeinhundert/studio-site/features/drafts/lib/draft-service/DraftService', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { AlertIcon } from '@studio/icons/shared/ui/alert.ts';
-import { Button } from '@studio/ui/shared/ui/button/button.ts';
+import { AlertIcon } from '@microeinhundert/studio-icons/shared/ui/alert.ts';
+import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 
 import { PageState } from '#src/shared/ui/page-state/page-state.ts';
 

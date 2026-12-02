@@ -1,4 +1,4 @@
-import { staticString } from '@studio/oxlint-config/rule-kit/static-name.ts';
+import { staticString } from '@microeinhundert/oxlint-config/rule-kit/static-name.ts';
 import { Array, Option, pipe } from 'effect';
 import { defineRule } from 'vite-plus/lint/plugins';
 

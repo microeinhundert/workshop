@@ -1,6 +1,6 @@
 import { Command, Component, Head } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { BUSY, failedFor, IDLE, isBusy } from '@studio/ui/shared/model/mutation-progress.ts';
+import { BUSY, failedFor, IDLE, isBusy } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Effect, Number, Option, Predicate } from 'effect';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
@@ -21,7 +21,7 @@ import { namedImage } from '#src/shared/model/routes/studio-route.ts';
  * Deletes the group its arguments address with every image in it, refreshing every query that shows generations. It
  * answers with the page's own message, a failure included.
  */
-export class DeleteGroup extends Command.Service<DeleteGroup>()('@studio/site/pages/groups/group-page/group-page/DeleteGroup', {
+export class DeleteGroup extends Command.Service<DeleteGroup>()('@microeinhundert/studio-site/pages/groups/group-page/group-page/DeleteGroup', {
   args: GenerationRefSchema,
   invalidates: invalidatesGenerations,
   mode: 'queue',
@@ -54,7 +54,7 @@ export class DeleteGroup extends Command.Service<DeleteGroup>()('@studio/site/pa
  * Loads the group again: it does nothing itself, and its run marks the entries of the saved group and of its progress
  * stale, which fetches the one and reopens the other.
  */
-export class RefreshGroup extends Command.Service<RefreshGroup>()('@studio/site/pages/groups/group-page/group-page/RefreshGroup', {
+export class RefreshGroup extends Command.Service<RefreshGroup>()('@microeinhundert/studio-site/pages/groups/group-page/group-page/RefreshGroup', {
   args: GenerationRefSchema,
   invalidates: (address) => {
     return [GroupStatus.entry(address), GroupProgress.entry(address)];

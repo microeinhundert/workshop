@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { fileRedirections, type Location, parse } from '@studio/shell-syntax';
+import { fileRedirections, type Location, parse } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array } from 'effect';
 
 import { writesFile } from '#src/shared/model/redirection-writes.ts';

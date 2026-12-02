@@ -1,8 +1,8 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { PlusIcon } from '@studio/icons/shared/ui/plus.ts';
-import { BUSY, failedFor, IDLE, isBusy } from '@studio/ui/shared/model/mutation-progress.ts';
-import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
+import { PlusIcon } from '@microeinhundert/studio-icons/shared/ui/plus.ts';
+import { BUSY, failedFor, IDLE, isBusy } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
+import { IconButton } from '@microeinhundert/studio-ui/shared/ui/icon-button/icon-button.ts';
 import { Effect, Function, Option } from 'effect';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
@@ -21,7 +21,7 @@ import styles from '#src/features/generations/ui/group-addition/group-addition.m
 /**
  * Mints the request ID of an addition from the platform's Web Crypto ({@link freshRequestId}).
  */
-export const MintRequestId = Command.make('@studio/site/features/generations/ui/group-addition/group-addition/MintRequestId', {}, () => {
+export const MintRequestId = Command.make('@microeinhundert/studio-site/features/generations/ui/group-addition/group-addition/MintRequestId', {}, () => {
   return Effect.map(freshRequestId, (requestId) => {
     return GroupAdditionMessage.CompletedMintRequestId({
       requestId,
@@ -33,7 +33,7 @@ export const MintRequestId = Command.make('@studio/site/features/generations/ui/
  * Submits a round of the images an addition asks for under its request ID, refreshing every query that shows
  * generations. It answers with the addition's own message, a failure included.
  */
-export class AddToGroup extends Command.Service<AddToGroup>()('@studio/site/features/generations/ui/group-addition/group-addition/AddToGroup', {
+export class AddToGroup extends Command.Service<AddToGroup>()('@microeinhundert/studio-site/features/generations/ui/group-addition/group-addition/AddToGroup', {
   args: GroupAdditionRequestSchema,
   invalidates: invalidatesGenerations,
   mode: 'queue',

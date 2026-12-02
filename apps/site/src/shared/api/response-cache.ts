@@ -18,4 +18,4 @@ export interface ResponseCachePort {
 /**
  * The cache the Snapshot Finder's provider requests go through, implemented by an adapter (`WorkersResponseCache`).
  */
-export class ResponseCache extends Context.Service<ResponseCache, ResponseCachePort>()('@studio/site/shared/api/response-cache/ResponseCache') {}
+export class ResponseCache extends Context.Service<ResponseCache, ResponseCachePort>()('@microeinhundert/studio-site/shared/api/response-cache/ResponseCache') {}

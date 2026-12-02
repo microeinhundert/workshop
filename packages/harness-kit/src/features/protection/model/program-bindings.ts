@@ -1,5 +1,5 @@
-import { LookupTable } from '@studio/effect-kit';
-import { type ArithmeticPart, type DoubleQuotedPart, Literal, type SimpleCommand, Word, type WordPart } from '@studio/shell-syntax';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { type ArithmeticPart, type DoubleQuotedPart, Literal, type SimpleCommand, Word, type WordPart } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Match, Option, pipe, Predicate, Result, String } from 'effect';
 
 import { literalText } from '#src/features/protection/model/evaluated-text.ts';

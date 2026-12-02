@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
 
 import { bareReferences, type ReferenceScan } from '#src/features/references/model/bare-references.ts';
 import { ReferenceKindSchema } from '#src/features/references/model/references-options.ts';

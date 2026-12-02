@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { SnapshotDetailSchema } from '@studio/image-search/shared/model/snapshot-detail.ts';
+import { SnapshotDetailSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
 import { ByteSize, Option, pipe, Result, String } from 'effect';
 
 import { requireSceneVariant } from '#src/features/snapshots/model/snapshot-scene-variant.ts';

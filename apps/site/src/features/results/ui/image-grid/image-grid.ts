@@ -1,6 +1,6 @@
 import type { Html } from '@effect/ui/html';
-import { Chip } from '@studio/ui/shared/ui/chip/chip.ts';
-import { VirtualGrid, type VirtualGridKeep } from '@studio/ui/shared/ui/virtual-grid/virtual-grid.ts';
+import { Chip } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
+import { VirtualGrid, type VirtualGridKeep } from '@microeinhundert/studio-ui/shared/ui/virtual-grid/virtual-grid.ts';
 import { Array, Function, Option } from 'effect';
 
 import { FIRST_SCREEN_TILES, tilePriority } from '#src/features/results/model/image-priority.ts';

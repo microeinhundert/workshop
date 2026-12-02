@@ -1,4 +1,4 @@
-import { type SnapshotId, SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { type SnapshotId, SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
 import { Function, Number, Option, Record, Schema, Struct } from 'effect';
 
 import type { SnapshotAssessmentStatus } from '#src/features/snapshots/model/snapshot-choices.ts';

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import type { FileTree } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import type { FileTree } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Duration, Effect, Predicate, Schema } from 'effect';
 
 import { callExternal } from '#src/shared/api/external-call.ts';

@@ -1,4 +1,4 @@
-import { type DoubleQuotedPart, type Word, type WordPart, wordValue } from '@studio/shell-syntax';
+import { type DoubleQuotedPart, type Word, type WordPart, wordValue } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Match, Option, pipe, Record, Result, String } from 'effect';
 
 import { type Binding, bindingsOf, holdsAt } from '#src/features/protection/model/line-bindings.ts';

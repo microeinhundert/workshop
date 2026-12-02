@@ -9,7 +9,7 @@ import type { HttpServerResponse } from 'effect/http';
  * is omitted, closes it at hand-off on the request fiber. The effect needs no services, so either
  * fiber may run it. Requests served without a host that waits (tests, `effect/http` alone) need not provide it.
  */
-export const RequestEnd = Context.Reference<Effect.Effect<void>>('@studio/site/app/http/request-end/RequestEnd', {
+export const RequestEnd = Context.Reference<Effect.Effect<void>>('@microeinhundert/studio-site/app/http/request-end/RequestEnd', {
   defaultValue: () => {
     return Effect.void;
   },

@@ -1,4 +1,4 @@
-import { allPipelines, type Command, commandWords, type For, type Script, type Span, type Word } from '@studio/shell-syntax';
+import { allPipelines, type Command, commandWords, type For, type Script, type Span, type Word } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Match, Option, pipe } from 'effect';
 
 import { partsText } from '#src/features/protection/model/line-variables.ts';

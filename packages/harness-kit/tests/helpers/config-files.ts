@@ -1,4 +1,4 @@
-import { type FileTree, temporaryDirectory, writeFiles } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, ConfigProvider, Effect, FileSystem, Path, pipe, Record, String } from 'effect';
 
 /**

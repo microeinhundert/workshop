@@ -10,7 +10,7 @@ const ROOT = join(import.meta.dirname, '..', '..', '..');
 
 /**
  * The root of the fixture package under `tests/fixtures/`, which publishes only its `dist/` and lists
- * `@studio/shell-syntax` in `devDependencies`.
+ * `@microeinhundert/harness-kit-shell-syntax` in `devDependencies`.
  */
 const BUNDLED_ROOT = join(import.meta.dirname, '..', '..', 'fixtures', 'bundled-package');
 
@@ -66,7 +66,7 @@ ruleTester.run('house/declared-dependencies', declaredDependencies, {
     module('src/app/lint/rule.ts', "import { value } from '../shared/value.ts';"),
     module('src/app/lint/rule.ts', "import { value } from '#src/shared/value.ts';"),
     module('src/app/lint/rule.ts', "import { assets } from 'studio:assets';"),
-    module('src/app/lint/rule.ts', "import { plugin } from '@studio/oxlint-config/plugin';"),
+    module('src/app/lint/rule.ts', "import { plugin } from '@microeinhundert/oxlint-config/plugin';"),
     module('src/app/lint/rule.ts', "export { value } from './value.ts';"),
     module('src/app/lint/rule.ts', 'export const value = 1;'),
     module('src/app/lint/rule.ts', 'const load = () => import(specifier);'),
@@ -76,7 +76,7 @@ ruleTester.run('house/declared-dependencies', declaredDependencies, {
     module('vite.config.ts', "import { assert } from '@effect/vitest';"),
     // A package that publishes only its build bundles what its source imports, so a devDependency serves its source.
     {
-      code: "import { parseShell } from '@studio/shell-syntax';",
+      code: "import { parseShell } from '@microeinhundert/harness-kit-shell-syntax';",
       filename: join(BUNDLED_ROOT, 'src', 'app', 'entry.ts'),
     },
     // No package.json above the file: nothing to check against.

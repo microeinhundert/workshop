@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
 import { Array, Effect, Order } from 'effect';
 
 import { MAX_SAVED_COLLECTION_SNAPSHOTS, MAX_SAVED_COLLECTIONS } from '#src/features/snapshots/model/snapshot-saved-collections.ts';

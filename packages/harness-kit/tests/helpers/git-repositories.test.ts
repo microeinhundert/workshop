@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
+import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { Effect, Path } from 'effect';
 
 import { clonedRepository } from '#tests/helpers/git-repositories.ts';

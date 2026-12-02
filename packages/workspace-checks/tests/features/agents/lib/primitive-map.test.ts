@@ -1,10 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
+import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Array, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 
 import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, parseSpecifier, tasksWithoutModules } from '#src/features/agents/lib/primitive-map.ts';
-import { workspaceRoot } from '@studio/oxlint-config/workspace-root';
 
 /**
  * The map's path relative to the repository root.

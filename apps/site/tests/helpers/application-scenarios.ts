@@ -1,4 +1,4 @@
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
 import { Array, Effect, Option, Predicate, Struct, Tuple } from 'effect';
 
 import { type Studio, StudioService } from '#src/app/lib/studio-service.ts';

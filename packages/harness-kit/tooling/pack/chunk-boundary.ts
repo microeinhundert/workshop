@@ -6,7 +6,7 @@ import { nodesInField, stringField } from '../compile-hints/chunk-syntax.ts';
 import { SHELL_SYNTAX_CHUNK } from './shell-syntax-chunk.ts';
 
 /**
- * Where the shell parser's entry module lies in the repository, which `@studio/shell-syntax` names.
+ * Where the shell parser's entry module lies in the repository, which `@microeinhundert/harness-kit-shell-syntax` names.
  */
 const SHELL_SYNTAX_ENTRY = 'packages/shell-syntax/src/app/shell-syntax.ts';
 
@@ -40,7 +40,7 @@ const NAME_KEYS: readonly string[] = ['key', 'property'];
  * path; none for any other package, which imports neither chunk.
  */
 const importedPath = (file: string, specifier: string): Option.Option<string> => {
-  if (pipe(specifier, String.startsWith('@studio/shell-syntax'))) {
+  if (pipe(specifier, String.startsWith('@microeinhundert/harness-kit-shell-syntax'))) {
     return Option.some(SHELL_SYNTAX_ENTRY);
   }
 

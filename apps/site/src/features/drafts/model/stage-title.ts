@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 
 import type { StageId } from '#src/features/drafts/model/stage-catalog.ts';
 

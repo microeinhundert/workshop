@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Match, Option, pipe, Result, Struct } from 'effect';
 
 import type { CommandPolicyOptions, CommandPresetName, CommandTable, PackageManagerName } from '#src/features/command/model/command-table.ts';

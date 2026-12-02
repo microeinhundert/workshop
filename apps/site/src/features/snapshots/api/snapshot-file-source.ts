@@ -1,5 +1,5 @@
-import type { SnapshotDownloadTarget } from '@studio/image-search/shared/model/snapshot-download-target.ts';
-import { fileMediaTypeOf, type SnapshotFileMediaType } from '@studio/image-search/shared/model/snapshot-file-format.ts';
+import type { SnapshotDownloadTarget } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
+import { fileMediaTypeOf, type SnapshotFileMediaType } from '@microeinhundert/studio-image-search/shared/model/snapshot-file-format.ts';
 import { Duration, Effect, flow, Layer, Option, pipe, Predicate, Result, type Scope, Stream } from 'effect';
 import { HttpClient, HttpClientError } from 'effect/http';
 

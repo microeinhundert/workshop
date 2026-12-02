@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { DateTime, Duration, Schema } from 'effect';
 
 import { ProviderStatusSchema } from '#src/features/generations/model/provider-outcome.ts';

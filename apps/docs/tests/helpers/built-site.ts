@@ -23,7 +23,7 @@ export const checkBuiltSite = Effect.fn('checkBuiltSite')(function* (folder: str
 
   if (!built) {
     return yield* SiteNotBuilt.make({
-      message: `${folder} is missing: the suites of the built site read the build, so build it first with \`npm run build --prefix apps/docs\` (or \`npx turbo run build --filter=@studio/docs\`).`,
+      message: `${folder} is missing: the suites of the built site read the build, so build it first with \`npm run build --prefix apps/docs\` (or \`npx turbo run build --filter=@microeinhundert/docs\`).`,
     });
   }
 

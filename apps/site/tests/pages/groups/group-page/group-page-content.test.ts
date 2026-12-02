@@ -5,7 +5,7 @@ import { Html } from '@effect/ui/html';
 import { ssr } from '@effect/ui/html/testing';
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { Array, Effect, Layer, Option, Predicate, Schema } from 'effect';
 
 import { GroupPageContent, groupPageContentProps, isStatusRefreshing, settledImages, shownGroup } from '#src/pages/groups/group-page/group-page-content.ts';
@@ -181,7 +181,7 @@ layer(contentLayer, {
           alert: undefined,
           busy: false,
           covered: false,
-          fetched: ['@studio/site/features/results/client/result-queries/ResultInfo'],
+          fetched: ['@microeinhundert/studio-site/features/results/client/result-queries/ResultInfo'],
           tiles: 1,
         },
       );

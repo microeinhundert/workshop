@@ -13,12 +13,12 @@ layer(NodeServices.layer)('loadTimeBoundaryUses', (it) => {
   it.each([
     {
       expected: ['ArrayValue'],
-      source: "import { ArrayValue } from '@studio/shell-syntax';\nimport { Schema } from 'effect';\n\nconst isArray = Schema.is(ArrayValue);",
+      source: "import { ArrayValue } from '@microeinhundert/harness-kit-shell-syntax';\nimport { Schema } from 'effect';\n\nconst isArray = Schema.is(ArrayValue);",
       use: 'Schema.is over a class of the parser, at the top level',
     },
     {
       expected: ['Word'],
-      source: "import { Word } from '@studio/shell-syntax';\nimport { Schema } from 'effect';\n\nexport class Wrapped extends Schema.TaggedClass<Wrapped>()('Wrapped', { word: Word }) {}",
+      source: "import { Word } from '@microeinhundert/harness-kit-shell-syntax';\nimport { Schema } from 'effect';\n\nexport class Wrapped extends Schema.TaggedClass<Wrapped>()('Wrapped', { word: Word }) {}",
       use: 'a field of a class the module defines',
     },
     {
@@ -32,7 +32,7 @@ layer(NodeServices.layer)('loadTimeBoundaryUses', (it) => {
 
   it('passes a use inside a function or a method, a type, a property named alike and an import from the same side', () => {
     const source = [
-      "import { type Script, ArrayValue, programName } from '@studio/shell-syntax';",
+      "import { type Script, ArrayValue, programName } from '@microeinhundert/harness-kit-shell-syntax';",
       "import { Schema } from 'effect';",
       "import { Unresolved } from './line-bindings.ts';",
       '',

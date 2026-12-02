@@ -3,7 +3,7 @@
 import { HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { stylesheetCss } from '@studio/test-kit/features/views/lib/stylesheet-css.ts';
+import { stylesheetCss } from '@microeinhundert/test-kit/features/views/lib/stylesheet-css.ts';
 import { Array, Duration, Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 

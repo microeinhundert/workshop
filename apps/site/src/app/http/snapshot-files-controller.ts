@@ -1,4 +1,4 @@
-import { SnapshotManifestSchema } from '@studio/image-search/shared/model/snapshot-manifest.ts';
+import { SnapshotManifestSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-manifest.ts';
 import { Effect, Layer, Option } from 'effect';
 import { HttpServerResponse } from 'effect/http';
 

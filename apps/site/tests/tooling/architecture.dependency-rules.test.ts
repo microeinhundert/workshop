@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { assertNone, assertSome } from '@effect/vitest/utils';
-import { classifySource, dependencyViolation } from '@studio/architecture-lint/dependency-violation';
+import { classifySource, dependencyViolation } from '@microeinhundert/architecture-lint/dependency-violation';
 import { Option } from 'effect';
 
 import { SITE_ARCHITECTURE } from '#tooling/architecture.ts';

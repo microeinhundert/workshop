@@ -1,6 +1,6 @@
-import { MemoryProviderBlocks } from '@studio/image-search/shared/lib/memory-provider-blocks.ts';
-import { SnapshotProviders } from '@studio/image-search/shared/model/snapshot-provider.ts';
-import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
+import { MemoryProviderBlocks } from '@microeinhundert/studio-image-search/shared/lib/memory-provider-blocks.ts';
+import { SnapshotProviders } from '@microeinhundert/studio-image-search/shared/model/snapshot-provider.ts';
+import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
 import { Context, Effect, Layer } from 'effect';
 import { Digest, SecureRandom } from 'effect/crypto';
 
@@ -164,7 +164,7 @@ interface FixtureControls {
  * What a test inspects and steers besides the facade: the result bytes the provider delivers, the provider's scripted
  * operations and the in-memory ports.
  */
-export class ApplicationFixture extends Context.Service<ApplicationFixture, FixtureControls>()('@studio/site/tests/helpers/application-fixture/ApplicationFixture') {}
+export class ApplicationFixture extends Context.Service<ApplicationFixture, FixtureControls>()('@microeinhundert/studio-site/tests/helpers/application-fixture/ApplicationFixture') {}
 
 /**
  * Application-level fixture whose references and results are `bytes`: the composition use cases wired to fresh

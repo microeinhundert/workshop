@@ -1,9 +1,9 @@
-import { PlaceIdSchema } from '@studio/image-search/shared/model/geography/place-id.ts';
-import { SceneSchema } from '@studio/image-search/shared/model/scene.ts';
-import { SettingFilterSchema } from '@studio/image-search/shared/model/setting.ts';
-import { SnapshotCursorSchema } from '@studio/image-search/shared/model/snapshot-cursor.ts';
-import { OrientationFilterSchema, SearchTextSchema } from '@studio/image-search/shared/model/snapshot-filters.ts';
-import type { SnapshotSearchStart } from '@studio/image-search/shared/model/snapshot-page.ts';
+import { PlaceIdSchema } from '@microeinhundert/studio-image-search/shared/model/geography/place-id.ts';
+import { SceneSchema } from '@microeinhundert/studio-image-search/shared/model/scene.ts';
+import { SettingFilterSchema } from '@microeinhundert/studio-image-search/shared/model/setting.ts';
+import { SnapshotCursorSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-cursor.ts';
+import { OrientationFilterSchema, SearchTextSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-filters.ts';
+import type { SnapshotSearchStart } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
 import { Schema, Struct } from 'effect';
 
 import type { SnapshotPreferences } from '#src/features/snapshots/model/snapshot-choices.ts';

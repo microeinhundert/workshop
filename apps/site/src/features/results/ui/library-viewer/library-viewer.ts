@@ -1,6 +1,6 @@
 import { Command, Component, type View } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { BUSY, failedFor, IDLE, isBusy } from '@studio/ui/shared/model/mutation-progress.ts';
+import { BUSY, failedFor, IDLE, isBusy } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Effect, Option, Predicate, Struct } from 'effect';
 
 import { invalidatesGenerations } from '#src/features/generations/client/generation-commands.ts';
@@ -19,7 +19,7 @@ import { freshRequestId } from '#src/shared/ui/request-intent.ts';
  * Mints the request ID of the repeat of a generation from the platform's Web Crypto ({@link freshRequestId}).
  */
 export const MintRequestId = Command.make(
-  '@studio/site/features/results/ui/library-viewer/library-viewer/MintRequestId',
+  '@microeinhundert/studio-site/features/results/ui/library-viewer/library-viewer/MintRequestId',
   {
     args: GenerationRefSchema.fields,
   },
@@ -38,7 +38,7 @@ export const MintRequestId = Command.make(
  * `invalidatesGenerations`). It answers with the viewer's own message, a failure included, which says whether the
  * deletion emptied the generation's group.
  */
-export class DeleteGeneration extends Command.Service<DeleteGeneration>()('@studio/site/features/results/ui/library-viewer/library-viewer/DeleteGeneration', {
+export class DeleteGeneration extends Command.Service<DeleteGeneration>()('@microeinhundert/studio-site/features/results/ui/library-viewer/library-viewer/DeleteGeneration', {
   args: GenerationRefSchema,
   invalidates: invalidatesGenerations,
   mode: 'queue',
@@ -74,7 +74,7 @@ export class DeleteGeneration extends Command.Service<DeleteGeneration>()('@stud
  * intent and reuses on every retry, so a retry never pays twice. It answers with the viewer's own message, keyed on
  * the image repeated.
  */
-export class RepeatGeneration extends Command.Service<RepeatGeneration>()('@studio/site/features/results/ui/library-viewer/library-viewer/RepeatGeneration', {
+export class RepeatGeneration extends Command.Service<RepeatGeneration>()('@microeinhundert/studio-site/features/results/ui/library-viewer/library-viewer/RepeatGeneration', {
   args: RepeatRequestSchema,
   invalidates: invalidatesGenerations,
   mode: 'queue',

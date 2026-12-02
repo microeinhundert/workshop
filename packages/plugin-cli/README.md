@@ -1,4 +1,4 @@
-# @studio/plugin-cli
+# @microeinhundert/studio-plugin-cli
 
 Validates and stages plugin deliverables with Effect. npm links its `studio-plugin` executable into the workspace.
 

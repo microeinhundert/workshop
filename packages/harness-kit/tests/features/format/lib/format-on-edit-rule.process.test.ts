@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
-import { forkUntilSleeping } from '@studio/test-kit/shared/lib/sleeping-fiber.ts';
+import { unindent } from '@microeinhundert/effect-kit';
+import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
 import { Duration, Effect, Fiber } from 'effect';
 import { TestClock } from 'effect/testing';
 

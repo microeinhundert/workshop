@@ -78,7 +78,7 @@ export const noSharedConsoleReads = defineRule({
     },
     messages: {
       sharedConsoleRead:
-        'This `layer(…)` block shares one test console across its tests, so the read also returns what earlier tests printed. Pass `{ buildPerTest: true }` to the block, or read only what one effect printed with `printedBy` from `@studio/test-kit/features/logs/lib/console-output.ts`.',
+        'This `layer(…)` block shares one test console across its tests, so the read also returns what earlier tests printed. Pass `{ buildPerTest: true }` to the block, or read only what one effect printed with `printedBy` from `@microeinhundert/test-kit/features/logs/lib/console-output.ts`.',
     },
     type: 'problem',
   },

@@ -1,6 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { assertSuccess } from '@effect/vitest/utils';
-import { uint16 } from '@studio/test-kit/features/images/lib/big-endian.ts';
+import { uint16 } from '@microeinhundert/test-kit/features/images/lib/big-endian.ts';
 import { Bytes } from 'effect';
 
 import { requireHeaderDimensions } from '#src/features/drafts/model/image-header.ts';

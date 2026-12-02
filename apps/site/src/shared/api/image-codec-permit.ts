@@ -59,7 +59,7 @@ const make = fairPermitLine({
  * the cache again once it holds the permit, so it does not render what another request cached meanwhile. A request
  * that waits {@link MAX_PERMIT_WAIT} without reaching the head of the line fails with the caller's `busy` failure.
  */
-export class CodecPermit extends Context.Service<CodecPermit>()('@studio/site/shared/api/image-codec-permit/CodecPermit', {
+export class CodecPermit extends Context.Service<CodecPermit>()('@microeinhundert/studio-site/shared/api/image-codec-permit/CodecPermit', {
   make,
 }) {
   static readonly layer = Layer.effect(this, this.make);

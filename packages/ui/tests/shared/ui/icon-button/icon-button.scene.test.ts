@@ -4,7 +4,7 @@ import { UiSchema } from '@effect/ui';
 import { Html } from '@effect/ui/html';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { describe, it } from '@effect/vitest';
-import { RepeatIcon } from '@studio/icons/shared/ui/repeat.ts';
+import { RepeatIcon } from '@microeinhundert/studio-icons/shared/ui/repeat.ts';
 import { Effect, Schema } from 'effect';
 
 import { IconButton } from '#src/shared/ui/icon-button/icon-button.ts';

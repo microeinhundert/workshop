@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 
 import type { PlaceDefinition } from '#src/shared/model/geography/place-definition.ts';
 import type { PlaceId } from '#src/shared/model/geography/place-id.ts';

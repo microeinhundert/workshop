@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { answerAlways, forgetCalls, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways, forgetCalls, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Function } from 'effect';
 import { UrlParams } from 'effect/http';
 

@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { structuredLogs } from '@studio/test-kit/features/logs/lib/structured-logs.ts';
-import { answerNext, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
+import { answerNext, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect, Layer, MutableRef, Option, Record, Schema, Tracer } from 'effect';
 import { TestConsole } from 'effect/testing';
 

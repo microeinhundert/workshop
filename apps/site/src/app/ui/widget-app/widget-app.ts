@@ -38,7 +38,7 @@ const TOOL_RESULTS = Subscription.make(
  * Asks the MCP Apps host to open a URL in the user's browser, through `openSiteLink`, which refuses any URL off the
  * origin the widget was served with. The widget takes no action on the host's answer, so the command is silent.
  */
-export class OpenLink extends Command.Service<OpenLink>()('@studio/site/app/ui/widget-app/widget-app/OpenLink', {
+export class OpenLink extends Command.Service<OpenLink>()('@microeinhundert/studio-site/app/ui/widget-app/widget-app/OpenLink', {
   args: {
     origin: Schema.String,
     url: Schema.String,

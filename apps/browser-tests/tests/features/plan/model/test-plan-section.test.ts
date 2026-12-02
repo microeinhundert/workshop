@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
 
 import { testPlanItems } from '#src/features/plan/model/test-plan-section.ts';
 

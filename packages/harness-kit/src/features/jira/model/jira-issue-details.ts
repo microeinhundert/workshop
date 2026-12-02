@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Match, Option, pipe, Predicate, Record, Schema, Tuple } from 'effect';
 
 import { type AdfNode, adfToMarkdown } from '#src/features/jira/model/adf-markdown.ts';

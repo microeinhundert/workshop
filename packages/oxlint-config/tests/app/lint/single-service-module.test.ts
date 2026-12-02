@@ -4,17 +4,17 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 /**
  * A module that exports one service class.
  */
-const SERVICE = "export class DraftService extends Context.Service<DraftService, DraftServiceShape>()('@studio/DraftService') {}";
+const SERVICE = "export class DraftService extends Context.Service<DraftService, DraftServiceShape>()('@microeinhundert/DraftService') {}";
 
 /**
  * A second exported service class.
  */
-const OTHER_SERVICE = "export class Clock extends Context.Service<Clock, ClockShape>()('@studio/Clock') {}";
+const OTHER_SERVICE = "export class Clock extends Context.Service<Clock, ClockShape>()('@microeinhundert/Clock') {}";
 
 ruleTester.run('house/single-service-module', singleServiceModule, {
   invalid: [
     {
-      code: "import * as effect from 'effect'; export class DraftService extends effect.Context.Service<DraftService, DraftServiceShape>()('@studio/DraftService') {} export class Clock extends effect.Context.Service<Clock, ClockShape>()('@studio/Clock') {}",
+      code: "import * as effect from 'effect'; export class DraftService extends effect.Context.Service<DraftService, DraftServiceShape>()('@microeinhundert/DraftService') {} export class Clock extends effect.Context.Service<Clock, ClockShape>()('@microeinhundert/Clock') {}",
       errors: [
         {
           messageId: 'singleService',
@@ -42,7 +42,7 @@ ruleTester.run('house/single-service-module', singleServiceModule, {
       filename: '/repo/src/features/drafts/lib/draft-service.ts',
     },
     {
-      code: "class DraftService extends Context.Service<DraftService, DraftServiceShape>()('@studio/DraftService') {}",
+      code: "class DraftService extends Context.Service<DraftService, DraftServiceShape>()('@microeinhundert/DraftService') {}",
       errors: [
         {
           messageId: 'singleService',

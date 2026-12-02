@@ -1,7 +1,7 @@
 import type { Component } from '@effect/ui';
-import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
-import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import { Clipboard } from '@studio/ui/shared/ui/clipboard/clipboard.ts';
+import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
+import { Clipboard } from '@microeinhundert/studio-ui/shared/ui/clipboard/clipboard.ts';
 import { Array, Boolean, Effect, Function, Option, Predicate, Schema, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

@@ -1,6 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { MAX_ORIGINAL_BYTES } from '@studio/image-search/shared/model/snapshot-download-target.ts';
-import { respondWith } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { MAX_ORIGINAL_BYTES } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
+import { respondWith } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { Effect } from 'effect';
 import { Digest } from 'effect/crypto';
 

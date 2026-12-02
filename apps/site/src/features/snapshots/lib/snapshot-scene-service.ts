@@ -1,4 +1,4 @@
-import type { SnapshotDownloadTarget } from '@studio/image-search/shared/model/snapshot-download-target.ts';
+import type { SnapshotDownloadTarget } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
 import { Context, DateTime, Effect, Layer } from 'effect';
 
 import { DraftService } from '#src/features/drafts/lib/draft-service.ts';
@@ -94,7 +94,7 @@ const make = Effect.gen(function* () {
 /**
  * The use case that attaches a snapshot, given its snapshot id, as the scene of a draft, with where it came from.
  */
-export class SnapshotSceneService extends Context.Service<SnapshotSceneService>()('@studio/site/features/snapshots/lib/snapshot-scene-service/SnapshotSceneService', {
+export class SnapshotSceneService extends Context.Service<SnapshotSceneService>()('@microeinhundert/studio-site/features/snapshots/lib/snapshot-scene-service/SnapshotSceneService', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

@@ -1,4 +1,4 @@
-import { allPipelines, type AnyRedirection, type CommandLineWalk, type Location, type Script } from '@studio/shell-syntax';
+import { allPipelines, type AnyRedirection, type CommandLineWalk, type Location, type Script } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Option, pipe, Predicate, Record, Result, String, Struct } from 'effect';
 
 import { scriptProblems } from '#src/features/protection/model/code-constructs.ts';

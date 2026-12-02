@@ -1,7 +1,7 @@
-import type { FetchStub } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
-import { png } from '@studio/test-kit/features/images/lib/png-images.ts';
-import { freshMetricRegistry } from '@studio/test-kit/features/logs/lib/metric-registry.ts';
-import { recordedConsole } from '@studio/test-kit/features/logs/lib/recorded-console.ts';
+import type { FetchStub } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
+import { png } from '@microeinhundert/test-kit/features/images/lib/png-images.ts';
+import { freshMetricRegistry } from '@microeinhundert/test-kit/features/logs/lib/metric-registry.ts';
+import { recordedConsole } from '@microeinhundert/test-kit/features/logs/lib/recorded-console.ts';
 import { Console, Context, Effect, Layer, Metric, pipe, Redacted, String } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 
@@ -183,7 +183,7 @@ export const studio = Effect.fn('studio')(function* ({ bindings = {}, isMigrated
  * The Studio fixture as a service whose shape is what {@link studio} builds; suites that pass the fixture to helpers
  * name it through {@link Studio}.
  */
-export class StudioFixture extends Context.Service<StudioFixture>()('@studio/site/tests/helpers/studio-fixture/StudioFixture', {
+export class StudioFixture extends Context.Service<StudioFixture>()('@microeinhundert/studio-site/tests/helpers/studio-fixture/StudioFixture', {
   make: studio,
 }) {}
 

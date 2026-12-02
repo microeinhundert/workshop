@@ -10,7 +10,7 @@ harness-kit is published for other projects (ADR 0013), whose readers need its d
 
 ## Decision
 
-The docs are their own app, `apps/docs/` (`@studio/docs`), built with fumadocs on React Router and Vite and prerendered to static HTML, with a search index exported at build time and searched in the browser. GitHub Pages serves it from this repository (#739). The app follows the repository's tooling and house rules; its pages are React components, since fumadocs is a React framework.
+The docs are their own app, `apps/docs/` (`@microeinhundert/docs`), built with fumadocs on React Router and Vite and prerendered to static HTML, with a search index exported at build time and searched in the browser. GitHub Pages serves it from this repository (#739). The app follows the repository's tooling and house rules; its pages are React components, since fumadocs is a React framework.
 
 ## Considered options
 

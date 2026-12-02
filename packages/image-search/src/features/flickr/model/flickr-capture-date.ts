@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, pipe, String } from 'effect';
 
 import { CaptureDateEvidence, type CaptureDatePrecision } from '#src/shared/model/capture-date.ts';

@@ -1,4 +1,4 @@
-import { type Location, parse } from '@studio/shell-syntax';
+import { type Location, parse } from '@microeinhundert/harness-kit-shell-syntax';
 import { Effect, Function, Option, Predicate } from 'effect';
 
 import { commandStart } from '#src/features/git/lib/command-start.ts';

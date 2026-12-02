@@ -1,4 +1,4 @@
-import type { Script, SimpleCommand, Span, Statement } from '@studio/shell-syntax';
+import type { Script, SimpleCommand, Span, Statement } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Boolean, Function, Option, pipe, Predicate, String } from 'effect';
 
 /**

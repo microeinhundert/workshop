@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { runProcess } from '@microeinhundert/effect-kit';
 import { checkoutAt, inMemorySessionState, preToolUse, runHook } from '@microeinhundert/harness-kit/testing';
-import { runProcess } from '@studio/effect-kit';
 import { Array, Duration, Effect, FileSystem, Layer, Order, Path, pipe, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 

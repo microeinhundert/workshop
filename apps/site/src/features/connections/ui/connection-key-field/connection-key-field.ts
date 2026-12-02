@@ -1,5 +1,5 @@
 import { Html } from '@effect/ui/html';
-import { FORM_FIELD_CONTROL, FormField, FormFieldIdSchema } from '@studio/ui/shared/ui/form-field/form-field.ts';
+import { FORM_FIELD_CONTROL, FormField, FormFieldIdSchema } from '@microeinhundert/studio-ui/shared/ui/form-field/form-field.ts';
 import { Redacted } from 'effect';
 
 import type { ConnectionKeyFieldState } from '#src/features/connections/ui/connection-key-form/connection-key-form-state.ts';

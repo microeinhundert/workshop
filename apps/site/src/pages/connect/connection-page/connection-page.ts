@@ -24,7 +24,7 @@ import styles from '#src/pages/connect/connection-page/connection-page.module.cs
  * answers: a saved key writes that state into the connection status, which is therefore not fetched again. It answers
  * with the page's own message, a failure included.
  */
-export class ConnectKey extends Command.Service<ConnectKey>()('@studio/site/pages/connect/connection-page/connection-page/ConnectKey', {
+export class ConnectKey extends Command.Service<ConnectKey>()('@microeinhundert/studio-site/pages/connect/connection-page/connection-page/ConnectKey', {
   args: {
     key: Schema.Redacted(Schema.String),
   },
@@ -74,7 +74,7 @@ export class ConnectKey extends Command.Service<ConnectKey>()('@studio/site/page
  * Removes the saved key of the signed-in user, which the disconnect form asked for. Queued and written into the
  * connection status like {@link ConnectKey}, and answering with the page's own message, a failure included.
  */
-export class Disconnect extends Command.Service<Disconnect>()('@studio/site/pages/connect/connection-page/connection-page/Disconnect', {
+export class Disconnect extends Command.Service<Disconnect>()('@microeinhundert/studio-site/pages/connect/connection-page/connection-page/Disconnect', {
   args: {},
   invalidates: () => {
     return [ConnectionStatus];

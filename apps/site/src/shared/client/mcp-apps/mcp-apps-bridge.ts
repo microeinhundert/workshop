@@ -8,7 +8,7 @@ import { type BridgeWindow, windowBridge } from '#src/shared/client/mcp-apps/mcp
  * {@link McpAppsBridge.layerWindow} speaks to the host over the widget window's `postMessage` channel, the way MCP Apps
  * hosts, ChatGPT among them, talk to the widgets they sandbox.
  */
-export class McpAppsBridge extends Context.Service<McpAppsBridge, McpAppsBridgePort>()('@studio/site/shared/client/mcp-apps/mcp-apps-bridge/McpAppsBridge') {
+export class McpAppsBridge extends Context.Service<McpAppsBridge, McpAppsBridgePort>()('@microeinhundert/studio-site/shared/client/mcp-apps/mcp-apps-bridge/McpAppsBridge') {
   /**
    * The host behind the given widget window, the one the entry module passes; nothing happens until a widget reads
    * the host's tool results.

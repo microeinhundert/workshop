@@ -19,4 +19,4 @@ type ConnectionEvent = typeof ConnectionEventSchema.Type;
 /**
  * The bus the connection use cases publish their events on.
  */
-export class ConnectionEvents extends Context.Service<ConnectionEvents, EventBus<ConnectionEvent>>()('@studio/site/features/connections/model/connection-events/ConnectionEvents') {}
+export class ConnectionEvents extends Context.Service<ConnectionEvents, EventBus<ConnectionEvent>>()('@microeinhundert/studio-site/features/connections/model/connection-events/ConnectionEvents') {}

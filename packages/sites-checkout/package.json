@@ -1,5 +1,5 @@
 {
-  "name": "@studio/sites-checkout",
+  "name": "@microeinhundert/studio-sites-checkout",
   "private": true,
   "description": "Prepares a checkout of the apps/site/ subtree for ChatGPT Sites on Effect: vendors the workspace packages the Site depends on and writes its standalone lockfile.",
   "type": "module",
@@ -17,15 +17,15 @@
   },
   "dependencies": {
     "@effect/platform-node": "4.1.6",
-    "@studio/effect-kit": "*",
-    "@studio/oxlint-config": "*",
+    "@microeinhundert/effect-kit": "*",
+    "@microeinhundert/oxlint-config": "*",
     "effect": "4.1.6"
   },
   "devDependencies": {
     "@effect/tsgo": "0.73.4",
     "@effect/vitest": "4.1.6",
-    "@studio/test-kit": "*",
-    "@studio/typescript-config": "*",
+    "@microeinhundert/test-kit": "*",
+    "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.0",
     "eslint-plugin-perfectionist": "5.14.0",

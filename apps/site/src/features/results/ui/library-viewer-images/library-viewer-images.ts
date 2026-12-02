@@ -38,7 +38,7 @@ const settledFavorite = (image: ImageKey) => {
  * queue, so its choices reach {@link SetFavorite} in the order they were pressed.
  */
 export const ReadPressTime = Command.make(
-  '@studio/site/features/results/ui/library-viewer-images/library-viewer-images/ReadPressTime',
+  '@microeinhundert/studio-site/features/results/ui/library-viewer-images/library-viewer-images/ReadPressTime',
   {
     args: FavoritePressSchema.fields,
     group: ['draftId', 'requestId'],
@@ -58,7 +58,7 @@ export const ReadPressTime = Command.make(
  * ({@link FAVORITE_SAVE}): runs of one generation queue in the order the viewer's images issued them, and they issue
  * every favorite save of the library page, so its last choice is the one saved.
  */
-export class SetFavorite extends Command.Service<SetFavorite>()('@studio/site/features/results/ui/library-viewer-images/library-viewer-images/SetFavorite', {
+export class SetFavorite extends Command.Service<SetFavorite>()('@microeinhundert/studio-site/features/results/ui/library-viewer-images/library-viewer-images/SetFavorite', {
   ...FAVORITE_SAVE,
   success: LibraryViewerImagesMessage,
 }) {

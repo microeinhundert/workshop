@@ -1,7 +1,7 @@
 import type { Component } from '@effect/ui';
 import { RadioGroup } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { CheckIcon } from '@studio/icons/shared/ui/check.ts';
+import { CheckIcon } from '@microeinhundert/studio-icons/shared/ui/check.ts';
 import { Array, Struct } from 'effect';
 
 import { Chip } from '#src/shared/ui/chip/chip.ts';

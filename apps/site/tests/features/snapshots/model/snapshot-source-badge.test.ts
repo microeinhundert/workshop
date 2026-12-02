@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
-import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
 
 import { sourceBadgeOf } from '#src/features/snapshots/model/snapshot-source-badge.ts';
 import { commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';

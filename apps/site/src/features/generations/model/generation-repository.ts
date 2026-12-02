@@ -31,4 +31,4 @@ export interface GenerationRepository {
  *
  * @effect-leakable-service
  */
-export class Generations extends Context.Service<Generations, GenerationRepository>()('@studio/site/features/generations/model/generation-repository/Generations') {}
+export class Generations extends Context.Service<Generations, GenerationRepository>()('@microeinhundert/studio-site/features/generations/model/generation-repository/Generations') {}

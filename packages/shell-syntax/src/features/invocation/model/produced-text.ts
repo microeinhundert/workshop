@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Match, Option, pipe, Schema } from 'effect';
 
 import { programName } from '#src/features/invocation/model/word-value.ts';

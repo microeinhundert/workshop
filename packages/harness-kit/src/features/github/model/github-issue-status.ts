@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Number, Option, pipe, Schema, String } from 'effect';
 
 import type { IssueStatus, StatusCategory } from '#src/features/tracker/model/tracker-records.ts';

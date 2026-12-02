@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { readJson } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { readJson } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path } from 'effect';
 import { TestConsole } from 'effect/testing';
 
@@ -8,16 +8,16 @@ import { prepareSitesCheckout } from '#src/features/checkout/lib/sites-checkout-
 import { fakeCheckout, fakeWorkspace, unhostedCheckout } from '#tests/helpers/fake-workspace.ts';
 
 /**
- * A Site that depends on `@studio/alpha` and develops with `@studio/gamma`.
+ * A Site that depends on `@microeinhundert/alpha` and develops with `@microeinhundert/gamma`.
  */
 const SITE_MANIFEST = {
   dependencies: {
-    '@studio/alpha': '*',
+    '@microeinhundert/alpha': '*',
   },
   devDependencies: {
-    '@studio/gamma': '*',
+    '@microeinhundert/gamma': '*',
   },
-  name: '@studio/site',
+  name: '@microeinhundert/studio-site',
   private: true,
 };
 
@@ -34,12 +34,12 @@ layer(NodeServices.layer, {
       const site = yield* readJson(checkout, 'package.json');
       assert.deepStrictEqual(site, {
         dependencies: {
-          '@studio/alpha': 'file:vendor/alpha',
+          '@microeinhundert/alpha': 'file:vendor/alpha',
         },
         devDependencies: {
-          '@studio/gamma': 'file:vendor/gamma',
+          '@microeinhundert/gamma': 'file:vendor/gamma',
         },
-        name: '@studio/site',
+        name: '@microeinhundert/studio-site',
         private: true,
       });
     });
@@ -56,13 +56,13 @@ layer(NodeServices.layer, {
       const beta = yield* readJson(checkout, 'vendor/beta/package.json');
       assert.deepStrictEqual(alpha, {
         dependencies: {
-          '@studio/beta': 'file:../beta',
+          '@microeinhundert/beta': 'file:../beta',
         },
-        name: '@studio/alpha',
+        name: '@microeinhundert/alpha',
         type: 'module',
       });
       assert.deepStrictEqual(beta, {
-        name: '@studio/beta',
+        name: '@microeinhundert/beta',
       });
     });
   });
@@ -77,7 +77,7 @@ layer(NodeServices.layer, {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const lockfile = yield* fileSystem.readFileString(path.join(checkout, 'package-lock.json'));
-      assert.include(lockfile, '"node_modules/@studio/beta"');
+      assert.include(lockfile, '"node_modules/@microeinhundert/beta"');
       assert.include(lockfile, '"resolved": "vendor/beta"');
     });
   });
@@ -91,9 +91,9 @@ layer(NodeServices.layer, {
 
       const lines = yield* TestConsole.logLines;
       assert.deepStrictEqual(lines, [
-        'Vendored @studio/alpha from packages/alpha into vendor/alpha.',
-        'Vendored @studio/gamma from packages/gamma into vendor/gamma.',
-        'Vendored @studio/beta from packages/beta into vendor/beta.',
+        'Vendored @microeinhundert/alpha from packages/alpha into vendor/alpha.',
+        'Vendored @microeinhundert/gamma from packages/gamma into vendor/gamma.',
+        'Vendored @microeinhundert/beta from packages/beta into vendor/beta.',
         `Prepared ${checkout} for publishing to ChatGPT Sites.`,
       ]);
     });
@@ -105,13 +105,13 @@ layer(NodeServices.layer, {
 
       const checkout = yield* fakeCheckout({
         dependencies: {
-          '@studio/missing': '*',
+          '@microeinhundert/missing': '*',
         },
-        name: '@studio/site',
+        name: '@microeinhundert/studio-site',
       });
 
       const failure = yield* Effect.flip(prepareSitesCheckout(repository, checkout));
-      assert.strictEqual(failure.message, '@studio/missing, a dependency of @studio/site, is not a workspace package of the repository.');
+      assert.strictEqual(failure.message, '@microeinhundert/missing, a dependency of @microeinhundert/studio-site, is not a workspace package of the repository.');
     });
   });
 

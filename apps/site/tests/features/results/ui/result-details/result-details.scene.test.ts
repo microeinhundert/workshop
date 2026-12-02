@@ -4,7 +4,7 @@ import { Component, Query } from '@effect/ui';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
-import { BUSY } from '@studio/ui/shared/model/mutation-progress.ts';
+import { BUSY } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Effect } from 'effect';
 
 import { ResultInfo } from '#src/features/results/client/result-queries.ts';

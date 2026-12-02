@@ -25,4 +25,4 @@ export interface GroupMembershipRepository {
  *
  * @effect-leakable-service
  */
-export class GroupMemberships extends Context.Service<GroupMemberships, GroupMembershipRepository>()('@studio/site/features/generations/model/group-membership-repository/GroupMemberships') {}
+export class GroupMemberships extends Context.Service<GroupMemberships, GroupMembershipRepository>()('@microeinhundert/studio-site/features/generations/model/group-membership-repository/GroupMemberships') {}

@@ -1,4 +1,4 @@
-import { type ProcessRun, runProcess } from '@studio/effect-kit';
+import { type ProcessRun, runProcess } from '@microeinhundert/effect-kit';
 import { Duration, Effect, Match, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 

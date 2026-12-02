@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Number, Option, pipe, Result, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 

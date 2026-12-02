@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, String } from 'effect';
 
 import type { PreviewView } from '#src/shared/model/preview-view.ts';

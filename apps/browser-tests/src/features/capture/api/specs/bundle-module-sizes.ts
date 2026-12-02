@@ -1,5 +1,5 @@
+import { BUNDLE_MODULES_PATH, ModuleSizesSchema } from '@microeinhundert/studio-vite-plugins/bundle-modules';
 import type { Page } from '@playwright/test';
-import { BUNDLE_MODULES_PATH, ModuleSizesSchema } from '@studio/vite-plugins/bundle-modules';
 import { Effect, Schema } from 'effect';
 
 import { attempt, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';

@@ -1,5 +1,5 @@
 import { Component, Mount } from '@effect/ui';
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Effect, Exit, Function, Option, Ref, Schema, Stream } from 'effect';
 
 import { MotionCutShort } from '#src/shared/model/motion-failures.ts';

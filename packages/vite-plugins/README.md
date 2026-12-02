@@ -1,4 +1,4 @@
-# @studio/vite-plugins
+# @microeinhundert/studio-vite-plugins
 
 The Studio's own Vite plugins: CSS module scoping with generated class-name typings, the browser bundle embedded into the Worker as the virtual `studio:assets` module, and the Effect UI DevTools under `vp dev`.
 
@@ -8,4 +8,4 @@ The browser build uses `base: './'`, so the chunks a dynamic `import()` preloads
 
 `bundleUnminifiedEntries` (`./browser-bundle`) builds the page entries with the same config, tree-shaking and pure constructors, but unminified, for tooling that reads what the bundle keeps rather than serves it; `lineModules` (`./bundle-modules`) names the module each line of such a chunk starts in, by its source map. The browser tests' `bundle-leftovers` command reads the Site's bundle with both.
 
-The package does not use `@studio/test-kit`, since Turborepo's boundaries keep `config` packages from depending on a `library`; its own helpers live in `tests/helpers/`.
+The package does not use `@microeinhundert/test-kit`, since Turborepo's boundaries keep `config` packages from depending on a `library`; its own helpers live in `tests/helpers/`.

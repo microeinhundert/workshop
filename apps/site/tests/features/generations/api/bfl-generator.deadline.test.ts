@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
 import { assertSome } from '@effect/vitest/utils';
-import { type Fetcher, stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
-import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { type Fetcher, stubClient } from '@microeinhundert/test-kit/features/http/lib/http-client-stub.ts';
+import { answerAlways } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Deferred, Duration, Effect, Fiber, Number, Option, Redacted, Ref, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 

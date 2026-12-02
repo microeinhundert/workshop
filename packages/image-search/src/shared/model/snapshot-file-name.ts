@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { pipe, String } from 'effect';
 
 import type { SnapshotDetail } from '#src/shared/model/snapshot-detail.ts';

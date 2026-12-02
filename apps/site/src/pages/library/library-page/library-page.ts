@@ -23,7 +23,7 @@ import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
  * Loads the library's listing again, for the "Try again" of a failed listing: it does nothing itself, and its run marks
  * the entry of the listing the library query shows stale, the favorites or every image, which refetches it.
  */
-export class RetryLibrary extends Command.Service<RetryLibrary>()('@studio/site/pages/library/library-page/library-page/RetryLibrary', {
+export class RetryLibrary extends Command.Service<RetryLibrary>()('@microeinhundert/studio-site/pages/library/library-page/library-page/RetryLibrary', {
   args: LibraryQuerySchema,
   invalidates: (query) => {
     return [

@@ -70,7 +70,7 @@ const make = Effect.gen(function* () {
 /**
  * Application service for connecting and disconnecting the user's BFL account.
  */
-export class ConnectionService extends Context.Service<ConnectionService>()('@studio/site/features/connections/lib/connection-service/ConnectionService', {
+export class ConnectionService extends Context.Service<ConnectionService>()('@microeinhundert/studio-site/features/connections/lib/connection-service/ConnectionService', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

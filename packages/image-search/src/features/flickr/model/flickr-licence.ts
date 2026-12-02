@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Option, pipe, Result, String } from 'effect';
 
 import type { FlickrLicencesResponse } from '#src/features/flickr/model/flickr-responses.ts';

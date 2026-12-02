@@ -1,9 +1,9 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
+import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Array, Console, Effect, FileSystem, Path, Record, Schema } from 'effect';
 
 import { dataFolder, RECORDED_VIOLATIONS_FILE, repositoryViolations } from '#src/features/structure/api/repository-violations.ts';
 import { RecordedViolationsSchema, recordOf } from '#src/features/structure/lib/recorded-violations.ts';
-import { workspaceRoot } from '@studio/oxlint-config/workspace-root';
 
 /**
  * The record as JSON text, indented by two spaces.

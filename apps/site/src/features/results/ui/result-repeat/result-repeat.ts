@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
-import { RepeatIcon } from '@studio/icons/shared/ui/repeat.ts';
-import { isBusy, type MutationProgress } from '@studio/ui/shared/model/mutation-progress.ts';
-import { Button, ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
+import { RepeatIcon } from '@microeinhundert/studio-icons/shared/ui/repeat.ts';
+import { isBusy, type MutationProgress } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
+import { Button, ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { Function, Option } from 'effect';
 
 import { REPEAT_COPY, repeatNotice, type RepeatProgress, repeatResultUrl } from '#src/features/results/model/repeat-display.ts';

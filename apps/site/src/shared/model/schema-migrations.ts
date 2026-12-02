@@ -50,4 +50,4 @@ export interface SchemaMigrator {
  *
  * @effect-leakable-service
  */
-export class SchemaMigrations extends Context.Service<SchemaMigrations, SchemaMigrator>()('@studio/site/shared/model/schema-migrations/SchemaMigrations') {}
+export class SchemaMigrations extends Context.Service<SchemaMigrations, SchemaMigrator>()('@microeinhundert/studio-site/shared/model/schema-migrations/SchemaMigrations') {}

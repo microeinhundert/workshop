@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
+import { gzippedSize } from '@microeinhundert/effect-kit';
 import { test as base, type Browser, expect, type Page } from '@playwright/test';
-import { gzippedSize } from '@studio/effect-kit';
 import { Array, Duration, Effect, Function, MutableRef } from 'effect';
 
 import { attempt, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';

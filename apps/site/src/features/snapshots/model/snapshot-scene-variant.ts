@@ -1,5 +1,5 @@
-import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
-import type { SnapshotDownloadVariant } from '@studio/image-search/shared/model/snapshot-download-target.ts';
+import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
+import type { SnapshotDownloadVariant } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
 import { ByteSize, Option, Predicate, Result } from 'effect';
 
 import { MAX_ATTACHMENT_BYTES, MAX_IMAGE_PIXELS } from '#src/features/drafts/model/image-size-limits.ts';

@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Chip } from '@studio/ui/shared/ui/chip/chip.ts';
+import { Chip } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
 
 import { scopedId } from '#src/features/results/model/details-scope.ts';
 import { layoutRowAnchor } from '#src/features/results/model/layout-boxes.ts';

@@ -12,7 +12,7 @@ import { GenerationRefSchema } from '#src/shared/model/identifiers.ts';
  * ships the first state; the browser opens the stream once hydration's fetch-free window closes. A command that
  * changes generations invalidates its `GENERATIONS_TAG`, which reopens it.
  */
-export class GroupProgress extends Query.StreamService<GroupProgress>()('@studio/site/features/generations/client/progress-queries/GroupProgress', {
+export class GroupProgress extends Query.StreamService<GroupProgress>()('@microeinhundert/studio-site/features/generations/client/progress-queries/GroupProgress', {
   args: GenerationRefSchema,
   error: CallFailureSchema,
   success: GroupStateSchema,
@@ -33,7 +33,7 @@ export class GroupProgress extends Query.StreamService<GroupProgress>()('@studio
 /**
  * The live progress of the generation its arguments address: the outcome of each poll, until the generation settles.
  */
-export class GenerationProgress extends Query.StreamService<GenerationProgress>()('@studio/site/features/generations/client/progress-queries/GenerationProgress', {
+export class GenerationProgress extends Query.StreamService<GenerationProgress>()('@microeinhundert/studio-site/features/generations/client/progress-queries/GenerationProgress', {
   args: GenerationRefSchema,
   error: CallFailureSchema,
   success: PollOutcomeSchema,

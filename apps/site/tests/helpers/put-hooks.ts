@@ -1,4 +1,4 @@
-import { answerAlways } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { answerAlways } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, MutableRef, Predicate, Schema } from 'effect';
 
 import type { ObjectValue, ObjectVersion } from '#src/shared/api/object-bucket.ts';

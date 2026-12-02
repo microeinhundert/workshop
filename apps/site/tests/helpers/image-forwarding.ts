@@ -1,6 +1,6 @@
 import { Script } from 'node:vm';
 
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Effect, FileSystem, MutableRef, Option, Path, pipe, type Schema, String } from 'effect';
 
 /**

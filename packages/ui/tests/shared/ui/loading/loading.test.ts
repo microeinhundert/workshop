@@ -2,10 +2,10 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { StarIcon } from '@studio/icons/shared/ui/star.ts';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
-import { stylesheetCss } from '@studio/test-kit/features/views/lib/stylesheet-css.ts';
+import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { stylesheetCss } from '@microeinhundert/test-kit/features/views/lib/stylesheet-css.ts';
 import { Array, Effect } from 'effect';
 
 import { LoadingAvatar, LoadingIcon, LoadingImage, LoadingRegion, LoadingText } from '#src/shared/ui/loading/loading.ts';

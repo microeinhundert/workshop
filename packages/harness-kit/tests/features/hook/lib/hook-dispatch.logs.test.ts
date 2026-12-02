@@ -1,5 +1,5 @@
 import { assert, layer } from '@effect/vitest';
-import { structuredLogs } from '@studio/test-kit/features/logs/lib/structured-logs.ts';
+import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
 import { Duration, Effect, Fiber, Function } from 'effect';
 import { TestClock, TestConsole } from 'effect/testing';
 

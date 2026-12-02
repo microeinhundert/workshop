@@ -1,5 +1,5 @@
-import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
-import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
 import { Function, Option, pipe, Struct } from 'effect';
 
 import { neighboursOf, positionOf, type SnapshotNeighbours } from '#src/features/snapshots/model/snapshot-neighbours.ts';

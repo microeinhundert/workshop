@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import type { SnapshotLocation } from '@studio/image-search/shared/model/snapshot-location.ts';
+import type { SnapshotLocation } from '@microeinhundert/studio-image-search/shared/model/snapshot-location.ts';
 
 import { locationLabel } from '#src/features/snapshots/model/snapshot-location-label.ts';
 

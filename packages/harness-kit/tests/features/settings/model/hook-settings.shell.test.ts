@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { runProcess } from '@studio/effect-kit';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { runProcess } from '@microeinhundert/effect-kit';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Duration, Effect, Function, Option, Stream } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -140,8 +140,8 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
         'npm ci\ntouch marker',
         'npm run build --prefix /any/dir',
         'npm run build --prefix=/any/dir',
-        'npm run build -w @studio/site',
-        'npm run build --workspace=@studio/site',
+        'npm run build -w @microeinhundert/studio-site',
+        'npm run build --workspace=@microeinhundert/studio-site',
       ];
 
       const allowed = yield* Effect.forEach(

@@ -1,10 +1,10 @@
 import { type Component, UiSchema, type View } from '@effect/ui';
 import { ToastData, type ToastItem, ToastProvider } from '@effect/ui-kit';
 import type { Html } from '@effect/ui/html';
-import { LookupTable } from '@studio/effect-kit';
-import { AlertIcon } from '@studio/icons/shared/ui/alert.ts';
-import { CheckIcon } from '@studio/icons/shared/ui/check.ts';
-import { CloseIcon } from '@studio/icons/shared/ui/close.ts';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import { AlertIcon } from '@microeinhundert/studio-icons/shared/ui/alert.ts';
+import { CheckIcon } from '@microeinhundert/studio-icons/shared/ui/check.ts';
+import { CloseIcon } from '@microeinhundert/studio-icons/shared/ui/close.ts';
 import { Array, Duration, Function, Match, Option, pipe, Schema } from 'effect';
 
 import { Spinner } from '#src/shared/ui/spinner/spinner.ts';

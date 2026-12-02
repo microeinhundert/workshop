@@ -7,10 +7,32 @@ const LISTED_LINES = 5;
 
 /**
  * A pattern that finds a name as a word of its own, in any case: not inside a longer word or number, while a hyphen,
- * a slash or an underscore around it still separates it (`house-lint`, `@studio/ui` and `HOUSE_LINT` name `studio`).
+ * a slash or an underscore around it still separates it (`atlas-ui`, `@acme/atlas` and `ATLAS_RULES` name `atlas`).
  */
 export const wordPattern = (name: string): globalThis.RegExp => {
   return new globalThis.RegExp(`(?<![a-z0-9])${RegExp.escape(name)}(?![a-z0-9])`, 'iu');
+};
+
+/**
+ * A word or digit, or a hyphen or underscore that joins one to the next: what continues a name.
+ */
+const NAME_CHARACTER = '[A-Za-z0-9_-]';
+
+/**
+ * A character class that matches nothing, so a lookaround on it always holds.
+ */
+const NOTHING = '[^\\s\\S]';
+
+/**
+ * A pattern that finds a name exactly, in its case, as a whole token: an edge of the name that is a word character is
+ * not continued by another name character, so the retired `old-lint` is found in `old-lint .` but not in
+ * `old-lint-rules`, and `@old/` is found before any package name.
+ */
+export const tokenPattern = (name: string): globalThis.RegExp => {
+  const before = /^\w/u.test(name) ? NAME_CHARACTER : NOTHING;
+  const after = /\w$/u.test(name) ? NAME_CHARACTER : NOTHING;
+
+  return new globalThis.RegExp(`(?<!${before})${RegExp.escape(name)}(?!${after})`, 'u');
 };
 
 /**

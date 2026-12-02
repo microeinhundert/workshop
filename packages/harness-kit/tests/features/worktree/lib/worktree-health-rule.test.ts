@@ -1,8 +1,8 @@
 import { assert, layer } from '@effect/vitest';
-import { dyingFileSystem } from '@studio/test-kit/shared/lib/failing-file-system.ts';
-import { git } from '@studio/test-kit/shared/lib/hermetic-git.ts';
-import { forkUntilSleeping } from '@studio/test-kit/shared/lib/sleeping-fiber.ts';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
+import { dyingFileSystem } from '@microeinhundert/test-kit/shared/lib/failing-file-system.ts';
+import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
+import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, ByteSize, Duration, Effect, Fiber, FileSystem, Option, pipe, Result, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';

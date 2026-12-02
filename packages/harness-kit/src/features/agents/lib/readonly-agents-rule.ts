@@ -1,4 +1,4 @@
-import { type Location, programName } from '@studio/shell-syntax';
+import { type Location, programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Function, Option, pipe } from 'effect';
 
 import type { ReadonlyAgentOptions } from '#src/features/agents/model/readonly-agents.ts';

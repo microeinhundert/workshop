@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Chip } from '@studio/ui/shared/ui/chip/chip.ts';
+import { Chip } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
 import { Array, Option } from 'effect';
 import { Base64 } from 'effect/encoding';
 

@@ -1,14 +1,14 @@
 import { Command, Component } from '@effect/ui';
 import { Html } from '@effect/ui/html';
-import { AlertIcon } from '@studio/icons/shared/ui/alert.ts';
-import { DownloadIcon } from '@studio/icons/shared/ui/download.ts';
-import { isBusy } from '@studio/ui/shared/model/mutation-progress.ts';
-import { Button, ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
-import { LoadingRegion, LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
-import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
-import { SheetActions } from '@studio/ui/shared/ui/sheet-actions/sheet-actions.ts';
-import { SheetDetails } from '@studio/ui/shared/ui/sheet-details/sheet-details.ts';
-import { SheetHead } from '@studio/ui/shared/ui/sheet-head/sheet-head.ts';
+import { AlertIcon } from '@microeinhundert/studio-icons/shared/ui/alert.ts';
+import { DownloadIcon } from '@microeinhundert/studio-icons/shared/ui/download.ts';
+import { isBusy } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
+import { Button, ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { LoadingRegion, LoadingText } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
+import { Placeholder } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
+import { SheetActions } from '@microeinhundert/studio-ui/shared/ui/sheet-actions/sheet-actions.ts';
+import { SheetDetails } from '@microeinhundert/studio-ui/shared/ui/sheet-details/sheet-details.ts';
+import { SheetHead } from '@microeinhundert/studio-ui/shared/ui/sheet-head/sheet-head.ts';
 import { Effect, Function, Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
@@ -35,7 +35,7 @@ import styles from '#src/features/results/ui/result-details/result-details.modul
 /**
  * Loads the details again: it does nothing itself, and its run marks the details' entry stale, which refetches it.
  */
-export class RefetchResultInfo extends Command.Service<RefetchResultInfo>()('@studio/site/features/results/ui/result-details/result-details/RefetchResultInfo', {
+export class RefetchResultInfo extends Command.Service<RefetchResultInfo>()('@microeinhundert/studio-site/features/results/ui/result-details/result-details/RefetchResultInfo', {
   args: GenerationRefSchema,
   invalidates: (address) => {
     return [ResultInfo.entry(address)];

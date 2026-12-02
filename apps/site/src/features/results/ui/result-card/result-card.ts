@@ -1,12 +1,12 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { DownloadIcon } from '@studio/icons/shared/ui/download.ts';
-import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
-import { AmbientBackdropStill } from '@studio/ui/shared/ui/ambient-backdrop/ambient-backdrop-still.ts';
-import { Eyebrow } from '@studio/ui/shared/ui/eyebrow/eyebrow.ts';
-import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
-import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';
-import { Spinner } from '@studio/ui/shared/ui/spinner/spinner.ts';
+import { DownloadIcon } from '@microeinhundert/studio-icons/shared/ui/download.ts';
+import { InfoIcon } from '@microeinhundert/studio-icons/shared/ui/info.ts';
+import { AmbientBackdropStill } from '@microeinhundert/studio-ui/shared/ui/ambient-backdrop/ambient-backdrop-still.ts';
+import { Eyebrow } from '@microeinhundert/studio-ui/shared/ui/eyebrow/eyebrow.ts';
+import { IconButton } from '@microeinhundert/studio-ui/shared/ui/icon-button/icon-button.ts';
+import { IMAGE_SHEEN } from '@microeinhundert/studio-ui/shared/ui/loading/loading.ts';
+import { Spinner } from '@microeinhundert/studio-ui/shared/ui/spinner/spinner.ts';
 import { Array, Function, Option, Predicate } from 'effect';
 
 import { actionName, cardEyebrow, imageName, isGenerating, pictureNote, type ResultCardPlace } from '#src/features/results/model/result-card-summary.ts';

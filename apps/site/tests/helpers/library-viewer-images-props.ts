@@ -1,4 +1,4 @@
-import { IDLE } from '@studio/ui/shared/model/mutation-progress.ts';
+import { IDLE } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Option } from 'effect';
 
 import { cardImage } from '#src/features/results/model/viewer-image.ts';

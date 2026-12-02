@@ -15,7 +15,7 @@ import { PageShell } from '#src/shared/ui/page-shell/page-shell.ts';
  * Loads the page of groups again, for the "Try again" of a failed listing: it does nothing itself, and its run marks
  * the entry of the page it starts at stale, which refetches it.
  */
-export class RetryGroups extends Command.Service<RetryGroups>()('@studio/site/pages/groups/groups-page/groups-page/RetryGroups', {
+export class RetryGroups extends Command.Service<RetryGroups>()('@microeinhundert/studio-site/pages/groups/groups-page/groups-page/RetryGroups', {
   args: ListingStartSchema,
   invalidates: (start) => {
     return [ListGroups.entry(start)];

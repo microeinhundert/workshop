@@ -1,5 +1,5 @@
 import { Validation } from '@effect/ui';
-import { IDLE } from '@studio/ui/shared/model/mutation-progress.ts';
+import { IDLE } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Option } from 'effect';
 
 import { ADDITION_COPY, CountEntryCodec } from '#src/features/generations/model/group-addition.ts';

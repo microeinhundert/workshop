@@ -1,5 +1,5 @@
-import { LookupTable } from '@studio/effect-kit';
-import type { Location } from '@studio/shell-syntax';
+import { LookupTable } from '@microeinhundert/effect-kit';
+import type { Location } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Function, Option, pipe, Result } from 'effect';
 
 import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';

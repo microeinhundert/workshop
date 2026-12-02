@@ -1,4 +1,4 @@
-import { programName } from '@studio/shell-syntax';
+import { programName } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Match, Option, pipe, RegExp, String } from 'effect';
 
 import type { CommandCall } from '#src/features/command/model/command-call.ts';

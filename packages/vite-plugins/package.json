@@ -1,5 +1,5 @@
 {
-  "name": "@studio/vite-plugins",
+  "name": "@microeinhundert/studio-vite-plugins",
   "private": true,
   "description": "The Studio's Vite plugins: CSS module scoping with generated class-name typings, the browser bundle embedded into the Worker as the virtual studio:assets module, the start of the Worker's clock and the Effect UI DevTools under vp dev.",
   "type": "module",
@@ -26,7 +26,7 @@
   "dependencies": {
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@e0b7cec",
     "@jridgewell/sourcemap-codec": "1.6.0",
-    "@studio/effect-kit": "*",
+    "@microeinhundert/effect-kit": "*",
     "effect": "4.1.6",
     "postcss": "8.5.33",
     "vite-css-modules": "1.16.1",
@@ -36,8 +36,8 @@
     "@effect/platform-node": "4.1.6",
     "@effect/tsgo": "0.73.4",
     "@effect/vitest": "4.1.6",
-    "@studio/oxlint-config": "*",
-    "@studio/typescript-config": "*",
+    "@microeinhundert/oxlint-config": "*",
+    "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.0",
     "eslint-plugin-perfectionist": "5.14.0",

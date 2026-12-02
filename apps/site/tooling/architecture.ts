@@ -1,5 +1,5 @@
-import type { Architecture, RoleRule } from '@studio/architecture-lint/architecture';
-import { LookupTable } from '@studio/effect-kit';
+import type { Architecture, RoleRule } from '@microeinhundert/architecture-lint/architecture';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { HashMap, Tuple } from 'effect';
 
 /**
@@ -22,7 +22,7 @@ export type SourceRole = 'application' | 'composition' | 'contract' | 'domain' |
  */
 const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
   application: {
-    packages: ['@studio/effect-kit', 'effect'],
+    packages: ['@microeinhundert/effect-kit', 'effect'],
     roles: ['application', 'domain', 'kernel'],
   },
   composition: {
@@ -30,27 +30,27 @@ const ROLE_RULES = LookupTable.make<SourceRole, RoleRule<SourceRole>>({
     roles: ['application', 'composition', 'contract', 'domain', 'inbound', 'kernel', 'outbound', 'presentation'],
   },
   contract: {
-    packages: ['@studio/effect-kit', 'effect'],
+    packages: ['@microeinhundert/effect-kit', 'effect'],
     roles: ['contract', 'domain', 'kernel'],
   },
   domain: {
-    packages: ['@studio/effect-kit', 'effect'],
+    packages: ['@microeinhundert/effect-kit', 'effect'],
     roles: ['domain', 'kernel'],
   },
   inbound: {
-    packages: ['@effect/ui', '@studio/effect-kit', 'effect'],
+    packages: ['@effect/ui', '@microeinhundert/effect-kit', 'effect'],
     roles: ['application', 'contract', 'domain', 'inbound', 'kernel', 'presentation'],
   },
   kernel: {
-    packages: ['@studio/effect-kit', 'effect'],
+    packages: ['@microeinhundert/effect-kit', 'effect'],
     roles: ['domain', 'kernel'],
   },
   outbound: {
-    packages: ['@cloudflare/workers-types', '@studio/effect-kit', 'effect', 'purejsimage'],
+    packages: ['@cloudflare/workers-types', '@microeinhundert/effect-kit', 'effect', 'purejsimage'],
     roles: ['domain', 'kernel', 'outbound'],
   },
   presentation: {
-    packages: ['@effect/ui', '@effect/ui-devtools', '@effect/ui-kit', '@studio/effect-kit', 'effect'],
+    packages: ['@effect/ui', '@effect/ui-devtools', '@effect/ui-kit', '@microeinhundert/effect-kit', 'effect'],
     roles: ['contract', 'domain', 'kernel', 'presentation'],
   },
 });
@@ -97,17 +97,17 @@ const FOLDER_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
 
 /**
  * Modules of the workspace packages with their role, below every layer of the Site: the UI kit's mutation progress is a
- * plain value the domain may describe, every other module of `@studio/ui` and every icon of `@studio/icons` is
- * presentation, and the modules of `@studio/image-search` take the role of their segment: its provider adapters
+ * plain value the domain may describe, every other module of `@microeinhundert/studio-ui` and every icon of `@microeinhundert/studio-icons` is
+ * presentation, and the modules of `@microeinhundert/studio-image-search` take the role of their segment: its provider adapters
  * (`api/`) are outbound, its search (`lib/`) application and its records and rules (`model/`) domain.
  */
 const PACKAGE_ROLES: readonly (readonly [RegExp, SourceRole])[] = [
-  [/^@studio\/ui\/shared\/model\/mutation-progress\.ts$/u, 'domain'],
-  [/^@studio\/ui\//u, 'presentation'],
-  [/^@studio\/icons\//u, 'presentation'],
-  [/^@studio\/image-search\/(?:.+\/)?api\//u, 'outbound'],
-  [/^@studio\/image-search\/(?:.+\/)?lib\//u, 'application'],
-  [/^@studio\/image-search\/(?:.+\/)?model\//u, 'domain'],
+  [/^@microeinhundert\/studio-ui\/shared\/model\/mutation-progress\.ts$/u, 'domain'],
+  [/^@microeinhundert\/studio-ui\//u, 'presentation'],
+  [/^@microeinhundert\/studio-icons\//u, 'presentation'],
+  [/^@microeinhundert\/studio-image-search\/(?:.+\/)?api\//u, 'outbound'],
+  [/^@microeinhundert\/studio-image-search\/(?:.+\/)?lib\//u, 'application'],
+  [/^@microeinhundert\/studio-image-search\/(?:.+\/)?model\//u, 'domain'],
 ];
 
 /**

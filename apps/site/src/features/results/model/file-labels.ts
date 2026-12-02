@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Function, Option } from 'effect';
 
 import { byteSizeLabel } from '#src/shared/lib/byte-size-label.ts';

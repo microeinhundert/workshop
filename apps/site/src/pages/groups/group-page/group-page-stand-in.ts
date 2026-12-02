@@ -1,4 +1,4 @@
-import { Placeholder } from '@studio/ui/shared/ui/placeholder/placeholder.ts';
+import { Placeholder } from '@microeinhundert/studio-ui/shared/ui/placeholder/placeholder.ts';
 import { Array, DateTime, Option } from 'effect';
 
 import { type GroupItemSchema, GroupStateSchema } from '#src/features/generations/model/group-views.ts';

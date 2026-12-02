@@ -1,4 +1,4 @@
 {
-  "extends": "@studio/typescript-config/node.json",
+  "extends": "@microeinhundert/typescript-config/node.json",
   "include": ["vite.config.ts"]
 }

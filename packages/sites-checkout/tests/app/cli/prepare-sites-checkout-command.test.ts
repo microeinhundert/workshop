@@ -19,7 +19,7 @@ layer(NodeServices.layer, {
   it.effect('refuses a directory that is no checkout of the apps/site/ subtree', () => {
     return Effect.gen(function* () {
       const checkout = yield* unhostedCheckout({
-        name: '@studio/site',
+        name: '@microeinhundert/studio-site',
       });
 
       const failure = yield* Effect.flip(prepareSitesCheckout([checkout]));

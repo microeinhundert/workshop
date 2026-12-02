@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Function, Match, Number, Option, Order, pipe, type Predicate, Result, Schema, String } from 'effect';
 
 import type { AuthenticityStatus } from '#src/shared/model/authenticity.ts';

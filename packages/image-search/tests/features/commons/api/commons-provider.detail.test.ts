@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { firstRequest } from '@studio/test-kit/features/http/lib/fetch-stub.ts';
+import { firstRequest } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { ByteSize, Effect, Function, pipe, String, Struct } from 'effect';
 
 import { CaptureDateEvidence } from '#src/shared/model/capture-date.ts';

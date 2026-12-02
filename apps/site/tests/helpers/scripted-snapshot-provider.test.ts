@@ -1,6 +1,6 @@
 import { assert, it } from '@effect/vitest';
-import type { SnapshotDownloadTarget } from '@studio/image-search/shared/model/snapshot-download-target.ts';
-import { answerAlways, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import type { SnapshotDownloadTarget } from '@microeinhundert/studio-image-search/shared/model/snapshot-download-target.ts';
+import { answerAlways, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Effect, Option, Stream } from 'effect';
 
 import { scriptedSnapshotFiles } from '#tests/helpers/scripted-snapshot-provider.ts';

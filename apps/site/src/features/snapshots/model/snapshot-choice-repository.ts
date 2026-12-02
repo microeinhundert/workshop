@@ -1,5 +1,5 @@
-import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
-import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import type { SnapshotId } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
 import { Context, type DateTime, type Option } from 'effect';
 
 import type { SnapshotAssessment, SnapshotFavorite, SnapshotPreferences, SnapshotRejectionChoice } from '#src/features/snapshots/model/snapshot-choices.ts';
@@ -43,4 +43,4 @@ export interface SnapshotChoiceRepository {
  *
  * @effect-leakable-service
  */
-export class SnapshotChoices extends Context.Service<SnapshotChoices, SnapshotChoiceRepository>()('@studio/site/features/snapshots/model/snapshot-choice-repository/SnapshotChoices') {}
+export class SnapshotChoices extends Context.Service<SnapshotChoices, SnapshotChoiceRepository>()('@microeinhundert/studio-site/features/snapshots/model/snapshot-choice-repository/SnapshotChoices') {}

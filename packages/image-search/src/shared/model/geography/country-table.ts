@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 
 import { CENTRAL_EUROPE_BOUNDARIES } from '#src/shared/model/geography/central-europe-boundaries.ts';
 import type { CountryDefinition } from '#src/shared/model/geography/country-boundary.ts';

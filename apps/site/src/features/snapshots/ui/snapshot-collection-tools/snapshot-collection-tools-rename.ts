@@ -1,8 +1,8 @@
 import type { Html } from '@effect/ui/html';
-import { GroupsIcon } from '@studio/icons/shared/ui/groups.ts';
-import { Button } from '@studio/ui/shared/ui/button/button.ts';
-import { FORM_FIELD_CONTROL, FormField } from '@studio/ui/shared/ui/form-field/form-field.ts';
-import { Form } from '@studio/ui/shared/ui/form/form.ts';
+import { GroupsIcon } from '@microeinhundert/studio-icons/shared/ui/groups.ts';
+import { Button } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { FORM_FIELD_CONTROL, FormField } from '@microeinhundert/studio-ui/shared/ui/form-field/form-field.ts';
+import { Form } from '@microeinhundert/studio-ui/shared/ui/form/form.ts';
 
 import { MAX_COLLECTION_NAME_LENGTH } from '#src/features/snapshots/model/snapshot-collections.ts';
 import { SnapshotCollectionToolsMessage } from '#src/features/snapshots/ui/snapshot-collection-tools/snapshot-collection-tools-messages.ts';

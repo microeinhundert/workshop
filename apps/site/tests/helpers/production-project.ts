@@ -22,8 +22,8 @@ const isSourceModule = (path: string) => {
  * import graph names their modules by these paths; the architecture names them by package specifier.
  */
 const PACKAGE_SOURCES: readonly (readonly [string, string])[] = [
-  ['@studio/icons', '../../packages/icons/src'],
-  ['@studio/ui', '../../packages/ui/src'],
+  ['@microeinhundert/studio-icons', '../../packages/icons/src'],
+  ['@microeinhundert/studio-ui', '../../packages/ui/src'],
 ];
 
 /**
@@ -159,7 +159,7 @@ export type AnalyzedProject = Effect.Success<typeof loadProject>;
 /**
  * The analyzed production code, loaded once for every check of the suite.
  */
-export class Project extends Context.Service<Project, AnalyzedProject>()('@studio/site/tests/helpers/production-project/Project') {}
+export class Project extends Context.Service<Project, AnalyzedProject>()('@microeinhundert/studio-site/tests/helpers/production-project/Project') {}
 
 /**
  * Loads the project from disk with Node's file system.
@@ -168,7 +168,7 @@ export const projectLayer = Layer.effect(Project, loadProject).pipe(Layer.provid
 
 /**
  * Package specifier of a module in a workspace package's source folder (`../../packages/ui/src/shared/ui/modal/modal.ts` →
- * `@studio/ui/shared/ui/modal/modal.ts`), or none for any other path.
+ * `@microeinhundert/studio-ui/shared/ui/modal/modal.ts`), or none for any other path.
  */
 export const workspaceSpecifierOf = (path: string) => {
   return Option.map(

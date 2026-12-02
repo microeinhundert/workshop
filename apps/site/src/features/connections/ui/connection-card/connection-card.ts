@@ -1,5 +1,5 @@
 import type { Html } from '@effect/ui/html';
-import { Chip, ChipDot } from '@studio/ui/shared/ui/chip/chip.ts';
+import { Chip, ChipDot } from '@microeinhundert/studio-ui/shared/ui/chip/chip.ts';
 import type { Option, Redacted } from 'effect';
 
 import { connectionLabel, type ConnectionView, noticeTone } from '#src/features/connections/model/connection-view.ts';

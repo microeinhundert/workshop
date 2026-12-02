@@ -1,5 +1,5 @@
 ---- MODULE SnapshotPaging ----
-\* The snapshot search paging protocol of @studio/image-search (the files are under packages/image-search/src/shared/):
+\* The snapshot search paging protocol of @microeinhundert/studio-image-search (the files are under packages/image-search/src/shared/):
 \*   lib/snapshot-search.ts   (searchSnapshots, scanProviders, pageOf)
 \*   lib/snapshot-round.ts    (takeAnswers, takeRound, shownAfter, finishRound)
 \*   lib/snapshot-scan.ts     (firstScan, isAsked, isScanDone, takeInto, isTransientFailure, cursorPositionOf)

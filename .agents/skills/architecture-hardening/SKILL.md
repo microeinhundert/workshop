@@ -204,7 +204,7 @@ Each wave is one issue, with its acceptance criteria as task-list boxes and a tr
 Run, and report the exact output:
 
 - `npm run check` (format, lint with type-checking, tests, boundaries);
-- `npx turbo run build --filter=@studio/site`;
+- `npx turbo run build --filter=@microeinhundert/studio-site`;
 - the formal task, once it exists;
 - `npm run test:browser` from `apps/site/`, for any change visible in the UI.
 

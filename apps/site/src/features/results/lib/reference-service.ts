@@ -103,7 +103,7 @@ const make = Effect.gen(function* () {
  * Serves the reference images a generation was submitted with to the generation's owner: previews rendered from
  * them and their originals.
  */
-export class ReferenceService extends Context.Service<ReferenceService>()('@studio/site/features/results/lib/reference-service/ReferenceService', {
+export class ReferenceService extends Context.Service<ReferenceService>()('@microeinhundert/studio-site/features/results/lib/reference-service/ReferenceService', {
   make,
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make);

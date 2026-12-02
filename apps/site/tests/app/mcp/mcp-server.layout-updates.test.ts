@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { forgetCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { forgetCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Effect } from 'effect';
 
 import { PERSON_ROW, REPLACEMENT_ROW } from '#tests/helpers/draft-inputs.ts';

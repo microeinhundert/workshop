@@ -1,8 +1,8 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { DownloadIcon } from '@studio/icons/shared/ui/download.ts';
-import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
-import { Button, type ButtonVariant } from '@studio/ui/shared/ui/button/button.ts';
+import { DownloadIcon } from '@microeinhundert/studio-icons/shared/ui/download.ts';
+import { InfoIcon } from '@microeinhundert/studio-icons/shared/ui/info.ts';
+import { Button, type ButtonVariant } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
 import { Array, Function, Option, String } from 'effect';
 
 import { imageSummary, type ResultCardPlace } from '#src/features/results/model/result-card-summary.ts';

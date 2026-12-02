@@ -1,4 +1,4 @@
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
 import { Effect, pipe, Result, Schema, String } from 'effect';
 import { Url } from 'effect/http';
 import type { Plugin } from 'vite';

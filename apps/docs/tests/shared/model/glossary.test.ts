@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { unindent } from '@studio/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
 import { Effect } from 'effect';
 
 import { glossaryPage, glossaryTerms, termAnchor } from '#src/shared/model/glossary.ts';

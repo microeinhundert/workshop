@@ -1,5 +1,5 @@
-import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
-import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
+import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
+import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
 import { Function, Option } from 'effect';
 
 import { cameraLabel, captureDateLabel, fileSizeLabel, formatLabel } from '#src/features/snapshots/model/snapshot-detail-facts.ts';

@@ -1,4 +1,4 @@
-import { ruleTester } from '@studio/oxlint-config/rule-tester';
+import { ruleTester } from '@microeinhundert/oxlint-config/rule-tester';
 
 import { requireSettleCall } from '#src/app/lint/require-settle-call.ts';
 

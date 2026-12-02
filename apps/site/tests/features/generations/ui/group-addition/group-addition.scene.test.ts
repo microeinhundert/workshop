@@ -4,7 +4,7 @@ import { Form, FormEvents } from '@effect/ui-kit';
 import { HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import { InertPage } from '@studio/ui/shared/ui/modal/inert-page.ts';
+import { InertPage } from '@microeinhundert/studio-ui/shared/ui/modal/inert-page.ts';
 import { Effect } from 'effect';
 
 import { GroupAdditionMessage } from '#src/features/generations/ui/group-addition/group-addition-messages.ts';

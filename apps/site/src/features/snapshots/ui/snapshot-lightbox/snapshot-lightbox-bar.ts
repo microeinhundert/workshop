@@ -1,9 +1,9 @@
 import type { Html } from '@effect/ui/html';
-import { EyeOffIcon } from '@studio/icons/shared/ui/eye-off.ts';
-import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
-import { StarIcon } from '@studio/icons/shared/ui/star.ts';
-import { ActionPill, ActionPillButton } from '@studio/ui/shared/ui/action-pill/action-pill.ts';
-import type { SheetParts } from '@studio/ui/shared/ui/sheet/sheet.ts';
+import { EyeOffIcon } from '@microeinhundert/studio-icons/shared/ui/eye-off.ts';
+import { InfoIcon } from '@microeinhundert/studio-icons/shared/ui/info.ts';
+import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
+import { ActionPill, ActionPillButton } from '@microeinhundert/studio-ui/shared/ui/action-pill/action-pill.ts';
+import type { SheetParts } from '@microeinhundert/studio-ui/shared/ui/sheet/sheet.ts';
 
 import { FAVORITE_LABEL } from '#src/features/generations/model/favorite-display.ts';
 import { SnapshotLightboxMessage } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';

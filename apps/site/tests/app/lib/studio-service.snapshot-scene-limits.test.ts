@@ -1,7 +1,7 @@
 import { assert, layer } from '@effect/vitest';
-import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
-import { LicenceNotPermitted } from '@studio/image-search/shared/model/snapshot-failures.ts';
-import { recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import type { SnapshotDetail } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
+import { LicenceNotPermitted } from '@microeinhundert/studio-image-search/shared/model/snapshot-failures.ts';
+import { recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, ByteSize, Effect, Number, Option, Ref, Stream } from 'effect';
 
 import { StudioService } from '#src/app/lib/studio-service.ts';

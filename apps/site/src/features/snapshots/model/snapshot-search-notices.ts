@@ -1,4 +1,4 @@
-import { SnapshotProviderNameSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
+import { SnapshotProviderNameSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
 import { Array, Schema } from 'effect';
 
 import { captureDateNotes, issueLabel } from '#src/features/snapshots/model/snapshot-provider-notes.ts';

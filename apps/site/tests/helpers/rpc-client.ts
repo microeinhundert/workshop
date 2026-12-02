@@ -1,4 +1,4 @@
-import { stubClient } from '@studio/test-kit/features/http/lib/http-client-stub.ts';
+import { stubClient } from '@microeinhundert/test-kit/features/http/lib/http-client-stub.ts';
 import { Array, Effect, flow, Function, Option, type Scope, String } from 'effect';
 import { HttpClient, HttpClientRequest } from 'effect/http';
 import { RpcClient, type RpcClientError, RpcSerialization } from 'effect/rpc';

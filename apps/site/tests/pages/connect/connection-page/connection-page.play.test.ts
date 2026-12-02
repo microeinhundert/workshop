@@ -4,7 +4,7 @@ import { Component, type MessageLog } from '@effect/ui';
 import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { inertHtmlHost } from '@studio/test-kit/features/views/lib/inert-html-host.ts';
+import { inertHtmlHost } from '@microeinhundert/test-kit/features/views/lib/inert-html-host.ts';
 import { Array, Effect, Layer, pipe, Predicate, String } from 'effect';
 
 import { ConnectionStatus } from '#src/features/connections/client/connection-queries.ts';

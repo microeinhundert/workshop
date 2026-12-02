@@ -1,5 +1,5 @@
-import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { HOUSE_LINT } from '@studio/oxlint-config/preset';
+import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
+import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -17,7 +17,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 ];
 
 /**
- * The lint configuration for this package: the shared preset of `@studio/oxlint-config` with its house rules, with
+ * The lint configuration for this package: the shared preset of `@microeinhundert/oxlint-config` with its house rules, with
  * this package's import alias and exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {

@@ -2,9 +2,9 @@
 
 import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
-import { renderedView } from '@studio/test-kit/features/views/lib/rendered-view.ts';
-import { stylesheetCss } from '@studio/test-kit/features/views/lib/stylesheet-css.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
+import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
+import { stylesheetCss } from '@microeinhundert/test-kit/features/views/lib/stylesheet-css.ts';
 import { Array, Effect } from 'effect';
 
 import { Chip, ChipDot } from '#src/shared/ui/chip/chip.ts';

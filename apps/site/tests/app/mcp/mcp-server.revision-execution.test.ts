@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
+import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
 import { Array, Effect, MutableRef, pipe, String } from 'effect';
 
 import { GENERATION_MODE_OPTIONS, type GenerationModeAnswerSchema } from '#src/features/drafts/model/generation-mode.ts';

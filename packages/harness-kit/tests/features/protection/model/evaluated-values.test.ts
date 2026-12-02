@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { parse } from '@studio/shell-syntax';
+import { parse } from '@microeinhundert/harness-kit-shell-syntax';
 
 import { evaluationKnown } from '#src/features/protection/model/evaluated-values.ts';
 import { lineBindings } from '#src/features/protection/model/line-bindings.ts';

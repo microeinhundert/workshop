@@ -1,4 +1,4 @@
-import type { Location } from '@studio/shell-syntax';
+import type { Location } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Function, Option } from 'effect';
 
 import { GitReads } from '#src/features/git/api/git-reads.ts';

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { SnapshotIdSchema } from '@studio/image-search/shared/model/snapshot-id.ts';
-import { firstOf } from '@studio/test-kit/shared/lib/first-of.ts';
-import { answerAlways, recordedCalls } from '@studio/test-kit/shared/lib/scripted-operation.ts';
+import { SnapshotIdSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-id.ts';
+import { firstOf } from '@microeinhundert/test-kit/shared/lib/first-of.ts';
+import { answerAlways, recordedCalls } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
 import { Array, Effect } from 'effect';
 
 import { scriptedSnapshotSearch } from '#tests/helpers/scripted-snapshot-provider.ts';

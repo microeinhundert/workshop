@@ -87,7 +87,7 @@ describe('house/readonly-types Readonly wrappers', () => {
         output: null,
       },
       {
-        code: "import type { Crate } from '@studio/crates'; type Crates = Readonly<Crate>;",
+        code: "import type { Crate } from '@microeinhundert/crates'; type Crates = Readonly<Crate>;",
         errors: [
           {
             messageId: 'readonlyGeneric',

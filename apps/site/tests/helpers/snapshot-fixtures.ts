@@ -1,9 +1,9 @@
-import { CaptureDateEvidence } from '@studio/image-search/shared/model/capture-date.ts';
-import { type SnapshotDetail, SnapshotDetailSchema } from '@studio/image-search/shared/model/snapshot-detail.ts';
-import { UNKNOWN_LOCATION } from '@studio/image-search/shared/model/snapshot-location.ts';
-import { ProviderStatusSchema, type SnapshotScan } from '@studio/image-search/shared/model/snapshot-page.ts';
-import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import { snapshotWith } from '@studio/image-search/tests/helpers/snapshots.ts';
+import { CaptureDateEvidence } from '@microeinhundert/studio-image-search/shared/model/capture-date.ts';
+import { type SnapshotDetail, SnapshotDetailSchema } from '@microeinhundert/studio-image-search/shared/model/snapshot-detail.ts';
+import { UNKNOWN_LOCATION } from '@microeinhundert/studio-image-search/shared/model/snapshot-location.ts';
+import { ProviderStatusSchema, type SnapshotScan } from '@microeinhundert/studio-image-search/shared/model/snapshot-page.ts';
+import type { Snapshot } from '@microeinhundert/studio-image-search/shared/model/snapshot.ts';
+import { snapshotWith } from '@microeinhundert/studio-image-search/tests/helpers/snapshots.ts';
 import { ByteSize, DateTime, Struct } from 'effect';
 import { TestClock } from 'effect/testing';
 

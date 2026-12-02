@@ -7,7 +7,7 @@ import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { staticString } from '../../shared/lib/static-name.ts';
 
 /**
- * The tag that removes a snippet's indentation, `unindent` of `@studio/effect-kit`.
+ * The tag that removes a snippet's indentation, `unindent` of `@microeinhundert/effect-kit`.
  */
 const UNINDENT_TAG = 'unindent';
 
@@ -22,9 +22,9 @@ const INDENTED = /^[\t ]/u;
 const LINE_BREAK = '\n';
 
 /**
- * What a report adds where `@studio/effect-kit` cannot be imported.
+ * What a report adds where `@microeinhundert/effect-kit` cannot be imported.
  */
-const FALLBACK = 'where that package is unavailable (`@studio/oxlint-config`, which `@studio/effect-kit` lints with), indent the lines with the code where the indentation does not matter.';
+const FALLBACK = 'where that package is unavailable (`@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with), indent the lines with the code where the indentation does not matter.';
 
 /**
  * Whether a template literal is the template of an `unindent` tag.
@@ -109,8 +109,8 @@ const isLineArrayJoin = (call: ESTree.CallExpression) => {
 
 /**
  * Requires a multi-line template literal to be indented with the code around it: a line at column 0 breaks the
- * surrounding indentation. Indent the snippet with its code and tag it with `unindent` from `@studio/effect-kit`, which
- * removes that indentation again (`@studio/oxlint-config`, which `@studio/effect-kit` lints with, indents its snippets
+ * surrounding indentation. Indent the snippet with its code and tag it with `unindent` from `@microeinhundert/effect-kit`, which
+ * removes that indentation again (`@microeinhundert/oxlint-config`, which `@microeinhundert/effect-kit` lints with, indents its snippets
  * where the indentation does not matter). A snippet built by joining an array of string or template literals with a line
  * break is reported too, to be written as one such template literal.
  */
@@ -141,11 +141,11 @@ export const requireUnindent = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require multi-line snippets to be template literals indented with their code, through the `unindent` tag of `@studio/effect-kit`.',
+      description: 'Require multi-line snippets to be template literals indented with their code, through the `unindent` tag of `@microeinhundert/effect-kit`.',
     },
     messages: {
-      columnZeroLine: `This template literal continues at column 0. Indent its lines with the surrounding code and tag it with \`unindent\` from \`@studio/effect-kit\`, which removes that indentation; ${FALLBACK}`,
-      lineArrayJoin: `This joins lines written out with a line break. Write them as one template literal indented with the surrounding code and tagged with \`unindent\` from \`@studio/effect-kit\`; ${FALLBACK}`,
+      columnZeroLine: `This template literal continues at column 0. Indent its lines with the surrounding code and tag it with \`unindent\` from \`@microeinhundert/effect-kit\`, which removes that indentation; ${FALLBACK}`,
+      lineArrayJoin: `This joins lines written out with a line break. Write them as one template literal indented with the surrounding code and tagged with \`unindent\` from \`@microeinhundert/effect-kit\`; ${FALLBACK}`,
     },
     type: 'suggestion',
   },

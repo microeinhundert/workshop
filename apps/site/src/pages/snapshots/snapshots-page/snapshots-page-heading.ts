@@ -1,7 +1,7 @@
 import type { Html } from '@effect/ui/html';
-import { StarIcon } from '@studio/icons/shared/ui/star.ts';
-import { ButtonLink } from '@studio/ui/shared/ui/button/button.ts';
-import { IconButtonLink } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
+import { StarIcon } from '@microeinhundert/studio-icons/shared/ui/star.ts';
+import { ButtonLink } from '@microeinhundert/studio-ui/shared/ui/button/button.ts';
+import { IconButtonLink } from '@microeinhundert/studio-ui/shared/ui/icon-button/icon-button.ts';
 import { Array, Function, Number, Option, pipe, Predicate } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 

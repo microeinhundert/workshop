@@ -62,4 +62,4 @@ export interface ReferencePreviewRenderer {
 /**
  * The reference preview service the reading of a draft depends on.
  */
-export class ReferencePreviews extends Context.Service<ReferencePreviews, ReferencePreviewRenderer>()('@studio/site/features/drafts/model/reference-preview/ReferencePreviews') {}
+export class ReferencePreviews extends Context.Service<ReferencePreviews, ReferencePreviewRenderer>()('@microeinhundert/studio-site/features/drafts/model/reference-preview/ReferencePreviews') {}

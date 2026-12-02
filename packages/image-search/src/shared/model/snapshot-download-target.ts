@@ -1,4 +1,4 @@
-import { LookupTable } from '@studio/effect-kit';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Match, Number, Option, Result, Schema } from 'effect';
 
 import type { LicenceMode } from '#src/shared/model/licence.ts';

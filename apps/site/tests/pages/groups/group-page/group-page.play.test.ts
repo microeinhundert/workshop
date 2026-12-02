@@ -4,7 +4,7 @@ import { Component } from '@effect/ui';
 import { HtmlLocator, HtmlPlay, ssr } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { assert, describe, layer } from '@effect/vitest';
-import { accessibilityViolations } from '@studio/test-kit/features/views/lib/accessibility.ts';
+import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { Effect, Function, Stream } from 'effect';
 
 import { GroupStatus } from '#src/features/generations/client/group-queries.ts';

@@ -4,9 +4,9 @@ import { Drawer, DrawerEvents } from '@effect/ui-kit';
 import { HtmlLocator, HtmlScene } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
-import { InertPage } from '@studio/ui/shared/ui/modal/inert-page.ts';
-import { TrackZoomGestures } from '@studio/ui/shared/ui/pan-zoom/zoom-gestures.ts';
-import { Slides } from '@studio/ui/shared/ui/snap-strip/follow-slides.ts';
+import { InertPage } from '@microeinhundert/studio-ui/shared/ui/modal/inert-page.ts';
+import { TrackZoomGestures } from '@microeinhundert/studio-ui/shared/ui/pan-zoom/zoom-gestures.ts';
+import { Slides } from '@microeinhundert/studio-ui/shared/ui/snap-strip/follow-slides.ts';
 import { Effect } from 'effect';
 
 import { cardImage } from '#src/features/results/model/viewer-image.ts';
