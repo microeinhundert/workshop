@@ -9,8 +9,8 @@ import { Effect, Predicate } from 'effect';
 
 import { SnapshotLightboxEvents } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-messages.ts';
 import { SnapshotLightbox } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.ts';
+import { CopySnapshotId } from '#src/pages/snapshots/snapshots-page/snapshots-page-commands.ts';
 import { SnapshotsPageMessage } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
-import { CopySnapshotId } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { CLEAN_SCAN, commonsSnapshotTakenOn } from '#tests/helpers/snapshot-fixtures.ts';
 import { snapshotsPageScene } from '#tests/helpers/snapshots-page-scene.ts';

@@ -114,6 +114,15 @@ describe('studio/require-block-comments', () => {
           ],
           name: 'an exported declare function',
         },
+        {
+          code: '/**\n * Runs.\n */\nconst run = Effect.gen(function* () {\n  const helper = () => {\n    return 1;\n  };\n  return helper;\n});',
+          errors: [
+            {
+              message: '`const helper = () => {` needs a multiline /** ... */ block comment: every function, class, method, interface, type alias, enum and module-level constant has one, nested functions included.',
+            },
+          ],
+          name: 'a function constant nested in a generator names itself',
+        },
       ],
       valid: [],
     });

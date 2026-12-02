@@ -49,7 +49,13 @@ describe('the mirrored source of a test file', () => {
     {
       file: 'src/app/worker.test.ts',
     },
-  ])('ignores $file, which is not a test file', ({ file }) => {
+    {
+      file: 'tests/files/topbar-height.test.ts',
+    },
+    {
+      file: 'tests/files/css/topbar-height.test.ts',
+    },
+  ])('ignores $file, which is not a test file or tests a file that is no module', ({ file }) => {
     const mirrored = mirroredSources(file);
 
     assertNone(mirrored);

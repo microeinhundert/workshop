@@ -10,6 +10,7 @@ import { IMAGES, SlideHost, type SlideHostProps } from '#tests/helpers/viewer-sl
 
 import styles from '#src/features/results/ui/viewer-slide/viewer-slide.module.css';
 import ambient from '@studio/ui/shared/ui/ambient-backdrop/ambient-backdrop.module.css';
+import position from '@studio/ui/shared/ui/viewer-position/viewer-position.module.css';
 import title from '@studio/ui/shared/ui/viewer-title/viewer-title.module.css';
 
 /**
@@ -37,7 +38,7 @@ layer(TestHost.layer())('Viewer slide', (it) => {
           slide.querySelector(`.${styles.picture}`)?.getAttribute('alt'),
           slide.querySelector(`.${ambient.backdrop}`)?.getAttribute('aria-hidden'),
           slide.querySelector(`.${title.title}`)?.textContent,
-          slide.querySelector(`.${styles.position}`)?.textContent,
+          slide.querySelector(`.${position.position}`)?.textContent,
         ],
         ['slide-draft-ready', `${IMAGES.get('ready').label}, 2 of 3`, IMAGES.get('ready').label, 'true', 'Nov 19, 2026', '2 of 3'],
       );

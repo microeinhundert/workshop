@@ -1,22 +1,36 @@
 import { NodeSocketServer } from '@effect/platform-node';
-import { Effect } from 'effect';
+import { Effect, Function, Option } from 'effect';
 import { NetAddress } from 'effect/net';
 
 /**
- * Where a free port is looked for: the loopback interface, which the dev server listens on.
+ * The host the Site is reached at and its dev server listens on: the probe for a free port and the origin both use it,
+ * so a port free for the probe is free where the dev server binds, whichever address `localhost` resolves to.
  */
-const LOOPBACK = {
-  host: '127.0.0.1',
+export const SITE_HOST = 'localhost';
+
+/**
+ * The origin of a Site whose dev server listens on `port`.
+ */
+export const siteOrigin = (port: number) => {
+  return `http://${SITE_HOST}:${port}`;
+};
+
+/**
+ * Where a free port is looked for: the Site's host, where the OS picks the port.
+ */
+const PROBE = {
+  host: SITE_HOST,
   port: 0,
 };
 
 /**
- * A port of the loopback interface that nothing listens on: the one the operating system gives a listener on port 0,
- * closed again before this returns, so a dev server can take it. Two runs at once never get the same port, as they
- * would with a fixed one.
+ * A port of the Site's host that nothing listens on: the one the operating system gives a listener on port 0,
+ * closed again before this returns, so a dev server can take it. Two runs at once rarely get the same port, as they
+ * would with a fixed one; another process can still take it between this probe and the dev server, which the port
+ * check before the server starts then reports.
  */
 export const freePort = Effect.gen(function* () {
-  const listener = yield* NodeSocketServer.make(LOOPBACK);
+  const listener = yield* NodeSocketServer.make(PROBE);
 
   if (!NetAddress.isInetAddress(listener.address)) {
     return yield* Effect.die('A TCP listener has an internet address.');
@@ -24,3 +38,13 @@ export const freePort = Effect.gen(function* () {
 
   return listener.address.port;
 }).pipe(Effect.scoped);
+
+/**
+ * The port a Site's dev server takes: the one the caller chose, or a free one.
+ */
+export const sitePort = (chosen: Option.Option<number>) => {
+  return Option.match(chosen, {
+    onNone: Function.constant(freePort),
+    onSome: Effect.succeed,
+  });
+};

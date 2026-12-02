@@ -20,7 +20,7 @@ import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
  * and whether the timings count.
  */
 interface VerifyCommandOptions extends VerificationOptions {
-  readonly port: number;
+  readonly port: Option.Option<number>;
   readonly references: Option.Option<string>;
 }
 
@@ -71,7 +71,7 @@ const growthReport = (earlier: Option.Option<ModuleSizes>, pages: readonly Captu
  * Captures every state with its spec checking the pages against the screenshots in the screenshots folder, and returns
  * what the specs measured and checked.
  */
-const checkedCapture = Effect.fnUntraced(function* (screenshots: string, port: number) {
+const checkedCapture = Effect.fnUntraced(function* (screenshots: string, port: Option.Option<number>) {
   const fileSystem = yield* FileSystem.FileSystem;
   const outputs = yield* fileSystem.makeTempDirectoryScoped();
 

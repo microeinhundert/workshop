@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { DateTime, Duration, Effect, Layer } from 'effect';
+import { DateTime, Duration, Effect, Layer, Option } from 'effect';
 
 import { specWorkspace } from '#src/features/authoring/api/spec-workspace.ts';
 import { FIXED_CASE } from '#src/features/authoring/model/fixed-case.ts';
@@ -29,7 +29,7 @@ layer(runLayer)('Plan run', (it) => {
           return Effect.die('a case past the deadline was authored');
         },
         deadline: DateTime.subtractDuration(now, Duration.minutes(1)),
-        port: 0,
+        port: Option.none(),
         results: workspace.folder,
         workspace,
       }).pipe(Effect.provideService(SiteSpecs, siteSpecs));

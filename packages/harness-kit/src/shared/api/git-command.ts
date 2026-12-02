@@ -32,9 +32,10 @@ const gitFailed = (root: string, args: readonly string[], why: string) => {
 
 /**
  * Runs git with the given arguments in a working copy and gives its exit code and output, whatever the exit code; fails
- * with `GitFailed` when git cannot run, is stopped by a signal or takes longer than 10 seconds.
+ * with `GitFailed` when git cannot run, is stopped by a signal or takes longer than the given limit (10 seconds when
+ * none is given).
  */
-export const gitRun = Effect.fn('gitRun')(function* (root: string, args: readonly string[]) {
+export const gitRun = Effect.fn('gitRun')(function* (root: string, args: readonly string[], timeout: Duration.Duration = GIT_TIMEOUT) {
   return yield* runProcess(
     ChildProcess.make('git', args, {
       cwd: root,
@@ -44,7 +45,7 @@ export const gitRun = Effect.fn('gitRun')(function* (root: string, args: readonl
       stdin: 'ignore',
     }),
   ).pipe(
-    Effect.timeout(GIT_TIMEOUT),
+    Effect.timeout(timeout),
     Effect.catchTags({
       PlatformError: (error) => {
         return Effect.fail(gitFailed(root, args, error.message));
@@ -53,7 +54,7 @@ export const gitRun = Effect.fn('gitRun')(function* (root: string, args: readonl
         return Effect.fail(gitFailed(root, args, `stopped by ${error.signal}`));
       },
       TimeoutError: () => {
-        return Effect.fail(gitFailed(root, args, `took longer than ${Duration.format(GIT_TIMEOUT)}`));
+        return Effect.fail(gitFailed(root, args, `took longer than ${Duration.format(timeout)}`));
       },
     }),
   );
@@ -63,8 +64,8 @@ export const gitRun = Effect.fn('gitRun')(function* (root: string, args: readonl
  * Runs git with the given arguments in a working copy and gives its trimmed standard output; fails with `GitFailed`
  * when git exits with an error, naming what it wrote to standard error.
  */
-export const gitText = Effect.fn('gitText')(function* (root: string, args: readonly string[]) {
-  const run = yield* gitRun(root, args);
+export const gitText = Effect.fn('gitText')(function* (root: string, args: readonly string[], timeout: Duration.Duration = GIT_TIMEOUT) {
+  const run = yield* gitRun(root, args, timeout);
 
   if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
     return yield* gitFailed(root, args, `exit ${run.exitCode}: ${String.trim(run.stderr)}`);

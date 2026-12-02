@@ -2,6 +2,7 @@ import { Array, Deferred, Duration, Effect, Function, type PlatformError, Ref, S
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { siteOrigin } from '#src/features/site/api/free-port.ts';
 import { siteEnvironment, type SiteEnvironmentOptions, TEST_MIGRATION_TOKEN } from '#src/features/site/model/site-environment.ts';
 import { TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { packagePath, sitePath } from '#src/shared/lib/package-paths.ts';
@@ -22,6 +23,11 @@ const STARTUP_LIMIT = Duration.seconds(90);
  * How long the check that the port is free waits for an answer; a connection held longer means the port is taken.
  */
 const PORT_CHECK_LIMIT = Duration.seconds(5);
+
+/**
+ * How long a stopped dev server may take to let go of its port.
+ */
+const RELEASE_LIMIT = Duration.seconds(15);
 
 /**
  * Pause between two readiness probes.
@@ -115,6 +121,38 @@ const checkFreePort = (origin: string, output: Ref.Ref<readonly string[]>) => {
 };
 
 /**
+ * Completes once nothing answers at the origin any more, or after the release limit: a stopped dev server's process
+ * group is killed, but its port frees a moment later, and the next Site on the same port must not start before. A port
+ * still held at the limit is logged as `dev_server_port_not_released`, and nothing here fails the scope that closes.
+ */
+export const awaitReleased = (origin: string) => {
+  return HttpClient.get(origin).pipe(
+    Effect.flip,
+    Effect.retry(Schedule.spaced(PROBE_INTERVAL)),
+    Effect.timeout(RELEASE_LIMIT),
+    Effect.tapError(() => {
+      return Effect.logWarning('dev_server_port_not_released').pipe(
+        Effect.annotateLogs({
+          origin,
+        }),
+      );
+    }),
+    Effect.ignore,
+    Effect.catchDefect(Function.constant(Effect.void)),
+  );
+};
+
+/**
+ * Adds a finalizer to the calling scope that waits for the origin to be released, so it runs after the dev server's
+ * process was stopped, which was added later.
+ */
+const releasedOnClose = (origin: string) => {
+  return Effect.addFinalizer(() => {
+    return awaitReleased(origin);
+  });
+};
+
+/**
  * Completes once the dev server answers a request, whatever the answer.
  */
 const answering = (origin: string) => {
@@ -170,12 +208,13 @@ const migrateDatabase = Effect.fnUntraced(function* (origin: string, output: Ref
 export const siteDevServer = Effect.fn('siteDevServer')(function* (options: SiteDevServerOptions) {
   const command = yield* devCommand(options);
   const output = yield* Ref.make<readonly string[]>([]);
-  const origin = `http://localhost:${options.port}`;
+  const origin = siteOrigin(options.port);
 
   yield* checkFreePort(origin, output);
 
   const ended = yield* Deferred.make<void, PlatformError.PlatformError>();
 
+  yield* releasedOnClose(origin);
   yield* Effect.forkScoped(runServer(command, output, ended));
   yield* awaitStart(ended, output, origin);
   yield* migrateDatabase(origin, output);

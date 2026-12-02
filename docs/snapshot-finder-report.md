@@ -59,7 +59,7 @@ The whole `npm run test:live` run also runs the Flickr suite. Without a Flickr k
      × finds photographs of Germany with previews on Flickr’s image host, with the key and its confirmed use set in the environment (`FLICKR_API_KEY`, `FLICKR_KEY_USE_CONFIRMED=true`) 20ms
 
  FAIL  |live| tests/features/flickr/api/flickr-provider.live.test.ts > Flickr provider, live > finds photographs of Germany with previews on Flickr’s image host, with the key and its confirmed use set in the environment (`FLICKR_API_KEY`, `FLICKR_KEY_USE_CONFIRMED=true`)
-SnapshotProviderError: Set FLICKR_API_KEY to turn on the Flickr adapter
+SnapshotProviderError: Flickr is off in this Studio, so its photographs are not searched.
   _tag: 'SnapshotProviderError',
   provider: 'flickr',
   reason: { _tag: 'ProviderNotConfigured' },

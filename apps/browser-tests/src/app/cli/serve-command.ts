@@ -1,7 +1,7 @@
 import { Array, Console, Effect } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
-import { portFlag } from '#src/app/cli/port-flag.ts';
+import { servePortFlag } from '#src/app/cli/port-flag.ts';
 import { BflScript } from '#src/features/bfl/lib/bfl-script.ts';
 import { type BflBehaviour, BflBehaviourSchema } from '#src/features/bfl/model/bfl-behaviour.ts';
 import { type Scenario, ScenarioJsonSchema } from '#src/features/scenarios/model/scenario.ts';
@@ -82,7 +82,7 @@ export const serveCommand = Command.make(
   {
     bflBehaviour: Flag.Literals('bfl-behaviour', BflBehaviourSchema.literals).pipe(Flag.withDescription('How the fake BFL treats generations'), Flag.withDefault('success')),
     devTools: Flag.Boolean('dev-tools').pipe(Flag.withDescription("Run the Site's Effect UI DevTools, whose MCP server holds 127.0.0.1:4774; --no-dev-tools starts the Site without them, beside another dev server that holds the port"), Flag.withDefault(true)),
-    port: portFlag,
+    port: servePortFlag,
     scenario: Flag.String('scenario').pipe(
       Flag.withDescription('Builders that seed the app, as JSON, for example [{"builder":"completed-generations","count":2}]; seeding empties the local storage first'),
       Flag.withSchema(ScenarioJsonSchema),

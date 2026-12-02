@@ -112,3 +112,10 @@ export const recordingSpawner = Effect.gen(function* () {
     spawner: recording,
   };
 });
+
+/**
+ * A spawner whose processes print nothing and exit with code 0 at once, wrapped to record each command it spawns as its
+ * program and arguments joined with spaces: the spawner, and what it recorded so far. Nothing really runs, so a test
+ * that only asks which commands a start spawned never waits for a process.
+ */
+export const recordingStandIn = recordingSpawner.pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, printingSpawner('')));

@@ -69,22 +69,3 @@
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
 }
-
-/**
- * The position, centered in a touch-high box in the corner and padded sideways as far as that box pads it from the
- * top, so it sits as far from the right edge as from the top.
- */
-.position {
-  position: absolute;
-  top: var(--space-gutter-top);
-  right: var(--space-gutter-right);
-  z-index: var(--layer-label);
-  min-height: var(--size-touch);
-  padding-inline: calc((var(--size-touch) - 1lh) / 2);
-  display: grid;
-  place-items: center;
-  color: var(--color-muted);
-  font-size: var(--font-size-small);
-  font-variant-numeric: tabular-nums;
-  text-shadow: var(--shadow-text);
-}

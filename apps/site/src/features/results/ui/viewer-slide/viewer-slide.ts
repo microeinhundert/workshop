@@ -6,6 +6,7 @@ import { PanZoom } from '@studio/ui/shared/ui/pan-zoom/pan-zoom.ts';
 import { PreviewImage } from '@studio/ui/shared/ui/preview-image/preview-image.ts';
 import { SlideIdSchema, SnapStripSlide } from '@studio/ui/shared/ui/snap-strip/snap-strip.ts';
 import { ThinkingAura } from '@studio/ui/shared/ui/thinking-aura/thinking-aura.ts';
+import { ViewerPosition } from '@studio/ui/shared/ui/viewer-position/viewer-position.ts';
 import { ViewerTitle } from '@studio/ui/shared/ui/viewer-title/viewer-title.ts';
 import { Function, Option } from 'effect';
 
@@ -248,6 +249,8 @@ export const ViewerSlide = <Msg>(h: Html.H<Msg>, options: ViewerSlideOptions) =>
       }),
       ...ViewerSlidePicture(h, options),
       ViewerSlideTitle(h, options),
-      h.span.class(styles.position).children(position),
+      ViewerPosition(h, {
+        props: position,
+      }),
     );
 };

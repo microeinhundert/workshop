@@ -3,7 +3,7 @@ import { assert, describe, it } from '@effect/vitest';
 
 import { ListSnapshotCollectionMembers } from '#src/features/snapshots/client/snapshot-collection-queries.ts';
 import { SnapshotRetryTargetSchema } from '#src/features/snapshots/client/snapshot-retry.ts';
-import { RetrySnapshotList } from '#src/pages/snapshots/snapshots-page/snapshots-page.ts';
+import { RetrySnapshotList } from '#src/pages/snapshots/snapshots-page/snapshots-page-commands.ts';
 import { SnapshotCollectionIdSchema } from '#src/shared/model/identifiers.ts';
 
 /**

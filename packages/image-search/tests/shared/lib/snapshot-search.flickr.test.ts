@@ -74,7 +74,7 @@ layer(NodeServices.layer)('Snapshot search with the Flickr provider', (it) => {
         flickrStatusOf(page),
         Option.some(
           ProviderStatusSchema.cases.Failed.make({
-            message: 'Flickr refused the API key; check FLICKR_API_KEY and its permitted use',
+            message: 'Flickr refused this Studio’s access, so its photographs are not searched.',
             reason: ProviderNotConfigured.make(),
           }),
         ),

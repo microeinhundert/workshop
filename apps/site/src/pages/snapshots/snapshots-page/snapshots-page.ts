@@ -1,20 +1,18 @@
-import { Command, Component, Head } from '@effect/ui';
+import { Component, Head } from '@effect/ui';
 import { ToastProvider } from '@effect/ui-kit';
 import { Html } from '@effect/ui/html';
-import { Effect, Function, Option, Predicate, Struct } from 'effect';
+import { Function, Option, Predicate, Struct } from 'effect';
 
-import { CHOICE_SAVE, pressedRejection, REJECTION_TIME_READ, type SnapshotChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
+import { type SnapshotChoice, SnapshotChoiceSchema } from '#src/features/snapshots/client/snapshot-choice-saves.ts';
 import { choiceToast, copyToast, loadFailureToast } from '#src/features/snapshots/client/snapshot-choice-toasts.ts';
-import { RETRY_SNAPSHOT_LIST } from '#src/features/snapshots/client/snapshot-retry.ts';
 import { endedRun, startedRun } from '#src/features/snapshots/model/snapshot-assessment-runs.ts';
-import { SnapshotChoiceRequestSchema } from '#src/features/snapshots/model/snapshot-choices.ts';
 import { leavingTo, shownAfterReject } from '#src/features/snapshots/model/snapshot-lightbox-place.ts';
 import { hasMoreToLoad } from '#src/features/snapshots/ui/snapshot-gallery/snapshot-gallery.ts';
+import { CopySnapshotId, ReadRejectionTime, RetrySnapshotList, SaveSnapshotChoice } from '#src/pages/snapshots/snapshots-page/snapshots-page-commands.ts';
 import { SnapshotsPageMessage, SnapshotsPageModel, SnapshotsPageProps } from '#src/pages/snapshots/snapshots-page/snapshots-page-messages.ts';
 import { retryOf, SNAPSHOTS_PAGE_QUERIES, SNAPSHOTS_PAGE_QUERY_LAYERS, snapshotsPathChange } from '#src/pages/snapshots/snapshots-page/snapshots-page-queries.ts';
 import { SnapshotsPageShell } from '#src/pages/snapshots/snapshots-page/snapshots-page-shell.ts';
 import {
-  copyingSnapshotId,
   deletedShownCollection,
   failedAfterLoad,
   favoriteChoiceOf,
@@ -26,63 +24,9 @@ import {
   pathChange,
   placeOf,
   restoredSnapshotsPageModel,
-  savingChoice,
   shownQuery,
 } from '#src/pages/snapshots/snapshots-page/snapshots-page-state.ts';
-import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
 import { leftCollection, namedSnapshot } from '#src/shared/model/routes/studio-route.ts';
-
-/**
- * Puts a snapshot's ID, exactly as it is, on the clipboard, and answers with whether it worked. It reaches the
- * clipboard through the `Clipboard` service, which the entry provides, so a test answers it with a layer of its own.
- * A refused write is no page failure: it answers `FailedCopySnapshotId`, and the page tells the person to copy by hand.
- */
-export class CopySnapshotId extends Command.Service<CopySnapshotId>()('@studio/site/pages/snapshots/snapshots-page/snapshots-page/CopySnapshotId', {
-  args: SnapshotChoiceRequestSchema,
-  success: SnapshotsPageMessage,
-}) {
-  /**
-   * The command answered by the Studio's clipboard.
-   */
-  static readonly layer = this.toLayer(copyingSnapshotId);
-}
-
-/**
- * Loads the query of the list the page shows again, for the "Try again" of a failed list: it does nothing itself, and its
- * run marks every entry of the list's query stale, which refetches each watched one.
- */
-export class RetrySnapshotList extends Command.Service<RetrySnapshotList>()('@studio/site/pages/snapshots/snapshots-page/snapshots-page/RetrySnapshotList', RETRY_SNAPSHOT_LIST) {
-  /**
-   * The command, which needs nothing: its invalidation does the work.
-   */
-  static readonly layer = this.toLayer(() => {
-    return Effect.void;
-  });
-}
-
-/**
- * Reads the time of a press of the reject key or button by the browser's clock (`pressedRejection`), the time the
- * rejection it saves carries, so the Worker keeps the later press of this rejection and the root's undo. Its runs queue
- * per snapshot.
- */
-export const ReadRejectionTime = Command.make('@studio/site/pages/snapshots/snapshots-page/snapshots-page/ReadRejectionTime', REJECTION_TIME_READ, (press) => {
-  return Effect.map(pressedRejection(press), SnapshotsPageMessage.CompletedReadRejectionTime);
-});
-
-/**
- * Saves what a person chose of a snapshot or of the search, declared as every save of a choice is (`CHOICE_SAVE`), and
- * answers with the page's own message, a failure included: the page shows a failed favorite, rejection or defaults as a
- * toast and a failed rating in its assessment.
- */
-export class SaveSnapshotChoice extends Command.Service<SaveSnapshotChoice>()('@studio/site/pages/snapshots/snapshots-page/snapshots-page/SaveSnapshotChoice', {
-  ...CHOICE_SAVE,
-  success: SnapshotsPageMessage,
-}) {
-  /**
-   * The command answered by the Studio RPC client.
-   */
-  static readonly layer = this.toLayer(StudioRpcClient.useSync(savingChoice));
-}
 
 /**
  * The save of a choice, which every handler that saves one runs.

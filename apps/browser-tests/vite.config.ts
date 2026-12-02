@@ -112,6 +112,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'studio/no-unknown-returns': 'off',
       'studio/prefer-nullish-predicate': 'off',
       'unicorn/consistent-function-scoping': 'off',
+      // `readPageText` reads the text as rendered: `textContent` would include the page's scripts and styles.
+      'unicorn/prefer-dom-node-text-content': 'off',
     },
   },
   {

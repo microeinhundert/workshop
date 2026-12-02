@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Match, Option, pipe, Result, String } from 'effect';
+import { Array, Duration, Effect, Function, Match, Option, pipe, Result, String } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
 import type { DiffBase } from '#src/features/stop-command/model/stop-command-options.ts';
@@ -16,6 +16,12 @@ const commitOf = Effect.fnUntraced(function* (root: string, ref: string) {
 });
 
 /**
+ * How long the search for the session's start in the history may take: a cold checkout reads its history from disk,
+ * which took 9.7 seconds where the usual limit of a git command is 10.
+ */
+const SESSION_START_SEARCH_LIMIT = Duration.minutes(1);
+
+/**
  * The last commit of `HEAD` from before the session started, if the session's start is known and `HEAD` has one.
  */
 const sessionStartCommit = Effect.fnUntraced(function* (root: string, start: Option.Option<string>) {
@@ -23,7 +29,7 @@ const sessionStartCommit = Effect.fnUntraced(function* (root: string, start: Opt
     return Option.none<string>();
   }
 
-  const commit = yield* gitText(root, ['rev-list', '-1', `--before=${start.value}`, 'HEAD']);
+  const commit = yield* gitText(root, ['rev-list', '-1', `--before=${start.value}`, 'HEAD'], SESSION_START_SEARCH_LIMIT);
 
   return Option.liftPredicate(commit, String.isNonEmpty);
 });

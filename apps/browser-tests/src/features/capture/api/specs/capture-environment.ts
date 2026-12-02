@@ -8,10 +8,15 @@ import { BASELINE_FOLDER_VARIABLE, CAPTURE_FOLDER_VARIABLE, REFERENCE_FOLDER_VAR
 export const CAPTURE_FOLDER = Config.String(CAPTURE_FOLDER_VARIABLE).pipe(Config.option, Effect.runSync);
 
 /**
- * Whether the spec checks its pages against the baseline (`verify`, which sets the baseline folder for Playwright's
- * `toHaveScreenshot`) instead of writing their screenshots.
+ * Folder of the baseline `verify` checks the pages against, which it sets for Playwright's `toHaveScreenshot` and for the
+ * text recorded beside each screenshot.
  */
-export const VERIFYING = Config.String(BASELINE_FOLDER_VARIABLE).pipe(Config.option, Effect.runSync, Option.isSome);
+export const BASELINE_FOLDER = Config.String(BASELINE_FOLDER_VARIABLE).pipe(Config.option, Effect.runSync);
+
+/**
+ * Whether the spec checks its pages against the baseline (`verify`) instead of writing their screenshots.
+ */
+export const VERIFYING = Option.isSome(BASELINE_FOLDER);
 
 /**
  * Folder of the baseline whose screenshots a `capture` keeps while they match, set by the `capture` command.

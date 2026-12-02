@@ -9,8 +9,9 @@ import { OUTPUT, VERIFYING } from '#src/features/capture/api/specs/capture-envir
 import { OBSERVED_MARK_PREFIX, pageNow, readPerformance } from '#src/features/capture/api/specs/in-page.ts';
 import { nodePath, run, RUNTIME } from '#src/features/capture/api/specs/node-runtime.ts';
 import { settlePageImages } from '#src/features/capture/api/specs/page-images.ts';
-import { screenshotDifference, takeScreenshot } from '#src/features/capture/api/specs/page-screenshots.ts';
+import { recordedTextDifference, screenshotDifference, takeScreenshot } from '#src/features/capture/api/specs/page-screenshots.ts';
 import { preparePage } from '#src/features/capture/api/specs/prepare-page.ts';
+import { steppedBy } from '#src/features/capture/api/specs/stepped.ts';
 import { CAPTURE_TIMEOUT, CAPTURE_VIEWPORTS, MEASURE_VIEWPORT, MEASURED_LOADS, RESIZE_TIME, SETTLE_TIME } from '#src/features/capture/model/capture-viewports.ts';
 import { CapturedCheckSchema, CapturedInteractionSchema, CapturedLoadSchema } from '#src/features/capture/model/captured-page.ts';
 import { assetPaths, buildHash, decodeObservedPerformance, interactionToNextPaint, loadVitals, medianVitals } from '#src/features/capture/model/observed-performance.ts';
@@ -32,6 +33,14 @@ interface Capture {
    */
   readonly load: (name: string, path: string) => Promise<void>;
 }
+
+/**
+ * Runs an Effect of the capture as a step of the test (`steppedBy`, with Playwright's `test.step` and the capture
+ * runtime's `run`).
+ */
+const stepped = steppedBy((title, body) => {
+  return base.step(title, body);
+}, run);
 
 /**
  * Waits until the page is loaded and the time to settle is over.
@@ -88,18 +97,20 @@ const accessibilityProblems = (page: Page) => {
 };
 
 /**
- * Checks the page at the current width, `<state>/<page>.<width>`: compares its screenshot with the baseline and runs
+ * Checks the page at the current width, `<state>/<page>.<width>`: compares its screenshot and its text with the baseline and runs
  * axe on it, and writes what failed into the run's measurements.
  */
-const checkPage = Effect.fnUntraced(function* ({ page, state }: CaptureTarget, name: string, width: number) {
+const checkPage = Effect.fnUntraced(function* (target: CaptureTarget, name: string, width: number) {
+  const { page, state } = target;
   const difference = yield* screenshotDifference(page, `${state}/${name}`, width);
+  const textProblems = yield* recordedTextDifference(target, name, width);
   const violations = yield* accessibilityProblems(page);
 
   yield* writeCapturedPage(
     OUTPUT,
     CapturedCheckSchema.make({
       name: `${state}/${name}.${width}`,
-      problems: [...difference, ...violations],
+      problems: [...difference, ...textProblems, ...violations],
     }),
   );
 });
@@ -111,25 +122,20 @@ const checkPage = Effect.fnUntraced(function* ({ page, state }: CaptureTarget, n
 const takeScreenshots = async (target: CaptureTarget, name: string) => {
   const { page } = target;
 
-  await run(
-    Effect.forEach(
-      CAPTURE_VIEWPORTS,
-      (viewport) => {
-        return Effect.gen(function* () {
-          yield* attempt(`resize ${name} to ${viewport.width} px`, async () => {
-            await page.setViewportSize(viewport);
-            await page.waitForTimeout(Duration.toMillis(RESIZE_TIME));
-          });
-          yield* settlePageImages(page);
-          yield* VERIFYING ? checkPage(target, name, viewport.width) : takeScreenshot(target, name, viewport.width);
-        });
-      },
-      {
-        concurrency: 1,
-        discard: true,
-      },
-    ),
-  );
+  await Array.reduce(CAPTURE_VIEWPORTS, Promise.resolve(), async (previous, viewport) => {
+    await previous;
+    await base.step(`screenshot ${name} at ${viewport.width} px`, async () => {
+      await stepped(
+        `resize ${name} to ${viewport.width} px`,
+        attempt(`resize ${name} to ${viewport.width} px`, async () => {
+          await page.setViewportSize(viewport);
+          await page.waitForTimeout(Duration.toMillis(RESIZE_TIME));
+        }),
+      );
+      await stepped(`settle the images of ${name} at ${viewport.width} px`, settlePageImages(page));
+      await stepped(`${VERIFYING ? 'check' : 'take'} the screenshot of ${name} at ${viewport.width} px`, VERIFYING ? checkPage(target, name, viewport.width) : takeScreenshot(target, name, viewport.width));
+    });
+  });
 
   await page.setViewportSize(MEASURE_VIEWPORT);
 };
@@ -202,8 +208,11 @@ const captureLoad = (target: CaptureTarget): Capture['load'] => {
   const { origin, page, state } = target;
 
   return async (name, path) => {
-    const loads = await run(measureLoads(page, path));
-    const assets = await loadedAssets(page, origin);
+    const loads = await stepped(`load ${path} ${MEASURED_LOADS} times and settle`, measureLoads(page, path));
+
+    const assets = await base.step(`measure the scripts and stylesheets of ${name}`, () => {
+      return loadedAssets(page, origin);
+    });
 
     await run(
       writeCapturedPage(
@@ -217,7 +226,7 @@ const captureLoad = (target: CaptureTarget): Capture['load'] => {
         }),
       ),
     );
-    await run(recordBundleModules(page, state));
+    await stepped(`read the module sizes of ${name}`, recordBundleModules(page, state));
     await takeScreenshots(target, name);
   };
 };
@@ -231,8 +240,10 @@ const captureInteraction = (target: CaptureTarget): Capture['interaction'] => {
   return async (name, act) => {
     const since = await page.evaluate(pageNow);
 
-    await act();
-    await settle(page);
+    await base.step(`act on ${name}`, act);
+    await base.step(`settle ${name}`, () => {
+      return settle(page);
+    });
 
     const inp = interactionToNextPaint(await observed(page), since);
 

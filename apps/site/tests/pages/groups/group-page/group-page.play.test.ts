@@ -18,11 +18,12 @@ import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { decodeRef, generationRef } from '#tests/helpers/addresses.ts';
 import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
+import { fixedCreationClock } from '#tests/helpers/fixed-creation-clock.ts';
 import { counts, group } from '#tests/helpers/group-states.ts';
 import { finishedGroup } from '#tests/helpers/page-views.ts';
 import { settledRuns } from '#tests/helpers/settled-runs.ts';
 import { AddressHistory, studioAppAt, studioAppRecording, studioAppWith } from '#tests/helpers/studio-app-at.ts';
-import { fixtureClientLayer } from '#tests/helpers/studio-client-layer.ts';
+import { fixtureClientLayerWith } from '#tests/helpers/studio-client-layer.ts';
 import { StudioFixture } from '#tests/helpers/studio-fixture.ts';
 
 /**
@@ -91,9 +92,15 @@ const inDeleteDialog = (name: string) => {
 const pageLayer = studioAppAt('/groups/draft/group');
 
 /**
- * The test host and Router, with the Studio RPC client calling the fixture Worker over HTTP.
+ * The test host and Router, with the Studio RPC client calling the fixture Worker over HTTP, whose clock reads a fixed
+ * time, so the group it creates is titled by the same day on every run.
  */
-const httpPageLayer = studioAppWith('/groups/draft/group-request', fixtureClientLayer);
+const httpPageLayer = studioAppWith(
+  '/groups/draft/group-request',
+  fixtureClientLayerWith({
+    replacements: fixedCreationClock('2026-03-04T10:00:00Z'),
+  }),
+);
 
 describe('Group page play', () => {
   layer(pageLayer)('in process', (it) => {
@@ -228,6 +235,7 @@ describe('Group page play', () => {
 
         const play = yield* HtmlPlay.make(GroupPage, groupAt(address));
 
+        yield* play.expect(heading('Mar 4, 2026')).toExist();
         yield* play.expect(Locator.attr('id', 'group-summary')).toHaveText('1 image · 0 ready · 2k resolution');
 
         yield* play.click(button('Add images'));

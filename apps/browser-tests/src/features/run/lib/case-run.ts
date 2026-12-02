@@ -1,4 +1,4 @@
-import { Effect, Path } from 'effect';
+import { Effect, type Option, Path } from 'effect';
 
 import type { SpecWorkspace } from '#src/features/authoring/api/spec-workspace.ts';
 import type { CaseAuthor } from '#src/features/authoring/model/case-author.ts';
@@ -13,7 +13,7 @@ import { caseResult } from '#src/features/run/model/case-result.ts';
  * files.
  */
 export interface RunOptions {
-  readonly port: number;
+  readonly port: Option.Option<number>;
   readonly results: string;
   readonly workspace: SpecWorkspace;
 }

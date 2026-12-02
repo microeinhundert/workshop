@@ -9,7 +9,7 @@ The Studio's Oxlint configuration: the house rules (the `studio` Oxlint plugin) 
 1. Write the rule in `src/app/lint/<rule-name>.ts`.
 2. Register it in the module of its area in `src/app/lint/registry/` (`effect-rules.ts`, `project-rules.ts`, `style-rules.ts`, `tests-rules.ts`, `types-rules.ts` or `ui-rules.ts`), which `src/app/studio-plugin.ts` merges; a new area is a new module there and one spread in the plugin.
 3. Enable it as an error in `HOUSE_RULES` of `src/app/house-rules.ts`, or, for a rule that checks only source or only tests, in the override of `HOUSE_RULE_EXEMPTIONS` that covers those files (`src/**` or `tests/**`), where it does not run on the others; exempt files where it legitimately does not apply, with the reason, in `HOUSE_RULE_EXEMPTIONS` or in the configuration of the package the files belong to.
-4. Test it in `tests/app/lint/<rule-name>.test.ts` with `ruleTester` (or `scriptRuleTester` for cases parsed as JavaScript) from `#src/shared/lib/rule-tester.ts`.
+4. Test it in `tests/app/lint/<rule-name>.test.ts` with `ruleTester` (or `scriptRuleTester` for cases parsed as JavaScript) from `#src/shared/lib/rule-tester.ts`; an expected error whose `data` its message has no placeholder for fails the file (the RuleTester alone would ignore it).
 5. Fix what it reports across the workspace in the same change; `npm run lint:rule -- <rule...> [package...]` lists what it reports, naming packages by directory such as `site ui` (below).
 
 ### The template to copy

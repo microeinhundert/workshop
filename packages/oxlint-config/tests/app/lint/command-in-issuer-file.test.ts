@@ -21,7 +21,7 @@ const COMMAND = "import { Command } from '@effect/ui';\n";
 const ISSUER = "import { Html } from '@effect/ui/html';\nexport const Card = Html.component(definition).make(behaviour);\n";
 
 /**
- * The fixture directories: `card/` holds a component that imports its commands module, `lone/` one that does not.
+ * The fixture directories: `card/` holds a component that imports its commands module, `aliased/` one that imports it through the package alias, `lone/` one that does not.
  */
 const FIXTURES = join(import.meta.dirname, '..', '..', 'fixtures', 'issuer-directory');
 
@@ -90,6 +90,11 @@ ruleTester.run('studio/command-in-issuer-file', commandInIssuerFile, {
       code: `${COMMAND}export const SaveCard = Command.make('card/SaveCard', body);`,
       filename: join(FIXTURES, 'card', 'card-commands.ts'),
       name: 'the commands module of a component that defines and imports it',
+    },
+    {
+      code: `${COMMAND}export const SaveAliased = Command.make('aliased/SaveAliased', body);`,
+      filename: join(FIXTURES, 'aliased', 'aliased-commands.ts'),
+      name: 'the commands module of a component that imports it through the package alias',
     },
     {
       code: `${COMMAND}import { Html } from '@effect/ui/html';\nexport default Html.component(definition).make(behaviour);\nexport const MintId = Command.make('notes/MintId', body);`,

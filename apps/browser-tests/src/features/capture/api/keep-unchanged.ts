@@ -27,3 +27,33 @@ export const keepUnchanged = Effect.fnUntraced(function* <Failure, Requirements>
 
   return yield* fileSystem.copyFile(baseline, captured);
 });
+
+/**
+ * Whether the text a page shows is the text recorded beside its baseline screenshot at `file`; true when nothing was
+ * recorded, as by a capture before the text was. The screenshot's tolerance hides a changed heading on a page that is
+ * mostly one image, so a kept screenshot must also show the text the page shows now.
+ */
+export const textUnchanged = Effect.fnUntraced(function* (file: string, current: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  if (!(yield* fileSystem.exists(file))) {
+    return true;
+  }
+
+  return (yield* fileSystem.readFileString(file)) === current;
+});
+
+/**
+ * How the text a page shows differs from the one recorded beside its baseline screenshot at `file`, as `verify` reports
+ * it: none when it is the same or nothing was recorded. The screenshot's tolerance hides a changed heading on a page that
+ * is mostly one image, so the text is checked on its own.
+ */
+export const textDifference = Effect.fnUntraced(function* (file: string, current: string) {
+  const isUnchanged = yield* textUnchanged(file, current);
+
+  if (isUnchanged) {
+    return [];
+  }
+
+  return ['text: the page shows other text than the one recorded beside the baseline screenshot'];
+});
