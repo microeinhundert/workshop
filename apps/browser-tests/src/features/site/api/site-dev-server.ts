@@ -2,6 +2,7 @@ import { Array, Deferred, Duration, Effect, Function, type PlatformError, Ref, S
 import { HttpClient, HttpClientRequest, HttpClientResponse } from 'effect/http';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { siteOrigin } from '#src/features/site/api/free-port.ts';
 import { siteEnvironment, type SiteEnvironmentOptions, TEST_MIGRATION_TOKEN } from '#src/features/site/model/site-environment.ts';
 import { TOOL_SHUTDOWN_GRACE } from '#src/shared/api/tool-run.ts';
 import { packagePath, sitePath } from '#src/shared/lib/package-paths.ts';
@@ -207,7 +208,7 @@ const migrateDatabase = Effect.fnUntraced(function* (origin: string, output: Ref
 export const siteDevServer = Effect.fn('siteDevServer')(function* (options: SiteDevServerOptions) {
   const command = yield* devCommand(options);
   const output = yield* Ref.make<readonly string[]>([]);
-  const origin = `http://localhost:${options.port}`;
+  const origin = siteOrigin(options.port);
 
   yield* checkFreePort(origin, output);
 

@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Context, Duration, Effect, Exit, Fiber, Layer, Option, Scope } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 
-import { freePort } from '#src/features/site/api/free-port.ts';
+import { freePort, siteOrigin } from '#src/features/site/api/free-port.ts';
 import { awaitReleased } from '#src/features/site/api/site-dev-server.ts';
 
 /**
@@ -32,7 +32,7 @@ layer(NodeHttpClient.layerUndici, {
     return Effect.gen(function* () {
       const port = yield* freePort;
 
-      const released = yield* Effect.timeoutOption(awaitReleased(`http://127.0.0.1:${port}`), RELEASED_WITHIN);
+      const released = yield* Effect.timeoutOption(awaitReleased(siteOrigin(port)), RELEASED_WITHIN);
 
       assert.isTrue(Option.isSome(released));
     });
