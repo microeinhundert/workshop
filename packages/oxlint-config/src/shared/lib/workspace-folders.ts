@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Path, pipe, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Path, pipe, Predicate, Schema, String } from 'effect';
 
 import { RootManifestSchema } from './root-manifest.ts';
 
@@ -25,12 +25,31 @@ export const workspaceGlobs = Effect.fn('workspaceGlobs')(function* (root: strin
 });
 
 /**
- * The folders, relative to the root, that a workspace glob names and that hold a `package.json`.
+ * The start of a workspace glob that takes the folders it names out of those the other globs name.
  */
-export const workspaceFolders = Effect.fn('workspaceFolders')(function* (root: string, glob: string) {
+const NEGATION = '!';
+
+/**
+ * The patterns that leave out the folders a negated workspace glob (`!packages/sandbox`) names: the folders
+ * themselves, so they are not read, and their manifests.
+ */
+const excludedBy = (negated: readonly string[]): readonly string[] => {
+  return Array.flatMap(negated, (glob) => {
+    const folders = pipe(glob, String.slice(NEGATION.length));
+
+    return [folders, `${folders}/package.json`];
+  });
+};
+
+/**
+ * The folders, relative to the root, that a workspace glob names and that hold a `package.json`, leaving out those
+ * the exclusion patterns match.
+ */
+export const workspaceFolders = Effect.fn('workspaceFolders')(function* (root: string, glob: string, exclude: readonly string[] = []) {
   const fileSystem = yield* FileSystem.FileSystem;
 
   const manifests = yield* fileSystem.glob(`${glob}/package.json`, {
+    exclude,
     root,
   });
 
@@ -39,15 +58,19 @@ export const workspaceFolders = Effect.fn('workspaceFolders')(function* (root: s
 
 /**
  * Every workspace folder of the repository, relative to the root, in the order its globs and folders sort, read from
- * the folders the root manifest's `workspaces` globs name: the list of workspaces is never written anywhere else.
+ * the folders the root manifest's `workspaces` globs name, without those a negated glob (`!packages/sandbox`) takes
+ * out: the list of workspaces is never written anywhere else.
  */
 export const workspaceFolderList = Effect.fn('workspaceFolderList')(function* (root: string) {
   const globs = yield* workspaceGlobs(root);
+  const negated = Array.filter(globs, String.startsWith(NEGATION));
+  const included = Array.filter(globs, Predicate.not(String.startsWith(NEGATION)));
+  const exclude = excludedBy(negated);
 
   const folders = yield* Effect.forEach(
-    globs,
+    included,
     (glob) => {
-      return workspaceFolders(root, glob);
+      return workspaceFolders(root, glob, exclude);
     },
     {
       concurrency: 'unbounded',

@@ -67,7 +67,7 @@ const meet = (workspace: Workspace, requirement: Requirement) => {
     workspace,
     Record.get(requirement.name),
     Result.fromOption(() => {
-      return preparationFailed(`${requirement.name}, a dependency of ${requirement.requiredBy}, is not a package in packages/.`);
+      return preparationFailed(`${requirement.name}, a dependency of ${requirement.requiredBy}, is not a workspace package of the repository.`);
     }),
     Result.map(({ directory, manifest, name }) => {
       const vendored: VendoredPackage = {

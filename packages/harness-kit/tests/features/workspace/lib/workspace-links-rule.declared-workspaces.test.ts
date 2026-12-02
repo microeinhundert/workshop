@@ -27,7 +27,7 @@ layer(SESSION_STATE_LAYER)('WORKSPACE_LINKS_CONSTRUCTOR without a manifests glob
         'package.json': {
           name: 'acme',
           workspaces: {
-            packages: ['modules/core', '!modules/sandbox'],
+            packages: ['modules/*', '!modules/sandbox'],
           },
         },
       });

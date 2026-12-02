@@ -32,4 +32,25 @@ layer(NodeServices.layer)('workspace folders', (it) => {
       assert.deepStrictEqual(folders, ['apps/docs', 'packages/kit', 'projects/atlas/packages/ui']);
     });
   });
+
+  it.effect('leaves out the folders a negated glob takes out of the others', () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'package.json': {
+          name: 'repository',
+          workspaces: ['packages/*', '!packages/sandbox'],
+        },
+        'packages/kit/package.json': {
+          name: '@microeinhundert/kit',
+        },
+        'packages/sandbox/package.json': {
+          name: '@microeinhundert/sandbox',
+        },
+      });
+
+      const folders = yield* workspaceFolderList(root);
+
+      assert.deepStrictEqual(folders, ['packages/kit']);
+    });
+  });
 });

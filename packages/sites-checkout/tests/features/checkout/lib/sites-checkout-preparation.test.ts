@@ -99,7 +99,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('fails on a workspace dependency that is no package in packages/', () => {
+  it.effect('fails on a workspace dependency that is no workspace package of the repository', () => {
     return Effect.gen(function* () {
       const repository = yield* fakeWorkspace;
 
@@ -111,7 +111,23 @@ layer(NodeServices.layer, {
       });
 
       const failure = yield* Effect.flip(prepareSitesCheckout(repository, checkout));
-      assert.strictEqual(failure.message, '@studio/missing, a dependency of @studio/site, is not a package in packages/.');
+      assert.strictEqual(failure.message, '@studio/missing, a dependency of @studio/site, is not a workspace package of the repository.');
+    });
+  });
+
+  it.effect('fails with a message of its own when the root manifest declares no workspaces', () => {
+    return Effect.gen(function* () {
+      const repository = yield* fakeWorkspace;
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const checkout = yield* fakeCheckout(SITE_MANIFEST);
+
+      yield* fileSystem.writeFileString(path.join(repository, 'package.json'), '{ "name": "repository" }');
+
+      const failure = yield* Effect.flip(prepareSitesCheckout(repository, checkout));
+
+      assert.strictEqual(failure._tag, 'PreparationFailed');
+      assert.include(failure.message, "The repository's root package.json declares no workspaces");
     });
   });
 

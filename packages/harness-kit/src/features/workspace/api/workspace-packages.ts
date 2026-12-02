@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Option, Path, pipe, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Path, pipe, Predicate, Schema, String } from 'effect';
 
 /**
  * The one field of a workspace manifest the check reads.
@@ -54,9 +54,17 @@ const globsOf = (workspaces: DeclaredWorkspaces): readonly string[] => {
 const decodeRootManifest = Schema.decodeEffect(Schema.fromJsonString(RootManifestSchema));
 
 /**
- * A workspace glob that takes folders out of the ones the others name.
+ * The start of a workspace glob that takes folders out of the ones the others name.
  */
 const NEGATED_GLOB = '!';
+
+/**
+ * The globs that find the workspace manifests, and the patterns of what they leave out.
+ */
+interface ManifestGlobs {
+  readonly exclude: readonly string[];
+  readonly include: readonly string[];
+}
 
 /**
  * One of the checkout's own workspace packages: its name and the folder that holds it.
@@ -110,8 +118,29 @@ const workspacePackage = Effect.fnUntraced(function* (root: string, manifestPath
 });
 
 /**
- * The manifest globs the checkout's root manifest declares, one `<glob>/package.json` per workspace glob that names
- * folders; none when the checkout has no root manifest or it declares no workspaces.
+ * The manifest globs of a list of workspace globs: one `<glob>/package.json` per glob, and the folders a negated glob
+ * takes out with their manifests.
+ */
+const manifestGlobsOf = (globs: readonly string[]): ManifestGlobs => {
+  const negated = Array.filter(globs, String.startsWith(NEGATED_GLOB));
+  const included = Array.filter(globs, Predicate.not(String.startsWith(NEGATED_GLOB)));
+
+  return {
+    exclude: Array.flatMap(negated, (glob) => {
+      const folders = pipe(glob, String.slice(NEGATED_GLOB.length));
+
+      return [folders, `${folders}/package.json`];
+    }),
+    include: Array.map(included, (glob) => {
+      return `${glob}/package.json`;
+    }),
+  };
+};
+
+/**
+ * The manifest globs the checkout's root manifest declares, one `<glob>/package.json` per workspace glob, and the
+ * folders a negated glob takes out with their manifests; none when the checkout has no root manifest or it declares
+ * no workspaces.
  */
 const declaredManifests = Effect.fnUntraced(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -120,18 +149,17 @@ const declaredManifests = Effect.fnUntraced(function* (root: string) {
   const exists = yield* fileSystem.exists(manifestPath);
 
   if (!exists) {
-    return Array.empty<string>();
+    const none: ManifestGlobs = {
+      exclude: [],
+      include: [],
+    };
+
+    return none;
   }
 
   const { workspaces } = yield* Effect.flatMap(fileSystem.readFileString(manifestPath), decodeRootManifest);
 
-  return Array.flatMap(globsOf(workspaces), (glob) => {
-    if (pipe(glob, String.startsWith(NEGATED_GLOB))) {
-      return [];
-    }
-
-    return [`${glob}/package.json`];
-  });
+  return manifestGlobsOf(globsOf(workspaces));
 });
 
 /**
@@ -141,19 +169,25 @@ const declaredManifests = Effect.fnUntraced(function* (root: string) {
 const manifestPaths = Effect.fnUntraced(function* (root: string, manifests: Option.Option<string>) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const globs = yield* Option.match(manifests, {
+  const { exclude, include } = yield* Option.match(manifests, {
     onNone: () => {
       return declaredManifests(root);
     },
     onSome: (glob) => {
-      return Effect.succeed([glob]);
+      const configured: ManifestGlobs = {
+        exclude: [],
+        include: [glob],
+      };
+
+      return Effect.succeed(configured);
     },
   });
 
   const found = yield* Effect.forEach(
-    globs,
+    include,
     (glob) => {
       return fileSystem.glob(glob, {
+        exclude,
         root,
       });
     },

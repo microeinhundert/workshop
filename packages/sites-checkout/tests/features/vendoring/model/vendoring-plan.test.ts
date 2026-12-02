@@ -154,7 +154,7 @@ describe('Vendoring plan', () => {
 
     const plan = requireVendoringPlan(site, WORKSPACE);
 
-    assertFailure(plan, preparationFailed('@studio/missing, a dependency of @studio/site, is not a package in packages/.'));
+    assertFailure(plan, preparationFailed('@studio/missing, a dependency of @studio/site, is not a workspace package of the repository.'));
   });
 
   it('fails on a runtime dependency of a vendored package that is no package in packages/', () => {
@@ -170,7 +170,7 @@ describe('Vendoring plan', () => {
       }),
     );
 
-    assertFailure(plan, preparationFailed('@studio/kit, a dependency of @studio/ui, is not a package in packages/.'));
+    assertFailure(plan, preparationFailed('@studio/kit, a dependency of @studio/ui, is not a workspace package of the repository.'));
   });
 
   it('points the Site’s workspace dependencies at their copies in vendor/', () => {

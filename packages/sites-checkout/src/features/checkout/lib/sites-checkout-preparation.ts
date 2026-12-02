@@ -96,5 +96,8 @@ export const prepareSitesCheckout = Effect.fn('prepareSitesCheckout')(
     yield* writeLockfile(checkout);
     yield* Console.log(`Prepared ${checkout} for publishing to ChatGPT Sites.`);
   },
-  Effect.catchTag('PlatformError', failedWith('Could not prepare the checkout')),
+  Effect.catchTags({
+    PlatformError: failedWith('Could not prepare the checkout'),
+    SchemaError: failedWith("The repository's root package.json declares no workspaces"),
+  }),
 );

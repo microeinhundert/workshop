@@ -42,7 +42,7 @@ const namesAfter = (guide: string, phrase: string): readonly string[] => {
 /**
  * Decodes a package manifest into its name.
  */
-const decodePackageName = Schema.decodeUnknownEffect(
+const decodePackageName = Schema.decodeEffect(
   Schema.fromJsonString(
     Schema.Struct({
       name: Schema.String,
