@@ -1,0 +1,28 @@
+---
+name: harness-kit-effect
+description: Where harness-kit applies the repository's Effect 4 playbook (the `effect` skill) - its command line's failure report and exit, the hook teardown, the debug log, the test helpers that run a hook or the bundled bin, and its I/O adapters. Use when writing, reviewing or refactoring harness-kit's code (`packages/harness-kit`, its shell parser and its docs contribution), after reading the `effect` skill, to find the existing exemplar to follow.
+---
+
+# harness-kit's Effect exemplars
+
+The rules are the repository's `effect` playbook; this skill names where harness-kit already follows each, so a change copies the nearest one. Paths are relative to the repository root; the kit still sits in `packages/harness-kit` (`projects/harness-kit/AGENTS.md`).
+
+## The command line
+
+- **Failures**: tagged failure classes in failures modules, such as `HookRefused` in `packages/harness-kit/src/shared/model/hook-failures.ts` and `CommandExited` in `packages/harness-kit/src/shared/model/command-failures.ts`, which ends the process with its child's exit code.
+- **Reporting**: `withFailureReport` in `packages/harness-kit/src/shared/lib/failure-report.ts` writes the cause no one reported yet with `Effect.tapCause` and `Console.error(Cause.pretty(cause))`. harness-kit is the exception to the default formatter: its command line installs `cliFormatter` (`packages/harness-kit/src/shared/lib/cli-formatter.ts`).
+- **Exit**: `packages/harness-kit/src/app/cli.ts` runs the program with `exitingTeardown(failClosedTeardown, exitProcess)` (`failClosedTeardown` in `packages/harness-kit/src/shared/lib/fail-closed-teardown.ts`); `exitProcess` is in `packages/harness-kit/src/app/process-exit.ts`. A hook fails closed: every failure, defect and interruption ends with code 2.
+- **Session start**: `sessionStartRule` in `packages/harness-kit/src/features/session/lib/session-start-check.ts` turns any failure into a notice and exit 0.
+- **Logging**: `withDebugLog` in `packages/harness-kit/src/features/hook/lib/debug-log.ts` provides the debug log's logger layer for one hook call.
+
+## I/O adapters
+
+- The child processes, the git directory and the file system are reached through `api/` segments, as in `packages/harness-kit/src/features/worktree/api/` and `packages/harness-kit/src/features/codegraph/api/`.
+
+## Tests
+
+- **A hook run**: `runHook` in `packages/harness-kit/src/features/testing/lib/hook-run.ts`, scoped by `Effect.fn`'s `Effect.scoped` step; `packages/harness-kit/tests/helpers/harness-kit-run.ts` runs the command line in-process.
+- **The bundled bin**: `packages/harness-kit/tests/app/cli.exit.test.ts` runs the bin with a configuration that keeps a timer, under the test's own timeout (a nested `it.layer` does not take the option); `runBundledBinWithBrokenStdin` in `packages/harness-kit/tests/helpers/bundled-bin.ts` starts it with a broken standard input. The command tree is tested with `Command.runWith(command, { version })`.
+- **Stand-ins**: adapters are swapped by layers, as `Layer.succeed(Tracker)` in `packages/harness-kit/tests/features/config/lib/policy-source.adapters.test.ts`; a forge that never answers is `hangingForge` of `packages/harness-kit/tests/helpers/stand-in-forge.ts`.
+- **Typed empties**: `const NO_POLICIES: readonly Policy[] = []` in `packages/harness-kit/tests/features/config/lib/broken-config-policy.test.ts`.
+- **JSON Schema annotations**: `packages/harness-kit/tests/tooling/reference/reference-model.descriptions.test.ts` pins where a `description`, `title` or `examples` annotation survives into the JSON Schema the reference pages are generated from.

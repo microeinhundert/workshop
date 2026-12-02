@@ -6,6 +6,7 @@ harness-kit is the configurable kit of agent-harness guardrails on Effect that a
 
 - The kit is [`packages/harness-kit/`](../../packages/harness-kit/README.md) and its shell parser [`packages/shell-syntax/`](../../packages/shell-syntax/README.md) (`@microeinhundert/harness-kit-shell-syntax`, bundled into the kit). Both still sit in the root `packages/` until a person moves them into `packages/` of this folder, since the repository's `harness.config.ts` names the kit's path and the kit's `self-protection` refuses agent edits to it (#1053).
 - Its docs contribution is [`apps/docs/`](apps/docs/), served by the repository's docs shell at `/<base>/harness-kit/`.
+- Its own skill, [`harness-kit-effect`](.agents/skills/harness-kit-effect/SKILL.md) (with `.claude/skills` → `.agents/skills`), names where the kit already follows each rule of the repository's `effect` playbook.
 - The kit follows the repository's conventions ([`docs/conventions.md`](../../docs/conventions.md)) with the differences its README lists; its design is spec #643.
 
 ## Docs move with the public surface
