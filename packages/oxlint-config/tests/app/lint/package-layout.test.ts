@@ -20,14 +20,9 @@ const OTHER_ROOT = join(ROOT, '..', 'test-kit');
 const FIXTURE_ROOT = join(ROOT, 'tests', 'fixtures', 'layout-package');
 
 /**
- * The data of a rejected report, which its message interpolates: what a message does not name is empty.
+ * The data of a rejected report, which its message interpolates: only what the message names.
  */
-interface ReportData {
-  readonly allowed?: string;
-  readonly found?: string;
-  readonly name?: string;
-  readonly path?: string;
-}
+type ReportData = { readonly [Key in 'allowed' | 'found' | 'name' | 'path']?: string };
 
 /**
  * A rejected module of this package at a path relative to its root, reported with one message.
@@ -37,12 +32,7 @@ const rejected = (path: string, messageId: string, data: ReportData) => {
     code: 'export const value = 1;',
     errors: [
       {
-        data: {
-          allowed: '',
-          name: '',
-          path: '',
-          ...data,
-        },
+        data,
         messageId,
       },
     ],
