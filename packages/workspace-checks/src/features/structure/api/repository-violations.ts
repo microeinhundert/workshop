@@ -124,17 +124,19 @@ const glossaryMap = Effect.fn('glossaryMap')(function* (root: string) {
 });
 
 /**
- * The tracked text files the text checks read: every one but this package's data files.
+ * The tracked text files the text checks read, from one listing of the tracked paths: every one but this package's
+ * data files.
  */
-const checkedFiles = Effect.fn('checkedFiles')(function* (root: string) {
+const checkedFiles = Effect.fn('checkedFiles')(function* (root: string, paths: readonly string[]) {
   const path = yield* Path.Path;
   const folder = yield* dataFolder();
   const dataPrefix = `${path.relative(root, folder)}/`;
-  const tracked = yield* trackedFiles(root);
 
-  return Array.filter(tracked, (file) => {
-    return !pipe(file.path, String.startsWith(dataPrefix));
+  const checked = Array.filter(paths, (file) => {
+    return !pipe(file, String.startsWith(dataPrefix));
   });
+
+  return yield* trackedFiles(root, checked);
 });
 
 /**
@@ -146,9 +148,9 @@ export const repositoryViolations = Effect.fn('repositoryViolations')(function* 
   const lists = yield* nameLists();
   const projectNames = yield* projects(root);
   const packages = yield* workspaces(root);
-  const files = yield* checkedFiles(root);
-  const map = yield* glossaryMap(root);
   const paths = yield* trackedFilePaths(root);
+  const files = yield* checkedFiles(root, paths);
+  const map = yield* glossaryMap(root);
 
   return [
     ...locationViolations(packages, projectNames),

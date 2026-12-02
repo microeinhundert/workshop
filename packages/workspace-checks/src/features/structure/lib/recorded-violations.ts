@@ -82,9 +82,7 @@ export const compareWithRecord = (violations: readonly Violation[], recorded: Re
   });
 
   return {
-    stale: Array.filter(recordedKeys, (key) => {
-      return !Array.contains(currentKeys, key);
-    }),
+    stale: Array.difference(recordedKeys, currentKeys),
     unrecorded: Array.filter(violations, ({ check, subject }) => {
       return !Array.contains(recordedKeys, keyOf(check, subject));
     }),

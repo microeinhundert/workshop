@@ -1,18 +1,12 @@
 import { Array, Effect, FileSystem, Option, Path, pipe, Schema, Tuple } from 'effect';
 
 import { ManifestFolderMissing } from '#src/shared/lib/workspace-root-failures.ts';
-
-/**
- * A manifest that declares the workspaces of a repository, which only the repository root's `package.json` does.
- */
-const WorkspacesManifestSchema = Schema.Struct({
-  workspaces: Schema.Array(Schema.String),
-});
+import { RootManifestSchema } from '#src/shared/model/root-manifest.ts';
 
 /**
  * Decodes the text of a `package.json` into the workspaces it declares, when it declares any.
  */
-const decodeWorkspacesManifest = Schema.decodeOption(Schema.fromJsonString(WorkspacesManifestSchema));
+const decodeWorkspacesManifest = Schema.decodeOption(Schema.fromJsonString(RootManifestSchema));
 
 /**
  * The folder and each folder above it, nearest first, up to the file system's root.

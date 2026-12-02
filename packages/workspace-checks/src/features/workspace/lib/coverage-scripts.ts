@@ -1,6 +1,6 @@
 import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Record, Schema, String, Tuple } from 'effect';
 
-import { workspaceFolders, workspaceGlobs } from '#src/shared/api/workspaces.ts';
+import { workspaceFolderList } from '#src/shared/api/workspaces.ts';
 
 /**
  * The one form a package's `test:coverage` script takes: environment assignments, the coverage switch among them, then
@@ -44,19 +44,13 @@ const PackageManifestSchema = Schema.Struct({
 const decodePackageManifest = Schema.decodeEffect(Schema.fromJsonString(PackageManifestSchema));
 
 /**
- * The `test:coverage` script of the package in a folder below the root, with the folder, when the folder holds a
- * manifest with one.
+ * The `test:coverage` script of the package in a workspace folder below the root, with the folder, when its manifest
+ * has one.
  */
 const coverageScript = Effect.fn('coverageScript')(function* (root: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const manifestPath = path.join(root, folder, 'package.json');
-  const exists = yield* fileSystem.exists(manifestPath);
-
-  if (!exists) {
-    return Option.none<readonly [string, string]>();
-  }
-
   const text = yield* fileSystem.readFileString(manifestPath);
   const manifest = yield* decodePackageManifest(text);
 
@@ -73,20 +67,10 @@ const coverageScript = Effect.fn('coverageScript')(function* (root: string, fold
  * (`apps/site`), from the folders the root manifest's `workspaces` name.
  */
 export const workspaceCoverageScripts = Effect.fn('workspaceCoverageScripts')(function* (root: string) {
-  const globs = yield* workspaceGlobs(root);
-
-  const folders = yield* Effect.forEach(
-    globs,
-    (glob) => {
-      return workspaceFolders(root, glob);
-    },
-    {
-      concurrency: 'unbounded',
-    },
-  );
+  const folders = yield* workspaceFolderList(root);
 
   const scripts = yield* Effect.forEach(
-    Array.flatten(folders),
+    folders,
     (folder) => {
       return coverageScript(root, folder);
     },

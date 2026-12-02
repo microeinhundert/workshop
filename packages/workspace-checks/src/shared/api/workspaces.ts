@@ -1,18 +1,12 @@
 import { Array, Effect, FileSystem, Path, pipe, Record, Schema, String } from 'effect';
 
+import { RootManifestSchema } from '#src/shared/model/root-manifest.ts';
 import type { Workspace } from '#src/shared/model/workspace.ts';
 
 /**
  * The end of a manifest's path below the root, which leaves the workspace's folder when removed.
  */
 const MANIFEST_SUFFIX = /\/package\.json$/u;
-
-/**
- * The root manifest's `workspaces` globs (`apps/*`, `projects/*\/apps/*`).
- */
-const RootManifestSchema = Schema.Struct({
-  workspaces: Schema.Array(Schema.String),
-});
 
 /**
  * The dependency entries of one kind in a package manifest, by package name.
@@ -88,10 +82,10 @@ const workspaceIn = Effect.fn('workspaceIn')(function* (root: string, folder: st
 });
 
 /**
- * Every workspace of the repository, in the order its globs and folders sort, read from the folders the root
- * manifest's `workspaces` globs name: the list of workspaces is never written anywhere else.
+ * Every workspace folder of the repository, relative to the root, in the order its globs and folders sort, read from
+ * the folders the root manifest's `workspaces` globs name: the list of workspaces is never written anywhere else.
  */
-export const workspaces = Effect.fn('workspaces')(function* (root: string) {
+export const workspaceFolderList = Effect.fn('workspaceFolderList')(function* (root: string) {
   const globs = yield* workspaceGlobs(root);
 
   const folders = yield* Effect.forEach(
@@ -104,17 +98,22 @@ export const workspaces = Effect.fn('workspaces')(function* (root: string) {
     },
   );
 
-  return yield* pipe(
+  return pipe(folders, Array.flatten, Array.dedupe);
+});
+
+/**
+ * Every workspace of the repository, read from its manifest, in the order of `workspaceFolderList`.
+ */
+export const workspaces = Effect.fn('workspaces')(function* (root: string) {
+  const folders = yield* workspaceFolderList(root);
+
+  return yield* Effect.forEach(
     folders,
-    Array.flatten,
-    Array.dedupe,
-    Effect.forEach(
-      (folder) => {
-        return workspaceIn(root, folder);
-      },
-      {
-        concurrency: 'unbounded',
-      },
-    ),
+    (folder) => {
+      return workspaceIn(root, folder);
+    },
+    {
+      concurrency: 'unbounded',
+    },
   );
 });

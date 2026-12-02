@@ -79,11 +79,9 @@ const textOf = Effect.fn('textOf')(function* (root: string, file: string) {
 });
 
 /**
- * Every text file git tracks in the repository, with its text, in git's order.
+ * The text files among tracked paths below the root, with their text, in the order of the paths.
  */
-export const trackedFiles = Effect.fn('trackedFiles')(function* (root: string) {
-  const paths = yield* trackedFilePaths(root);
-
+export const trackedFiles = Effect.fn('trackedFiles')(function* (root: string, paths: readonly string[]) {
   const files = yield* Effect.forEach(
     paths,
     (file) => {
