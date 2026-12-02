@@ -8,6 +8,10 @@ const WORKSPACES: FileTree = {
   'apps/site/package.json': {
     name: '@acme/site',
   },
+  'package.json': {
+    name: 'acme',
+    workspaces: ['apps/*', 'packages/*'],
+  },
   'packages/eslint-stub/package.json': {
     name: 'eslint-stub',
   },

@@ -58,6 +58,10 @@ layer(NodeServices.layer)('Bundled bin at a session start', (it) => {
         },
         [INDEX_FILE]: '',
         'node_modules/.bin/codegraph': SYNCING_CODEGRAPH,
+        'package.json': {
+          name: 'acme',
+          workspaces: ['packages/*'],
+        },
         'packages/core/package.json': {
           name: '@acme/core',
         },

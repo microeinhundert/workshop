@@ -39,6 +39,8 @@ Warns when the checkout would load **another checkout's** packages, so the agent
 
 The context names the first such package, counts the rest, and tells the agent to run the install command there.
 
+The workspace packages are the folders the `workspaces` of the checkout's root `package.json` names, as npm and Yarn write them; a checkout that declares its workspaces elsewhere, such as pnpm's `pnpm-workspace.yaml`, names them with the `manifests` glob.
+
 <include>../../policy-options/workspace-links.mdx</include>
 
 ## `worktree-health`

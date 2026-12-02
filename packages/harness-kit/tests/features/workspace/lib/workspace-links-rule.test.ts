@@ -20,6 +20,14 @@ const ACME: WorkspaceLinksOptions = {
 };
 
 /**
+ * The options that read the `@acme/*` packages of `packages/`, named by a glob rather than read from the root manifest.
+ */
+const PACKAGES: WorkspaceLinksOptions = {
+  manifests: 'packages/*/package.json',
+  scope: '@acme/',
+};
+
+/**
  * Runs the Policy at a session start in the given folder, and returns the context it adds.
  */
 const startIn = (cwd: string, options: WorkspaceLinksOptions = ACME) => {
@@ -245,6 +253,10 @@ layer(SESSION_STATE_LAYER)('WORKSPACE_LINKS_CONSTRUCTOR', (it) => {
   it.effect('skips folders without a manifest and a missing workspace folder', () => {
     return Effect.gen(function* () {
       const root = yield* temporaryDirectory({
+        'package.json': {
+          name: 'acme',
+          workspaces: ['apps/*', 'packages/*'],
+        },
         'packages/notes/README.md': '# Notes\n',
       });
 
@@ -270,9 +282,9 @@ layer(SESSION_STATE_LAYER)('WORKSPACE_LINKS_CONSTRUCTOR', (it) => {
 
   it.effect('says why when the workspaces cannot be listed', () => {
     return Effect.gen(function* () {
-      const root = yield* temporaryDirectory();
+      const root = yield* uninstalledCheckout;
 
-      const context = yield* startIn(root).pipe(Effect.provideService(FileSystem.FileSystem, failingFileSystem('glob')));
+      const context = yield* startIn(root, PACKAGES).pipe(Effect.provideService(FileSystem.FileSystem, failingFileSystem('glob')));
 
       assert.include(context, `Could not check that the checkout ${root} loads its own workspace packages`);
       assert.include(context, 'NotFound');
@@ -281,9 +293,9 @@ layer(SESSION_STATE_LAYER)('WORKSPACE_LINKS_CONSTRUCTOR', (it) => {
 
   it.effect('says the check crashed when listing the workspaces dies', () => {
     return Effect.gen(function* () {
-      const root = yield* temporaryDirectory();
+      const root = yield* uninstalledCheckout;
 
-      const context = yield* startIn(root).pipe(Effect.provideService(FileSystem.FileSystem, dyingFileSystem('glob', 'the glob crashed')));
+      const context = yield* startIn(root, PACKAGES).pipe(Effect.provideService(FileSystem.FileSystem, dyingFileSystem('glob', 'the glob crashed')));
 
       assert.include(context, `Could not check that the checkout ${root} loads its own workspace packages`);
       assert.include(context, 'the check crashed');
@@ -293,9 +305,9 @@ layer(SESSION_STATE_LAYER)('WORKSPACE_LINKS_CONSTRUCTOR', (it) => {
 
   it.effect('stops a check that takes too long and starts the session with the manual steps', () => {
     return Effect.gen(function* () {
-      const root = yield* temporaryDirectory();
+      const root = yield* uninstalledCheckout;
 
-      const session = yield* startIn(root).pipe(Effect.provideService(FileSystem.FileSystem, hangingFileSystem('glob')), Effect.forkScoped);
+      const session = yield* startIn(root, PACKAGES).pipe(Effect.provideService(FileSystem.FileSystem, hangingFileSystem('glob')), Effect.forkScoped);
 
       yield* TestClock.adjust(Duration.seconds(6));
       const context = yield* Fiber.join(session);

@@ -199,6 +199,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
         recursive: true,
       });
       yield* fileSystem.writeFileString(path.join(root, 'packages', 'other', 'package.json'), '{"name":"@acme/other"}');
+      yield* fileSystem.writeFileString(path.join(root, 'package.json'), '{"name":"acme","workspaces":["packages/*"]}');
 
       const run = yield* runBundledBinIn(root, ['hook', 'SessionStart'], hookPayloadOf(sessionStartIn(root)));
 

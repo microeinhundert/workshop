@@ -20,7 +20,8 @@ export const WorkspaceLinksOptionsSchema = Schema.Struct({
   ),
   manifests: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
-      description: "The glob, relative to the checkout, of its workspace packages' manifests; `{apps,packages}/*/package.json` when absent.",
+      description:
+        "The glob, relative to the checkout, of its workspace packages' manifests; when absent, the manifests of the folders the `workspaces` of the checkout's root `package.json` names (an array of globs, or Yarn's `{ packages }`), none without one.",
     }),
   ),
   scope: Schema.optionalKey(
@@ -42,14 +43,9 @@ export type WorkspaceLinksOptions = typeof WorkspaceLinksOptionsSchema.Type;
 export interface WorkspaceLinksSettings {
   readonly deadline: Duration.Duration;
   readonly installCommand: Option.Option<string>;
-  readonly manifests: string;
+  readonly manifests: Option.Option<string>;
   readonly scope: Option.Option<string>;
 }
-
-/**
- * The workspaces' manifests when the options name none: the packages below `apps/` and `packages/`.
- */
-const DEFAULT_MANIFESTS = '{apps,packages}/*/package.json';
 
 /**
  * The settings for the given options, defaults filled in.
@@ -58,7 +54,7 @@ export const workspaceLinksSettings = (options: WorkspaceLinksOptions): Workspac
   return {
     deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
     installCommand: Option.fromUndefinedOr(options.installCommand),
-    manifests: options.manifests ?? DEFAULT_MANIFESTS,
+    manifests: Option.fromUndefinedOr(options.manifests),
     scope: Option.fromUndefinedOr(options.scope),
   };
 };
