@@ -1,3 +1,4 @@
+import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Effect, Path } from 'effect';
 import { Url } from 'effect/http';
 
@@ -5,11 +6,6 @@ import { Url } from 'effect/http';
  * This package's root, relative to this module.
  */
 const PACKAGE_ROOT = '../../..';
-
-/**
- * The repository root, relative to this package's root.
- */
-const REPOSITORY_ROOT = '../..';
 
 /**
  * The Site package, relative to this package's root.
@@ -30,7 +26,7 @@ export const packagePath = Effect.fnUntraced(function* (relative: string) {
 /**
  * The absolute path of the repository root.
  */
-export const repositoryPath = packagePath(REPOSITORY_ROOT);
+export const repositoryPath = workspaceRoot(import.meta.dirname);
 
 /**
  * The absolute path of a file or folder of the Site package, given relative to the Site's root.

@@ -1,14 +1,9 @@
+import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Effect, Path } from 'effect';
 import { Argument, Command } from 'effect/cli';
-import { Url } from 'effect/http';
 
 import { prepareSitesCheckout } from '#src/features/checkout/lib/sites-checkout-preparation.ts';
 import { failedWith } from '#src/shared/model/preparation-failures.ts';
-
-/**
- * The repository root, relative to this module in `projects/studio/packages/sites-checkout/src/app/cli/`.
- */
-const REPOSITORY_ROOT = '../../../../../../..';
 
 /**
  * Prepares the checkout from the workspace this package belongs to.
@@ -16,12 +11,11 @@ const REPOSITORY_ROOT = '../../../../../../..';
 const prepareFromWorkspace = Effect.fn('prepareFromWorkspace')(
   function* (checkout: string) {
     const path = yield* Path.Path;
-    const url = yield* Effect.fromResult(Url.fromString(REPOSITORY_ROOT, import.meta.url));
-    const repository = yield* path.fromFileUrl(url);
+    const repository = yield* workspaceRoot(import.meta.dirname);
 
-    yield* prepareSitesCheckout(path.resolve(repository), path.resolve(checkout));
+    yield* prepareSitesCheckout(repository, path.resolve(checkout));
   },
-  Effect.catchTag(['BadArgument', 'IllegalArgumentError'], failedWith('Could not locate the repository')),
+  Effect.catchTag('ManifestFolderMissing', failedWith('Could not locate the repository')),
 );
 
 /**

@@ -1,18 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Schema, String } from 'effect';
 
 import { SnapshotIdSchema } from '#src/shared/model/snapshot-id.ts';
 
 /**
- * The repository root, five folders above this file's folder.
- */
-const REPOSITORY_ROOT = ['..', '..', '..', '..', '..'];
-
-/**
  * The plugin skill's reference on snapshot IDs, relative to the repository root.
  */
-const SNAPSHOT_SCENES = ['apps', 'plugin', 'skills', 'flux-person-compose-studio', 'references', 'snapshot-scenes.md'];
+const SNAPSHOT_SCENES = ['projects', 'studio', 'apps', 'plugin', 'skills', 'flux-person-compose-studio', 'references', 'snapshot-scenes.md'];
 
 /**
  * The first line after the skill's table of snapshot IDs.
@@ -126,7 +122,8 @@ layer(NodeServices.layer)('Plugin skill snapshot IDs', (it) => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const markdown = yield* fileSystem.readFileString(path.join(import.meta.dirname, ...REPOSITORY_ROOT, ...SNAPSHOT_SCENES));
+      const root = yield* workspaceRoot(import.meta.dirname);
+      const markdown = yield* fileSystem.readFileString(path.join(root, ...SNAPSHOT_SCENES));
       const { examples, nonIds, read } = claimsOf(markdown);
 
       assert.lengthOf(examples, 3, 'the table gives one example per provider');

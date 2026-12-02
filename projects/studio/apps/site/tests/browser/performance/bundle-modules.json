@@ -1,6 +1,6 @@
 {
-  "../../packages/effect-kit/src/shared/lib/lookup-table.ts": 373,
-  "../../packages/effect-kit/src/shared/lib/server-only-cause.ts": 53,
+  "../../../../packages/effect-kit/src/shared/lib/lookup-table.ts": 373,
+  "../../../../packages/effect-kit/src/shared/lib/server-only-cause.ts": 53,
   "../../packages/icons/src/shared/ui/alert.ts": 138,
   "../../packages/icons/src/shared/ui/archive.ts": 204,
   "../../packages/icons/src/shared/ui/aspect-ratio.ts": 192,

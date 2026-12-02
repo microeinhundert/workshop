@@ -53,4 +53,24 @@ layer(NodeServices.layer)('workspace folders', (it) => {
       assert.deepStrictEqual(folders, ['packages/kit']);
     });
   });
+
+  it.effect("reads the globs of Yarn's `{ packages }` form", () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'package.json': {
+          name: 'repository',
+          workspaces: {
+            packages: ['packages/*'],
+          },
+        },
+        'packages/kit/package.json': {
+          name: '@microeinhundert/kit',
+        },
+      });
+
+      const folders = yield* workspaceFolderList(root);
+
+      assert.deepStrictEqual(folders, ['packages/kit']);
+    });
+  });
 });

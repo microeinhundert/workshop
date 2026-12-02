@@ -1,3 +1,4 @@
+import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, String } from 'effect';
 
 /**
@@ -64,10 +65,11 @@ const readStylesheet = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const css = yield* fileSystem.readFileString(file);
+  const root = yield* workspaceRoot(import.meta.dirname);
 
   return {
     css: pipe(css, String.replaceAll(COMMENT_PATTERN, '')),
-    path: path.relative(path.join(import.meta.dirname, '../../../../../..'), file),
+    path: path.relative(root, file),
   };
 });
 

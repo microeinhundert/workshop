@@ -36,7 +36,7 @@ const plan = Effect.fn('plan')(
 
     yield* Console.log(json);
   },
-  Effect.catchTag(['BadArgument', 'IllegalArgumentError', 'PlatformError'], commandFailed('plan')),
+  Effect.catchTag(['ManifestFolderMissing', 'PlatformError'], commandFailed('plan')),
 );
 
 /**

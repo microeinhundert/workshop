@@ -1,6 +1,6 @@
 import { Array, Effect, FileSystem, Path, pipe, Predicate, Schema, String } from 'effect';
 
-import { RootManifestSchema } from './root-manifest.ts';
+import { globsOf, RootManifestSchema } from './root-manifest.ts';
 
 /**
  * The end of a manifest's path below the root, which leaves the workspace's folder when removed.
@@ -21,7 +21,7 @@ export const workspaceGlobs = Effect.fn('workspaceGlobs')(function* (root: strin
   const text = yield* fileSystem.readFileString(path.join(root, 'package.json'));
   const manifest = yield* decodeRootManifest(text);
 
-  return manifest.workspaces;
+  return globsOf(manifest);
 });
 
 /**
@@ -42,8 +42,8 @@ const excludedBy = (negated: readonly string[]): readonly string[] => {
 };
 
 /**
- * The folders, relative to the root, that a workspace glob names and that hold a `package.json`, leaving out those
- * the exclusion patterns match.
+ * The folders, relative to the root, that a workspace glob names and that hold a `package.json`, sorted, leaving out
+ * those the exclusion patterns match.
  */
 export const workspaceFolders = Effect.fn('workspaceFolders')(function* (root: string, glob: string, exclude: readonly string[] = []) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -53,7 +53,7 @@ export const workspaceFolders = Effect.fn('workspaceFolders')(function* (root: s
     root,
   });
 
-  return Array.map(manifests, String.replace(MANIFEST_SUFFIX, ''));
+  return pipe(manifests, Array.map(String.replace(MANIFEST_SUFFIX, '')), Array.sort(String.Order));
 });
 
 /**
