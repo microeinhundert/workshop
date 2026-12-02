@@ -149,7 +149,13 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
         Array.map(Array.append(blocked, edit), (run) => {
           return [run.exitCode, run.stderr];
         }),
-        Array.replicate([2, 'harness-kit is not built, so its guards cannot judge this call, which is blocked: install the dependencies with npm ci (or build the kit with npm run build -w @microeinhundert/harness-kit), which runs.\n'], others.length + 1),
+        Array.replicate(
+          [
+            2,
+            'harness-kit is not built, so its guards cannot judge this call, which is blocked: run npm ci (or npm run build -w @microeinhundert/harness-kit) alone, from the project root, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work.\n',
+          ],
+          others.length + 1,
+        ),
       );
     });
   });

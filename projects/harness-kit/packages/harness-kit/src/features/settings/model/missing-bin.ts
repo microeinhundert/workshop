@@ -161,7 +161,7 @@ const RESTORE_ONLY_PROGRAM = Array.join(
     'const targeted=(tail.length===2&&targets.some(([option,value])=>tail[0]===option&&tail[1]===value))||(tail.length===1&&targets.some(([option,value])=>tail[0]===option+"="+value));',
     'const builds=words[0]===manager&&words[1]==="run"&&rest[0]==="build"&&targeted;',
     'if(plain&&(words.join(" ")===install||builds)){process.exit(0);}',
-    `process.stderr.write("${NOT_BUILT}, so its guards cannot judge this call, which is blocked: install the dependencies with "+install+" (or build the kit with "+manager+" run build -w "+name+"), which runs.\\n");`,
+    `process.stderr.write("${NOT_BUILT}, so its guards cannot judge this call, which is blocked: run "+install+" (or "+manager+" run build -w "+name+") alone, from the project root, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work.\\n");`,
     'process.exit(2);',
     '});',
   ],
