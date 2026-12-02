@@ -1,16 +1,18 @@
 name: Docs
 
-# Runs only for main: on a push to it that changes the docs or the code their reference pages are generated from, and when
-# started by hand. Pull requests and other branches run nothing here. It builds and checks harness-kit's documentation
-# site (apps/docs) and deploys it to GitHub Pages from main. Pages must serve this repository from GitHub Actions
-# (Settings, Pages, Source: GitHub Actions); see apps/docs/README.md.
+# Runs only for main: on a push to it that changes the docs shell, a project or a shared package, and when started by
+# hand. Pull requests and other branches run nothing here. It builds and checks the docs shell (apps/docs) and every docs
+# app of a project (projects/*/apps/docs), assembles their sub-sites into one deployment and deploys it to GitHub Pages
+# from main. Pages must serve this repository from GitHub Actions (Settings, Pages, Source: GitHub Actions); see
+# apps/docs/README.md. The workflow names no project: turbo finds the docs apps through the shell's dependents, and the
+# shell's assembler finds their built sites by folder.
 on:
   push:
     branches: [main]
     paths:
       - apps/docs/**
-      - packages/harness-kit/**
-      - packages/shell-syntax/**
+      - projects/**
+      - packages/**
       - GLOSSARY.md
       - package-lock.json
       - .github/workflows/docs.yml
@@ -33,6 +35,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      pages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,16 +51,27 @@ jobs:
       - name: Install the browser
         run: npx playwright install --with-deps --only-shell chromium
         working-directory: apps/docs
-      # The suites include the one that serves the built site below the Pages base path, as Pages serves it, and those
-      # that fail when a page names a command, flag, key, built-in Policy, preset or operation harness-kit's code does
-      # not have, a guide's example does not type-check (the type check covers apps/docs/examples), a link leads to no
-      # page or heading, or axe finds a violation.
-      - name: Build, test and check the site
-        run: npx turbo run build test lint typecheck fmt:check --filter=@microeinhundert/docs --output-logs=new-only --ui=stream
-      - name: Upload the site for Pages
+      # Every link and asset of the sub-sites starts with the base path Pages serves the deployment under (a repository's
+      # name, or nothing for a custom domain); the build reads it from this configuration, nowhere else.
+      - name: Read the Pages configuration
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      # `...@microeinhundert/docs` selects the shell and every package that depends on it, the docs apps of the projects.
+      # Their suites include the ones that serve a built sub-site below the base path, as Pages serves it, and those that
+      # fail when a page names something the project's code does not have, an example does not type-check, a link leads to
+      # no page or heading, or axe finds a violation.
+      - name: Build, test and check the sites
+        env:
+          DOCS_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: npx turbo run build test lint typecheck fmt:check --filter=...@microeinhundert/docs --output-logs=new-only --ui=stream
+      - name: Assemble the sites
+        env:
+          DOCS_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: npm run -s assemble --prefix apps/docs -- "$GITHUB_WORKSPACE/_site"
+      - name: Upload the sites for Pages
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: apps/docs/dist/pages
+          path: _site
 
   deploy:
     name: Deploy
@@ -72,15 +86,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # The site's links and assets start with the base path `SITE_BASE` (apps/docs/src/shared/model/docs-site.ts);
-      # this stops the deployment when Pages serves the repository under another path.
-      - name: Read the Pages configuration
-        id: pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - name: Require the base path the site was built for
-        env:
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}
-        run: test "$BASE_PATH" = /flux-person-compose-studio || { echo "::error::Pages serves the site under '$BASE_PATH', but it was built for /flux-person-compose-studio"; exit 1; }
       - name: Deploy to Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
