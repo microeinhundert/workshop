@@ -87,6 +87,15 @@ ruleTester.run('house/no-rename-alias', noRenameAlias, {
       ],
       name: 'a constant bound to a member that Effect exports is still a rename',
     },
+    {
+      code: "import { pipe } from 'effect'; export const piped = pipe.minute;",
+      errors: [
+        {
+          messageId: 'renameAlias',
+        },
+      ],
+      name: 'a member of a function Effect exports is never reported as missing from a module',
+    },
   ],
   valid: [
     {

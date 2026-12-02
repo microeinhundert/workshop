@@ -94,11 +94,16 @@ interface MissingExport {
 }
 
 /**
- * Whether the installed Effect exports a module of that name but no member of that name from it.
+ * Whether the installed Effect exports a module (a namespace object, not a function such as `pipe`) of that name but no
+ * member of that name from it.
  */
 const isMissing = ({ member, module }: MissingExport): boolean => {
   return Array.some(Record.toEntries(EFFECT_EXPORTS), ([name, exported]) => {
-    return name === module && !Predicate.hasProperty(exported, member);
+    if (name !== module || !Predicate.isObject(exported)) {
+      return false;
+    }
+
+    return !Predicate.hasProperty(exported, member);
   });
 };
 
