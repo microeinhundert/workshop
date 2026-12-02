@@ -4,15 +4,7 @@
     "docs/agents/issue-tracker.md names studio",
     "projects/harness-kit/apps/docs/src/shared/model/profile.ts names studio",
     "projects/harness-kit/apps/docs/tests/shared/model/kit-docs-pages.test.ts names studio",
-    "projects/harness-kit/packages/harness-kit/docs/bin.md names studio",
-    "projects/harness-kit/packages/harness-kit/package.json names studio",
-    "projects/harness-kit/packages/harness-kit/tests/app/cli.repository.test.ts names studio",
-    "projects/harness-kit/packages/harness-kit/tests/app/cli.startup.test.ts names studio",
-    "projects/harness-kit/packages/harness-kit/tests/features/command/lib/command-policy-rule.read-only.test.ts names studio",
-    "projects/harness-kit/packages/harness-kit/tests/features/rules/lib/rules-rule.stacks.test.ts names studio",
-    "projects/harness-kit/packages/harness-kit/tests/features/settings/model/hook-settings.shell.test.ts names studio",
-    "projects/harness-kit/packages/harness-kit/tooling/compile-hints/apply-compile-hints.ts names studio",
-    "projects/harness-kit/packages/harness-kit/tooling/instruction-count/measure-hook-instructions.ts names studio"
+    "projects/harness-kit/packages/harness-kit/package.json names studio"
   ],
   "retired-name": [
     "AGENTS.md holds flux-person-compose-studio",

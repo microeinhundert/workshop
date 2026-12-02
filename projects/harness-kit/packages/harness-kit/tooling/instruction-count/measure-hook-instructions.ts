@@ -39,7 +39,7 @@ const PAYLOADS: readonly MeasuredPayload[] = [
   {
     event: 'PreToolUse',
     input: HookInputSchema.cases.PreToolUse.make({
-      ...preToolUse('npm run test -- --filter=@microeinhundert/studio-site'),
+      ...preToolUse('npm run test -- --filter=@acme/site'),
       agentType: Option.some('verifier'),
     }),
     name: 'PreToolUse Bash verifier',

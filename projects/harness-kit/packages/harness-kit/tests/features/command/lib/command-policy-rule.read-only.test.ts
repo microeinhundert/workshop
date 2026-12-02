@@ -49,7 +49,7 @@ layer(SESSION_STATE_LAYER)('The command Policy for an agent that may only read',
           'export PATH=/tmp/bin; npm run check',
           'unset NODE_OPTIONS && npm run check',
           'npm run check',
-          'npm run test -- --filter=@microeinhundert/studio-site',
+          'npm run test -- --filter=@acme/site',
         ],
       );
 

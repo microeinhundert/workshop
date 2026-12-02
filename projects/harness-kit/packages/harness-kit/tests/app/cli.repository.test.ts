@@ -98,7 +98,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
         'npm run typecheck',
         'npm run fmt:check',
         'npm run boundaries',
-        'npm run test -- --filter=@microeinhundert/studio-site',
+        'npm run test -- --filter=@acme/site',
         'npm run test -- --filter @microeinhundert/harness-kit -- tests/app/cli.test.ts',
         '  npm run check\n',
         'git status',

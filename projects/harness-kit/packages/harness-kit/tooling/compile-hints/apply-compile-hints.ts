@@ -83,7 +83,7 @@ const PROFILED_CALLS: readonly ProfiledCall[] = [
   {
     event: 'PreToolUse',
     input: HookInputSchema.cases.PreToolUse.make({
-      ...preToolUse('npm run test -- --filter=@microeinhundert/studio-site'),
+      ...preToolUse('npm run test -- --filter=@acme/site'),
       agentType: Option.some('verifier'),
     }),
   },

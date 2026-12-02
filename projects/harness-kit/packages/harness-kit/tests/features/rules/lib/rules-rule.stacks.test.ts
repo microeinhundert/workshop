@@ -43,7 +43,7 @@ const scopedFrom = (harness: string): Schema.Json => {
 };
 
 /**
- * A catalog of two groups: `api` is a Node project of `platform`, `shop` one of `studio`, `billing` a Ruby project.
+ * A catalog of two groups: `api` is a Node project of `platform`, `shop` one of `storefront`, `billing` a Ruby project.
  */
 const catalogFor = (name: string): ProjectSettings => {
   return {
@@ -56,7 +56,7 @@ const catalogFor = (name: string): ProjectSettings => {
         catalog: {
           groups: {
             platform: {},
-            studio: {},
+            storefront: {},
           },
           kinds: {
             app: {},
@@ -69,7 +69,7 @@ const catalogFor = (name: string): ProjectSettings => {
               stack: 'node',
             },
             {
-              group: 'studio',
+              group: 'storefront',
               kind: 'app',
               name: 'shop',
               stack: 'node',
