@@ -4,7 +4,7 @@ import { Digest } from 'effect/crypto';
 import type { TestProject } from 'vitest/node';
 
 import { runGlobalSetup } from '#tests/helpers/global-setup.ts';
-import { BUNDLED_SOURCES, changedSource, SOURCE_HASHES_FILE, sourceHashes } from '#tooling/pack/source-hashes.ts';
+import { bundledSources, changedSource, SOURCE_HASHES_FILE, sourceHashes } from '#tooling/pack/source-hashes.ts';
 
 /**
  * The bundle's entry, relative to the package, which the bundled-bin tests run.
@@ -78,7 +78,8 @@ export const bundleProblem = Effect.fn('bundleProblem')(function* (root: string,
  * Hands the tests what is wrong with the bundle of the project's package, or an empty text when nothing is.
  */
 const handedBundleProblem = Effect.fnUntraced(function* (project: TestProject) {
-  const problem = yield* bundleProblem(project.config.root, BUNDLED_SOURCES);
+  const sources = yield* bundledSources(project.config.root);
+  const problem = yield* bundleProblem(project.config.root, sources);
 
   yield* Effect.sync(() => {
     project.provide('staleBundle', Option.getOrElse(problem, Function.constant('')));

@@ -1,4 +1,5 @@
 import { runProcess } from '@microeinhundert/effect-kit';
+import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Array, Console, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
@@ -169,9 +170,11 @@ export const prepareBuilds = Effect.fn('prepareBuilds')(function* (request: Meas
   const path = yield* Path.Path;
   const packageRoot = path.join(import.meta.dirname, '..', '..');
 
+  const repository = yield* workspaceRoot(packageRoot);
+
   const workspace: Workspace = {
     packageRoot,
-    repository: path.join(packageRoot, '..', '..'),
+    repository,
     scratch,
   };
 

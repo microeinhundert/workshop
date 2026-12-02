@@ -2,10 +2,11 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Duration, Effect, FileSystem, Path } from 'effect';
+import { Array, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { repositoryPath } from '#tests/helpers/repository-files.ts';
+import { bundledSources, OWN_SOURCES } from '#tooling/pack/source-hashes.ts';
 
 /**
  * How long a case may run: one `npm run test:coverage` of a single bundled-bin suite, with coverage of all of `src/`.
@@ -22,11 +23,6 @@ const PACKAGE_ROOT = ['..', '..'];
  * each case lays out itself.
  */
 const PACKAGE_ENTRIES = ['package.json', 'src', 'tests', 'tooling', 'vite.config.ts'];
-
-/**
- * The workspace packages the build bundles, whose sources the freshness check hashes beside the package's own.
- */
-const BUNDLED_WORKSPACES = ['effect-kit', 'shell-syntax'];
 
 /**
  * One bundled-bin suite, which stops on a bundle that is not current (`tests/helpers/bundled-bin.ts`).
@@ -59,8 +55,15 @@ const NESTED_ENVIRONMENT = {
 const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
+ * The stand-in workspace's root manifest, which declares its packages, so the stand-in package finds the packages it
+ * bundles by name, as in the repository.
+ */
+const STAND_IN_MANIFEST = '{ "workspaces": ["packages/*"] }\n';
+
+/**
  * A stand-in of the workspace in a temporary folder, its packages and `node_modules` linked to the real ones, but for
- * the package's `dist/`, which each case lays out; returns the stand-in package's folder.
+ * the package's `dist/`, which each case lays out, and the packages it bundles linked beside it, wherever they sit in the
+ * repository; returns the stand-in package's folder.
  */
 const standInPackage = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -75,10 +78,16 @@ const standInPackage = Effect.gen(function* () {
   const modules = yield* repositoryPath('node_modules');
 
   yield* fileSystem.symlink(modules, path.join(workspace, 'node_modules'));
+  yield* fileSystem.writeFileString(path.join(workspace, 'package.json'), STAND_IN_MANIFEST);
+
+  const sources = yield* bundledSources(packageRoot);
+
   yield* Effect.forEach(
-    BUNDLED_WORKSPACES,
-    (name) => {
-      return fileSystem.symlink(path.join(packageRoot, '..', name), path.join(workspace, 'packages', name));
+    Array.difference(sources, OWN_SOURCES),
+    (source) => {
+      const bundled = path.dirname(path.join(packageRoot, source));
+
+      return fileSystem.symlink(bundled, path.join(workspace, 'packages', path.basename(bundled)));
     },
     {
       concurrency: 'unbounded',

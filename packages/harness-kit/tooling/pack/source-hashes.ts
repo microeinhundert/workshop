@@ -1,11 +1,46 @@
+import { workspaceFolderList, workspaceName } from '@microeinhundert/oxlint-config/workspace-folders';
+import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Array, Effect, FileSystem, Order, Path, pipe, String } from 'effect';
 import { Digest } from 'effect/crypto';
 
 /**
- * What `npm run build` bundles, relative to the package: the package's sources, those of the workspace packages it
- * bundles, the configuration of the build and the compile hints it applies to the bundle.
+ * What `npm run build` bundles of the package itself, relative to the package: its sources, the configuration of the
+ * build and the compile hints it applies to the bundle.
  */
-export const BUNDLED_SOURCES = ['src', '../effect-kit/src', '../shell-syntax/src', 'tooling/compile-hints', 'vite.config.ts', 'package.json'];
+export const OWN_SOURCES: readonly string[] = ['src', 'tooling/compile-hints', 'vite.config.ts', 'package.json'];
+
+/**
+ * The workspace packages the build bundles into the kit (`alwaysBundle` of `vite.config.ts`), by name.
+ */
+const BUNDLED_WORKSPACES: readonly string[] = ['@microeinhundert/effect-kit', '@microeinhundert/harness-kit-shell-syntax'];
+
+/**
+ * What `npm run build` bundles, relative to the package at `root`: its own sources, then the `src/` of each workspace
+ * package it bundles, found by name in the repository's workspaces wherever it sits.
+ */
+export const bundledSources = Effect.fn('bundledSources')(function* (root: string) {
+  const path = yield* Path.Path;
+  const repository = yield* workspaceRoot(root);
+  const folders = yield* workspaceFolderList(repository);
+
+  const bundled = yield* Effect.filter(
+    folders,
+    (folder) => {
+      return Effect.map(workspaceName(repository, folder), (name) => {
+        return Array.contains(BUNDLED_WORKSPACES, name);
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  const sources = Array.map(bundled, (folder) => {
+    return path.relative(root, path.join(repository, folder, 'src'));
+  });
+
+  return [...OWN_SOURCES, ...sources];
+});
 
 /**
  * Where the build writes the hashes of the sources it bundled, relative to the package, beside the bundle.

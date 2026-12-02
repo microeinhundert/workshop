@@ -1,0 +1,41 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
+import { Effect, Path } from 'effect';
+
+import { bundledSources, OWN_SOURCES } from '#tooling/pack/source-hashes.ts';
+
+/**
+ * A repository whose kit sits in a project folder beside its shell parser, with the Effect helpers among the shared
+ * packages, and one more workspace the kit does not bundle.
+ */
+const REPOSITORY = {
+  'package.json': {
+    workspaces: ['packages/*', 'projects/*/packages/*'],
+  },
+  'packages/effect-kit/package.json': {
+    name: '@microeinhundert/effect-kit',
+  },
+  'packages/test-kit/package.json': {
+    name: '@microeinhundert/test-kit',
+  },
+  'projects/atlas/packages/kit/package.json': {
+    name: '@microeinhundert/harness-kit',
+  },
+  'projects/atlas/packages/parser/package.json': {
+    name: '@microeinhundert/harness-kit-shell-syntax',
+  },
+};
+
+layer(NodeServices.layer)('Bundled sources', (it) => {
+  it.effect('are the package’s own sources and the src/ of each workspace package it bundles, wherever that sits', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory(REPOSITORY);
+
+      const sources = yield* bundledSources(path.join(root, 'projects', 'atlas', 'packages', 'kit'));
+
+      assert.deepStrictEqual(sources, [...OWN_SOURCES, '../../../../packages/effect-kit/src', '../parser/src']);
+    });
+  });
+});
