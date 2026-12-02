@@ -1,6 +1,7 @@
 import { packageRoot } from '@microeinhundert/oxlint-config/workspace-root';
-import { Array, Effect, FileSystem, Option, Path, pipe, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Path, pipe, Record, Schema, String } from 'effect';
 
+import { brokenLinkViolations } from '#src/features/structure/lib/markdown-links.ts';
 import { GLOSSARY_MAP, projectFileViolations } from '#src/features/structure/lib/project-files.ts';
 import { mentionViolations } from '#src/features/structure/lib/project-mentions.ts';
 import { RecordedViolationsSchema } from '#src/features/structure/lib/recorded-violations.ts';
@@ -124,6 +125,49 @@ const glossaryMap = Effect.fn('glossaryMap')(function* (root: string) {
 });
 
 /**
+ * The lock file of the vendored skills, which the skills CLI writes at the root.
+ */
+const SKILLS_LOCK = 'skills-lock.json';
+
+/**
+ * The folder the skills CLI installs the skills into, relative to the root.
+ */
+const SKILLS_FOLDER = '.agents/skills/';
+
+/**
+ * The skills lock the skills CLI writes: the installed skills by name.
+ */
+const SkillsLockSchema = Schema.Struct({
+  skills: Schema.Record(Schema.String, Schema.Unknown),
+});
+
+/**
+ * Decodes the text of the skills lock.
+ */
+const decodeSkillsLock = Schema.decodeEffect(Schema.fromJsonString(SkillsLockSchema));
+
+/**
+ * The folders of the vendored skills, relative to the root, as the skills lock names them; none when there is no lock.
+ */
+const vendoredFolders = Effect.fn('vendoredFolders')(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const lockPath = path.join(root, SKILLS_LOCK);
+  const exists = yield* fileSystem.exists(lockPath);
+
+  if (!exists) {
+    return Array.empty<string>();
+  }
+
+  const text = yield* fileSystem.readFileString(lockPath);
+  const lock = yield* decodeSkillsLock(text);
+
+  return Array.map(Record.keys(lock.skills), (name) => {
+    return `${SKILLS_FOLDER}${name}/`;
+  });
+});
+
+/**
  * The tracked text files the text checks read, from one listing of the tracked paths: every one but this package's
  * data files.
  */
@@ -141,7 +185,7 @@ const checkedFiles = Effect.fn('checkedFiles')(function* (root: string, paths: r
 
 /**
  * Every violation of the repository below the root: the workspaces' locations, names and dependencies, the projects'
- * names outside their folders, the retired names, the repository's name and the projects' own files. This package's
+ * names outside their folders, the retired names, the repository's name, the projects' own files and the broken relative links of the Markdown files. This package's
  * data files are left out of the text checks.
  */
 export const repositoryViolations = Effect.fn('repositoryViolations')(function* (root: string) {
@@ -151,6 +195,7 @@ export const repositoryViolations = Effect.fn('repositoryViolations')(function* 
   const paths = yield* trackedFilePaths(root);
   const files = yield* checkedFiles(root, paths);
   const map = yield* glossaryMap(root);
+  const vendored = yield* vendoredFolders(root);
 
   return [
     ...locationViolations(packages, projectNames),
@@ -161,6 +206,11 @@ export const repositoryViolations = Effect.fn('repositoryViolations')(function* 
       projects: projectNames,
     }),
     ...nameViolations(files, lists),
+    ...brokenLinkViolations({
+      files,
+      paths,
+      vendored,
+    }),
     ...projectFileViolations({
       glossaryMap: map,
       paths,

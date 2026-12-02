@@ -7,10 +7,11 @@ import { Array, Effect, FileSystem, Path } from 'effect';
 import { projects, repositoryViolations } from '#src/features/structure/api/repository-violations.ts';
 
 /**
- * A repository with one project, a shared package that depends on it and a README that names it, a binary file and a
+ * A repository with one project, a shared package that depends on it and a README that names it and links a missing guide, a vendored skill with a broken link, a binary file and a
  * symbolic link that name it too, and a workspace in no workspace folder.
  */
 const FIXTURE = {
+  '.agents/skills/grill-me/SKILL.md': '[gone](missing.md)\n',
   'package.json': {
     name: 'repository',
     workspaces: ['apps/*', 'packages/*', 'projects/*/apps/*', 'projects/*/packages/*', 'tools/*'],
@@ -25,7 +26,13 @@ const FIXTURE = {
     name: '@microeinhundert/atlas-ui',
   },
   'projects/atlas/README.md': '# atlas\n',
-  'README.md': '# The repository\n\nThe pages come from atlas.\n',
+  'README.md': '# The repository\n\nThe pages come from atlas. See [the guide](docs/guide.md).\n',
+  'skills-lock.json': {
+    skills: {
+      'grill-me': {},
+    },
+    version: 2,
+  },
   'tools/release/package.json': {
     name: '@microeinhundert/release',
   },
@@ -62,8 +69,52 @@ layer(NodeServices.layer)('repositoryViolations', (it) => {
         Array.map(violations, ({ check, subject }) => {
           return `${check}: ${subject}`;
         }),
-        ['location: tools/release', 'dependency: packages/kit -> @microeinhundert/atlas-ui', 'mention: README.md names atlas', 'mention: packages/kit/package.json names atlas', 'project-files: projects/atlas/AGENTS.md'],
+        [
+          'location: tools/release',
+          'dependency: packages/kit -> @microeinhundert/atlas-ui',
+          'mention: README.md names atlas',
+          'mention: packages/kit/package.json names atlas',
+          'broken-link: README.md links docs/guide.md',
+          'project-files: projects/atlas/AGENTS.md',
+        ],
       );
+    });
+  });
+
+  it.effect('reports the links of skill folders when there is no skills lock', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory(FIXTURE);
+
+      yield* fileSystem.remove(path.join(root, 'skills-lock.json'));
+      yield* git(root, ['init', '--quiet']);
+      yield* git(root, ['add', '--all']);
+
+      const violations = yield* repositoryViolations(root);
+
+      assert.include(
+        Array.map(violations, ({ subject }) => {
+          return subject;
+        }),
+        '.agents/skills/grill-me/SKILL.md links missing.md',
+      );
+    });
+  });
+
+  it.effect('fails when the skills lock is not valid JSON', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory(FIXTURE);
+
+      yield* fileSystem.writeFileString(path.join(root, 'skills-lock.json'), '{');
+      yield* git(root, ['init', '--quiet']);
+      yield* git(root, ['add', '--all']);
+
+      const failure = yield* Effect.flip(repositoryViolations(root));
+
+      assert.strictEqual(failure._tag, 'SchemaError');
     });
   });
 
