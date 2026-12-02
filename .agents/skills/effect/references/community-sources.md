@@ -35,7 +35,7 @@ Patterns distilled from these sources are in [community-patterns.md](community-p
   - Effect: 4.1.4
   - Good for: **Only full `AtomRpc` loop found**: `AtomRpc.Service` + `query({ reactivityKeys })` + `runtime.fn` + `Reactivity.mutation`. Also `RpcGroup.toLayer`, Schema-first slices (`domain/use-cases/server/client`), `toTaggedUnion`, TestClock pattern docs
   - Key files: `packages/agents/{domain,use-cases,server,client}/src/**/ProviderInstance.*`, `.patterns/*.md`, `AGENTS.md`
-  - Rating: A- (same version as Studio; heavy house helpers such as `$I` and `LiteralKit`)
+  - Rating: A- (same version as this repository; heavy house helpers such as `$I` and `LiteralKit`)
 - **[tim-smart/dfx](https://github.com/tim-smart/dfx)**
   - Effect: ^4.1.0
   - Good for: Idioms from an Effect core member: interface → `Context.Service` → `make` → `layer` / `layerConfig`, private dependencies provided inside a layer, a rate-limit store, `Schedule.min` reconnect, `retry({ while })` on `reason._tag`
