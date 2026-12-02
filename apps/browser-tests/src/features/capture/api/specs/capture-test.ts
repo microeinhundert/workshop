@@ -1,7 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import type { NodeServices } from '@effect/platform-node';
 import { test as base, type Browser, expect, type Page } from '@playwright/test';
-import { type GzipCompressor, gzippedSize } from '@studio/effect-kit';
+import { gzippedSize } from '@studio/effect-kit';
 import { Array, Duration, Effect, Function, MutableRef } from 'effect';
 
 import { attempt, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
@@ -12,6 +11,7 @@ import { nodePath, run, RUNTIME } from '#src/features/capture/api/specs/node-run
 import { settlePageImages } from '#src/features/capture/api/specs/page-images.ts';
 import { recordedTextDifference, screenshotDifference, takeScreenshot } from '#src/features/capture/api/specs/page-screenshots.ts';
 import { preparePage } from '#src/features/capture/api/specs/prepare-page.ts';
+import { steppedBy } from '#src/features/capture/api/specs/stepped.ts';
 import { CAPTURE_TIMEOUT, CAPTURE_VIEWPORTS, MEASURE_VIEWPORT, MEASURED_LOADS, RESIZE_TIME, SETTLE_TIME } from '#src/features/capture/model/capture-viewports.ts';
 import { CapturedCheckSchema, CapturedInteractionSchema, CapturedLoadSchema } from '#src/features/capture/model/captured-page.ts';
 import { assetPaths, buildHash, decodeObservedPerformance, interactionToNextPaint, loadVitals, medianVitals } from '#src/features/capture/model/observed-performance.ts';
@@ -35,14 +35,11 @@ interface Capture {
 }
 
 /**
- * Runs an Effect of the capture as a step of the test, so that a failure or the test's timeout is reported with the
- * step it happened in (`failureMessage` of the spec outcome names the innermost one) instead of the test's timeout alone.
+ * Runs an Effect of the capture as a step of the test (`steppedBy`, with Playwright's `test.step`).
  */
-const stepped = <Success, Failure>(title: string, effect: Effect.Effect<Success, Failure, GzipCompressor | NodeServices.NodeServices>) => {
-  return base.step(title, () => {
-    return run(effect);
-  });
-};
+const stepped = steppedBy((title, body) => {
+  return base.step(title, body);
+});
 
 /**
  * Waits until the page is loaded and the time to settle is over.
