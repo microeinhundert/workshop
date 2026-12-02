@@ -63,7 +63,7 @@ const ResultCardFooterButton = <Msg>(h: Html.H<Msg>, options: ResultCardFooterBu
 };
 
 /**
- * The Download and Details buttons of a single image; nothing for an image that has neither.
+ * The Download and Details buttons of a single image, sharing the row equally; nothing for an image that has neither.
  */
 const ResultCardFooterButtons = <Msg>(h: Html.H<Msg>, options: ResultCardFooterOptions<Msg>) => {
   const { image } = options.props;
@@ -111,8 +111,8 @@ const ResultCardFooterSummary = <Msg>(h: Html.H<Msg>, options: ResultCardFooterO
 
 /**
  * What stands beneath an image's picture: the line of its size and day and, for a single image, its Download and
- * Details buttons beside it, wrapping beneath it on a narrow card, since a group's tiles carry theirs over the picture;
- * nothing for an image that has neither.
+ * Details buttons under it across the card's width, since a group's tiles carry theirs over the picture; nothing for an
+ * image that has neither.
  */
 export const ResultCardFooter = <Msg>(h: Html.H<Msg>, options: ResultCardFooterOptions<Msg>) => {
   const buttons = options.props.count === 1 ? ResultCardFooterButtons(h, options) : [];

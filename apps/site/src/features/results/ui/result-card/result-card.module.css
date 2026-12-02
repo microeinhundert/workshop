@@ -61,16 +61,27 @@
   min-width: 0;
 }
 
-.picture {
+/**
+ * A picture's frame: it clips the blurred copy of the picture that fills it, and the picture stands whole over it.
+ */
+.still {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   box-sizing: border-box;
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
+  display: grid;
   border-radius: var(--radius-medium);
   border: var(--glass-border);
   background: var(--color-tile);
   box-shadow: var(--shadow-image);
+}
+
+.picture {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
 }
 
 /**
@@ -141,32 +152,23 @@
 }
 
 /**
- * Beneath a picture: the line of its size and day, and for a single image its buttons beside it, which wrap beneath the
- * line on a narrow card.
+ * Beneath a picture: the line of its size and day, and for a single image its buttons under it across the full width,
+ * each an equal share of the row.
  */
 .footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
+  display: grid;
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .buttons {
-  display: flex;
-  flex: 1 1 auto;
-  justify-content: flex-end;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: var(--space-2);
 }
 
-.buttons > * {
-  flex: 1 1 0;
-  max-width: calc(var(--size-touch) * 4);
-}
-
 .summary {
-  flex: 0 1 auto;
   min-width: 0;
   margin: 0;
   color: var(--color-muted);
@@ -178,27 +180,10 @@
 }
 
 /**
- * A single image keeps its proportions, centred and no taller than the card's cover size, so a portrait image keeps its
- * footer in sight; its stand-in fills the card's width and is wide rather than square.
+ * A single image fills the card's width and keeps its proportions, no taller than the card's cover size, so a portrait
+ * image keeps its footer in sight with its blurred copy at either side; its stand-in is wide rather than square.
  */
-.single .image {
-  justify-items: center;
-}
-
-.single .frame {
-  width: fit-content;
-  max-width: 100%;
-}
-
-.single .frame:has(> .note),
-.single .footer {
-  justify-self: stretch;
-  width: auto;
-}
-
 .single .picture {
-  width: auto;
-  max-width: 100%;
   max-height: var(--size-group-cover);
   aspect-ratio: auto;
 }
