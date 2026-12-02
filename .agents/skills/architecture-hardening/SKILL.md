@@ -1,6 +1,6 @@
 ---
 name: architecture-hardening
-description: "Audit and harden the Studio's architecture in closed, verified waves: shared primitives (DRY), explicit typed state machines with single owners, functional core and imperative shell, concurrency and lifecycle races, TLA+, Lean 4 and property/chaos verification wired to production code, house-rule ratchets, dead code, and test/CI speed. Takes a scope: `branch` (the current branch's changes against main, the default) or `codebase` (every workspace package)."
+description: "Audit and harden a project's architecture in closed, verified waves: shared primitives (DRY), explicit typed state machines with single owners, functional core and imperative shell, concurrency and lifecycle races, TLA+, Lean 4 and property/chaos verification wired to production code, house-rule ratchets, dead code, and test/CI speed. Takes a scope: `branch` (the current branch's changes against main, the default) or `codebase` (every workspace package)."
 disable-model-invocation: true
 ---
 
@@ -15,7 +15,7 @@ Treat today as day one of the product, except that you already know its real req
 The argument picks the scope.
 
 - **`branch`** (the default): the files changed on the current branch, `git diff --name-only $(git merge-base HEAD origin/main)`, plus what they call and what calls them. Get those with `npx codegraph impact` or the `codegraph_explore` tool. Findings outside that set go into issues, not into this change.
-- **`codebase`**: every package listed in the root `AGENTS.md`, ranked by user impact. Start with the Site (`projects/studio/apps/site/`), then `projects/studio/packages/ui/`, then the tooling packages.
+- **`codebase`**: every package listed in the root `AGENTS.md`, ranked by user impact. Start with the applications, then the shared UI packages, then the tooling packages.
 
 Work in an isolated git worktree off `main`:
 
@@ -30,10 +30,9 @@ Run one `npm install` at a time across checkouts, because concurrent installs ha
 Read these before the first edit. Where this skill and one of them disagree, the repository wins. Record the disagreement in the decision log.
 
 - The root `AGENTS.md`, including work tracking, majority convention then sweep then house rule, and the `effect-auditor` review of every Effect change.
-- `docs/conventions.md`, `projects/studio/apps/site/AGENTS.md` and `projects/studio/apps/site/CONVENTIONS.md`.
-- `projects/studio/apps/site/ARCHITECTURE.md`.
+- `docs/conventions.md`, and the `AGENTS.md`, `CONVENTIONS.md` and `ARCHITECTURE.md` of the project the scope lies in.
 - The [`effect`](../effect/SKILL.md) and [`effect-ui`](../effect-ui/SKILL.md) playbooks.
-- `.agents/rules/`.
+- `.agents/rules/`, and the project's own `.agents/skills/` and `.agents/rules/` in `projects/<project>/`.
 
 Use the vocabulary of [`codebase-design`](../codebase-design/SKILL.md) (deep modules, seams). Use [`dont-repeat-yourself`](../dont-repeat-yourself/SKILL.md) for lifting a concept, [`tdd`](../tdd/SKILL.md) at the seams, and [`refactor-tests`](../refactor-tests/SKILL.md) for the tests you touch.
 
@@ -45,7 +44,7 @@ Use the vocabulary of [`codebase-design`](../codebase-design/SKILL.md) (deep mod
    - Failures are tagged Schema errors in the error channel, never strings. On a hot path, `any`, unchecked casts and stringly typed boundaries become Schemas.
 2. **Functional core, imperative shell.**
    - Transitions, rules, planners, eligibility matrices, recovery logic and codecs are pure functions with no Effect services, no I/O and no SDK.
-   - RPC handlers, HTTP routes, Worker entry points and components only read input, call the core, and do the writes and effects at the edge. In the Site, the core lives in a slice's `model/` and the shell in its `api/` and `client/`, as ARCHITECTURE.md lays out.
+   - RPC handlers, HTTP routes, Worker entry points and components only read input, call the core, and do the writes and effects at the edge. In a project's applications, the core lives in a slice's `model/` and the shell in its `api/` and `client/`, as the project's ARCHITECTURE.md lays out.
 3. **DRY through shared primitives, under the deletion test.** When N routes, slices or components repeat the same loader, lifecycle, persistence, retry or state-machine code, lift one typed primitive. Do not patch N copies.
    - For every abstraction, wrapper, re-export, flag and compatibility layer, ask: _if this layer is deleted, does complexity disappear, or does it spread to the callers?_ Keep it only if it hides real complexity or serves verified live callers or contracts.
    - Each batch closes the loop: build the owner or primitive, migrate every caller, delete the old path. Aim for fewer lines than before.
@@ -67,19 +66,19 @@ Use the vocabulary of [`codebase-design`](../codebase-design/SKILL.md) (deep mod
      - A late response cannot overwrite newer state.
      - No combination of state leaves a user stuck.
 7. **Architecture you can enforce: ratchets.** Never rely on prose to keep entropy out. A ratchet here is a house rule in `packages/oxlint-config/src/app/lint/` with a RuleTester suite, enforced at zero warnings.
-   - Existing violations are fixed in the same sweep. When a sweep cannot finish in one wave, the rule ships with a per-file allowlist that can only shrink, with a reason per entry, in the package's lint configuration (`SITE_EXEMPTIONS` in `projects/studio/apps/site/tooling/lint/site-exemptions.ts`).
-   - Cross-layer imports are already checked by `turbo boundaries` and `site/hexagonal-architecture` (`packages/architecture-lint/`). Extend those; do not add a second mechanism. Candidates:
+   - Existing violations are fixed in the same sweep. When a sweep cannot finish in one wave, the rule ships with a per-file allowlist that can only shrink, with a reason per entry, in the package's lint configuration (the package's exemptions list, with a reason per entry).
+   - Cross-layer imports are already checked by `turbo boundaries` and the applications' hexagonal-architecture lint rules (`packages/architecture-lint/`). Extend those; do not add a second mechanism. Candidates:
      - a rule against writes to a status column outside its owner;
      - a rule against read-spread-write of JSON columns;
      - a rule against hand-copied literal unions where a Schema exists;
      - the model-sync check (see "Formal verification").
 8. **Evidence over confidence.**
    - Before touching a risky flow, pin its current behaviour with characterization tests.
-   - Before deleting a "legacy" path, flag or odd branch, verify its callers read-only, including static references, dynamic imports, routes in `StudioRoute` and `projects/studio/apps/site/src/app/`, RPC and MCP registrations, configuration, and the plugin's skills.
+   - Before deleting a "legacy" path, flag or odd branch, verify its callers read-only, including static references, dynamic imports, routes in the route table and the app shell, RPC and MCP registrations, configuration, and the plugin's skills.
 
 ## Formal verification (only where it pays)
 
-Do not formalize CRUD, and never write a model that production code does not feed. No formal tooling exists in the repository yet. The first wave that needs it adds a workspace package for it, laid out like the other small packages (`projects/studio/packages/sites-checkout/` is one example). That package holds:
+Do not formalize CRUD, and never write a model that production code does not feed. No formal tooling exists in the repository yet. The first wave that needs it adds a workspace package for it, laid out like the other small packages (any small package of a project is one example). That package holds:
 
 - specs, configs and Lean sources;
 - the export script;
@@ -120,7 +119,7 @@ Prove only over tables that a script exports from production source into `Genera
 
 Formal specs prove the model; property and chaos tests prove the implementation.
 
-- **Properties.** Use `it.prop` of `@effect/vitest`, with Schemas as the arbitraries, as the existing suites do (for example `projects/studio/apps/site/tests/features/drafts/model/resolution.test.ts`). Test pure reducers, planners, codecs and comparators for idempotency, monotonicity, conservation, bounds, round-trips and the absence of illegal states.
+- **Properties.** Use `it.prop` of `@effect/vitest`, with Schemas as the arbitraries, as the existing suites do. Test pure reducers, planners, codecs and comparators for idempotency, monotonicity, conservation, bounds, round-trips and the absence of illegal states.
 - **Chaos.** Inject latency, out-of-order responses, interruption, 5xx and HTML error bodies, timeouts, cold reloads, missing or unknown fields, clock skew and multi-tab races. Use `TestClock`, `TestHost` and the layers in `tests/helpers/`, never real sleeps.
   - Assert that no user ends up stuck: no endless spinner, no blank screen, no dead call to action, and no two views that contradict each other.
 
@@ -145,7 +144,7 @@ Keep the map in the working log, outside the repository. It covers:
 
 `codegraph_explore` answers most of these in one call each. Ask it before you grep.
 
-In parallel, run `effect-auditor` in hardening mode on the same scope. For `codebase`, give it the Site first. Its hardening section audits the Effect side of items 2 to 6:
+In parallel, run `effect-auditor` in hardening mode on the same scope. For `codebase`, give it the applications first. Its hardening section audits the Effect side of items 2 to 6:
 
 - state and ownership;
 - shared mutable state;
@@ -204,9 +203,9 @@ Each wave is one issue, with its acceptance criteria as task-list boxes and a tr
 Run, and report the exact output:
 
 - `npm run check` (format, lint with type-checking, tests, boundaries);
-- `npx turbo run build --filter=@microeinhundert/studio-site`;
+- `npx turbo run build --filter=<package>`;
 - the formal task, once it exists;
-- `npm run test:browser` from `projects/studio/apps/site/`, for any change visible in the UI.
+- `npm run test:browser` from the application's folder, for any change visible in the UI.
 
 The host can be overloaded. Rerun a single timeout before you call it a failure, and say that you reran it.
 
