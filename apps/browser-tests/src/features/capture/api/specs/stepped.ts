@@ -1,8 +1,4 @@
-import type { NodeServices } from '@effect/platform-node';
-import type { GzipCompressor } from '@studio/effect-kit';
 import type { Effect } from 'effect';
-
-import { run } from '#src/features/capture/api/specs/node-runtime.ts';
 
 /**
  * What a capture needs of Playwright's `test.step`: runs `body` as a step titled `title` and returns what it returns.
@@ -11,14 +7,20 @@ import { run } from '#src/features/capture/api/specs/node-runtime.ts';
 export type Step = <Success>(title: string, body: () => Promise<Success>) => Promise<Success>;
 
 /**
- * `stepped` for a `step`: runs an Effect of the capture as a step of the test, so that a failure or the test's timeout
- * is reported with the step it happened in (`failureMessage` of the spec outcome names the innermost one) instead of the
- * test's timeout alone.
+ * What runs an Effect of the capture to a promise: the capture runtime's `run` in Playwright, `Effect.runPromise` in a
+ * unit test whose Effects need nothing.
  */
-export const steppedBy = (step: Step) => {
-  return <Success, Failure>(title: string, effect: Effect.Effect<Success, Failure, GzipCompressor | NodeServices.NodeServices>) => {
+export type Runner<Requirements> = <Success, Failure>(effect: Effect.Effect<Success, Failure, Requirements>) => Promise<Success>;
+
+/**
+ * `stepped` for a `step` and a `runner`: runs an Effect of the capture as a step of the test, so that a failure or the
+ * test's timeout is reported with the step it happened in (`failureMessage` of the spec outcome names the innermost
+ * one) instead of the test's timeout alone.
+ */
+export const steppedBy = <Requirements>(step: Step, runner: Runner<Requirements>) => {
+  return <Success, Failure>(title: string, effect: Effect.Effect<Success, Failure, Requirements>) => {
     return step(title, () => {
-      return run(effect);
+      return runner(effect);
     });
   };
 };

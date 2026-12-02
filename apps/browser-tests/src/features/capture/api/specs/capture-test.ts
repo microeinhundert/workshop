@@ -35,11 +35,12 @@ interface Capture {
 }
 
 /**
- * Runs an Effect of the capture as a step of the test (`steppedBy`, with Playwright's `test.step`).
+ * Runs an Effect of the capture as a step of the test (`steppedBy`, with Playwright's `test.step` and the capture
+ * runtime's `run`).
  */
 const stepped = steppedBy((title, body) => {
   return base.step(title, body);
-});
+}, run);
 
 /**
  * Waits until the page is loaded and the time to settle is over.

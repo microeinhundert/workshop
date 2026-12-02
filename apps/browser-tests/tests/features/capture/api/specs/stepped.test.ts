@@ -35,7 +35,7 @@ describe('A step of a capture', () => {
       const { open, step } = recordingStep();
 
       const seen = yield* Effect.promise(() => {
-        return steppedBy(step)('load /groups', open);
+        return steppedBy(step, Effect.runPromise)('load /groups', open);
       });
 
       const after = yield* open;
@@ -52,7 +52,7 @@ describe('A step of a capture', () => {
       const running = yield* Effect.forkChild(
         Effect.promise(() => {
           return step('screenshot groups at 390 px', () => {
-            return steppedBy(step)('settle the images of groups at 390 px', Deferred.await(release));
+            return steppedBy(step, Effect.runPromise)('settle the images of groups at 390 px', Deferred.await(release));
           });
         }),
       );
