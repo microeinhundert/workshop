@@ -1,7 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { workspaceFolderList } from '@studio/oxlint-config/workspace-folders';
 import { Array, Effect, FileSystem, Path, Record, Schema, String } from 'effect';
 
+import { repositoryPath } from '#tests/helpers/repository-files.ts';
 import { PACKAGE_ENTRIES } from '#tooling/pack/package-entries.ts';
 
 /**
@@ -69,18 +71,26 @@ const manifestTextAt = Effect.fn('manifestTextAt')(function* (directory: string)
 });
 
 /**
+ * A workspace folder that holds an app: one in `apps/`, shared or of a project.
+ */
+const APP_FOLDER = /(?:^|\/)apps\/[^/]+$/u;
+
+/**
  * The names of the repository's apps, which a package that is to move out of the repository may not depend on.
  */
 const appNames = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const apps = path.join(import.meta.dirname, ...PACKAGE_ROOT, '..', '..', 'apps');
-  const folders = yield* fileSystem.readDirectory(apps);
+  const root = yield* repositoryPath('.');
+  const folders = yield* workspaceFolderList(root);
+
+  const apps = Array.filter(folders, (folder) => {
+    return APP_FOLDER.test(folder);
+  });
 
   const manifests = yield* Effect.forEach(
-    folders,
+    apps,
     (folder) => {
-      return Effect.flatMap(manifestTextAt(path.join(apps, folder)), decodePackageName);
+      return Effect.flatMap(manifestTextAt(path.join(root, folder)), decodePackageName);
     },
     {
       concurrency: 1,

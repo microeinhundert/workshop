@@ -1,22 +1,18 @@
-import { Effect, FileSystem, Path, Record } from 'effect';
+import { workspaceFolderList } from '@studio/oxlint-config/workspace-folders';
+import { Effect, Path, Record } from 'effect';
 
 import type { Workspace, WorkspacePackage } from '#src/features/vendoring/model/vendoring-plan.ts';
 import { readManifest } from '#src/shared/api/package-manifest.ts';
 
 /**
- * The glob, relative to the repository, of the manifests of the packages a Site checkout may vendor.
+ * The workspace package in the repository-relative folder `directory`, read from its manifest.
  */
-const MANIFEST_PATTERN = 'packages/*/package.json';
-
-/**
- * The workspace package whose manifest sits at the repository-relative path `manifestPath`, read from that manifest.
- */
-const workspacePackage = Effect.fnUntraced(function* (repository: string, manifestPath: string) {
+const workspacePackage = Effect.fnUntraced(function* (repository: string, directory: string) {
   const path = yield* Path.Path;
-  const manifest = yield* readManifest(path.join(repository, manifestPath));
+  const manifest = yield* readManifest(path.join(repository, directory, 'package.json'));
 
   const found: WorkspacePackage = {
-    directory: path.dirname(manifestPath),
+    directory,
     manifest,
     name: manifest.fields.name,
   };
@@ -25,20 +21,16 @@ const workspacePackage = Effect.fnUntraced(function* (repository: string, manife
 });
 
 /**
- * Every package in the repository's `packages/`, by name: each directory there that holds a `package.json`; a plain
- * file in `packages/` is skipped.
+ * Every workspace package of the repository, by name: each folder the root manifest's `workspaces` globs name that
+ * holds a `package.json`, wherever the globs put it; a folder without a manifest is skipped.
  */
 export const readWorkspacePackages = Effect.fn('readWorkspacePackages')(function* (repository: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-
-  const manifestPaths = yield* fileSystem.glob(MANIFEST_PATTERN, {
-    root: repository,
-  });
+  const folders = yield* workspaceFolderList(repository);
 
   const found = yield* Effect.forEach(
-    manifestPaths,
-    (manifestPath) => {
-      return workspacePackage(repository, manifestPath);
+    folders,
+    (directory) => {
+      return workspacePackage(repository, directory);
     },
     {
       concurrency: 'unbounded',

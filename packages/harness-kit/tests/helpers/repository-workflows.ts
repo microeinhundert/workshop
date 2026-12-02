@@ -1,14 +1,6 @@
 import { Array, Effect, FileSystem, Order, Path, pipe, Schema, String, Tuple } from 'effect';
 
-/**
- * The repository root, four folders above this file's folder.
- */
-const ROOT = ['..', '..', '..', '..'];
-
-/**
- * The repository's workflows folder.
- */
-const WORKFLOWS = [...ROOT, '.github', 'workflows'];
+import { repositoryPath, repositoryText } from '#tests/helpers/repository-files.ts';
 
 /**
  * Reads the root `package.json` as far as its `check` script.
@@ -30,7 +22,9 @@ export const workflowText = Effect.fnUntraced(function* (name: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  return yield* fileSystem.readFileString(path.join(import.meta.dirname, ...WORKFLOWS, name));
+  const workflows = yield* repositoryPath('.github/workflows');
+
+  return yield* fileSystem.readFileString(path.join(workflows, name));
 });
 
 /**
@@ -38,8 +32,8 @@ export const workflowText = Effect.fnUntraced(function* (name: string) {
  */
 export const workflowTexts = Effect.fnUntraced(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const names = yield* fileSystem.readDirectory(path.join(import.meta.dirname, ...WORKFLOWS));
+  const folder = yield* repositoryPath('.github/workflows');
+  const names = yield* fileSystem.readDirectory(folder);
   const workflows = pipe(names, Array.filter(String.endsWith('.yml')), Array.sort(Order.String));
 
   return yield* Effect.forEach(
@@ -59,9 +53,7 @@ export const workflowTexts = Effect.fnUntraced(function* () {
  * The root `package.json`'s `check` script, the command line `npm run check` runs.
  */
 export const rootCheckScript = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const manifest = yield* Effect.flatMap(fileSystem.readFileString(path.join(import.meta.dirname, ...ROOT, 'package.json')), decodeRootManifest);
+  const manifest = yield* Effect.flatMap(repositoryText('package.json'), decodeRootManifest);
 
   return manifest.scripts.check;
 });

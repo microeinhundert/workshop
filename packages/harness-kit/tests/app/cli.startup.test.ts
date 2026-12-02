@@ -1,12 +1,13 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path } from 'effect';
+import { Array, Console, Duration, Effect, Function, Option } from 'effect';
 
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { runBundledBinCpuIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
+import { repositoryText } from '#tests/helpers/repository-files.ts';
 
 /**
  * The most CPU time a warm `PreToolUse` hook may use, from starting Node to its exit, user and system together; Claude
@@ -49,12 +50,6 @@ const fastest = (durations: readonly Duration.Duration[]) => {
 const inMillis = (duration: Duration.Duration) => {
   return `${Duration.toMillis(duration).toFixed(1)} ms`;
 };
-
-/**
- * The configuration of the repository the kit is built in (ADR 0009), four folders above this file's folder, whose
- * hooks run this bin.
- */
-const REPOSITORY_CONFIG = ['..', '..', '..', '..', 'harness.config.ts'];
 
 /**
  * One `PreToolUse` run of the bundled bin in the given project, as a hook configuration runs it, with the CPU time it
@@ -124,9 +119,7 @@ layer(NodeServices.layer, {
     `answers a warm PreToolUse hook of the verifier under the repository's own configuration within ${Duration.format(STARTUP_BUDGET)} of CPU time`,
     () => {
       return Effect.gen(function* () {
-        const fileSystem = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const config = yield* fileSystem.readFileString(path.join(import.meta.dirname, ...REPOSITORY_CONFIG));
+        const config = yield* repositoryText('harness.config.ts');
 
         const project = yield* configProject({
           'harness.config.ts': config,

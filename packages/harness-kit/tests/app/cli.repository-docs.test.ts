@@ -4,14 +4,10 @@ import { Array, Cause, Effect, FileSystem, Function, Option, Path, pipe, Predica
 
 import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
 import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
+import { repositoryPath } from '#tests/helpers/repository-files.ts';
 import { SESSION_STATE_LAYER, withEnvironment } from '#tests/helpers/session-state.ts';
 import { blockText } from '#tests/helpers/stop-answers.ts';
 import { checkAnswer, touchedClone } from '#tests/helpers/stop-command-world.ts';
-
-/**
- * The configuration of the repository the kit is built in, four folders above this file's folder.
- */
-const REPOSITORY_CONFIG = ['..', '..', '..', '..', 'harness.config.ts'];
 
 /**
  * The package's folder, two folders above this file's folder.
@@ -70,13 +66,13 @@ const decodeWhenChanged = Schema.decodeUnknownEffect(
  * The options of the repository configuration's reminder to update harness-kit's docs.
  */
 const reminderOptions = Effect.gen(function* () {
-  const path = yield* Path.Path;
+  const configPath = yield* repositoryPath('harness.config.ts');
 
   // A configuration that cannot be imported is a defect of the repository, which the test reports as one.
   const loaded: unknown = yield* Effect.tryPromise({
     catch: Cause.die,
     try: () => {
-      return import(path.join(import.meta.dirname, ...REPOSITORY_CONFIG));
+      return import(configPath);
     },
   }).pipe(Effect.catch(Effect.failCause));
 

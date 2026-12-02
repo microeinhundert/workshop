@@ -1,9 +1,10 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Option, Path } from 'effect';
+import { Effect, Option } from 'effect';
 
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
+import { repositoryPath } from '#tests/helpers/repository-files.ts';
 import { withEnvironment } from '#tests/helpers/session-state.ts';
 
 /**
@@ -13,11 +14,6 @@ const REPOSITORY = {
   '.git/HEAD': 'ref: refs/heads/main\n',
   'packages/app/src/index.ts': '',
 };
-
-/**
- * How many folders this test file lies below the root of the repository it is checked out in.
- */
-const DEPTH_IN_REPOSITORY = ['..', '..', '..', '..', '..', '..'];
 
 layer(NodeServices.layer)('repositoryRoot', (it) => {
   it.effect('climbs from a subfolder to the repository root', () => {
@@ -86,11 +82,10 @@ layer(NodeServices.layer)('repositoryRoot', (it) => {
 
   it.effect('falls back to the process working directory without CLAUDE_PROJECT_DIR or a payload', () => {
     return Effect.gen(function* () {
-      const path = yield* Path.Path;
-
       const found = yield* repositoryRoot(Option.none()).pipe(withEnvironment({}));
+      const root = yield* repositoryPath('.');
 
-      assert.strictEqual(found, path.resolve(import.meta.dirname, ...DEPTH_IN_REPOSITORY));
+      assert.strictEqual(found, root);
     });
   });
 });

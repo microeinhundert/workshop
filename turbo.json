@@ -69,7 +69,7 @@
       "description": "Fails when a file of the package is not formatted."
     },
     "//#fmt:root": {
-      "description": "Formats the files the repository root owns (everything outside apps/ and packages/) in place.",
+      "description": "Formats the files the repository root owns (everything outside the workspace packages of apps/, packages/ and projects/*/{apps,packages}/) in place.",
       "cache": false
     },
     "//#fmt:root:check": {

@@ -5,10 +5,10 @@
   "tasks": {
     "test": {
       "description": "Runs every suite, including the check of the comments of every stylesheet in the workspace, so it reruns when a package's stylesheet changes.",
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/apps/*/src/**/*.css", "$TURBO_ROOT$/packages/*/src/**/*.css"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/apps/*/src/**/*.css", "$TURBO_ROOT$/packages/*/src/**/*.css", "$TURBO_ROOT$/projects/*/apps/*/src/**/*.css", "$TURBO_ROOT$/projects/*/packages/*/src/**/*.css"]
     },
     "test:coverage": {
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/apps/*/src/**/*.css", "$TURBO_ROOT$/packages/*/src/**/*.css"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/apps/*/src/**/*.css", "$TURBO_ROOT$/packages/*/src/**/*.css", "$TURBO_ROOT$/projects/*/apps/*/src/**/*.css", "$TURBO_ROOT$/projects/*/packages/*/src/**/*.css"]
     }
   }
 }

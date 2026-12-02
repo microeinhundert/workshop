@@ -5,6 +5,8 @@ import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.
 import { Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
+import { repositoryPath } from '#tests/helpers/repository-files.ts';
+
 /**
  * How long a case may run: one `npm run test:coverage` of a single bundled-bin suite, with coverage of all of `src/`.
  */
@@ -67,7 +69,9 @@ const standInPackage = Effect.gen(function* () {
   yield* fileSystem.makeDirectory(standIn, {
     recursive: true,
   });
-  yield* fileSystem.symlink(path.join(packageRoot, '..', '..', 'node_modules'), path.join(workspace, 'node_modules'));
+  const modules = yield* repositoryPath('node_modules');
+
+  yield* fileSystem.symlink(modules, path.join(workspace, 'node_modules'));
   yield* Effect.forEach(
     BUNDLED_WORKSPACES,
     (name) => {

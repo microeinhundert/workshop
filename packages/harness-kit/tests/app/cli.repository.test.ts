@@ -8,17 +8,7 @@ import { hookPayloadOf, preToolUse, sessionStartIn } from '#src/features/testing
 import { runHook } from '#src/features/testing/lib/hook-run.ts';
 import { runBundledBinIn } from '#tests/helpers/bundled-bin.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
-
-/**
- * The configuration of the repository the kit is built in (ADR 0009), four folders above this file's folder: its hooks
- * run this bin, so its behaviour is checked here until the kit moves out.
- */
-const REPOSITORY_CONFIG = ['..', '..', '..', '..', 'harness.config.ts'];
-
-/**
- * The repository's root manifest, beside its configuration.
- */
-const REPOSITORY_MANIFEST = ['..', '..', '..', '..', 'package.json'];
+import { repositoryText } from '#tests/helpers/repository-files.ts';
 
 /**
  * The part of the root manifest that declares the packages the root's own modules import.
@@ -46,9 +36,7 @@ const VERIFIER_FIX = 'Fix: The verifier only runs: npm run check|lint|typecheck|
  * A temporary project holding the repository's configuration, which imports the kit's build as the repository does.
  */
 const repositoryProject = Effect.fnUntraced(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const config = yield* fileSystem.readFileString(path.join(import.meta.dirname, ...REPOSITORY_CONFIG));
+  const config = yield* repositoryText('harness.config.ts');
 
   return yield* configProject({
     'harness.config.ts': config,
@@ -90,10 +78,8 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt(REPOSITOR
 })("The repository's own configuration", (it) => {
   it.effect('imports the kit by a name the root manifest declares as a peer, the host it runs in, which keeps the kit out of every package’s dependencies', () => {
     return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const config = yield* fileSystem.readFileString(path.join(import.meta.dirname, ...REPOSITORY_CONFIG));
-      const manifest = yield* Effect.flatMap(fileSystem.readFileString(path.join(import.meta.dirname, ...REPOSITORY_MANIFEST)), Schema.decodeEffect(RootManifestSchema));
+      const config = yield* repositoryText('harness.config.ts');
+      const manifest = yield* Effect.flatMap(repositoryText('package.json'), Schema.decodeEffect(RootManifestSchema));
 
       assert.include(config, "from '@microeinhundert/harness-kit';");
       assert.deepStrictEqual(manifest.peerDependencies, {

@@ -1,7 +1,8 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { workspaceFolderList } from '@studio/oxlint-config/workspace-folders';
+import { packageRoot, workspaceRoot } from '@studio/oxlint-config/workspace-root';
 import { Array, Effect, FileSystem, Option, Order, Path, pipe, Schema, String } from 'effect';
-import { Url } from 'effect/http';
 
 /**
  * The workspace packages that run in neither runtime the Runtime bullet of `AGENTS.md` classifies: the Site itself,
@@ -39,41 +40,31 @@ const namesAfter = (guide: string, phrase: string): readonly string[] => {
 };
 
 /**
- * The names of every workspace package, read from the `package.json` of each `apps/*` and `packages/*` directory.
+ * Decodes a package manifest into its name.
+ */
+const decodePackageName = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      name: Schema.String,
+    }),
+  ),
+);
+
+/**
+ * The names of every workspace package, read from the `package.json` of each folder the root manifest's `workspaces`
+ * globs name.
  */
 const workspacePackages = Effect.fn('workspacePackages')(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-
-  const decode = Schema.decodeUnknownEffect(
-    Schema.fromJsonString(
-      Schema.Struct({
-        name: Schema.String,
-      }),
-    ),
-  );
-
-  const directories = yield* Effect.forEach(
-    ['apps', 'packages'],
-    (group) => {
-      return Effect.map(
-        fileSystem.readDirectory(path.resolve(root, group)),
-        Array.map((entry) => {
-          return path.resolve(root, group, entry);
-        }),
-      );
-    },
-    {
-      concurrency: 1,
-    },
-  );
+  const folders = yield* workspaceFolderList(root);
 
   return yield* Effect.forEach(
-    Array.flatten(directories),
-    (directory) => {
+    folders,
+    (folder) => {
       return Effect.gen(function* () {
-        const manifest = yield* fileSystem.readFileString(path.resolve(directory, 'package.json'));
-        const { name } = yield* decode(manifest);
+        const manifest = yield* fileSystem.readFileString(path.join(root, folder, 'package.json'));
+        const { name } = yield* decodePackageName(manifest);
 
         return name;
       });
@@ -89,9 +80,9 @@ layer(NodeServices.layer)('The Runtime bullet of AGENTS.md', (it) => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const url = yield* Effect.fromResult(Url.fromString('../../../..', import.meta.url));
-      const root = yield* path.fromFileUrl(url);
-      const guide = yield* fileSystem.readFileString(path.resolve(root, 'apps/site/AGENTS.md'));
+      const root = yield* workspaceRoot(import.meta.dirname);
+      const site = yield* packageRoot(import.meta.dirname);
+      const guide = yield* fileSystem.readFileString(path.join(site, 'AGENTS.md'));
       const worker = namesAfter(guide, 'workspace packages the Worker bundles');
       const node = namesAfter(guide, 'the build and test packages');
       const packages = yield* workspacePackages(root);
@@ -101,7 +92,7 @@ layer(NodeServices.layer)('The Runtime bullet of AGENTS.md', (it) => {
       assert.sameMembers(
         Array.sort([...worker, ...node, ...UNCLASSIFIED_PACKAGES], Order.String),
         Array.sort(packages, Order.String),
-        'apps/site/AGENTS.md, Runtime bullet: list every workspace package once, under the Worker bundles or the Node.js packages (or add it to UNCLASSIFIED_PACKAGES when it is neither), and drop the packages that no longer exist',
+        "The Site's AGENTS.md, Runtime bullet: list every workspace package once, under the Worker bundles or the Node.js packages (or add it to UNCLASSIFIED_PACKAGES when it is neither), and drop the packages that no longer exist",
       );
     });
   });

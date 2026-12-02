@@ -14,6 +14,10 @@ type Manifest = {
  * `@studio/gamma` only for development, `@studio/beta`, and `@studio/gamma`.
  */
 const WORKSPACE_FILES: FileTree = {
+  'package.json': {
+    name: 'repository',
+    workspaces: ['packages/*'],
+  },
   'packages/alpha/.gitignore': 'dist/\n',
   'packages/alpha/dist/build.js': 'built\n',
   'packages/alpha/index.js': 'export const alpha = 1;\n',
