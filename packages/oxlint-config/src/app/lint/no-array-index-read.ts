@@ -1,25 +1,13 @@
-import { Array, Boolean, Function, HashSet, Match, Option, pipe, Predicate } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree, type Variable } from 'vite-plus/lint/plugins';
 
-import { arrayMethodTarget } from '../../shared/lib/array-method.ts';
 import { childNodes } from '../../shared/lib/child-nodes.ts';
 import { enclosingBoundary } from '../../shared/lib/function-boundary.ts';
+import { ARRAY_BY_RESULT_TYPE, isKnownArray } from '../../shared/lib/known-array.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
-import { pipeCall } from '../../shared/lib/pipe-calls.ts';
-import { isReferenceStartingWith, isReferenceTo, packageReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
-import { constInitializer } from '../../shared/lib/variable-bindings.ts';
-
-/**
- * Methods that return an array whatever receiver they are called on.
- */
-const ARRAY_PRODUCING_METHODS = HashSet.make('filter', 'flat', 'flatMap', 'map', 'split', 'toReversed', 'toSorted', 'toSpliced', 'with');
-
-/**
- * Methods that return an array only when called on one, since a string has them too.
- */
-const ARRAY_PRESERVING_METHODS = HashSet.make('concat', 'slice');
 
 /**
  * The guard that narrows an array to a tuple of a fixed length, every element of which is typed.
@@ -35,108 +23,6 @@ const LEAST_TUPLE_GUARDS = ['Predicate.isTupleOfAtLeast'];
  * The guards that narrow an array to a non-empty one, which types the read of its first element.
  */
 const NON_EMPTY_GUARDS = ['Array.isArrayNonEmpty', 'Array.isReadonlyArrayNonEmpty'];
-
-/**
- * The functions of `Array` whose result is a tuple, which a read by index types without an `undefined`.
- */
-const TUPLE_RESULTS = ['Array.mapAccum', 'Array.partition', 'Array.separate', 'Array.span', 'Array.splitAt', 'Array.splitAtNonEmpty', 'Array.splitWhere', 'Array.unappend', 'Array.unprepend', 'Array.unzip'];
-
-/**
- * Whether a node reads a function of `Array` of `effect` that returns an array rather than a tuple.
- */
-const isArrayFunction = (references: References, node: ESTree.Node): boolean => {
-  return isReferenceStartingWith(references, node, 'Array.') && !isReferenceTo(references, node, TUPLE_RESULTS);
-};
-
-/**
- * Whether a node is a call of an `Array` function of `effect`, data-first, as a step, or curried and applied
- * (`Array.drop(2)(words)`), or of `String.split`.
- */
-const isEffectArrayCall = (references: References, node: ESTree.Node): boolean => {
-  return Match.value(node).pipe(
-    Match.discriminator('type')('CallExpression', ({ callee }) => {
-      return Boolean.some([isArrayFunction(references, callee), isReferenceTo(references, callee, ['String.split']), isEffectArrayCall(references, callee)]);
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * Whether a method name returns an array: always (`split`, `filter`), or only when its receiver is an array
- * (`slice`, `concat`), which `isArray` tells.
- */
-const returnsArray = (name: string, isArray: Function.LazyArg<boolean>): boolean => {
-  if (HashSet.has(ARRAY_PRODUCING_METHODS, name)) {
-    return true;
-  }
-
-  return HashSet.has(ARRAY_PRESERVING_METHODS, name) && isArray();
-};
-
-/**
- * Whether a call of a method returns an array. A receiver that is a reference of `effect` (`Option.map`,
- * `Effect.filter`) is no array.
- */
-const isNativeArrayCall = (references: References, call: ESTree.CallExpression, isArray: Predicate.Predicate<ESTree.Node>): boolean => {
-  return Option.exists(arrayMethodTarget(call.callee), ({ name, object }) => {
-    if (Option.isSome(referencePath(references, object))) {
-      return false;
-    }
-
-    return returnsArray(name, () => {
-      return isArray(object);
-    });
-  });
-};
-
-/**
- * Whether a step reads as a function of `Array` or a call of one.
- */
-const isArrayStep = (references: References, step: ESTree.Node): boolean => {
-  return isArrayFunction(references, step) || isEffectArrayCall(references, step);
-};
-
-/**
- * Whether a pipe ends in a step that returns an array.
- */
-const isArrayPipe = (references: References, call: ESTree.CallExpression): boolean => {
-  return Option.exists(pipeCall(references, call), ({ steps }) => {
-    return Option.exists(Array.last(steps), (step) => {
-      return isArrayStep(references, step);
-    });
-  });
-};
-
-/**
- * Whether an expression is known to be an array: the result of an `Array` function of `effect`, of `String.split` or of
- * a native method that returns an array, or a `const` bound to one. `visited` ends a cycle between bindings.
- */
-const isKnownArray = (references: References, node: ESTree.Node, visited: readonly Variable[]): boolean => {
-  return Match.value(unwrapSyntax(node)).pipe(
-    Match.discriminator('type')('CallExpression', (call) => {
-      return Boolean.some([
-        isEffectArrayCall(references, call),
-        isArrayPipe(references, call),
-        isNativeArrayCall(references, call, (receiver) => {
-          return unwrapSyntax(receiver).type === 'ArrayExpression' || isKnownArray(references, receiver, visited);
-        }),
-      ]);
-    }),
-    Match.discriminator('type')('Identifier', (identifier) => {
-      return Option.exists(
-        Option.filter(resolveVariable(references.sourceCode, identifier), (variable) => {
-          return !Array.contains(visited, variable);
-        }),
-        (variable) => {
-          return Option.exists(constInitializer(variable), (initializer) => {
-            return isKnownArray(references, initializer, Array.append(visited, variable));
-          });
-        },
-      );
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
 
 /**
  * The binding an expression names, through syntax wrappers.
@@ -317,7 +203,7 @@ export const noArrayIndexRead = defineRule({
     return {
       MemberExpression: (node) => {
         const unguarded = Option.exists(numericIndex(node), (index) => {
-          return isKnownArray(references, node.object, []) && !isNarrowed(references, node, index);
+          return isKnownArray(context.sourceCode, node.object, ARRAY_BY_RESULT_TYPE) && !isNarrowed(references, node, index);
         });
 
         if (unguarded) {
