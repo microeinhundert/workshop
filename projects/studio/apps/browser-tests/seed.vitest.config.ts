@@ -1,16 +1,19 @@
+import { NodeServices } from '@effect/platform-node';
+import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import siteConfig from '@microeinhundert/studio-site/vite.config.ts';
-import { Result } from 'effect';
-import { Url } from 'effect/http';
+import { Effect, Path } from 'effect';
 
 /**
  * The module that builds the scenario, which the seeding run executes as its only test file.
  */
-const SEED_RUNNER = Result.getOrThrow(Url.fromString('src/features/seeding/lib/seed-runner.ts', import.meta.url)).pathname;
+const SEED_RUNNER = await Effect.map(Path.Path, (path) => {
+  return path.join(import.meta.dirname, 'src/features/seeding/lib/seed-runner.ts');
+}).pipe(Effect.provide(NodeServices.layer), Effect.runPromise);
 
 /**
  * The repository root, which holds both this package and the Site.
  */
-const REPOSITORY = Result.getOrThrow(Url.fromString('../../../..', import.meta.url)).pathname;
+const REPOSITORY = await workspaceRoot(import.meta.dirname).pipe(Effect.provide(NodeServices.layer), Effect.runPromise);
 
 /**
  * The Site's own Vitest configuration with the seed runner as its only test file. Vitest runs in the Site, so the
