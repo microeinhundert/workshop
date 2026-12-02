@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Deferred, Effect, Fiber, MutableRef } from 'effect';
+import { Array, type Context, Deferred, Effect, Fiber, MutableRef } from 'effect';
 
-import { type Step, steppedBy } from '#src/features/capture/api/specs/stepped.ts';
+import { type Runner, type Step, steppedBy } from '#src/features/capture/api/specs/stepped.ts';
 
 /**
  * A stand-in for `test.step` that keeps the titles of the steps that are open, outermost first, as Playwright's report
@@ -29,13 +29,26 @@ const recordingStep = () => {
   };
 };
 
+/**
+ * The runner a case hands `steppedBy`: it runs the stepped Effect over the case's own context, so it keeps the case's
+ * services and clock, and interrupts it when the promise awaiting it is aborted.
+ */
+const runnerIn = (services: Context.Context<never>, signal: AbortSignal): Runner<never> => {
+  return (effect) => {
+    return Effect.runPromiseWith(services)(effect, {
+      signal,
+    });
+  };
+};
+
 describe('A step of a capture', () => {
   it.effect('is open while its Effect runs and closed after', () => {
     return Effect.gen(function* () {
       const { open, step } = recordingStep();
+      const services = yield* Effect.context();
 
-      const seen = yield* Effect.promise(() => {
-        return steppedBy(step, Effect.runPromise)('load /groups', open);
+      const seen = yield* Effect.promise((signal) => {
+        return steppedBy(step, runnerIn(services, signal))('load /groups', open);
       });
 
       const after = yield* open;
@@ -48,16 +61,18 @@ describe('A step of a capture', () => {
     return Effect.gen(function* () {
       const { open, step } = recordingStep();
       const release = yield* Deferred.make<void>();
+      const services = yield* Effect.context();
 
       const running = yield* Effect.forkChild(
-        Effect.promise(() => {
+        Effect.promise((signal) => {
           return step('screenshot groups at 390 px', () => {
-            return steppedBy(step, Effect.runPromise)('settle the images of groups at 390 px', Deferred.await(release));
+            return steppedBy(step, runnerIn(services, signal))('settle the images of groups at 390 px', Deferred.await(release));
           });
         }),
+        {
+          startImmediately: true,
+        },
       );
-
-      yield* Effect.yieldNow;
 
       const whileBlocked = yield* open;
 
