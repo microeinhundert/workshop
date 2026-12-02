@@ -160,6 +160,13 @@ export const readImageLoads = (images: string): unknown => {
 };
 
 /**
+ * The text the page shows, as the user reads it: the rendered text of its body. Runs inside the page.
+ */
+export const readPageText = (): unknown => {
+  return document.body.innerText;
+};
+
+/**
  * Waits until the page's fonts are ready and every image, a lazy one included, is loaded and decoded, so a
  * screenshot shows the whole page as it ends up. An image that fails to load counts as settled. Runs inside the page.
  */

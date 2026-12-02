@@ -1,10 +1,11 @@
 import { expect, type Page, type PageScreenshotOptions } from '@playwright/test';
-import { Array, Effect, Function, Inspectable, Option, Predicate } from 'effect';
+import { Array, Effect, FileSystem, Function, Inspectable, Option, Predicate, Schema } from 'effect';
 
 import { attempt } from '#src/features/capture/api/capture-files.ts';
-import { keepUnchanged } from '#src/features/capture/api/keep-unchanged.ts';
+import { keepUnchanged, textUnchanged } from '#src/features/capture/api/keep-unchanged.ts';
 import { CAPTURE_FOLDER, REFERENCE_FOLDER } from '#src/features/capture/api/specs/capture-environment.ts';
 import { withFixedAtPageEnd } from '#src/features/capture/api/specs/fixed-elements.ts';
+import { readPageText } from '#src/features/capture/api/specs/in-page.ts';
 import { nodePath } from '#src/features/capture/api/specs/node-runtime.ts';
 import { SCREENSHOT_TOLERANCE, screenshotProblem } from '#src/features/capture/model/page-checks.ts';
 
@@ -72,22 +73,45 @@ interface ScreenshotTarget {
 }
 
 /**
- * Writes the page's screenshot at the current width, unless the baseline holds one the page still matches, which it
- * keeps.
+ * Reads what `readPageText` returned from the page.
  */
-export const takeScreenshot = ({ page, state }: ScreenshotTarget, name: string, width: number) => {
-  const file = `${name}.${width}.png`;
-  const take = Effect.asVoid(writeScreenshot(page, name, width));
+const decodePageText = Schema.decodeUnknownEffect(Schema.String);
 
-  return Option.match(REFERENCE_FOLDER, {
+/**
+ * The text the page shows now, which is recorded beside each screenshot as `<page>.<width>.txt`.
+ */
+const shownText = Effect.fnUntraced(function* (page: Page) {
+  const text = yield* attempt('read the text of the page', () => {
+    return page.evaluate(readPageText);
+  });
+
+  return yield* decodePageText(text);
+});
+
+/**
+ * Writes the page's screenshot at the current width, unless the baseline holds one the page still matches and whose
+ * recorded text is the text the page shows, which it keeps. The text is recorded beside the screenshot either way.
+ */
+export const takeScreenshot = Effect.fnUntraced(function* ({ page, state }: ScreenshotTarget, name: string, width: number) {
+  const file = `${name}.${width}.png`;
+  const textFile = `${name}.${width}.txt`;
+  const take = Effect.asVoid(writeScreenshot(page, name, width));
+  const text = yield* shownText(page);
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  yield* Option.match(REFERENCE_FOLDER, {
     onNone: Function.constant(take),
     onSome: (reference) => {
       return keepUnchanged({
         baseline: nodePath.join(reference, state, file),
         captured: nodePath.join(Option.getOrThrow(CAPTURE_FOLDER), file),
-        matches: screenshotDifference(page, `${state}/${name}`, width).pipe(Effect.map(Array.isReadonlyArrayEmpty)),
+        matches: Effect.all([screenshotDifference(page, `${state}/${name}`, width).pipe(Effect.map(Array.isReadonlyArrayEmpty)), textUnchanged(nodePath.join(reference, state, textFile), text)], {
+          concurrency: 1,
+        }).pipe(Effect.map(Array.every(Function.identity))),
         take,
       });
     },
   });
-};
+
+  yield* fileSystem.writeFileString(nodePath.join(Option.getOrThrow(CAPTURE_FOLDER), textFile), text);
+});

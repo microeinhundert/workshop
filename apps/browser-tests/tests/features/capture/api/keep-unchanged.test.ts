@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Option, Path } from 'effect';
 
-import { keepUnchanged } from '#src/features/capture/api/keep-unchanged.ts';
+import { keepUnchanged, textUnchanged } from '#src/features/capture/api/keep-unchanged.ts';
 
 /**
  * The files of one screenshot: the baseline's, which holds `baseline` when it is given, and the capture's.
@@ -44,6 +44,15 @@ const captureScreenshot = Effect.fnUntraced(function* (baseline: Option.Option<s
   return yield* fileSystem.readFileString(files.captured);
 });
 
+/**
+ * Whether a page showing `current` still has the text of its baseline, which holds `recorded` when it is given.
+ */
+const unchangedFrom = Effect.fnUntraced(function* (recorded: Option.Option<string>, current: string) {
+  const files = yield* screenshotFiles(recorded);
+
+  return yield* textUnchanged(files.baseline, current);
+});
+
 layer(NodeServices.layer)('Keep unchanged screenshots', (it) => {
   it.effect('copies the baseline byte for byte when the page matches it', () => {
     return Effect.gen(function* () {
@@ -66,6 +75,30 @@ layer(NodeServices.layer)('Keep unchanged screenshots', (it) => {
       const held = yield* captureScreenshot(Option.none(), Effect.die('nothing to compare with'));
 
       assert.strictEqual(held, 'new');
+    });
+  });
+
+  it.effect('is unchanged when the page shows the text the baseline recorded', () => {
+    return Effect.gen(function* () {
+      const isUnchanged = yield* unchangedFrom(Option.some('GROUP 2 images'), 'GROUP 2 images');
+
+      assert.isTrue(isUnchanged);
+    });
+  });
+
+  it.effect('has changed when the page shows other text than the baseline recorded', () => {
+    return Effect.gen(function* () {
+      const isUnchanged = yield* unchangedFrom(Option.some('GROUP 2 images'), 'Monday 3 images');
+
+      assert.isFalse(isUnchanged);
+    });
+  });
+
+  it.effect('is unchanged when the baseline recorded no text, which an older capture did not', () => {
+    return Effect.gen(function* () {
+      const isUnchanged = yield* unchangedFrom(Option.none(), 'Monday 3 images');
+
+      assert.isTrue(isUnchanged);
     });
   });
 });
