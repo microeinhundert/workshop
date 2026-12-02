@@ -1,11 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess } from '@microeinhundert/effect-kit';
+import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Array, Duration, Effect, FileSystem, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
-import { repositoryPath } from '#tests/helpers/repository-files.ts';
 import { bundledSources, OWN_SOURCES } from '#tooling/pack/source-hashes.ts';
 
 /**
@@ -55,30 +55,24 @@ const NESTED_ENVIRONMENT = {
 const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
- * The stand-in workspace's root manifest, which declares its packages, so the stand-in package finds the packages it
- * bundles by name, as in the repository.
- */
-const STAND_IN_MANIFEST = '{ "workspaces": ["packages/*"] }\n';
-
-/**
- * A stand-in of the workspace in a temporary folder, its packages and `node_modules` linked to the real ones, but for
- * the package's `dist/`, which each case lays out, and the packages it bundles linked beside it, wherever they sit in the
- * repository; returns the stand-in package's folder.
+ * A stand-in of the workspace in a temporary folder, laid out as the repository is: its root manifest and
+ * `node_modules`, the packages the package bundles linked at their places, and the package itself at its place, its
+ * entries linked to the real ones but for its `dist/`, which each case lays out; returns the stand-in package's folder.
+ * The bundle's hashes name the bundled sources by their path from the package, so the stand-in keeps those paths.
  */
 const standInPackage = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const packageRoot = path.join(import.meta.dirname, ...PACKAGE_ROOT);
+  const repository = yield* workspaceRoot(packageRoot);
   const workspace = yield* temporaryDirectory();
-  const standIn = path.join(workspace, 'packages', 'harness-kit');
+  const standIn = path.join(workspace, path.relative(repository, packageRoot));
 
   yield* fileSystem.makeDirectory(standIn, {
     recursive: true,
   });
-  const modules = yield* repositoryPath('node_modules');
-
-  yield* fileSystem.symlink(modules, path.join(workspace, 'node_modules'));
-  yield* fileSystem.writeFileString(path.join(workspace, 'package.json'), STAND_IN_MANIFEST);
+  yield* fileSystem.symlink(path.join(repository, 'node_modules'), path.join(workspace, 'node_modules'));
+  yield* fileSystem.copyFile(path.join(repository, 'package.json'), path.join(workspace, 'package.json'));
 
   const sources = yield* bundledSources(packageRoot);
 
@@ -86,11 +80,17 @@ const standInPackage = Effect.gen(function* () {
     Array.difference(sources, OWN_SOURCES),
     (source) => {
       const bundled = path.dirname(path.join(packageRoot, source));
+      const place = path.join(workspace, path.relative(repository, bundled));
 
-      return fileSystem.symlink(bundled, path.join(workspace, 'packages', path.basename(bundled)));
+      return Effect.andThen(
+        fileSystem.makeDirectory(path.dirname(place), {
+          recursive: true,
+        }),
+        fileSystem.symlink(bundled, place),
+      );
     },
     {
-      concurrency: 'unbounded',
+      concurrency: 1,
     },
   );
   yield* Effect.forEach(

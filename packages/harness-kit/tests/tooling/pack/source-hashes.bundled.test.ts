@@ -1,8 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Path } from 'effect';
+import { Effect, Path, Struct } from 'effect';
 
+import { BundledWorkspaceMissing } from '#tooling/pack/pack-failures.ts';
 import { bundledSources, OWN_SOURCES } from '#tooling/pack/source-hashes.ts';
 
 /**
@@ -36,6 +37,18 @@ layer(NodeServices.layer)('Bundled sources', (it) => {
       const sources = yield* bundledSources(path.join(root, 'projects', 'atlas', 'packages', 'kit'));
 
       assert.deepStrictEqual(sources, [...OWN_SOURCES, '../../../../packages/effect-kit/src', '../parser/src']);
+    });
+  });
+
+  it.effect('fail, naming the package, when a workspace package the build bundles is not in the repository', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const root = yield* temporaryDirectory(Struct.omit(REPOSITORY, ['projects/atlas/packages/parser/package.json']));
+
+      const failure = yield* Effect.flip(bundledSources(path.join(root, 'projects', 'atlas', 'packages', 'kit')));
+
+      assert.instanceOf(failure, BundledWorkspaceMissing);
+      assert.include(failure.message, '@microeinhundert/harness-kit-shell-syntax');
     });
   });
 });

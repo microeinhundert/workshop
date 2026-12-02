@@ -1,7 +1,9 @@
 import { workspaceFolderList, workspaceName } from '@microeinhundert/oxlint-config/workspace-folders';
 import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
-import { Array, Effect, FileSystem, Order, Path, pipe, String } from 'effect';
+import { Array, Effect, FileSystem, Order, Path, pipe, String, Tuple } from 'effect';
 import { Digest } from 'effect/crypto';
+
+import { BundledWorkspaceMissing } from './pack-failures.ts';
 
 /**
  * What `npm run build` bundles of the package itself, relative to the package: its sources, the configuration of the
@@ -15,28 +17,47 @@ export const OWN_SOURCES: readonly string[] = ['src', 'tooling/compile-hints', '
 const BUNDLED_WORKSPACES: readonly string[] = ['@microeinhundert/effect-kit', '@microeinhundert/harness-kit-shell-syntax'];
 
 /**
- * What `npm run build` bundles, relative to the package at `root`: its own sources, then the `src/` of each workspace
- * package it bundles, found by name in the repository's workspaces wherever it sits.
+ * Every workspace of the repository, as its folder and its name.
  */
-export const bundledSources = Effect.fn('bundledSources')(function* (root: string) {
-  const path = yield* Path.Path;
-  const repository = yield* workspaceRoot(root);
+const namedWorkspaces = Effect.fn('namedWorkspaces')(function* (repository: string) {
   const folders = yield* workspaceFolderList(repository);
 
-  const bundled = yield* Effect.filter(
+  return yield* Effect.forEach(
     folders,
     (folder) => {
       return Effect.map(workspaceName(repository, folder), (name) => {
-        return Array.contains(BUNDLED_WORKSPACES, name);
+        return Tuple.make(folder, name);
       });
     },
     {
       concurrency: 1,
     },
   );
+});
 
-  const sources = Array.map(bundled, (folder) => {
-    return path.relative(root, path.join(repository, folder, 'src'));
+/**
+ * What `npm run build` bundles, relative to the package at `root`: its own sources, then the `src/` of each workspace
+ * package it bundles, found by name in the repository's workspaces wherever it sits; fails when one is not there.
+ */
+export const bundledSources = Effect.fn('bundledSources')(function* (root: string) {
+  const path = yield* Path.Path;
+  const repository = yield* workspaceRoot(root);
+  const workspaces = yield* namedWorkspaces(repository);
+
+  const bundled = Array.filter(workspaces, (workspace) => {
+    return Array.contains(BUNDLED_WORKSPACES, Tuple.get(workspace, 1));
+  });
+
+  const missing = Array.difference(BUNDLED_WORKSPACES, Array.map(bundled, Tuple.get(1)));
+
+  if (Array.isReadonlyArrayNonEmpty(missing)) {
+    return yield* BundledWorkspaceMissing.make({
+      message: `The build bundles ${Array.join(missing, ', ')}, which is not among the workspaces of ${repository}; add it, or drop it from BUNDLED_WORKSPACES (tooling/pack/source-hashes.ts) and alwaysBundle (vite.config.ts).`,
+    });
+  }
+
+  const sources = Array.map(bundled, (workspace) => {
+    return path.relative(root, path.join(repository, Tuple.get(workspace, 0), 'src'));
   });
 
   return [...OWN_SOURCES, ...sources];
