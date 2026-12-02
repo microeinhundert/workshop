@@ -22,6 +22,13 @@ export const SITE_LINT: OxlintConfig = {
   overrides: [...(PRESET_WITH_STUDIO_RULES.overrides ?? []), ...SITE_EXEMPTIONS],
   rules: {
     ...PRESET_WITH_STUDIO_RULES.rules,
+    // The UI kit's `Modal`, `AlertModal` and `Sheet` wrap the kit's `Dialog`, so their `onOpen` carries a request.
+    'house/child-named-messages': [
+      'error',
+      {
+        requestWrappers: ['AlertModal', 'Modal', 'Sheet'],
+      },
+    ],
     // `libraryScene` renders the library page with `HtmlScene.make`, so its tests are scenes.
     'house/effect-ui-test-file-kind': [
       'error',

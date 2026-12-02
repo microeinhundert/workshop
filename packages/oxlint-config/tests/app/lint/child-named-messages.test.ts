@@ -1,6 +1,15 @@
 import { childNamedMessages } from '#src/app/lint/child-named-messages.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
+/**
+ * The rule's option naming the wrappers whose `onOpen` carries a request, as a project sets it.
+ */
+const WRAPPER_OPTIONS = [
+  {
+    requestWrappers: ['AlertModal', 'Modal', 'Sheet'],
+  },
+];
+
 ruleTester.run('house/child-named-messages', childNamedMessages, {
   invalid: [
     {
@@ -188,6 +197,7 @@ ruleTester.run('house/child-named-messages', childNamedMessages, {
         },
       ],
       name: 'a modal open message that is a click',
+      options: WRAPPER_OPTIONS,
     },
     {
       code: 'AlertModal(h, { onOpen: PageMessage.RequestedOpen() });',
@@ -197,6 +207,7 @@ ruleTester.run('house/child-named-messages', childNamedMessages, {
         },
       ],
       name: 'an open message that names no child',
+      options: WRAPPER_OPTIONS,
     },
     {
       code: 'Sheet(h, { onOpen: PageMessage.OpenedSettings() });',
@@ -206,10 +217,19 @@ ruleTester.run('house/child-named-messages', childNamedMessages, {
         },
       ],
       name: 'a sheet open message that is a fact',
+      options: WRAPPER_OPTIONS,
     },
   ],
   valid: [
-    'Modal(h, { onOpen: PageMessage.RequestedOpenNotices(), onClose: PageMessage.RequestedCloseNotices() });',
+    {
+      code: 'Modal(h, { onOpen: PageMessage.RequestedOpenNotices(), onClose: PageMessage.RequestedCloseNotices() });',
+      options: WRAPPER_OPTIONS,
+    },
+    'Modal(h, { onOpen: PageMessage.ClickedOpen() });',
+    {
+      code: 'Drawer(h, { onOpen: PageMessage.OpenedDrawer() });',
+      options: WRAPPER_OPTIONS,
+    },
     'Sheet(h, { onOpen: options.onOpen });',
     'ImageTile(h, { onOpen: PageMessage.OpenedImage() });',
     'Select(h, { onEmit: { RequestedOpen: () => PageMessage.RequestedOpenSelect(), RequestedClose: () => PageMessage.RequestedCloseSelect(), Picked: () => PageMessage.PickedSelectChoice() } });',

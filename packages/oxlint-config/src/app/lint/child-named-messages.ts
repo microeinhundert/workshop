@@ -1,5 +1,5 @@
-import { Array, Function, HashSet, Match, Option, pipe, String } from 'effect';
-import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
+import { Array, Function, HashSet, Match, Option, pipe, Predicate, String } from 'effect';
+import { type Context, defineRule, type ESTree, type Options, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { isEmitMap } from '../../shared/lib/emit-handler-maps.ts';
 import { messageTags, returnedTags } from '../../shared/lib/message-tags.ts';
@@ -110,14 +110,21 @@ const reportInconsistent = (context: Context, mapped: readonly Mapping[]): void 
 };
 
 /**
- * The UI kit's wrappers whose `onOpen` and `onClose` options carry a request of the kit's `Dialog`.
+ * The components the rule's option lists as wrappers of the UI kit's `Dialog`, whose `onOpen` option carries a request
+ * (a project's `Modal`, `AlertModal` or `Sheet`); none when the option lists none.
  */
-const REQUEST_WRAPPERS = HashSet.make('AlertModal', 'Modal', 'Sheet');
+const requestWrappers = (option: Options[number] | undefined): HashSet.HashSet<string> => {
+  if (!Predicate.hasProperty(option, 'requestWrappers') || !Array.isArray(option.requestWrappers)) {
+    return HashSet.empty();
+  }
+
+  return HashSet.fromIterable(Array.filter(option.requestWrappers, Predicate.isString));
+};
 
 /**
- * Whether a property is an option of a call to one of the {@link REQUEST_WRAPPERS}.
+ * Whether a property is an option of a call to one of the request wrappers.
  */
-const isWrapperOption = (node: ESTree.Node): boolean => {
+const isWrapperOption = (wrappers: HashSet.HashSet<string>, node: ESTree.Node): boolean => {
   const options = node.parent;
 
   if (options?.type !== 'ObjectExpression') {
@@ -130,7 +137,7 @@ const isWrapperOption = (node: ESTree.Node): boolean => {
     return false;
   }
 
-  return HashSet.has(REQUEST_WRAPPERS, call.callee.name);
+  return HashSet.has(wrappers, call.callee.name);
 };
 
 /**
@@ -141,11 +148,11 @@ const requestPrefix = (option: string): Option.Option<string> => {
 };
 
 /**
- * Reports a child's `onClose` message, on any call, and its `onOpen` message, on the {@link REQUEST_WRAPPERS}, unless
- * it is `RequestedClose` or `RequestedOpen` followed by the parent's name for the child. An `onOpen` of another
- * component may report a fact the component owns, so only the wrappers of the kit's `Dialog` are judged.
+ * Reports a child's `onClose` message, on any call, and its `onOpen` message, on the request wrappers, unless it is
+ * `RequestedClose` or `RequestedOpen` followed by the parent's name for the child. An `onOpen` of another component may
+ * report a fact the component owns, so only the wrappers of the kit's `Dialog` are judged.
  */
-const reportRequestMessage = (context: Context, node: ESTree.Node): void => {
+const reportRequestMessage = (context: Context, wrappers: HashSet.HashSet<string>, node: ESTree.Node): void => {
   if (node.type !== 'Property') {
     return;
   }
@@ -154,7 +161,7 @@ const reportRequestMessage = (context: Context, node: ESTree.Node): void => {
     staticKeyName(node),
     Option.flatMap(requestPrefix),
     Option.filter((requested) => {
-      return requested === REQUESTED_CLOSE || isWrapperOption(node);
+      return requested === REQUESTED_CLOSE || isWrapperOption(wrappers, node);
     }),
   );
 
@@ -181,13 +188,15 @@ const reportRequestMessage = (context: Context, node: ESTree.Node): void => {
 /**
  * Requires a parent's message for a child's event to be the event's tag followed by the parent's name for the child,
  * the same name for every event of that child, which a message may extend with a suffix: `RequestedClose` →
- * `RequestedCloseSelect`, `Picked` → `PickedSelectChoice` (a `Select` child's choice). A child's `onOpen` message is `RequestedOpen` and its `onClose` message `RequestedClose`, followed by that name, never a `Clicked…` or `Closed…` fact (the options of the `Modal`, `AlertModal` and `Sheet` wrappers). An emit map is found
+ * `RequestedCloseSelect`, `Picked` → `PickedSelectChoice` (a `Select` child's choice). A child's `onOpen` message is `RequestedOpen` and its `onClose` message `RequestedClose`, followed by that name, never a `Clicked…` or `Closed…` fact (for `onOpen`, on the wrappers of the kit's `Dialog` the option `requestWrappers` names, such as a project's `Modal` and `Sheet`). An emit map is found
  * wherever it is written (`onEmit: { … }`, `{ … } satisfies EmitHandlers<…>` or `as`, a binding annotated with
  * `EmitHandlers` or read as an `onEmit` value), a handler's messages through each branch of a conditional, and a
  * component's messages by their binding's name or by the name they are imported under.
  */
 export const childNamedMessages = defineRule({
   create: (context) => {
+    const wrappers = requestWrappers(context.options[0]);
+
     return {
       ObjectExpression: (node) => {
         if (!isEmitMap(context.sourceCode, node)) {
@@ -200,11 +209,16 @@ export const childNamedMessages = defineRule({
         reportInconsistent(context, mapped);
       },
       Property: (node) => {
-        reportRequestMessage(context, node);
+        reportRequestMessage(context, wrappers, node);
       },
     };
   },
   meta: {
+    defaultOptions: [
+      {
+        requestWrappers: [],
+      },
+    ],
     docs: {
       description: "Require a parent's message for a child's event to be the event's tag followed by the parent's name for the child.",
     },
@@ -214,6 +228,20 @@ export const childNamedMessages = defineRule({
       unnamedChild:
         "`{{tag}}` answers the event `{{event}}`. Name it the event followed by the child: `{{event}}<Child>`. When the child hands up one generic change, rename the child's event so that it is a prefix of the parent's message: the event `RequestedCollection` answered by `RequestedCollectionChoice` is the fix, not a different parent message.",
     },
+    schema: [
+      {
+        additionalProperties: false,
+        properties: {
+          requestWrappers: {
+            items: {
+              type: 'string',
+            },
+            type: 'array',
+          },
+        },
+        type: 'object',
+      },
+    ],
     type: 'suggestion',
   },
 });
