@@ -10,7 +10,7 @@ import { typesRules } from './lint/registry/types-rules.ts';
 import { uiRules } from './lint/registry/ui-rules.ts';
 
 /**
- * The Studio's house rules: project conventions, type-evidence and readability rules, and Effect idioms that no
+ * The house rules: project conventions, type-evidence and readability rules, and Effect idioms that no
  * built-in Oxlint rule expresses. Each rule is registered in the module of its area in `lint/registry/` and guarded, so a
  * crash of a rule is reported once, cause first.
  */
@@ -28,7 +28,7 @@ export default definePlugin({
       ...uiRules,
     },
     (rule, name) => {
-      return guardedRule(name, rule);
+      return guardedRule(`house/${name}`, rule);
     },
   ),
 });

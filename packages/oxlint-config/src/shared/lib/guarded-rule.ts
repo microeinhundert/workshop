@@ -80,7 +80,7 @@ const nestedCause = (error: Error): string => {
 const crashMessage = (name: string, cause: unknown): string => {
   const detail = Predicate.isError(cause) ? pipe(cause.message, String.concat(nestedCause(cause)), String.concat(firstFrame(cause))) : Formatter.format(cause);
 
-  return `${detail} (the rule studio/${name} crashed and reports no more in this run)`;
+  return `${detail} (the rule ${name} crashed and reports no more in this run)`;
 };
 
 /**
@@ -156,7 +156,8 @@ const guardedCreate = (guard: Guard, rule: Rule): Handlers => {
 /**
  * A rule whose crashes are reported once, cause first. Oxlint prints the full stack of a rule that throws once for every
  * linted file, which buries the cause; here the first crash of the rule becomes one diagnostic and the rule is skipped
- * for as long as the process lives (one lint run; in an editor's language server, until it restarts). A rule written with
+ * for as long as the process lives (one lint run; in an editor's language server, until it restarts). `name` is the rule's
+ * qualified name, its plugin's namespace and the rule (`house/no-foo`), which the diagnostic names. A rule written with
  * `createOnce` is returned as it is. `crashed` starts false unless a test starts from a crash.
  */
 export const guardedRule = (name: string, rule: Rule, crashed: Crashed = MutableRef.make(false)): Rule => {

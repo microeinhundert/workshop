@@ -21,7 +21,7 @@ export default definePlugin({
       'require-user-scoped-sql': requireUserScopedSql,
     },
     (rule, name) => {
-      return guardedRule(name, rule);
+      return guardedRule(`studio/${name}`, rule);
     },
   ),
 });
