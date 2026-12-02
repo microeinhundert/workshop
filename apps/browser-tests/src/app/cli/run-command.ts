@@ -39,7 +39,7 @@ const FIXED_PLAN: Plan = {
 interface RunCommandOptions {
   readonly maxCases: number;
   readonly model: string;
-  readonly port: number;
+  readonly port: Option.Option<number>;
   readonly pr: Option.Option<number>;
   readonly results: string;
   readonly timeLimitMinutes: number;

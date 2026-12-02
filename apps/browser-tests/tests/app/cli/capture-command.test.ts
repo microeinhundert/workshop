@@ -69,6 +69,28 @@ layer(NodeServices.layer)('Capture command', (it) => {
     });
   });
 
+  it.effect('leaves the port of each Site to a free one unless --port names it', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const folder = yield* fileSystem.makeTempDirectoryScoped();
+      const ports = yield* Ref.make<readonly Option.Option<number>[]>([]);
+      const answering = yield* siteSpecsStub(capturedHome([]));
+
+      const siteSpecs = SiteSpecs.of({
+        run: (state, port, spec) => {
+          return Ref.update(ports, Array.append(port)).pipe(Effect.andThen(answering.run(state, port, spec)));
+        },
+      });
+
+      yield* capture(['--out', folder, '--state', 'no-key']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+      yield* capture(['--out', folder, '--state', 'no-key', '--port', '5199']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const used = yield* Ref.get(ports);
+
+      assert.deepStrictEqual(used, [Option.none(), Option.some(5199)]);
+    });
+  });
+
   it.effect('replaces the whole budget and the screenshots on a capture of every state, leaving nothing of states it no longer captures', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

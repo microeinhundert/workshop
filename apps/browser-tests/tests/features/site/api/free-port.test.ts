@@ -1,8 +1,8 @@
 import { NodeSocketServer } from '@effect/platform-node';
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 
-import { freePort } from '#src/features/site/api/free-port.ts';
+import { freePort, sitePort } from '#src/features/site/api/free-port.ts';
 
 /**
  * A server listening on a port of the loopback interface, for as long as the case runs.
@@ -32,6 +32,26 @@ describe('A free port', () => {
       yield* listeningOn(taken);
 
       const port = yield* freePort;
+
+      assert.notStrictEqual(port, taken);
+    });
+  });
+
+  it.effect('is the one named when the caller names one', () => {
+    return Effect.gen(function* () {
+      const port = yield* sitePort(Option.some(5199));
+
+      assert.strictEqual(port, 5199);
+    });
+  });
+
+  it.effect('is a free one, never the taken port, when the caller names none', () => {
+    return Effect.gen(function* () {
+      const taken = yield* freePort;
+
+      yield* listeningOn(taken);
+
+      const port = yield* sitePort(Option.none());
 
       assert.notStrictEqual(port, taken);
     });

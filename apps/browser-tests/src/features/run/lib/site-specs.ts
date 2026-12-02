@@ -1,4 +1,4 @@
-import { Context, Effect, FileSystem, Layer, Path } from 'effect';
+import { Context, Effect, FileSystem, Layer, type Option, Path } from 'effect';
 import { HttpClient } from 'effect/http';
 import { ChildProcessSpawner } from 'effect/process';
 
@@ -32,7 +32,7 @@ const make = Effect.gen(function* () {
   const platform = yield* Effect.map(Effect.context<Platform>(), Context.pick(ChildProcessSpawner.ChildProcessSpawner, FileSystem.FileSystem, HttpClient.HttpClient, Path.Path));
 
   return {
-    run: (state: SeededState, port: number, spec: SiteSpec) => {
+    run: (state: SeededState, port: Option.Option<number>, spec: SiteSpec) => {
       return onFreshSite(state, port, (siteOrigin) => {
         return runSpec({
           ...spec,

@@ -14,7 +14,7 @@ import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
 interface E2eCommandOptions {
   readonly flow: readonly string[];
   readonly output: Option.Option<string>;
-  readonly port: number;
+  readonly port: Option.Option<number>;
 }
 
 /**
@@ -28,7 +28,7 @@ const KEPT_OUTPUT_ARGS = ['--trace', 'retain-on-failure'];
 interface WalkOptions {
   readonly kept: boolean;
   readonly outputs: string;
-  readonly port: number;
+  readonly port: Option.Option<number>;
 }
 
 /**

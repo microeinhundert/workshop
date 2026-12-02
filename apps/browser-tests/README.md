@@ -22,7 +22,7 @@ npm run browser-tests -- report --out report.md  # render ./results (--results <
 npm run browser-tests -- report --pr 42 --artifact-url https://github.com/…/artifacts/1
 npm run browser-tests -- plan --pr 42 --max-cases 3 --model claude-opus-5-5
 npm run browser-tests -- capture               # screenshots and performance budget into ../site/tests/browser
-npm run browser-tests -- capture --out /tmp/references --port 5199
+npm run browser-tests -- capture --out /tmp/references --port 5199   # without --port each Site takes a free port; serve defaults to 5173
 npm run browser-tests -- capture --state snapshots   # only that state; repeat --state for several
 npm run browser-tests -- capture --bundle-only       # only the bundle totals and the module sizes
 npm run browser-tests -- verify                # screenshots, axe and the budget against ../site/tests/browser

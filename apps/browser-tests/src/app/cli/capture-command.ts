@@ -38,7 +38,7 @@ export const PERFORMANCE_FOLDER = 'performance';
 interface CaptureCommandOptions {
   readonly bundleOnly: boolean;
   readonly out: Option.Option<string>;
-  readonly port: number;
+  readonly port: Option.Option<number>;
   readonly state: readonly string[];
 }
 
@@ -48,7 +48,7 @@ interface CaptureCommandOptions {
  */
 interface CaptureStateOptions {
   readonly outputs: string;
-  readonly port: number;
+  readonly port: Option.Option<number>;
   readonly variables: {
     readonly [key: string]: string;
   };
@@ -87,7 +87,7 @@ export const captureState = Effect.fnUntraced(function* (state: (typeof CAPTURE_
  */
 interface CaptureStagedOptions {
   readonly outputs: string;
-  readonly port: number;
+  readonly port: Option.Option<number>;
   readonly root: string;
   readonly staging: string;
 }
@@ -194,7 +194,7 @@ const selectedStates = (names: readonly string[]) => {
  * Options of {@link captureStates}: the staging folder the screenshots go to and the port of the Sites.
  */
 interface CaptureStatesOptions {
-  readonly port: number;
+  readonly port: Option.Option<number>;
   readonly root: string;
   readonly staging: string;
 }

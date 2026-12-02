@@ -1,5 +1,5 @@
 import { NodeSocketServer } from '@effect/platform-node';
-import { Effect } from 'effect';
+import { Effect, Function, Option } from 'effect';
 import { NetAddress } from 'effect/net';
 
 /**
@@ -24,3 +24,13 @@ export const freePort = Effect.gen(function* () {
 
   return listener.address.port;
 }).pipe(Effect.scoped);
+
+/**
+ * The port a Site's dev server takes: the one the caller chose, or a free one.
+ */
+export const sitePort = (chosen: Option.Option<number>) => {
+  return Option.match(chosen, {
+    onNone: Function.constant(freePort),
+    onSome: Effect.succeed,
+  });
+};
