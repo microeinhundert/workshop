@@ -1,4 +1,4 @@
-import { Array, pipe, String } from 'effect';
+import { Array, pipe, Predicate, String } from 'effect';
 
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
@@ -20,6 +20,93 @@ const notBuiltNote = (install: string) => {
  * The kit's package name, which a build of the kit names with `-w`, `--workspace` or `--filter`.
  */
 export const KIT_NAME = '@microeinhundert/harness-kit';
+
+/**
+ * What names the commands that restore the kit: the project's install command, its package manager and the kit's
+ * folder, which a build of the kit may name with `--prefix` (empty when no folder is known).
+ */
+export interface RestoreCommands {
+  readonly folder: string;
+  readonly install: string;
+  readonly manager: string;
+}
+
+/**
+ * A character outside letters, digits, spaces and `._/@=-`: shell syntax, so a command's words are not what runs.
+ */
+const SHELL_SYNTAX = /[^A-Za-z0-9 ._/@=-]/u;
+
+/**
+ * The flags that silence a package manager's `run`, which a build of the kit may carry.
+ */
+const SILENT_FLAGS = ['-s', '--silent'];
+
+/**
+ * The options that name the kit in a build of it, each with the value that names it: its package name, or its folder
+ * when one is known.
+ */
+const kitTargets = (folder: string) => {
+  const targets: readonly (readonly [string, string])[] = [
+    ['-w', KIT_NAME],
+    ['--workspace', KIT_NAME],
+    ['--filter', KIT_NAME],
+    ['--prefix', folder],
+  ];
+
+  return Array.filter(targets, ([, value]) => {
+    return value !== '';
+  });
+};
+
+/**
+ * Whether the words after `build` are, all of them, the given option with its value, apart or in the `=` form.
+ */
+const namedBy = (tail: readonly string[]) => {
+  return ([option, value]: readonly [string, string]) => {
+    if (Predicate.isTupleOf(tail, 2)) {
+      return tail[0] === option && tail[1] === value;
+    }
+
+    return Predicate.isTupleOf(tail, 1) && tail[0] === `${option}=${value}`;
+  };
+};
+
+/**
+ * Whether the words are the package manager's `run build` of the kit, `-s` or `--silent` allowed.
+ */
+const buildsKit = (words: readonly string[], { folder, manager }: RestoreCommands) => {
+  if (Array.join(Array.take(words, 2), ' ') !== `${manager} run`) {
+    return false;
+  }
+
+  const rest = Array.difference(Array.drop(words, 2), SILENT_FLAGS);
+
+  if (rest[0] !== 'build') {
+    return false;
+  }
+
+  return Array.some(kitTargets(folder), namedBy(Array.drop(rest, 1)));
+};
+
+/**
+ * Whether a Bash command, as {@link RESTORE_ONLY_PROGRAM} judges it, is one that restores the kit: it holds nothing
+ * but letters, digits, spaces and `._/@=-` (no shell syntax, so its words are what runs) and is, word for word, either
+ * the install command or the package manager's `run build` of the kit (`-s` or `--silent` allowed): `-w`, `--workspace`
+ * or `--filter` with the kit's name, or `--prefix` with the kit's folder, each also in the `=` form. The broken
+ * configuration's Policy judges by it too, with the kit's default folder (`KIT_PACKAGE`) since it cannot read the
+ * configuration's `hookBin`; the tests of both hold the two to the same commands for that folder.
+ */
+export const isRestoreCommand = (command: string, restore: RestoreCommands) => {
+  if (SHELL_SYNTAX.test(command)) {
+    return false;
+  }
+
+  const words = Array.filter(String.split(command, ' '), (word) => {
+    return word !== '';
+  });
+
+  return Array.join(words, ' ') === restore.install || buildsKit(words, restore);
+};
 
 /**
  * The Node program a `PreToolUse` hook runs when the bundled bin is not there, one line without a single quote, given

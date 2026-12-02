@@ -89,14 +89,14 @@ If the kit's bundle is not installed, the `PreToolUse` entry blocks every tool c
 
 A configuration that is missing, cannot be loaded, is invalid or [loosens one it extends](/docs/concepts/configuration#extending-a-central-configuration) is not ignored. Until it is fixed:
 
-- tool calls are refused with the error and its fix, except reading tools, read-only shell commands (a plain pipeline of reading programs), `harness-kit config check` and edits of the configuration's own files, so the agent can repair it;
+- tool calls are refused with the error and its fix, except reading tools, read-only shell commands (a plain pipeline of reading programs), `harness-kit config check`, edits of the configuration's own files, and the dependency install and the kit's build typed alone (`npm ci`, `npm run build -w @microeinhundert/harness-kit`, or your package manager's), so the agent can repair it, or replace a stale build of the kit that cannot load a configuration written for a newer one;
 - a session start and a prompt get the error as context;
 - a stop and a finished tool call are never blocked.
 
 ```text title="What the agent reads"
 The harness configuration harness.config.ts is invalid: the options of kubectl do not decode (Expected no excess property
   at ["bogus"]).
-Fix: Correct harness.config.ts, then run `harness-kit config check` until it passes. Until it loads, harness-kit lets through only reading, `harness-kit config check` and edits of harness.config.ts.
+Fix: Correct harness.config.ts, then run `harness-kit config check` until it passes. Until it loads, harness-kit lets through only reading, `harness-kit config check`, edits of harness.config.ts, and the install and the build that repair the kit, each typed alone: `npm ci` or `npm run build -w @microeinhundert/harness-kit`.
 ```
 
 ## Related

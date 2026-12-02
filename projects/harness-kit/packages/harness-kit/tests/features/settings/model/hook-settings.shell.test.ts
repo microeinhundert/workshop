@@ -9,8 +9,10 @@ import { type HookEvent, HookInputSchema } from '#src/features/hook/model/claude
 import { hookCommand, PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
 import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { freshBundledBin } from '#tests/helpers/bundled-bin.ts';
+import { bashIn } from '#tests/helpers/command-guards.ts';
 import { configProject } from '#tests/helpers/config-files.ts';
 import { NO_PUSH_CONFIG } from '#tests/helpers/config-modules.ts';
+import { NOT_RESTORING_COMMANDS, RESTORING_COMMANDS } from '#tests/helpers/restore-commands.ts';
 
 /**
  * How long a command that ignores its interruption may run on before it is killed.
@@ -112,37 +114,8 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
         'harness.config.ts': NO_PUSH_CONFIG,
       });
 
-      const restoring = [
-        'npm ci',
-        ' npm ci ',
-        'npm run -s build -w @microeinhundert/harness-kit',
-        'npm run build --workspace @microeinhundert/harness-kit',
-        'npm run build --workspace=@microeinhundert/harness-kit',
-        'npm run build --filter=@microeinhundert/harness-kit',
-        'npm run --silent build --prefix node_modules/@microeinhundert/harness-kit',
-        'npm run build --prefix=node_modules/@microeinhundert/harness-kit',
-      ];
-
-      const others = [
-        'git status',
-        'npm ci && git push origin main',
-        'npm run build; git push',
-        'npm run lint',
-        'npm run build',
-        'npm run build -w @microeinhundert/harness-kit extra',
-        'npm run build --prefix=x;touch marker',
-        'npm run build --prefix x;touch marker',
-        'npm run build -w $(touch marker)',
-        'npm run build --workspace=$(touch marker)',
-        'npm run build --filter=`touch marker`',
-        'npm run build --filter `touch marker`',
-        `npm run build\${IFS}-w\${IFS}@microeinhundert/harness-kit`,
-        'npm ci\ntouch marker',
-        'npm run build --prefix /any/dir',
-        'npm run build --prefix=/any/dir',
-        'npm run build -w @microeinhundert/studio-site',
-        'npm run build --workspace=@microeinhundert/studio-site',
-      ];
+      const restoring = RESTORING_COMMANDS;
+      const others = NOT_RESTORING_COMMANDS;
 
       const allowed = yield* Effect.forEach(
         restoring,
@@ -214,6 +187,22 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
 
       assert.strictEqual(run.exitCode, 2);
       assert.include(run.stderr, 'Pushing is not allowed here.');
+    });
+  });
+
+  it.effect('a project whose bin is built but cannot load its configuration lets the install that repairs a stale kit through, and nothing that writes', () => {
+    return Effect.gen(function* () {
+      yield* freshBundledBin;
+
+      const project = yield* configProject({
+        'harness.config.ts': "throw new Error('written for another version of the kit');\n",
+      });
+
+      const install = yield* runHookCommand(project, hookPayloadOf(bashIn('npm ci', project)));
+      const write = yield* runHookCommand(project, hookPayloadOf(bashIn('touch marker', project)));
+
+      assert.deepStrictEqual([install.exitCode, write.exitCode], [0, 2]);
+      assert.include(write.stderr, '`npm ci` or `npm run build -w @microeinhundert/harness-kit`');
     });
   });
 });
