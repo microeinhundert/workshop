@@ -2,7 +2,8 @@ import { Array, HashSet, Option, pipe, Predicate, Record } from 'effect';
 import { defineRule, type ESTree, type SourceCode, type Variable } from 'vite-plus/lint/plugins';
 
 import { memberRoot, referencesAccumulator } from '../../shared/lib/accumulator-references.ts';
-import { arrayMethodTarget, isKnownArrayExpression, resolveArrayBinding } from '../../shared/lib/array-method.ts';
+import { arrayMethodTarget, resolveArrayBinding } from '../../shared/lib/array-method.ts';
+import { ARRAY_BY_LOCAL_EVIDENCE, isKnownArray } from '../../shared/lib/known-array.ts';
 import { enclosingReducer, type Reducer } from '../../shared/lib/reducer-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
@@ -154,7 +155,7 @@ const startsWithArrayProperty = (sourceCode: SourceCode, initialValue: ESTree.Ar
       return false;
     }
 
-    return isKnownArrayExpression(sourceCode, property.value);
+    return isKnownArray(sourceCode, property.value, ARRAY_BY_LOCAL_EVIDENCE);
   });
 };
 
@@ -167,7 +168,7 @@ const holdsArray = (sourceCode: SourceCode, current: Reduction, receiver: ESTree
 
   if (expression.type !== 'MemberExpression') {
     return Option.exists(current.initialValue, (initialValue) => {
-      return isKnownArrayExpression(sourceCode, initialValue);
+      return isKnownArray(sourceCode, initialValue, ARRAY_BY_LOCAL_EVIDENCE);
     });
   }
 
