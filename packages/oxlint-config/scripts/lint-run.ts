@@ -1,8 +1,10 @@
-import { Array, Console, Duration, Effect, FileSystem, Path, Stream, String } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Option, Path, Schema, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { lintRunMessage } from '../src/shared/lib/lint-report.ts';
 import { LintRunFailed } from '../src/shared/lib/lint-run-failures.ts';
+import { workspaceFolderList } from '../src/shared/lib/workspace-folders.ts';
+import { workspaceRoot } from '../src/shared/lib/workspace-root.ts';
 
 /**
  * How long a lint run gets to stop when its script is interrupted before it is killed.
@@ -16,45 +18,68 @@ const SHUTDOWN_GRACE = Duration.seconds(5);
 export const PACKAGE_CONCURRENCY = 3;
 
 /**
- * The paths of the entries of a directory of the workspace, in name order.
+ * A package of the workspace that lints with its own configuration: its directory and its package name, which the
+ * scripts select it by and name it with in their output.
  */
-const entriesOf = Effect.fn('entriesOf')(function* (root: string, group: string) {
+export interface LintedPackage {
+  readonly directory: string;
+  readonly name: string;
+}
+
+/**
+ * A package manifest, reduced to its name.
+ */
+const PackageNameSchema = Schema.Struct({
+  name: Schema.String,
+});
+
+/**
+ * Decodes the text of a package's `package.json` into its name.
+ */
+const decodePackageName = Schema.decodeEffect(Schema.fromJsonString(PackageNameSchema));
+
+/**
+ * The package in a workspace folder below the root, when it lints with its own configuration (it holds a
+ * `vite.config.ts`).
+ */
+const lintedPackageIn = Effect.fn('lintedPackageIn')(function* (root: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const names = yield* fileSystem.readDirectory(path.join(root, group));
+  const directory = path.join(root, folder);
+  const configured = yield* fileSystem.exists(path.join(directory, 'vite.config.ts'));
 
-  return Array.map(Array.sort(names, String.Order), (name) => {
-    return path.join(root, group, name);
+  if (!configured) {
+    return Option.none<LintedPackage>();
+  }
+
+  const text = yield* fileSystem.readFileString(path.join(directory, 'package.json'));
+  const { name } = yield* decodePackageName(text);
+
+  return Option.some<LintedPackage>({
+    directory,
+    name,
   });
 });
 
 /**
- * The directories of the workspace's applications and packages that lint with their own configuration: the children of
- * `apps` and `packages` that hold a `vite.config.ts`.
+ * The workspace's packages that lint with their own configuration, from the folders the root manifest's `workspaces`
+ * globs name, in their order.
  */
-export const lintedPackages = Effect.fn('lintedPackages')(function* (root: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
+export const lintedPackages = Effect.fn('lintedPackages')(function* () {
+  const root = yield* workspaceRoot(import.meta.dirname);
+  const folders = yield* workspaceFolderList(root);
 
-  const candidates = yield* Effect.forEach(
-    ['apps', 'packages'],
-    (group) => {
-      return entriesOf(root, group);
+  const packages = yield* Effect.forEach(
+    folders,
+    (folder) => {
+      return lintedPackageIn(root, folder);
     },
     {
-      concurrency: 1,
+      concurrency: 'unbounded',
     },
   );
 
-  return yield* Effect.filter(
-    Array.flatten(candidates),
-    (directory) => {
-      return fileSystem.exists(path.join(directory, 'vite.config.ts'));
-    },
-    {
-      concurrency: 1,
-    },
-  );
+  return Array.getSomes(packages);
 });
 
 /**

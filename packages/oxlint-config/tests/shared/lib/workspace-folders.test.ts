@@ -1,0 +1,35 @@
+import { NodeServices } from '@effect/platform-node';
+import { assert, layer } from '@effect/vitest';
+import { Effect } from 'effect';
+
+import { workspaceFolderList, workspaceGlobs } from '#src/shared/lib/workspace-folders.ts';
+import { fileTree } from '#tests/helpers/file-tree.ts';
+
+layer(NodeServices.layer)('workspace folders', (it) => {
+  it.effect('lists the folders the root globs name that hold a manifest, nested globs included, each once', () => {
+    return Effect.gen(function* () {
+      const root = yield* fileTree({
+        'apps/docs/package.json': {
+          name: '@microeinhundert/docs',
+        },
+        'package.json': {
+          name: 'repository',
+          workspaces: ['apps/*', 'packages/*', 'projects/*/packages/*', 'packages/*'],
+        },
+        'packages/kit/package.json': {
+          name: '@microeinhundert/kit',
+        },
+        'packages/notes/README.md': '# Not a package',
+        'projects/atlas/packages/ui/package.json': {
+          name: '@microeinhundert/atlas-ui',
+        },
+      });
+
+      const globs = yield* workspaceGlobs(root);
+      const folders = yield* workspaceFolderList(root);
+
+      assert.deepStrictEqual(globs, ['apps/*', 'packages/*', 'projects/*/packages/*', 'packages/*']);
+      assert.deepStrictEqual(folders, ['apps/docs', 'packages/kit', 'projects/atlas/packages/ui']);
+    });
+  });
+});

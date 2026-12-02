@@ -4,7 +4,7 @@ import { unindent } from '@studio/effect-kit';
 import { Effect, FileSystem, Path, Record } from 'effect';
 
 import { claudeServers, codexServers } from '#src/features/agents/lib/mcp-servers.ts';
-import { workspaceRoot } from '#src/shared/lib/workspace-root.ts';
+import { workspaceRoot } from '@studio/oxlint-config/workspace-root';
 
 /**
  * A Codex configuration with a remote and a local server, comments and blank lines.

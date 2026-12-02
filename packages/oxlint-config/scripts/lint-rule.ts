@@ -1,11 +1,11 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Effect, Option, Path, Record, Stdio } from 'effect';
+import { Array, Console, Effect, Option, Record, Stdio } from 'effect';
 
 import housePlugin from '../src/app/house-plugin.ts';
 import { readHits } from '../src/shared/lib/lint-report.ts';
 import { lintRuleRequest, unknownCodes } from '../src/shared/lib/lint-rule-request.ts';
 import { RuleNotNamed } from './lint-rule-failures.ts';
-import { checkExit, lintedPackages, PACKAGE_CONCURRENCY, runLint } from './lint-run.ts';
+import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint } from './lint-run.ts';
 
 /**
  * Lints one package with its own configuration and returns what each rule reported, by the rule's code. The package's
@@ -16,10 +16,7 @@ import { checkExit, lintedPackages, PACKAGE_CONCURRENCY, runLint } from './lint-
  * Exit code 1 is no failure, since Oxlint exits with it when it reports errors; any code other than 0 and 1, or a signal,
  * fails the run, after the tool's standard error is printed.
  */
-const reportsOf = Effect.fn('reportsOf')(function* (directory: string, codes: readonly string[]) {
-  const path = yield* Path.Path;
-  const name = path.basename(directory);
-
+const reportsOf = Effect.fn('reportsOf')(function* ({ directory, name }: LintedPackage, codes: readonly string[]) {
   yield* Console.error(`linting ${name}...`);
 
   const { exitCode, stdout: output } = yield* runLint(directory, name, ['--format', 'json']);
@@ -34,8 +31,8 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, codes: re
 });
 
 /**
- * What the command line asks for: the rules (`no-throw` or `house/no-throw`), and the packages by directory name
- * (`site ui`) among them, of the given linted packages. It fails when it names no rule, or a rule the plugin does not
+ * What the command line asks for: the rules (`no-throw` or `house/no-throw`), and the packages by package name
+ * (`@microeinhundert/effect-kit @microeinhundert/test-kit`) among them, of the given linted packages. It fails when it names no rule, or a rule the plugin does not
  * have (a misspelled rule or package).
  */
 const request = Effect.fn('request')(function* (packageNames: readonly string[]) {
@@ -46,13 +43,13 @@ const request = Effect.fn('request')(function* (packageNames: readonly string[])
 
   if (Array.isReadonlyArrayEmpty(asked.codes)) {
     return yield* RuleNotNamed.make({
-      message: 'Name the rules to run. In packages/oxlint-config: `npm run lint:rule -- <rule...> [package...]`, for example `npm run lint:rule -- no-throw no-loops site`.',
+      message: 'Name the rules to run. In packages/oxlint-config: `npm run lint:rule -- <rule...> [package...]`, for example `npm run lint:rule -- no-throw no-loops @microeinhundert/effect-kit`.',
     });
   }
 
   if (Array.isReadonlyArrayNonEmpty(unknown)) {
     return yield* RuleNotNamed.make({
-      message: `No rule of the house plugin and no linted package is named ${Array.join(unknown, ', ')}. Packages are named by directory (${Array.join(packageNames, ' ')}).`,
+      message: `No rule of the house plugin and no linted package is named ${Array.join(unknown, ', ')}. Packages are named by package name (${Array.join(packageNames, ' ')}).`,
     });
   }
 
@@ -95,17 +92,16 @@ const reportsOfRule = (code: string, perPackage: readonly PackageReports[]): rea
  * every linted package of the workspace.
  */
 const chosenPackages = Effect.gen(function* () {
-  const path = yield* Path.Path;
-  const all = yield* lintedPackages(path.join(import.meta.dirname, '..', '..', '..'));
+  const all = yield* lintedPackages();
 
   const asked = yield* request(
-    Array.map(all, (directory) => {
-      return path.basename(directory);
+    Array.map(all, ({ name }) => {
+      return name;
     }),
   );
 
-  const chosen = Array.filter(all, (directory) => {
-    return Array.isReadonlyArrayEmpty(asked.packages) || Array.contains(asked.packages, path.basename(directory));
+  const chosen = Array.filter(all, ({ name }) => {
+    return Array.isReadonlyArrayEmpty(asked.packages) || Array.contains(asked.packages, name);
   });
 
   return {
@@ -127,8 +123,8 @@ const lintRule = Effect.gen(function* () {
 
   const perPackage = yield* Effect.forEach(
     chosen,
-    (directory) => {
-      return reportsOf(directory, asked.codes);
+    (linted) => {
+      return reportsOf(linted, asked.codes);
     },
     {
       concurrency: PACKAGE_CONCURRENCY,

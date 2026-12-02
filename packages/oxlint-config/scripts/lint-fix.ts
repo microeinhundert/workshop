@@ -1,7 +1,7 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
-import { Array, Console, Effect, Function, Option, Path, Stdio } from 'effect';
+import { Array, Console, Effect, Function, Option, Stdio } from 'effect';
 
-import { checkExit, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
+import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
 
 /**
  * How many fix passes a package gets at most. A fix can orphan an import or unlock another rule's fix, which only the
@@ -60,10 +60,7 @@ const fixPasses = Effect.fn('fixPasses')(function* (directory: string, name: str
  * Fixes one package: every fix, repeated until it settles, then the formatter over the result, so the output has no stray
  * line breaks. Returns what the last lint pass still reports, when it reports anything.
  */
-const fixPackage = Effect.fn('fixPackage')(function* (directory: string) {
-  const path = yield* Path.Path;
-  const name = path.basename(directory);
-
+const fixPackage = Effect.fn('fixPackage')(function* ({ directory, name }: LintedPackage) {
   yield* Console.error(`fixing ${name}...`);
 
   const { exitCode, stdout } = yield* fixPasses(directory, name);
@@ -81,16 +78,16 @@ const fixPackage = Effect.fn('fixPackage')(function* (directory: string) {
 });
 
 /**
- * The packages named on the command line by directory name (`site ui`), every package of the workspace when none is named.
+ * The packages named on the command line by package name (`@microeinhundert/effect-kit @microeinhundert/test-kit`), every package of the workspace
+ * when none is named.
  */
 const chosenPackages = Effect.gen(function* () {
-  const path = yield* Path.Path;
   const stdio = yield* Stdio.Stdio;
   const only = yield* stdio.args;
-  const all = yield* lintedPackages(path.join(import.meta.dirname, '..', '..', '..'));
+  const all = yield* lintedPackages();
 
-  return Array.filter(all, (directory) => {
-    return Array.isReadonlyArrayEmpty(only) || Array.contains(only, path.basename(directory));
+  return Array.filter(all, ({ name }) => {
+    return Array.isReadonlyArrayEmpty(only) || Array.contains(only, name);
   });
 });
 

@@ -1,16 +1,16 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { temporaryDirectory } from '@studio/test-kit/shared/lib/temporary-files.ts';
 import { Effect, Path } from 'effect';
 
 import { packageRoot, workspaceRoot } from '#src/shared/lib/workspace-root.ts';
+import { fileTree } from '#tests/helpers/file-tree.ts';
 
 layer(NodeServices.layer)('workspaceRoot', (it) => {
   it.effect('finds the nearest folder whose manifest declares workspaces, above a package with a manifest of its own', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
 
-      const root = yield* temporaryDirectory({
+      const root = yield* fileTree({
         'package.json': {
           name: 'repository',
           workspaces: ['packages/*'],
@@ -30,7 +30,7 @@ layer(NodeServices.layer)('workspaceRoot', (it) => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
 
-      const root = yield* temporaryDirectory({
+      const root = yield* fileTree({
         'package.json': {
           name: 'repository',
           workspaces: ['packages/*'],
@@ -49,7 +49,7 @@ layer(NodeServices.layer)('workspaceRoot', (it) => {
 
   it.effect('fails when no folder up to the file system root declares workspaces', () => {
     return Effect.gen(function* () {
-      const folder = yield* temporaryDirectory({
+      const folder = yield* fileTree({
         'package.json': {
           name: 'alone',
         },

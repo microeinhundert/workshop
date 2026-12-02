@@ -1,6 +1,6 @@
 import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Record, Schema, String, Tuple } from 'effect';
 
-import { workspaceFolderList } from '#src/shared/api/workspaces.ts';
+import { workspaceFolderList } from '@studio/oxlint-config/workspace-folders';
 
 /**
  * The one form a package's `test:coverage` script takes: environment assignments, the coverage switch among them, then

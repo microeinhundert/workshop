@@ -5,7 +5,7 @@ import { diagnosticCode, lintRuleRequest, unknownCodes } from '#src/shared/lib/l
 /**
  * The directory names of the linted packages a request is read against.
  */
-const PACKAGES = ['site', 'ui', 'harness-kit'];
+const PACKAGES = ['@microeinhundert/site', '@microeinhundert/ui', '@microeinhundert/kit'];
 
 describe('the request of a lint:rule command line', () => {
   it('reads a rule with or without the plugin prefix as one diagnostic code', () => {
@@ -14,9 +14,9 @@ describe('the request of a lint:rule command line', () => {
   });
 
   it('reads several rules and packages in any order, naming each rule once', () => {
-    assert.deepStrictEqual(lintRuleRequest(['no-throw', 'site', 'no-loops', 'ui', 'house/no-throw'], PACKAGES), {
+    assert.deepStrictEqual(lintRuleRequest(['no-throw', '@microeinhundert/site', 'no-loops', '@microeinhundert/ui', 'house/no-throw'], PACKAGES), {
       codes: ['house(no-throw)', 'house(no-loops)'],
-      packages: ['site', 'ui'],
+      packages: ['@microeinhundert/site', '@microeinhundert/ui'],
     });
   });
 

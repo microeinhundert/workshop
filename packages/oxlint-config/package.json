@@ -21,7 +21,9 @@
     "./mirrored-sources": "./src/shared/lib/mirrored-sources.ts",
     "./rule-tester": "./src/shared/lib/rule-tester.ts",
     "./rule-kit/*": "./src/shared/lib/*",
-    "./rule-plugins": "./src/app/rule-plugins.ts"
+    "./rule-plugins": "./src/app/rule-plugins.ts",
+    "./workspace-folders": "./src/shared/lib/workspace-folders.ts",
+    "./workspace-root": "./src/shared/lib/workspace-root.ts"
   },
   "scripts": {
     "fmt": "vp fmt",

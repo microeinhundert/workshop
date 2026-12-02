@@ -10,7 +10,7 @@ import { NameListsSchema } from '#src/features/structure/model/name-lists.ts';
 import { PROJECTS_FOLDER } from '#src/features/structure/model/project-folder.ts';
 import { trackedFilePaths, trackedFiles } from '#src/shared/api/tracked-files.ts';
 import { workspaces } from '#src/shared/api/workspaces.ts';
-import { packageRoot } from '#src/shared/lib/workspace-root.ts';
+import { packageRoot } from '@studio/oxlint-config/workspace-root';
 
 /**
  * The folder of this package's data files, which the checks read and never check: they name the projects, the retired

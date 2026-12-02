@@ -4,7 +4,7 @@ import { unindent } from '@studio/effect-kit';
 import { Array, Effect, FileSystem, Option, Path, Record, Schema } from 'effect';
 
 import { exportsAdmit, mapCommands, mapPaths, mapSpecifiers, moduleFiles, parseSpecifier, tasksWithoutModules } from '#src/features/agents/lib/primitive-map.ts';
-import { workspaceRoot } from '#src/shared/lib/workspace-root.ts';
+import { workspaceRoot } from '@studio/oxlint-config/workspace-root';
 
 /**
  * The map's path relative to the repository root.

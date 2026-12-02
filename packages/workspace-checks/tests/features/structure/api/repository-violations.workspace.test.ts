@@ -4,7 +4,7 @@ import { Array, Effect } from 'effect';
 
 import { recordedViolations, repositoryViolations } from '#src/features/structure/api/repository-violations.ts';
 import { compareWithRecord } from '#src/features/structure/lib/recorded-violations.ts';
-import { workspaceRoot } from '#src/shared/lib/workspace-root.ts';
+import { workspaceRoot } from '@studio/oxlint-config/workspace-root';
 
 layer(NodeServices.layer)('the repository', (it) => {
   it.effect('has exactly the recorded violations of its structure, names and project files', () => {

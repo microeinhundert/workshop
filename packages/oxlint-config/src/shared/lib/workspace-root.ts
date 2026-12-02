@@ -1,7 +1,7 @@
 import { Array, Effect, FileSystem, Option, Path, pipe, Schema, Tuple } from 'effect';
 
-import { ManifestFolderMissing } from '#src/shared/lib/workspace-root-failures.ts';
-import { RootManifestSchema } from '#src/shared/model/root-manifest.ts';
+import { RootManifestSchema } from './root-manifest.ts';
+import { ManifestFolderMissing } from './workspace-root-failures.ts';
 
 /**
  * Decodes the text of a `package.json` into the workspaces it declares, when it declares any.
