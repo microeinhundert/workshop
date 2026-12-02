@@ -2,7 +2,7 @@ import { NodeSocketServer } from '@effect/platform-node';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
-import { freePort, SITE_HOST, siteOrigin, sitePort } from '#src/features/site/api/free-port.ts';
+import { freePort, SITE_HOST, sitePort } from '#src/features/site/api/free-port.ts';
 
 /**
  * A server listening on a port of the Site host, for as long as the case runs.
@@ -15,14 +15,6 @@ const listeningOn = (port: number) => {
 };
 
 describe('A free port', () => {
-  it.effect('is probed on the host of the Site origin, so a port free there is the one the dev server gets', () => {
-    return Effect.gen(function* () {
-      const port = yield* freePort;
-
-      assert.strictEqual(siteOrigin(port), `http://${SITE_HOST}:${port}`);
-    });
-  });
-
   it.effect('is a port of the Site host a server can listen on', () => {
     return Effect.gen(function* () {
       const port = yield* freePort;

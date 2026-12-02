@@ -1,11 +1,11 @@
-import { assert, layer } from '@effect/vitest';
-import { Array, Duration, Effect, Function, Layer, MutableRef } from 'effect';
+import { assert, describe, it } from '@effect/vitest';
+import { Array, Deferred, Effect, Fiber, MutableRef } from 'effect';
 
 import { type Step, steppedBy } from '#src/features/capture/api/specs/stepped.ts';
 
 /**
  * A stand-in for `test.step` that keeps the titles of the steps that are open, outermost first, as Playwright's report
- * of a timed-out test names them.
+ * of a timed-out test names them: a step opens when it is called and closes when its body settles.
  */
 const recordingStep = () => {
   const open = MutableRef.make<readonly string[]>([]);
@@ -14,23 +14,11 @@ const recordingStep = () => {
    * Opens the step, runs the body inside it and closes the step when the body ends or fails.
    */
   const step: Step = (title, body) => {
-    const opened = Effect.sync(() => {
-      MutableRef.update(open, Array.append(title));
-    });
+    MutableRef.update(open, Array.append(title));
 
-    const closed = Effect.sync(() => {
+    return body().finally(() => {
       MutableRef.update(open, Array.dropRight(1));
     });
-
-    return Effect.runPromise(
-      Effect.acquireUseRelease(
-        opened,
-        () => {
-          return Effect.promise(body);
-        },
-        Function.constant(closed),
-      ),
-    );
   };
 
   return {
@@ -41,20 +29,7 @@ const recordingStep = () => {
   };
 };
 
-/**
- * What an Effect of the capture sees of the open steps and then waits on without end until its own limit.
- */
-const hangingAfterReading = Effect.fnUntraced(function* (open: Effect.Effect<readonly string[]>) {
-  const titles = yield* open;
-
-  yield* Effect.timeoutOption(Effect.never, Duration.millis(20));
-
-  return titles;
-});
-
-layer(Layer.empty, {
-  excludeTestServices: true,
-})('A step of a capture', (it) => {
+describe('A step of a capture', () => {
   it.effect('is open while its Effect runs and closed after', () => {
     return Effect.gen(function* () {
       const { open, step } = recordingStep();
@@ -65,23 +40,33 @@ layer(Layer.empty, {
 
       const after = yield* open;
 
-      assert.deepStrictEqual(seen, ['load /groups']);
-      assert.deepStrictEqual(after, []);
+      assert.deepStrictEqual([seen, after], [['load /groups'], []]);
     });
   });
 
-  it.effect('names the innermost step of a nested one for an Effect that does not end', () => {
+  it.effect('names the innermost step of a nested one while its Effect is still blocked', () => {
     return Effect.gen(function* () {
       const { open, step } = recordingStep();
-      const stepped = steppedBy(step);
+      const release = yield* Deferred.make<void>();
 
-      const hung = yield* Effect.promise(() => {
-        return step('screenshot groups at 390 px', () => {
-          return stepped('settle the images of groups at 390 px', hangingAfterReading(open));
-        });
-      });
+      const running = yield* Effect.forkChild(
+        Effect.promise(() => {
+          return step('screenshot groups at 390 px', () => {
+            return steppedBy(step)('settle the images of groups at 390 px', Deferred.await(release));
+          });
+        }),
+      );
 
-      assert.deepStrictEqual(hung, ['screenshot groups at 390 px', 'settle the images of groups at 390 px']);
+      yield* Effect.yieldNow;
+
+      const whileBlocked = yield* open;
+
+      yield* Deferred.succeed(release, undefined);
+      yield* Fiber.join(running);
+
+      const after = yield* open;
+
+      assert.deepStrictEqual([whileBlocked, after], [['screenshot groups at 390 px', 'settle the images of groups at 390 px'], []]);
     });
   });
 });
