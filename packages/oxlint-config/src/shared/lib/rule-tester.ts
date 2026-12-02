@@ -71,9 +71,27 @@ export const unusedExpectedData = (rule: RunArguments[1], tests: RunArguments[2]
 };
 
 /**
- * A RuleTester that registers a failing test, instead of the rule's cases, for an expected error whose `data` its message does not use ({@link unusedExpectedData}).
+ * How a failing test is registered for a rule whose cases expect data their messages do not use: its name and the
+ * problems as sentences.
  */
-const checked = (tester: RuleTester): Pick<RuleTester, 'run'> => {
+export type FailingRegistration = (ruleName: string, problems: readonly [string, ...string[]]) => void;
+
+/**
+ * Registers one failing Vitest test, "expects only data its message uses", under the rule's name.
+ */
+const registerFailing: FailingRegistration = (ruleName, problems) => {
+  RuleTester.describe(ruleName, () => {
+    RuleTester.it('expects only data its message uses', () => {
+      assert.fail(Array.join(problems, '\n'));
+    });
+  });
+};
+
+/**
+ * A RuleTester that registers a failing test (`register`), instead of the rule's cases, for an expected error whose
+ * `data` its message does not use ({@link unusedExpectedData}).
+ */
+export const checked = (tester: Pick<RuleTester, 'run'>, register: FailingRegistration = registerFailing): Pick<RuleTester, 'run'> => {
   return {
     run: (ruleName, rule, tests) => {
       const problems = unusedExpectedData(rule, tests);
@@ -84,11 +102,7 @@ const checked = (tester: RuleTester): Pick<RuleTester, 'run'> => {
         return;
       }
 
-      RuleTester.describe(ruleName, () => {
-        RuleTester.it('expects only data its message uses', () => {
-          assert.fail(Array.join(problems, '\n'));
-        });
-      });
+      register(ruleName, problems);
     },
   };
 };
