@@ -162,20 +162,40 @@ export const stateBudget = (budget: PerformanceBudget, state: string): StateBudg
 };
 
 /**
+ * Entries by name.
+ */
+type Entries<Entry> = { readonly [Name in string]: Entry };
+
+/**
+ * The entries of several records in one record; an entry of a later record replaces one of the same name before it.
+ */
+const mergedEntries = <Entry>(records: readonly Entries<Entry>[]) => {
+  return Record.fromEntries(
+    Array.flatMap(records, (entries) => {
+      return Record.toEntries(entries);
+    }),
+  );
+};
+
+/**
  * The budget the bundle totals and the budgets of the states make together, their entries in alphabetical order.
  */
 export const joinedBudget = (bundle: PerformanceBudget['bundle'], states: readonly StateBudget[]): PerformanceBudget => {
   return {
     bundle,
     interactions: byName(
-      Array.reduce(states, {}, (entries, state) => {
-        return Struct.assign(entries, state.interactions);
-      }),
+      mergedEntries(
+        Array.map(states, ({ interactions }) => {
+          return interactions;
+        }),
+      ),
     ),
     loads: byName(
-      Array.reduce(states, {}, (entries, state) => {
-        return Struct.assign(entries, state.loads);
-      }),
+      mergedEntries(
+        Array.map(states, ({ loads }) => {
+          return loads;
+        }),
+      ),
     ),
   };
 };

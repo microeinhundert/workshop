@@ -37,51 +37,39 @@ const CONTENT_EXTENSIONS = ['md', 'mdx'];
 const FENCE_LINE = /^\s*(?<fence>`{3,}|~{3,})(?<info>.*)$/u;
 
 /**
- * Where a page's lines stand while they are read: the fence of the open code block, if any, and the languages of the
- * blocks opened so far.
+ * The fence of the open code block while a page's lines are read, if any.
  */
-interface FenceScan {
-  readonly languages: readonly string[];
-  readonly open: Option.Option<string>;
-}
+type FenceScan = Option.Option<string>;
 
 /**
- * The scan before the first line: no block open, none seen.
+ * The scan before the first line: no block open.
  */
-const NO_FENCE: FenceScan = {
-  languages: [],
-  open: Option.none(),
-};
+const NO_FENCE: FenceScan = Option.none();
 
 /**
- * The scan one line further: a fence line outside a block opens one with its language, a fence of the same kind and
- * at least the same length with nothing after it closes the open one, and any other line leaves the scan as it is.
+ * The scan one line further, with the language of the block the line opens, if it opens one: a fence line outside a
+ * block opens one with its language, a fence of the same kind and at least the same length with nothing after it closes
+ * the open one, and any other line leaves the scan as it is.
  */
-const scanLine = (scan: FenceScan, line: string): FenceScan => {
+const scanLine = (scan: FenceScan, line: string): readonly [FenceScan, readonly string[]] => {
   const groups = FENCE_LINE.exec(line)?.groups;
   const marks = groups?.fence ?? '';
   const info = groups?.info ?? '';
 
   if (String.isEmpty(marks)) {
-    return scan;
+    return [scan, []];
   }
 
-  return Option.match(scan.open, {
-    onNone: (): FenceScan => {
-      return {
-        languages: [...scan.languages, infoLanguage(info)],
-        open: Option.some(marks),
-      };
+  return Option.match(scan, {
+    onNone: (): readonly [FenceScan, readonly string[]] => {
+      return [Option.some(marks), [infoLanguage(info)]];
     },
-    onSome: (open): FenceScan => {
+    onSome: (open): readonly [FenceScan, readonly string[]] => {
       if (!pipe(marks, String.startsWith(open)) || String.isNonEmpty(String.trim(info))) {
-        return scan;
+        return [scan, []];
       }
 
-      return {
-        languages: scan.languages,
-        open: Option.none(),
-      };
+      return [Option.none(), []];
     },
   });
 };
@@ -105,7 +93,8 @@ const includeLanguage = (attributes: string, file: string): readonly string[] =>
  * block that names none.
  */
 export const codeBlockLanguages = (text: string): readonly string[] => {
-  const fenced = Array.reduce(String.split(text, '\n'), NO_FENCE, scanLine).languages;
+  const [, scanned] = Array.mapAccum(String.split(text, '\n'), NO_FENCE, scanLine);
+  const fenced = Array.flatten(scanned);
 
   const embedded = pipe(
     text,

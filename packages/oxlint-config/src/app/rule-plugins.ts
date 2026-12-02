@@ -1,4 +1,4 @@
-import { Array, Struct } from 'effect';
+import { Array, Record, Struct } from 'effect';
 import type { OxlintConfig } from 'vite-plus/lint';
 
 /**
@@ -23,8 +23,13 @@ export const withRulePlugins = (config: OxlintConfig, plugins: readonly RulePlug
         return jsPlugins;
       }),
     ],
-    rules: Array.reduce(plugins, config.rules ?? {}, (rules, plugin) => {
-      return Struct.assign(rules, plugin.rules);
-    }),
+    rules: Struct.assign(
+      config.rules ?? {},
+      Record.fromEntries(
+        Array.flatMap(plugins, ({ rules }) => {
+          return Record.toEntries(rules);
+        }),
+      ),
+    ),
   };
 };

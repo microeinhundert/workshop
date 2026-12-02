@@ -17,12 +17,13 @@ const KNOWN_RULES = [...Struct.keys(HOUSE_LINT.rules ?? {}), ...Struct.keys(effe
 const NAMED_RULES = Struct.keys(PRE_EFFECT_MODULE_RULES);
 
 describe('the pre-Effect module rules', () => {
-  it('turn every rule they name off', () => {
-    const settings = Array.map(NAMED_RULES, (rule) => {
+  it('turn every rule they name off but the accumulating-spread check, which they turn on', () => {
+    const settings = Array.map(Array.difference(NAMED_RULES, ['oxc/no-accumulating-spread']), (rule) => {
       return PRE_EFFECT_MODULE_RULES[rule];
     });
 
     assert.deepStrictEqual(Array.dedupe(settings), ['off']);
+    assert.strictEqual(PRE_EFFECT_MODULE_RULES['oxc/no-accumulating-spread'], 'error');
   });
 
   it('name only rules a lint run enables', () => {

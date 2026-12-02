@@ -163,7 +163,8 @@ export const HOUSE_LINT: OxlintConfig = {
     ],
     'jsdoc/require-param': 'off',
     'jsdoc/require-returns': 'off',
-    'oxc/no-accumulating-spread': 'error',
+    // Off for `house/no-reduce-accumulator-copy`, which reports the same spreads in every reducer form (oxc misses the Effect data-first `Array.reduce` and named reducers) and recommends `Array.mapAccum` where oxc's help says to mutate the accumulator, which `house/no-mutation` bans (#1079). `PRE_EFFECT_MODULE_RULES` turns it back on, since there `house/no-loops` and `house/no-mutation` are off and oxc's push advice is allowed.
+    'oxc/no-accumulating-spread': 'off',
     'oxc/no-async-await': 'off',
     'oxc/no-optional-chaining': 'off',
     'oxc/no-rest-spread-properties': 'off',

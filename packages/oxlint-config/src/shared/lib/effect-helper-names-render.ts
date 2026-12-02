@@ -2,6 +2,7 @@ import { Array, Filter, Option, Order, pipe, type Predicate, Record, Result, Tup
 
 import { splitName } from './effect-installed-helpers.ts';
 import type { Classification } from './effect-signatures.ts';
+import { laidOutNames } from './laid-out-names.ts';
 
 /**
  * The widest a line of a list of names is.
@@ -109,22 +110,7 @@ const FLAT_TABLES: readonly FlatTable[] = [
  * The names of a list laid out in lines, each as wide as `LINE_WIDTH` allows.
  */
 const lines = (names: readonly string[]): string => {
-  const laidOut = Array.reduce(names, Array.empty<string>(), (accumulated, name) => {
-    return pipe(
-      Array.last(accumulated),
-      Option.filter((line) => {
-        return line.length + name.length + 1 + INDENT.length <= LINE_WIDTH;
-      }),
-      Option.match({
-        onNone: () => {
-          return [...accumulated, name];
-        },
-        onSome: (line) => {
-          return [...Array.dropRight(accumulated, 1), Array.join([line, name], ' ')];
-        },
-      }),
-    );
-  });
+  const laidOut = laidOutNames(names, LINE_WIDTH - INDENT.length);
 
   return pipe(
     laidOut,

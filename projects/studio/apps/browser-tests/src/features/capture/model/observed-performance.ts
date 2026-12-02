@@ -1,7 +1,8 @@
-import { Array, Filter, Function, Number, Option, Order, pipe, Result, Schema, String } from 'effect';
+import { Array, Filter, Function, Number, Option, pipe, Result, Schema, String } from 'effect';
 import { Url, UrlParams } from 'effect/http';
 
 import type { LoadVitals } from '#src/features/capture/model/captured-page.ts';
+import { shiftWindows } from '#src/features/capture/model/layout-shift-windows.ts';
 
 /**
  * A Largest Contentful Paint candidate, painted at its start time.
@@ -88,16 +89,6 @@ export const decodeObservedPerformance = Schema.decodeUnknownEffect(ObservedPerf
 const BLOCKING_THRESHOLD = 50;
 
 /**
- * Longest gap between two layout shifts of one session window, in milliseconds.
- */
-const SESSION_GAP = 1000;
-
-/**
- * Longest session window of layout shifts, in milliseconds.
- */
-const SESSION_LENGTH = 5000;
-
-/**
  * The entries the page observed that `schema` describes.
  */
 const entriesOf = <Entry extends ObservedPerformance['marks'][number]['detail']>(observed: ObservedPerformance, schema: Schema.Codec<Entry>) => {
@@ -129,63 +120,6 @@ const firstContentfulPaint = (observed: ObservedPerformance) => {
  */
 const latest = (times: readonly number[]) => {
   return Array.reduce(times, 0, Number.max);
-};
-
-/**
- * A session window of layout shifts: its first and last shift's start and its total score.
- */
-interface ShiftWindow {
-  readonly first: number;
-  readonly last: number;
-  readonly score: number;
-}
-
-/**
- * A layout shift.
- */
-type LayoutShiftEntry = typeof LayoutShiftEntrySchema.Type;
-
-/**
- * The windows with one more shift: it joins the last window when it starts within a second of that window's last
- * shift and five seconds of its first, and opens a window of its own otherwise.
- */
-const withShift = (windows: readonly ShiftWindow[], { startTime, value }: LayoutShiftEntry) => {
-  return pipe(
-    Array.last(windows),
-    Option.filter((window) => {
-      return startTime - window.last <= SESSION_GAP && startTime - window.first <= SESSION_LENGTH;
-    }),
-    Option.match({
-      onNone: () => {
-        return Array.append(windows, {
-          first: startTime,
-          last: startTime,
-          score: value,
-        });
-      },
-      onSome: (window) => {
-        return Array.append(Array.dropRight(windows, 1), {
-          first: window.first,
-          last: startTime,
-          score: window.score + value,
-        });
-      },
-    }),
-  );
-};
-
-/**
- * Layout shifts in the order they happened.
- */
-const ShiftOrder = Order.mapInput(Number.Order, (shift: LayoutShiftEntry) => {
-  return shift.startTime;
-});
-
-/**
- * The session windows of layout shifts, in the order they happened.
- */
-const shiftWindows = (shifts: readonly LayoutShiftEntry[]) => {
-  return Array.reduce(Array.sort(shifts, ShiftOrder), Array.empty<ShiftWindow>(), withShift);
 };
 
 /**

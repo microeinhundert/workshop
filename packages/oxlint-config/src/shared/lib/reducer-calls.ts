@@ -1,5 +1,5 @@
-import { Array, HashSet, Match, Option, pipe, Predicate } from 'effect';
-import type { ESTree } from 'vite-plus/lint/plugins';
+import { Array, Function, HashSet, Match, Option, pipe, Predicate, Result } from 'effect';
+import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import { arrayMethodTarget } from './array-method.ts';
 import { isNodeOfType } from './node-types.ts';
@@ -36,14 +36,13 @@ const EFFECT_REDUCERS = ['Array.reduce', 'Array.reduceRight'];
 const EFFECT_REDUCER_ARITIES = [2, 3];
 
 /**
- * Nearest function expression around a node; a function declaration, or no function at all, ends the search.
+ * Nearest function around a node, a function declaration included; no function at all ends the search.
  */
 const enclosingReducerFunction = (node: ESTree.Node): Option.Option<ReducerFunction> => {
   return Match.value(node.parent).pipe(
     Match.withReturnType<Option.Option<ReducerFunction>>(),
     Match.when(Predicate.isNull, Option.none<ReducerFunction>),
-    Match.discriminator('type')('FunctionDeclaration', Option.none<ReducerFunction>),
-    Match.discriminator('type')('ArrowFunctionExpression', 'FunctionExpression', (parent) => {
+    Match.discriminator('type')('ArrowFunctionExpression', 'FunctionDeclaration', 'FunctionExpression', (parent) => {
       return Option.some(parent);
     }),
     Match.orElse(enclosingReducerFunction),
@@ -82,7 +81,7 @@ const hasAtMostTwoArguments: Predicate.Predicate<ESTree.CallExpression> = ({ arg
 /**
  * The check that a call passes the reducer function first.
  */
-const startsWithReducer = (reducerFunction: ReducerFunction): Predicate.Predicate<ESTree.CallExpression> => {
+const startsWithReducer = (reducerFunction: ESTree.Node): Predicate.Predicate<ESTree.CallExpression> => {
   return ({ arguments: passed }) => {
     return Option.exists(Array.head(passed), (argument) => {
       return unwrapSyntax(argument) === reducerFunction;
@@ -93,7 +92,7 @@ const startsWithReducer = (reducerFunction: ReducerFunction): Predicate.Predicat
 /**
  * Whether a call is `reduce` or `reduceRight` with the reducer function as its first argument and at most an initial value after it.
  */
-const isReducerCall = (call: ESTree.CallExpression, reducerFunction: ReducerFunction): boolean => {
+const isReducerCall = (call: ESTree.CallExpression, reducerFunction: ESTree.Node): boolean => {
   return pipe(callsReducerMethod, Predicate.and(hasAtMostTwoArguments), Predicate.and(startsWithReducer(reducerFunction)))(call);
 };
 
@@ -126,7 +125,7 @@ const accumulatorParameter = (reducerFunction: ReducerFunction): Option.Option<E
 /**
  * The check that a call passes the reducer function last.
  */
-const endsWithReducer = (reducerFunction: ReducerFunction): Predicate.Predicate<ESTree.CallExpression> => {
+const endsWithReducer = (reducerFunction: ESTree.Node): Predicate.Predicate<ESTree.CallExpression> => {
   return ({ arguments: passed }) => {
     return Option.exists(Array.last(passed), (argument) => {
       return unwrapSyntax(argument) === reducerFunction;
@@ -148,7 +147,7 @@ const callsEffectReducer = (references: References): Predicate.Predicate<ESTree.
  * reduce with it. A native `reduce(f, init)` passes it second, the Effect `Array.reduce(xs, init, f)` and
  * `Array.reduce(init, f)` right before the function.
  */
-const reducerInitialValue = (references: References, call: ESTree.CallExpression, reducerFunction: ReducerFunction): Option.Option<Option.Option<ESTree.Argument>> => {
+const reducerInitialValue = (references: References, call: ESTree.CallExpression, reducerFunction: ESTree.Node): Option.Option<Option.Option<ESTree.Argument>> => {
   const effectReducer = pipe(callsEffectReducer(references), Predicate.and(endsWithReducer(reducerFunction)));
 
   return pipe(
@@ -170,24 +169,190 @@ const reducerInitialValue = (references: References, call: ESTree.CallExpression
 };
 
 /**
- * Reducer whose function is the nearest function around a node, passed to a native `reduce` or `reduceRight` or to
- * the Effect `Array.reduce` or `Array.reduceRight`.
+ * The declaring node of a function and the identifier it declares the function under.
+ */
+interface FunctionDeclaration {
+  readonly declarator: ESTree.Node;
+  readonly identifier: ESTree.Node | null;
+}
+
+/**
+ * The declaration a function is bound by: a function declaration, or the `const` declarator a function expression is
+ * initialised into.
+ */
+const functionDeclaration = (reducerFunction: ReducerFunction): Option.Option<FunctionDeclaration> => {
+  return pipe(
+    Option.liftPredicate(reducerFunction, isNodeOfType('FunctionDeclaration')),
+    Option.map((declared) => {
+      return {
+        declarator: declared,
+        identifier: declared.id,
+      };
+    }),
+    Option.orElse(() => {
+      return pipe(
+        Option.fromNullishOr(reducerFunctionOwner(reducerFunction)),
+        Option.filter(isNodeOfType('VariableDeclarator')),
+        Option.filter((declarator) => {
+          return declarator.parent.type === 'VariableDeclaration' && declarator.parent.kind === 'const';
+        }),
+        Option.map((declarator) => {
+          return {
+            declarator,
+            identifier: declarator.id,
+          };
+        }),
+      );
+    }),
+  );
+};
+
+/**
+ * The binding a function is declared under: a function declaration's name, or the `const` a function expression is
+ * initialised into.
+ */
+const functionBinding = (sourceCode: SourceCode, reducerFunction: ReducerFunction): Option.Option<Variable> => {
+  return Option.flatMap(functionDeclaration(reducerFunction), ({ declarator, identifier }) => {
+    return Array.findFirst(sourceCode.getDeclaredVariables(declarator), (variable) => {
+      return Array.some(variable.identifiers, (declared) => {
+        return Predicate.isNotNull(identifier) && declared.start === identifier.start;
+      });
+    });
+  });
+};
+
+/**
+ * The initial value a reduce call passes, as an option; none when the call does not reduce with the node it receives.
+ */
+const passedReduction = (references: References, passed: ESTree.Node): Option.Option<Option.Option<ESTree.Argument>> => {
+  return pipe(
+    Option.fromNullishOr(reducerFunctionOwner(passed)),
+    Option.filter(isNodeOfType('CallExpression')),
+    Option.flatMap((owner) => {
+      return reducerInitialValue(references, owner, passed);
+    }),
+  );
+};
+
+/**
+ * The nodes a function is passed to a call as: its references by name, or, when it is a function a factory returns,
+ * the calls of the factory.
+ */
+const referencesOf = (sourceCode: SourceCode, reducerFunction: ReducerFunction): readonly ESTree.Node[] => {
+  return pipe(
+    functionBinding(sourceCode, reducerFunction),
+    Option.match({
+      onNone: Array.empty<ESTree.Node>,
+      onSome: (variable) => {
+        return Array.map(variable.references, ({ identifier }) => {
+          return identifier;
+        });
+      },
+    }),
+  );
+};
+
+/**
+ * The function that returns a function: the arrow whose body it is, or the function around the `return` of it.
+ */
+const factoryOf = (reducerFunction: ReducerFunction): Option.Option<ReducerFunction> => {
+  const owner = reducerFunctionOwner(reducerFunction);
+
+  if (Predicate.isNull(owner)) {
+    return Option.none();
+  }
+
+  return Match.value(owner).pipe(
+    Match.withReturnType<Option.Option<ReducerFunction>>(),
+    Match.discriminator('type')('ArrowFunctionExpression', (arrow) => {
+      return Option.some(arrow);
+    }),
+    Match.discriminator('type')('ReturnStatement', enclosingReducerFunction),
+    Match.orElse(Option.none<ReducerFunction>),
+  );
+};
+
+/**
+ * The calls of a factory that return the reducer function.
+ */
+const factoryCalls = (sourceCode: SourceCode, reducerFunction: ReducerFunction): readonly ESTree.Node[] => {
+  return pipe(
+    factoryOf(reducerFunction),
+    Option.match({
+      onNone: Array.empty<ESTree.Node>,
+      onSome: (factory) => {
+        return Array.filterMap(referencesOf(sourceCode, factory), (identifier) => {
+          return pipe(
+            Option.fromNullishOr(reducerFunctionOwner(identifier)),
+            Option.filter(isNodeOfType('CallExpression')),
+            Option.filter((call) => {
+              return unwrapSyntax(call.callee) === identifier;
+            }),
+            Result.fromOption(Function.constVoid),
+          );
+        });
+      },
+    }),
+  );
+};
+
+/**
+ * The initial value of the first reduce call that receives the function: inline, by name or as the result of a
+ * factory call of the same module.
+ */
+const functionReduction = (references: References, reducerFunction: ReducerFunction): Option.Option<Option.Option<ESTree.Argument>> => {
+  const { sourceCode } = references;
+
+  return pipe(
+    passedReduction(references, reducerFunction),
+    Option.orElse(() => {
+      return Array.findFirst([...referencesOf(sourceCode, reducerFunction), ...factoryCalls(sourceCode, reducerFunction)], (passed) => {
+        return passedReduction(references, passed);
+      });
+    }),
+  );
+};
+
+/**
+ * Whether a function is a callback: an argument of a call, or a property of an object that is one.
+ */
+const isCallback = (node: ESTree.Node): boolean => {
+  const owner = reducerFunctionOwner(node);
+
+  if (Predicate.isNull(owner)) {
+    return false;
+  }
+
+  return Match.value(owner).pipe(
+    Match.withReturnType<boolean>(),
+    Match.discriminator('type')('CallExpression', (call) => {
+      return Array.some(call.arguments, (argument) => {
+        return unwrapSyntax(argument) === node;
+      });
+    }),
+    Match.discriminator('type')('Property', 'ObjectExpression', isCallback),
+    Match.orElse(Function.constFalse),
+  );
+};
+
+/**
+ * Reducer around a node: the nearest function that is passed inline, by name or from a factory to a native `reduce` or
+ * `reduceRight` or to the Effect `Array.reduce` or `Array.reduceRight`. Callbacks between the node and that function,
+ * such as the handlers of a `match`, are looked through; any other function ends the search.
  */
 export const enclosingReducer = (references: References, node: ESTree.Node): Option.Option<Reducer> => {
   return Option.flatMap(enclosingReducerFunction(node), (reducerFunction) => {
-    const initialValue = pipe(
-      Option.fromNullishOr(reducerFunctionOwner(reducerFunction)),
-      Option.filter(isNodeOfType('CallExpression')),
-      Option.flatMap((owner) => {
-        return reducerInitialValue(references, owner, reducerFunction);
-      }),
-    );
-
-    return Option.flatMap(Option.all([initialValue, accumulatorParameter(reducerFunction)]), ([passed, accumulator]) => {
+    const reducer = Option.flatMap(Option.all([functionReduction(references, reducerFunction), accumulatorParameter(reducerFunction)]), ([initialValue, accumulator]) => {
       return Option.some({
         accumulator,
-        initialValue: passed,
+        initialValue,
         reducerFunction,
+      });
+    });
+
+    return Option.orElse(reducer, () => {
+      return Option.flatMap(Option.liftPredicate(reducerFunction, isCallback), (callback) => {
+        return enclosingReducer(references, callback);
       });
     });
   });

@@ -198,18 +198,15 @@ const linkTextNode = (node: MarkdownNode, terms: readonly string[]): Linked => {
  * and the terms still to link.
  */
 const linkChildren = (node: MarkdownNode, terms: readonly string[], link: (child: MarkdownNode, terms: readonly string[]) => Linked): Linked => {
-  const children = Array.reduce(node.children ?? [], unchanged([], terms), (linked, child) => {
-    const next = link(child, linked.terms);
+  const [remaining, linked] = Array.mapAccum(node.children ?? [], terms, (left, child): readonly [readonly string[], readonly MarkdownNode[]] => {
+    const next = link(child, left);
 
-    return {
-      nodes: [...linked.nodes, ...next.nodes],
-      terms: next.terms,
-    };
+    return [next.terms, next.nodes];
   });
 
-  node.children = children.nodes;
+  node.children = Array.flatten(linked);
 
-  return unchanged([node], children.terms);
+  return unchanged([node], remaining);
 };
 
 /**

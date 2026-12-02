@@ -33,10 +33,9 @@ const KEY_LINE = /^( *)'?([\w.@/-]+)'?: [`{]/u;
 const NAMES_LINE = /^ *[\w$]+(?: [\w$]+)*$/u;
 
 /**
- * Where a walk over the source is: the table and the keys it is inside, and the entries it has read.
+ * Where a walk over the source is: the table and the keys it is inside.
  */
 interface Walk {
-  readonly entries: readonly string[];
   readonly keys: readonly string[];
   readonly table: string;
 }
@@ -45,7 +44,6 @@ interface Walk {
  * Where a walk over the source starts: outside every table.
  */
 const START: Walk = {
-  entries: [],
   keys: [],
   table: '',
 };
@@ -58,17 +56,19 @@ const capture = (line: string, pattern: RegExp, index: number) => {
 };
 
 /**
- * The walk after one line of the source.
+ * The walk after one line of the source, with the entries the line holds.
  */
-const step = (walk: Walk, line: string): Walk => {
+const step = (walk: Walk, line: string): readonly [Walk, readonly string[]] => {
   const table = capture(line, TABLE_LINE, 1);
 
   if (Option.isSome(table)) {
-    return {
-      ...walk,
-      keys: [],
-      table: table.value,
-    };
+    return [
+      {
+        keys: [],
+        table: table.value,
+      },
+      [],
+    ];
   }
 
   const key = Option.all({
@@ -77,14 +77,17 @@ const step = (walk: Walk, line: string): Walk => {
   });
 
   if (Option.isSome(key)) {
-    return {
-      ...walk,
-      keys: [...Array.take(walk.keys, key.value.indent.length / 2 - 1), key.value.name],
-    };
+    return [
+      {
+        ...walk,
+        keys: [...Array.take(walk.keys, key.value.indent.length / 2 - 1), key.value.name],
+      },
+      [],
+    ];
   }
 
   if (String.isEmpty(walk.table) || !NAMES_LINE.test(line)) {
-    return walk;
+    return [walk, []];
   }
 
   const prefix = Array.join([walk.table, ...walk.keys], '.');
@@ -98,17 +101,16 @@ const step = (walk: Walk, line: string): Walk => {
     }),
   );
 
-  return {
-    ...walk,
-    entries: [...walk.entries, ...names],
-  };
+  return [walk, names];
 };
 
 /**
  * Every entry of the source's tables, as `TABLE.Module[.number].name`.
  */
 const entriesOf = (source: string): readonly string[] => {
-  return Array.reduce(String.split(source, '\n'), START, step).entries;
+  const [, entries] = Array.mapAccum(String.split(source, '\n'), START, step);
+
+  return Array.flatten(entries);
 };
 
 /**

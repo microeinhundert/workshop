@@ -20,7 +20,7 @@ describe('kitDocsPages', () => {
         assert.strictEqual(page.file, 'internals/hooks.mdx');
         assert.include(page.text, 'title: "Hook calls"');
         assert.notInclude(page.text, '# Hook calls');
-        assert.include(page.text, '[the README](https://github.com/microeinhundert/flux-person-compose-studio/blob/main/packages/harness-kit/README.md)');
+        assert.include(page.text, '[the README](https://github.com/microeinhundert/workshop/blob/main/packages/harness-kit/README.md)');
         assert.include(page.text, '[Projects](/docs/internals/project#a-policy-runs), [the bin](/docs/internals/bin)');
         assert.include(page.text, '"run \\{install\\}" and `<event>`');
       });
@@ -35,10 +35,7 @@ describe('kitDocsPages', () => {
           text: '# The bin\n\nHow it is built.\n',
         });
 
-        assert.include(
-          hooks.text,
-          "---\n\n> This page is part of Internals, the [kit's own documentation](https://github.com/microeinhundert/flux-person-compose-studio/blob/main/packages/harness-kit/README.md): it records how harness-kit implements this part",
-        );
+        assert.include(hooks.text, "---\n\n> This page is part of Internals, the [kit's own documentation](https://github.com/microeinhundert/workshop/blob/main/packages/harness-kit/README.md): it records how harness-kit implements this part");
         assert.notInclude(hooks.text, 'Part of the');
         assert.include(hooks.text, 'To use it, read [its page in the guide](/docs/getting-started/how-a-hook-call-is-decided).');
         assert.include(bin.text, '> This page is part of Internals');
@@ -53,7 +50,7 @@ describe('kitDocsPages', () => {
           text: '# Gates\n\nA [gate](../../../projects/harness-kit/GLOSSARY.md#language) runs.\n\n![A gate run](diagrams/gate-run.svg)\n',
         });
 
-        assert.include(page.text, '[gate](https://github.com/microeinhundert/flux-person-compose-studio/blob/main/projects/harness-kit/GLOSSARY.md#language)');
+        assert.include(page.text, '[gate](https://github.com/microeinhundert/workshop/blob/main/projects/harness-kit/GLOSSARY.md#language)');
         assert.include(page.text, '![A gate run](../../repository/diagrams/gate-run.svg)');
       });
     });
