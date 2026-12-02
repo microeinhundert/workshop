@@ -1,6 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
+import type { NodeServices } from '@effect/platform-node';
 import { test as base, type Browser, expect, type Page } from '@playwright/test';
-import { gzippedSize } from '@studio/effect-kit';
+import { type GzipCompressor, gzippedSize } from '@studio/effect-kit';
 import { Array, Duration, Effect, Function, MutableRef } from 'effect';
 
 import { attempt, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
@@ -32,6 +33,16 @@ interface Capture {
    */
   readonly load: (name: string, path: string) => Promise<void>;
 }
+
+/**
+ * Runs an Effect of the capture as a step of the test, so that a failure or the test's timeout is reported with the
+ * step it happened in (`failureMessage` of the spec outcome names the innermost one) instead of the test's timeout alone.
+ */
+const stepped = <Success, Failure>(title: string, effect: Effect.Effect<Success, Failure, GzipCompressor | NodeServices.NodeServices>) => {
+  return base.step(title, () => {
+    return run(effect);
+  });
+};
 
 /**
  * Waits until the page is loaded and the time to settle is over.
@@ -111,25 +122,20 @@ const checkPage = Effect.fnUntraced(function* ({ page, state }: CaptureTarget, n
 const takeScreenshots = async (target: CaptureTarget, name: string) => {
   const { page } = target;
 
-  await run(
-    Effect.forEach(
-      CAPTURE_VIEWPORTS,
-      (viewport) => {
-        return Effect.gen(function* () {
-          yield* attempt(`resize ${name} to ${viewport.width} px`, async () => {
-            await page.setViewportSize(viewport);
-            await page.waitForTimeout(Duration.toMillis(RESIZE_TIME));
-          });
-          yield* settlePageImages(page);
-          yield* VERIFYING ? checkPage(target, name, viewport.width) : takeScreenshot(target, name, viewport.width);
-        });
-      },
-      {
-        concurrency: 1,
-        discard: true,
-      },
-    ),
-  );
+  await Array.reduce(CAPTURE_VIEWPORTS, Promise.resolve(), async (previous, viewport) => {
+    await previous;
+    await base.step(`screenshot ${name} at ${viewport.width} px`, async () => {
+      await stepped(
+        `resize ${name} to ${viewport.width} px`,
+        attempt(`resize ${name} to ${viewport.width} px`, async () => {
+          await page.setViewportSize(viewport);
+          await page.waitForTimeout(Duration.toMillis(RESIZE_TIME));
+        }),
+      );
+      await stepped(`settle the images of ${name} at ${viewport.width} px`, settlePageImages(page));
+      await stepped(`${VERIFYING ? 'check' : 'take'} the screenshot of ${name} at ${viewport.width} px`, VERIFYING ? checkPage(target, name, viewport.width) : takeScreenshot(target, name, viewport.width));
+    });
+  });
 
   await page.setViewportSize(MEASURE_VIEWPORT);
 };
@@ -202,8 +208,11 @@ const captureLoad = (target: CaptureTarget): Capture['load'] => {
   const { origin, page, state } = target;
 
   return async (name, path) => {
-    const loads = await run(measureLoads(page, path));
-    const assets = await loadedAssets(page, origin);
+    const loads = await stepped(`load ${path} ${MEASURED_LOADS} times and settle`, measureLoads(page, path));
+
+    const assets = await base.step(`measure the scripts and stylesheets of ${name}`, () => {
+      return loadedAssets(page, origin);
+    });
 
     await run(
       writeCapturedPage(
@@ -217,7 +226,7 @@ const captureLoad = (target: CaptureTarget): Capture['load'] => {
         }),
       ),
     );
-    await run(recordBundleModules(page, state));
+    await stepped(`read the module sizes of ${name}`, recordBundleModules(page, state));
     await takeScreenshots(target, name);
   };
 };
@@ -231,8 +240,10 @@ const captureInteraction = (target: CaptureTarget): Capture['interaction'] => {
   return async (name, act) => {
     const since = await page.evaluate(pageNow);
 
-    await act();
-    await settle(page);
+    await base.step(`act on ${name}`, act);
+    await base.step(`settle ${name}`, () => {
+      return settle(page);
+    });
 
     const inp = interactionToNextPaint(await observed(page), since);
 
