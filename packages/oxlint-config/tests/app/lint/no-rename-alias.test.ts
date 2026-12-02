@@ -15,6 +15,17 @@ const IMPORT_ERROR = {
   messageId: 'renameImport',
 };
 
+/**
+ * The diagnostic of a constant bound to a member that its Effect module does not export.
+ */
+const MISSING_ERROR = {
+  data: {
+    member: 'minute',
+    module: 'Duration',
+  },
+  messageId: 'missingExport',
+};
+
 ruleTester.run('house/no-rename-alias', noRenameAlias, {
   invalid: [
     {
@@ -56,6 +67,25 @@ ruleTester.run('house/no-rename-alias', noRenameAlias, {
       code: "import styles from './x.module.css'; const X = other.control;",
       errors: [ERROR],
       name: 'a member of something other than the CSS module import',
+    },
+    {
+      code: "import { Duration } from 'effect'; const ONE_MINUTE = Duration.minute;",
+      errors: [MISSING_ERROR],
+      name: 'a constant bound to a member that Effect does not export is one report naming the member, not a rename',
+    },
+    {
+      code: "import * as D from 'effect/Duration'; export const ONE_MINUTE = D.minute;",
+      errors: [MISSING_ERROR],
+      name: 'the missing member through a subpath namespace import',
+    },
+    {
+      code: "import { Duration } from 'effect'; const ONE_MINUTE = Duration.minutes;",
+      errors: [
+        {
+          messageId: 'renameAlias',
+        },
+      ],
+      name: 'a constant bound to a member that Effect exports is still a rename',
     },
   ],
   valid: [
