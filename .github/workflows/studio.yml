@@ -1,0 +1,105 @@
+name: Studio
+
+# The Studio's own checks beside CI, for main only: on every push to it, and when the Studio's release workflow calls it
+# for a tag that is on main. CI runs the gates of every workspace, the Studio's included; this runs what only the Studio
+# needs: its Site in a real browser, and the Site's subtree built as ChatGPT Sites builds it.
+on:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions: {}
+
+concurrency:
+  group: studio-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  # The Site in a real browser against the stand-in BFL, on one runner, since every step starts the Site's dev server
+  # on the same local storage: the hand-written fixed case, the seeding of every scenario builder, the end-to-end flows
+  # and the visual, accessibility and budget check of every captured page against projects/studio/apps/site/tests/browser. `verify`
+  # leaves out LCP, TTFB and INP, which only a quiet machine measures comparably. `run` records a failed case as a
+  # result and still succeeds, so the manifest's verdicts are checked here. See projects/studio/apps/browser-tests/README.md.
+  browser:
+    name: Browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: projects/studio/apps/browser-tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+      # From the repository root, as projects/studio/apps/browser-tests/README.md installs it: `npm ci` in a workspace folder installs
+      # only that workspace's dependencies but still runs the root `prepare`, whose `turbo` is a root dependency.
+      - name: Install dependencies
+        run: npm ci --prefix ../../../..
+      - name: Install the browser
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Run the fixed case
+        run: |
+          npm run browser-tests -- run --results results
+          jq -e '.cases | length > 0 and all(.verdict == "passed")' results/manifest.json
+      - name: Seed every scenario
+        run: npx vp test tests/features/seeding
+      - name: Walk the critical flows
+        run: npm run browser-tests -- e2e
+      - name: Check the screenshots, accessibility and budget
+        run: npm run browser-tests -- verify
+      - name: Upload the results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-results
+          path: projects/studio/apps/browser-tests/results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # ChatGPT Sites builds the projects/studio/apps/site/ subtree on its own; this builds it the same way, prepared by @microeinhundert/studio-sites-checkout.
+  sites-checkout:
+    name: Sites checkout
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Export the projects/studio/apps/site/ subtree
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          git archive HEAD:projects/studio/apps/site | tar -x -C "$RUNNER_TEMP/site"
+      - name: Install the workspace
+        run: npm ci
+      - name: Prepare the checkout for publishing
+        run: node projects/studio/packages/sites-checkout/src/app/cli.ts "$RUNNER_TEMP/site"
+      - name: Install and build as Sites does
+        working-directory: ${{ runner.temp }}/site
+        run: |
+          npm ci
+          npm run build
+          test -f dist/.openai/hosting.json
+      # The Worker as Sites builds it, kept a week for a look at what main would deploy.
+      - name: Upload the built Worker
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-dist
+          path: ${{ runner.temp }}/site/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7

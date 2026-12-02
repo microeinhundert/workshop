@@ -16,7 +16,7 @@ A ticket flips its rows from `planned` to the tests that prove them; v1 is done 
 
 The problems name the inventory text of an unmapped case with its fingerprint.
 
-Issue states come from the `IssueStates` service: the unit suite gives it a fixed source, so it needs no network; `npm run coverage:matrix` runs the same check on `IssueStates.layerNoDeps`, which asks `gh api` (signed in, or `GH_TOKEN`) about the repository the `repository` field of `package.json` names, and is the one to run before a ticket closes; CI runs it too, in the Tasks job of `.github/workflows/ci.yml` with the run's token, which may only read issues, and a red run lists each closed issue with the ids still planned on it.
+Issue states come from the `IssueStates` service: the unit suite gives it a fixed source, so it needs no network; `npm run tracker:check` runs the same check on `IssueStates.layerNoDeps`, which asks `gh api` (signed in, or `GH_TOKEN`) about the repository the `repository` field of `package.json` names, and is the one to run before a ticket closes; CI runs it too, as the `tracker:check` task in the Tasks job of `.github/workflows/ci.yml`, with the run's token, which may only read issues, and a red run lists each closed issue with the ids still planned on it.
 
 ## Where it lives
 

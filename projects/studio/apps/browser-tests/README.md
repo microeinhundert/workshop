@@ -103,7 +103,7 @@ ln -s "$PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-1243" "$PLAYWRIGHT_BROW
 ln -s "$PLAYWRIGHT_BROWSERS_PATH/chromium-1243" "$PLAYWRIGHT_BROWSERS_PATH/chromium-1255"
 ```
 
-A run on an older build than the pinned one is a stand-in for the cloud session: Playwright supports the browser it pins, so the CI's `browser` job, which installs it, stays the reference.
+A run on an older build than the pinned one is a stand-in for the cloud session: Playwright supports the browser it pins, so the `browser` job of the Studio's workflow, which installs it, stays the reference.
 
 ### The snapshot providers
 
@@ -124,7 +124,7 @@ The Snapshot Finder searches Wikimedia Commons and Openverse from the Worker. Un
 
 ## In continuous integration
 
-The `browser` job of `.github/workflows/ci.yml` runs on every push to `main`: it installs Chromium and runs `run` (the fixed case, whose verdict must be `passed`), the seeding tests (`tests/features/seeding/`), `e2e` and `verify` without `--timings`, and uploads the results folder when a step fails. The screenshots are compared with the committed baseline, so a runner whose fonts render differently from the machine that captured it shows as a screenshot difference.
+The `browser` job of `.github/workflows/studio.yml`, the Studio's workflow beside CI, runs on every push to `main` and before every Studio release: it installs Chromium and runs `run` (the fixed case, whose verdict must be `passed`), the seeding tests (`tests/features/seeding/`), `e2e` and `verify` without `--timings`, and uploads the results folder when a step fails. The screenshots are compared with the committed baseline, so a runner whose fonts render differently from the machine that captured it shows as a screenshot difference.
 
 ## How results are reported
 
@@ -146,7 +146,7 @@ The `browser` job of `.github/workflows/ci.yml` runs on every push to `main`: it
 
 ## In pull requests
 
-`.github/workflows/browser-tests.yml` ties the CLI to pull requests. It runs only when started by hand (Actions, Browser tests, Run workflow): for the pull request whose number is given, or, with the number left empty, for the open pull request of the branch the run is started on. It refuses the default branch (started there without a number, or a pull request whose head is the default branch), a branch without an open pull request and a fork's pull request. The case cap, the time limit (at most 30 minutes) and the model are inputs. A new run for the same pull request or branch cancels the one in progress.
+`.github/workflows/studio-browser-tests.yml` ties the CLI to pull requests. It runs only when started by hand (Actions, Studio browser tests, Run workflow): for the pull request whose number is given, or, with the number left empty, for the open pull request of the branch the run is started on. It refuses the default branch (started there without a number, or a pull request whose head is the default branch), a branch without an open pull request and a fork's pull request. The case cap, the time limit (at most 30 minutes) and the model are inputs. A new run for the same pull request or branch cancels the one in progress.
 
 | Job      | Checks out         | Access                               | Does                                                                               |
 | -------- | ------------------ | ------------------------------------ | ---------------------------------------------------------------------------------- |

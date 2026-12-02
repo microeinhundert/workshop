@@ -1,4 +1,4 @@
-name: Browser tests
+name: Studio browser tests
 
 # Started by hand only: for the pull request whose number is given, or, without one, for the open pull request of the
 # branch the run is started on. The default branch is refused. Claude plans test cases for the pull request, runs them
@@ -29,7 +29,7 @@ permissions: {}
 
 # A new run for the same pull request (or branch) cancels the one in progress.
 concurrency:
-  group: browser-tests-${{ inputs.pull-request || github.ref_name }}
+  group: studio-browser-tests-${{ inputs.pull-request || github.ref_name }}
   cancel-in-progress: true
 
 jobs:

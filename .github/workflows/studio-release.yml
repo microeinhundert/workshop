@@ -1,4 +1,4 @@
-name: Release
+name: Studio release
 
 # Pushing a tag such as v1.2.0 verifies the commit, then publishes a GitHub release with the Site's built Worker and the plugin.
 # Publishing the Site to ChatGPT Sites and updating the plugin through Plugin Creator stay manual steps; see the README.
@@ -18,12 +18,18 @@ jobs:
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
-      # CI's coverage-matrix check reads the states of the issues its rows are planned on.
+      # CI's tracker checks read the states of the issues the packages' documents cite.
       issues: read
+
+  verify-studio:
+    name: Verify the Studio
+    uses: ./.github/workflows/studio.yml
+    permissions:
+      contents: read
 
   package:
     name: Package
-    needs: verify
+    needs: [verify, verify-studio]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

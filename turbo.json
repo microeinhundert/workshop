@@ -75,6 +75,10 @@
     "//#fmt:root:check": {
       "description": "Fails when a file the repository root owns is not formatted."
     },
+    "//#settings:check": {
+      "description": "Fails when the hook entries of .claude/settings.json no longer match the harness configuration they are generated from.",
+      "cache": false
+    },
     "lint": {
       "description": "Runs the house lint rules, the Effect language service and the type check.",
       "dependsOn": ["^transit"],
@@ -95,6 +99,15 @@
       "dependsOn": ["^transit"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md", "!.vscode/**"],
       "outputs": ["coverage/**"]
+    },
+    "browsers:install": {
+      "description": "Installs the browsers, and on Linux their system libraries, that the package's test suites run in.",
+      "cache": false
+    },
+    "tracker:check": {
+      "description": "Fails when a document of the package disagrees with the states of the issues it cites, read through `gh api` (signed in, or GH_TOKEN); uncached, since issues change outside the repository.",
+      "cache": false,
+      "passThroughEnv": ["GH_TOKEN", "GITHUB_TOKEN"]
     },
     "dev": {
       "description": "Runs the package's development server.",

@@ -21,6 +21,7 @@
     "./*": "./src/*"
   },
   "scripts": {
+    "browsers:install": "playwright install --with-deps --only-shell chromium",
     "css:types": "vite-css-modules --silent 'src/**/*.module.css'",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",

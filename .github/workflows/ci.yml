@@ -1,7 +1,9 @@
 name: CI
 
-# Runs only for main: on every push to it, and when the release workflow calls it for a tag that is on main.
-# Pull requests and other branches run nothing here; the browser tests of a pull request are started by hand.
+# Runs only for main: on every push to it, and when a release workflow calls it for a tag that is on main. It runs the
+# gates of every workspace through Turborepo and names no project: what one project needs beside them is a task of that
+# project, or a workflow named after that project.
+# Pull requests and other branches run nothing here.
 on:
   push:
     branches: [main]
@@ -23,7 +25,7 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
-      # The coverage-matrix check below reads the states of the issues its rows are planned on.
+      # The tracker checks below read the states of the issues the packages' documents cite.
       issues: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,24 +48,16 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-tasks-
       - name: Install dependencies
         run: npm ci
-      # Every task runs; the restored cache answers for unchanged inputs.
-      - name: Format check, lint, type check, build and validate the plugin
-        run: npx turbo run fmt:check fmt:root:check lint typecheck build --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
-      # Restores dist/ from the cache when the tasks above built it.
-      - name: Build the Site
-        run: npx turbo run build --filter=@microeinhundert/studio-site --output-logs=new-only --ui=stream
+      # Every task runs; the restored cache answers for unchanged inputs. `settings:check` is the root's: it fails when
+      # the hook entries of .claude/settings.json no longer match harness.config.ts.
+      - name: Format check, lint, type check, build and check the settings
+        run: npx turbo run fmt:check fmt:root:check lint typecheck build settings:check --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
       - name: Check package boundaries
         run: npx turbo boundaries
-      # `harness-kit settings sync` writes the hook entries of .claude/settings.json from harness.config.ts; this fails
-      # when they no longer match it. It runs `harness-kit` by name, as `npm ci` linked it (a committed stand-in that
-      # loads the bin the root `prepare` script built), which proves the name works in a fresh checkout.
-      - name: Check the Claude Code hook settings
-        run: npx --no-install harness-kit settings check
-      # No row of the harness-kit coverage matrix may stay `planned` on an issue that has closed; a failure lists each
-      # closed issue with the ids still planned on it (packages/harness-kit/docs/coverage-matrix.md). It asks `gh api`
-      # for the issue states with the run's token, which may read issues and nothing more.
-      - name: Check the harness-kit coverage matrix
-        run: npm run -s coverage:matrix --prefix packages/harness-kit
+      # `tracker:check` compares a package's documents with the states of the issues they cite, asking `gh api` with
+      # the run's token, which may read issues and nothing more; a failure names each document and issue.
+      - name: Check documents against the issue tracker
+        run: npx turbo run tracker:check --output-logs=new-only --ui=stream
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Save the Turborepo cache
@@ -80,14 +74,6 @@ jobs:
           path: .turbo/runs
           include-hidden-files: true
           if-no-files-found: ignore
-          retention-days: 7
-      - name: Upload the built Worker
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: site-dist
-          path: projects/studio/apps/site/dist
-          include-hidden-files: true
-          if-no-files-found: error
           retention-days: 7
 
   # The test suites, beside the tasks above and split across runners: every shard runs its share of each package's
@@ -121,10 +107,9 @@ jobs:
           restore-keys: turbo-${{ runner.os }}-test-${{ matrix.shard }}-
       - name: Install dependencies
         run: npm ci
-      # The UI kit's browser suites (`projects/studio/packages/ui/vite.config.ts`, `BROWSER_SUITES`) run in Playwright's Chromium.
-      - name: Install the browser
-        run: npx playwright install --with-deps --only-shell chromium
-        working-directory: projects/studio/packages/ui
+      # `browsers:install` installs the browsers a package's suites run in, one package at a time.
+      - name: Install the browsers
+        run: npx turbo run browsers:install --concurrency=1 --output-logs=new-only --ui=stream
       - name: Test
         run: npx turbo run test --concurrency=1 --continue=dependencies-successful --output-logs=new-only --ui=stream -- --shard=${{ matrix.shard }}/4 --passWithNoTests
       - name: Save the Turborepo cache
@@ -153,89 +138,11 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci
-      # The UI kit's browser suites run in Playwright's Chromium, as in the test shards.
-      - name: Install the browser
-        run: npx playwright install --with-deps --only-shell chromium
-        working-directory: projects/studio/packages/ui
+      # The browsers the packages' suites run in, as in the test shards.
+      - name: Install the browsers
+        run: npx turbo run browsers:install --concurrency=1 --output-logs=new-only --ui=stream
       - name: Test with coverage
         run: npx turbo run test:coverage --concurrency=1 --continue --output-logs=new-only --ui=stream
-
-  # The Site in a real browser against the stand-in BFL, on one runner, since every step starts the Site's dev server
-  # on the same local storage: the hand-written fixed case, the seeding of every scenario builder, the end-to-end flows
-  # and the visual, accessibility and budget check of every captured page against projects/studio/apps/site/tests/browser. `verify`
-  # leaves out LCP, TTFB and INP, which only a quiet machine measures comparably. `run` records a failed case as a
-  # result and still succeeds, so the manifest's verdicts are checked here. See projects/studio/apps/browser-tests/README.md.
-  browser:
-    name: Browser
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: projects/studio/apps/browser-tests
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-          cache-dependency-path: package-lock.json
-      # From the repository root, as projects/studio/apps/browser-tests/README.md installs it: `npm ci` in a workspace folder installs
-      # only that workspace's dependencies but still runs the root `prepare`, whose `turbo` is a root dependency.
-      - name: Install dependencies
-        run: npm ci --prefix ../../../..
-      - name: Install the browser
-        run: npx playwright install --with-deps --only-shell chromium
-      - name: Run the fixed case
-        run: |
-          npm run browser-tests -- run --results results
-          jq -e '.cases | length > 0 and all(.verdict == "passed")' results/manifest.json
-      - name: Seed every scenario
-        run: npx vp test tests/features/seeding
-      - name: Walk the critical flows
-        run: npm run browser-tests -- e2e
-      - name: Check the screenshots, accessibility and budget
-        run: npm run browser-tests -- verify
-      - name: Upload the results
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-results
-          path: projects/studio/apps/browser-tests/results
-          if-no-files-found: ignore
-          retention-days: 7
-
-  # ChatGPT Sites builds the projects/studio/apps/site/ subtree on its own; this builds it the same way, prepared by @microeinhundert/studio-sites-checkout.
-  sites-checkout:
-    name: Sites checkout
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-      - name: Export the projects/studio/apps/site/ subtree
-        run: |
-          mkdir "$RUNNER_TEMP/site"
-          git archive HEAD:projects/studio/apps/site | tar -x -C "$RUNNER_TEMP/site"
-      - name: Install the workspace
-        run: npm ci
-      - name: Prepare the checkout for publishing
-        run: node projects/studio/packages/sites-checkout/src/app/cli.ts "$RUNNER_TEMP/site"
-      - name: Install and build as Sites does
-        working-directory: ${{ runner.temp }}/site
-        run: |
-          npm ci
-          npm run build
-          test -f dist/.openai/hosting.json
 
   workflows:
     name: Workflows

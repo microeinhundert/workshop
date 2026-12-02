@@ -90,8 +90,8 @@ consistent. The Site project ID, app ID and plugin ID are distinct identifiers.
 
 Run Sites helpers from the standalone checkout. Before packaging, confirm the
 release worktree still has the recorded `HEAD` and an empty Git status. Require
-successful CI for that same GitHub SHA, including the standalone Sites checkout
-job; do not substitute a green result from another revision.
+successful CI and Studio workflow runs (`.github/workflows/studio.yml`) for that
+same GitHub SHA, including the Studio workflow's standalone Sites checkout job; do not substitute a green result from another revision.
 
 ### Source-helper invocation
 

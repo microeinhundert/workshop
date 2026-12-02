@@ -5,7 +5,7 @@ name: harness-kit release
 # to GitHub Packages as @microeinhundert/harness-kit with the run's own token, and a GitHub release for the tag carries
 # notes and the tarball. A manual run is a dry run: it does everything but publish the package and create the release,
 # the tag check, the build, the pack and `npm publish --dry-run` included, so the release can be checked by hand before
-# a tag. Pull requests and other branches run nothing here, like CI. The Site's v* tags stay with release.yml.
+# a tag. Pull requests and other branches run nothing here, like CI. Other projects release on tags of their own.
 on:
   push:
     tags: ['harness-kit@[0-9]+.[0-9]+.[0-9]+*']
@@ -26,7 +26,7 @@ jobs:
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
-      # CI's coverage-matrix check reads the states of the issues its rows are planned on.
+      # CI's tracker checks read the states of the issues the packages' documents cite.
       issues: read
 
   package:

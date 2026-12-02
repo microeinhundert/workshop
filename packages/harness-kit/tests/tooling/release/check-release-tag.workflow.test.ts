@@ -167,14 +167,21 @@ const restoresSavedKey = (saved: readonly string[], field: string, key: string) 
 };
 
 layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
-  it.effect('releases on a harness-kit@x.y.z tag, while the Site’s release workflow keeps its v* tags', () => {
+  it.effect('releases on a harness-kit@x.y.z tag, which no other workflow releases on', () => {
     return Effect.gen(function* () {
       const release = yield* workflowText('harness-kit-release.yml');
-      const site = yield* workflowText('release.yml');
+      const workflows = yield* workflowTexts();
+
+      const others = Array.filterMap(workflows, ([file, text]) => {
+        if (file === 'harness-kit-release.yml' || !pipe(text, String.includes('harness-kit@'))) {
+          return Result.failVoid;
+        }
+
+        return Result.succeed(file);
+      });
 
       assert.include(release, "tags: ['harness-kit@[0-9]+.[0-9]+.[0-9]+*']");
-      assert.include(site, "tags: ['v[0-9]+.[0-9]+.[0-9]+*']");
-      assert.notInclude(site, 'harness-kit');
+      assert.deepStrictEqual(others, []);
     });
   });
 
@@ -231,7 +238,7 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
     });
   });
 
-  it.effect('and the Site’s release workflow grant every permission CI’s jobs ask for, since a workflow CI is called from gives it no more than it grants', () => {
+  it.effect('and every other workflow that calls CI grant every permission CI’s jobs ask for, since a workflow CI is called from gives it no more than it grants', () => {
     return Effect.gen(function* () {
       const workflows = yield* workflowTexts();
       const ci = yield* workflowText('ci.yml');
@@ -262,7 +269,7 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
         });
       });
 
-      assert.includeMembers(Array.map(callers, Tuple.get(0)), ['harness-kit-release.yml verify', 'release.yml verify']);
+      assert.include(Array.map(callers, Tuple.get(0)), 'harness-kit-release.yml verify');
       assert.deepStrictEqual(Array.dedupe(missing), []);
     });
   });
