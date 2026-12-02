@@ -89,39 +89,44 @@ const PACKAGE_LINT: OxlintConfig = {
   overrides: [...(HOUSE_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
-export default defineConfig({
-  ...docsSiteConfig({
-    directory: import.meta.dirname,
-  }),
-  lint: PACKAGE_LINT,
-  test: {
-    // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's TypeScript modules; the
-    // pages (`*.tsx`) are checked in the prerendered build instead.
-    coverage: {
-      enabled: COVERAGE,
-      // `src/app/cli.ts` only runs `writeGeneratedPages` on Node's file system, as `npm run build` does before the
-      // build reads the content; the suites run `writeGeneratedPages` itself.
-      exclude: ['src/app/cli.ts'],
-      include: ['src/**/*.ts'],
-      provider: 'v8',
-      reportOnFailure: true,
-      thresholds: {
-        branches: 90,
-        functions: 90,
-        lines: 90,
+export default defineConfig(({ mode }) => {
+  return {
+    ...docsSiteConfig({
+      directory: import.meta.dirname,
+      // The suites need the contribution, not the routing: React Router's plugin would write its route typings into this
+      // package's sources whenever they run.
+      framework: mode !== 'test',
+    }),
+    lint: PACKAGE_LINT,
+    test: {
+      // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's TypeScript modules; the
+      // pages (`*.tsx`) are checked in the prerendered build instead.
+      coverage: {
+        enabled: COVERAGE,
+        // `src/app/cli.ts` only runs `writeGeneratedPages` on Node's file system, as `npm run build` does before the
+        // build reads the content; the suites run `writeGeneratedPages` itself.
+        exclude: ['src/app/cli.ts'],
+        include: ['src/**/*.ts'],
+        provider: 'v8',
+        reportOnFailure: true,
+        thresholds: {
+          branches: 90,
+          functions: 90,
+          lines: 90,
+        },
       },
+      // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the contribution's collection into
+      // the list of the content's files, and a page's MDX with the `examples/` files its `<include>` embeds: a page the build
+      // generated since would stay missing from a cached list, and an edited example from a cached page
+      // (`docs/conventions.md`, "Tests").
+      fsModuleCache: false,
+      // The suites read the generated pages of `content/docs/` as the build does, so the setup writes them first.
+      globalSetup: ['tests/helpers/generated-pages-setup.ts'],
+      // The guides' example tests run beside the suites, as a reader's project would run them.
+      include: ['tests/**/*.test.ts', 'examples/**/*.test.ts'],
+      isolate: false,
+      restoreMocks: true,
+      unstubGlobals: true,
     },
-    // Vitest's module cache keys a module by its own text, but fumadocs-mdx compiles the contribution's collection into
-    // the list of the content's files, and a page's MDX with the `examples/` files its `<include>` embeds: a page the build
-    // generated since would stay missing from a cached list, and an edited example from a cached page
-    // (`docs/conventions.md`, "Tests").
-    fsModuleCache: false,
-    // The suites read the generated pages of `content/docs/` as the build does, so the setup writes them first.
-    globalSetup: ['tests/helpers/generated-pages-setup.ts'],
-    // The guides' example tests run beside the suites, as a reader's project would run them.
-    include: ['tests/**/*.test.ts', 'examples/**/*.test.ts'],
-    isolate: false,
-    restoreMocks: true,
-    unstubGlobals: true,
-  },
+  };
 });

@@ -7,4 +7,4 @@ import { writeGeneratedPages } from '#src/shared/lib/generated-pages.ts';
  * Writes the pages the build generates from harness-kit into `content/docs/`, before `react-router build` or `dev`
  * reads the content (`npm run build`, `npm run dev`).
  */
-writeGeneratedPages('content/docs').pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain());
+writeGeneratedPages('content/docs', 'content/repository').pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain());

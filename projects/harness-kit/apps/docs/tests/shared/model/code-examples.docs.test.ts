@@ -11,7 +11,21 @@ import { everyContentPage, handWrittenPages } from '#tests/helpers/docs-files.ts
  * cards the build generates from harness-kit's constructors (`content/policy-options/`, `content/policy-glance/`), which
  * hold no code.
  */
-const CHECKED_EXAMPLES = ['examples/', '../../../../harness.config.ts', 'content/policy-options/', 'content/policy-glance/'];
+const CHECKED_EXAMPLES = ['examples/', 'content/repository/harness.config.ts', 'content/policy-options/', 'content/policy-glance/'];
+
+/**
+ * The relative paths of a page's Markdown images.
+ */
+const imagePaths = (text: string) => {
+  return pipe(
+    text,
+    String.matchAll(/!\[[^\]]*\]\((?<file>\.[^)\s]*)\)/gu),
+    Array.fromIterable,
+    Array.map((match) => {
+      return match.groups?.file ?? '';
+    }),
+  );
+};
 
 layer(NodeServices.layer)('The code examples of the docs', (it) => {
   it.effect('come from files the type check covers, never written inline', () => {
@@ -51,6 +65,25 @@ layer(NodeServices.layer)('The code examples of the docs', (it) => {
       );
 
       assert.deepStrictEqual([...inline, ...unchecked, ...missing], []);
+    });
+  });
+
+  it.effect("reach the repository's files and the kit's through the generated link, never a count of ../ out of the package", () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const pages = yield* everyContentPage;
+
+      const outside = Array.flatMap(pages, (page) => {
+        const climbing = Array.filter([...includedFiles(page.text), ...imagePaths(page.text)], (file) => {
+          return pipe(path.relative('.', path.join(path.dirname(page.file), file)), String.startsWith('..'));
+        });
+
+        return Array.map(climbing, (file) => {
+          return `${page.file}: ${file} climbs out of the package`;
+        });
+      });
+
+      assert.deepStrictEqual(outside, []);
     });
   });
 

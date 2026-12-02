@@ -10,6 +10,7 @@ import { HarnessKitReferenceMissing } from '#src/shared/model/reference-failures
 import { OPTION_TABLES_FOLDER, optionTablePages } from '#src/shared/model/reference/option-tables.ts';
 import { GLANCE_FOLDER, glancePages } from '#src/shared/model/reference/policy-glance.ts';
 import { REFERENCE_FOLDER, referencePages } from '#src/shared/model/reference/reference-pages.ts';
+import { DIAGRAMS_FOLDER, REPOSITORY_CONFIG } from '#src/shared/model/repository-link.ts';
 
 /**
  * The folder of harness-kit's bundled entries, beside which its build writes `reference.json`: the folder of the
@@ -159,10 +160,31 @@ const writePage = Effect.fn('writePage')(function* (contentFolder: string, page:
 });
 
 /**
- * Writes the generated pages into the given content folder, replacing the folders they go in, so a page whose source
- * went away goes with it.
+ * Copies the repository's own files the pages embed into the given folder (`content/repository/`, beside the content
+ * folder): the repository's `harness.config.ts`, found by lookup from this module, and the kit's
+ * diagrams. The copies replace what an earlier run left, so the pages reach those files by a path inside the package
+ * and nothing in it points above itself.
  */
-export const writeGeneratedPages = Effect.fn('writeGeneratedPages')(function* (contentFolder: string) {
+const copyRepositoryFiles = Effect.fn('copyRepositoryFiles')(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const root = yield* workspaceRoot(import.meta.dirname);
+  const dist = yield* harnessKitDist;
+
+  yield* fileSystem.remove(folder, REMOVE_ALL);
+  yield* fileSystem.makeDirectory(folder, {
+    recursive: true,
+  });
+  yield* fileSystem.copyFile(path.join(root, REPOSITORY_CONFIG), path.join(folder, REPOSITORY_CONFIG));
+  yield* fileSystem.copy(path.join(dist, '..', 'docs', 'diagrams'), path.join(folder, DIAGRAMS_FOLDER));
+});
+
+/**
+ * Writes the generated pages into the given content folder, replacing the folders they go in, so a page whose source
+ * went away goes with it, and the repository's files the pages embed into the given repository folder, which it
+ * replaces whole; it writes nowhere else.
+ */
+export const writeGeneratedPages = Effect.fn('writeGeneratedPages')(function* (contentFolder: string, repositoryFolder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const pages = yield* generatedPages;
@@ -177,6 +199,8 @@ export const writeGeneratedPages = Effect.fn('writeGeneratedPages')(function* (c
       discard: true,
     },
   );
+
+  yield* copyRepositoryFiles(repositoryFolder);
 
   yield* Effect.forEach(
     pages,

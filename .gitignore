@@ -18,3 +18,7 @@ node_modules
 
 # Local specs and notes, not committed.
 .scratch/
+
+# The route typings React Router writes into a docs contribution's own sources while its dev server runs (a build removes
+# them: `apps/docs/src/app/vite/leaked-typings.ts`; the type check during dev is issue #1077).
+/projects/*/apps/docs/src/app/**/+types/

@@ -25,7 +25,7 @@ For each hook script, write down the event and tools it is registered for, what 
 
 This repository's own hooks went through these steps. Its session-start scripts became `codegraph`, `workspace-links` and `worktree-health`; the shell guard of its `verifier` subagent became three `command-policy` entries for that agent type; and a stop check reminds an agent that changed harness-kit to update these docs. Its configuration, which the kit's type check covers and its tests run:
 
-<include meta='title="harness.config.ts"'>../../../../../../../harness.config.ts</include>
+<include meta='title="harness.config.ts"'>../../repository/harness.config.ts</include>
 
 The verifier's agent file declares no hook of its own: the project's `PreToolUse` entry fires inside subagents too, and a Policy with `agentTypes` runs only for those agents.
 

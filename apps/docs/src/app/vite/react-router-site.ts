@@ -2,6 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import type { Config } from '@react-router/dev/config';
 import { Array, Effect, FileSystem, Path, String } from 'effect';
 
+import { removeLeakedTypings } from '#src/app/vite/leaked-typings.ts';
 import { layOutForPages } from '#src/app/vite/pages-layout.ts';
 import { prerenderPaths } from '#src/app/vite/prerender-paths.ts';
 import { DOCS_BASE_PATH, siteLocation } from '#src/app/vite/site-location.ts';
@@ -71,7 +72,12 @@ export const docsRouterConfig = ({ directory, profile }: DocsRouterOptions): Con
     basename: location.base,
     buildDirectory,
     buildEnd: () => {
-      return layOutForPages(buildDirectory, location.base).pipe(Effect.andThen(writeProjectMetadata(buildDirectory, location.project, profile)), Effect.provide(NodeServices.layer), Effect.runPromise);
+      return layOutForPages(buildDirectory, location.base).pipe(
+        Effect.andThen(removeLeakedTypings(directory, APP_DIRECTORY)),
+        Effect.andThen(writeProjectMetadata(buildDirectory, location.project, profile)),
+        Effect.provide(NodeServices.layer),
+        Effect.runPromise,
+      );
     },
     prerender: ({ getStaticPaths }) => {
       return contentFiles(directory).pipe(

@@ -5,6 +5,7 @@ import { Array, Effect, Option, Order, pipe, Predicate, String } from 'effect';
 
 import { KitDocTablePipe, KitDocUntitled } from '#src/shared/model/kit-docs-failures.ts';
 import { PROFILE } from '#src/shared/model/profile.ts';
+import { KIT_DIAGRAMS_FROM_PAGE } from '#src/shared/model/repository-link.ts';
 
 /**
  * The folder below `content/docs/` the kit's own documentation is rendered into, which only the build writes: the
@@ -94,11 +95,6 @@ const GLOSSARY_URL = `${PROFILE.repositoryUrl}/blob/main/projects/harness-kit/GL
 const DIAGRAM_LINK = /\]\(diagrams\/(?<file>[a-z0-9-]+\.svg)\)/gu;
 
 /**
- * The folder of the kit's diagrams as a page of `content/docs/internals/` reaches it, for the build to bundle them.
- */
-const DIAGRAMS_FROM_PAGE = '../../../../../packages/harness-kit/docs/diagrams';
-
-/**
  * The page name of a doc file: its name without `.md`.
  */
 const pageName = (name: string) => {
@@ -114,7 +110,7 @@ const siteLinks = (text: string) => {
     text,
     String.replaceAll(README_LINK, `](${README_URL})`),
     String.replaceAll(GLOSSARY_LINK, `](${GLOSSARY_URL}$<anchor>)`),
-    String.replaceAll(DIAGRAM_LINK, `](${DIAGRAMS_FROM_PAGE}/$<file>)`),
+    String.replaceAll(DIAGRAM_LINK, `](${KIT_DIAGRAMS_FROM_PAGE}/$<file>)`),
     String.replaceAll(SIBLING_LINK, `](${DOCS_ROUTE}/${KIT_DOCS_FOLDER}/$<name>$<anchor>)`),
   );
 };

@@ -54,7 +54,7 @@ describe('kitDocsPages', () => {
         });
 
         assert.include(page.text, '[gate](https://github.com/microeinhundert/flux-person-compose-studio/blob/main/projects/harness-kit/GLOSSARY.md#language)');
-        assert.include(page.text, '![A gate run](../../../../../packages/harness-kit/docs/diagrams/gate-run.svg)');
+        assert.include(page.text, '![A gate run](../../repository/diagrams/gate-run.svg)');
       });
     });
 
