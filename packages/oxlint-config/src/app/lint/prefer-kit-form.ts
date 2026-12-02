@@ -144,11 +144,10 @@ export const preferKitForm = defineRule({
   },
   meta: {
     docs: {
-      description: 'Require the `<form>` builder to be drawn through the `Form` of `@microeinhundert/studio-ui`.',
+      description: 'Require the `<form>` builder to be drawn through the `Form` of the UI kit.',
     },
     messages: {
-      bareForm:
-        "Draw the form through `Form` of `@microeinhundert/studio-ui` (`@microeinhundert/studio-ui/shared/ui/form/form.ts`), which applies Effect UI kit's `Form` root part: `novalidate`, a `Submitted` event with the named fields, and focus on the first invalid control after a submit.",
+      bareForm: "Draw the form through the UI kit's `Form`, which applies Effect UI kit's `Form` root part: `novalidate`, a `Submitted` event with the named fields, and focus on the first invalid control after a submit.",
     },
     type: 'suggestion',
   },

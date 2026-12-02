@@ -12,6 +12,6 @@
     "effect": "4.1.6"
   },
   "devDependencies": {
-    "@microeinhundert/harness-kit-shell-syntax": "*"
+    "@acme/shell-parser": "*"
   }
 }

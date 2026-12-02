@@ -48,7 +48,7 @@ ruleTester.run('house/single-service-module', singleServiceModule, {
           messageId: 'singleService',
         },
       ],
-      filename: '/repo/src/app/lib/studio-service.ts',
+      filename: '/repo/src/app/lib/atlas-service.ts',
     },
   ],
   valid: [

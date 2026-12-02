@@ -221,7 +221,7 @@ describe('house/readonly-types record wrappers', () => {
       'type Crates<Record> = Record;',
       "import type { Record } from './record.ts'; type Crates = Record<string, number>;",
       "import { Record } from 'other'; type Crates = Record.ReadonlyRecord<string, number>;",
-      'type Crates = Studio.Record<string, number>;',
+      'type Crates = Atlas.Record<string, number>;',
       'declare global { interface Window { crates: Record<string, string> } }',
     ],
   });

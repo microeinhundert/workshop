@@ -18,7 +18,7 @@ const LINE_ARRAY_ERROR = {
 ruleTester.run('house/require-unindent', requireUnindent, {
   invalid: [
     {
-      code: 'const config = `{\n"name": "studio"\n}`;',
+      code: 'const config = `{\n"name": "atlas"\n}`;',
       errors: [ERROR],
       name: 'snippet that continues at column 0',
     },
@@ -43,7 +43,7 @@ ruleTester.run('house/require-unindent', requireUnindent, {
       name: 'tag that is a member named unindent',
     },
     {
-      code: 'const fallback = `{\n"name": "studio"\n}`;',
+      code: 'const fallback = `{\n"name": "atlas"\n}`;',
       errors: [
         {
           message:
@@ -64,8 +64,8 @@ ruleTester.run('house/require-unindent', requireUnindent, {
     },
   ],
   valid: [
-    'const config = unindent`\n  {\n    "name": "studio"\n  }\n`;',
-    'const config = unindent`{\n"name": "studio"\n}`;',
+    'const config = unindent`\n  {\n    "name": "atlas"\n  }\n`;',
+    'const config = unindent`{\n"name": "atlas"\n}`;',
     'const line = `one line ${value}`;',
     'const lines = `first\n  second\n\n  third`;',
     'const lines = `first\n`;',

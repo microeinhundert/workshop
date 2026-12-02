@@ -12,6 +12,6 @@ export default definePlugin({
     name: 'harness-kit',
   },
   rules: {
-    'no-editing-tools-copy': guardedRule('no-editing-tools-copy', noEditingToolsCopy),
+    'no-editing-tools-copy': guardedRule('harness-kit/no-editing-tools-copy', noEditingToolsCopy),
   },
 });

@@ -140,7 +140,7 @@ interface Unindent {
  *   {
  *     "name": "${name}"
  *   }
- * `; // '{\n  "name": "studio"\n}'
+ * `; // '{\n  "name": "atlas"\n}'
  * ```
  *
  * Called as a function, it unindents a text in the same way.

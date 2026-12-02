@@ -1,12 +1,12 @@
 # @microeinhundert/effect-kit
 
-Primitives the Studio builds from Effect's own parts where Effect has no single one. Each is a module the package's entry names, imported like an Effect module:
+Primitives built from Effect's own parts where Effect has no single one. Each is a module the package's entry names, imported like an Effect module:
 
 ```ts
 import { LookupTable } from '@microeinhundert/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `gzippedSize` and `platformGzip` run in Node.js (`platformGzip` uses `CompressionStream`), and only through the package's full entry: a build that resolves the `browser` condition, as the Site's Worker build through `@cloudflare/vite-plugin` does, gets the browser entry without them; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `runProcess` and `ProcessSignalled` out. It leaves the gzip measurement out too (`gzippedSize`, `platformGzip`, `GzipCompressor`, `GzipFailed`): only build and test tooling measures what a server sends, and the service class and the layer it defines at the top of their modules stay in a bundle even when nothing reads them, 234 B gzipped in the Site's (#990). The Site's `BROWSER_KEPT_OUT` (`projects/studio/apps/site/tooling/vite/browser-bundle.ts`) fails its page and widget builds when any of them comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
+The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `gzippedSize` and `platformGzip` run in Node.js (`platformGzip` uses `CompressionStream`), and only through the package's full entry: a build that resolves the `browser` condition, as a Worker build through `@cloudflare/vite-plugin` does, gets the browser entry without them; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `runProcess` and `ProcessSignalled` out. It leaves the gzip measurement out too (`gzippedSize`, `platformGzip`, `GzipCompressor`, `GzipFailed`): only build and test tooling measures what a server sends, and the service class and the layer it defines at the top of their modules stay in a bundle even when nothing reads them, 234 B gzipped in a browser bundle. A project's build check can fail when any of them comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -47,7 +47,7 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 
 ## gzippedSize
 
-`gzippedSize(bytes)` is the size of some bytes once gzipped, as a server compresses them for the wire: the Site's widget budget (`@microeinhundert/studio-vite-plugins`, provided in `studio-assets.ts`) and the browser tests' performance budget (`RUNTIME` of `projects/studio/apps/browser-tests/src/features/capture/api/specs/node-runtime.ts`) measure their scripts with it. It compresses with the `GzipCompressor` port in context (`src/shared/model/gzip-compressor.ts`) and fails with its `GzipFailed`. `platformGzip`, the adapter's layer (`src/shared/api/platform-gzip.ts`), is the platform's gzip `CompressionStream`, which fails with `GzipFailed` when the stream rejects, keeping the rejection as its never-encoded cause; `gzipCompressorFrom(read)` beside it runs the compression `read` returns, and a test provides a compressor of its own, one that fails included (`Layer.succeed(GzipCompressor, GzipCompressor.of({ compress }))`).
+`gzippedSize(bytes)` is the size of some bytes once gzipped, as a server compresses them for the wire, which a size budget for a script measures with it. It compresses with the `GzipCompressor` port in context (`src/shared/model/gzip-compressor.ts`) and fails with its `GzipFailed`. `platformGzip`, the adapter's layer (`src/shared/api/platform-gzip.ts`), is the platform's gzip `CompressionStream`, which fails with `GzipFailed` when the stream rejects, keeping the rejection as its never-encoded cause; `gzipCompressorFrom(read)` beside it runs the compression `read` returns, and a test provides a compressor of its own, one that fails included (`Layer.succeed(GzipCompressor, GzipCompressor.of({ compress }))`).
 
 ## unindent
 
@@ -70,7 +70,7 @@ const script = unindent`
 
 ## ServerOnlyCause
 
-The schema of the `cause` field of a failure class (`Schema.TaggedError`): the underlying error, kept for diagnostics only. It never encodes, so the message of a foreign error a failure wraps cannot reach a client over RPC or MCP, and a decoded failure carries none. The Site's `FAILURE_FIELDS`, the finder's failures and the failures of `@microeinhundert/studio-ui` share this one codec.
+The schema of the `cause` field of a failure class (`Schema.TaggedError`): the underlying error, kept for diagnostics only. It never encodes, so the message of a foreign error a failure wraps cannot reach a client over RPC or MCP, and a decoded failure carries none. A package's failures share this one codec.
 
 ```ts
 class ClipboardRefused extends Schema.TaggedError<ClipboardRefused>()('ClipboardRefused', { cause: ServerOnlyCause }) {}

@@ -7,7 +7,7 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 /**
  * A rule that throws from `create`.
  */
-const createCrash = guardedRule('create-crash', {
+const createCrash = guardedRule('atlas/create-crash', {
   create: () => {
     Option.getOrThrow(Option.none());
 
@@ -18,7 +18,7 @@ const createCrash = guardedRule('create-crash', {
 /**
  * A rule that throws from a visitor.
  */
-const visitorCrash = guardedRule('visitor-crash', {
+const visitorCrash = guardedRule('atlas/visitor-crash', {
   create: () => {
     return {
       Program: () => {
@@ -31,7 +31,7 @@ const visitorCrash = guardedRule('visitor-crash', {
 /**
  * A rule that throws an error wrapping another, with a message of two lines.
  */
-const wrappedCrash = guardedRule('wrapped-crash', {
+const wrappedCrash = guardedRule('atlas/wrapped-crash', {
   create: () => {
     throw new Error('the outer failure\nwith a second line', {
       cause: new Error('the root failure'),
@@ -42,17 +42,17 @@ const wrappedCrash = guardedRule('wrapped-crash', {
 /**
  * The rule that throws from `create`, as it is after crashing on an earlier file.
  */
-const crashedCreate = guardedRule('create-crash', createCrash, MutableRef.make(true));
+const crashedCreate = guardedRule('atlas/create-crash', createCrash, MutableRef.make(true));
 
 /**
  * The rule that throws from a visitor, as it is after crashing on an earlier file.
  */
-const crashedVisitor = guardedRule('visitor-crash', visitorCrash, MutableRef.make(true));
+const crashedVisitor = guardedRule('atlas/visitor-crash', visitorCrash, MutableRef.make(true));
 
 /**
  * A rule that reports on every file.
  */
-const sound = guardedRule('sound', {
+const sound = guardedRule('atlas/sound', {
   create: (context) => {
     return {
       Program: (node) => {
@@ -71,17 +71,17 @@ describe('guardedRule', () => {
       createOnce: Function.constant({}),
     };
 
-    assert.strictEqual(guardedRule('once', rule), rule);
+    assert.strictEqual(guardedRule('atlas/once', rule), rule);
   });
 });
 
-ruleTester.run('studio/guarded-rule create', createCrash, {
+ruleTester.run('atlas/guarded-rule create', createCrash, {
   invalid: [
     {
       code: 'const first = 1;',
       errors: [
         {
-          message: /^getOrThrow called on a None at .*guarded-rule\.test\.ts:\d+:\d+\) \(the rule studio\/create-crash crashed and reports no more in this run\)$/u,
+          message: /^getOrThrow called on a None at .*guarded-rule\.test\.ts:\d+:\d+\) \(the rule atlas\/create-crash crashed and reports no more in this run\)$/u,
         },
       ],
       name: 'the first crash is reported once, cause first',
@@ -90,7 +90,7 @@ ruleTester.run('studio/guarded-rule create', createCrash, {
   valid: [],
 });
 
-ruleTester.run('studio/guarded-rule create, next file', crashedCreate, {
+ruleTester.run('atlas/guarded-rule create, next file', crashedCreate, {
   invalid: [],
   valid: [
     {
@@ -100,13 +100,13 @@ ruleTester.run('studio/guarded-rule create, next file', crashedCreate, {
   ],
 });
 
-ruleTester.run('studio/guarded-rule visitor', visitorCrash, {
+ruleTester.run('atlas/guarded-rule visitor', visitorCrash, {
   invalid: [
     {
       code: 'const first = 1;',
       errors: [
         {
-          message: /^getOrThrow called on a None.* \(the rule studio\/visitor-crash crashed/u,
+          message: /^getOrThrow called on a None.* \(the rule atlas\/visitor-crash crashed/u,
         },
       ],
       name: 'a visitor crash is reported once, cause first',
@@ -115,7 +115,7 @@ ruleTester.run('studio/guarded-rule visitor', visitorCrash, {
   valid: [],
 });
 
-ruleTester.run('studio/guarded-rule visitor, next file', crashedVisitor, {
+ruleTester.run('atlas/guarded-rule visitor, next file', crashedVisitor, {
   invalid: [],
   valid: [
     {
@@ -125,7 +125,7 @@ ruleTester.run('studio/guarded-rule visitor, next file', crashedVisitor, {
   ],
 });
 
-ruleTester.run('studio/guarded-rule wrapped', wrappedCrash, {
+ruleTester.run('atlas/guarded-rule wrapped', wrappedCrash, {
   invalid: [
     {
       code: 'const first = 1;',
@@ -140,7 +140,7 @@ ruleTester.run('studio/guarded-rule wrapped', wrappedCrash, {
   valid: [],
 });
 
-ruleTester.run('studio/guarded-rule sound', sound, {
+ruleTester.run('atlas/guarded-rule sound', sound, {
   invalid: [
     {
       code: 'const first = 1;',

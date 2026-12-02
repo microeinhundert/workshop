@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
-import { Effect, Record } from 'effect';
+import { Array, Effect, Record, String } from 'effect';
 
 import { flagEndedCoverageScripts, workspaceCoverageScripts } from '#src/features/workspace/lib/coverage-scripts.ts';
 
@@ -11,7 +11,7 @@ layer(NodeServices.layer)('the workspace', (it) => {
       const value = yield* workspaceRoot(import.meta.dirname);
       const scripts = yield* workspaceCoverageScripts(value);
 
-      assert.include(Record.keys(scripts), 'projects/studio/apps/site');
+      assert.isTrue(Array.some(Record.keys(scripts), String.startsWith('projects/')));
       assert.include(Record.keys(scripts), 'packages/effect-kit');
       assert.deepStrictEqual(flagEndedCoverageScripts(scripts), {});
     });

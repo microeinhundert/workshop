@@ -16,7 +16,7 @@ describe('HTTP client stubs', () => {
 
       const client = yield* stubClient(fetch.run);
 
-      const response = yield* client.execute(HttpClientRequest.get('https://studio.test/status'));
+      const response = yield* client.execute(HttpClientRequest.get('https://atlas.test/status'));
       const text = yield* response.text;
 
       assert.deepStrictEqual([response.status, text], [202, 'stubbed']);
@@ -24,7 +24,7 @@ describe('HTTP client stubs', () => {
         Array.map(createRequests(fetch)(''), ({ url }) => {
           return url;
         }),
-        ['https://studio.test/status'],
+        ['https://atlas.test/status'],
       );
     });
   });

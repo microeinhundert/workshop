@@ -16,7 +16,7 @@ describe('platformGzip', () => {
       return Effect.gen(function* () {
         const gzipCompressor = yield* GzipCompressor;
 
-        const compressed = yield* gzipCompressor.compress(new TextEncoder().encode('studio'));
+        const compressed = yield* gzipCompressor.compress(new TextEncoder().encode('atlas'));
 
         assert.deepStrictEqual([...new Uint8Array(compressed).subarray(0, 2)], [0x1f, 0x8b]);
       });

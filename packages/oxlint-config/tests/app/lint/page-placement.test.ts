@@ -85,7 +85,7 @@ ruleTester.run('house/page-placement', pagePlacement, {
           messageId: 'pageOutsidePages',
         },
       ],
-      filename: 'src/app/ui/studio-app/studio-app.ts',
+      filename: 'src/app/ui/atlas-app/atlas-app.ts',
     },
     {
       code: `${HTML}export const GroupPageNoDeps = Html.component({ name: 'GroupPage' }).make({ view });`,
@@ -166,7 +166,7 @@ ruleTester.run('house/page-placement', pagePlacement, {
     },
     {
       code: "import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';",
-      filename: 'src/app/ui/studio-app/studio-app.ts',
+      filename: 'src/app/ui/atlas-app/atlas-app.ts',
     },
     {
       code: "import { GroupPage } from '#src/pages/groups/group-page/group-page.ts';",
