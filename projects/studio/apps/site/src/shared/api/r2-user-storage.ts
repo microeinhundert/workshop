@@ -1,4 +1,4 @@
-import { Array, Effect, Option, Stream, Tuple } from 'effect';
+import { Array, Effect, Option, Stream, String, Tuple } from 'effect';
 
 import type { ObjectBucket, ObjectListing, ObjectListOptions, ObjectReadOptions } from '#src/shared/api/object-bucket.ts';
 import { io } from '#src/shared/lib/studio-io.ts';
@@ -14,7 +14,7 @@ const REMOVE_PAGE_SIZE = 100;
  * The cursor the next page starts after, or none when the page completed the listing.
  */
 const nextCursor = (page: ObjectListing): Option.Option<string> => {
-  if (!page.truncated || page.cursor === '') {
+  if (!page.truncated || String.isEmpty(page.cursor)) {
     return Option.none();
   }
 

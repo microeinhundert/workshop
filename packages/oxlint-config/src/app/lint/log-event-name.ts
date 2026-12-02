@@ -113,7 +113,7 @@ const reportLogEntry = (context: Context, node: ESTree.CallExpression): void => 
   if (Array.isReadonlyArrayNonEmpty(payload)) {
     context.report({
       messageId: 'payload',
-      node: payload[0],
+      node: Array.headNonEmpty(payload),
     });
   }
 

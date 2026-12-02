@@ -1,4 +1,4 @@
-import { Function, HashSet, Option } from 'effect';
+import { Function, HashSet, Option, String } from 'effect';
 
 import type { FileBinding } from '#src/features/drafts/api/attachment-file-binding.ts';
 import { hasHostSuffix } from '#src/shared/api/url-checks.ts';
@@ -41,7 +41,7 @@ const CHAT_FILE_POLICY: UrlPolicy = {
     [
       'url_fragment',
       (url) => {
-        return url.hash !== '';
+        return String.isNonEmpty(url.hash);
       },
     ],
   ],

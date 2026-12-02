@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, Order, pipe, RegExp, String } from 'effect';
+import { Array, Function, Match, Option, Order, pipe, RegExp, String, Tuple } from 'effect';
 
 import type { ReferenceKind } from '#src/features/references/model/references-options.ts';
 import { checkedRegExp, type RegExpText, wrapped } from '#src/shared/model/regexp-text.ts';
@@ -76,7 +76,7 @@ const proseLines = (reply: string) => {
     return [fenced, Option.some(pipe(line, String.replaceAll(NOT_PROSE, ' ')))];
   });
 
-  return Array.getSomes(kept[1]);
+  return Array.getSomes(Tuple.get(kept, 1));
 };
 
 /**

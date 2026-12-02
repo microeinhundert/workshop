@@ -1,4 +1,4 @@
-import { Array, Predicate } from 'effect';
+import { Array, Predicate, String } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
@@ -9,7 +9,7 @@ const isBareJoin = (node: ESTree.TemplateLiteral): boolean => {
   return (
     Predicate.isTupleOfAtLeast(node.expressions, 2) &&
     Array.every(node.quasis, (quasi) => {
-      return quasi.value.raw === '';
+      return String.isEmpty(quasi.value.raw);
     })
   );
 };

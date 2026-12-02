@@ -47,6 +47,7 @@ import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.
 import { noUrlConstructor } from '../no-url-constructor.ts';
 import { preferArrayDifference } from '../prefer-array-difference.ts';
 import { preferArraySortWith } from '../prefer-array-sort-with.ts';
+import { preferContainsWith } from '../prefer-contains-with.ts';
 import { preferEffectIsSuccess } from '../prefer-effect-is-success.ts';
 import { preferEffectMatch } from '../prefer-effect-match.ts';
 import { preferFlatMapNullish } from '../prefer-flat-map-nullish.ts';
@@ -121,6 +122,7 @@ export const effectRules = {
   'no-url-constructor': noUrlConstructor,
   'prefer-array-difference': preferArrayDifference,
   'prefer-array-sort-with': preferArraySortWith,
+  'prefer-contains-with': preferContainsWith,
   'prefer-effect-is-success': preferEffectIsSuccess,
   'prefer-effect-match': preferEffectMatch,
   'prefer-flat-map-nullish': preferFlatMapNullish,

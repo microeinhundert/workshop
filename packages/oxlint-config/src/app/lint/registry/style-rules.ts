@@ -1,5 +1,6 @@
 import { noArrayDestructuring } from '../no-array-destructuring.ts';
 import { noArrayFilterMap } from '../no-array-filter-map.ts';
+import { noArrayIndexRead } from '../no-array-index-read.ts';
 import { noArrayLengthComparison } from '../no-array-length-comparison.ts';
 import { noConditionalEmptyObjectSpread } from '../no-conditional-empty-object-spread.ts';
 import { noInstanceof } from '../no-instanceof.ts';
@@ -20,6 +21,7 @@ import { preferPredicateCombinators } from '../prefer-predicate-combinators.ts';
 import { preferPredicateGuard } from '../prefer-predicate-guard.ts';
 import { preferPredicateType } from '../prefer-predicate-type.ts';
 import { preferStringConcat } from '../prefer-string-concat.ts';
+import { preferStringEmptiness } from '../prefer-string-emptiness.ts';
 import { preferStructAssign } from '../prefer-struct-assign.ts';
 import { preferTopLevelAwait } from '../prefer-top-level-await.ts';
 import { requireBlockComments } from '../require-block-comments.ts';
@@ -33,6 +35,7 @@ import { requireUnindent } from '../require-unindent.ts';
 export const styleRules = {
   'no-array-destructuring': noArrayDestructuring,
   'no-array-filter-map': noArrayFilterMap,
+  'no-array-index-read': noArrayIndexRead,
   'no-array-length-comparison': noArrayLengthComparison,
   'no-conditional-empty-object-spread': noConditionalEmptyObjectSpread,
   'no-instanceof': noInstanceof,
@@ -53,6 +56,7 @@ export const styleRules = {
   'prefer-predicate-guard': preferPredicateGuard,
   'prefer-predicate-type': preferPredicateType,
   'prefer-string-concat': preferStringConcat,
+  'prefer-string-emptiness': preferStringEmptiness,
   'prefer-struct-assign': preferStructAssign,
   'prefer-top-level-await': preferTopLevelAwait,
   'require-block-comments': requireBlockComments,

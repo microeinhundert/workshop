@@ -1,6 +1,6 @@
 import { inject } from '@effect/vitest';
 import { runProcess } from '@microeinhundert/effect-kit';
-import { Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, Struct } from 'effect';
+import { Duration, Effect, FileSystem, Function, Number, Option, Path, Stream, String, Struct } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { HOOK_NODE_OPTIONS } from '#src/features/settings/model/hook-settings.ts';
@@ -56,7 +56,7 @@ export const freshBundledBin = Effect.gen(function* () {
   const path = yield* Path.Path;
   const problem = inject('staleBundle');
 
-  if (problem !== '') {
+  if (String.isNonEmpty(problem)) {
     return yield* Effect.die(new Error(problem));
   }
 

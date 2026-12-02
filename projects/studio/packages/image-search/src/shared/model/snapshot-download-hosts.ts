@@ -22,7 +22,7 @@ export const SNAPSHOT_VARIANT_HOSTS: readonly string[] = [...COMMONS_IMAGE_HOSTS
  * Whether a URL is HTTPS on the default port.
  */
 const isDefaultHttps: Predicate.Predicate<URL> = (url) => {
-  return url.protocol === 'https:' && url.port === '';
+  return url.protocol === 'https:' && String.isEmpty(url.port);
 };
 
 /**

@@ -1,4 +1,4 @@
-import { Function, Option, pipe, Result, Struct } from 'effect';
+import { Function, Option, pipe, Result, String, Struct } from 'effect';
 import { Url } from 'effect/http';
 
 import type { ResultCardImageSchema } from '#src/features/results/model/result-card.ts';
@@ -22,7 +22,7 @@ export const siteLink = (origin: string, link: string | undefined) => {
       return protocol === 'https:' && linked === origin;
     }),
     Option.filter(({ password, username }) => {
-      return username === '' && password === '';
+      return String.isEmpty(username) && String.isEmpty(password);
     }),
     Option.map(({ href }) => {
       return href;

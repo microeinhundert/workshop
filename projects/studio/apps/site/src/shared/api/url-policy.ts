@@ -82,7 +82,7 @@ export const EMBEDDED_CREDENTIALS: UrlRejection = ['embedded_credentials', hasCr
 export const NONSTANDARD_PORT: UrlRejection = [
   'nonstandard_port',
   (url) => {
-    return url.port !== '';
+    return String.isNonEmpty(url.port);
   },
 ];
 

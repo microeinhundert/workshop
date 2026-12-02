@@ -237,9 +237,8 @@ layer(SESSION_STATE_LAYER, {
       yield* harnessKitIn(root, ['settings', 'sync']);
       const absolute = yield* hooksIn(root, '.claude/settings.json');
 
-      const entryCounts = Array.map([relative, absolute], (hooks) => {
-        return Record.map(hooks, Array.length);
-      });
+      const relativeCounts = Record.map(relative, Array.length);
+      const absoluteCounts = Record.map(absolute, Array.length);
 
       assert.deepNestedPropertyVal(
         relative,
@@ -265,9 +264,9 @@ layer(SESSION_STATE_LAYER, {
         ),
       );
       assert.include(absolute.PostToolUse?.[0]?.hooks[0]?.command, '[ -f "/opt/harness-kit/cli.mjs" ]');
-      assert.deepStrictEqual(entryCounts[1], entryCounts[0]);
+      assert.deepStrictEqual(absoluteCounts, relativeCounts);
       assert.isTrue(
-        Array.every(Record.values(entryCounts[1] ?? {}), (count) => {
+        Array.every(Record.values(absoluteCounts), (count) => {
           return count === 1;
         }),
       );

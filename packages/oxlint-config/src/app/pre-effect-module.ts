@@ -24,6 +24,7 @@ export const PRE_EFFECT_MODULE_RULES: NonNullable<OxlintConfig['rules']> = {
   'eslint/no-restricted-globals': 'off',
   'eslint/no-restricted-properties': 'off',
   'house/no-array-destructuring': 'off',
+  'house/no-array-index-read': 'off',
   'house/no-array-length-comparison': 'off',
   'house/no-as-const': 'off',
   'house/no-instanceof': 'off',
@@ -44,6 +45,7 @@ export const PRE_EFFECT_MODULE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/prefer-predicate-guard': 'off',
   'house/prefer-predicate-type': 'off',
   'house/prefer-string-concat': 'off',
+  'house/prefer-string-emptiness': 'off',
   'house/prefer-struct-assign': 'off',
   'import/no-nodejs-modules': 'off',
 };

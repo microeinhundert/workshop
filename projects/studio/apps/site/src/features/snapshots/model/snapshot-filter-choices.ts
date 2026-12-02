@@ -1,4 +1,4 @@
-import { Array, Function, Match, Option, pipe, Record, Schema, Struct } from 'effect';
+import { Array, Function, Match, Option, pipe, Record, Schema, String, Struct } from 'effect';
 
 import type { SnapshotFilterChoice } from '#src/features/snapshots/model/snapshot-filter-choice.ts';
 import { SNAPSHOT_FILTER_CHOICES } from '#src/features/snapshots/model/snapshot-filter-table.ts';
@@ -27,11 +27,7 @@ export const withChoice = (query: SnapshotQuery, name: SnapshotFilterName, value
     Option.map((encoded) => {
       return Struct.assign(Struct.omit(encoded, [name]), Record.singleton(name, value));
     }),
-    Option.map(
-      Record.filter((field) => {
-        return field !== '';
-      }),
-    ),
+    Option.map(Record.filter(String.isNonEmpty)),
     Option.flatMap(decodeQuery),
     Option.getOrElse(Function.constant(query)),
   );

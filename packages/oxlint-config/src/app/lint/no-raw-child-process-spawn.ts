@@ -110,12 +110,13 @@ const isSpawner = (references: References, node: ESTree.Node, depth = 0): boolea
         return true;
       }
 
-      return (
-        depth < ALIAS_LIMIT &&
-        Option.exists(stableConstInitializer(binding), (initializer) => {
-          return isSpawner(references, initializer, depth + 1);
-        })
-      );
+      if (depth >= ALIAS_LIMIT) {
+        return false;
+      }
+
+      return Option.exists(stableConstInitializer(binding), (initializer) => {
+        return isSpawner(references, initializer, depth + 1);
+      });
     }),
   );
 };

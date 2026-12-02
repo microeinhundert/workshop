@@ -1,4 +1,4 @@
-import { Array, Console, Duration, Effect, FileSystem, Option, Path, Stream } from 'effect';
+import { Array, Console, Duration, Effect, FileSystem, Option, Path, Stream, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { lintRunMessage } from '../src/shared/lib/lint-report.ts';
@@ -129,7 +129,7 @@ export const runTool = Effect.fn('runTool')(
 
     // Printed whole in one call, so the runs that overlap never mix their lines, and before the exit is read, so a run a
     // signal ended still shows what it wrote.
-    if (stderr !== '') {
+    if (String.isNonEmpty(stderr)) {
       // Labelled as the tool's own: Wrangler, loaded by a Worker package's Vite configuration, warns here when a proxy is set.
       yield* Console.error(`--- standard error of the lint tool in ${name}: its own messages, not a report ---\n${stderr}`);
     }

@@ -1,4 +1,4 @@
-import { Array, Function, Result } from 'effect';
+import { Array, Function, Result, String } from 'effect';
 import { Url } from 'effect/http';
 
 /**
@@ -27,7 +27,7 @@ export const isCommonsImageUrl = (url: string) => {
   return Result.match(Url.fromString(url), {
     onFailure: Function.constFalse,
     onSuccess: (parsed) => {
-      return Array.contains(COMMONS_IMAGE_ORIGINS, parsed.origin) && parsed.username + parsed.password === '';
+      return Array.contains(COMMONS_IMAGE_ORIGINS, parsed.origin) && String.isEmpty(parsed.username + parsed.password);
     },
   });
 };

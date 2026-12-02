@@ -1,4 +1,4 @@
-import { Duration, Effect, Exit, Function, Option, pipe, Schema } from 'effect';
+import { Duration, Effect, Exit, Function, Option, pipe, Schema, String } from 'effect';
 import { HttpIncomingMessage } from 'effect/http';
 
 import { answerTo, readerOf } from '#src/features/flickr/api/flickr-answers.ts';
@@ -28,7 +28,7 @@ const readLicences = readerOf(licencesBody, (answer) => {
   return pipe(
     flickrLicencesOf(answer),
     Option.liftPredicate((licences) => {
-      return searchableLicenceIds(licences) !== '';
+      return String.isNonEmpty(searchableLicenceIds(licences));
     }),
     Effect.fromOption,
     Effect.mapError(() => {

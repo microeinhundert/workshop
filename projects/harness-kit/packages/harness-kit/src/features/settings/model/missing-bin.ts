@@ -1,4 +1,4 @@
-import { Array, pipe, Predicate, String } from 'effect';
+import { Array, Option, pipe, Predicate, String } from 'effect';
 
 import type { HookEvent } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 
@@ -37,55 +37,87 @@ export interface RestoreCommands {
 const SHELL_SYNTAX = /[^A-Za-z0-9 ._/@=-]/u;
 
 /**
+ * Whether a command holds shell syntax ({@link SHELL_SYNTAX}).
+ */
+const holdsShellSyntax: Predicate.Predicate<string> = (command) => {
+  return SHELL_SYNTAX.test(command);
+};
+
+/**
  * The flags that silence a package manager's `run`, which a build of the kit may carry.
  */
 const SILENT_FLAGS = ['-s', '--silent'];
 
 /**
+ * Tells two lists of words apart word by word.
+ */
+const WORDS_EQUIVALENCE = Array.makeEquivalence(String.Equivalence);
+
+/**
  * The options that name the kit in a build of it, each with the value that names it: its package name, or its folder
  * when one is known.
  */
-const kitTargets = (folder: string) => {
-  const targets: readonly (readonly [string, string])[] = [
+const kitTargets = (folder: string): readonly (readonly [string, string])[] => {
+  return [
     ['-w', KIT_NAME],
     ['--workspace', KIT_NAME],
     ['--filter', KIT_NAME],
     ['--prefix', folder],
   ];
-
-  return Array.filter(targets, ([, value]) => {
-    return value !== '';
-  });
 };
 
 /**
- * Whether the words after `build` are, all of them, the given option with its value, apart or in the `=` form.
+ * The script and arguments a build of the kit may run with, after the package manager's `run`: `build` and one target
+ * option with its value, apart (`build -w <name>`) or in the `=` form (`build --prefix=<folder>`), the folder only when
+ * one is known.
  */
-const namedBy = (tail: readonly string[]) => {
-  return ([option, value]: readonly [string, string]) => {
-    if (Predicate.isTupleOf(tail, 2)) {
-      return tail[0] === option && tail[1] === value;
-    }
+const kitBuilds = (folder: string) => {
+  return pipe(
+    kitTargets(folder),
+    Array.filter(([, value]) => {
+      return String.isNonEmpty(value);
+    }),
+    Array.flatMap(([option, value]): readonly (readonly string[])[] => {
+      return [
+        ['build', option, value],
+        ['build', `${option}=${value}`],
+      ];
+    }),
+  );
+};
 
-    return Predicate.isTupleOf(tail, 1) && tail[0] === `${option}=${value}`;
+/**
+ * The words of a command, split at its spaces; none for a command that holds shell syntax, whose words are not what
+ * runs.
+ */
+const plainWords = (command: string) => {
+  return pipe(
+    Option.liftPredicate(command, Predicate.not(holdsShellSyntax)),
+    Option.map((plain) => {
+      return Array.filter(String.split(plain, ' '), String.isNonEmpty);
+    }),
+  );
+};
+
+/**
+ * Whether words are, word for word, the install command.
+ */
+const isInstall = (install: string): Predicate.Predicate<readonly string[]> => {
+  return (words) => {
+    return WORDS_EQUIVALENCE(words, String.split(install, ' '));
   };
 };
 
 /**
- * Whether the words are the package manager's `run build` of the kit, `-s` or `--silent` allowed.
+ * Whether words are the package manager's `run` of a build of the kit ({@link kitBuilds}), `-s` and `--silent` allowed
+ * anywhere after `run`.
  */
-const buildsKit = (words: readonly string[], { folder, manager }: RestoreCommands) => {
-  if (Array.join(Array.take(words, 2), ' ') !== `${manager} run`) {
-    return false;
-  }
+const isKitBuild = (manager: string, folder: string): Predicate.Predicate<readonly string[]> => {
+  return (words) => {
+    const [runner, script] = Array.splitAt(words, 2);
 
-  const rest = Array.difference(Array.drop(words, 2), SILENT_FLAGS);
-
-  if (rest[0] !== 'build') {
-    return false;
-  }
-
-  return Array.some(kitTargets(folder), namedBy(Array.drop(rest, 1)));
+    return WORDS_EQUIVALENCE(runner, [manager, 'run']) && Array.containsWith(WORDS_EQUIVALENCE)(kitBuilds(folder), Array.difference(script, SILENT_FLAGS));
+  };
 };
 
 /**
@@ -96,16 +128,8 @@ const buildsKit = (words: readonly string[], { folder, manager }: RestoreCommand
  * configuration's Policy judges by it too, with the kit's default folder (`KIT_PACKAGE`) since it cannot read the
  * configuration's `hookBin`; the tests of both hold the two to the same commands for that folder.
  */
-export const isRestoreCommand = (command: string, restore: RestoreCommands) => {
-  if (SHELL_SYNTAX.test(command)) {
-    return false;
-  }
-
-  const words = Array.filter(String.split(command, ' '), (word) => {
-    return word !== '';
-  });
-
-  return Array.join(words, ' ') === restore.install || buildsKit(words, restore);
+export const isRestoreCommand = (command: string, { folder, install, manager }: RestoreCommands) => {
+  return Option.exists(plainWords(command), pipe(isInstall(install), Predicate.or(isKitBuild(manager, folder))));
 };
 
 /**

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, pipe, String } from 'effect';
+import { Array, Option, pipe, String } from 'effect';
 
 import { boundOutput, type OutputBounds } from '#src/features/stop-command/model/output-bound.ts';
 
@@ -64,8 +64,8 @@ describe('boundOutput', () => {
     const bounded = boundOutput(outputOf(lines), TSC_BOUNDS);
 
     assert.strictEqual(bounded.lines.length, 120);
-    assert.strictEqual(bounded.lines[118], lines[118]);
-    assert.strictEqual(bounded.lines[119], '(81 further lines hidden)');
+    assert.deepStrictEqual(Array.get(bounded.lines, 118), Array.get(lines, 118));
+    assert.deepStrictEqual(Array.get(bounded.lines, 119), Option.some('(81 further lines hidden)'));
   });
 
   it('identical stylish lines under different headings all survive', () => {

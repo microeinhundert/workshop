@@ -5,7 +5,7 @@ import { TrashIcon } from '@microeinhundert/studio-icons/shared/ui/trash.ts';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { quiet, settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
 import { documentContainer } from '@microeinhundert/test-kit/features/views/lib/document-container.ts';
-import { Effect, Function, Option, Predicate, Schema } from 'effect';
+import { Effect, Function, Option, Predicate, Schema, String } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { AlertModal } from '#src/shared/ui/alert-modal/alert-modal.ts';
@@ -220,7 +220,7 @@ describe('AlertModal in the browser', () => {
         return userEvent.keyboard('{Tab}{Enter}');
       });
       yield* settled('the alert shows its message', () => {
-        return alert.querySelector('[role="alert"]')?.textContent !== '';
+        return Option.exists(Option.fromNullishOr(alert.querySelector('[role="alert"]')?.textContent), String.isNonEmpty);
       });
 
       assert.deepStrictEqual(

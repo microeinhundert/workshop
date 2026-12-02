@@ -4,7 +4,7 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
-import { Array, Effect } from 'effect';
+import { Array, Effect, Option } from 'effect';
 
 import { ResultFacts } from '#src/features/results/ui/result-facts/result-facts.ts';
 
@@ -40,7 +40,7 @@ layer(TestHost.layer())('Result facts', (it) => {
       assert.strictEqual(view.querySelector('#result-facts-title')?.textContent, 'About the file');
       assert.deepStrictEqual(terms, ['Model', 'Format', 'Dimensions', 'File size']);
       assert.deepStrictEqual(Array.drop(values, 1), ['PNG', '1024 × 1024', '2 MB']);
-      assert.include(values[0], 'BFL FLUX 3 Image');
+      assert.deepStrictEqual(Array.head(values), Option.some('BFL FLUX 3 Image'));
     });
   });
 

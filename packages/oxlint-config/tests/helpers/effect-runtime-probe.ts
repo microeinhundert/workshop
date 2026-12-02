@@ -44,7 +44,7 @@ export type Numbered = readonly (readonly [string, number])[];
  */
 const importSpecifier = (module: string): string => {
   const isOwned = Array.some(HELPER_PACKAGES, ({ prefix }) => {
-    return prefix !== '' && pipe(module, String.startsWith(prefix));
+    return String.isNonEmpty(prefix) && pipe(module, String.startsWith(prefix));
   });
 
   return pipe(isOwned ? module : `effect/${module}`, String.replaceAll('.', '/'));
