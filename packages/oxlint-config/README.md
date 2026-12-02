@@ -26,7 +26,7 @@ A module that may not import Effect, such as a bin's check of the platform and N
 
 ## Asserting a message in a rule test
 
-The `RuleTester` refuses an error that gives both `message` and `messageId`, so one case cannot check the id and the rendered text of a report. Assert the id by default: `messageId` names the message, and `data` gives the values its placeholders fill (`tests/app/lint/child-named-messages.test.ts`). When the text is the point (a message that must name its fix), add a separate case with `message:` alone, whose string is the whole rendered message (`tests/app/lint/no-long-boolean-expression.test.ts`).
+The `RuleTester` refuses an error that gives both `message` and `messageId`, so one case cannot check the id and the rendered text of a report. Assert the id by default: `messageId` names the message, and `data` gives the values its placeholders fill (`tests/app/lint/child-named-messages.test.ts`). When the text is the point (a message that must name its fix), add a separate case with `message:` alone, whose string is the whole rendered message (`tests/app/lint/no-long-boolean-expression.test.ts`). To assert only that a message names something (its fix, an accepted shape), check the message template itself: `assert.include(rule.meta?.messages?.<id>, '<text>')` in an `it` inside a `describe` named after the rule, beside `ruleTester.run` (`vitest/require-top-level-describe` wants the `describe`; `tests/app/lint/no-encoded-failure-cause.test.ts`).
 
 ## Writing rule code against the node types
 
@@ -44,6 +44,10 @@ Rule code is mostly AST predicates and reports, so it meets the package's own li
 | `eslint/max-nested-callbacks` (3)                                                        | a fourth callback inside callbacks                                                    | A named helper at module level that the callback calls: `guardCalls` and `joinKind` in `src/app/lint/prefer-predicate-combinators.ts` hold what `kindOf` would otherwise nest in `Option.flatMap(…, (calls) => …)`.                                                            |
 | `house/no-long-boolean-expression` (rejects three or more `&&`, `\|\|` and `!` operands) | `a && b && c`, also through a local `const`                                           | `Boolean.some([a, b, c])` (`Boolean.every` for `&&`) of `effect` where each operand is a `boolean`: `isKeyedUse` in `src/shared/lib/keyed-reads.ts`; `Predicate.or`/`Predicate.and` for predicates; or an early-return `if` per check.                                         |
 | `house/prefer-effect-match`                                                              | an `if` that returns when a value equals a literal, and a ternary chain over literals | `Match.value(node).pipe(Match.discriminator('type')('Identifier', …), …, Match.orElse(…))` for the node union (`kindOf` in `src/app/lint/prefer-predicate-combinators.ts`). A two-way choice is no `Match`: return the exceptional case early from an `if` and the other last. |
+
+## Reading an installed package's exports
+
+A rule that checks a name against what an installed package really exports (`house/no-rename-alias` against `effect`) reads the namespace once at module load, `const EXPORTS = await import('<package>')`, and walks it with `Record.toEntries` and `Predicate.hasProperty`/`Predicate.isObject` (`isMissing` in `src/app/lint/no-rename-alias.ts`). The obvious forms are each refused: `import * as` by `import/no-namespace`, `Reflect.get` by `house/no-reflect-get`, `Object.entries` by `eslint/no-restricted-properties`, and an `unknown`-valued dictionary type by `house/no-unsafe-dictionary-type`. Where the answer can be generated instead (`house/prefer-pipe`'s `effect-helper-names.ts`, from `scripts/generate-effect-helpers.ts`), a generated table keeps the rule synchronous.
 
 ## Running one rule over the workspace
 
