@@ -10,7 +10,7 @@ import { OUTPUT, VERIFYING } from '#src/features/capture/api/specs/capture-envir
 import { OBSERVED_MARK_PREFIX, pageNow, readPerformance } from '#src/features/capture/api/specs/in-page.ts';
 import { nodePath, run, RUNTIME } from '#src/features/capture/api/specs/node-runtime.ts';
 import { settlePageImages } from '#src/features/capture/api/specs/page-images.ts';
-import { screenshotDifference, takeScreenshot } from '#src/features/capture/api/specs/page-screenshots.ts';
+import { recordedTextDifference, screenshotDifference, takeScreenshot } from '#src/features/capture/api/specs/page-screenshots.ts';
 import { preparePage } from '#src/features/capture/api/specs/prepare-page.ts';
 import { CAPTURE_TIMEOUT, CAPTURE_VIEWPORTS, MEASURE_VIEWPORT, MEASURED_LOADS, RESIZE_TIME, SETTLE_TIME } from '#src/features/capture/model/capture-viewports.ts';
 import { CapturedCheckSchema, CapturedInteractionSchema, CapturedLoadSchema } from '#src/features/capture/model/captured-page.ts';
@@ -99,18 +99,20 @@ const accessibilityProblems = (page: Page) => {
 };
 
 /**
- * Checks the page at the current width, `<state>/<page>.<width>`: compares its screenshot with the baseline and runs
+ * Checks the page at the current width, `<state>/<page>.<width>`: compares its screenshot and its text with the baseline and runs
  * axe on it, and writes what failed into the run's measurements.
  */
-const checkPage = Effect.fnUntraced(function* ({ page, state }: CaptureTarget, name: string, width: number) {
+const checkPage = Effect.fnUntraced(function* (target: CaptureTarget, name: string, width: number) {
+  const { page, state } = target;
   const difference = yield* screenshotDifference(page, `${state}/${name}`, width);
+  const textProblems = yield* recordedTextDifference(target, name, width);
   const violations = yield* accessibilityProblems(page);
 
   yield* writeCapturedPage(
     OUTPUT,
     CapturedCheckSchema.make({
       name: `${state}/${name}.${width}`,
-      problems: [...difference, ...violations],
+      problems: [...difference, ...textProblems, ...violations],
     }),
   );
 });

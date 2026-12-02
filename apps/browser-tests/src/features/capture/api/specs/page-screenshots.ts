@@ -2,8 +2,8 @@ import { expect, type Page, type PageScreenshotOptions } from '@playwright/test'
 import { Array, Effect, FileSystem, Function, Inspectable, Option, Predicate, Schema } from 'effect';
 
 import { attempt } from '#src/features/capture/api/capture-files.ts';
-import { keepUnchanged, textUnchanged } from '#src/features/capture/api/keep-unchanged.ts';
-import { CAPTURE_FOLDER, REFERENCE_FOLDER } from '#src/features/capture/api/specs/capture-environment.ts';
+import { keepUnchanged, textDifference, textUnchanged } from '#src/features/capture/api/keep-unchanged.ts';
+import { BASELINE_FOLDER, CAPTURE_FOLDER, REFERENCE_FOLDER } from '#src/features/capture/api/specs/capture-environment.ts';
 import { withFixedAtPageEnd } from '#src/features/capture/api/specs/fixed-elements.ts';
 import { readPageText } from '#src/features/capture/api/specs/in-page.ts';
 import { nodePath } from '#src/features/capture/api/specs/node-runtime.ts';
@@ -86,6 +86,18 @@ const shownText = Effect.fnUntraced(function* (page: Page) {
   });
 
   return yield* decodePageText(text);
+});
+
+/**
+ * How the text the page shows at the current width differs from the one recorded beside the baseline screenshot
+ * `<state>/<page>.<width>.png`, as `<state>/<page>.<width>.txt`: none when it is the same or the baseline recorded none.
+ */
+export const recordedTextDifference = Effect.fnUntraced(function* ({ page, state }: ScreenshotTarget, name: string, width: number) {
+  const baseline = Option.getOrThrow(BASELINE_FOLDER);
+
+  const text = yield* shownText(page);
+
+  return yield* textDifference(nodePath.join(baseline, state, `${name}.${width}.txt`), text);
 });
 
 /**

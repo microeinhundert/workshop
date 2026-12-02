@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect, FileSystem, Option, Path } from 'effect';
 
-import { keepUnchanged, textUnchanged } from '#src/features/capture/api/keep-unchanged.ts';
+import { keepUnchanged, textDifference, textUnchanged } from '#src/features/capture/api/keep-unchanged.ts';
 
 /**
  * The files of one screenshot: the baseline's, which holds `baseline` when it is given, and the capture's.
@@ -99,6 +99,29 @@ layer(NodeServices.layer)('Keep unchanged screenshots', (it) => {
       const isUnchanged = yield* unchangedFrom(Option.none(), 'Monday 3 images');
 
       assert.isTrue(isUnchanged);
+    });
+  });
+
+  it.effect('reports a problem when the page shows other text than the baseline recorded', () => {
+    return Effect.gen(function* () {
+      const files = yield* screenshotFiles(Option.some('GROUP 2 images'));
+
+      const problems = yield* textDifference(files.baseline, 'Monday 3 images');
+
+      assert.deepStrictEqual(problems, ['text: the page shows other text than the one recorded beside the baseline screenshot']);
+    });
+  });
+
+  it.effect('reports no problem when the page shows the recorded text or the baseline recorded none', () => {
+    return Effect.gen(function* () {
+      const recorded = yield* screenshotFiles(Option.some('GROUP 2 images'));
+      const missing = yield* screenshotFiles(Option.none());
+
+      const same = yield* textDifference(recorded.baseline, 'GROUP 2 images');
+      const unrecorded = yield* textDifference(missing.baseline, 'Monday 3 images');
+
+      assert.deepStrictEqual(same, []);
+      assert.deepStrictEqual(unrecorded, []);
     });
   });
 });
