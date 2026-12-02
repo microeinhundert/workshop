@@ -1,0 +1,54 @@
+---
+title: Introduction
+description: What harness-kit is, what it guards against, and where to start.
+---
+
+harness-kit puts guardrails around a coding agent. Claude Code calls a **hook** before and after each tool call, at a session's start, on each prompt and when the agent wants to stop. harness-kit answers every hook from one configuration you write in TypeScript, `harness.config.ts`.
+
+## What it looks like
+
+This configuration keeps `kubectl` read-only, guards git the way most teams work, and formats every edited TypeScript file:
+
+<include meta='title="harness.config.ts"'>../../examples/getting-started/quick-start.config.ts</include>
+
+When the agent then runs `kubectl delete pod web-1`, the hook refuses the call, and the agent reads:
+
+```text title="What the agent reads"
+`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.
+Fix: Do not run it; if it is needed, ask the developer to run it by hand.
+```
+
+## Why use it
+
+<Cards>
+  <Card title="Guardrails you configure, not write">Around thirty built-in Policies: protect the harness's own files, keep `kubectl` read-only, guard shared branches, lint before the agent stops, format edits.</Card>
+  <Card title="A hook that fails closed">A Policy that crashes or times out follows its fail mode. The hook never exits in a way that lets a call through by accident.</Card>
+  <Card title="Answers the agent can act on">Every refusal carries a reason and the fix that clears it, so the agent corrects course instead of retrying.</Card>
+  <Card title="Your own rules, in any language">Write a Policy in TypeScript beside the built-in ones, or an executable in any language over a small JSON protocol.</Card>
+  <Card title="Shared configurations that only tighten">A team's central configuration is extended by each repository, which may make rules stricter, never looser.</Card>
+</Cards>
+
+## Where to start
+
+<Cards>
+  <Card title="Installation" href="/docs/getting-started/installation">
+    Add the package from GitHub Packages and check that it runs.
+  </Card>
+  <Card title="Quick start" href="/docs/getting-started/quick-start">
+    Write a first configuration and turn the hooks on in five minutes.
+  </Card>
+  <Card title="Recipes" href="/docs/recipes">
+    Real-world guardrails, each with a tested configuration and the message the agent reads.
+  </Card>
+  <Card title="Built-in Policies" href="/docs/policies">
+    What each guardrail guards against, its options, and what the agent sees.
+  </Card>
+  <Card title="How-to guides" href="/docs/guides/migrating">
+    Migrate hand-written hooks, write your own Policy, test and debug a configuration.
+  </Card>
+  <Card title="Reference" href="/docs/reference/cli">
+    The command line, the configuration and the protocol, generated from the code.
+  </Card>
+</Cards>
+
+<Callout title="Requirements">macOS or Linux, Node.js 26 or newer, and a project installed with npm, pnpm or bun. The [reference](/docs/reference/cli) always matches the version you install.</Callout>
