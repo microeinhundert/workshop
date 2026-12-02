@@ -37,9 +37,9 @@ const calleeName = (callee: ESTree.Expression | ESTree.Super): Option.Option<str
 };
 
 /**
- * Whether an arrow function takes exactly one parameter.
+ * Whether a function takes exactly one parameter, which may be a rest parameter.
  */
-const takesOneParameter: Predicate.Predicate<ESTree.ArrowFunctionExpression> = ({ params }) => {
+export const takesOneParameter: Predicate.Predicate<ESTree.ArrowFunctionExpression | ESTree.Function> = ({ params }) => {
   return Predicate.isTupleOf(params, 1);
 };
 
