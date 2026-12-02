@@ -11,9 +11,9 @@ const TYPINGS_FOLDER = '+types';
  * `<project>/.react-router/types/<the app's path relative to the project>`: that relative path climbs out of
  * `.react-router/` and lands in the project's `src/app/`, where the typings import modules by a path that does not
  * resolve from there and nothing imports them. React Router offers no way to write them elsewhere, so a build ends by
- * removing them, and a project's `.gitignore` and `tsconfig.json` need not name them for a build or a test run. A dev
- * server never runs this and leaves them in place: the root `.gitignore` keeps them out of the status and the
- * formatter, and the type check during dev stays open (issue #1077).
+ * removing them. A dev server never runs this and leaves them in place: the root `.gitignore` keeps them out of the
+ * status, the formatter and the linter, and a project's `tsconfig.json` `exclude`s them from its type check (issue
+ * #1077).
  */
 export const removeLeakedTypings = Effect.fn('removeLeakedTypings')(function* (directory: string, appDirectory: string) {
   const fileSystem = yield* FileSystem.FileSystem;
