@@ -38,7 +38,7 @@ export const failedAnswer = (failure: FlickrFailure): Effect.Effect<never, Snaps
   }
 
   return Effect.fail(
-    flickrFailure(ProviderUnavailable.make(), `Flickr reported the error ${failure.code}`, {
+    flickrFailure(ProviderUnavailable.make(), 'Flickr could not answer just now, so its photographs are not searched.', {
       code: failure.code,
     }),
   );

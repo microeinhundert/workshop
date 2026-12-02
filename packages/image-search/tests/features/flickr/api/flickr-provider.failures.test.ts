@@ -70,7 +70,7 @@ layer(NodeServices.layer)('Flickr provider failures', (it) => {
     return Effect.gen(function* () {
       const failure = yield* searchFailingWith(FLICKR_FAILURES.serviceUnavailable);
 
-      assert.deepStrictEqual([failure.reason._tag, failure.message], ['ProviderUnavailable', 'Flickr reported the error 105']);
+      assert.deepStrictEqual([failure.reason._tag, failure.message, failure.cause], ['ProviderUnavailable', 'Flickr could not answer just now, so its photographs are not searched.', { code: 105 }]);
     });
   });
 
