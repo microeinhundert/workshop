@@ -10,7 +10,7 @@ Every guard over shell commands reads the same parse: where a command starts, wh
 
 ## Decision
 
-`packages/shell-syntax` (`@microeinhundert/harness-kit-shell-syntax`) is a hand-written POSIX shell parser in TypeScript. It produces a syntax tree of `Schema.TaggedClass` nodes with source spans, and an `invocations` view whose commands are `ChildProcess.StandardCommand` and `ChildProcess.PipedCommand` values, with cwd, env and the wrapper chain worked out. It renders commands with `CommandLine`. Input it cannot parse comes back as a `Partial` result, so a Policy can fall back to the raw text and say so. It knows shell semantics only; git's options and every tool table stay in harness-kit.
+`projects/harness-kit/packages/shell-syntax` (`@microeinhundert/harness-kit-shell-syntax`) is a hand-written POSIX shell parser in TypeScript. It produces a syntax tree of `Schema.TaggedClass` nodes with source spans, and an `invocations` view whose commands are `ChildProcess.StandardCommand` and `ChildProcess.PipedCommand` values, with cwd, env and the wrapper chain worked out. It renders commands with `CommandLine`. Input it cannot parse comes back as a `Partial` result, so a Policy can fall back to the raw text and say so. It knows shell semantics only; git's options and every tool table stay in harness-kit.
 
 ## Considered options
 

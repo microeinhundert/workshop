@@ -44,7 +44,7 @@ const README_URL = `${PROFILE.repositoryUrl}/blob/main/packages/harness-kit/READ
  * What a page of Internals opens with: who it is for, and the page of the site a reader using the kit reads instead.
  */
 const readerLead = (name: string) => {
-  const forContributors = `This page is part of Internals, the [kit's own documentation](${README_URL}): it records how harness-kit implements this part, for whoever changes the kit, and lists its source files, relative to \`packages/harness-kit/\`, under "Where it lives".`;
+  const forContributors = `This page is part of Internals, the [kit's own documentation](${README_URL}): it records how harness-kit implements this part, for whoever changes the kit, and lists its source files, relative to \`projects/harness-kit/packages/harness-kit/\`, under "Where it lives".`;
 
   return pipe(
     KIT_DOC_READER_PAGES.lookup(name),
@@ -60,7 +60,7 @@ const readerLead = (name: string) => {
 };
 
 /**
- * A file of `packages/harness-kit/docs/`: its name (`hooks.md`) and its text.
+ * A file of `projects/harness-kit/packages/harness-kit/docs/`: its name (`hooks.md`) and its text.
  */
 export interface KitDoc {
   readonly name: string;
@@ -96,7 +96,7 @@ const DIAGRAM_LINK = /\]\(diagrams\/(?<file>[a-z0-9-]+\.svg)\)/gu;
 /**
  * The folder of the kit's diagrams as a page of `content/docs/internals/` reaches it, for the build to bundle them.
  */
-const DIAGRAMS_FROM_PAGE = '../../../../../../../packages/harness-kit/docs/diagrams';
+const DIAGRAMS_FROM_PAGE = '../../../../../packages/harness-kit/docs/diagrams';
 
 /**
  * The page name of a doc file: its name without `.md`.
@@ -180,7 +180,7 @@ export const kitDocPage = Effect.fn('kitDocPage')(function* (doc: KitDoc) {
     Option.map(String.slice(2)),
     Effect.fromOption(() => {
       return KitDocUntitled.make({
-        message: `packages/harness-kit/docs/${doc.name} does not start with a # heading, which the site takes as its title`,
+        message: `projects/harness-kit/packages/harness-kit/docs/${doc.name} does not start with a # heading, which the site takes as its title`,
       });
     }),
   );
@@ -191,14 +191,14 @@ export const kitDocPage = Effect.fn('kitDocPage')(function* (doc: KitDoc) {
     return yield* KitDocTablePipe.make({
       message: `${Array.join(
         Array.map(pipeLines, (line) => {
-          return `packages/harness-kit/docs/${doc.name}:${line}`;
+          return `projects/harness-kit/packages/harness-kit/docs/${doc.name}:${line}`;
         }),
         ', ',
       )}: a | inside a code span of a table row ends the cell, on GitHub as on the site; write it \\| there, which both show as |`,
     });
   }
 
-  const header = yield* frontMatter(title, `How harness-kit implements this part, for contributors: rendered from packages/harness-kit/docs/${doc.name}.`);
+  const header = yield* frontMatter(title, `How harness-kit implements this part, for contributors: rendered from projects/harness-kit/packages/harness-kit/docs/${doc.name}.`);
 
   const page: GeneratedPage = {
     file: `${KIT_DOCS_FOLDER}/${pageName(doc.name)}.mdx`,

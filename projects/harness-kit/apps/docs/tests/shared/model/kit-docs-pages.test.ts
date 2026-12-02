@@ -4,7 +4,7 @@ import { Array, Effect } from 'effect';
 import { kitDocPage, kitDocsOrder, kitDocsPages } from '#src/shared/model/kit-docs-pages.ts';
 
 /**
- * A doc of the kit as `packages/harness-kit/docs/` holds one.
+ * A doc of the kit as `projects/harness-kit/packages/harness-kit/docs/` holds one.
  */
 const HOOKS_DOC = {
   name: 'hooks.md',
@@ -54,7 +54,7 @@ describe('kitDocsPages', () => {
         });
 
         assert.include(page.text, '[gate](https://github.com/microeinhundert/flux-person-compose-studio/blob/main/projects/harness-kit/GLOSSARY.md#language)');
-        assert.include(page.text, '![A gate run](../../../../../../../packages/harness-kit/docs/diagrams/gate-run.svg)');
+        assert.include(page.text, '![A gate run](../../../../../packages/harness-kit/docs/diagrams/gate-run.svg)');
       });
     });
 
@@ -68,7 +68,7 @@ describe('kitDocsPages', () => {
         );
 
         assert.strictEqual(failure._tag, 'KitDocUntitled');
-        assert.include(failure.message, 'packages/harness-kit/docs/untitled.md');
+        assert.include(failure.message, 'projects/harness-kit/packages/harness-kit/docs/untitled.md');
       });
     });
 
@@ -82,7 +82,7 @@ describe('kitDocsPages', () => {
         );
 
         assert.strictEqual(failure._tag, 'KitDocTablePipe');
-        assert.include(failure.message, 'packages/harness-kit/docs/gates.md:6');
+        assert.include(failure.message, 'projects/harness-kit/packages/harness-kit/docs/gates.md:6');
         assert.include(failure.message, '\\|');
       });
     });

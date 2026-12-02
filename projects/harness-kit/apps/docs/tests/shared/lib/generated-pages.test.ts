@@ -35,7 +35,7 @@ layer(NodeServices.layer)('writeGeneratedPages', (it) => {
       const failure = yield* Effect.flip(readHarnessKitReference(dist));
 
       assert.strictEqual(failure._tag, 'HarnessKitReferenceMissing');
-      assert.include(failure.message, "reference.json is missing: harness-kit's build writes it, so build the kit first (npm run build --prefix packages/harness-kit; the root prepare script builds it on npm ci).");
+      assert.include(failure.message, "reference.json is missing: harness-kit's build writes it, so build the kit first (npm run build --prefix projects/harness-kit/packages/harness-kit; the root prepare script builds it on npm ci).");
     });
   });
 });

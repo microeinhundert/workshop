@@ -36,7 +36,7 @@ export const readHarnessKitReference = Effect.fn('readHarnessKitReference')(func
     Effect.catchReason('PlatformError', 'NotFound', () => {
       return Effect.fail(
         HarnessKitReferenceMissing.make({
-          message: `${file} is missing: harness-kit's build writes it, so build the kit first (npm run build --prefix packages/harness-kit; the root prepare script builds it on npm ci).`,
+          message: `${file} is missing: harness-kit's build writes it, so build the kit first (npm run build --prefix projects/harness-kit/packages/harness-kit; the root prepare script builds it on npm ci).`,
         }),
       );
     }),

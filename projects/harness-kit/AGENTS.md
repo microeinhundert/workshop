@@ -4,14 +4,14 @@ harness-kit is the configurable kit of agent-harness guardrails on Effect that a
 
 ## Where the code is
 
-- The kit is [`packages/harness-kit/`](../../packages/harness-kit/README.md) and its shell parser [`packages/shell-syntax/`](../../packages/shell-syntax/README.md) (`@microeinhundert/harness-kit-shell-syntax`, bundled into the kit). Both still sit in the root `packages/` until a person moves them into `packages/` of this folder, since the repository's `harness.config.ts` names the kit's path and the kit's `self-protection` refuses agent edits to it (#1053).
+- The kit is [`projects/harness-kit/packages/harness-kit/`](packages/harness-kit/README.md) and its shell parser [`projects/harness-kit/packages/shell-syntax/`](packages/shell-syntax/README.md) (`@microeinhundert/harness-kit-shell-syntax`, bundled into the kit).
 - Its docs contribution is [`apps/docs/`](apps/docs/), served by the repository's docs shell at `/<base>/harness-kit/`.
 - Its own skill, [`harness-kit-effect`](.agents/skills/harness-kit-effect/SKILL.md) (with `.claude/skills` → `.agents/skills`), names where the kit already follows each rule of the repository's `effect` playbook.
 - The kit follows the repository's conventions ([`docs/conventions.md`](../../docs/conventions.md)) with the differences its README lists; its design is spec #643.
 
 ## Docs move with the public surface
 
-A change to harness-kit's public surface (its commands and flags, configuration keys, built-in Policies and presets, protocol operations or package exports) updates its docs in the same change: the slice's file in `packages/harness-kit/docs/`, which the docs site renders, and the hand-written pages of the docs contribution that cover it (a built-in Policy's area page under `policies/`, the concepts, the guides). The reference pages are generated from the code at build time, and the contribution's tests fail when a page names a command, flag, key, built-in, preset or operation the code does not have, or a page's code example does not type-check or run. The repository's `harness.config.ts` reminds the agent at a stop when the public surface changed and `packages/harness-kit/docs/` did not.
+A change to harness-kit's public surface (its commands and flags, configuration keys, built-in Policies and presets, protocol operations or package exports) updates its docs in the same change: the slice's file in `projects/harness-kit/packages/harness-kit/docs/`, which the docs site renders, and the hand-written pages of the docs contribution that cover it (a built-in Policy's area page under `policies/`, the concepts, the guides). The reference pages are generated from the code at build time, and the contribution's tests fail when a page names a command, flag, key, built-in, preset or operation the code does not have, or a page's code example does not type-check or run. The repository's `harness.config.ts` reminds the agent at a stop when the public surface changed and `projects/harness-kit/packages/harness-kit/docs/` did not.
 
 ## The repository runs on the kit
 

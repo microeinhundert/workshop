@@ -6,7 +6,7 @@
 
 ## Context
 
-ADR 0009 kept harness-kit private under `@microeinhundert/*` until it moves into its own project (#667), and left the npm scope, the release workflow and publishing to that move. The kit is now complete enough for another project to use, and waiting for the move-out keeps it from anyone outside this repository. Its build already bundles everything a hook needs into `dist/` (`packages/harness-kit/docs/bin.md`), so publishing it needs a name, a registry, a version and a release, not a new repository.
+ADR 0009 kept harness-kit private under `@microeinhundert/*` until it moves into its own project (#667), and left the npm scope, the release workflow and publishing to that move. The kit is now complete enough for another project to use, and waiting for the move-out keeps it from anyone outside this repository. Its build already bundles everything a hook needs into `dist/` (`projects/harness-kit/packages/harness-kit/docs/bin.md`), so publishing it needs a name, a registry, a version and a release, not a new repository.
 
 ## Decision
 
@@ -15,7 +15,7 @@ harness-kit is published now, from this repository, to GitHub Packages, without 
 - **Name.** GitHub Packages accepts a package only under the scope of the repository's owner, so the published name is `@microeinhundert/harness-kit`. It is used everywhere in the workspace (imports, configurations, docs, settings), not only in the published manifest, so no `@microeinhundert/harness-kit` remains (#736).
 - **What ships.** One package with its bin, its subpath exports and their type declarations. `@microeinhundert/harness-kit-shell-syntax` stays an internal workspace package: it is bundled into harness-kit's build, never a dependency of the published package, and is not published on its own; nor is any other workspace package the kit uses (`@microeinhundert/effect-kit`).
 - **Releases.** A release is a tag `harness-kit@x.y.z` on a commit of `main`, apart from the Site's `v*` tags, which the Site's release workflow keeps. A workflow triggered by that tag verifies the commit, publishes the package and creates a GitHub release (#737).
-- **Version.** The `version` field of `packages/harness-kit/package.json` is the one source of the version, following semantic versioning from `0.1.0`. A pull request sets it (`npm version <x.y.z> --no-git-tag-version` in the package, which updates the lockfile too); once it is merged, the maintainer tags that commit with the same version. The release workflow refuses a tag that does not match the manifest, and nothing derives the version from commits or tags.
+- **Version.** The `version` field of `projects/harness-kit/packages/harness-kit/package.json` is the one source of the version, following semantic versioning from `0.1.0`. A pull request sets it (`npm version <x.y.z> --no-git-tag-version` in the package, which updates the lockfile too); once it is merged, the maintainer tags that commit with the same version. The release workflow refuses a tag that does not match the manifest, and nothing derives the version from commits or tags.
 - **Docs.** harness-kit's documentation is a site built in this repository and served from the repository's GitHub Pages (#738, #739).
 
 ## Considered options

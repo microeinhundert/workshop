@@ -27,7 +27,7 @@ layer(NodeServices.layer)('The shape of the docs', (it) => {
 
       const problems = Array.flatMap(docs, (doc) => {
         return Array.map(readabilityProblems(doc.text, true), (problem) => {
-          return `packages/harness-kit/docs/${doc.name}: ${problem}`;
+          return `projects/harness-kit/packages/harness-kit/docs/${doc.name}: ${problem}`;
         });
       });
 

@@ -10,7 +10,7 @@ harness-kit is meant for any project, not only this one, and will become its own
 
 ## Decision
 
-`packages/harness-kit` (`@microeinhundert/harness-kit`) and `packages/shell-syntax` (`@microeinhundert/harness-kit-shell-syntax`) are private workspace packages under the house scope, following every convention of this repository. Nothing is published yet. They depend only on shared workspace packages (`@microeinhundert/effect-kit`, `@microeinhundert/test-kit`, the config presets), never on app code, so the move stays a copy.
+`projects/harness-kit/packages/harness-kit` (`@microeinhundert/harness-kit`) and `projects/harness-kit/packages/shell-syntax` (`@microeinhundert/harness-kit-shell-syntax`) are private workspace packages under the house scope, following every convention of this repository. Nothing is published yet. They depend only on shared workspace packages (`@microeinhundert/effect-kit`, `@microeinhundert/test-kit`, the config presets), never on app code, so the move stays a copy.
 
 `effect` and `@effect/platform-node` are pinned dependencies, and harness-kit re-exports Effect as `@microeinhundert/harness-kit/effect`, so custom Policies never load a second copy. The hook bin runs `vp pack` output rather than source, to keep a warm `PreToolUse` hook under 200 ms (the source-run CLI of the hooks package it replaced took about 610 ms).
 

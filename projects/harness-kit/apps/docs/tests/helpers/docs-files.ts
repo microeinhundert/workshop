@@ -76,7 +76,7 @@ export const docsPages = Effect.gen(function* () {
 
   const kit = Array.map(docs, (doc): WrittenPage => {
     return {
-      file: `packages/harness-kit/docs/${doc.name}`,
+      file: `projects/harness-kit/packages/harness-kit/docs/${doc.name}`,
       text: doc.text,
     };
   });
@@ -84,7 +84,7 @@ export const docsPages = Effect.gen(function* () {
   return [
     ...site,
     {
-      file: 'packages/harness-kit/README.md',
+      file: 'projects/harness-kit/packages/harness-kit/README.md',
       text: readme,
     },
     ...kit,

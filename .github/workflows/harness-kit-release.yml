@@ -1,7 +1,7 @@
 name: harness-kit release
 
 # Pushing a tag harness-kit@x.y.z on a commit of main releases harness-kit (ADR 0013): CI verifies the commit, the tag
-# must match the `version` of packages/harness-kit/package.json, the kit is built and packed, the tarball is published
+# must match the `version` of projects/harness-kit/packages/harness-kit/package.json, the kit is built and packed, the tarball is published
 # to GitHub Packages as @microeinhundert/harness-kit with the run's own token, and a GitHub release for the tag carries
 # notes and the tarball. A manual run is a dry run: it does everything but publish the package and create the release,
 # the tag check, the build, the pack and `npm publish --dry-run` included, so the release can be checked by hand before
@@ -73,12 +73,12 @@ jobs:
       - name: Require the tag to match the package version
         env:
           RELEASE_TAG: ${{ steps.tag.outputs.tag }}
-        run: node packages/harness-kit/tooling/release/check-release-tag.ts
+        run: node projects/harness-kit/packages/harness-kit/tooling/release/check-release-tag.ts
       - name: Build harness-kit
         run: npx turbo run build --filter=@microeinhundert/harness-kit --output-logs=new-only --ui=stream
       - name: Pack harness-kit
         id: pack
-        working-directory: packages/harness-kit
+        working-directory: projects/harness-kit/packages/harness-kit
         run: |
           mkdir "$RUNNER_TEMP/release"
           tarball="$(npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/release" | tail -n 1)"
