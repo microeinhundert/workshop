@@ -126,6 +126,6 @@ describe('house/readonly-types Readonly wrappers', () => {
         output: 'const read = (options?: { readonly a: string }) => options;',
       },
     ],
-    valid: ['type Readonly<T> = { readonly value: T }; type Crates = Readonly<string>;', "declare module 'studio:crates' { interface Crates { names: Readonly<Record<string, string>>; list: ReadonlyArray<string> } }"],
+    valid: ['type Readonly<T> = { readonly value: T }; type Crates = Readonly<string>;', "declare module 'atlas:crates' { interface Crates { names: Readonly<Record<string, string>>; list: ReadonlyArray<string> } }"],
   });
 });

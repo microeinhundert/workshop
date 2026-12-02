@@ -77,7 +77,7 @@ describe('house/readonly-types', () => {
           output: 'interface Names extends ReadonlyArray<string> { readonly first: string }',
         },
       ],
-      valid: ['interface Names extends ReadonlyArray<string> {}', 'type Names = Studio.Array<string>;', 'interface Array<T> {}\ninterface Names extends Array<string> {}'],
+      valid: ['interface Names extends ReadonlyArray<string> {}', 'type Names = Atlas.Array<string>;', 'interface Array<T> {}\ninterface Names extends Array<string> {}'],
     });
   });
 
@@ -98,7 +98,7 @@ describe('house/readonly-types', () => {
   describe('exempts ambient module declarations', () => {
     ruleTester.run('house/readonly-types', readonlyTypes, {
       invalid: [],
-      valid: ["declare module 'studio:assets' { export const names: string[]; interface Asset { url: string } }", 'declare global { interface Window { studio: string[] } }'],
+      valid: ["declare module 'atlas:assets' { export const names: string[]; interface Asset { url: string } }", 'declare global { interface Window { atlas: string[] } }'],
     });
   });
 

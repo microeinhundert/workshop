@@ -10,8 +10,8 @@ describe('the mirrored source of a test file', () => {
       testFile: 'tests/shared/model/identifiers.test.ts',
     },
     {
-      sources: ['src/app/http/studio-router.ts'],
-      testFile: 'tests/app/http/studio-router.routing.test.ts',
+      sources: ['src/app/http/atlas-router.ts'],
+      testFile: 'tests/app/http/atlas-router.routing.test.ts',
     },
     {
       sources: ['src/features/results/ui/result-details/result-details.ts'],
@@ -41,7 +41,7 @@ describe('the mirrored source of a test file', () => {
 
   it.each([
     {
-      file: 'tests/helpers/studio-fixture.ts',
+      file: 'tests/helpers/atlas-fixture.ts',
     },
     {
       file: 'tests/app/http/routing.spec.ts',

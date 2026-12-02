@@ -29,7 +29,7 @@ describe('the pre-Effect module rules', () => {
     assert.deepStrictEqual(Array.difference(NAMED_RULES, KNOWN_RULES), []);
   });
 
-  it('cover the rules harness-kit exempted its pre-Effect modules from one by one', () => {
+  it('cover the rules a bin that runs before Effect loads exempted from one by one', () => {
     const exempted = ['effecttsgo/prefer-effect-array', 'effecttsgo/prefer-effect-string', 'eslint/no-restricted-properties', 'house/no-mutation', 'house/no-number-constructor', 'house/prefer-effect-match', 'house/prefer-predicate-guard'];
 
     assert.deepStrictEqual(Array.difference(exempted, NAMED_RULES), []);

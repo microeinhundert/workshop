@@ -1,7 +1,7 @@
 {
   "name": "@microeinhundert/test-kit",
   "private": true,
-  "description": "Test support every Studio package can use: scripted operations, fetch and HTTP client stubs, a recording console, the lines one run printed to the test console, metric and log helpers, a fork that waits until the effect under test sleeps, git isolated from the machine's configuration, image fixtures, helpers that wait for a rendered view's outcome, Effect UI view hosts and accessibility checks.",
+  "description": "Test support every package of the workspace can use: scripted operations, fetch and HTTP client stubs, a recording console, the lines one run printed to the test console, metric and log helpers, a fork that waits until the effect under test sleeps, git isolated from the machine's configuration, image fixtures, helpers that wait for a rendered view's outcome, Effect UI view hosts and accessibility checks.",
   "type": "module",
   "imports": {
     "#src/*": "./src/*",

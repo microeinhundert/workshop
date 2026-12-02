@@ -140,7 +140,7 @@ layer(NodeServices.layer, {
     () => {
       return Effect.gen(function* () {
         const failure = yield* runProcess(
-          ChildProcess.make('studio-no-such-tool', {
+          ChildProcess.make('atlas-no-such-tool', {
             forceKillAfter: SHUTDOWN_GRACE,
             stdin: 'ignore',
           }),

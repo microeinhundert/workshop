@@ -8,12 +8,12 @@ import { type Manifest, packageManifest } from '../../shared/lib/package-manifes
 import { packageRoot } from '../../shared/lib/package-root.ts';
 
 /**
- * The package a module specifier starts with: a scoped name (`@microeinhundert/studio-ui`) or the first segment (`effect`).
+ * The package a module specifier starts with: a scoped name (`@microeinhundert/atlas-ui`) or the first segment (`effect`).
  */
 const PACKAGE_NAME = /^(?:@[^/]+\/[^/]+|[^./#@][^/]*)/u;
 
 /**
- * The package a module specifier names: `effect` for `effect/Effect`, `@microeinhundert/studio-ui` for `@microeinhundert/studio-ui/shared/ui/modal.ts`.
+ * The package a module specifier names: `effect` for `effect/Effect`, `@microeinhundert/atlas-ui` for `@microeinhundert/atlas-ui/shared/ui/modal.ts`.
  * None for what is no package: a relative path, a `#` subpath import of the package itself, a Node.js builtin and a
  * virtual module with a scheme (`node:fs`, `virtual:assets`, `cloudflare:workers`).
  */

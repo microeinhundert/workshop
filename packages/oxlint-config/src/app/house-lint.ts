@@ -20,7 +20,7 @@ export const RELATIVE_IMPORT_PATTERN = {
 checkWrapper();
 
 /**
- * The Studio's Oxlint configuration: every stable category (all but `nursery`) as an error, Effect's strict preset, the house rules, and
+ * The house Oxlint configuration: every stable category (all but `nursery`) as an error, Effect's strict preset, the house rules, and
  * the documented exemptions. Plugin paths resolve from the project root, where `vite.config.ts` lives.
  */
 export const HOUSE_LINT: OxlintConfig = {
@@ -114,7 +114,7 @@ export const HOUSE_LINT: OxlintConfig = {
     // TypeScript itself rejects a duplicate block-scoped, function or class declaration, so the rule finds nothing the
     // compiler misses. What it adds is a report on a Schema const paired with a type alias of the same name, which is
     // Effect's documented idiom (`const Person = Schema.Struct(…)` with `type Person = typeof Person.Type`,
-    // `effect/src/Schema.ts:3591-3599`) and the Studio's (`ui-schema-type-name`).
+    // `effect/src/Schema.ts:3591-3599`) and the house's (`ui-schema-type-name`).
     'eslint/no-redeclare': 'off',
     'eslint/no-restricted-imports': [
       'error',
