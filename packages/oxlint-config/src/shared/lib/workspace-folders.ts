@@ -92,8 +92,8 @@ export const workspaceFolderList = Effect.fn('workspaceFolderList')(function* (r
 });
 
 /**
- * The name of the workspace in a folder below the root, read from its `package.json`: the one reader of a workspace's
- * name for the repository's tooling and tests.
+ * The name of the workspace in a folder below the root, read from its `package.json`, for tooling and tests that need
+ * a workspace's name alone.
  */
 export const workspaceName = Effect.fn('workspaceName')(function* (root: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;

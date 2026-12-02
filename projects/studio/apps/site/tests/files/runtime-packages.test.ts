@@ -11,13 +11,18 @@ import { Array, Effect, FileSystem, Option, Order, Path, pipe, Record, Result, S
 const UNCLASSIFIED_PACKAGES: readonly string[] = ['@microeinhundert/studio-plugin', '@microeinhundert/studio-site', '@microeinhundert/typescript-config'];
 
 /**
+ * A manifest's map of the packages it depends on, empty when the manifest leaves it out.
+ */
+const DependenciesSchema = Schema.Record(Schema.String, Schema.String).pipe(Schema.withDecodingDefaultKey(Effect.succeed({})));
+
+/**
  * A workspace's manifest, reduced to its name and the packages it depends on.
  */
 const ManifestSchema = Schema.Struct({
-  dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
-  devDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  dependencies: DependenciesSchema,
+  devDependencies: DependenciesSchema,
   name: Schema.String,
-  peerDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  peerDependencies: DependenciesSchema,
 });
 
 /**
@@ -79,7 +84,7 @@ const workspaces = Effect.fn('workspaces')(function* (root: string) {
         const manifest = yield* decodeManifest(text);
 
         const workspace: Workspace = {
-          dependencies: [...Record.keys(manifest.dependencies ?? {}), ...Record.keys(manifest.devDependencies ?? {}), ...Record.keys(manifest.peerDependencies ?? {})],
+          dependencies: [...Record.keys(manifest.dependencies), ...Record.keys(manifest.devDependencies), ...Record.keys(manifest.peerDependencies)],
           folder,
           name: manifest.name,
         };
