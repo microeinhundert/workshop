@@ -121,23 +121,35 @@ const checkFreePort = (origin: string, output: Ref.Ref<readonly string[]>) => {
 
 /**
  * Completes once nothing answers at the origin any more, or after the release limit: a stopped dev server's process
- * group is killed, but its port frees a moment later, and the next Site on the same port must not start before.
+ * group is killed, but its port frees a moment later, and the next Site on the same port must not start before. A port
+ * still held at the limit is logged as `dev_server_port_not_released`, and nothing here fails the scope that closes.
  */
 export const awaitReleased = (origin: string) => {
-  return HttpClient.get(origin).pipe(Effect.flip, Effect.retry(Schedule.spaced(PROBE_INTERVAL)), Effect.timeout(RELEASE_LIMIT), Effect.ignore);
+  return HttpClient.get(origin).pipe(
+    Effect.flip,
+    Effect.retry(Schedule.spaced(PROBE_INTERVAL)),
+    Effect.timeout(RELEASE_LIMIT),
+    Effect.tapError(() => {
+      return Effect.logWarning('dev_server_port_not_released').pipe(
+        Effect.annotateLogs({
+          origin,
+        }),
+      );
+    }),
+    Effect.ignore,
+    Effect.catchDefect(Function.constant(Effect.void)),
+  );
 };
 
 /**
  * Adds a finalizer to the calling scope that waits for the origin to be released, so it runs after the dev server's
  * process was stopped, which was added later.
  */
-const releasedOnClose = Effect.fnUntraced(function* (origin: string) {
-  const httpClient = yield* HttpClient.HttpClient;
-
-  yield* Effect.addFinalizer(() => {
-    return awaitReleased(origin).pipe(Effect.provideService(HttpClient.HttpClient, httpClient));
+const releasedOnClose = (origin: string) => {
+  return Effect.addFinalizer(() => {
+    return awaitReleased(origin);
   });
-});
+};
 
 /**
  * Completes once the dev server answers a request, whatever the answer.

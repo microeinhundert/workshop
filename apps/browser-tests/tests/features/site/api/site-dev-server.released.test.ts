@@ -12,6 +12,12 @@ import { awaitReleased } from '#src/features/site/api/site-dev-server.ts';
 const STILL_WAITING = Duration.millis(600);
 
 /**
+ * How soon the wait completes once nothing answers, well inside its release limit, so a wait that only ran out its
+ * limit fails the case.
+ */
+const RELEASED_WITHIN = Duration.seconds(2);
+
+/**
  * An HTTP server on a free port, answering 404 to everything, for as long as the layer lives.
  */
 const answeringServer = HttpRouter.serve(Layer.empty, {
@@ -26,13 +32,16 @@ layer(NodeHttpClient.layerUndici, {
     return Effect.gen(function* () {
       const port = yield* freePort;
 
-      yield* awaitReleased(`http://127.0.0.1:${port}`);
+      const released = yield* Effect.timeoutOption(awaitReleased(`http://127.0.0.1:${port}`), RELEASED_WITHIN);
+
+      assert.isTrue(Option.isSome(released));
     });
   });
 
   it.effect('keeps waiting while the server answers and completes once it has stopped', () => {
     return Effect.gen(function* () {
-      const scope = yield* Scope.make();
+      const testScope = yield* Effect.scope;
+      const scope = yield* Scope.fork(testScope);
       const services = yield* Layer.buildWithScope(answeringServer, scope);
       const origin = yield* HttpServer.addressFormattedWith(Effect.succeed).pipe(Effect.provideContext(Context.pick(HttpServer.HttpServer)(services)));
 
@@ -42,7 +51,9 @@ layer(NodeHttpClient.layerUndici, {
       assert.isTrue(Option.isNone(early));
 
       yield* Scope.close(scope, Exit.void);
-      yield* Fiber.join(waiting);
+      const released = yield* Effect.timeoutOption(Fiber.join(waiting), RELEASED_WITHIN);
+
+      assert.isTrue(Option.isSome(released));
     });
   });
 });

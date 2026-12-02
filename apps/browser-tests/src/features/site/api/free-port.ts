@@ -12,8 +12,9 @@ const LOOPBACK = {
 
 /**
  * A port of the loopback interface that nothing listens on: the one the operating system gives a listener on port 0,
- * closed again before this returns, so a dev server can take it. Two runs at once never get the same port, as they
- * would with a fixed one.
+ * closed again before this returns, so a dev server can take it. Two runs at once rarely get the same port, as they
+ * would with a fixed one; another process can still take it between this probe and the dev server, which the port
+ * check before the server starts then reports.
  */
 export const freePort = Effect.gen(function* () {
   const listener = yield* NodeSocketServer.make(LOOPBACK);
