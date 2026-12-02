@@ -1,5 +1,6 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
+import { AmbientBackdropStill } from '@studio/ui/shared/ui/ambient-backdrop/ambient-backdrop-still.ts';
 import { DownloadIcon } from '@studio/icons/shared/ui/download.ts';
 import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
 import { Eyebrow } from '@studio/ui/shared/ui/eyebrow/eyebrow.ts';
@@ -161,7 +162,8 @@ const ResultCardNote = <Msg>(h: Html.H<Msg>, options: ResultCardPictureOptions) 
 };
 
 /**
- * The picture of an image, drawn from the base64 preview the tool result carries, or its note where there is none.
+ * The picture of an image, drawn from the base64 preview the tool result carries and contained whole over a blurred
+ * copy of itself, as the Site's viewers draw theirs; or its note where there is none.
  */
 const ResultCardPicture = <Msg>(h: Html.H<Msg>, options: ResultCardPictureOptions) => {
   const { image, ...place } = options.props;
@@ -171,12 +173,19 @@ const ResultCardPicture = <Msg>(h: Html.H<Msg>, options: ResultCardPictureOption
       return ResultCardNote(h, options);
     },
     onSome: (preview) => {
-      return h.img
-        .attrs({
-          alt: imageName(place),
-          src: `data:${preview.mime};base64,${preview.data}`,
-        })
-        .class(styles.picture);
+      const src = `data:${preview.mime};base64,${preview.data}`;
+
+      return h.div.class(styles.still).children(
+        AmbientBackdropStill(h, {
+          props: src,
+        }),
+        h.img
+          .attrs({
+            alt: imageName(place),
+            src,
+          })
+          .class(styles.picture),
+      );
     },
   });
 };

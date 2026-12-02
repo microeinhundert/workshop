@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
@@ -20,7 +21,7 @@ const DRAFT = Locator.attr('aria-label', 'Draft');
 /**
  * The picture of a thumbnail.
  */
-const PICTURE = Locator.tag('img');
+const PICTURE = HtmlLocator.role('img');
 
 describe('Widget app scenes', () => {
   it.effect('shows a loading card that announces what loads until the host sends its tool result', () => {

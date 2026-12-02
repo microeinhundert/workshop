@@ -7,6 +7,7 @@ import { runStudioProgram, type StudioProgram } from '#src/app/http/effect-bound
 import { BrowserAssets, type FrontendAssets } from '#src/app/http/frontend-assets.ts';
 import { newNonce, withPagePolicy } from '#src/app/http/page-csp-policy.ts';
 import { requestForm } from '#src/app/http/request-form.ts';
+import { signInFirst } from '#src/app/http/sign-in-redirect.ts';
 import type { StudioEndpoint } from '#src/app/http/studio-route.ts';
 import { asViewerInScope, Viewer } from '#src/app/views/viewer.ts';
 
@@ -35,37 +36,48 @@ export type RouteParams = {
 type ProgramBuilder = (page: PageRequest, params: RouteParams) => StudioProgram;
 
 /**
- * The action answering a signed-in user's request with the program built for it, logged under the route's pattern: the
- * user is the request's viewer, the route's parameters are handed on as the URL holds them, a form action reads its form
- * and an HTML document is protected by the page policy of its nonce, which allows Flickr's image host while the Flickr
- * adapter is on. A request that is not signed in is answered with its
- * failure before anything else is read.
+ * The answer of a signed-in user's request: the program built for it runs as the user, the route's parameters are
+ * handed on as the URL holds them, a form action reads its form and an HTML document is protected by the page policy of
+ * its nonce, which allows Flickr's image host while the Flickr adapter is on.
+ */
+const signedInAnswer = Effect.fnUntraced(function* (build: ProgramBuilder, viewer: Viewer['Service']) {
+  const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
+  const browserAssets = yield* BrowserAssets;
+  const url = yield* requestUrl;
+  const params = yield* HttpRouter.params;
+  const form = yield* requestForm(httpServerRequest);
+  const nonce = yield* newNonce;
+  const flickr = yield* isFlickrOn;
+
+  const response = yield* build(
+    {
+      assets: browserAssets,
+      form,
+      nonce,
+      request: httpServerRequest,
+      url,
+    },
+    params,
+  ).pipe(asViewerInScope, Effect.provideService(Viewer, viewer));
+
+  return withPagePolicy(response, nonce, flickr);
+});
+
+/**
+ * The action answering a Studio request, logged under the route's pattern: a signed-in user gets the answer built for
+ * the request; a request that is not signed in is answered before anything else is read, a person opening the URL
+ * being sent through the platform's sign-in and back, and any other request getting its failure.
  */
 export const userAction = (route: StudioEndpoint, build: ProgramBuilder) => {
   return runStudioProgram(
     route.route.path,
-    Effect.gen(function* () {
-      const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
-      const viewer = yield* requestViewer;
-      const browserAssets = yield* BrowserAssets;
-      const url = yield* requestUrl;
-      const params = yield* HttpRouter.params;
-      const form = yield* requestForm(httpServerRequest);
-      const nonce = yield* newNonce;
-      const flickr = yield* isFlickrOn;
-
-      const response = yield* build(
-        {
-          assets: browserAssets,
-          form,
-          nonce,
-          request: httpServerRequest,
-          url,
+    requestViewer.pipe(
+      Effect.matchEffect({
+        onFailure: signInFirst,
+        onSuccess: (viewer) => {
+          return signedInAnswer(build, viewer);
         },
-        params,
-      ).pipe(asViewerInScope, Effect.provideService(Viewer, viewer));
-
-      return withPagePolicy(response, nonce, flickr);
-    }),
+      }),
+    ),
   );
 };

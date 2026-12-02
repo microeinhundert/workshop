@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 
+import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
@@ -23,7 +24,7 @@ describe('Draft card without thumbnails scene', () => {
       const scene = yield* widgetSceneShowing(result);
 
       scene
-        .expect(Locator.tag('img'))
+        .expect(HtmlLocator.role('img'))
         .toBeAbsent()
         .expect(
           Locator.text('Preview unavailable', {

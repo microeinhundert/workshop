@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 
 import { Component } from '@effect/ui';
+import { HtmlLocator } from '@effect/ui/html/testing';
 import { Locator } from '@effect/ui/testing';
 import { describe, it } from '@effect/vitest';
 import { Effect, type Schema } from 'effect';
@@ -74,6 +75,11 @@ const opening = (url: string) => {
  */
 const BUTTONS = Locator.tag('button');
 
+/**
+ * The pictures a person is shown, by their accessible names; each picture's blurred copy is hidden.
+ */
+const PICTURES = HtmlLocator.role('img');
+
 describe('Widget result card scenes', () => {
   it.effect('shows a single result with its header, picture, summary and two buttons', () => {
     return Effect.gen(function* () {
@@ -95,16 +101,16 @@ describe('Widget result card scenes', () => {
     return Effect.gen(function* () {
       const scene = yield* widgetSceneShowing(toolResultOf([finishedImage('request-1'), finishedImage('request-2'), pendingImage('request-3')]));
 
-      scene.expect(Locator.text('Group · 3 images · FLUX 3 Image')).toExist().expect(Locator.tag('article')).toHaveCount(3).expect(Locator.tag('img')).toHaveCount(2).expect(BUTTONS).toHaveCount(4);
+      scene.expect(Locator.text('Group · 3 images · FLUX 3 Image')).toExist().expect(Locator.tag('article')).toHaveCount(3).expect(PICTURES).toHaveCount(2).expect(BUTTONS).toHaveCount(4);
     });
   });
 
-  it.effect('shows a single result without a preview as its note beside labelled Download and Details buttons', () => {
+  it.effect('shows a single result without a preview as its note above labelled Download and Details buttons', () => {
     return Effect.gen(function* () {
       const { preview: _preview, ...withoutPreview } = finishedImage('request-1');
       const scene = yield* widgetSceneShowing(toolResultOf([withoutPreview]));
 
-      scene.expect(Locator.text('Preview not included')).toExist().expect(Locator.text('Download')).toExist().expect(Locator.text('Details')).toExist().expect(Locator.tag('img')).toBeAbsent();
+      scene.expect(Locator.text('Preview not included')).toExist().expect(Locator.text('Download')).toExist().expect(Locator.text('Details')).toExist().expect(PICTURES).toBeAbsent();
     });
   });
 

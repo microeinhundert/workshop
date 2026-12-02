@@ -2,6 +2,7 @@ import { Array, Effect, Function, Match, Option, pipe, Predicate, Result, String
 import { Headers, HttpServerRequest, type HttpServerResponse, Url } from 'effect/http';
 
 import { errorResponse } from '#src/app/http/error-responses.ts';
+import { fetchMetadata } from '#src/app/http/fetch-metadata.ts';
 import { ForbiddenError } from '#src/app/http/inbound-failures.ts';
 
 /**
@@ -71,7 +72,7 @@ const isCrossOriginWrite = (request: HttpServerRequest.HttpServerRequest) => {
     return false;
   }
 
-  const site = pipe(headerValue(request.headers, 'sec-fetch-site'), Option.map(String.toLowerCase), Option.getOrElse(Function.constant('')));
+  const site = Option.getOrElse(fetchMetadata(request.headers, 'sec-fetch-site'), Function.constant(''));
 
   return Match.value(site).pipe(
     Match.whenOr('same-origin', 'none', Function.constFalse),
