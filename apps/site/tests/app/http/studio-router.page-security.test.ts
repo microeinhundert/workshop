@@ -85,6 +85,36 @@ describe('Private page response security', () => {
     });
   });
 
+  it.effect('sends a signed-out person opening a page through the ChatGPT sign-in, back to the page', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+
+      const response = yield* fixture.get('/library?favorites=true', {
+        headers: {
+          'sec-fetch-mode': 'navigate',
+        },
+        user: null,
+      });
+
+      assert.deepStrictEqual([response.status, response.headers.get('location'), response.headers.get('cache-control')], [303, '/signin-with-chatgpt?return_to=%2Flibrary%3Ffavorites%3Dtrue', 'private, no-store']);
+    });
+  });
+
+  it.effect('sends a signed-out person opening a download through the ChatGPT sign-in, back to the download', () => {
+    return Effect.gen(function* () {
+      const fixture = yield* studio();
+
+      const response = yield* fixture.get('/download/draft/job', {
+        headers: {
+          'sec-fetch-mode': 'navigate',
+        },
+        user: null,
+      });
+
+      assert.deepStrictEqual([response.status, response.headers.get('location')], [303, '/signin-with-chatgpt?return_to=%2Fdownload%2Fdraft%2Fjob']);
+    });
+  });
+
   it.effect('shares its CSP nonce between scripts and styles for frame navigation', () => {
     return Effect.gen(function* () {
       const fixture = yield* studio();
