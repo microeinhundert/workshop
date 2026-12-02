@@ -16,7 +16,7 @@ import { uiRules } from './lint/registry/ui-rules.ts';
  */
 export default definePlugin({
   meta: {
-    name: 'studio',
+    name: 'house',
   },
   rules: Record.map(
     {

@@ -22,7 +22,7 @@ const PAYLOAD_ERROR = {
   messageId: 'payload',
 };
 
-ruleTester.run('studio/log-event-name', logEventName, {
+ruleTester.run('house/log-event-name', logEventName, {
   invalid: [
     {
       code: "import * as Fx from 'effect/Effect'; const logged = Fx.logWarning('reload_mark_unavailable', unavailable);",

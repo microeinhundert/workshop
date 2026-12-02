@@ -1,5 +1,5 @@
 import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -21,8 +21,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
  * this package's import alias and exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
-  ...STUDIO_LINT,
-  overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+  ...HOUSE_LINT,
+  overrides: [...(HOUSE_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
 export default defineConfig({

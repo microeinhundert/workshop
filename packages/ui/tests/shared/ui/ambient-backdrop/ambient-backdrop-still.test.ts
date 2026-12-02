@@ -27,10 +27,7 @@ layer(TestHost.layer())('AmbientBackdropStill view', (it) => {
       const backdrop = view.querySelector('span');
       const image = backdrop?.querySelector('img');
 
-      assert.deepStrictEqual(
-        [backdrop?.className, backdrop?.getAttribute('aria-hidden'), image?.className, image?.getAttribute('alt'), image?.getAttribute('src')],
-        [styles.backdrop, 'true', styles.ambient, '', 'data:image/png;base64,AAAA'],
-      );
+      assert.deepStrictEqual([backdrop?.className, backdrop?.getAttribute('aria-hidden'), image?.className, image?.getAttribute('alt'), image?.getAttribute('src')], [styles.backdrop, 'true', styles.ambient, '', 'data:image/png;base64,AAAA']);
     });
   });
 });

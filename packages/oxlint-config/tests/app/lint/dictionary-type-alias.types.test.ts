@@ -3,7 +3,7 @@ import type { Record } from 'effect';
 
 /**
  * The dictionary forms under test. The interface is declared in a global declaration, where
- * `studio/dictionary-type-alias` leaves it alone.
+ * `house/dictionary-type-alias` leaves it alone.
  */
 declare global {
   /**

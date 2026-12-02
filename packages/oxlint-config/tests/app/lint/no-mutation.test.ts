@@ -3,9 +3,9 @@ import { describe } from '@effect/vitest';
 import { noMutation } from '#src/app/lint/no-mutation.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-describe('studio/no-mutation', () => {
+describe('house/no-mutation', () => {
   describe('points a browser global at the layer seam', () => {
-    ruleTester.run('studio/no-mutation', noMutation, {
+    ruleTester.run('house/no-mutation', noMutation, {
       invalid: [
         {
           code: "Object.defineProperty(navigator, 'clipboard', { value: stub });",
@@ -40,7 +40,7 @@ describe('studio/no-mutation', () => {
   });
 
   describe('accepts derived values and Effect containers', () => {
-    ruleTester.run('studio/no-mutation', noMutation, {
+    ruleTester.run('house/no-mutation', noMutation, {
       invalid: [],
       valid: [
         'const next = { ...point, x: 1 };',
@@ -57,14 +57,14 @@ describe('studio/no-mutation', () => {
   });
 
   describe('allows a constructor to initialize its instance', () => {
-    ruleTester.run('studio/no-mutation', noMutation, {
+    ruleTester.run('house/no-mutation', noMutation, {
       invalid: [],
       valid: ['class Point { constructor(x) { this.x = x; this.count = 0; this.count++; } }', 'class Point { constructor(pair) { [this.x, this.y] = pair; } }'],
     });
   });
 
   describe('reports writes to object members', () => {
-    ruleTester.run('studio/no-mutation', noMutation, {
+    ruleTester.run('house/no-mutation', noMutation, {
       invalid: [
         {
           code: 'point.x = 1;',

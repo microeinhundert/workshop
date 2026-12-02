@@ -62,17 +62,17 @@ const makeProbe = Effect.fn('makeProbe')(function* ([firstText, secondText]: Pro
   const config = path.join(root, 'oxlint.json');
   const first = path.join(root, 'first.ts');
   const second = path.join(root, 'second.ts');
-  const specifier = path.join(import.meta.dirname, '..', '..', '..', 'src', 'app', 'studio-plugin.ts');
+  const specifier = path.join(import.meta.dirname, '..', '..', '..', 'src', 'app', 'house-plugin.ts');
 
   const configText = yield* Schema.encodeEffect(OxlintConfig)({
     jsPlugins: [
       {
-        name: 'studio',
+        name: 'house',
         specifier,
       },
     ],
     rules: {
-      'studio/require-readable-spacing': 'error',
+      'house/require-readable-spacing': 'error',
     },
   });
 
@@ -116,7 +116,7 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.seconds(15));
  */
 const FIXED_CONTENTS: ProbeTexts = ['export const a = 1;\n\n/** Attached to b. */\nexport const b = 2;\n', 'export function f() {\nconst a = 1;\nconst b = 2;\n\nreturn a + b;\n}\n'];
 
-layer(NodeServices.layer)('studio/require-readable-spacing through the Oxlint CLI', (it) => {
+layer(NodeServices.layer)('house/require-readable-spacing through the Oxlint CLI', (it) => {
   it.effect(
     'rejects unspaced statements in multiple files',
     () => {

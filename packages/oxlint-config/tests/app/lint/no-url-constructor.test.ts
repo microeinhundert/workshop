@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'urlConstructor',
 };
 
-ruleTester.run('studio/no-url-constructor', noUrlConstructor, {
+ruleTester.run('house/no-url-constructor', noUrlConstructor, {
   invalid: [
     {
       code: "const { URL: Address } = globalThis; const url = new Address('https://example.com/path');",

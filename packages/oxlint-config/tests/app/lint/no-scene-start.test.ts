@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'sceneStart',
 };
 
-ruleTester.run('studio/no-scene-start', noSceneStart, {
+ruleTester.run('house/no-scene-start', noSceneStart, {
   invalid: [
     {
       code: "import { HtmlScene } from '@effect/ui/html/testing';\nconst scene = HtmlScene.start(Card, props);",

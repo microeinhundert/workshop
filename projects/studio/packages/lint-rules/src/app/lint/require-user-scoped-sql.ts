@@ -1,12 +1,11 @@
+import { childNodes, type VisitorKeys } from '@studio/oxlint-config/rule-kit/child-nodes.ts';
+import { memberName } from '@studio/oxlint-config/rule-kit/member-name.ts';
+import { ancestorsBelowProgram } from '@studio/oxlint-config/rule-kit/node-ancestors.ts';
+import { type IdentifierNode, isNodeOfType } from '@studio/oxlint-config/rule-kit/node-types.ts';
+import { resolveVariable } from '@studio/oxlint-config/rule-kit/scope.ts';
+import { staticKeyName } from '@studio/oxlint-config/rule-kit/static-name.ts';
 import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
 import { type Context, defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
-
-import { childNodes, type VisitorKeys } from '../../shared/lib/child-nodes.ts';
-import { memberName } from '../../shared/lib/member-name.ts';
-import { ancestorsBelowProgram } from '../../shared/lib/node-ancestors.ts';
-import { type IdentifierNode, isNodeOfType } from '../../shared/lib/node-types.ts';
-import { resolveVariable } from '../../shared/lib/scope.ts';
-import { staticKeyName } from '../../shared/lib/static-name.ts';
 
 /**
  * The adapters the rule checks: a feature's `api/sql-*.ts` modules, the ports of one signed-in user.

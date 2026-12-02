@@ -2,7 +2,7 @@ import { reactRouter } from '@react-router/dev/vite';
 import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
 import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
-import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@studio/oxlint-config/preset';
 import tailwindcss from '@tailwindcss/vite';
 import { Array } from 'effect';
 import { fumadocsMdx } from 'fumadocs-mdx/vite';
@@ -21,8 +21,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // the executables it names, so they keep the folders the guides show rather than the package's layout.
     files: ['examples/**'],
     rules: {
+      'house/package-layout': 'off',
       'import/no-default-export': 'off',
-      'studio/package-layout': 'off',
     },
   },
   {
@@ -39,7 +39,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // its own effect and hands its caller the promise it awaits.
     files: ['react-router.config.ts', 'src/pages/**/*-page.tsx', 'src/app/http/llms-full.ts', 'src/app/http/page-markdown.ts', 'src/app/http/social-card.ts', 'src/shared/lib/docs-llms.ts'],
     rules: {
-      'studio/no-detached-effect-run': 'off',
+      'house/no-detached-effect-run': 'off',
     },
   },
   {
@@ -62,7 +62,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['tests/helpers/in-page.ts'],
     rules: {
       ...PRE_EFFECT_MODULE_RULES,
-      'studio/no-import-in-page-function': [
+      'house/no-import-in-page-function': [
         'error',
         {
           everyFunction: true,
@@ -78,10 +78,10 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // Its patterns are built from the fixed glossary terms (`GLOSSARY_TERMS`), each letter escaped, never from input.
     files: ['src/shared/model/glossary-links.ts'],
     rules: {
+      'house/no-mutation': 'off',
+      'house/no-unchecked-dynamic-regexp': 'off',
+      'house/readonly-types': 'off',
       'no-param-reassign': 'off',
-      'studio/no-mutation': 'off',
-      'studio/no-unchecked-dynamic-regexp': 'off',
-      'studio/readonly-types': 'off',
     },
   },
 ];
@@ -91,8 +91,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
  * package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
-  ...STUDIO_LINT,
-  overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+  ...HOUSE_LINT,
+  overrides: [...(HOUSE_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
 export default defineConfig({

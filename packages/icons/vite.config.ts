@@ -1,6 +1,6 @@
-import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
-  lint: STUDIO_LINT,
+  lint: HOUSE_LINT,
 });

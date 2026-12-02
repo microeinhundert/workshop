@@ -14,9 +14,9 @@
   "scripts": {
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "lint": "studio-lint",
+    "lint": "house-lint",
     "test": "vp test --project unit",
-    "test:coverage": "STUDIO_COVERAGE=true vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
     "test:live": "vp test --project live",
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },

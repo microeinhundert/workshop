@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'nonObjectRow',
 };
 
-ruleTester.run('studio/each-object-rows', eachObjectRows, {
+ruleTester.run('house/each-object-rows', eachObjectRows, {
   invalid: [
     {
       code: "import { it } from '@effect/vitest'; it.each(['draft', 'review'])('waits at the %s stage', (stage) => { check(stage); });",

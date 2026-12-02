@@ -36,7 +36,7 @@ const INLINE_ERROR = {
   messageId: 'makeInline',
 };
 
-ruleTester.run('studio/prefer-lookup-table', preferLookupTable, {
+ruleTester.run('house/prefer-lookup-table', preferLookupTable, {
   invalid: [
     {
       code: "export const LABELS: { readonly [Key in Scene]: string } = { a: 'A', b: 'B' };",

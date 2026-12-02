@@ -4,7 +4,7 @@ import type { OxlintConfig } from 'vite-plus/lint';
 
 /**
  * Site files where a house rule or an Effect replacement does not apply, each with its reason. The `*Unsafe` APIs of
- * `studio/no-unsafe-effect-apis` throw instead of failing in the error channel, or act outside a runtime; an override
+ * `house/no-unsafe-effect-apis` throw instead of failing in the error channel, or act outside a runtime; an override
  * replaces the rule's options, so it lists exactly the APIs its own files use.
  */
 export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
@@ -14,14 +14,14 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // form with `novalidate` whose own messages carry the key redacted.
     files: ['src/features/connections/ui/connection-key-form/connection-key-form.ts'],
     rules: {
-      'studio/prefer-kit-form': 'off',
+      'house/prefer-kit-form': 'off',
     },
   },
   {
     // `cancelStream` is the one place that cancels a stream: it forks the cancel and never waits for it.
     files: ['src/shared/lib/cancelled-stream.ts'],
     rules: {
-      'studio/no-awaited-stream-cancel': 'off',
+      'house/no-awaited-stream-cancel': 'off',
     },
   },
   {
@@ -29,13 +29,13 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // loads the Worker as the module's default export.
     files: ['src/app/worker.ts'],
     rules: {
-      'import/no-default-export': 'off',
-      'studio/no-unsafe-effect-apis': [
+      'house/no-unsafe-effect-apis': [
         'error',
         {
           allow: ['Layer.makeMemoMapUnsafe'],
         },
       ],
+      'import/no-default-export': 'off',
     },
   },
   {
@@ -50,7 +50,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'src/pages/groups/group-page/group-page-stand-in.ts',
     ],
     rules: {
-      'studio/no-unsafe-effect-apis': [
+      'house/no-unsafe-effect-apis': [
         'error',
         {
           allow: ['DateTime.makeUnsafe'],
@@ -62,7 +62,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // Error bodies are acyclic data without BigInts, which JSON always serializes.
     files: ['src/app/http/error-responses.ts'],
     rules: {
-      'studio/no-unsafe-effect-apis': [
+      'house/no-unsafe-effect-apis': [
         'error',
         {
           allow: ['HttpServerResponse.jsonUnsafe'],
@@ -75,7 +75,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // house rules).
     files: ['tests/**'],
     rules: {
-      'studio/no-unsafe-effect-apis': [
+      'house/no-unsafe-effect-apis': [
         'error',
         {
           allow: ['ByteSize.toNumberUnsafe', 'DateTime.makeUnsafe'],
@@ -87,7 +87,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The test clock's `nowUnsafe` answers synchronously from the `Ref` the test owns.
     files: ['tests/app/lib/studio-service.polling-deadline.test.ts', 'tests/app/lib/studio-service.polling-window.test.ts'],
     rules: {
-      'studio/no-unsafe-effect-apis': [
+      'house/no-unsafe-effect-apis': [
         'error',
         {
           allow: ['Ref.getUnsafe'],
@@ -100,7 +100,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // directly.
     files: ['tests/features/drafts/api/chat-image-source.lifecycle.test.ts'],
     rules: {
-      'studio/no-unsafe-effect-apis': [
+      'house/no-unsafe-effect-apis': [
         'error',
         {
           allow: ['Deferred.doneUnsafe'],
@@ -112,7 +112,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The tests' `SecureRandom` is the real bytes source, passed as the service's own implementation.
     files: ['tests/helpers/in-memory-ports.ts', 'tests/app/http/page-csp-policy.test.ts'],
     rules: {
-      'studio/no-unsafe-effect-apis': [
+      'house/no-unsafe-effect-apis': [
         'error',
         {
           allow: ['SecureRandom.randomBytesUnsafe'],
@@ -124,7 +124,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The window bridge's listener runs in the window's event dispatch, outside any fiber, and hands each message heard to the stream's queue.
     files: ['src/shared/client/mcp-apps/mcp-apps-window-bridge.ts'],
     rules: {
-      'studio/no-unsafe-effect-apis': [
+      'house/no-unsafe-effect-apis': [
         'error',
         {
           allow: ['Queue.offerUnsafe'],
@@ -136,7 +136,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The shifted clock implements the `Clock` interface, whose synchronous readings it answers from the underlying clock's.
     files: ['src/app/dev-clock.ts'],
     rules: {
-      'studio/no-unsafe-effect-apis': [
+      'house/no-unsafe-effect-apis': [
         'error',
         {
           allow: ['.currentTimeMillisUnsafe', '.currentTimeNanosUnsafe', '.monotonicTimeNanosUnsafe'],
@@ -148,7 +148,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The controlled clock implements the `Clock` interface's synchronous reading from the time the test owns.
     files: ['tests/helpers/controlled-clock.ts'],
     rules: {
-      'studio/no-unsafe-effect-apis': [
+      'house/no-unsafe-effect-apis': [
         'error',
         {
           allow: ['.nowUnsafe'],
@@ -160,14 +160,14 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The Vite configuration starts the build's effects itself, with no application runtime around it.
     files: ['vite.config.ts'],
     rules: {
-      'studio/no-detached-effect-run': 'off',
+      'house/no-detached-effect-run': 'off',
     },
   },
   {
     // A build step's failure never crosses a wire, so its cause may encode.
     files: ['tooling/esbuild-failures.ts'],
     rules: {
-      'studio/no-encoded-failure-cause': 'off',
+      'house/no-encoded-failure-cause': 'off',
     },
   },
   {
@@ -177,7 +177,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // and `page-lifecycle.ts` and `first-paint.ts` need the page's events and frames in the same place anyway.
     files: ['src/app/ui/first-paint.ts', 'src/app/ui/hydrate-entry.ts', 'src/app/ui/page-lifecycle.ts', 'src/app/ui/studio-hydrate.ts', 'src/app/ui/widget-entry.ts', 'src/shared/client/mcp-apps/mcp-apps-window-bridge.ts'],
     rules: {
-      'studio/no-dom-outside-primitives': 'off',
+      'house/no-dom-outside-primitives': 'off',
     },
   },
   {
@@ -185,7 +185,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // studio-origin meta, and touches no global, event or frame.
     files: ['src/app/ui/widget-origin.ts'],
     rules: {
-      'studio/no-dom-outside-primitives': 'off',
+      'house/no-dom-outside-primitives': 'off',
     },
   },
   {
@@ -207,7 +207,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // reaches it, and the Workers pool of Vitest does not support this Vitest version.
     files: ['tests/app/http/studio-router.page-rendering.test.ts'],
     rules: {
-      'studio/no-vitest-spies': 'off',
+      'house/no-vitest-spies': 'off',
     },
   },
   {
@@ -227,7 +227,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The browser has no application runtime: these entry points start the page's effects.
     files: ['src/app/ui/hydrate-entry.ts', 'src/app/ui/page-lifecycle.ts', 'src/app/ui/widget-entry.ts'],
     rules: {
-      'studio/no-detached-effect-run': 'off',
+      'house/no-detached-effect-run': 'off',
     },
   },
   {
@@ -235,7 +235,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // `ignoreCauseLogged`, the one helper that logs and reports a cause before it drops it.
     files: ['src/app/http/effect-boundary.ts', 'src/shared/lib/logged-failures.ts'],
     rules: {
-      'studio/no-catch-cause': 'off',
+      'house/no-catch-cause': 'off',
     },
   },
   {
@@ -243,7 +243,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // tests lift the `Result` of a model function they check as it is, beside the assertion.
     files: ['src/shared/lib/domain-effect.ts', 'tests/**'],
     rules: {
-      'studio/no-effect-from-result': 'off',
+      'house/no-effect-from-result': 'off',
     },
   },
   {
@@ -251,7 +251,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // the whole body of a stub it scripted itself.
     files: ['src/shared/api/byte-stream.ts', 'tests/**'],
     rules: {
-      'studio/no-unbounded-byte-buffer': 'off',
+      'house/no-unbounded-byte-buffer': 'off',
     },
   },
   {
@@ -260,7 +260,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // every `Config` reads. Tests build the record they pass in.
     files: ['src/app/worker.ts', 'src/app/request-database.ts', 'src/app/stored-user-data.ts', 'tests/**'],
     rules: {
-      'studio/no-worker-environment-import': 'off',
+      'house/no-worker-environment-import': 'off',
     },
   },
   {
@@ -268,7 +268,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // a page keys a `Subscription.make` on the prop that carries the route.
     files: ['src/app/ui/studio-app/studio-app.ts'],
     rules: {
-      'studio/router-subscription-in-root': 'off',
+      'house/router-subscription-in-root': 'off',
     },
   },
   {
@@ -277,7 +277,7 @@ export const SITE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // `undefined`.
     files: ['src/shared/api/bounded-download.ts', 'tests/app/worker.artifact.test.ts'],
     rules: {
-      'studio/no-schema-optional': 'off',
+      'house/no-schema-optional': 'off',
     },
   },
 ];

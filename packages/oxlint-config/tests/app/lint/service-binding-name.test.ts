@@ -1,7 +1,7 @@
 import { serviceBindingName } from '#src/app/lint/service-binding-name.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/service-binding-name', serviceBindingName, {
+ruleTester.run('house/service-binding-name', serviceBindingName, {
   invalid: [
     {
       code: 'const run = Pool.use((item) => { return item.read(); });',

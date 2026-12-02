@@ -13,7 +13,7 @@ import { isBroadKeyType } from './widening-target.ts';
  * only the reads: a widened `Record.modify<string, V, V>(TABLE, key, f)` widens the table like a widened `Record.get`.
  * `KEYED_READERS` of `keyed-reads.ts` is the narrower list of functions that read a value by a key (it adds
  * `Struct.get`, `Predicate.hasProperty` and `Object.hasOwn`, which take no type argument that widens), because
- * `studio/prefer-lookup-table` asks for a `LookupTable` only for a table that is read: `modify`, `replace`, `remove` and
+ * `house/prefer-lookup-table` asks for a `LookupTable` only for a table that is read: `modify`, `replace`, `remove` and
  * `pop` build a new record from the table, which a `LookupTable`, whose entries are fixed, does not do. A function that
  * does not take a key (`Record.map`, `Record.filter`) takes its type arguments for other purposes, and widens nothing by
  * them.

@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'interpolatedJson',
 };
 
-ruleTester.run('studio/no-interpolated-json', noInterpolatedJson, {
+ruleTester.run('house/no-interpolated-json', noInterpolatedJson, {
   invalid: [
     {
       code: 'const body = `{"name":"${name}"}`;',

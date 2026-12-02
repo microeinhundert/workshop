@@ -22,7 +22,7 @@ const PIPED_STEP = {
   messageId: 'pipedSubjectStep',
 };
 
-ruleTester.run('studio/prefer-pipe', preferPipe, {
+ruleTester.run('house/prefer-pipe', preferPipe, {
   invalid: [
     {
       code: 'Array.reverse(Array.map(Array.filter(items, isLive), image));',

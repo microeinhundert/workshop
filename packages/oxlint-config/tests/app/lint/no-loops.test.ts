@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'loop',
 };
 
-ruleTester.run('studio/no-loops', noLoops, {
+ruleTester.run('house/no-loops', noLoops, {
   invalid: [
     {
       code: 'for (let index = 0; index < 3; index += 1) {}',

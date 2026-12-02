@@ -1,6 +1,6 @@
 import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
-import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 import { configDefaults } from 'vite-plus/test/config';
@@ -26,7 +26,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // paths; the same exemption as the entry of `@studio/effect-kit`.
     files: ['src/app/effect.ts', 'src/app/effect-cli.ts', 'src/app/effect-platform-node.ts', 'src/app/effect-process.ts', 'src/app/effect-testing.ts', 'src/app/github-adapter.ts', 'src/app/harness-kit.ts', 'src/app/jira-adapter.ts', 'src/app/testing.ts'],
     rules: {
-      'studio/no-re-export': 'off',
+      'house/no-re-export': 'off',
     },
   },
   {
@@ -35,14 +35,14 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // their causes may encode.
     files: ['src/features/power/model/power-failures.ts', 'src/shared/model/protocol-failures.ts', 'tooling/coverage-matrix/coverage-matrix-failures.ts', 'tooling/instruction-count/measurement-failures.ts'],
     rules: {
-      'studio/no-encoded-failure-cause': 'off',
+      'house/no-encoded-failure-cause': 'off',
     },
   },
   {
     // The one list of the editing tools, which every Policy reads.
     files: ['src/features/protection/model/editing-tools.ts'],
     rules: {
-      'studio/no-editing-tools-copy': 'off',
+      'house/no-editing-tools-copy': 'off',
     },
   },
   {
@@ -83,7 +83,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
       'effecttsgo/process-env': 'off',
       'effecttsgo/strict-effect-provide': 'off',
       'eslint/no-restricted-properties': 'off',
-      'studio/no-mutation': 'off',
+      'house/no-mutation': 'off',
     },
   },
   {
@@ -99,7 +99,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // becomes a `RegExp`.
     files: ['src/shared/model/regexp-text.ts'],
     rules: {
-      'studio/no-unchecked-dynamic-regexp': 'off',
+      'house/no-unchecked-dynamic-regexp': 'off',
     },
   },
   {
@@ -126,8 +126,8 @@ const TIMING_SUITES = ['tests/app/cli.startup.test.ts'];
  * this package's import alias and exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
-  ...STUDIO_LINT,
-  overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+  ...HOUSE_LINT,
+  overrides: [...(HOUSE_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
 export default defineConfig({

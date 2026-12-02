@@ -1,5 +1,5 @@
 import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -30,7 +30,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // `@studio/shell-syntax` instead of from deep paths; the same exemption as the entry of `@studio/effect-kit`.
     files: ['src/app/shell-syntax.ts'],
     rules: {
-      'studio/no-re-export': 'off',
+      'house/no-re-export': 'off',
     },
   },
 ];
@@ -40,8 +40,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
  * package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
-  ...STUDIO_LINT,
-  overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+  ...HOUSE_LINT,
+  overrides: [...(HOUSE_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
 export default defineConfig({

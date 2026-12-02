@@ -1,5 +1,7 @@
+import { STUDIO_RULES } from '@microeinhundert/studio-lint-rules/rules';
 import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@studio/oxlint-config/preset';
+import { withRulePlugins } from '@studio/oxlint-config/rule-plugins';
 import { STUDIO_CSS, studioCssModules } from '@studio/vite-plugins/css-modules';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -7,21 +9,26 @@ import { playwright } from 'vite-plus/test/browser-playwright';
 import { configDefaults } from 'vite-plus/test/config';
 
 /**
+ * The house preset with the Studio's own rules.
+ */
+const PRESET_WITH_STUDIO_RULES = withRulePlugins(HOUSE_LINT, [STUDIO_RULES]);
+
+/**
  * The UI kit's Oxlint configuration: the Studio's shared preset and the kit's architecture rule (the `ui` plugin in
  * `tooling/lint/`). The generated class-name typings are not linted.
  */
 const UI_LINT: OxlintConfig = {
-  ...STUDIO_LINT,
+  ...PRESET_WITH_STUDIO_RULES,
   ignorePatterns: ['src/**/*.module.css.d.ts'],
-  jsPlugins: [...(STUDIO_LINT.jsPlugins ?? []), './tooling/lint/ui-plugin.ts'],
+  jsPlugins: [...(PRESET_WITH_STUDIO_RULES.jsPlugins ?? []), './tooling/lint/ui-plugin.ts'],
   overrides: [
-    ...(STUDIO_LINT.overrides ?? []),
+    ...(PRESET_WITH_STUDIO_RULES.overrides ?? []),
     {
       // A DOM listener or a resize observer offers to its stream's queue during the event's dispatch, outside the
       // stream's fiber, as `Stream.fromEventListener` does (`reportEach`, `boxWidths`).
       files: ['src/shared/lib/event-streams.ts', 'src/shared/lib/box-widths.ts'],
       rules: {
-        'studio/no-unsafe-effect-apis': [
+        'house/no-unsafe-effect-apis': [
           'error',
           {
             allow: ['Queue.offerUnsafe'],
@@ -34,7 +41,7 @@ const UI_LINT: OxlintConfig = {
       // uninterruptible acquire, where waiting on the fiber never ends.
       files: ['tests/shared/ui/motion/motion.cut-short.test.ts'],
       rules: {
-        'studio/no-unsafe-effect-apis': [
+        'house/no-unsafe-effect-apis': [
           'error',
           {
             allow: ['.interruptUnsafe'],
@@ -46,7 +53,7 @@ const UI_LINT: OxlintConfig = {
       // The kit's primitives and their event and gesture streams are where the DOM is read, so components need not.
       files: ['src/shared/ui/**', 'src/shared/lib/**'],
       rules: {
-        'studio/no-dom-outside-primitives': 'off',
+        'house/no-dom-outside-primitives': 'off',
       },
     },
     {
@@ -54,12 +61,12 @@ const UI_LINT: OxlintConfig = {
       // Promise has no other way to say so.
       files: ['tests/helpers/recording-element.ts'],
       rules: {
-        'studio/no-try-catch-in-tests': 'off',
+        'house/no-try-catch-in-tests': 'off',
       },
     },
   ],
   rules: {
-    ...STUDIO_LINT.rules,
+    ...PRESET_WITH_STUDIO_RULES.rules,
     'ui/hexagonal-architecture': 'error',
   },
 };

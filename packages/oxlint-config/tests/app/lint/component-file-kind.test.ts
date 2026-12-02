@@ -11,7 +11,7 @@ const HTML = "import { Html } from '@effect/ui/html';\n";
  */
 const DEFINITION = `${HTML}export const GroupPageNoDeps = Html.component({ name: 'GroupPage' }).make({ view });`;
 
-ruleTester.run('studio/component-file-kind', componentFileKind, {
+ruleTester.run('house/component-file-kind', componentFileKind, {
   invalid: [
     {
       code: 'export const GroupPageCommandsView = (h) => { return h.div; };',

@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'discardedOptionMap',
 };
 
-ruleTester.run('studio/no-discarded-option-map', noDiscardedOptionMap, {
+ruleTester.run('house/no-discarded-option-map', noDiscardedOptionMap, {
   invalid: [
     {
       code: "import { Option as O } from 'effect'; O.map(found, close);",

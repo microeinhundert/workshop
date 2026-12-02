@@ -70,8 +70,8 @@ const DUALS: readonly (readonly [string, number])[] = [
   ['transposeMapOption', 2],
 ];
 
-describe('studio/result-function-name constructors', () => {
-  ruleTester.run('studio/result-function-name', resultFunctionName, {
+describe('house/result-function-name constructors', () => {
+  ruleTester.run('house/result-function-name', resultFunctionName, {
     invalid: [
       ...Array.map(FUNCTIONS, (name) => {
         return {

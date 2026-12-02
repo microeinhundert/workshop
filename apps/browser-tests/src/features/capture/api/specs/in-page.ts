@@ -14,7 +14,7 @@
 // - It keeps any state in the page itself, such as its performance marks.
 //
 // The exported constants are for the Node side, which passes them in as arguments. Node-side helpers belong in
-// `prepare-page.ts` or the spec, never here. `studio/no-import-in-page-function` with `everyFunction` enforces the first
+// `prepare-page.ts` or the spec, never here. `house/no-import-in-page-function` with `everyFunction` enforces the first
 // rule for every function in this file. The override for this file in `vite.config.ts` turns off the rules that would
 // require Effect modules or forbid the DOM.
 

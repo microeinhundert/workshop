@@ -2,7 +2,7 @@
 // `evaluate`, which sends only the function's source text to the page. Nothing from the module's scope travels with
 // it, so each function references no import, no module constant and no other function of the module (type imports are
 // erased and fine), defines its helpers inside its own body, uses the page's own arrays, strings and the DOM rather
-// than `effect`, and returns JSON-serializable data. `studio/no-import-in-page-function` with `everyFunction` enforces
+// than `effect`, and returns JSON-serializable data. `house/no-import-in-page-function` with `everyFunction` enforces
 // the first rule for every function in this file; the override for this file in `vite.config.ts` turns off the rules
 // that would require Effect modules.
 

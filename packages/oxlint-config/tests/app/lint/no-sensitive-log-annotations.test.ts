@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'sensitiveAnnotation',
 };
 
-ruleTester.run('studio/no-sensitive-log-annotations', noSensitiveLogAnnotations, {
+ruleTester.run('house/no-sensitive-log-annotations', noSensitiveLogAnnotations, {
   invalid: [
     {
       code: "import { Effect as Fx } from 'effect'; const logged = Fx.logInfo('studio_request').pipe(Fx.annotateLogs({ requestId, url: request.url }));",

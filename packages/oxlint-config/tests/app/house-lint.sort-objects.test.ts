@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { STUDIO_LINT } from '#src/app/studio-lint.ts';
+import { HOUSE_LINT } from '#src/app/house-lint.ts';
 import { lintProbe, type ProbeModule } from '#tests/helpers/oxlint-probe.ts';
 
 /**
@@ -31,9 +31,9 @@ layer(NodeServices.layer)('the sort-objects entry of the preset, run through the
             },
           ],
           rules: {
-            'perfectionist/sort-objects': STUDIO_LINT.rules?.['perfectionist/sort-objects'],
+            'perfectionist/sort-objects': HOUSE_LINT.rules?.['perfectionist/sort-objects'],
           },
-          settings: STUDIO_LINT.settings,
+          settings: HOUSE_LINT.settings,
         },
         [ORDERED_MAP],
         ['--fix'],

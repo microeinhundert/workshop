@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'moduleScopeRun',
 };
 
-ruleTester.run('studio/no-module-scope-run', noModuleScopeRun, {
+ruleTester.run('house/no-module-scope-run', noModuleScopeRun, {
   invalid: [
     {
       code: "import * as Fx from 'effect/Effect'; const observed = Fx.runSync(decodeObserved(JSON_TEXT));",

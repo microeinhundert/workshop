@@ -22,7 +22,7 @@ const ASYNC_CALL = {
   messageId: 'asyncCall',
 };
 
-ruleTester.run('studio/prefer-top-level-await', preferTopLevelAwait, {
+ruleTester.run('house/prefer-top-level-await', preferTopLevelAwait, {
   invalid: [
     {
       code: "const response = fetch('/'); response.catch(() => { return 1; });",

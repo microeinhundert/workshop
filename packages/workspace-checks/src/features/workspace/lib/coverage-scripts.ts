@@ -4,11 +4,11 @@ import { workspaceFolderList } from '#src/shared/api/workspaces.ts';
 
 /**
  * The one form a package's `test:coverage` script takes: environment assignments, the coverage switch among them, then
- * `vp test` with no argument of its own. The package's `vite.config.ts` turns the coverage on from `STUDIO_COVERAGE`, so
+ * `vp test` with no argument of its own. The package's `vite.config.ts` turns the coverage on from `HOUSE_COVERAGE`, so
  * the arguments after `npm run test:coverage --` (`run`, files, `--run`) read as they would after `vp test`; a script
  * ending in a flag takes a trailing `run` as that flag's value or as a file filter instead.
  */
-const OPEN_COVERAGE_SCRIPT = /^(?:\w+=\S+ )*STUDIO_COVERAGE=true (?:\w+=\S+ )*vp test$/u;
+const OPEN_COVERAGE_SCRIPT = /^(?:\w+=\S+ )*HOUSE_COVERAGE=true (?:\w+=\S+ )*vp test$/u;
 
 /**
  * The `test:coverage` scripts of the workspace, by package folder relative to the repository root (`apps/site`).

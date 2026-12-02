@@ -24,9 +24,9 @@ const MOCK_IMPORT = {
   messageId: 'mockImport',
 };
 
-describe('studio/no-vitest-spies', () => {
+describe('house/no-vitest-spies', () => {
   describe('rejects creating spies and stubs', () => {
-    ruleTester.run('studio/no-vitest-spies', noVitestSpies, {
+    ruleTester.run('house/no-vitest-spies', noVitestSpies, {
       invalid: [
         {
           code: "import { vi as mocks } from 'vitest'; const fetch = mocks.fn(answer);",
@@ -79,7 +79,7 @@ describe('studio/no-vitest-spies', () => {
   });
 
   describe('rejects the methods only a mock has, whatever it is called', () => {
-    ruleTester.run('studio/no-vitest-spies', noVitestSpies, {
+    ruleTester.run('house/no-vitest-spies', noVitestSpies, {
       invalid: [
         {
           code: 'spy.mockImplementation(() => 1);',
@@ -123,7 +123,7 @@ describe('studio/no-vitest-spies', () => {
   });
 
   describe('rejects importing the mocking tools', () => {
-    ruleTester.run('studio/no-vitest-spies', noVitestSpies, {
+    ruleTester.run('house/no-vitest-spies', noVitestSpies, {
       invalid: [
         {
           code: "import { vi } from '@effect/vitest';",

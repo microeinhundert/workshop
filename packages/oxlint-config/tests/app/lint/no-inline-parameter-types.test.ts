@@ -15,7 +15,7 @@ const COMPONENT_ERROR = {
   messageId: 'inlineComponentOptions',
 };
 
-ruleTester.run('studio/no-inline-parameter-types', noInlineParameterTypes, {
+ruleTester.run('house/no-inline-parameter-types', noInlineParameterTypes, {
   invalid: [
     {
       code: 'const Card = (h, options: { title: string }) => h.div.children(options.title);',

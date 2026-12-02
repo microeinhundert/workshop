@@ -93,7 +93,7 @@ const problemsOf = Effect.fn('problemsOf')(function* (file: string) {
   });
 });
 
-layer(NodeServices.layer)('the registry of the studio plugin', (it) => {
+layer(NodeServices.layer)('the registry of the house plugin', (it) => {
   it.effect('registers every rule module of src/app/lint/ in exactly one area module', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

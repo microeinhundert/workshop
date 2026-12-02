@@ -15,7 +15,7 @@ const HTTP_ERROR = {
   messageId: 'inlineHttpCodec',
 };
 
-ruleTester.run('studio/no-inline-codec', noInlineCodec, {
+ruleTester.run('house/no-inline-codec', noInlineCodec, {
   invalid: [
     {
       code: "import * as S from 'effect/Schema'; const read = (json) => { return S.decodeEffect(schema)(json); };",

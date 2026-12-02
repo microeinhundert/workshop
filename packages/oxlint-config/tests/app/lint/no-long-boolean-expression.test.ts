@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'name',
 };
 
-ruleTester.run('studio/no-long-boolean-expression', noLongBooleanExpression, {
+ruleTester.run('house/no-long-boolean-expression', noLongBooleanExpression, {
   invalid: [
     {
       code: 'const ok = a && b === c && d;',

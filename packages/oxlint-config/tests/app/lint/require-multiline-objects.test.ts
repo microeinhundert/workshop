@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'expectedLineBreak',
 };
 
-ruleTester.run('studio/require-multiline-objects', requireMultilineObjects, {
+ruleTester.run('house/require-multiline-objects', requireMultilineObjects, {
   invalid: [
     {
       code: 'const rows = [{ name: label, size: 1 }];',

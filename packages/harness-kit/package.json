@@ -72,11 +72,11 @@
     "coverage:matrix": "node tooling/coverage-matrix/check-coverage-matrix.ts",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "lint": "studio-lint",
+    "lint": "house-lint",
     "measure:instructions": "node tooling/instruction-count/measure-hook-instructions.ts",
     "release:check-tag": "node tooling/release/check-release-tag.ts",
     "test": "vp test",
-    "test:coverage": "STUDIO_COVERAGE=true vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.json"
   },
   "dependencies": {

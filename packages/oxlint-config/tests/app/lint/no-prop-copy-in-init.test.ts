@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'propCopy',
 };
 
-ruleTester.run('studio/no-prop-copy-in-init', noPropCopyInInit, {
+ruleTester.run('house/no-prop-copy-in-init', noPropCopyInInit, {
   invalid: [
     {
       code: 'const tools = { init: ($) => { return { name: $.props.collection.name }; } };',

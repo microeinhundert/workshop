@@ -1,5 +1,5 @@
 import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -10,9 +10,9 @@ import type { OxlintConfig } from 'vite-plus/lint';
 const BUILD_TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: ['src/**'],
   rules: {
-    'studio/no-detached-effect-run': 'off',
-    'studio/no-effect-promise': 'off',
-    'studio/no-encoded-failure-cause': 'off',
+    'house/no-detached-effect-run': 'off',
+    'house/no-effect-promise': 'off',
+    'house/no-encoded-failure-cause': 'off',
   },
 };
 
@@ -24,15 +24,15 @@ const NODE_REQUEST_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = 
   files: ['src/features/sign-in/api/node-request.ts'],
   rules: {
     'eslint/no-param-reassign': 'off',
-    'studio/no-mutation': 'off',
+    'house/no-mutation': 'off',
     'typescript/no-dynamic-delete': 'off',
   },
 };
 
 export default defineConfig({
   lint: {
-    ...STUDIO_LINT,
-    overrides: [...(STUDIO_LINT.overrides ?? []), BUILD_TOOLING_EXEMPTIONS, NODE_REQUEST_EXEMPTIONS],
+    ...HOUSE_LINT,
+    overrides: [...(HOUSE_LINT.overrides ?? []), BUILD_TOOLING_EXEMPTIONS, NODE_REQUEST_EXEMPTIONS],
   },
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.

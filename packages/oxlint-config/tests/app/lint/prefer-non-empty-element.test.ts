@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'nonEmpty',
 };
 
-ruleTester.run('studio/prefer-non-empty-element', preferNonEmptyElement, {
+ruleTester.run('house/prefer-non-empty-element', preferNonEmptyElement, {
   invalid: [
     {
       code: "import { Array, String } from 'effect';\nconst first = Array.head(String.split(line, ','));",

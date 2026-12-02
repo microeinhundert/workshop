@@ -1,5 +1,5 @@
 import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -11,7 +11,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // The one place that spawns a process and holds its handle: it reads both outputs to their end.
     files: ['src/shared/lib/run-process.ts'],
     rules: {
-      'studio/no-raw-child-process-spawn': 'off',
+      'house/no-raw-child-process-spawn': 'off',
     },
   },
   {
@@ -19,7 +19,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // platform's error as its cause.
     files: ['src/shared/lib/process-failures.ts'],
     rules: {
-      'studio/no-encoded-failure-cause': 'off',
+      'house/no-encoded-failure-cause': 'off',
     },
   },
   {
@@ -35,7 +35,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // that run in a browser.
     files: ['src/app/effect-kit.ts', 'src/app/effect-kit-browser.ts'],
     rules: {
-      'studio/no-re-export': 'off',
+      'house/no-re-export': 'off',
     },
   },
 ];
@@ -45,8 +45,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
  * this package's import alias and exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
-  ...STUDIO_LINT,
-  overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+  ...HOUSE_LINT,
+  overrides: [...(HOUSE_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
 export default defineConfig({

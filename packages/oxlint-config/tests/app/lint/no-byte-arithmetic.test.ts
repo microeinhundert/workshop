@@ -1,7 +1,7 @@
 import { noByteArithmetic } from '#src/app/lint/no-byte-arithmetic.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/no-byte-arithmetic', noByteArithmetic, {
+ruleTester.run('house/no-byte-arithmetic', noByteArithmetic, {
   invalid: [
     {
       code: 'const limit = 9 * 1024 * 1024;',

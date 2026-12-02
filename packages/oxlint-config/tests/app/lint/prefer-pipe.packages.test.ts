@@ -8,7 +8,7 @@ const PIPED = {
   messageId: 'pipedSubject',
 };
 
-ruleTester.run('studio/prefer-pipe, helpers reviewed by hand and of the other Effect packages', preferPipe, {
+ruleTester.run('house/prefer-pipe, helpers reviewed by hand and of the other Effect packages', preferPipe, {
   invalid: [
     {
       code: "import { Effect } from 'effect';\nEffect.withSpan(x.pipe(f), 'name');",

@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'missingSafetyComment',
 };
 
-ruleTester.run('studio/require-safety-comment-for-type-assertion (custom markers)', requireSafetyCommentForTypeAssertion, {
+ruleTester.run('house/require-safety-comment-for-type-assertion (custom markers)', requireSafetyCommentForTypeAssertion, {
   invalid: [
     {
       code: '// SAFETY: This marker is not configured.\nconst value = input as User;',
@@ -57,7 +57,7 @@ ruleTester.run('studio/require-safety-comment-for-type-assertion (custom markers
   ],
 });
 
-ruleTester.run('studio/require-safety-comment-for-type-assertion', requireSafetyCommentForTypeAssertion, {
+ruleTester.run('house/require-safety-comment-for-type-assertion', requireSafetyCommentForTypeAssertion, {
   invalid: [
     {
       code: 'const id = value as UserId;',

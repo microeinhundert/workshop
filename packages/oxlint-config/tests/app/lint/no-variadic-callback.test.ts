@@ -13,7 +13,7 @@ const error = (callback: string) => {
   };
 };
 
-ruleTester.run('studio/no-variadic-callback', noVariadicCallback, {
+ruleTester.run('house/no-variadic-callback', noVariadicCallback, {
   invalid: [
     {
       code: "import { Console, Effect } from 'effect';\nconst program = Effect.forEach(lines, Console.log);",

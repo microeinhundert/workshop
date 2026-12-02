@@ -1,7 +1,7 @@
 import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
 import { PRE_EFFECT_MODULE_RULES } from '@studio/oxlint-config/pre-effect-module';
-import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@studio/oxlint-config/preset';
 import { Array } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -20,14 +20,14 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // These scripts run inside the page Playwright drives, where the document is what they measure.
     files: ['src/features/capture/api/specs/in-page.ts', 'src/shared/api/specs/page-dom.ts'],
     rules: {
-      'studio/no-dom-outside-primitives': 'off',
+      'house/no-dom-outside-primitives': 'off',
     },
   },
   {
     // Vite and Playwright run their configuration files outside any application runtime.
     files: [...CONFIG_FILES],
     rules: {
-      'studio/no-detached-effect-run': 'off',
+      'house/no-detached-effect-run': 'off',
     },
   },
   {
@@ -35,7 +35,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // except `capture-environment.ts` (Config reads) and `recorded-test.ts`, which the next entry exempts.
     files: ['src/**/specs/**'],
     rules: {
-      'studio/no-detached-effect-run': 'error',
+      'house/no-detached-effect-run': 'error',
     },
   },
   {
@@ -43,7 +43,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // recorded case encodes one request body, a schema Effect that needs no service, in a Playwright fixture.
     files: ['src/features/capture/api/specs/capture-environment.ts', 'src/features/authoring/api/specs/recorded-test.ts'],
     rules: {
-      'studio/no-detached-effect-run': 'off',
+      'house/no-detached-effect-run': 'off',
     },
   },
   {
@@ -103,14 +103,14 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     files: ['src/features/capture/api/specs/in-page.ts'],
     rules: {
       ...PRE_EFFECT_MODULE_RULES,
-      'studio/no-import-in-page-function': [
+      'house/no-import-in-page-function': [
         'error',
         {
           everyFunction: true,
         },
       ],
-      'studio/no-unknown-returns': 'off',
-      'studio/prefer-nullish-predicate': 'off',
+      'house/no-unknown-returns': 'off',
+      'house/prefer-nullish-predicate': 'off',
       'unicorn/consistent-function-scoping': 'off',
       // `readPageText` reads the text as rendered: `textContent` would include the page's scripts and styles.
       'unicorn/prefer-dom-node-text-content': 'off',
@@ -142,10 +142,10 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
  * with this package's exemptions.
  */
 const PACKAGE_LINT: OxlintConfig = {
-  ...STUDIO_LINT,
+  ...HOUSE_LINT,
   // The throwaway specs of a run, removed when it ends.
   ignorePatterns: ['generated-specs/**'],
-  overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+  overrides: [...(HOUSE_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
 };
 
 export default defineConfig({

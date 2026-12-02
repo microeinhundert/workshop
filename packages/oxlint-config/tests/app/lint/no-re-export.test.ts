@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'reExport',
 };
 
-ruleTester.run('studio/no-re-export', noReExport, {
+ruleTester.run('house/no-re-export', noReExport, {
   invalid: [
     {
       code: "export * from './button.ts';",

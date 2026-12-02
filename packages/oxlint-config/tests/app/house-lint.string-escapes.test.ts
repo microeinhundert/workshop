@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, Record, Tuple } from 'effect';
 
-import { STUDIO_LINT } from '#src/app/studio-lint.ts';
+import { HOUSE_LINT } from '#src/app/house-lint.ts';
 import { lintProbe, type ProbeConfig, type ProbeModule } from '#tests/helpers/oxlint-probe.ts';
 
 /**
@@ -24,7 +24,7 @@ const STRING_FIXER_RULES = ['unicorn/escape-case', 'unicorn/no-hex-escape', 'uni
  */
 const STRING_FIXER_ENTRIES: ProbeConfig['rules'] = Record.fromEntries(
   Array.map(STRING_FIXER_RULES, (rule) => {
-    return Tuple.make(rule, STUDIO_LINT.rules?.[rule]);
+    return Tuple.make(rule, HOUSE_LINT.rules?.[rule]);
   }),
 );
 
@@ -33,7 +33,7 @@ const STRING_FIXER_ENTRIES: ProbeConfig['rules'] = Record.fromEntries(
  */
 const unicornConfig = (rules: ProbeConfig['rules']): ProbeConfig => {
   return {
-    categories: STUDIO_LINT.categories,
+    categories: HOUSE_LINT.categories,
     plugins: ['unicorn'],
     rules,
   };

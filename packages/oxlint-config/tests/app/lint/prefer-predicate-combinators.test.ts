@@ -15,7 +15,7 @@ const rejected = (code: string, messageId: string) => {
   };
 };
 
-ruleTester.run('studio/prefer-predicate-combinators', preferPredicateCombinators, {
+ruleTester.run('house/prefer-predicate-combinators', preferPredicateCombinators, {
   invalid: [
     rejected('const kept = values.filter((value) => !isFoo(value));', 'negate'),
     rejected('const kept = values.filter((value) => { return !Predicate.isString(value); });', 'negate'),

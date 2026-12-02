@@ -46,7 +46,7 @@ export const wrapped = (text: RegExpText, around: (text: RegExpText) => string):
 
 /**
  * The regular expression a checked text stands for, compiled with the `u` flag and the given others (`g`). The one
- * place that compiles a pattern from configuration, so `studio/no-unchecked-dynamic-regexp` lets it build one from text
+ * place that compiles a pattern from configuration, so `house/no-unchecked-dynamic-regexp` lets it build one from text
  * it cannot see: the brand says `RegExpTextSchema` checked the text, or `wrapped` built it around a checked one.
  */
 export const checkedRegExp = (text: RegExpText, flags = ''): RegExp => {

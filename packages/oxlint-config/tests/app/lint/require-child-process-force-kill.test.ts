@@ -1,7 +1,7 @@
 import { requireChildProcessForceKill } from '#src/app/lint/require-child-process-force-kill.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/require-child-process-force-kill', requireChildProcessForceKill, {
+ruleTester.run('house/require-child-process-force-kill', requireChildProcessForceKill, {
   invalid: [
     {
       code: "import { ChildProcess as Process } from 'effect/process'; const command = Process.make('gh', ['pr', 'view']);",

@@ -13,7 +13,7 @@ const HOST_ERROR = {
   messageId: 'hostNotBeneath',
 };
 
-ruleTester.run('studio/test-host-beneath-app-layers', testHostBeneathAppLayers, {
+ruleTester.run('house/test-host-beneath-app-layers', testHostBeneathAppLayers, {
   invalid: [
     {
       code: `${IMPORTS}const appLayer = Layer.merge(studioClientLayer, TestHost.layer());`,

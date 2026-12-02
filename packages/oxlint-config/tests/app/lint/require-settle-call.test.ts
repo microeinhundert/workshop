@@ -18,7 +18,7 @@ const IMPORTS = "import { Command } from '@effect/ui';\nimport { Effect } from '
  */
 const MATCH = 'Effect.match({ onFailure: () => Failed(), onSuccess: () => Saved() })';
 
-ruleTester.run('studio/require-settle-call', requireSettleCall, {
+ruleTester.run('house/require-settle-call', requireSettleCall, {
   invalid: [
     {
       code: "import { Command } from '@effect/ui';\nimport { match } from 'effect/Effect';\nexport const MintId = Command.make('notes/MintId', mint.pipe(match(cases)));",

@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'effectNumberGlobal',
 };
 
-ruleTester.run('studio/no-effect-number-globals', noEffectNumberGlobals, {
+ruleTester.run('house/no-effect-number-globals', noEffectNumberGlobals, {
   invalid: [
     {
       code: "import { Number } from 'effect'; const widest = Number.POSITIVE_INFINITY;",

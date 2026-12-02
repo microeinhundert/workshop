@@ -13,7 +13,7 @@ const ERROR = {
  */
 const PRELUDE = 'type Command = () => void; const startCommand = () => {};';
 
-ruleTester.run('studio/no-known-value-widening', noKnownValueWidening, {
+ruleTester.run('house/no-known-value-widening', noKnownValueWidening, {
   invalid: [
     {
       code: 'const value: unknown = {};',

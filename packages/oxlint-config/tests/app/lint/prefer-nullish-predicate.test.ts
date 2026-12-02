@@ -1,7 +1,7 @@
 import { preferNullishPredicate } from '#src/app/lint/prefer-nullish-predicate.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/prefer-nullish-predicate', preferNullishPredicate, {
+ruleTester.run('house/prefer-nullish-predicate', preferNullishPredicate, {
   invalid: [
     {
       code: "import { Option } from 'effect'; Option.isSome(Option.fromNullishOr(mark));",

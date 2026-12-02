@@ -10,11 +10,11 @@ export interface LintRuleRequest {
 }
 
 /**
- * The diagnostic code of a rule as Oxlint's report reads it (`studio(no-throw)`): `no-throw` and `studio/no-throw` name
+ * The diagnostic code of a rule as Oxlint's report reads it (`house(no-throw)`): `no-throw` and `house/no-throw` name
  * the same rule.
  */
 export const diagnosticCode = (name: string): string => {
-  return `studio(${pipe(name, String.replace('studio/', ''))})`;
+  return `house(${pipe(name, String.replace('house/', ''))})`;
 };
 
 /**

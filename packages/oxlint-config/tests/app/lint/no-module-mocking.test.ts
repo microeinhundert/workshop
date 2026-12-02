@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'moduleMock',
 };
 
-ruleTester.run('studio/no-module-mocking', noModuleMocking, {
+ruleTester.run('house/no-module-mocking', noModuleMocking, {
   invalid: [
     {
       code: "import * as V from 'vitest'; V.vi.mock('./user-store');",

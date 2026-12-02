@@ -1,7 +1,7 @@
 import { noPipeFlatMap } from '#src/app/lint/no-pipe-flat-map.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/no-pipe-flat-map', noPipeFlatMap, {
+ruleTester.run('house/no-pipe-flat-map', noPipeFlatMap, {
   invalid: [
     {
       code: "import { Effect as Fx } from 'effect'; const program = load.pipe(Fx.flatMap((value) => { return show(value); }));",

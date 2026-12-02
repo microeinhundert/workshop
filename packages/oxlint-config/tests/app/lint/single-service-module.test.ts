@@ -11,7 +11,7 @@ const SERVICE = "export class DraftService extends Context.Service<DraftService,
  */
 const OTHER_SERVICE = "export class Clock extends Context.Service<Clock, ClockShape>()('@studio/Clock') {}";
 
-ruleTester.run('studio/single-service-module', singleServiceModule, {
+ruleTester.run('house/single-service-module', singleServiceModule, {
   invalid: [
     {
       code: "import * as effect from 'effect'; export class DraftService extends effect.Context.Service<DraftService, DraftServiceShape>()('@studio/DraftService') {} export class Clock extends effect.Context.Service<Clock, ClockShape>()('@studio/Clock') {}",

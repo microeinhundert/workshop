@@ -1,5 +1,6 @@
+import { ruleTester } from '@studio/oxlint-config/rule-tester';
+
 import { preferStudioSelect } from '#src/app/lint/prefer-studio-select.ts';
-import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
  * The diagnostic each native `h.select` reports.

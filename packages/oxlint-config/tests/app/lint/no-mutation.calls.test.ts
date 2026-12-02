@@ -3,9 +3,9 @@ import { describe } from '@effect/vitest';
 import { noMutation } from '#src/app/lint/no-mutation.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-describe('studio/no-mutation calls', () => {
+describe('house/no-mutation calls', () => {
   describe('reports deletes and writes through global functions', () => {
-    ruleTester.run('studio/no-mutation', noMutation, {
+    ruleTester.run('house/no-mutation', noMutation, {
       invalid: [
         {
           code: 'delete record.key;',
@@ -93,7 +93,7 @@ describe('studio/no-mutation calls', () => {
   });
 
   describe('reports in-place array methods on values', () => {
-    ruleTester.run('studio/no-mutation', noMutation, {
+    ruleTester.run('house/no-mutation', noMutation, {
       invalid: [
         {
           code: "import { items } from './state'; items.push(x);",

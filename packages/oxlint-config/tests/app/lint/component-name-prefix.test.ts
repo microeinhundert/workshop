@@ -6,7 +6,7 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
  */
 const HTML = "import { Html } from '@effect/ui/html';\n";
 
-ruleTester.run('studio/component-name-prefix', componentNamePrefix, {
+ruleTester.run('house/component-name-prefix', componentNamePrefix, {
   invalid: [
     {
       code: `${HTML}export default Html.component({ name: 'Other' }).make({ view });`,

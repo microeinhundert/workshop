@@ -20,7 +20,7 @@ const SHARED_ERROR = {
  */
 const IMPORTS = "import { Router } from '@effect/ui';\nimport { Effect, Layer } from 'effect';\n";
 
-ruleTester.run('studio/no-shared-memory-history', noSharedMemoryHistory, {
+ruleTester.run('house/no-shared-memory-history', noSharedMemoryHistory, {
   invalid: [
     {
       code: `${IMPORTS}const HISTORY = Router.memoryHistory('/library');`,

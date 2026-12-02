@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'recordIsEmpty',
 };
 
-ruleTester.run('studio/prefer-record-is-empty', preferRecordIsEmpty, {
+ruleTester.run('house/prefer-record-is-empty', preferRecordIsEmpty, {
   invalid: [
     {
       code: 'const none = Array.isReadonlyArrayEmpty(Struct.keys(skipped));',

@@ -256,7 +256,7 @@ export const noReduceAccumulatorCopy = defineRule({
     },
     messages: {
       accumulatorCopy:
-        'Do not copy the reducer accumulator on every iteration; growing copies can cause quadratic work. Build the result without a reducer: `Array.flatMap` or `Array.filterMap` for a list, `Record.fromEntries` for a record, or `Array.append` on a `Ref` or `MutableRef` when the value is built up over time. `push` is not an alternative, `studio/no-mutation` bans it.',
+        'Do not copy the reducer accumulator on every iteration; growing copies can cause quadratic work. Build the result without a reducer: `Array.flatMap` or `Array.filterMap` for a list, `Record.fromEntries` for a record, or `Array.append` on a `Ref` or `MutableRef` when the value is built up over time. `push` is not an alternative, `house/no-mutation` bans it.',
     },
     type: 'problem',
   },

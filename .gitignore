@@ -7,6 +7,8 @@ node_modules
 # named `coverage` deeper in a package stays tracked.
 /apps/*/coverage/
 /packages/*/coverage/
+/projects/*/apps/*/coverage/
+/projects/*/packages/*/coverage/
 
 # Checkouts of Claude Code's worktree-isolated agents.
 .claude/worktrees/

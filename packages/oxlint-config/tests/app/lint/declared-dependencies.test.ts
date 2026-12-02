@@ -41,7 +41,7 @@ const undeclared = (code: string, name: string) => {
   };
 };
 
-ruleTester.run('studio/declared-dependencies', declaredDependencies, {
+ruleTester.run('house/declared-dependencies', declaredDependencies, {
   invalid: [
     undeclared("import { assert } from '@effect/vitest';", '@effect/vitest'),
     undeclared("import { type Assertion, assert } from '@effect/vitest';", '@effect/vitest'),

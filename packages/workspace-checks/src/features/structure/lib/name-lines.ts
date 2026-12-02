@@ -7,7 +7,7 @@ const LISTED_LINES = 5;
 
 /**
  * A pattern that finds a name as a word of its own, in any case: not inside a longer word or number, while a hyphen,
- * a slash or an underscore around it still separates it (`studio-lint`, `@studio/ui` and `STUDIO_LINT` name `studio`).
+ * a slash or an underscore around it still separates it (`house-lint`, `@studio/ui` and `HOUSE_LINT` name `studio`).
  */
 export const wordPattern = (name: string): globalThis.RegExp => {
   return new globalThis.RegExp(`(?<![a-z0-9])${RegExp.escape(name)}(?![a-z0-9])`, 'iu');

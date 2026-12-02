@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'reflectApply',
 };
 
-ruleTester.run('studio/no-reflect-apply', noReflectApply, {
+ruleTester.run('house/no-reflect-apply', noReflectApply, {
   invalid: [
     {
       code: 'const { apply } = Reflect; const value = apply(operation, owner, args);',

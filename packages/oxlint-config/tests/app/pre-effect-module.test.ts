@@ -2,14 +2,14 @@ import { effectNative } from '@effect/tsgo/oxlint-presets';
 import { assert, describe, it } from '@effect/vitest';
 import { Array, Struct } from 'effect';
 
+import { HOUSE_LINT } from '#src/app/house-lint.ts';
 import { PRE_EFFECT_MODULE_RULES } from '#src/app/pre-effect-module.ts';
-import { STUDIO_LINT } from '#src/app/studio-lint.ts';
 
 /**
  * The rules a lint run can enable: the preset's own entries and those of Effect's `effect-native` preset, which the
  * effect-tsgo wrapper reports.
  */
-const KNOWN_RULES = [...Struct.keys(STUDIO_LINT.rules ?? {}), ...Struct.keys(effectNative.rules ?? {})];
+const KNOWN_RULES = [...Struct.keys(HOUSE_LINT.rules ?? {}), ...Struct.keys(effectNative.rules ?? {})];
 
 /**
  * The rules the pre-Effect module rules name.
@@ -30,7 +30,7 @@ describe('the pre-Effect module rules', () => {
   });
 
   it('cover the rules harness-kit exempted its pre-Effect modules from one by one', () => {
-    const exempted = ['effecttsgo/prefer-effect-array', 'effecttsgo/prefer-effect-string', 'eslint/no-restricted-properties', 'studio/no-mutation', 'studio/no-number-constructor', 'studio/prefer-effect-match', 'studio/prefer-predicate-guard'];
+    const exempted = ['effecttsgo/prefer-effect-array', 'effecttsgo/prefer-effect-string', 'eslint/no-restricted-properties', 'house/no-mutation', 'house/no-number-constructor', 'house/prefer-effect-match', 'house/prefer-predicate-guard'];
 
     assert.deepStrictEqual(Array.difference(exempted, NAMED_RULES), []);
   });

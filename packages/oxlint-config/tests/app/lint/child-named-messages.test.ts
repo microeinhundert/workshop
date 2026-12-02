@@ -1,7 +1,7 @@
 import { childNamedMessages } from '#src/app/lint/child-named-messages.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/child-named-messages', childNamedMessages, {
+ruleTester.run('house/child-named-messages', childNamedMessages, {
   invalid: [
     {
       code: 'Viewer(h, { onEmit: { RequestedClose: () => { return PageMessage.ClosedViewer(); } } });',

@@ -10,13 +10,13 @@ const ERROR = {
   messageId: 'concat',
 };
 
-describe('studio/prefer-string-concat metadata', () => {
+describe('house/prefer-string-concat metadata', () => {
   it('offers no fix, since the replacement needs the `String` import', () => {
     assert.isUndefined(preferStringConcat.meta?.fixable);
   });
 });
 
-ruleTester.run('studio/prefer-string-concat', preferStringConcat, {
+ruleTester.run('house/prefer-string-concat', preferStringConcat, {
   invalid: [
     {
       code: `const fixture = \`\${IMPORT_EFFECT}\${STATEMENT}\`;`,

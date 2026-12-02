@@ -15,7 +15,7 @@ const BARE_ERROR = {
   messageId: 'bareFromNullish',
 };
 
-ruleTester.run('studio/prefer-flat-map-nullish', preferFlatMapNullish, {
+ruleTester.run('house/prefer-flat-map-nullish', preferFlatMapNullish, {
   invalid: [
     {
       code: 'const name = Option.flatMap(found, Option.fromNullishOr);',

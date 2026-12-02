@@ -20,7 +20,7 @@ const withService = (body: string): string => {
   return `import { ChildProcessSpawner } from 'effect/process';\nconst run = function* () { ${body} };`;
 };
 
-ruleTester.run('studio/no-raw-child-process-spawn in tests', noRawChildProcessSpawn, {
+ruleTester.run('house/no-raw-child-process-spawn in tests', noRawChildProcessSpawn, {
   invalid: [
     {
       code: withService('const spawner = yield* ChildProcessSpawner.ChildProcessSpawner; const text = yield* spawner.string(command, { includeStderr: true });'),

@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'forbiddenSymbolName',
 };
 
-ruleTester.run('studio/no-shape-in-symbol-names', noForbiddenTermInSymbolNames, {
+ruleTester.run('house/no-shape-in-symbol-names', noForbiddenTermInSymbolNames, {
   invalid: [
     {
       code: 'const shape = 1;',

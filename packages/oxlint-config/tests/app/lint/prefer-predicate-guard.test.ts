@@ -18,7 +18,7 @@ const rejected = (code: string, guard: string) => {
   };
 };
 
-ruleTester.run('studio/prefer-predicate-guard', preferPredicateGuard, {
+ruleTester.run('house/prefer-predicate-guard', preferPredicateGuard, {
   invalid: [
     rejected('const a = x === null;', 'Predicate.isNull(value)'),
     {

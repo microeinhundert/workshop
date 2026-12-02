@@ -7,7 +7,7 @@ import { bannedMembersRule } from '../../shared/lib/banned-members.ts';
  * function imported by name (`import { runPromise } from 'effect/Effect'`). Code with no application runtime around it
  * is exempt in the lint configuration: the browser entry points, the Site's `vite.config.ts` and
  * `src/app/coverage-run.ts` of this package, whose `COVERAGE` every package's `vite.config.ts` imports instead of
- * reading `STUDIO_COVERAGE` itself, so a detached run in any other `vite.config.ts` is reported.
+ * reading `HOUSE_COVERAGE` itself, so a detached run in any other `vite.config.ts` is reported.
  */
 export const noDetachedEffectRun = bannedMembersRule({
   description: 'Disallow Effect.run* and Stream.toReadableStream, which run outside the application runtime.',

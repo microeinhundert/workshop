@@ -1,5 +1,5 @@
 import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -18,8 +18,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 
 export default defineConfig({
   lint: {
-    ...STUDIO_LINT,
-    overrides: [...(STUDIO_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
+    ...HOUSE_LINT,
+    overrides: [...(HOUSE_LINT.overrides ?? []), ...PACKAGE_EXEMPTIONS],
   },
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.
@@ -38,6 +38,8 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     isolate: false,
     restoreMocks: true,
+    // The repository checks list and read every tracked file, which takes seconds while a workspace-wide run loads the machine.
+    testTimeout: 30_000,
     unstubGlobals: true,
   },
 });

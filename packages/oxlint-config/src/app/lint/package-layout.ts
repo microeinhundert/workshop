@@ -232,7 +232,7 @@ const rootViolation = (relativePath: string): Option.Option<Violation> => {
 
 /**
  * The violation of a path relative to its package root, if any: its structure first, then its names. The structure of
- * `src/pages/` (placed by `studio/page-placement`) and of `tests/` (checked by `mirrorViolation`) is left to those
+ * `src/pages/` (placed by `house/page-placement`) and of `tests/` (checked by `mirrorViolation`) is left to those
  * checks, but their folder and module names are kebab-case like any other.
  */
 const violation = (relativePath: string): Option.Option<Violation> => {
@@ -334,7 +334,7 @@ const mirrorViolation = (root: string, relativePath: string): Option.Option<Viol
 /**
  * Keeps every TypeScript module of a workspace package at a path of the one source layout (ADR 0007). Below `src/`:
  * `app/<module>.ts`, `app/<adapter>/[<folder>/]<module>.ts` (adapters: cli, http, lint, mcp, rpc, ui, views, vite,
- * lib), `pages/…` (placed by `studio/page-placement`), `features/<slice>/<segment>/[<folder>/]<module>.ts` and
+ * lib), `pages/…` (placed by `house/page-placement`), `features/<slice>/<segment>/[<folder>/]<module>.ts` and
  * `shared/<segment>/[<folder>/]<module>.ts` (segments: model, lib, api, ui, client). `shared/` and a slice hold segments
  * only, nothing nests more than one folder below a segment or an adapter, and every folder and module name is
  * kebab-case (dotted suffixes such as `.test.ts` allowed). `scripts/` and `tooling/` allow one folder; `tests/` mirrors the

@@ -1,7 +1,7 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Array, Console, Effect, Option, Path, Record, Stdio } from 'effect';
 
-import studioPlugin from '../src/app/studio-plugin.ts';
+import housePlugin from '../src/app/house-plugin.ts';
 import { readHits } from '../src/shared/lib/lint-report.ts';
 import { lintRuleRequest, unknownCodes } from '../src/shared/lib/lint-rule-request.ts';
 import { RuleNotNamed } from './lint-rule-failures.ts';
@@ -34,7 +34,7 @@ const reportsOf = Effect.fn('reportsOf')(function* (directory: string, codes: re
 });
 
 /**
- * What the command line asks for: the rules (`no-throw` or `studio/no-throw`), and the packages by directory name
+ * What the command line asks for: the rules (`no-throw` or `house/no-throw`), and the packages by directory name
  * (`site ui`) among them, of the given linted packages. It fails when it names no rule, or a rule the plugin does not
  * have (a misspelled rule or package).
  */
@@ -42,7 +42,7 @@ const request = Effect.fn('request')(function* (packageNames: readonly string[])
   const stdio = yield* Stdio.Stdio;
   const args = yield* stdio.args;
   const asked = lintRuleRequest(args, packageNames);
-  const unknown = unknownCodes(asked, Record.keys(studioPlugin.rules));
+  const unknown = unknownCodes(asked, Record.keys(housePlugin.rules));
 
   if (Array.isReadonlyArrayEmpty(asked.codes)) {
     return yield* RuleNotNamed.make({
@@ -52,7 +52,7 @@ const request = Effect.fn('request')(function* (packageNames: readonly string[])
 
   if (Array.isReadonlyArrayNonEmpty(unknown)) {
     return yield* RuleNotNamed.make({
-      message: `No rule of the studio plugin and no linted package is named ${Array.join(unknown, ', ')}. Packages are named by directory (${Array.join(packageNames, ' ')}).`,
+      message: `No rule of the house plugin and no linted package is named ${Array.join(unknown, ', ')}. Packages are named by directory (${Array.join(packageNames, ' ')}).`,
     });
   }
 

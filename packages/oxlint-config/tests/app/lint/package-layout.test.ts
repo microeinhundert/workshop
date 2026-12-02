@@ -141,7 +141,7 @@ const accepted = (path: string, root = ROOT) => {
   };
 };
 
-ruleTester.run('studio/package-layout', packageLayout, {
+ruleTester.run('house/package-layout', packageLayout, {
   invalid: [
     // Outside the code folders.
     misplaced('helpers/format.ts'),
@@ -212,7 +212,7 @@ ruleTester.run('studio/package-layout', packageLayout, {
     accepted('src/app/views/page-view.ts'),
     accepted('src/app/vite/plugin.ts'),
     accepted('src/app/lib/composition.ts'),
-    // The structure of pages/ is placed by studio/page-placement; this rule checks only its names.
+    // The structure of pages/ is placed by house/page-placement; this rule checks only its names.
     accepted('src/pages/docs/getting-started/page.tsx'),
     accepted('src/pages/any/deep/folder/anything.tsx'),
     accepted('src/features/spacing/lib/blank-lines.ts'),

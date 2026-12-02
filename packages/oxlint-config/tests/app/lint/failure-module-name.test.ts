@@ -11,7 +11,7 @@ const ONE = "import { Schema } from 'effect';\nexport class BflKeyRejected exten
  */
 const TWO = "import { Schema } from 'effect';\nexport class BflKeyRejected extends Schema.TaggedError<BflKeyRejected>()('BflKeyRejected', {}) {}\nexport class BflTimedOut extends Schema.TaggedError<BflTimedOut>()('BflTimedOut', {}) {}\n";
 
-ruleTester.run('studio/failure-module-name', failureModuleName, {
+ruleTester.run('house/failure-module-name', failureModuleName, {
   invalid: [
     {
       code: TWO,

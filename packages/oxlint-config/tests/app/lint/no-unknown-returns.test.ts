@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'unknownReturn',
 };
 
-ruleTester.run('studio/no-unknown-returns', noUnknownReturns, {
+ruleTester.run('house/no-unknown-returns', noUnknownReturns, {
   invalid: [
     {
       code: 'function load(): Readonly<unknown> { return input; }',

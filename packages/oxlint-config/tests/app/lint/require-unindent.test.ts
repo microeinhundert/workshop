@@ -15,7 +15,7 @@ const LINE_ARRAY_ERROR = {
   messageId: 'lineArrayJoin',
 };
 
-ruleTester.run('studio/require-unindent', requireUnindent, {
+ruleTester.run('house/require-unindent', requireUnindent, {
   invalid: [
     {
       code: 'const config = `{\n"name": "studio"\n}`;',

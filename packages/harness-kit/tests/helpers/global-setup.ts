@@ -9,7 +9,7 @@ import { Effect, Exit, Layer, Scope } from 'effect';
  *
  * This is the one shape of a global setup file: `export const setup = (project: TestProject) => runGlobalSetup(<Effect.gen
  * of the setup>, <layer>)`. The setup and its release are written together in `Effect.gen`, so no step chains through
- * `Effect.flatMap` (`studio/no-pipe-flat-map`), and the teardown is no closure over `Effect.runPromise` returned from
+ * `Effect.flatMap` (`house/no-pipe-flat-map`), and the teardown is no closure over `Effect.runPromise` returned from
  * inside an Effect (Effect's `runEffectInsideEffect`).
  */
 export const runGlobalSetup = <Failure, LayerFailure, Services>(setup: Effect.Effect<unknown, Failure, Scope.Scope | Services>, services: Layer.Layer<Services, LayerFailure>) => {

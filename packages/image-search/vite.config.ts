@@ -1,5 +1,5 @@
 import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -7,14 +7,14 @@ import type { OxlintConfig } from 'vite-plus/lint';
  * The package's Oxlint configuration: the Studio's shared preset, and the unsafe variants it needs with their reasons.
  */
 const IMAGE_SEARCH_LINT: OxlintConfig = {
-  ...STUDIO_LINT,
+  ...HOUSE_LINT,
   overrides: [
-    ...(STUDIO_LINT.overrides ?? []),
+    ...(HOUSE_LINT.overrides ?? []),
     {
       // The capture window counts in Berlin's calendar: its zone is built once, from an id every runtime knows.
       files: ['src/shared/model/capture-window.ts'],
       rules: {
-        'studio/no-unsafe-effect-apis': [
+        'house/no-unsafe-effect-apis': [
           'error',
           {
             allow: ['DateTime.zoneMakeNamedUnsafe'],
@@ -27,7 +27,7 @@ const IMAGE_SEARCH_LINT: OxlintConfig = {
       // house rules).
       files: ['tests/**'],
       rules: {
-        'studio/no-unsafe-effect-apis': [
+        'house/no-unsafe-effect-apis': [
           'error',
           {
             allow: ['ByteSize.toNumberUnsafe', 'DateTime.makeUnsafe'],

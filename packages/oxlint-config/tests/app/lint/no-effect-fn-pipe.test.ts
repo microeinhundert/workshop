@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'fnPipe',
 };
 
-ruleTester.run('studio/no-effect-fn-pipe', noEffectFnPipe, {
+ruleTester.run('house/no-effect-fn-pipe', noEffectFnPipe, {
   invalid: [
     {
       code: "import * as effect from 'effect'; const send = effect.Effect.fn('Mailer.send')(function* (to: string) { yield* deliver(to); }).pipe(effect.Effect.mapError(toMailerError));",

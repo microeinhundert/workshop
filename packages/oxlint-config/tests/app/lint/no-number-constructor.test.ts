@@ -22,7 +22,7 @@ const OBJECT_ERROR = {
   messageId: 'numberObject',
 };
 
-ruleTester.run('studio/no-number-constructor', noNumberConstructor, {
+ruleTester.run('house/no-number-constructor', noNumberConstructor, {
   invalid: [
     {
       code: 'const size = Number(text);',

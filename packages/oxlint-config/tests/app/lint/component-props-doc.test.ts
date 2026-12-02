@@ -1,7 +1,7 @@
 import { componentPropsDoc } from '#src/app/lint/component-props-doc.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/component-props-doc', componentPropsDoc, {
+ruleTester.run('house/component-props-doc', componentPropsDoc, {
   invalid: [
     {
       code: '/**\n * What the hero of a group shows: the group.\n */\nexport interface GroupHeroProps { readonly group: Group; }\nexport const GroupHero = (h: Html, options: GroupHeroOptions) => { return h.div(); };',

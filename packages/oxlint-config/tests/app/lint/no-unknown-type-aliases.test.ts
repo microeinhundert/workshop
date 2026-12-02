@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'unknownAlias',
 };
 
-ruleTester.run('studio/no-unknown-type-aliases', noUnknownTypeAliases, {
+ruleTester.run('house/no-unknown-type-aliases', noUnknownTypeAliases, {
   invalid: [
     {
       code: 'type Payload = Readonly<unknown>;',

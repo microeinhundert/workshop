@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'throw',
 };
 
-ruleTester.run('studio/no-throw', noThrow, {
+ruleTester.run('house/no-throw', noThrow, {
   invalid: [
     {
       code: "const draft = (id: string) => { throw new Error('missing draft ' + id); };",

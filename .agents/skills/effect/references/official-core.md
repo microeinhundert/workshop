@@ -30,7 +30,7 @@ export const parsePayload = Effect.fn('parsePayload')((input: string) => {
 Sources: `ai-docs/src/01_effect/04_errors/*`, https://effect.website/docs/v4/error-management/expected-errors, https://github.com/Effect-TS/effect/blob/main/migration/error-handling.md
 
 - Define: `class X extends Schema.TaggedError<X>()('X', { field: Schema.String }) {}` (schema-backed, serialisable, yieldable). `Schema.Error<X>('X')({ … })` is the untagged schema-backed variant. `Data.TaggedError('X')<{ … }>` is the non-schema form (what effect.website shows).
-- Wrap unknown causes in a `cause` field. In the Studio a failure spreads `FAILURE_FIELDS` (`failure-fields.ts`), whose `cause` never encodes; `studio/no-encoded-failure-cause` bans a `Schema.Defect()` cause, which would send the wrapped error's name and message to the client. It also reports a string or template-literal `cause` in `X.make({…})` or `new X({…})`; pass the error itself.
+- Wrap unknown causes in a `cause` field. In the Studio a failure spreads `FAILURE_FIELDS` (`failure-fields.ts`), whose `cause` never encodes; `house/no-encoded-failure-cause` bans a `Schema.Defect()` cause, which would send the wrapped error's name and message to the client. It also reports a string or template-literal `cause` in `X.make({…})` or `new X({…})`; pass the error itself.
 - Raise: `return yield* new X({ … })` inside generators; `Effect.fail(new X(…))` in combinator code.
 - Recover:
   - `Effect.catchTag('X', f)`, `Effect.catchTag(['X', 'Y'], f)`, `Effect.catchTags({ X: f, Y: g })`
@@ -111,7 +111,7 @@ Sources: `ai-docs/src/01_effect/05_resources/*`, https://effect.website/docs/v4/
 
 Sources: https://effect.website/docs/v4/concurrency/fibers (and `deferred`, `queue`, `pubsub`, `semaphore`, `latch`), https://github.com/Effect-TS/effect/blob/main/migration/forking.md, `ai-docs/src/01_effect/07_pubsub/10_pubsub.ts`
 
-- Fork: `Effect.forkChild` (v3 `fork`), `Effect.forkScoped` (lives as long as the scope; Studio forks one fiber in `src/`, the detached cancel of `cancelStream` (`shared/lib/cancelled-stream.ts`), which owns no state and ends when storage settles the cancel or the request ends, and `studio/no-fork-in-layer` rejects one in a layer), `Effect.forkDetach` (v3 `forkDaemon`), `Effect.forkIn(scope)`. Options: `{ startImmediately, uninterruptible }`.
+- Fork: `Effect.forkChild` (v3 `fork`), `Effect.forkScoped` (lives as long as the scope; Studio forks one fiber in `src/`, the detached cancel of `cancelStream` (`shared/lib/cancelled-stream.ts`), which owns no state and ends when storage settles the cancel or the request ends, and `house/no-fork-in-layer` rejects one in a layer), `Effect.forkDetach` (v3 `forkDaemon`), `Effect.forkIn(scope)`. Options: `{ startImmediately, uninterruptible }`.
 - Fiber: `Fiber.join`, `Fiber.await`, `Fiber.interrupt`, `Fiber.joinAll`, `Fiber.interruptAll`.
 - Fiber groups: `FiberSet.make`, `FiberSet.run`, `FiberMap`, `FiberHandle`.
 - Racing/timeouts: `Effect.race`, `Effect.raceAll`, `Effect.timeout(duration)` (fails with `Cause.TimeoutError`), `Effect.timeoutOption`, `Effect.timeoutOrElse({ duration, orElse })`.
@@ -125,7 +125,7 @@ Sources: https://effect.website/docs/v4/concurrency/fibers (and `deferred`, `que
 - Batching: `class GetUser extends Request.Class<{ id: number }, User, UserNotFound, never> {}`, `RequestResolver.make(fn)` + `RequestResolver.setDelay`, `RequestResolver.withCache`, `RequestResolver.withSpan`, then `Effect.request(new GetUser({ id }), resolver)`.
 - When batching does not pay (verified for Studio's R2 reads): a resolver only reduces I/O when the backend has a multi-key read or when identical requests run concurrently in one batch window. R2 has no multi-get, and `withCache` turns repeated sequential reads into a cache that serves pre-write snapshots to read-modify-write code guarded by ETags; keep plain reads there. R2 does have a multi-key _delete_ (`bucket.delete(keys)`, up to 1000), which Studio uses per listed page.
 - `Cache.make({ capacity, lookup, timeToLive? })` (verified 4.1.4): effectful constructor; `Cache.get` moves a hit to the end (least-recently-used eviction past `capacity`), shares one in-flight lookup between concurrent callers of a key, and caches failures too (use `timeToLive: (exit) => …` to skip them). Good for per-operation memo tables such as the preview renderer's storage blocks.
-- Bridging Promise callbacks of a foreign library (verified): capture `const services = yield* Effect.context()` once and run each callback with `Effect.runPromiseWith(services)(effect)`; it keeps the caller's scheduler, clock, tracer and references instead of starting a bare default runtime (`Effect.runPromise`). Tests are exempt (`tests/**` turns off `studio/no-detached-effect-run`): a stub's callback whose effect needs no services, such as completing a `Deferred`, runs with `Effect.runPromise`, which is `runPromiseWith` over an empty context.
+- Bridging Promise callbacks of a foreign library (verified): capture `const services = yield* Effect.context()` once and run each callback with `Effect.runPromiseWith(services)(effect)`; it keeps the caller's scheduler, clock, tracer and references instead of starting a bare default runtime (`Effect.runPromise`). Tests are exempt (`tests/**` turns off `house/no-detached-effect-run`): a stub's callback whose effect needs no services, such as completing a `Deferred`, runs with `Effect.runPromise`, which is `runPromiseWith` over an empty context.
 
 ## Schedule
 
@@ -169,7 +169,7 @@ Sources: `ai-docs/src/07_datetime/*`, https://effect.website/docs/v4/data-types/
 - Parse: `DateTime.make(input)` → `Option`; `DateTime.makeUnsafe` throws; in schemas use `Schema.DateTimeUtcFromString`.
 - Arithmetic/format: `DateTime.add({ hours: 2 })`, `DateTime.subtract`, `DateTime.distance`, `DateTime.isPast`, `DateTime.formatIso`, `DateTime.formatUtc`, `DateTime.toEpochMillis`.
 - Zones: `DateTime.setZoneNamed` (`Option`), `DateTime.layerCurrentZoneNamed('Europe/Berlin')`, `DateTime.makeZonedUnsafe`.
-- `Duration.Input` also accepts strings like `'5 seconds'`, but the Studio writes every span with a constructor (`studio/no-duration-string`): `Duration.seconds`, `Duration.toMillis`, `Duration.format`, `Duration.isGreaterThan`.
+- `Duration.Input` also accepts strings like `'5 seconds'`, but the Studio writes every span with a constructor (`house/no-duration-string`): `Duration.seconds`, `Duration.toMillis`, `Duration.format`, `Duration.isGreaterThan`.
 - `Effect.sleep(duration)`, `Effect.delay`, `Effect.timed`.
 
 ## Config and Redacted

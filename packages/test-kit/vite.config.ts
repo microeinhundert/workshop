@@ -1,6 +1,6 @@
 import { COVERAGE } from '@studio/oxlint-config/coverage-run';
 import { RESTRICTED_GLOBALS } from '@studio/oxlint-config/effect-replacements';
-import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@studio/oxlint-config/preset';
 import { Array, Option, pipe } from 'effect';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
@@ -21,7 +21,7 @@ const isTestOverride = (override: Override): boolean => {
  * The preset's exemptions for tests, applied to this package's source: every module of `src/` is test support that
  * other packages' tests import, so it takes the same test APIs and relaxations as a test.
  */
-const TEST_SUPPORT_EXEMPTIONS = Array.flatMap(STUDIO_LINT.overrides ?? [], (override) => {
+const TEST_SUPPORT_EXEMPTIONS = Array.flatMap(HOUSE_LINT.overrides ?? [], (override) => {
   return pipe(
     Option.liftPredicate(override, isTestOverride),
     Option.map((test) => {
@@ -44,7 +44,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // its defect without that end check, so that a defect fails the test with the message the view threw.
     files: ['src/features/views/lib/rendered-view.ts', 'tests/features/views/lib/scene-mounts.test.ts'],
     rules: {
-      'studio/no-scene-start': 'off',
+      'house/no-scene-start': 'off',
     },
   },
   {
@@ -66,7 +66,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     rules: {
       'effecttsgo/process-env-in-effect': 'off',
       'eslint/no-restricted-properties': 'off',
-      'studio/no-mutation': 'off',
+      'house/no-mutation': 'off',
     },
   },
   {
@@ -74,7 +74,7 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
     // readers of the time, and forwards them to the test clock it wraps.
     files: ['src/shared/lib/sleeping-fiber.ts'],
     rules: {
-      'studio/no-unsafe-effect-apis': 'off',
+      'house/no-unsafe-effect-apis': 'off',
     },
   },
   {
@@ -93,8 +93,8 @@ const PACKAGE_EXEMPTIONS: NonNullable<OxlintConfig['overrides']> = [
 
 export default defineConfig({
   lint: {
-    ...STUDIO_LINT,
-    overrides: [...(STUDIO_LINT.overrides ?? []), ...TEST_SUPPORT_EXEMPTIONS, ...PACKAGE_EXEMPTIONS],
+    ...HOUSE_LINT,
+    overrides: [...(HOUSE_LINT.overrides ?? []), ...TEST_SUPPORT_EXEMPTIONS, ...PACKAGE_EXEMPTIONS],
   },
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.

@@ -20,10 +20,10 @@ export const RELATIVE_IMPORT_PATTERN = {
 checkWrapper();
 
 /**
- * The Studio's Oxlint configuration: every stable category (all but `nursery`) as an error, Effect's strict preset, the Studio's house rules, and
+ * The Studio's Oxlint configuration: every stable category (all but `nursery`) as an error, Effect's strict preset, the house rules, and
  * the documented exemptions. Plugin paths resolve from the project root, where `vite.config.ts` lives.
  */
-export const STUDIO_LINT: OxlintConfig = {
+export const HOUSE_LINT: OxlintConfig = {
   categories: {
     correctness: 'error',
     pedantic: 'error',
@@ -184,7 +184,7 @@ export const STUDIO_LINT: OxlintConfig = {
         readonly: 'array',
       },
     ],
-    // Prefers `Record<K, V>` to an index signature, which `studio/readonly-types` bans: the record type is mutable, so
+    // Prefers `Record<K, V>` to an index signature, which `house/readonly-types` bans: the record type is mutable, so
     // `{ readonly [key: string]: V }` is the one way to write a readonly dictionary and the two rules would rewrite each other.
     'typescript/consistent-indexed-object-style': 'off',
     'typescript/consistent-type-imports': [
@@ -207,7 +207,7 @@ export const STUDIO_LINT: OxlintConfig = {
     ],
     'typescript/no-invalid-void-type': 'off',
     // Demands deeply read-only parameter types, including types the project cannot change (`Uint8Array`, `Request`, Effect
-    // data types, ESTree nodes); `studio/readonly-types` checks the declarations the project owns instead.
+    // data types, ESTree nodes); `house/readonly-types` checks the declarations the project owns instead.
     'typescript/prefer-readonly-parameter-types': 'off',
     // Requires `async` on Promise-returning functions, which `effecttsgo/async-function` bans; Promises appear only at foreign boundaries.
     'typescript/promise-function-async': 'off',
@@ -220,11 +220,11 @@ export const STUDIO_LINT: OxlintConfig = {
     'unicorn/import-style': 'off',
     'unicorn/max-nested-calls': 'off',
     'unicorn/no-array-callback-reference': 'off',
-    // Recommends the `for…of` loop that `studio/no-loops` bans, also for `Array.forEach` of `effect`.
+    // Recommends the `for…of` loop that `house/no-loops` bans, also for `Array.forEach` of `effect`.
     'unicorn/no-array-for-each': 'off',
     'unicorn/no-array-method-this-argument': 'off',
-    // Flags the data-last `Array.reduce(initial, f)` of Effect as a native `.reduce`, which `studio/prefer-pipe` asks for
-    // once the folded data is a `pipe`, and advises the `for` loop that `studio/no-loops` bans;
+    // Flags the data-last `Array.reduce(initial, f)` of Effect as a native `.reduce`, which `house/prefer-pipe` asks for
+    // once the folded data is a `pipe`, and advises the `for` loop that `house/no-loops` bans;
     // `effecttsgo/prefer-effect-array` reports the native `.reduce`.
     'unicorn/no-array-reduce': 'off',
     'unicorn/no-array-reverse': [
@@ -233,8 +233,8 @@ export const STUDIO_LINT: OxlintConfig = {
         allowExpressionStatement: false,
       },
     ],
-    // Flags the data-last `Array.sort(order)` of Effect as a native `.sort`, which `studio/prefer-pipe` asks for once the
-    // sorted data is a `pipe`; `studio/no-mutation` rejects the native `.sort()` and `.reverse()` calls.
+    // Flags the data-last `Array.sort(order)` of Effect as a native `.sort`, which `house/prefer-pipe` asks for once the
+    // sorted data is a `pipe`; `house/no-mutation` rejects the native `.sort()` and `.reverse()` calls.
     'unicorn/no-array-sort': 'off',
     'unicorn/no-await-expression-member': 'off',
     // See `unicorn/escape-case`.
@@ -250,7 +250,7 @@ export const STUDIO_LINT: OxlintConfig = {
     // See `unicorn/escape-case`.
     'unicorn/prefer-string-raw': 'off',
     // Reads every member named `catch` as a promise's, so it reports `Effect.catch(…)` in a pipe at module top level;
-    // `studio/prefer-top-level-await` reports the same promise chains, async IIFEs and async calls, but no call on a
+    // `house/prefer-top-level-await` reports the same promise chains, async IIFEs and async calls, but no call on a
     // module of Effect.
     'unicorn/prefer-top-level-await': 'off',
     // Flags every `…Error()` call, including Effect's `Schema.TaggedError<X>()(…)` class heritage; TypeScript already rejects calling a class without `new`.

@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'arraySortWith',
 };
 
-ruleTester.run('studio/prefer-array-sort-with', preferArraySortWith, {
+ruleTester.run('house/prefer-array-sort-with', preferArraySortWith, {
   invalid: [
     {
       code: 'const sorted = Array.sort(items, Order.mapInput(Order.String, (item) => item.name));',

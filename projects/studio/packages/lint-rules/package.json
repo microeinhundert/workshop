@@ -1,0 +1,40 @@
+{
+  "name": "@microeinhundert/studio-lint-rules",
+  "private": true,
+  "description": "The Studio's own lint rules, the `studio` Oxlint plugin: the Studio's select component over a native select, and user-scoped SQL in the Site's per-user adapters. The Studio's packages add it to the house preset.",
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*",
+    "#tests/*": "./tests/*"
+  },
+  "exports": {
+    "./plugin": "./src/app/studio-plugin.ts",
+    "./rules": "./src/app/studio-rules.ts"
+  },
+  "scripts": {
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "lint": "house-lint",
+    "test": "vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
+    "typecheck": "effect-tsgo tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@studio/oxlint-config": "*",
+    "effect": "4.1.6",
+    "vite-plus": "1.7.0"
+  },
+  "devDependencies": {
+    "@effect/tsgo": "0.73.4",
+    "@effect/vitest": "4.1.6",
+    "@studio/typescript-config": "*",
+    "@types/node": "26.6.6",
+    "@vitest/coverage-v8": "5.1.0",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "typescript": "7.0.2",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"
+  },
+  "engines": {
+    "node": ">=26.0.0"
+  }
+}

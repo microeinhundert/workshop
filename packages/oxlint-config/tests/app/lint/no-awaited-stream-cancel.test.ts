@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'awaitedCancel',
 };
 
-ruleTester.run('studio/no-awaited-stream-cancel', noAwaitedStreamCancel, {
+ruleTester.run('house/no-awaited-stream-cancel', noAwaitedStreamCancel, {
   invalid: [
     {
       code: "import { Effect } from 'effect'; const release = Effect.tryPromise({ catch: fail, try: () => { return body.cancel(); } });",

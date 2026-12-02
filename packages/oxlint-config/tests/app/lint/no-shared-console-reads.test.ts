@@ -8,7 +8,7 @@ const SHARED_READ = {
   messageId: 'sharedConsoleRead',
 };
 
-ruleTester.run('studio/no-shared-console-reads', noSharedConsoleReads, {
+ruleTester.run('house/no-shared-console-reads', noSharedConsoleReads, {
   invalid: [
     {
       code: "import { layer } from '@effect/vitest'; import { TestConsole } from 'effect/testing'; layer(TestLayer)('prints', (it) => { it.effect('prints', () => Effect.gen(function* () { const lines = yield* TestConsole.logLines; })); });",

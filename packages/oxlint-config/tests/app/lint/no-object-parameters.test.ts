@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'objectParameter',
 };
 
-ruleTester.run('studio/no-object-parameters', noObjectParameters, {
+ruleTester.run('house/no-object-parameters', noObjectParameters, {
   invalid: [
     {
       code: 'function f(value: NonNullable<object>) {}',

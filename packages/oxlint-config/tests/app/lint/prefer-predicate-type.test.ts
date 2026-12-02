@@ -18,7 +18,7 @@ const rejected = (code: string, type: string) => {
   };
 };
 
-ruleTester.run('studio/prefer-predicate-type', preferPredicateType, {
+ruleTester.run('house/prefer-predicate-type', preferPredicateType, {
   invalid: [
     rejected('type Check = (value: string) => boolean;', 'Predicate.Predicate<string>'),
     rejected('interface Holder { readonly check: (value: Foo | Bar) => boolean }', 'Predicate.Predicate<Foo | Bar>'),

@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'unknownParameter',
 };
 
-ruleTester.run('studio/no-unknown-parameters', noUnknownParameters, {
+ruleTester.run('house/no-unknown-parameters', noUnknownParameters, {
   invalid: [
     {
       code: 'function parse(value: Readonly<unknown>): void {}',

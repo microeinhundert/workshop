@@ -54,7 +54,7 @@ Use the vocabulary of [`codebase-design`](../codebase-design/SKILL.md) (deep mod
    - Exported constants do not depend on the environment. Pure defaults are kept apart from `Config` overrides read at runtime.
 5. **Deep modules and locality of change.** One domain rule changes in one module, not five copies spread across the Worker, the client, the plugin and the tests. Remove circular imports, mutable module state and hidden side effects. Prefer obvious code to clever indirection.
 6. **Concurrency, races and clean lifecycles.**
-   - **Worker and D1.** D1 has no row locks, no advisory locks and no interactive transactions (`studio/no-sql-transaction`). Serialize a write with one of:
+   - **Worker and D1.** D1 has no row locks, no advisory locks and no interactive transactions (`house/no-sql-transaction`). Serialize a write with one of:
      - a compare-and-swap `UPDATE … WHERE status IN (…) … RETURNING`, reading the returned rows to learn whether the transition happened, as `sql-compositions.ts` does with `body = ${row.body}`;
      - a unique constraint with `ON CONFLICT`;
      - a single atomic statement, or a `batch`;

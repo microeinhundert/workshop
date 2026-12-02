@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'bareForm',
 };
 
-ruleTester.run('studio/prefer-kit-form', preferKitForm, {
+ruleTester.run('house/prefer-kit-form', preferKitForm, {
   invalid: [
     {
       code: 'const view = (h) => h.form;',

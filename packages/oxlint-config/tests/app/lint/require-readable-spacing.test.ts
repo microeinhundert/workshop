@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'expectedBlankLine',
 };
 
-ruleTester.run('studio/require-readable-spacing', requireReadableSpacing, {
+ruleTester.run('house/require-readable-spacing', requireReadableSpacing, {
   invalid: [
     {
       code: 'export const a = 1;\n/** Attached to b. */\nexport const b = 2;',

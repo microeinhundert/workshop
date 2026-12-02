@@ -1,7 +1,6 @@
+import { chainTag } from '@studio/oxlint-config/rule-kit/builder-chain-tag.ts';
 import { Option } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
-
-import { chainTag } from '../../shared/lib/builder-chain-tag.ts';
 
 /**
  * Whether a member is the builder's `select` tag, on whatever identifier the view names its builder (`h.select`,

@@ -17,7 +17,7 @@ const ALLOW_IN_TYPE_GUARDS = [
   },
 ];
 
-ruleTester.run('studio/no-runtime-typeof', noRuntimeTypeof, {
+ruleTester.run('house/no-runtime-typeof', noRuntimeTypeof, {
   invalid: [
     {
       code: 'if (typeof input === "string") use(input);',

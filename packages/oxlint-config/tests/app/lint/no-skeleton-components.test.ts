@@ -18,7 +18,7 @@ const skeletonError = (name: string) => {
  */
 const HTML = "import { Html } from '@effect/ui/html';\n";
 
-ruleTester.run('studio/no-skeleton-components', noSkeletonComponents, {
+ruleTester.run('house/no-skeleton-components', noSkeletonComponents, {
   invalid: [
     {
       code: 'export const ListingSkeleton = (h) => h.div;',

@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'forkInLayer',
 };
 
-ruleTester.run('studio/no-fork-in-layer', noForkInLayer, {
+ruleTester.run('house/no-fork-in-layer', noForkInLayer, {
   invalid: [
     {
       code: "import { Effect as Fx, Layer as L } from 'effect'; const log = L.effectDiscard(Fx.gen(function* () { yield* Stream.runForEach(events, logEvent).pipe(Fx.forkScoped); }));",

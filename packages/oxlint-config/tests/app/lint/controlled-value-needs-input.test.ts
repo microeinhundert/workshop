@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'valueWithoutInputHandler',
 };
 
-ruleTester.run('studio/controlled-value-needs-input', controlledValueNeedsInput, {
+ruleTester.run('house/controlled-value-needs-input', controlledValueNeedsInput, {
   invalid: [
     {
       code: 'const view = (h) => h.input.value(query);',

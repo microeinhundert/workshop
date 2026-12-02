@@ -24,10 +24,10 @@
     "css:types": "vite-css-modules --silent 'src/**/*.module.css'",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
-    "lint": "studio-lint",
+    "lint": "house-lint",
     "prepare": "npm run css:types",
     "test": "vp test",
-    "test:coverage": "STUDIO_COVERAGE=true vp test",
+    "test:coverage": "HOUSE_COVERAGE=true vp test",
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {
@@ -41,6 +41,7 @@
     "@effect/platform-node": "4.1.6",
     "@effect/tsgo": "0.73.4",
     "@effect/vitest": "4.1.6",
+    "@microeinhundert/studio-lint-rules": "*",
     "@studio/architecture-lint": "*",
     "@studio/oxlint-config": "*",
     "@studio/test-kit": "*",

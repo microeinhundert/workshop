@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'editingToolsCopy',
 };
 
-ruleTester.run('studio/no-editing-tools-copy', noEditingToolsCopy, {
+ruleTester.run('house/no-editing-tools-copy', noEditingToolsCopy, {
   invalid: [
     {
       code: "const EDIT_TOOLS = ['Edit', 'MultiEdit', 'NotebookEdit', 'Write'];",

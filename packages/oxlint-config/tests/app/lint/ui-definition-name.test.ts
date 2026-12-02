@@ -13,7 +13,7 @@ const NAME_ERROR = {
   messageId: 'definitionName',
 };
 
-ruleTester.run('studio/ui-definition-name', uiDefinitionName, {
+ruleTester.run('house/ui-definition-name', uiDefinitionName, {
   invalid: [
     {
       code: `${UI}const DrawChart = Mount.make('Draw', {}, draw);`,

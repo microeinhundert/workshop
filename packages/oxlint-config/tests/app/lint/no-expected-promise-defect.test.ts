@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'promiseDefect',
 };
 
-ruleTester.run('studio/no-expected-promise-defect', noExpectedPromiseDefect, {
+ruleTester.run('house/no-expected-promise-defect', noExpectedPromiseDefect, {
   invalid: [
     {
       code: "import { Effect } from 'effect'; const answer = Effect.exit(Effect.promise(() => { return handler(request); }));",

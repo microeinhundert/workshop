@@ -1,8 +1,8 @@
 import type { View } from '@effect/ui';
 import type { Html } from '@effect/ui/html';
-import { AmbientBackdropStill } from '@studio/ui/shared/ui/ambient-backdrop/ambient-backdrop-still.ts';
 import { DownloadIcon } from '@studio/icons/shared/ui/download.ts';
 import { InfoIcon } from '@studio/icons/shared/ui/info.ts';
+import { AmbientBackdropStill } from '@studio/ui/shared/ui/ambient-backdrop/ambient-backdrop-still.ts';
 import { Eyebrow } from '@studio/ui/shared/ui/eyebrow/eyebrow.ts';
 import { IconButton } from '@studio/ui/shared/ui/icon-button/icon-button.ts';
 import { IMAGE_SHEEN } from '@studio/ui/shared/ui/loading/loading.ts';

@@ -6,7 +6,7 @@ import { ruleTester } from '#src/shared/lib/rule-tester.ts';
  */
 const HTML = "import { Html } from '@effect/ui/html';\n";
 
-ruleTester.run('studio/page-placement', pagePlacement, {
+ruleTester.run('house/page-placement', pagePlacement, {
   invalid: [
     {
       code: `${HTML}export default Html.component({ name: 'GroupFolder' }).make({ view });`,

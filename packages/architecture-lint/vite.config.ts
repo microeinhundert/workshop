@@ -1,5 +1,5 @@
 import { COVERAGE } from '@studio/oxlint-config/coverage-run';
-import { STUDIO_LINT } from '@studio/oxlint-config/preset';
+import { HOUSE_LINT } from '@studio/oxlint-config/preset';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 
@@ -12,16 +12,16 @@ const TOOLING_EXEMPTIONS: NonNullable<OxlintConfig['overrides']>[number] = {
   files: ['src/**'],
   rules: {
     'eslint/no-restricted-imports': 'off',
-    'studio/no-detached-effect-run': 'off',
-    'studio/no-effect-promise': 'off',
-    'studio/no-encoded-failure-cause': 'off',
+    'house/no-detached-effect-run': 'off',
+    'house/no-effect-promise': 'off',
+    'house/no-encoded-failure-cause': 'off',
   },
 };
 
 export default defineConfig({
   lint: {
-    ...STUDIO_LINT,
-    overrides: [...(STUDIO_LINT.overrides ?? []), TOOLING_EXEMPTIONS],
+    ...HOUSE_LINT,
+    overrides: [...(HOUSE_LINT.overrides ?? []), TOOLING_EXEMPTIONS],
   },
   test: {
     // `npm run test:coverage` fails below 90% of the lines, the branches or the functions of the package's src/, all of it.

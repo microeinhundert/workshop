@@ -1,5 +1,6 @@
+import { ruleTester } from '@studio/oxlint-config/rule-tester';
+
 import { requireUserScopedSql } from '#src/app/lint/require-user-scoped-sql.ts';
-import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
 /**
  * The diagnostic each rejected case reports.

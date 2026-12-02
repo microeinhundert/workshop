@@ -1,7 +1,7 @@
 import { noUnboundedByteBuffer } from '#src/app/lint/no-unbounded-byte-buffer.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/no-unbounded-byte-buffer', noUnboundedByteBuffer, {
+ruleTester.run('house/no-unbounded-byte-buffer', noUnboundedByteBuffer, {
   invalid: [
     {
       code: 'const bytes = Stream.mkUint8Array(body);',

@@ -25,7 +25,7 @@ const ISSUER = "import { Html } from '@effect/ui/html';\nexport const Card = Htm
  */
 const FIXTURES = join(import.meta.dirname, '..', '..', 'fixtures', 'issuer-directory');
 
-ruleTester.run('studio/command-in-issuer-file', commandInIssuerFile, {
+ruleTester.run('house/command-in-issuer-file', commandInIssuerFile, {
   invalid: [
     {
       code: `${COMMAND}export const SaveLone = Command.make('lone/SaveLone', body);`,

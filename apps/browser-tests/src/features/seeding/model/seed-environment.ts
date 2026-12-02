@@ -17,15 +17,15 @@ export interface SeedTarget {
 
 /**
  * The environment a seeding run reads its task from, on top of the caller's without its secrets and without the switch
- * of a coverage run (`STUDIO_COVERAGE`): the seeding runs under the Site's Vitest configuration, which would measure
+ * of a coverage run (`HOUSE_COVERAGE`): the seeding runs under the Site's Vitest configuration, which would measure
  * the Site's src/ against its thresholds when this package's own `npm run test:coverage` sets the switch.
  */
 export const seedEnvironment = ({ siteOrigin, standInOrigin }: SeedTarget, scenarioJson: string) => {
   return {
     ...WITHHELD_SECRETS,
+    HOUSE_COVERAGE: undefined,
     [SCENARIO_VARIABLE]: scenarioJson,
     [SITE_ORIGIN_VARIABLE]: siteOrigin,
     [STAND_IN_ORIGIN_VARIABLE]: standInOrigin,
-    STUDIO_COVERAGE: undefined,
   };
 };

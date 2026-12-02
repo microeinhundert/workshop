@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'unsafeDictionary',
 };
 
-ruleTester.run('studio/no-unsafe-dictionary-type', noUnsafeDictionaryType, {
+ruleTester.run('house/no-unsafe-dictionary-type', noUnsafeDictionaryType, {
   invalid: [
     {
       code: 'type A = Record<string, unknown>;',

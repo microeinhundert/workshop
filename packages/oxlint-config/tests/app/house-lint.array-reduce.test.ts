@@ -2,11 +2,11 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Effect } from 'effect';
 
-import { STUDIO_LINT } from '#src/app/studio-lint.ts';
+import { HOUSE_LINT } from '#src/app/house-lint.ts';
 import { lintProbe, type ProbeConfig, type ProbeModule } from '#tests/helpers/oxlint-probe.ts';
 
 /**
- * A fold written as `studio/prefer-pipe` asks: Effect's data-last `Array.reduce` as a step of a `pipe`.
+ * A fold written as `house/prefer-pipe` asks: Effect's data-last `Array.reduce` as a step of a `pipe`.
  */
 const PIPED_REDUCE: ProbeModule = {
   file: 'piped-reduce.ts',
@@ -18,7 +18,7 @@ const PIPED_REDUCE: ProbeModule = {
  */
 const unicornConfig = (rules: ProbeConfig['rules']): ProbeConfig => {
   return {
-    categories: STUDIO_LINT.categories,
+    categories: HOUSE_LINT.categories,
     plugins: ['unicorn'],
     rules,
   };
@@ -34,7 +34,7 @@ layer(NodeServices.layer)('the no-array-reduce entry of the preset, run through 
     return Effect.gen(function* () {
       const { output } = yield* lintProbe(
         unicornConfig({
-          'unicorn/no-array-reduce': STUDIO_LINT.rules?.['unicorn/no-array-reduce'],
+          'unicorn/no-array-reduce': HOUSE_LINT.rules?.['unicorn/no-array-reduce'],
         }),
         [PIPED_REDUCE],
         [],

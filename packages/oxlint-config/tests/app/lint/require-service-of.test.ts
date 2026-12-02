@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'serviceOf',
 };
 
-ruleTester.run('studio/require-service-of', requireServiceOf, {
+ruleTester.run('house/require-service-of', requireServiceOf, {
   invalid: [
     {
       code: "import { Layer as L } from 'effect'; const layer = L.succeed(DraftAccess, { composition });",

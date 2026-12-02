@@ -8,7 +8,7 @@ const ERROR = {
   messageId: 'secondSuite',
 };
 
-ruleTester.run('studio/single-top-level-suite', singleTopLevelSuite, {
+ruleTester.run('house/single-top-level-suite', singleTopLevelSuite, {
   invalid: [
     {
       code: "import { describe, it } from '@effect/vitest'; describe('Drafts', () => { it('reads', read); }); describe('Draft copy', () => { it('names', name); });",

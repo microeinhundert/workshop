@@ -1,0 +1,20 @@
+# @microeinhundert/studio-lint-rules
+
+The Studio's own lint rules, the `studio` Oxlint plugin (`src/app/studio-plugin.ts`). They name the Studio's code, so they live in the Studio and not in the house preset of [`@studio/oxlint-config`](../../../../packages/oxlint-config/README.md):
+
+- `studio/prefer-studio-select` reports a native `h.select`, which the Studio's select component of its design system replaces.
+- `studio/require-user-scoped-sql` reports a statement of a per-user SQL adapter of the Site that does not name `user_id`; one scoped elsewhere or global carries `studio-allow-unscoped-sql`.
+
+## Adopting it
+
+A Studio package adds `STUDIO_RULES` (`src/app/studio-rules.ts`) to the house preset with `withRulePlugins` of `@studio/oxlint-config/rule-plugins`, which loads the plugin and enables `studio/prefer-studio-select`:
+
+```ts
+const PACKAGE_LINT = withRulePlugins(HOUSE_LINT, [STUDIO_RULES]);
+```
+
+The Site enables `studio/require-user-scoped-sql` itself, since only it has per-user SQL adapters.
+
+## Development
+
+A rule is built from the AST helpers of the house rules, `@studio/oxlint-config/rule-kit/<module>.ts`, and tested with `ruleTester` of `@studio/oxlint-config/rule-tester`. Oxlint loads the plugin's modules before any subpath import resolves, so `src/` imports its neighbours relatively; Vitest runs with `globals: true`, because `RuleTester` reports its cases through the global `describe` and `it`.

@@ -1,7 +1,7 @@
 import { consistentServiceDefinition } from '#src/app/lint/consistent-service-definition.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/consistent-service-definition', consistentServiceDefinition, {
+ruleTester.run('house/consistent-service-definition', consistentServiceDefinition, {
   invalid: [
     {
       code: "import { Context as C, Effect } from 'effect'; class Drafts extends C.Service<Drafts, Effect.Success<typeof make>>()('app/Drafts') {}",

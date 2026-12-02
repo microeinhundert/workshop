@@ -1,7 +1,7 @@
 import { noDurationString } from '#src/app/lint/no-duration-string.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/no-duration-string', noDurationString, {
+ruleTester.run('house/no-duration-string', noDurationString, {
   invalid: [
     {
       code: "const pause = Effect.sleep('2 seconds');",

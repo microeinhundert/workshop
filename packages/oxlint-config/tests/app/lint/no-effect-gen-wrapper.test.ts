@@ -1,7 +1,7 @@
 import { noEffectGenWrapper } from '#src/app/lint/no-effect-gen-wrapper.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/no-effect-gen-wrapper', noEffectGenWrapper, {
+ruleTester.run('house/no-effect-gen-wrapper', noEffectGenWrapper, {
   invalid: [
     {
       code: "import { Effect as Fx } from 'effect'; const members = Fx.fn(function* (group) { const memberships = yield* GroupMemberships; return yield* memberships.members(group.ref); });",

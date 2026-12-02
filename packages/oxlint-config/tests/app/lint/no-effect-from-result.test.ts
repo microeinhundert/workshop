@@ -1,7 +1,7 @@
 import { noEffectFromResult } from '#src/app/lint/no-effect-from-result.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-ruleTester.run('studio/no-effect-from-result', noEffectFromResult, {
+ruleTester.run('house/no-effect-from-result', noEffectFromResult, {
   invalid: [
     {
       code: 'const { fromResult } = Effect; const size = fromResult(requireSize(bytes));',

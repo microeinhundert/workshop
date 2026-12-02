@@ -22,7 +22,7 @@ const LITERALS_ERROR = {
   messageId: 'literalsWidening',
 };
 
-ruleTester.run('studio/no-known-value-widening (calls)', noKnownValueWidening, {
+ruleTester.run('house/no-known-value-widening (calls)', noKnownValueWidening, {
   invalid: [
     {
       code: `import { Record } from 'effect'; const TABLE = { png: 1 } satisfies { readonly [Key in 'png']: number }; Record.get<string, number>(TABLE, key);`,

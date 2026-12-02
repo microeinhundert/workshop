@@ -3,14 +3,14 @@ import { assert, describe, it } from '@effect/vitest';
 import { readonlyTypes } from '#src/app/lint/readonly-types.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
-describe('studio/readonly-types', () => {
+describe('house/readonly-types', () => {
   it('describes itself as a suggestion', () => {
     assert.strictEqual(readonlyTypes.meta?.type, 'suggestion');
     assert.isString(readonlyTypes.meta?.docs?.description);
   });
 
   describe('makes mapped types readonly', () => {
-    ruleTester.run('studio/readonly-types', readonlyTypes, {
+    ruleTester.run('house/readonly-types', readonlyTypes, {
       invalid: [
         {
           code: 'type Flags = { [K in Keys]: boolean };',
@@ -36,7 +36,7 @@ describe('studio/readonly-types', () => {
   });
 
   describe('writes the field-less case of a tagged enum as a readonly mapped type over never', () => {
-    ruleTester.run('studio/readonly-types', readonlyTypes, {
+    ruleTester.run('house/readonly-types', readonlyTypes, {
       invalid: [
         {
           code: 'type Outcome = Data.TaggedEnum<{ readonly Written: Record<never, never> }>;',
@@ -53,7 +53,7 @@ describe('studio/readonly-types', () => {
   });
 
   describe('names the read-only collection through globalThis and as an interface base', () => {
-    ruleTester.run('studio/readonly-types', readonlyTypes, {
+    ruleTester.run('house/readonly-types', readonlyTypes, {
       invalid: [
         {
           code: 'type Names = globalThis.Array<string>;',
@@ -82,7 +82,7 @@ describe('studio/readonly-types', () => {
   });
 
   describe('accepts readonly members, arrays and tuples', () => {
-    ruleTester.run('studio/readonly-types', readonlyTypes, {
+    ruleTester.run('house/readonly-types', readonlyTypes, {
       invalid: [],
       valid: [
         'interface Point { readonly x: number; readonly [key: string]: number; method(): void }',
@@ -96,14 +96,14 @@ describe('studio/readonly-types', () => {
   });
 
   describe('exempts ambient module declarations', () => {
-    ruleTester.run('studio/readonly-types', readonlyTypes, {
+    ruleTester.run('house/readonly-types', readonlyTypes, {
       invalid: [],
       valid: ["declare module 'studio:assets' { export const names: string[]; interface Asset { url: string } }", 'declare global { interface Window { studio: string[] } }'],
     });
   });
 
   describe('inserts readonly into interface and type literal members', () => {
-    ruleTester.run('studio/readonly-types', readonlyTypes, {
+    ruleTester.run('house/readonly-types', readonlyTypes, {
       invalid: [
         {
           code: 'interface Point { x: number; y?: number }',
@@ -125,7 +125,7 @@ describe('studio/readonly-types', () => {
   });
 
   describe('makes array and tuple types readonly', () => {
-    ruleTester.run('studio/readonly-types', readonlyTypes, {
+    ruleTester.run('house/readonly-types', readonlyTypes, {
       invalid: [
         {
           code: 'type Names = string[];',
@@ -170,7 +170,7 @@ describe('studio/readonly-types', () => {
   });
 
   describe('makes map and set types readonly', () => {
-    ruleTester.run('studio/readonly-types', readonlyTypes, {
+    ruleTester.run('house/readonly-types', readonlyTypes, {
       invalid: [
         {
           code: 'type Index = Map<string, number>;',

@@ -22,7 +22,7 @@ const withProcess = (body: string): string => {
   return `import { Effect, Function, pipe } from 'effect';\nimport { ChildProcess, ChildProcessSpawner } from 'effect/process';\n${body}`;
 };
 
-ruleTester.run('studio/no-raw-child-process-spawn', noRawChildProcessSpawn, {
+ruleTester.run('house/no-raw-child-process-spawn', noRawChildProcessSpawn, {
   invalid: [
     {
       code: withService('const spawner = yield* ChildProcessSpawner.ChildProcessSpawner; const handle = yield* spawner.spawn(command);'),

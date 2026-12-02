@@ -1,6 +1,6 @@
 # One source layout for every package
 
-Every workspace package lays out its TypeScript in the same fixed folders, and the house rule `studio/package-layout` rejects any module outside them. The Site's layers and segments are the model: other packages take the same names instead of inventing their own (`rules/`, `views/`, `primitives/`, `commands/`, `bfl/`, ...), so a module's path says what it is in any package, and a reader learns one layout instead of fourteen.
+Every workspace package lays out its TypeScript in the same fixed folders, and the house rule `house/package-layout` rejects any module outside them. The Site's layers and segments are the model: other packages take the same names instead of inventing their own (`rules/`, `views/`, `primitives/`, `commands/`, `bfl/`, ...), so a module's path says what it is in any package, and a reader learns one layout instead of fourteen.
 
 ## The layout
 
@@ -13,7 +13,7 @@ Every workspace package lays out its TypeScript in the same fixed folders, and t
   src/
     app/<module>.ts               the composition root and entry points (worker.ts, cli.ts, plugin.ts)
     app/<adapter>/[<folder>/]…    inbound adapters and the app shell, one folder per kind
-    pages/<url>/<page>/…          pages, placed by their route (studio/page-placement)
+    pages/<url>/<page>/…          pages, placed by their route (house/page-placement)
     features/<slice>/<segment>/[<folder>/]<module>.ts
     shared/<segment>/[<folder>/]<module>.ts
 ```
@@ -43,7 +43,7 @@ The rule checks paths only. What belongs in which segment is checked by each pac
 
 ## Considered options
 
-- **Keep each package's own layout and enforce only `src/`, `tests/`, `scripts/` and `tooling/`** (the earlier `studio/package-layout`). Rejected: the same kind of module sat in `rules/`, `commands/`, `views/`, `primitives/` or at the root, depending on the package.
+- **Keep each package's own layout and enforce only `src/`, `tests/`, `scripts/` and `tooling/`** (the earlier `house/package-layout`). Rejected: the same kind of module sat in `rules/`, `commands/`, `views/`, `primitives/` or at the root, depending on the package.
 - **Segments without layers in small packages.** Rejected: two layouts again, and a package that grows a second concept would have to be reorganised.
 - **Re-export short public paths** (`@studio/ui/button` for `src/shared/ui/button/button.ts`). Rejected: package exports keep mapping `./*` to `src/*`, so a specifier is the module's path.
 
