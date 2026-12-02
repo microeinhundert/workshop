@@ -51,9 +51,9 @@ const exactText = (text: string) => {
 };
 
 /**
- * The shortcuts section of the panel.
+ * The title of the keyboard shortcuts section the panel no longer draws.
  */
-const SHORTCUTS = HtmlLocator.role('list');
+const SHORTCUTS = Locator.text('Keyboard shortcuts');
 
 describe('Snapshot lightbox panel scene', () => {
   it.effect('lists the title and every group of facts of the detail', () => {
@@ -211,22 +211,22 @@ describe('Snapshot lightbox panel scene', () => {
     });
   });
 
-  it.effect('lists the keyboard shortcuts', () => {
+  it.effect('lists no keyboard shortcuts', () => {
     return Effect.gen(function* () {
       const scene = yield* loadedPanel;
 
-      scene.expect(SHORTCUTS).toHaveText('← Previous snapshot→ Next snapshotF Favorite, or take the favorite backR Reject, with a toast to undo itC Copy the snapshot IDD Download the originalEsc Close+ - 0 Zoom in, out and back (preview focused)');
+      scene.expect(SHORTCUTS).toBeAbsent();
     });
   });
 
-  it.effect('says the details load while they do, and still lists the shortcuts', () => {
+  it.effect('says the details load while they do, listing no keyboard shortcuts', () => {
     return Effect.gen(function* () {
       const scene = yield* HtmlScene.make(SnapshotPanelHost, {
         detail: Option.none(),
         isFailed: false,
       });
 
-      scene.expect(HtmlLocator.role('status')).toHaveText('Loading details…').expect(Locator.text('Keyboard shortcuts')).toExist();
+      scene.expect(HtmlLocator.role('status')).toHaveText('Loading details…').expect(SHORTCUTS).toBeAbsent();
     });
   });
 

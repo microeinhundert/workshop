@@ -1,8 +1,3 @@
-.content {
-  display: grid;
-  gap: var(--space-6);
-}
-
 /**
  * An action while the details load: a shimmering pill of a control's height, as wide as the action's label.
  */

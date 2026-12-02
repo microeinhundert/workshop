@@ -1,11 +1,9 @@
 import type { Html } from '@effect/ui/html';
-import { FactTile } from '@studio/ui/shared/ui/fact-tile/fact-tile.ts';
+import { FactTile, FactTileMarked } from '@studio/ui/shared/ui/fact-tile/fact-tile.ts';
 import { FactTiles, FactTilesIdSchema } from '@studio/ui/shared/ui/fact-tiles/fact-tiles.ts';
 import { LoadingText } from '@studio/ui/shared/ui/loading/loading.ts';
 import { PrivacyDot } from '@studio/ui/shared/ui/privacy-dot/privacy-dot.ts';
 import { Array } from 'effect';
-
-import styles from '#src/features/results/ui/result-facts/result-facts.module.css';
 
 /**
  * Props of {@link ResultFacts}: the image's format, pixel dimensions and file size, as labels, and whether they are
@@ -100,7 +98,12 @@ export const ResultFacts = <Msg>(h: Html.H<Msg>, options: ResultFactsOptions) =>
     view: [
       FactTile(h, {
         props: 'Model',
-        view: [h.span.class(styles.model).children(PrivacyDot(h), h.span.children('BFL FLUX 3 Image'))],
+        view: [
+          FactTileMarked(h, {
+            props: 'BFL FLUX 3 Image',
+            view: [PrivacyDot(h)],
+          }),
+        ],
       }),
       ...Array.map(ownFacts(options.props), (fact) => {
         return ResultFactsValue(h, {

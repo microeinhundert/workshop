@@ -12,9 +12,25 @@ export interface FactTileOptions<Msg, Value extends View.Children<Msg>> {
 }
 
 /**
+ * Options of {@link FactTileMarked}: the value's words as `props`, and the mark before them, its `view`.
+ */
+export interface FactTileMarkedOptions<Msg, Mark extends View.Children<Msg>> {
+  readonly props: string;
+  readonly view: Mark;
+}
+
+/**
  * One fact as a tile, for a `FactTiles` section: its name over its value, which is cut short with an ellipsis rather
  * than wrapped.
  */
 export const FactTile = <Msg, const Value extends View.Children<Msg>>(h: Html.H<Msg>, options: FactTileOptions<Msg, Value>) => {
   return h.div.class(styles.tile).children(h.dt.children(options.props), h.dd.children(options.view));
+};
+
+/**
+ * The value of a {@link FactTile} led by a mark, such as a provider's glyph or a status dot: the mark keeps its size
+ * and the words are cut short with an ellipsis.
+ */
+export const FactTileMarked = <Msg, const Mark extends View.Children<Msg>>(h: Html.H<Msg>, options: FactTileMarkedOptions<Msg, Mark>) => {
+  return h.span.class(styles.marked).children(options.view, h.span.children(options.props));
 };

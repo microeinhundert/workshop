@@ -1,14 +1,12 @@
 import type { Html } from '@effect/ui/html';
 import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
-import { FactTile } from '@studio/ui/shared/ui/fact-tile/fact-tile.ts';
+import { FactTile, FactTileMarked } from '@studio/ui/shared/ui/fact-tile/fact-tile.ts';
 import { FactTiles, FactTilesIdSchema } from '@studio/ui/shared/ui/fact-tiles/fact-tiles.ts';
 import { Array } from 'effect';
 
 import { photoFactsOf } from '#src/features/snapshots/model/snapshot-photo-facts.ts';
 import { sourceBadgeOf } from '#src/features/snapshots/model/snapshot-source-badge.ts';
 import { SNAPSHOT_SOURCE_ICONS } from '#src/features/snapshots/ui/snapshot-source-badge/snapshot-source-icons.ts';
-
-import styles from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox.module.css';
 
 /**
  * Options of {@link SnapshotLightboxPhoto}: the detail whose facts it states, as its `props`.
@@ -25,7 +23,12 @@ const SnapshotLightboxPhotoSource = <Msg>(h: Html.H<Msg>, options: SnapshotLight
 
   return FactTile(h, {
     props: 'Source',
-    view: [h.span.class(styles.source).children(SNAPSHOT_SOURCE_ICONS.get(badge.provider)(h), h.span.children(badge.label))],
+    view: [
+      FactTileMarked(h, {
+        props: badge.label,
+        view: [SNAPSHOT_SOURCE_ICONS.get(badge.provider)(h)],
+      }),
+    ],
   }).key('Source');
 };
 

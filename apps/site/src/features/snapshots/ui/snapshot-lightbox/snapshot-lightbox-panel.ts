@@ -3,13 +3,12 @@ import type { LicenceMode } from '@studio/image-search/shared/model/licence.ts';
 import type { SnapshotDetail } from '@studio/image-search/shared/model/snapshot-detail.ts';
 import type { SnapshotId } from '@studio/image-search/shared/model/snapshot-id.ts';
 import type { Snapshot } from '@studio/image-search/shared/model/snapshot.ts';
-import { SectionTitle } from '@studio/ui/shared/ui/section-title/section-title.ts';
-import { Array, Function, Option } from 'effect';
+import { SheetDetails } from '@studio/ui/shared/ui/sheet-details/sheet-details.ts';
+import { Function, Option } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 
 import type { SnapshotAssessmentDraft, SnapshotAssessmentStatus, SnapshotFavorite } from '#src/features/snapshots/model/snapshot-choices.ts';
 import type { CollectionMark } from '#src/features/snapshots/model/snapshot-collection-marks.ts';
-import { SNAPSHOT_SHORTCUTS } from '#src/features/snapshots/model/snapshot-shortcuts.ts';
 import { SnapshotAssessment } from '#src/features/snapshots/ui/snapshot-assessment/snapshot-assessment.ts';
 import { SnapshotLightboxActions } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-actions.ts';
 import { SnapshotLightboxCollections } from '#src/features/snapshots/ui/snapshot-lightbox/snapshot-lightbox-collections.ts';
@@ -161,20 +160,6 @@ const SnapshotLightboxPanelPending = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
 };
 
 /**
- * The keyboard shortcuts the lightbox listens for, listed with their keys.
- */
-const SnapshotLightboxPanelShortcuts = <Msg>(h: Html.H<Msg>) => {
-  return h.section.class(styles.facts).children(
-    SectionTitle(h).children('Keyboard shortcuts'),
-    h.ul.class(styles.shortcuts).children(
-      ...Array.map(SNAPSHOT_SHORTCUTS, (shortcut) => {
-        return h.li.key(shortcut.keys).children(h.kbd.children(shortcut.keys), ` ${shortcut.action}`);
-      }),
-    ),
-  );
-};
-
-/**
  * The person's rating and notes of the snapshot shown, keyed by its id so each snapshot starts from its own favorite.
  */
 const SnapshotLightboxPanelAssessment = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions<Msg>) => {
@@ -238,11 +223,11 @@ const SnapshotLightboxPanelFacts = <Msg>(h: Html.H<Msg>, options: SnapshotLightb
  * The details panel of the lightbox, a column in the order a person weighs a photograph: the title over its source,
  * licence and size, the download beside Copy ID, the ID, the facts of the photograph as tiles, what the download says
  * of its file and rights, the collections, the person's assessment, every other fact (reading unknown where the
- * provider states none) and the keyboard shortcuts. The verdicts, Favorite and Reject, stand in the lightbox's action
+ * provider states none). The verdicts, Favorite and Reject, stand in the lightbox's action
  * pill. While the detail loads, or once it failed, the title and ID stand with a notice instead.
  */
 export const SnapshotLightboxPanel = <Msg>(h: Html.H<Msg>, options: SnapshotLightboxPanelOptions<Msg>) => {
-  return h.div.class(styles.panel).children(
+  return SheetDetails(h).children(
     ...SnapshotLightboxPanelAbove(h, options),
     SnapshotLightboxCollections(h, {
       onToggle: options.onToggleCollection,
@@ -253,6 +238,5 @@ export const SnapshotLightboxPanel = <Msg>(h: Html.H<Msg>, options: SnapshotLigh
     }).key('collections'),
     ...SnapshotLightboxPanelAssessment(h, options),
     ...SnapshotLightboxPanelFacts(h, options),
-    SnapshotLightboxPanelShortcuts(h),
   );
 };
