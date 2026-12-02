@@ -27,7 +27,8 @@ const readText = Option.liftThrowable((path: string) => {
 
 /**
  * Whether a module is `<c>-commands.ts` in the directory `<c>/` of a component that defines it and imports it: `<c>.ts`
- * beside it holds an `Html.component` and an import of `./<c>-commands.ts`.
+ * beside it holds an `Html.component` and an import whose specifier ends in `/<c>-commands.ts` (the `#src/…` alias, since
+ * relative imports are forbidden).
  */
 const isCommandsOfIssuer = (filename: string): boolean => {
   const { directory, stem } = modulePlace(filename);
@@ -37,7 +38,7 @@ const isCommandsOfIssuer = (filename: string): boolean => {
   }
 
   return Option.exists(readText(join(dirname(filename), `${directory}.ts`)), (source) => {
-    return pipe(source, String.includes('Html.component(')) && pipe(source, String.includes(`'./${stem}.ts'`));
+    return pipe(source, String.includes('Html.component(')) && pipe(source, String.includes(`/${stem}.ts'`));
   });
 };
 
