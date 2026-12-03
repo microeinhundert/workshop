@@ -109,6 +109,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/no-unbound-failure-make': 'error',
   // Enabled for source below; a test builds a pattern from its own data, and a bad one fails the test, not a user.
   'house/no-unchecked-dynamic-regexp': 'off',
+  'house/no-unit-named-span-constant': 'error',
   'house/no-unknown-assertion-type': 'error',
   'house/no-unknown-parameters': 'error',
   'house/no-unknown-returns': 'error',

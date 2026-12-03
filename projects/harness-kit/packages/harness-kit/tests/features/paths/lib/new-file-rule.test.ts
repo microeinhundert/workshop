@@ -11,7 +11,7 @@ import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 /**
  * The current time in every test, in milliseconds since the epoch: 2026-11-30 at noon UTC.
  */
-const NOW_MILLIS = 1_796_040_000_000;
+const NOW_EPOCH = 1_796_040_000_000;
 
 /**
  * The name pattern of a Rails migration: its version, fourteen digits, before the first underscore.
@@ -36,10 +36,10 @@ const MIGRATION_CONFIG = {
 };
 
 /**
- * A Rails repository in git at {@link NOW_MILLIS}: a committed migration, one committed and then deleted, and an untracked one.
+ * A Rails repository in git at {@link NOW_EPOCH}: a committed migration, one committed and then deleted, and an untracked one.
  */
 const railsProject = Effect.gen(function* () {
-  yield* TestClock.setTime(NOW_MILLIS);
+  yield* TestClock.setTime(NOW_EPOCH);
 
   const project = yield* protectedProject(MIGRATION_CONFIG, {
     'db/migrate/20200101000000_create_users.rb': 'class CreateUsers; end\n',
@@ -142,7 +142,7 @@ layer(SESSION_STATE_LAYER)('new-file', (it) => {
 
   it.effect('refuses a stale migration outside a git repository', () => {
     return Effect.gen(function* () {
-      yield* TestClock.setTime(NOW_MILLIS);
+      yield* TestClock.setTime(NOW_EPOCH);
 
       const project = yield* protectedProject(MIGRATION_CONFIG, {
         'db/migrate/20200101000000_create_users.rb': '',
@@ -195,7 +195,7 @@ layer(SESSION_STATE_LAYER)('new-file', (it) => {
 
   it.effect('checks a migration git knows, moved into a pack, when the exemption is off, and gives the configured hint', () => {
     return Effect.gen(function* () {
-      yield* TestClock.setTime(NOW_MILLIS);
+      yield* TestClock.setTime(NOW_EPOCH);
 
       const project = yield* protectedProject({
         policies: [
@@ -250,7 +250,7 @@ layer(SESSION_STATE_LAYER)('new-file', (it) => {
 
   it.effect('a ruby-stack entry checks a migration of the Rails application in a monorepo whose session starts at a root of no stack', () => {
     return Effect.gen(function* () {
-      yield* TestClock.setTime(NOW_MILLIS);
+      yield* TestClock.setTime(NOW_EPOCH);
 
       const project = yield* protectedProject(
         {

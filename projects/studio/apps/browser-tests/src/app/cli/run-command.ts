@@ -20,9 +20,9 @@ import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.t
 import { commandFailed, ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
- * Minutes a run may take unless the caller picks another limit.
+ * How long a run may take unless the caller picks another limit.
  */
-const DEFAULT_TIME_LIMIT_MINUTES = 20;
+const DEFAULT_TIME_LIMIT = Duration.minutes(20);
 
 /**
  * The plan of a run without a pull request: the hand-written fixed case.
@@ -223,7 +223,7 @@ export const runCommand = Command.make(
     timeLimitMinutes: Flag.Int('time-limit').pipe(
       Flag.withDescription('Minutes the whole run may take, planning included; cases that do not finish in time are listed as not tested'),
       Flag.withSchema(PositiveIntSchema),
-      Flag.withDefault(DEFAULT_TIME_LIMIT_MINUTES),
+      Flag.withDefault(Duration.toMinutes(DEFAULT_TIME_LIMIT)),
     ),
   },
   run,

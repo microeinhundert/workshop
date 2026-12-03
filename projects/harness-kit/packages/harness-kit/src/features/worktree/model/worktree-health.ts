@@ -77,7 +77,7 @@ const DEFAULT_LOW_DISK = ByteSize.gibibytes(10);
 /**
  * How long measuring the installs may take when the options name no time.
  */
-const DEFAULT_MEASURE_MILLIS = 4000;
+const DEFAULT_MEASURE_TIMEOUT = Duration.millis(4000);
 
 /**
  * Where worktrees are made when the options name no folder: Claude Code's folder for agents' worktrees.
@@ -91,7 +91,7 @@ export const worktreeHealthSettings = (options: WorktreeHealthOptions): Worktree
   return {
     deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
     lowDisk: options.lowDisk ?? DEFAULT_LOW_DISK,
-    measureTimeout: Duration.millis(options.measureMillis ?? DEFAULT_MEASURE_MILLIS),
+    measureTimeout: Duration.millis(options.measureMillis ?? Duration.toMillis(DEFAULT_MEASURE_TIMEOUT)),
     worktreesFolder: options.worktreesFolder ?? DEFAULT_WORKTREES_FOLDER,
   };
 };

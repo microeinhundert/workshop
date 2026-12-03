@@ -42,6 +42,7 @@ import { noSwallowedConfigError } from '../no-swallowed-config-error.ts';
 import { noUnboundFailureMake } from '../no-unbound-failure-make.ts';
 import { noUnboundedByteBuffer } from '../no-unbounded-byte-buffer.ts';
 import { noUncheckedDynamicRegexp } from '../no-unchecked-dynamic-regexp.ts';
+import { noUnitNamedSpanConstant } from '../no-unit-named-span-constant.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
@@ -117,6 +118,7 @@ export const effectRules = {
   'no-unbound-failure-make': noUnboundFailureMake,
   'no-unbounded-byte-buffer': noUnboundedByteBuffer,
   'no-unchecked-dynamic-regexp': noUncheckedDynamicRegexp,
+  'no-unit-named-span-constant': noUnitNamedSpanConstant,
   'no-unsafe-effect-apis': noUnsafeEffectApis,
   'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
   'no-url-constructor': noUrlConstructor,
