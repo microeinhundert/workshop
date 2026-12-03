@@ -81,7 +81,7 @@ layer(Layer.merge(studioClientLayer, structuredLogs), {
     });
   });
 
-  it.effect('stop waiting for a group whose poll never returns, so the round ends', () => {
+  it.effect('stop waiting for a group whose poll never returns and log it, so the round ends and the hang shows', () => {
     return Effect.gen(function* () {
       const ref = yield* requestedGroup(2);
 
@@ -95,8 +95,14 @@ layer(Layer.merge(studioClientLayer, structuredLogs), {
 
       yield* TestClock.adjust(MAX_POLL_WAIT);
       const ended = yield* Fiber.join(round).pipe(Effect.as(true));
+      const lines = yield* TestConsole.logLines;
 
       assert.isTrue(ended);
+      assert.isTrue(
+        Array.some(lines, (line) => {
+          return Predicate.hasProperty(line, 'message') && line.message === 'group_poll_failed';
+        }),
+      );
     });
   });
 });

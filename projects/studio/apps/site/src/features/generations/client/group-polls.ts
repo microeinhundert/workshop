@@ -18,14 +18,14 @@ interface GroupProgressSource {
 
 /**
  * Polls each group once, right away, through the first state of its progress stream, which checks its pending members
- * and saves the group's summary; a group whose poll fails, dies or takes longer than a status call may wait is left to
- * the next round, so one bad group never stops the others.
+ * and saves the group's summary; a group whose poll fails, dies or takes longer than a status call may wait is logged as
+ * `group_poll_failed` and left to the next round, so one bad group never stops the others.
  */
 export const pollGroups = (source: GroupProgressSource, groups: readonly GenerationRef[]) => {
   return Effect.forEach(
     groups,
     (group) => {
-      return source.GroupProgress(group).pipe(Stream.take(1), Stream.runDrain, Effect.timeoutOption(MAX_POLL_WAIT), ignoreCauseLogged(Effect.logWarning('group_poll_failed')));
+      return source.GroupProgress(group).pipe(Stream.take(1), Stream.runDrain, Effect.timeout(MAX_POLL_WAIT), ignoreCauseLogged(Effect.logWarning('group_poll_failed')));
     },
     {
       concurrency: POLL_CONCURRENCY,
