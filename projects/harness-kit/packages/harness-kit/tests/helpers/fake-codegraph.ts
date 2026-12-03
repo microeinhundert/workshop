@@ -81,6 +81,16 @@ export const fakeCodeGraphCheckout = (run: FakeCodeGraphRun) => {
 export const hangingCodeGraphRoot = rootWithCodeGraph('#!/bin/sh\nexec sleep 600\n', INDEXED);
 
 /**
+ * A temporary git checkout on `main` with a CodeGraph index, removed with the scope, whose stand-in `codegraph` never
+ * ends on its own.
+ */
+export const hangingCodeGraphCheckout = rootWithCodeGraph('#!/bin/sh\nexec sleep 600\n', {
+  ...INDEXED,
+  '.git/HEAD': 'ref: refs/heads/main\n',
+  'transcript.jsonl': '',
+});
+
+/**
  * A temporary repository root, removed with the scope, whose stand-in `codegraph` prints a line and is then killed
  * by `SIGKILL`. The shell's `echo` writes before `kill` runs, so the line is never lost.
  */
