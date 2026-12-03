@@ -22,8 +22,9 @@ export interface SpecWorkspace {
 }
 
 /**
- * Removes the folder of a run. A folder that is already gone is fine (`force` covers it too); any other failure (a
- * permission failure) is a defect of the release, so it reaches the run's cause instead of being swallowed.
+ * Removes the folder of a run, as a best effort: a folder that is already gone is fine (`force` covers it), and any
+ * other failure (a permission failure, a busy file) is logged as `spec_workspace_not_removed` and dropped, so a
+ * leftover folder, which git ignores and the next run removes, never changes the run's result or hides its failure.
  */
 const removeFolder = (fileSystem: FileSystem.FileSystem, folder: string) => {
   return fileSystem
@@ -32,10 +33,15 @@ const removeFolder = (fileSystem: FileSystem.FileSystem, folder: string) => {
       recursive: true,
     })
     .pipe(
-      Effect.catchReason('PlatformError', 'NotFound', () => {
-        return Effect.void;
+      Effect.tapError((error) => {
+        return Effect.logWarning('spec_workspace_not_removed').pipe(
+          Effect.annotateLogs({
+            folder,
+            reason: error.reason._tag,
+          }),
+        );
       }),
-      Effect.orDie,
+      Effect.ignore,
     );
 };
 
