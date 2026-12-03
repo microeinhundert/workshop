@@ -1,4 +1,4 @@
-import { Array, Duration, Effect, Match, Predicate } from 'effect';
+import { Array, Duration, Effect, Match, PlatformError, Predicate } from 'effect';
 
 import { causeProblem } from '#src/features/hook/model/cause-problem.ts';
 import type { HookEvent, HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -12,9 +12,42 @@ import { mergeDecisions, type Verdict } from '#src/features/hook/model/verdict.t
 const ALLOW = DecisionSchema.cases.Allow.make({});
 
 /**
- * The step that clears a closed Policy that could not decide.
+ * The step that lets a closed Policy through when it may decide without deciding.
  */
-const UNDECIDED_FIX = 'Retry the call once what the Policy needs is back; if the Policy may let calls through without deciding, give it the fail mode `open` in the harness configuration.';
+const OPEN_FIX = 'if the Policy may let calls through without deciding, give it the fail mode `open` in the harness configuration.';
+
+/**
+ * The step that clears a closed Policy whose cause can pass: a timeout, a failure of its own, a transient file system
+ * reason.
+ */
+const TRANSIENT_FIX = `Retry the call once what the Policy needs is back; ${OPEN_FIX}`;
+
+/**
+ * The step for a closed Policy whose cause stays (a defect, a file system reason such as a folder where a file is
+ * meant): a retry meets it again.
+ */
+const PERMANENT_FIX = `A retry meets the same problem: fix what it names (the Policy, or the path or input it was given); ${OPEN_FIX}`;
+
+/**
+ * The reasons of a file system failure that can pass by themselves: another call is using the file, or the operation
+ * ran out of time or was cut short. Every other reason (a missing file, a permission, a folder where a file is meant)
+ * stays until something changes.
+ */
+const TRANSIENT_REASONS: readonly string[] = ['Busy', 'TimedOut', 'UnexpectedEof', 'WouldBlock'];
+
+/**
+ * Whether a typed failure of a Policy can pass on a retry: a file system failure passes when its reason is a transient
+ * one, any other failure (the Policy's own, such as an unreachable forge) is taken to.
+ */
+const failurePasses = (error: Error): boolean => {
+  if (!PlatformError.isPlatformError(error)) {
+    return true;
+  }
+
+  return Array.some(TRANSIENT_REASONS, (tag) => {
+    return Predicate.isTagged(error.reason, tag);
+  });
+};
 
 /**
  * The step that clears a payload the hook could not read.
@@ -45,14 +78,15 @@ const failModeDecision = (policy: Pick<Policy, 'failMode' | 'id'>, problem: stri
 };
 
 /**
- * What a Policy that could not decide answers, by its fail mode, for the given problem.
+ * What a Policy that could not decide answers, by its fail mode, for the given problem; `passes` says whether the cause
+ * can pass on a retry, which the refusal of a closed Policy advises only then.
  */
-const undecided = (policy: Pick<Policy, 'failMode' | 'id'>, problem: string) => {
+const undecided = (policy: Pick<Policy, 'failMode' | 'id'>, problem: string, passes: boolean) => {
   return failModeDecision(
     policy,
     problem,
     DecisionSchema.cases.Deny.make({
-      fix: UNDECIDED_FIX,
+      fix: passes ? TRANSIENT_FIX : PERMANENT_FIX,
       reason: `Policy ${policy.id} could not decide (${problem}) and fails closed.`,
     }),
   );
@@ -85,14 +119,14 @@ const decide = <Requirements>(policy: Policy<Requirements>, input: HookInput) =>
     Effect.timeoutOrElse({
       duration: policy.timeout,
       orElse: () => {
-        return undecided(policy, `it did not decide within ${Duration.format(policy.timeout)}`);
+        return undecided(policy, `it did not decide within ${Duration.format(policy.timeout)}`, true);
       },
     }),
     Effect.catch((error) => {
-      return undecided(policy, causeProblem(error));
+      return undecided(policy, causeProblem(error), failurePasses(error));
     }),
     Effect.catchDefect((defect) => {
-      return undecided(policy, causeProblem(defect));
+      return undecided(policy, causeProblem(defect), false);
     }),
   );
 };
