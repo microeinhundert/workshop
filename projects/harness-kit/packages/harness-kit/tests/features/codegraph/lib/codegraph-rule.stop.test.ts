@@ -94,6 +94,7 @@ const StopSyncFailedLog = Schema.Struct({
  */
 const decodeStopSyncFailedLogs = Schema.decodeUnknownEffect(Schema.Array(StopSyncFailedLog));
 
+// A test console per case, so each reads only what its own run printed.
 layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
   buildPerTest: true,
 })('CODEGRAPH_CONSTRUCTOR at a stop', (it) => {
@@ -222,6 +223,18 @@ layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
       const root = yield* touchedCheckout;
 
       yield* recordSync(root, `${Number.POSITIVE_INFINITY}`);
+      yield* stopAt(root, SYNCING);
+      const ran = yield* synced(root);
+
+      assert.isTrue(ran);
+    });
+  });
+
+  it.effect('syncs at a stop whose record is blank, which Number() would read as the time 0', () => {
+    return Effect.gen(function* () {
+      const root = yield* touchedCheckout;
+
+      yield* recordSync(root, ' ');
       yield* stopAt(root, SYNCING);
       const ran = yield* synced(root);
 

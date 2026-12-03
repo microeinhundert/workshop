@@ -22,8 +22,8 @@ const SHUTDOWN_GRACE = Duration.seconds(1);
 /**
  * Runs the given hook command through `sh` in the given project with the given payload on its standard input. The
  * payload is a file the shell reads (`exec < file`), not a pipe the test writes: a hook command that blocks a call
- * without reading its input exits at once, and a write to a pipe it has already closed fails the test's stream or not
- * depending on how the processes are scheduled, which a loaded machine changes.
+ * without reading its input exits at once, so with a pipe the write races the exit. The installed spawner swallows the
+ * broken pipe, so the race is not proven to be the flake of #1095; the file only takes the scheduling out of the run.
  */
 const runCommand = Effect.fn('runCommand')(function* (project: string, payload: Effect.Effect<string>, command: string) {
   const path = yield* Path.Path;

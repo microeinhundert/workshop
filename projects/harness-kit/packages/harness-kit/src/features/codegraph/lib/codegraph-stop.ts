@@ -11,6 +11,7 @@ import { SessionState } from '#src/features/session/api/session-state.ts';
 import { checkWithin, sessionCheckoutRoot } from '#src/features/session/lib/session-start-check.ts';
 import { sessionTouches } from '#src/features/session/lib/touches.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
+import { DigitsNumberSchema } from '#src/shared/model/digits-number.ts';
 
 /**
  * The folder of the session state that holds each codegraph entry's record of its last sync at a stop.
@@ -25,9 +26,9 @@ const markerOf = (entry: ConstructedEntry) => {
 };
 
 /**
- * Reads a record as the time of a sync in milliseconds: a non-negative whole number, as {@link claimSync} writes it.
+ * Reads a record as the time of a sync in milliseconds: digits only, as {@link claimSync} writes it.
  */
-const decodeRecord = Schema.decodeOption(Schema.FiniteFromString.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0)));
+const decodeRecord = Schema.decodeOption(DigitsNumberSchema);
 
 /**
  * Whether the last sync at a stop, recorded as the time it began in milliseconds, lies within the debounce time of
