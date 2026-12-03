@@ -29,7 +29,8 @@ export interface SpecWorkspace {
 /**
  * Removes the folder of a run, as a best effort: a folder that is already gone is fine (`force` covers it), and any
  * other failure (a permission failure, a busy file) is logged as `spec_workspace_not_removed` and dropped, so a
- * leftover folder, which git ignores and the next run removes, never changes the run's result or hides its failure.
+ * leftover folder never changes the run's result or hides its failure. Git ignores it, but no later run removes it
+ * (each removes only its own), so it stays until deleted by hand; the log line names it.
  */
 const removeFolder = (fileSystem: FileSystem.FileSystem, folder: string) => {
   return fileSystem

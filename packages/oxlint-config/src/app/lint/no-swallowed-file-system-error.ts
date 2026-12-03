@@ -169,26 +169,38 @@ const recoversDataFirst = (references: References, call: ESTree.CallExpression):
 };
 
 /**
- * The calls whose last argument is a finalizer function, whose returned value is thrown away.
+ * A call that takes a finalizer, with the finalizer's argument position (negative counts from the end).
  */
-const FINALIZER_FUNCTION_CALLS = ['Effect.acquireRelease', 'Effect.addFinalizer', 'Effect.onExit'];
+type FinalizerPosition = readonly [callee: string, position: number];
 
 /**
- * The calls whose last argument is a finalizer effect, whose value is thrown away.
+ * The calls that take a finalizer function, whose returned value is thrown away (`Effect.acquireRelease` may take
+ * options after its release; `Effect.onExit` is piped or data-first).
  */
-const FINALIZER_EFFECT_CALLS = ['Effect.ensuring'];
+const FINALIZER_FUNCTIONS: readonly FinalizerPosition[] = [
+  ['Effect.acquireRelease', 1],
+  ['Effect.addFinalizer', 0],
+  ['Effect.onExit', -1],
+];
 
 /**
- * Whether a node is the last argument of a call of one of the named functions.
+ * The calls that take a finalizer effect, whose value is thrown away.
  */
-const isLastArgumentOf = (references: References, node: ESTree.Node, callees: readonly string[]): boolean => {
+const FINALIZER_EFFECTS: readonly FinalizerPosition[] = [['Effect.ensuring', -1]];
+
+/**
+ * Whether a node is the finalizer argument of a call of one of the given functions, at the position each takes it.
+ */
+const isFinalizerOf = (references: References, node: ESTree.Node, positions: readonly FinalizerPosition[]): boolean => {
   const call = node.parent;
 
-  if (call?.type !== 'CallExpression' || call.arguments.at(-1) !== node) {
+  if (call?.type !== 'CallExpression') {
     return false;
   }
 
-  return isReferenceTo(references, call.callee, callees);
+  return Array.some(positions, ([callee, position]) => {
+    return call.arguments.at(position) === node && isReferenceTo(references, call.callee, [callee]);
+  });
 };
 
 /**
@@ -210,13 +222,16 @@ const returningFunction = (node: ESTree.Node): ESTree.Node | undefined => {
 };
 
 /**
- * Whether a node is the value a finalizer function returns, where the function is the finalizer argument of
- * `Effect.acquireRelease`, `Effect.addFinalizer` or `Effect.onExit`.
+ * Whether a node is the value a finalizer returns (a release, `addFinalizer`, `onExit`) or is (`ensuring`).
  */
-const isReturnedFromFinalizer = (references: References, node: ESTree.Node): boolean => {
+const isFinalizerValue = (references: References, node: ESTree.Node): boolean => {
+  if (isFinalizerOf(references, node, FINALIZER_EFFECTS)) {
+    return true;
+  }
+
   const fn = returningFunction(node);
 
-  return Predicate.isNotUndefined(fn) && isLastArgumentOf(references, fn, FINALIZER_FUNCTION_CALLS);
+  return Predicate.isNotUndefined(fn) && isFinalizerOf(references, fn, FINALIZER_FUNCTIONS);
 };
 
 /**
@@ -224,7 +239,7 @@ const isReturnedFromFinalizer = (references: References, node: ESTree.Node): boo
  * (a release, `addFinalizer`, `onExit`, `ensuring`) returns.
  */
 const isDiscarded = (references: References, node: ESTree.Node): boolean => {
-  if (isReturnedFromFinalizer(references, node) || isLastArgumentOf(references, node, FINALIZER_EFFECT_CALLS)) {
+  if (isFinalizerValue(references, node)) {
     return true;
   }
 
@@ -388,6 +403,8 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  * or mapped by a function that takes it is left alone, as is a handler that returns a failure.
  * Such a handler recovers every reason (a permission failure, a broken link) where usually only a missing file was meant. Recover the reasons that are meant,
  * `Effect.catchReason('PlatformError', 'NotFound', …)` (`Effect.catchReasons` for several), or map the failure to a typed one (`Effect.mapError`).
+ * A finalizer may not fail (except that of `Effect.onExit`), so there the message names logging the rest with
+ * `Effect.tapError` and dropping it with `Effect.ignore` instead of `Effect.mapError`.
  */
 export const noSwallowedFileSystemError = defineRule({
   create: (context) => {
@@ -400,7 +417,7 @@ export const noSwallowedFileSystemError = defineRule({
         }
 
         context.report({
-          messageId: 'swallowedFileSystemError',
+          messageId: isFinalizerValue(references, node) ? 'swallowedInFinalizer' : 'swallowedFileSystemError',
           node,
         });
       },
@@ -413,6 +430,8 @@ export const noSwallowedFileSystemError = defineRule({
     messages: {
       swallowedFileSystemError:
         "This recovers every `PlatformError` of the file system call (a permission failure, a broken link) where usually only a missing file was meant. Recover the reason that is meant with `Effect.catchReason('PlatformError', 'NotFound', …)`, or map the failure to a typed one with `Effect.mapError`.",
+      swallowedInFinalizer:
+        "This throws away every `PlatformError` of the file system call in a finalizer (a permission failure, a broken link) where usually only a missing file was meant. Recover the reason that is meant with `Effect.catchReason('PlatformError', 'NotFound', …)`, and log the rest with `Effect.tapError` and an annotated `Effect.logWarning` before `Effect.ignore`, since a finalizer may not fail.",
     },
     type: 'problem',
   },

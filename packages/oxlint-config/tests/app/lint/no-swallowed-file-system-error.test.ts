@@ -8,6 +8,13 @@ const ERROR = {
   messageId: 'swallowedFileSystemError',
 };
 
+/**
+ * The report for a file system failure thrown away in a finalizer, which may not fail.
+ */
+const FINALIZER_ERROR = {
+  messageId: 'swallowedInFinalizer',
+};
+
 ruleTester.run('house/no-swallowed-file-system-error', noSwallowedFileSystemError, {
   invalid: [
     {
@@ -167,32 +174,37 @@ ruleTester.run('house/no-swallowed-file-system-error', noSwallowedFileSystemErro
     },
     {
       code: 'const done = Effect.acquireRelease(acquire, () => fileSystem.remove(folder).pipe(Effect.exit));',
-      errors: [ERROR],
+      errors: [FINALIZER_ERROR],
       name: 'exit returned from the release of acquireRelease',
     },
     {
+      code: 'const done = Effect.acquireRelease(acquire, () => fileSystem.remove(folder).pipe(Effect.exit), { interruptible: true });',
+      errors: [FINALIZER_ERROR],
+      name: 'exit returned from the release of acquireRelease followed by its options',
+    },
+    {
       code: 'const done = Effect.acquireRelease(acquire, () => { return Effect.result(fileSystem.remove(folder)); });',
-      errors: [ERROR],
+      errors: [FINALIZER_ERROR],
       name: 'result data-first returned from a block release',
     },
     {
       code: 'const done = Effect.addFinalizer(() => fileSystem.remove(folder).pipe(Effect.exit));',
-      errors: [ERROR],
+      errors: [FINALIZER_ERROR],
       name: 'exit returned from addFinalizer',
     },
     {
       code: 'const done = work.pipe(Effect.ensuring(fileSystem.remove(folder).pipe(Effect.result)));',
-      errors: [ERROR],
+      errors: [FINALIZER_ERROR],
       name: 'result as the finalizer of a piped ensuring',
     },
     {
       code: 'const done = Effect.ensuring(work, fileSystem.remove(folder).pipe(Effect.exit));',
-      errors: [ERROR],
+      errors: [FINALIZER_ERROR],
       name: 'exit as the finalizer of a data-first ensuring',
     },
     {
       code: 'const done = work.pipe(Effect.onExit(() => fileSystem.remove(folder).pipe(Effect.exit)));',
-      errors: [ERROR],
+      errors: [FINALIZER_ERROR],
       name: 'exit returned from the finalizer of onExit',
     },
   ],
