@@ -69,14 +69,14 @@ Every hand-written page starts with what the reader gets and why, shows a workin
 
 ## Style guide
 
-The pages speak to the person who uses harness-kit, in one voice:
+The pages speak to the person who uses harness-kit, in one voice. The house style is the `writing-user-docs` skill (`.agents/skills/writing-user-docs/SKILL.md` at the repository root): load it before writing or reviewing a hand-written page. It covers voice, scope (observable behaviour in, implementation detail out), structure (outcome first, prerequisites and limits up front, one recommended path) and the unhappy path. On top of it, this site keeps:
 
 - **Address the reader as "you"**, and say what something does in the present tense: "the hook refuses the call", not "will refuse".
 - **Use the glossary's words.** A Policy, a Decision, a Preset, a Gate, a Touch, a Stack: each in its one sense, a Policy never a "guard", "hook" or "rule", a Decision never a "verdict" or "outcome" (`GLOSSARY.md` lists the words to avoid). Policy and Decision keep their capital, as in the code.
 - **Name things as the code does**, in code: `self-protection`, `harness-kit settings sync`, `failMode`. The name checks hold the docs to the code.
 - **Headings in sentence case**, saying what the section gives: "Turning one off", "What the agent sees". No heading skips a level, and a card or a step is never the first heading under the title.
 - **Quote what the agent reads word for word**, from a real run, and only from a configuration the page shows; the message suite checks it.
-- **Lead with the reader's task**: what you get, a working example, then the details; detail goes into an `<Accordion>`. A page ends with "Related".
+- **Lead with the reader's task**: what you get, what you need first, a working example, then what goes wrong and how to fix it. Detail an advanced reader needs goes into an `<Accordion>` or a later section, never out of the docs. A page ends with "Related".
 
 ## The app is React, unlike the Site
 
