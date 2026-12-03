@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Function, Path, pipe, Record, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Path, pipe, Record, Schema, String } from 'effect';
 
 import { workspaceRoot } from '#src/shared/lib/workspace-root.ts';
 
@@ -14,7 +14,7 @@ const Manifest = Schema.Struct({
 /**
  * Decodes the text of the manifest.
  */
-const decodeManifest = Schema.decodeUnknownEffect(Schema.fromJsonString(Manifest));
+const decodeManifest = Schema.decodeEffect(Schema.fromJsonString(Manifest));
 
 /**
  * The prefix of the exports that make up the kit a project's rules are built from.
@@ -64,7 +64,11 @@ const importedByProject = Effect.fn('importedByProject')(function* (root: string
     .readDirectory(folder, {
       recursive: true,
     })
-    .pipe(Effect.orElseSucceed(Function.constant<readonly string[]>([])));
+    .pipe(
+      Effect.catchReason('PlatformError', 'NotFound', () => {
+        return Effect.succeed<readonly string[]>([]);
+      }),
+    );
 
   const modules = Array.filter(found, (file) => {
     return !pipe(file, String.includes('node_modules')) && pipe(file, String.endsWith('.ts'));
