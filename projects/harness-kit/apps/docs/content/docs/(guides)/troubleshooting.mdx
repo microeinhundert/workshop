@@ -3,25 +3,25 @@ title: Troubleshooting
 description: What the most common messages mean and how to clear them.
 ---
 
-Each entry starts with what you or the agent see, then why, then the fix. [Debugging a configuration](/docs/operate/debugging) shows how to look closer at any call.
+Find the message or symptom you see, then read its cause and fix. To look closer at any single call, see [Debugging a configuration](/docs/operate/debugging).
 
-## "harness-kit is not built, so its guards cannot judge this call, which is blocked"
+## Every tool call is blocked: "harness-kit is not built, so its guards cannot judge this call, which is blocked"
 
-**Why:** the project's dependencies are not installed, or the kit's bundle was removed: a fresh clone or worktree, `rm -rf node_modules`, `git clean -fdx`. Before a tool call, the hook entry then blocks everything but the install command and the tools no guard judges, so the guards are never silently off.
+**Cause:** the project's dependencies are not installed, or the kit's bundle was removed: a fresh clone or worktree, `rm -rf node_modules`, `git clean -fdx`. Until you install, the hook blocks every tool call except the install command and the tools no Policy judges, so the guardrails are never silently off.
 
 <Callout type="success" title="Fix">
 
-Run the install command the message names, such as `npm ci`, typed alone from the project root: with `cd … &&`, a pipe or a redirection it is blocked too. The agent may run it as well, and its Read, Grep and Glob tools keep working meanwhile. Other events only print a note.
+Run the install command the message names, such as `npm ci`, typed alone from the project root: with `cd … &&`, a pipe or a redirection it is blocked too. The agent may run it as well, and its Read, Grep and Glob tools keep working meanwhile. Hooks for other events only print a note.
 
 </Callout>
 
 ## "The harness configuration … is invalid" (or missing, or cannot be loaded)
 
-**Why:** the configuration does not load. Until it does, the agent may only read, run `harness-kit config check` and edit the configuration's own files.
+**Cause:** the configuration does not load. Until it does, the agent may only read, run `harness-kit config check` and edit the configuration's own files.
 
 <Callout type="success" title="Fix">
 
-Run `npx harness-kit config check`. It names each problem:
+Run `npx harness-kit config check`. It names each problem and its fix. The usual ones:
 
 - an unknown option or key, or a wrong type;
 - a Policy id listed twice;
@@ -30,9 +30,9 @@ Run `npx harness-kit config check`. It names each problem:
 
 </Callout>
 
-## "… does not match the harness configuration" from settings check
+## `settings check` says "… does not match the harness configuration"
 
-**Why:** `.claude/settings.json` no longer holds the hook entries the configuration needs. A Policy for a new event was added, a timeout grew, or the settings were edited by hand.
+**Cause:** `.claude/settings.json` no longer holds the hook entries the configuration needs. A Policy for another hook event was added, a timeout grew, or the settings were edited by hand.
 
 <Callout type="success" title="Fix">
 
@@ -40,19 +40,19 @@ Run `npx harness-kit settings sync` and commit the file.
 
 </Callout>
 
-## A call is refused that should pass
+## The agent's call is refused but should pass
 
-Run the call through `harness-kit explain` to see which Policy refused it:
+Run the call through `harness-kit explain` to see which Policy refused it (the [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows how). Then find that Policy here:
 
-| Refused by                         | Why                                                                          | Fix                                                                             |
+| Refused by                         | Cause                                                                        | Fix                                                                             |
 | ---------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `self-protection` or `hook-bypass` | it writes the harness's own files, or runs git around its hooks              | a person [turns an area off or declares an override](/docs/policies/protection) |
 | a command table                    | the command is on a deny list, in production, or on no list of an allow-list | add it to `allow`, or let a person run it                                       |
 | `allowed-paths`                    | the file is outside `allowOnly`                                              | widen the list in the configuration that defines it                             |
 
-## Claude Code asks about a harmless command
+## Claude Code asks permission for a harmless command
 
-**Why:** a shell guard could not resolve what the command writes, such as a path built from a variable set by `read` or a loop, and asks rather than guesses: <Decision kind="ask" />. The question names each construct it could not resolve.
+**Cause:** a Policy that reads shell commands could not resolve what the command writes, such as a path built from a variable set by `read` or a loop. It asks instead of guessing: <Decision kind="ask" />. The question names each construct it could not resolve.
 
 <Callout type="success" title="Fix">
 
@@ -60,9 +60,9 @@ Approve it when nothing it names touches a guarded file. Writing the path litera
 
 </Callout>
 
-## A Policy "fails open" (`policy_failed_open`)
+## A guardrail did not apply: `policy_failed_open`
 
-**Why:** the Policy failed or ran out of time, and its fail mode let the call through. The line on standard error names the Policy and the problem. Common causes:
+**Cause:** the Policy failed or ran out of time, and its fail mode let the call through. The line on standard error names the Policy and the problem. Common causes:
 
 - git or `gh` missing from the hook's `PATH`;
 - a slow network call;
@@ -74,19 +74,19 @@ Raise the entry's `timeoutMillis` and run `harness-kit settings sync` again.
 
 </Callout>
 
-## A stop check blocks again and again
+## The agent cannot stop: a stop check keeps blocking
 
-**Why:** a stop check blocks once for each state of what it objects to, and again only when that state changed. An agent that keeps changing things without fixing the cause (a flaky test that fails differently each time) keeps it blocking.
+**Cause:** a stop check blocks once for each state of what it objects to, and again only when that state changes. An agent that keeps changing things without fixing the cause (a flaky test that fails differently each time) keeps it blocking.
 
 <Callout type="success" title="Fix">
 
-Fix the cause, or ask the agent to say in its hand-off why it stops. To end one session regardless, the person starts Claude Code with the entry's [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) variable.
+Fix the cause, or ask the agent to say in its hand-off why it stops. To end one session regardless, start Claude Code with the entry's [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) variable.
 
 </Callout>
 
 ## "harness-kit cannot run here: it needs macOS or Linux and Node.js 26 or newer"
 
-**Why:** the hook runs with the Node on Claude Code's `PATH`, which may differ from your shell's, say with a version manager only your interactive shell sets up.
+**Cause:** the hook runs with the Node on Claude Code's `PATH`, which can differ from your shell's, for example when a version manager is set up only in your interactive shell.
 
 <Callout type="success" title="Fix">
 
@@ -94,9 +94,9 @@ Make Node 26 or newer the default, or start Claude Code from a shell where it is
 
 </Callout>
 
-## Every prompt is refused after a session start
+## Every prompt is refused at the start of a session
 
-**Why:** a [`toolchain`](/docs/policies/toolchain-and-rules) pin does not match the installed version.
+**Cause:** a [`toolchain`](/docs/policies/toolchain-and-rules) pin does not match the installed version.
 
 <Callout type="success" title="Fix">
 
@@ -106,10 +106,16 @@ Install the pinned version and start a new session. When the check misread your 
 
 ## "Lockfiles of several managers" or "yarn is not supported"
 
-**Why:** the kit names the project's package manager from its lockfiles, and yarn projects are not supported.
+**Cause:** the kit finds the project's package manager from its lockfiles, and yarn is not supported.
 
 <Callout type="success" title="Fix">
 
 Remove the lockfile of the manager you do not use, or set the configuration's `packageManager`.
 
 </Callout>
+
+## Related
+
+- [Debugging a configuration](/docs/operate/debugging) to look closer at one call.
+- [Installation](/docs/getting-started/installation) and the [quick start](/docs/getting-started/quick-start) for setup.
+- [FAQ](/docs/faq) for short answers about what the kit does and does not do.

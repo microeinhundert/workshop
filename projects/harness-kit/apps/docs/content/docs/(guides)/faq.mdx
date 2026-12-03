@@ -1,6 +1,6 @@
 ---
 title: FAQ
-description: Short answers to the questions people ask before and after adopting harness-kit.
+description: Short answers to what people ask before and after adopting harness-kit.
 ---
 
 ## Before you adopt it
@@ -23,12 +23,12 @@ The file guards are built for deliberate evasion, not only mistakes: they let a 
 </Accordion>
 <Accordion title="Does it slow the agent down?">
 
-A warm hook answers within about 200 ms of CPU time: the command line is one bundled build that loads only what answering a call needs, and Node's compile cache keeps it warm. Policies run concurrently, each under its own timeout.
+No noticeable amount. A hook answers within about 200 ms of CPU time once it is warm. Policies run concurrently, each under its own timeout.
 
 </Accordion>
 <Accordion title="Does it work with other agents than Claude Code?">
 
-It speaks Claude Code's hook protocol. The configuration, the Policies and the protocol for external Policies are independent of it, but the hook command reads and writes Claude Code's format.
+No. The hook command reads and writes Claude Code's format only. The configuration, the Policies and the protocol for external Policies do not depend on it.
 
 </Accordion>
 <Accordion title="Can I use it without TypeScript?">
@@ -58,7 +58,12 @@ Only the Policies that ask a forge or tracker do, through `gh` or Jira's API, an
 </Accordion>
 <Accordion title="How do I upgrade?">
 
-Install the new version, run `npx harness-kit config check` and your configuration's tests, and run `npx harness-kit settings sync` in case the hook entries changed. The [reference](/docs/reference/cli) is generated from the kit on the repository's `main` branch, so it may name something your installed version does not have yet.
+Install the new version, run `npx harness-kit config check` and your configuration's tests, then run `npx harness-kit settings sync` in case the hook entries changed. The [reference](/docs/reference/cli) is generated from the repository's `main` branch, so it can name something your installed version lacks.
 
 </Accordion>
 </Accordions>
+
+## Related
+
+- [Troubleshooting](/docs/troubleshooting) for a message you see.
+- [Quick start](/docs/getting-started/quick-start) to try it.

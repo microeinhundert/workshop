@@ -1,11 +1,13 @@
 ---
 title: Introduction
-description: What harness-kit is, what it guards against, and where to start.
+description: What harness-kit is, what it refuses, and where to start.
 ---
 
-harness-kit puts guardrails around a coding agent. Claude Code calls a **hook** before and after each tool call, at a session's start, on each prompt and when the agent wants to stop. harness-kit answers every hook from one configuration you write in TypeScript, `harness.config.ts`.
+A coding agent such as Claude Code can run commands and edit files on its own. A **hook** is a check Claude Code runs before or after each of those actions, and the check can refuse one. harness-kit is that check: you describe your rules once in `harness.config.ts`, and it refuses the calls that break them and tells the agent what to do instead.
 
-## What it looks like
+Claude Code calls a hook before and after each tool call, at a session's start, on each prompt and when the agent wants to stop. harness-kit answers all of them from the one configuration, written in TypeScript.
+
+## See what a refusal looks like
 
 This configuration keeps `kubectl` read-only, guards git the way most teams work, and formats every edited TypeScript file:
 
@@ -28,16 +30,16 @@ Fix: Do not run it; if it is needed, ask the developer to run it by hand.
   <Card title="Shared configurations that only tighten">A team's central configuration is extended by each repository, which may make rules stricter, never looser.</Card>
 </Cards>
 
-## Your learning path
+## Find your way through the docs
 
-The docs come in two halves. The **Guides** teach you harness-kit by doing; the **API reference**, the second tab of the sidebar, lists every command, key, Policy and message, generated from the code. Follow the guides in this order:
+The **Guides** teach you harness-kit by doing. The **API reference**, the second tab of the sidebar, lists every command, key, Policy and message. Follow the guides in this order:
 
 <Steps>
 <Step>
 
 ### Install it and see a first refusal
 
-[Install the package](/docs/getting-started/installation), then follow the [quick start](/docs/getting-started/quick-start): one configuration, one command, and the agent's first refused call, in five minutes.
+[Install the package](/docs/getting-started/installation), then follow the [quick start](/docs/getting-started/quick-start): one configuration and one command, and you see the agent's first refused call.
 
 </Step>
 <Step>
@@ -58,7 +60,7 @@ The [Built-in Policies](/docs/policies) guides show what each guardrail catches 
 
 ### Understand how it decides
 
-The [concepts](/docs/concepts/policies-and-decisions) explain Policies and Decisions, how a hook call is decided, and how configurations extend each other. Read them once your first configuration runs.
+The [concepts](/docs/concepts/policies-and-decisions) explain Policies and Decisions, how a hook call is decided, and how configurations extend each other. Read them after your first configuration runs.
 
 </Step>
 <Step>
@@ -72,11 +74,14 @@ Connect [GitHub](/docs/adapters/github) or [Jira](/docs/adapters/jira), [write y
 
 <Cards>
   <Card title="Start: Installation" href="/docs/getting-started/installation">
-    Add the package from GitHub Packages and check that it runs.
+    Add the package from GitHub Packages, then see your first refusal.
   </Card>
   <Card title="Look something up: API reference" href="/docs/reference/cli">
     Every command, configuration key, built-in Policy, preset and protocol message.
   </Card>
 </Cards>
 
-<Callout title="Requirements">macOS or Linux, Node.js 26 or newer, and a project installed with npm, pnpm or bun. The [reference](/docs/reference/cli) always matches the version you install.</Callout>
+<Callout title="Requirements">
+  macOS or Linux, Node.js 26 or newer, Claude Code, and a project installed with npm, pnpm or bun. Yarn is not supported. The [reference](/docs/reference/cli) is generated from the repository's `main` branch, so it can name something your installed version
+  lacks.
+</Callout>

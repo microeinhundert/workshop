@@ -44,7 +44,7 @@ Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ## If it does not work
 
 - **A read is refused in a context that is not production.** Your `production` pattern matches it, or the line names no `--context`. Fix the pattern, or pass `--context`.
-- **A change goes through.** Run `npx harness-kit config check` and `npx harness-kit settings sync`. See also [A call is refused that should pass](/docs/troubleshooting#a-call-is-refused-that-should-pass) for the reverse case.
+- **A change goes through.** Run `npx harness-kit config check` and `npx harness-kit settings sync`. See also [A call is refused that should pass](/docs/troubleshooting#the-agents-call-is-refused-but-should-pass) for the reverse case.
 - **A person needs one change.** [Override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) the Policy for one session, or run the command yourself.
 
 <Accordions>

@@ -37,7 +37,7 @@ A push to `release/2.4` gets the same answer. A push of `feat/shop-142-cart` pas
 ## If it does not work
 
 - **A push you expected to be refused goes through.** Run `npx harness-kit config check`, then `npx harness-kit settings sync`, and try again.
-- **A push is refused that should pass.** Run the call through `harness-kit explain` to see which Policy refused it; see [A call is refused that should pass](/docs/troubleshooting#a-call-is-refused-that-should-pass).
+- **A push is refused that should pass.** Run the call through `harness-kit explain` to see which Policy refused it; see [A call is refused that should pass](/docs/troubleshooting#the-agents-call-is-refused-but-should-pass).
 - **You need to move a shared branch yourself.** Run the push outside the agent, as the message says, or [loosen the Policy for one session](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose).
 
 <Accordions>

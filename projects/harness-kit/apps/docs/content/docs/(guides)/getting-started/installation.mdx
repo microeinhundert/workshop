@@ -3,9 +3,9 @@ title: Installation
 description: Add harness-kit to a project from GitHub Packages and check that it runs.
 ---
 
-**You'll:** point the `@microeinhundert` scope at GitHub Packages, give the install a token, and install the kit as a development dependency.
+**You'll:** install harness-kit in your project and check that it runs. The package lives on GitHub Packages, so you point the `@microeinhundert` scope there and give the install a token first.
 
-<Callout title="Requirements">macOS or Linux, Node.js 26 or newer on the `PATH` Claude Code starts hooks with, a project installed with npm, pnpm or bun, and Claude Code.</Callout>
+<Callout title="Before you start">You need macOS or Linux, Claude Code, Node.js 26 or newer on the `PATH` Claude Code starts hooks with, and a project installed with npm, pnpm or bun. Yarn is not supported.</Callout>
 
 <Steps>
 <Step>
@@ -18,14 +18,14 @@ Add an `.npmrc` at the root of the project. It holds no secret, so commit it:
   ../../../../examples/getting-started/installation/.npmrc
 </include>
 
-The first line sends every `@microeinhundert/*` package to GitHub Packages; the second reads the token from the environment. pnpm and bun read the same file.
+The first line sends every `@microeinhundert/*` package to GitHub Packages. The second reads the token from the environment. npm, pnpm and bun all read this file.
 
 </Step>
 <Step>
 
 ## Give the install a token
 
-The token needs the `read:packages` scope. On your machine, the GitHub CLI's token works once it has that scope:
+The token needs the `read:packages` scope. If you use the GitHub CLI, add the scope to its token and export the token:
 
 ```sh
 gh auth refresh --scopes read:packages
@@ -42,43 +42,39 @@ npm install --save-dev @microeinhundert/harness-kit
 npx harness-kit --version
 ```
 
-It prints the installed version. On an unsupported platform or an older Node, it exits with 2 and names what it needs and what it found.
+It prints the installed version. If it exits with 2, the platform or Node is unsupported, and the message names what it needs and what it found; see [Troubleshooting](/docs/troubleshooting).
 
 </Step>
 <Step>
 
-## Turn the hooks on
+## Continue with the quick start
 
-Write a first `harness.config.ts` with the [quick start](/docs/getting-started/quick-start), then write the hook entries Claude Code runs:
-
-```npm
-npx harness-kit settings sync
-```
+The hooks are not on yet. The [quick start](/docs/getting-started/quick-start) writes your first `harness.config.ts` and turns them on with `npx harness-kit settings sync`.
 
 </Step>
 </Steps>
 
 <Accordions>
-<Accordion title="Installing in GitHub Actions">
+<Accordion title="Install in GitHub Actions">
 
 Give the job `permissions: packages: read` and pass the workflow's token to the install step as `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`.
 
 A workflow in another repository than the package's can read it once the package grants that repository access, in the package's settings under **Manage Actions access**.
 
 </Accordion>
-<Accordion title="A token without the GitHub CLI">
+<Accordion title="Create a token without the GitHub CLI">
 
 Create a classic personal access token with the `read:packages` scope, and export it as `GITHUB_TOKEN` before installing.
 
 </Accordion>
-<Accordion title="Why not yarn">
+<Accordion title="If your project uses yarn">
 
-harness-kit does not run under yarn. Where it needs the project's package manager (writing the hook settings, say), a `yarn.lock` or a `yarn@` package manager field fails with a message naming the files to change.
+harness-kit does not run under yarn. A `yarn.lock` or a `yarn@` package manager field makes commands that need the project's package manager fail with a message naming the files to change.
 
 </Accordion>
-<Accordion title="The install as one script">
+<Accordion title="Run the install as one script">
 
-The docs' tests run this script in a fresh project, against a stand-in for GitHub Packages:
+This script does the steps above in a fresh project:
 
 <include lang="sh" meta='title="install.sh"'>
   ../../../../examples/getting-started/installation/install.sh
@@ -87,7 +83,7 @@ The docs' tests run this script in a fresh project, against a stand-in for GitHu
 </Accordion>
 </Accordions>
 
-## What the package gives you
+## Imports the package offers
 
 | Import                                 | What it gives you                                                             |
 | -------------------------------------- | ----------------------------------------------------------------------------- |
@@ -100,3 +96,11 @@ The docs' tests run this script in a fresh project, against a stand-in for GitHu
 <Callout type="warn" title="Import Effect from the kit">
   Import Effect from `@microeinhundert/harness-kit/effect`, not from `effect`: the hook has that copy loaded already, so your configuration runs on it instead of loading a second one.
 </Callout>
+
+## Next
+
+<Cards>
+  <Card title="Next: Quick start" href="/docs/getting-started/quick-start">
+    Write a first configuration, turn the hooks on and watch a call being refused.
+  </Card>
+</Cards>
