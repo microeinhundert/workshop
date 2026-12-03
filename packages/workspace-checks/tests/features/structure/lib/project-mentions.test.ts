@@ -40,6 +40,30 @@ describe('project mentions', () => {
     assert.deepStrictEqual(violations, []);
   });
 
+  it('allows the name in every file below a consumption point that is a folder, its path ending in a slash, and nowhere beside it', () => {
+    const violations = mentionViolations({
+      consumptionPoints: [
+        {
+          file: '.changeset/',
+          projects: ['atlas'],
+          reason: 'the release notes of the pending versions name the packages they bump',
+        },
+      ],
+      files: [
+        { path: '.changeset/brave-owls-sing.md', text: '"@microeinhundert/atlas": minor' },
+        { path: '.changesets.md', text: 'atlas' },
+      ],
+      projects: ['atlas'],
+    });
+
+    assert.deepStrictEqual(
+      Array.map(violations, ({ subject }) => {
+        return subject;
+      }),
+      ['.changesets.md names atlas'],
+    );
+  });
+
   it('counts only whole words, so a longer word that contains the name is no mention', () => {
     const violations = mentionViolations({
       consumptionPoints: [

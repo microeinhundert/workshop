@@ -1,4 +1,4 @@
-import { Array, Option, pipe } from 'effect';
+import { Array, Option, pipe, String } from 'effect';
 
 import { fileLines, matchingLines, wordPattern } from '#src/features/structure/lib/name-lines.ts';
 import type { ConsumptionPoint } from '#src/features/structure/model/name-lists.ts';
@@ -16,11 +16,23 @@ export interface MentionScope {
 }
 
 /**
+ * Whether a consumption point covers a file: the file itself, or, for a point whose path ends in a slash, every file
+ * below that folder.
+ */
+const covers = (point: ConsumptionPoint, file: string): boolean => {
+  if (point.file === file) {
+    return true;
+  }
+
+  return pipe(point.file, String.endsWith('/')) && pipe(file, String.startsWith(point.file));
+};
+
+/**
  * Whether a file is a consumption point of a project, and so may name it.
  */
 const consumes = (points: readonly ConsumptionPoint[], file: string, project: string): boolean => {
   return Array.some(points, (point) => {
-    return point.file === file && Array.contains(point.projects, project);
+    return covers(point, file) && Array.contains(point.projects, project);
   });
 };
 

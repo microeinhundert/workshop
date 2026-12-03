@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Order, Path, pipe, Schema, String, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Function, Option, Order, Path, pipe, Schema, String, Tuple } from 'effect';
 
 import { repositoryPath, repositoryText } from '#tests/helpers/repository-files.ts';
 
@@ -57,3 +57,18 @@ export const rootCheckScript = Effect.gen(function* () {
 
   return manifest.scripts.check;
 });
+
+/**
+ * The text of one job of a workflow, from its key to the next job's.
+ */
+export const job = (workflow: string, name: string) => {
+  return pipe(
+    workflow,
+    String.split(`\n  ${name}:\n`),
+    Array.get(1),
+    Option.map((rest) => {
+      return pipe(rest, String.split(/\n {2}\w[\w-]*:\n/u), Array.headNonEmpty);
+    }),
+    Option.getOrElse(Function.constant('')),
+  );
+};

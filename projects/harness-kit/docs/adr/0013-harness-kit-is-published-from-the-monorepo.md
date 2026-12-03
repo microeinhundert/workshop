@@ -1,6 +1,6 @@
 # harness-kit is published from this monorepo to GitHub Packages as `@microeinhundert/harness-kit`
 
-- Status: accepted, amended by the repository's [0015](../../../../docs/adr/0015-one-monorepo-of-projects.md) (the project's folder and release tags of every project); its registry, GitHub Packages, superseded by [0017](0017-harness-kit-is-published-to-npm-by-trusted-publishing.md) (the npm registry, by trusted publishing)
+- Status: accepted, amended by the repository's [0015](../../../../docs/adr/0015-one-monorepo-of-projects.md) (the project's folder and release tags of every project); its registry, GitHub Packages, and its hand-set version and hand-pushed tags superseded by [0017](0017-harness-kit-is-published-to-npm-by-trusted-publishing.md) (the npm registry, by trusted publishing, versioned with Changesets from 1.0.0)
 - Date: 2026-12-01
 - Issue: #735 (part of #643); partly supersedes [0009](0009-harness-kit-lives-in-the-monorepo-until-it-moves-out.md)
 

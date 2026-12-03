@@ -10,7 +10,8 @@ export const ListedPlaceSchema = Schema.Struct({
 
 /**
  * A consumption point: a file outside a project's folder that may name the project, because it consumes it (a
- * dependency entry, an import, a command, the project's own workflow, the glossary map), with the reason.
+ * dependency entry, an import, a command, the project's own workflow, the glossary map), with the reason. A path that
+ * ends in a slash names a folder, and covers every file below it (the pending changesets, which come and go).
  */
 export const ConsumptionPointSchema = Schema.Struct({
   file: Schema.String,

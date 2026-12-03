@@ -1,0 +1,10 @@
+{
+  "$schema": "../node_modules/@changesets/config/schema.json",
+  "access": "public",
+  "baseBranch": "main",
+  "bumpVersionsWithWorkspaceProtocolOnly": true,
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
+  "format": false,
+  "updateInternalDependencies": "patch"
+}

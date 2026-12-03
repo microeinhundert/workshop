@@ -21,6 +21,11 @@ const CORE_ENTRY = 'harness-kit';
  */
 const PackageManifestSchema = Schema.Struct({
   bin: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  bugs: Schema.optionalKey(
+    Schema.Struct({
+      url: Schema.String,
+    }),
+  ),
   dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   devDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   exports: Schema.optionalKey(
@@ -31,11 +36,6 @@ const PackageManifestSchema = Schema.Struct({
         types: Schema.String,
       }),
     ),
-  ),
-  bugs: Schema.optionalKey(
-    Schema.Struct({
-      url: Schema.String,
-    }),
   ),
   files: Schema.String.pipe(Schema.Array, Schema.optionalKey),
   homepage: Schema.optionalKey(Schema.String),
@@ -237,13 +237,13 @@ layer(NodeServices.layer)('Package entries', (it) => {
         directory: 'projects/harness-kit/packages/harness-kit',
         url: 'git+https://github.com/microeinhundert/workshop.git',
       });
-      assert.strictEqual(manifest.homepage, 'https://microeinhundert.github.io/workshop/harness-kit/');
+      assert.strictEqual(manifest.homepage, 'https://microeinhundert.com/harness-kit/');
       assert.strictEqual(manifest.bugs?.url, 'https://github.com/microeinhundert/workshop/issues');
       assert.isUndefined(manifest.publishConfig?.provenance);
     });
   });
 
-  it.effect('ship the bundle and the stand-in bin, never the source, whose workspace packages the bundle carries instead of depending on them', () => {
+  it.effect('ship the bundle, the stand-in bin and the changelog, never the source, whose workspace packages the bundle carries instead of depending on them', () => {
     return Effect.gen(function* () {
       const manifest = yield* packageManifest;
 
@@ -253,7 +253,7 @@ layer(NodeServices.layer)('Package entries', (it) => {
         return Array.contains(workspaces, name);
       });
 
-      assert.deepStrictEqual(manifest.files, ['bin', 'dist']);
+      assert.deepStrictEqual(manifest.files, ['bin', 'CHANGELOG.md', 'dist']);
       assert.deepStrictEqual(workspaceDependencies, []);
       assert.include(Record.keys(manifest.devDependencies ?? {}), '@microeinhundert/harness-kit-shell-syntax');
     });

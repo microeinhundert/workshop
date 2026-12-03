@@ -1,6 +1,6 @@
 # harness-kit
 
-`@microeinhundert/harness-kit`: Policies for agent harnesses, run as Claude Code hooks from one TypeScript configuration, published from this repository to the npm registry and released by `harness-kit@x.y.z` tags. The kit's own README is [`projects/harness-kit/packages/harness-kit/README.md`](packages/harness-kit/README.md).
+`@microeinhundert/harness-kit`: Policies for agent harnesses, run as Claude Code hooks from one TypeScript configuration, published from this repository to the npm registry and versioned with Changesets and released as `harness-kit@x.y.z` tags. The kit's own README is [`projects/harness-kit/packages/harness-kit/README.md`](packages/harness-kit/README.md).
 
 ## Workspaces
 

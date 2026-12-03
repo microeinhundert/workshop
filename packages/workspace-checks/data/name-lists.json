@@ -11,6 +11,11 @@
       "reason": "Not this project: a vendored third-party skill (.agents/VENDORED.md), installed by the skills CLI and not edited here, uses the word in its own text."
     },
     {
+      "file": ".changeset/",
+      "projects": ["harness-kit"],
+      "reason": "The pending changesets name the published packages they bump, as the release tool reads them."
+    },
+    {
       "file": ".claude/settings.json",
       "projects": ["harness-kit"],
       "reason": "The generated hook settings run the harness kit's bin, which the root consumes for its own hooks."
@@ -144,7 +149,7 @@
       },
       {
         "file": "projects/harness-kit/packages/harness-kit/package.json",
-        "reason": "The kit's published manifest names the repository it is published from (`repository.url`), its issues (`bugs`) and its docs (`homepage`)."
+        "reason": "The kit's published manifest names the repository it is published from (`repository.url`) and its issues (`bugs`)."
       },
       {
         "file": "projects/harness-kit/packages/harness-kit/README.md",
@@ -152,11 +157,7 @@
       },
       {
         "file": "projects/harness-kit/packages/harness-kit/tests/tooling/pack/package-entries.test.ts",
-        "reason": "The kit's manifest test asserts the repository, issues and docs URLs npm shows."
-      },
-      {
-        "file": "projects/harness-kit/packages/harness-kit/tooling/pack/npm-readme.md",
-        "reason": "The README npm shows links the kit's docs, served under the repository's name."
+        "reason": "The kit's manifest test asserts the repository and issues URLs npm shows."
       }
     ]
   },
