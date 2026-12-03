@@ -2,11 +2,12 @@ import { Array, HashSet, Option, pipe, Predicate, Record } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
 import { type Accumulator, memberRoot, referencesAccumulator } from '../../shared/lib/accumulator-references.ts';
-import { arrayMethodTarget, resolveArrayBinding } from '../../shared/lib/array-method.ts';
+import { arrayMethodTarget } from '../../shared/lib/array-method.ts';
 import { initialObject } from '../../shared/lib/initial-object.ts';
 import { ARRAY_BY_LOCAL_EVIDENCE, isKnownArray } from '../../shared/lib/known-array.ts';
 import { enclosingReducer, type Reducer } from '../../shared/lib/reducer-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, referencePath, type References } from '../../shared/lib/references.ts';
+import { resolveExpressionBinding } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
@@ -77,7 +78,7 @@ const isGlobalCopyOwner = (sourceCode: SourceCode, node: ESTree.Expression, name
     return false;
   }
 
-  return !Option.exists(resolveArrayBinding(sourceCode, expression), (variable) => {
+  return !Option.exists(resolveExpressionBinding(sourceCode, expression), (variable) => {
     return Array.isReadonlyArrayNonEmpty(variable.defs);
   });
 };
