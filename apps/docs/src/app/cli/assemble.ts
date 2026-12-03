@@ -2,7 +2,7 @@ import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
 
 import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assemble-failures.ts';
 import { LANDING_FILE, landingPage, LLMS_FILE, NOT_FOUND_FILE, notFoundPage, rootLlms, rootSitemap, SITEMAP_FILE } from '#src/app/cli/root-files.ts';
-import { FONTS_FOLDER } from '#src/app/cli/root-style.ts';
+import { FONTS_FOLDER, rootStylesheet } from '#src/app/cli/root-style.ts';
 import { projectOf } from '#src/app/vite/site-location.ts';
 import { decodeProjectMetadata, PROJECT_METADATA_FILE, type ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 
@@ -106,10 +106,12 @@ const writeRootFile = Effect.fn('writeRootFile')(function* (out: string, name: s
  * the page for a path with no file.
  */
 const writeRootFiles = Effect.fn('writeRootFiles')(function* (out: string, projects: readonly ProjectMetadata[], basePath: string) {
-  yield* writeRootFile(out, LANDING_FILE, landingPage(projects, basePath));
+  const stylesheet = yield* rootStylesheet(basePath);
+
+  yield* writeRootFile(out, LANDING_FILE, landingPage(projects, basePath, stylesheet));
   yield* writeRootFile(out, LLMS_FILE, rootLlms(projects, basePath));
   yield* writeRootFile(out, SITEMAP_FILE, rootSitemap(projects, basePath));
-  yield* writeRootFile(out, NOT_FOUND_FILE, notFoundPage(basePath));
+  yield* writeRootFile(out, NOT_FOUND_FILE, notFoundPage(basePath, stylesheet));
 });
 
 /**

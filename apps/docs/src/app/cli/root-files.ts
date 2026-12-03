@@ -1,7 +1,7 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import { Array, pipe, String } from 'effect';
 
-import { fontFaces, FONTS_FOLDER, LATIN_FONT_FILE, STYLE } from '#src/app/cli/root-style.ts';
+import { FONTS_FOLDER, LATIN_FONT_FILE } from '#src/app/cli/root-style.ts';
 import { PAGES_ORIGIN } from '#src/app/vite/site-location.ts';
 import type { ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 
@@ -81,6 +81,7 @@ interface RootPage {
   readonly basePath: string;
   readonly body: string;
   readonly description: string;
+  readonly stylesheet: string;
   readonly title: string;
 }
 
@@ -88,7 +89,7 @@ interface RootPage {
  * A page of the assembler's own: a document with a title, a description, one main region and the footer, in the
  * typeface below the base path.
  */
-const page = ({ basePath, body, description, title }: RootPage) => {
+const page = ({ basePath, body, description, stylesheet, title }: RootPage) => {
   return Array.join(
     [
       '<!doctype html>',
@@ -99,7 +100,7 @@ const page = ({ basePath, body, description, title }: RootPage) => {
       `<title>${escapeHtml(title)}</title>`,
       `<meta name="description" content="${escapeHtml(description)}">`,
       `<link rel="preload" href="${escapeHtml(basePath)}${FONTS_FOLDER}/${LATIN_FONT_FILE}" as="font" type="font/woff2" crossorigin>`,
-      `<style>\n${fontFaces(basePath)}\n\n${STYLE}\n</style>`,
+      `<style>\n${stylesheet}\n</style>`,
       '</head>',
       '<body>',
       '<div class="frame">',
@@ -155,7 +156,7 @@ const projectCount = (count: number) => {
  * The page at the root of the deployment: the documented projects as an index, each linking its sub-site and its
  * `llms.txt`.
  */
-export const landingPage = (projects: readonly ProjectMetadata[], basePath: string) => {
+export const landingPage = (projects: readonly ProjectMetadata[], basePath: string, stylesheet: string) => {
   const items = Array.map(projects, projectItem(basePath));
 
   const body = Array.join(
@@ -178,6 +179,7 @@ export const landingPage = (projects: readonly ProjectMetadata[], basePath: stri
     basePath,
     body,
     description: ROOT_DESCRIPTION,
+    stylesheet,
     title: ROOT_TITLE,
   });
 };
@@ -185,7 +187,7 @@ export const landingPage = (projects: readonly ProjectMetadata[], basePath: stri
 /**
  * The page Pages answers a path with no file with: a way back to the documented projects.
  */
-export const notFoundPage = (basePath: string) => {
+export const notFoundPage = (basePath: string, stylesheet: string) => {
   const body = unindent`
     <header>
     <h1>Not found</h1>
@@ -198,6 +200,7 @@ export const notFoundPage = (basePath: string) => {
     basePath,
     body,
     description: 'There is no page at this address.',
+    stylesheet,
     title: `Not found | ${ROOT_TITLE}`,
   });
 };

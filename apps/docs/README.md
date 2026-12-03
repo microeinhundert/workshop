@@ -43,7 +43,7 @@ Every page's head carries its description, Open Graph and card tags and its cano
 
 ## One typeface, self-hosted
 
-Every page is set in Schibsted Grotesk, a variable font under the SIL Open Font License 1.1, whose files and license live in `src/app/fonts/` (one file per Unicode subset, each serving every weight). The shell's `app.css` declares it as Tailwind's `--font-sans`, so a project's pages use it with no change of their own; the assembler copies the same folder to the deployment's `fonts/` for the root pages (`src/app/cli/root-style.ts`, which also holds their stylesheet). The root page and a project's landing page share one look, an editorial index: a large title and lead, then the entries between hairline rules.
+Every page is set in Schibsted Grotesk, a variable font under the SIL Open Font License 1.1, whose files and license live in `src/app/fonts/` (one file per Unicode subset, each serving every weight). The shell's `app.css` declares it as Tailwind's `--font-sans`, so a project's pages use it with no change of their own; the assembler copies the same folder to the deployment's `fonts/` for the root pages (`src/app/cli/root.css`, their stylesheet, which `rootStylesheet` of `src/app/cli/root-style.ts` reads when it writes them and fills in the base path of its font URLs). The root page and a project's landing page share one look, an editorial index: a large title and lead, then the entries between hairline rules.
 
 ## Deploying to GitHub Pages
 

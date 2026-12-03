@@ -75,8 +75,8 @@ layer(NodeServices.layer)('The docs assembler', (it) => {
       const fonts = yield* fileSystem.readDirectory(path.join(out, 'fonts'));
 
       assert.sameMembers([...fonts], ['OFL.txt', 'schibsted-grotesk-latin-ext.woff2', 'schibsted-grotesk-latin.woff2']);
-      assert.include(landing, 'url("/fixture-base/fonts/schibsted-grotesk-latin.woff2")');
-      assert.include(notFound, 'url("/fixture-base/fonts/schibsted-grotesk-latin.woff2")');
+      assert.include(landing, "url('/fixture-base/fonts/schibsted-grotesk-latin.woff2')");
+      assert.include(notFound, "url('/fixture-base/fonts/schibsted-grotesk-latin.woff2')");
     });
   });
 
