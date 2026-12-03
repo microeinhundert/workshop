@@ -3,9 +3,9 @@ title: Projects and stacks
 description: How harness-kit knows what a repository is (its project) and what a folder is (its stack), and how it names the package manager.
 ---
 
-A Policy often needs to know more than the call: which branches deploy, which tracker project an issue key belongs to, which gates must pass, whether a folder is a Ruby app or a Node package. harness-kit answers these with three things it resolves for each call: the repository's **project**, a folder's **stack**, and the project's **package manager**.
+**How does harness-kit know what a repository and a folder are?** It resolves three things for each call: the repository's **project** (which branches deploy, which tracker project an issue key belongs to, which gates must pass), a folder's **stack** (a Ruby app or a Node package) and the project's **package manager**. Without configuration, the stacks and the package manager are detected; the project needs a catalog.
 
-## The repository root
+## Where the repository root is
 
 Everything starts at the repository root: the top of the git working copy Claude Code runs in (`CLAUDE_PROJECT_DIR`, else the call's folder). The kit finds it by climbing to the first folder with a `.git`, without running git, so a linked worktree is its own root. A repository rooted at the home folder is ignored.
 
@@ -64,7 +64,7 @@ An undeclared group or kind, a name listed twice, or a stack the configuration d
 </Accordion>
 </Accordions>
 
-## The package manager
+## Which package manager the kit uses
 
 Several Policies run the project's install command or programs from `node_modules`, so the kit names the project's package manager, first found wins:
 
