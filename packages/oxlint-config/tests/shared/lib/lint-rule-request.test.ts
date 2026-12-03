@@ -14,11 +14,11 @@ describe('the request of a lint:rule command line', () => {
   });
 
   it('reads the rule of a project plugin by its own namespace', () => {
-    assert.strictEqual(diagnosticCode('studio/no-bare-ignore-in-client-module'), 'studio(no-bare-ignore-in-client-module)');
+    assert.strictEqual(diagnosticCode('acme/no-bare-ignore-in-client-module'), 'acme(no-bare-ignore-in-client-module)');
   });
 
   it('leaves the rules of a project plugin to the packages that load it, naming only unknown house rules', () => {
-    const request = lintRuleRequest(['studio/no-bare-ignore-in-client-module', 'no-throw', 'house/sight'], PACKAGES);
+    const request = lintRuleRequest(['acme/no-bare-ignore-in-client-module', 'no-throw', 'house/sight'], PACKAGES);
 
     assert.deepStrictEqual(unknownCodes(request, ['no-throw']), ['house(sight)']);
   });
