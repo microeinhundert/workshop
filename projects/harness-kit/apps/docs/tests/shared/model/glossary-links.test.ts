@@ -123,7 +123,7 @@ describe('glossary links', () => {
     assert.deepStrictEqual(
       paragraphTypes(
         transform(page(), {
-          path: '/site/content/docs/glossary.mdx',
+          path: '/site/content/docs/(guides)/glossary.mdx',
         }),
         0,
       ),

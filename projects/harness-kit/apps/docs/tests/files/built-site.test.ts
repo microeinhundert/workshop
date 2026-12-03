@@ -48,7 +48,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       const html = yield* servedText('docs/');
 
       assert.include(html, '<title>Introduction | harness-kit</title>');
-      assert.include(html, 'Where to start');
+      assert.include(html, 'Your learning path');
     });
   });
 
