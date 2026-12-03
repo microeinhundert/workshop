@@ -8,6 +8,7 @@ import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { isReferenceTo, packageReferences, type References } from '../../shared/lib/references.ts';
 import { resolveVariable } from '../../shared/lib/scope.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
+import { isAmongVariables } from '../../shared/lib/variable-bindings.ts';
 
 /**
  * The guard that narrows an array to a tuple of a fixed length, every element of which is typed.
@@ -136,7 +137,9 @@ const isNarrowed = (references: References, read: ESTree.MemberExpression, index
      * Whether a node is the declared array.
      */
     const isBinding = (node: ESTree.Node) => {
-      return Option.contains(bindingOf(references, node), variable);
+      return Option.exists(bindingOf(references, node), (binding) => {
+        return isAmongVariables([variable], binding);
+      });
     };
 
     const isGuard = pipe(appliesGuard(references, exactPaths, isBinding), Predicate.or(pipe(appliesGuard(references, LEAST_TUPLE_GUARDS, isBinding), Predicate.and(coversIndex(index)))));

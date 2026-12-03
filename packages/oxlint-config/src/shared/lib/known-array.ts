@@ -1,6 +1,7 @@
 import { Array, Boolean, Data, Function, HashSet, Match, Option } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
+import { NON_ARRAY_RESULTS } from '../model/array-results.ts';
 import { arrayMethodTarget } from './array-method.ts';
 import { identifierName } from './effect-source-scope.ts';
 import { pipeCall } from './pipe-calls.ts';
@@ -8,7 +9,7 @@ import { globalReferences, isReferenceStartingWith, isReferenceTo, packageRefere
 import { resolveVariable } from './scope.ts';
 import { staticKeyName } from './static-name.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
-import { constInitializer, isReassigned } from './variable-bindings.ts';
+import { constInitializer, isAmongVariables, isReassigned } from './variable-bindings.ts';
 
 /**
  * How much evidence a rule needs before it takes an expression for an array. One question, "is this known to be an
@@ -121,11 +122,6 @@ const ARRAY_PRESERVING_METHODS = HashSet.make('concat', 'slice');
 const ARRAY_BUILDERS = ['Array.from', 'Array.of', 'Object.entries', 'Object.keys', 'Object.values'];
 
 /**
- * The functions of `Array` whose result is a tuple, which a read by index types without an `undefined`.
- */
-const TUPLE_RESULTS = ['Array.mapAccum', 'Array.partition', 'Array.separate', 'Array.span', 'Array.splitAt', 'Array.splitAtNonEmpty', 'Array.splitWhere', 'Array.unappend', 'Array.unprepend', 'Array.unzip'];
-
-/**
  * Generic type names that denote arrays.
  */
 const ARRAY_TYPE_NAMES = HashSet.make('Array', 'ReadonlyArray');
@@ -209,10 +205,10 @@ const isNodeArrayBinding = (variable: Variable): boolean => {
 };
 
 /**
- * Whether a node reads a function of `Array` of `effect` that returns an array rather than a tuple.
+ * Whether a node reads a function of `Array` of `effect` that returns an array (not a tuple, a string or the caller's type).
  */
 const isArrayFunction = (references: References, node: ESTree.Node): boolean => {
-  return isReferenceStartingWith(references, node, 'Array.') && !isReferenceTo(references, node, TUPLE_RESULTS);
+  return isReferenceStartingWith(references, node, 'Array.') && !isReferenceTo(references, node, NON_ARRAY_RESULTS);
 };
 
 /**
@@ -340,7 +336,7 @@ const variableEvidence = (search: Search, variable: Variable, subject: Subject):
  */
 const bindingEvidence = (search: Search, identifier: ESTree.IdentifierReference, subject: Subject): ArrayEvidence => {
   const variable = Option.filter(resolveVariable(search.effect.sourceCode, identifier), (candidate) => {
-    return !Array.contains(subject.visited, candidate) && !isReassigned(candidate);
+    return !isAmongVariables(subject.visited, candidate) && !isReassigned(candidate);
   });
 
   if (Option.isNone(variable)) {

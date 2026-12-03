@@ -37,6 +37,11 @@ ruleTester.run('house/no-reduce-accumulator-copy, destructured accumulators, nam
       errors: [ERROR],
       name: 'an array copy method on a property when the initial value is a const bound to an object literal',
     },
+    {
+      code: 'const START = { lines: [] } as const;\nitems.reduce((acc, item) => ({ lines: acc.lines.concat(item) }), START);',
+      errors: [ERROR],
+      name: 'an array copy method on a property when the initial value is a const bound to an object literal under as const',
+    },
   ],
   valid: ['items.reduce((acc, item) => acc.length + Math.max(...acc), []);', 'items.reduce((acc, item) => new Set(item, ...acc), []);', "const START = { text: '' };\nitems.reduce((acc, item) => ({ text: acc.text.concat(item) }), START);"],
 });

@@ -138,6 +138,11 @@ ruleTester.run('known-array by result type', reportsKnownArrays(ARRAY_BY_RESULT_
       errors: [KNOWN],
       name: 'slice on a const bound to a literal',
     },
+    {
+      code: 'const pair = [1, 2];\nconst same = pair;\nconst again = same;\nprobe(again.slice(1));',
+      errors: [KNOWN],
+      name: 'slice on a const reached through two aliases',
+    },
   ],
   valid: [
     {
@@ -163,6 +168,14 @@ ruleTester.run('known-array by result type', reportsKnownArrays(ARRAY_BY_RESULT_
     {
       code: "import { Option } from 'effect';\nprobe(Option.map(found, toName));",
       name: 'a map of effect',
+    },
+    {
+      code: "import { Array } from 'effect';\nprobe(Array.reduce(words, [0, 0], add));",
+      name: "a reduce of effect, which returns its initial value's type",
+    },
+    {
+      code: "import { Array } from 'effect';\nprobe(Array.join(words, ', '));",
+      name: 'a join of effect, which returns a string',
     },
   ],
 });
