@@ -1,6 +1,6 @@
-import { Config, Effect, Option } from 'effect';
+import { Array, Config, Effect, Option, String } from 'effect';
 
-import { BASELINE_FOLDER_VARIABLE, CAPTURE_FOLDER_VARIABLE, REFERENCE_FOLDER_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
+import { BASELINE_FOLDER_VARIABLE, CAPTURE_FOLDER_VARIABLE, PAGES_VARIABLE, REFERENCE_FOLDER_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 
 /**
  * Folder the screenshots of the capture spec go to, set by the `capture` command.
@@ -27,3 +27,15 @@ export const REFERENCE_FOLDER = Config.String(REFERENCE_FOLDER_VARIABLE).pipe(Co
  * Folder of the run's report and artifacts, where the measurement files go.
  */
 export const OUTPUT = Effect.runSync(Config.String(SPEC_OUTPUT_VARIABLE));
+
+/**
+ * The only pages and interactions of its state the spec records, set by `verify --state <state>/<page>`; none when it
+ * records every one.
+ */
+export const PAGES = Config.String(PAGES_VARIABLE).pipe(
+  Config.option,
+  Effect.runSync,
+  Option.map((names) => {
+    return Array.filter(String.split(names, ','), String.isNonEmpty);
+  }),
+);

@@ -10,7 +10,7 @@ export const FLICKR_IMAGE_HOSTS: readonly string[] = ['live.staticflickr.com'];
 /**
  * The origins of {@link FLICKR_IMAGE_HOSTS}: HTTPS on the default port.
  */
-const FLICKR_IMAGE_ORIGINS = Array.map(FLICKR_IMAGE_HOSTS, (host) => {
+const FLICKR_IMAGE_ORIGINS = /* @__PURE__ */ Array.map(FLICKR_IMAGE_HOSTS, (host) => {
   return `https://${host}`;
 });
 

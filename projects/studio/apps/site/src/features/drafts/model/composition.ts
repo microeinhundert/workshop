@@ -32,7 +32,7 @@ type CompositionFields = Schema.Struct.Type<typeof COMPOSITION_FIELDS>;
  * Answer, prompt, layout and setting changes a user may request for a draft: questionnaire answers to confirm and
  * any of its prompt, layout and setting fields.
  */
-export const CompositionChangesSchema = Schema.Struct(Struct.pick(COMPOSITION_FIELDS, ['answers', 'boxes', 'outfits', 'prompt', 'resolution'])).mapFields(Struct.map(Schema.optionalKey));
+export const CompositionChangesSchema = Schema.Struct(Struct.pick(COMPOSITION_FIELDS, ['answers', 'boxes', 'outfits', 'prompt', 'resolution'])).mapFields(/* @__PURE__ */ Struct.map(Schema.optionalKey));
 
 /**
  * Answer, prompt, layout and setting changes a user may request for a draft.

@@ -92,4 +92,4 @@ export type SearchPosition = typeof SearchPositionSchema.Type;
  * The position a cursor carries, as base64url JSON text, so clients pass it back without reading it. One cursor holds
  * one position per provider.
  */
-export const CursorPositionSchema = Schema.toType(SnapshotCursorSchema).pipe(Schema.decodeTo(Schema.StringFromBase64Url.pipe(Schema.decodeTo(Schema.fromJsonString(SearchPositionSchema)))));
+export const CursorPositionSchema = Schema.toType(SnapshotCursorSchema).pipe(Schema.decodeTo(/* @__PURE__ */ Schema.StringFromBase64Url.pipe(Schema.decodeTo(Schema.fromJsonString(SearchPositionSchema)))));

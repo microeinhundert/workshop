@@ -10,7 +10,7 @@ export const OPENVERSE_IMAGE_HOSTS: readonly string[] = ['api.openverse.org'];
 /**
  * The origins of {@link OPENVERSE_IMAGE_HOSTS}: HTTPS on the default port.
  */
-const OPENVERSE_IMAGE_ORIGINS = Array.map(OPENVERSE_IMAGE_HOSTS, (host) => {
+const OPENVERSE_IMAGE_ORIGINS = /* @__PURE__ */ Array.map(OPENVERSE_IMAGE_HOSTS, (host) => {
   return `https://${host}`;
 });
 

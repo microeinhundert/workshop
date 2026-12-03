@@ -5,7 +5,7 @@ import { Array, Duration, Effect, Function, MutableRef } from 'effect';
 
 import { attempt, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
 import { recordBundleModules } from '#src/features/capture/api/specs/bundle-module-sizes.ts';
-import { OUTPUT, VERIFYING } from '#src/features/capture/api/specs/capture-environment.ts';
+import { OUTPUT, PAGES, VERIFYING } from '#src/features/capture/api/specs/capture-environment.ts';
 import { OBSERVED_MARK_PREFIX, pageNow, readPerformance } from '#src/features/capture/api/specs/in-page.ts';
 import { nodePath, run, RUNTIME } from '#src/features/capture/api/specs/node-runtime.ts';
 import { settlePageImages } from '#src/features/capture/api/specs/page-images.ts';
@@ -16,6 +16,7 @@ import { CAPTURE_TIMEOUT, CAPTURE_VIEWPORTS, MEASURE_VIEWPORT, MEASURED_LOADS, R
 import { CapturedCheckSchema, CapturedInteractionSchema, CapturedLoadSchema } from '#src/features/capture/model/captured-page.ts';
 import { assetPaths, buildHash, decodeObservedPerformance, interactionToNextPaint, loadVitals, medianVitals } from '#src/features/capture/model/observed-performance.ts';
 import { axeProblems, WCAG_22_AA } from '#src/features/capture/model/page-checks.ts';
+import { isSelectedPage } from '#src/features/capture/model/state-selection.ts';
 
 /**
  * What a capture spec does with the page.
@@ -208,6 +209,15 @@ const captureLoad = (target: CaptureTarget): Capture['load'] => {
   const { origin, page, state } = target;
 
   return async (name, path) => {
+    if (!isSelectedPage(PAGES, name)) {
+      await base.step(`visit ${path}, not recorded`, async () => {
+        await page.goto(path);
+        await settle(page);
+      });
+
+      return;
+    }
+
     const loads = await stepped(`load ${path} ${MEASURED_LOADS} times and settle`, measureLoads(page, path));
 
     const assets = await base.step(`measure the scripts and stylesheets of ${name}`, () => {
@@ -238,6 +248,15 @@ const captureInteraction = (target: CaptureTarget): Capture['interaction'] => {
   const { page, state } = target;
 
   return async (name, act) => {
+    if (!isSelectedPage(PAGES, name)) {
+      await base.step(`act on ${name}, not recorded`, act);
+      await base.step(`settle ${name}`, () => {
+        return settle(page);
+      });
+
+      return;
+    }
+
     const since = await page.evaluate(pageNow);
 
     await base.step(`act on ${name}`, act);

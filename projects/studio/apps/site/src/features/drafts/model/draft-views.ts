@@ -36,8 +36,8 @@ export const DraftAddressSchema = Schema.Struct({
 /**
  * A request to detach an optional named reference from a draft: the draft, and the key of the reference.
  */
-export const ReferenceRemovalSchema = DraftAddressSchema.mapFields(
-  Struct.assign({
+export const ReferenceRemovalSchema = /* @__PURE__ */ DraftAddressSchema.mapFields(
+  /* @__PURE__ */ Struct.assign({
     referenceKey: ReferenceKeySchema,
   }),
 );
@@ -46,7 +46,7 @@ export const ReferenceRemovalSchema = DraftAddressSchema.mapFields(
  * A request to revise a draft: the changes to its answers, layout, outfits, prompt and resolution, and the draft they
  * apply to.
  */
-export const DraftRevisionSchema = CompositionChangesSchema.mapFields(Struct.assign(DraftAddressSchema.fields));
+export const DraftRevisionSchema = /* @__PURE__ */ CompositionChangesSchema.mapFields(/* @__PURE__ */ Struct.assign(DraftAddressSchema.fields));
 
 /**
  * A reference image of a read draft together with its bytes, which travel as base64.
