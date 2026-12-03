@@ -1,6 +1,6 @@
 import { workspaceFolderList, workspaceName } from '@microeinhundert/oxlint-config/workspace-folders';
 import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
-import { Array, Effect, FileSystem, Order, Path, pipe, String, Tuple } from 'effect';
+import { Array, Effect, FileSystem, Option, Order, Path, pipe, Record, Schema, String, Tuple } from 'effect';
 import { Digest } from 'effect/crypto';
 
 import { BundledWorkspaceMissing } from './pack-failures.ts';
@@ -104,13 +104,75 @@ const sourceFiles = Effect.fn('sourceFiles')(function* (root: string, source: st
 });
 
 /**
+ * The package manifest, relative to the package, which {@link OWN_SOURCES} names.
+ */
+const MANIFEST = 'package.json';
+
+/**
+ * The fields of the manifest only the tooling reads, never the bundle: a change to them leaves the bundle current.
+ */
+const TOOLING_FIELDS: readonly string[] = ['scripts', 'devDependencies'];
+
+/**
+ * The manifest as a JSON object, read from its text and written back.
+ */
+const ManifestJson = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json));
+
+/**
+ * Reads the manifest's text as a JSON object, or none when it is not one.
+ */
+const decodeManifest = Schema.decodeOption(ManifestJson);
+
+/**
+ * Writes the manifest back as text.
+ */
+const encodeManifest = Schema.encodeEffect(ManifestJson);
+
+/**
+ * The bytes of a manifest's text the bundle depends on: every field but {@link TOOLING_FIELDS}, or the whole text when
+ * it is not a JSON object.
+ */
+const bundledManifest = Effect.fnUntraced(function* (text: string) {
+  const manifest = decodeManifest(text);
+
+  if (Option.isNone(manifest)) {
+    return new TextEncoder().encode(text);
+  }
+
+  const bundled = Record.filter(manifest.value, (_value, key) => {
+    return !Array.contains(TOOLING_FIELDS, key);
+  });
+
+  // The fields were decoded as JSON a moment ago, so writing them back cannot fail.
+  const encoded = yield* encodeManifest(bundled).pipe(Effect.orDie);
+
+  return new TextEncoder().encode(encoded);
+});
+
+/**
+ * What of a file the hashes cover: its bytes, or for the manifest the text of every field but {@link TOOLING_FIELDS},
+ * so an edit to a script does not mark the bundle not current; a manifest that is not a JSON object counts by its
+ * bytes.
+ */
+const hashedContent = Effect.fn('hashedContent')(function* (root: string, file: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  if (file !== MANIFEST) {
+    return yield* fileSystem.readFile(path.join(root, file));
+  }
+
+  const text = yield* fileSystem.readFileString(path.join(root, file));
+
+  return yield* bundledManifest(text);
+});
+
+/**
  * The line of a file in the hashes text: its SHA-256 in hex, two spaces and its path, as `sha256sum` writes it.
  */
 const hashLine = Effect.fn('hashLine')(function* (root: string, file: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
   const digest = yield* Digest.Digest;
-  const content = yield* fileSystem.readFile(path.join(root, file));
+  const content = yield* hashedContent(root, file);
   const hex = yield* digest.digestHex(Digest.sha256, content);
 
   return pipe(hex, String.concat(HASH_SEPARATOR), String.concat(file));
