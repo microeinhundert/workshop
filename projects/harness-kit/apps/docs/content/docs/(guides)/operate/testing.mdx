@@ -24,7 +24,7 @@ The configuration is loaded from its file, just as the hook loads it, so the tes
 ## Decide what to test
 
 - **Each refusal you rely on**, with the text the agent reads. When an upgrade of the kit changes a message, the test tells you.
-- **The everyday commands of your team** (`git status`, `npm test`, your build), which must pass. A guard that refuses the routine is worse than none.
+- **The everyday commands of your team** (`git status`, `npm test`, your build), which must pass. A Policy that refuses the routine is worse than none.
 - **That the configuration loads.** A call that every Policy allows, such as `preToolUse('touch notes.txt')`, exits with 0 and writes nothing to standard error only when the configuration is valid; a broken one refuses it.
 
 ## If something goes wrong

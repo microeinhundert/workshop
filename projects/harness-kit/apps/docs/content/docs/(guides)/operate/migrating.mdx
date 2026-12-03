@@ -35,7 +35,7 @@ For each hook script, write down the event and tools it is registered for, what 
 
 **Write the configuration**
 
-This repository's own hooks went through these steps. Its session-start scripts became `codegraph`, `workspace-links` and `worktree-health`. The shell guard of its `verifier` subagent became three `command-policy` entries for that agent type. A stop check reminds an agent that changed harness-kit to update these docs:
+This repository's own hooks went through these steps. Its session-start scripts became `codegraph`, `workspace-links` and `worktree-health`. The script that screened the commands of its `verifier` subagent became three `command-policy` entries for that agent type. A stop check reminds an agent that changed harness-kit to update these docs:
 
 <include meta='title="harness.config.ts"'>../../../repository/harness.config.ts</include>
 
@@ -69,7 +69,7 @@ npx harness-kit explain < payload.json
 </Step>
 </Steps>
 
-Then port the cases your old scripts were written for into tests of the new configuration ([Testing a configuration](/docs/operate/testing)), so the migration keeps every guard it replaced.
+Then port the cases your old scripts were written for into tests of the new configuration ([Testing a configuration](/docs/operate/testing)), so the migration keeps every check it replaced.
 
 ## If something goes wrong
 

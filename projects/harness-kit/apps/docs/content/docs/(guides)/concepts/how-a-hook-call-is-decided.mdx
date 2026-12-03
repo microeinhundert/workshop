@@ -80,7 +80,7 @@ Every failure, crash and interruption becomes exit 2, and the hook entry ends in
 Each entry carries Claude Code's `timeout`, 10 seconds more than the longest timeout of its Policies, so the kit always answers before Claude Code gives up. A hook whose standard input is still open after 5 seconds fails too, instead of waiting to be killed.
 
 </Accordion>
-<Accordion title="A missing install does not switch the guards off">
+<Accordion title="A missing install does not switch the Policies off">
 
 If the kit's bundle is not installed, the `PreToolUse` entry blocks every tool call except the project's install command, and says to run it. Other events print a note and go on.
 
