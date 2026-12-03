@@ -39,12 +39,13 @@ const editedPath = Effect.fnUntraced(function* (input: HookInput) {
 });
 
 /**
- * A path as the file system resolves it, every symbolic link followed; none for a path that cannot be resolved.
+ * A path as the file system resolves it, every symbolic link followed; none for a path that is missing, cannot be read or
+ * loops (`absentWhenUnreadable`), and a defect for any other failure.
  */
 const realPath = (file: string) => {
   return FileSystem.FileSystem.use((fileSystem) => {
-    return fileSystem.realPath(file);
-  }).pipe(Effect.option);
+    return absentWhenUnreadable(fileSystem.realPath(file));
+  });
 };
 
 /**

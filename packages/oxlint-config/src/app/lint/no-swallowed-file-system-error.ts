@@ -1,7 +1,7 @@
-import { Array, Boolean, Function, Match, Option, pipe } from 'effect';
+import { Array, Boolean, Option, pipe } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isMemberNamed, memberName } from '../../shared/lib/member-name.ts';
+import { isFileSystemCall, returnedExpression } from '../../shared/lib/file-system-calls.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { isStringLiteral } from '../../shared/lib/tagged-values.ts';
@@ -25,50 +25,6 @@ const FAILURE_KEEPING_STEPS = ['Effect.andThen', 'Effect.as', 'Effect.asVoid', '
 const PLATFORM_ERROR_TAG = 'PlatformError';
 
 /**
- * The name the `FileSystem` service is bound to, as the house rule `house/service-binding-name` writes it.
- */
-const FILE_SYSTEM_NAME = 'fileSystem';
-
-/**
- * The method that answers whether a path exists. It maps `NotFound` to `false` itself, so a handler after it that turns
- * its remaining failures into `false` reads an unreadable path as absent, like `test -e`: a deliberate choice, left
- * alone.
- */
-const ANSWERING_METHOD = 'exists';
-
-/**
- * Whether an expression names the file system service: `fileSystem` or a member `<owner>.fileSystem`.
- */
-const isFileSystem = (node: ESTree.Node): boolean => {
-  return Match.value(unwrapSyntax(node)).pipe(
-    Match.discriminator('type')('Identifier', ({ name }) => {
-      return name === FILE_SYSTEM_NAME;
-    }),
-    Match.discriminator('type')('MemberExpression', (member) => {
-      return Option.contains(memberName(member), FILE_SYSTEM_NAME);
-    }),
-    Match.orElse(Function.constFalse),
-  );
-};
-
-/**
- * Whether a node is a call of a method of the file system service (`fileSystem.readDirectory(folder)`).
- */
-const isFileSystemCall = (node: ESTree.Node): boolean => {
-  const call = unwrapSyntax(node);
-
-  if (call.type !== 'CallExpression') {
-    return false;
-  }
-
-  if (call.callee.type !== 'MemberExpression') {
-    return false;
-  }
-
-  return isFileSystem(call.callee.object) && !isMemberNamed(call.callee, ANSWERING_METHOD);
-};
-
-/**
  * Whether an argument is the string literal `'PlatformError'`.
  */
 const isPlatformErrorTag = (node: ESTree.Node): boolean => {
@@ -79,31 +35,6 @@ const isPlatformErrorTag = (node: ESTree.Node): boolean => {
  * The constructors of an effect that fails: a handler that returns one maps the failure instead of recovering it.
  */
 const FAILING_CONSTRUCTORS = ['Effect.die', 'Effect.fail', 'Effect.failSync'];
-
-/**
- * The expression a handler function returns: its expression body, or the argument of the first `return` of its block.
- */
-const returnedExpression = (handler: ESTree.Node): Option.Option<ESTree.Node> => {
-  if (handler.type !== 'ArrowFunctionExpression' && handler.type !== 'FunctionExpression') {
-    return Option.none();
-  }
-
-  return Option.flatMap(Option.fromNullishOr(handler.body), (body): Option.Option<ESTree.Node> => {
-    if (body.type !== 'BlockStatement') {
-      return Option.some(body);
-    }
-
-    return pipe(
-      body.body,
-      Array.findFirst((statement) => {
-        return statement.type === 'ReturnStatement';
-      }),
-      Option.flatMapNullishOr((statement) => {
-        return statement.argument;
-      }),
-    );
-  });
-};
 
 /**
  * Whether a handler returns a failure (`Effect.fail(…)`), so it maps the error rather than recovering from it.
@@ -139,7 +70,11 @@ const catchesDataFirst = (references: References, call: ESTree.CallExpression): 
     return false;
   }
 
-  return Option.exists(Array.head(call.arguments), isFileSystemCall) && Option.exists(Array.get(call.arguments, 1), isPlatformErrorTag);
+  return (
+    Option.exists(Array.head(call.arguments), (first) => {
+      return isFileSystemCall(references, first);
+    }) && Option.exists(Array.get(call.arguments, 1), isPlatformErrorTag)
+  );
 };
 
 /**
@@ -170,7 +105,7 @@ const isFailureKeepingStep = (references: References, node: ESTree.Node): boolea
  */
 const swallowsFileSystemError = (references: References, call: ESTree.CallExpression): boolean => {
   const piped = Option.exists(pipeCall(references, call), ({ steps, value }) => {
-    if (!isFileSystemCall(value)) {
+    if (!isFileSystemCall(references, value)) {
       return false;
     }
 
@@ -189,7 +124,7 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
   const dataFirst = pipe(
     Array.head(call.arguments),
     Option.exists((first) => {
-      return isReferenceTo(references, call.callee, SWALLOWING_HANDLERS) && isFileSystemCall(first);
+      return isReferenceTo(references, call.callee, SWALLOWING_HANDLERS) && isFileSystemCall(references, first);
     }),
   );
 

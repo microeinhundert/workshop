@@ -5,6 +5,7 @@ import { ChildProcess } from 'effect/process';
 import { isProgramPath } from '#src/features/format/model/formatter.ts';
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
+import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
@@ -13,16 +14,18 @@ import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 const EXECUTE_BITS = 0o111;
 
 /**
- * Whether a path names a regular file someone may execute; a path that cannot be read names none.
+ * Whether a path names a regular file someone may execute; a path that is missing, cannot be read or loops names none
+ * (`absentWhenUnreadable`), and any other failure is a defect.
  */
 const isExecutableFile = (file: string) => {
   return FileSystem.FileSystem.use((fileSystem) => {
-    return fileSystem.stat(file);
+    return absentWhenUnreadable(fileSystem.stat(file));
   }).pipe(
     Effect.map((info) => {
-      return info.type === 'File' && (info.mode & EXECUTE_BITS) !== 0;
+      return Option.exists(info, (found) => {
+        return found.type === 'File' && (found.mode & EXECUTE_BITS) !== 0;
+      });
     }),
-    Effect.orElseSucceed(Function.constFalse),
   );
 };
 
