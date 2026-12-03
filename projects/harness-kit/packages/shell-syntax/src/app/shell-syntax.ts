@@ -3,7 +3,7 @@
  */
 export { displayCommand, requireCommandLine } from '#src/features/invocation/model/command-rendering.ts';
 
-export { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
+export { type CommandLineWalk, type DerivedScript, type FileRedirection, type Invocation, type Location, type WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
 
 export { commandLineWalk, fileRedirections, invocations } from '#src/features/invocation/model/invocations.ts';
 
@@ -55,6 +55,8 @@ export {
 } from '#src/features/syntax/model/syntax-tree.ts';
 
 export { allPipelines, commandWords } from '#src/features/syntax/model/traverse.ts';
+
+export { holdsExpansion, wordExpands } from '#src/features/syntax/model/word-expansion.ts';
 
 export { AnsiCQuoted, Escaped, Literal, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';
 
