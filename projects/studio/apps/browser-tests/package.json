@@ -18,9 +18,9 @@
   },
   "dependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@effect/ai-anthropic": "4.1.6",
-    "@effect/platform-node": "4.1.6",
-    "@effect/vitest": "4.1.6",
+    "@effect/ai-anthropic": "4.1.7",
+    "@effect/platform-node": "4.1.7",
+    "@effect/vitest": "4.1.7",
     "@microeinhundert/effect-kit": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/studio-site": "*",
@@ -28,19 +28,19 @@
     "@microeinhundert/test-kit": "*",
     "@playwright/test": "1.65.1",
     "axe-core": "4.14.1",
-    "effect": "4.1.6",
+    "effect": "4.1.7",
     "ffmpeg-static": "5.3.0",
     "oxc-parser": "0.160.0"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.73.4",
+    "@effect/tsgo": "0.74.1",
     "@microeinhundert/typescript-config": "*",
-    "@types/node": "26.6.6",
-    "@vitest/coverage-v8": "5.1.0",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint-plugin-perfectionist": "5.14.0",
     "typescript": "7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
-    "vite-plus": "1.7.0"
+    "vite-plus": "1.8.0"
   },
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
