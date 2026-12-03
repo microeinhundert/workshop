@@ -57,7 +57,7 @@ export const NO_GROUPS: ListingPage = {
  * The groups page with its listing answered by the given fetch.
  */
 export const groupsPageAnswering = (fetch: Effect.Effect<ListingPage, OperationError>) => {
-  return GroupsPageNoDeps.pipe(Component.provide([ListGroups.toLayer(fetch.pipe(Function.constant, Effect.succeed)), PollGroups.toLayer(Function.constant(Effect.succeed(GroupsPageMessage.PolledGroups()))), RetryGroups.layer]));
+  return GroupsPageNoDeps.pipe(Component.provide([ListGroups.toLayer(fetch.pipe(Function.constant, Effect.succeed)), PollGroups.toLayer(Function.constant(Effect.succeed(GroupsPageMessage.CompletedPollGroups()))), RetryGroups.layer]));
 };
 
 /**

@@ -1,6 +1,7 @@
 import { Effect, Stream } from 'effect';
 
-import type { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
+import { MAX_POLL_WAIT } from '#src/features/generations/model/polling-policy.ts';
+import { ignoreCauseLogged } from '#src/shared/lib/logged-failures.ts';
 import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 
 /**
@@ -9,15 +10,22 @@ import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 const POLL_CONCURRENCY = 4;
 
 /**
- * Polls each group once, right away, through the first state of its progress stream, which checks its pending members
- * and saves the group's summary; a group whose poll fails is left to the next round, so one bad group never stops the
- * others.
+ * What polling reads of the Studio RPC client: the progress stream of a group.
  */
-export const pollGroups = (studioRpcClient: (typeof StudioRpcClient)['Service'], groups: readonly GenerationRef[]) => {
+interface GroupProgressSource {
+  readonly GroupProgress: (group: GenerationRef) => Stream.Stream<unknown, unknown>;
+}
+
+/**
+ * Polls each group once, right away, through the first state of its progress stream, which checks its pending members
+ * and saves the group's summary; a group whose poll fails, dies or takes longer than a status call may wait is left to
+ * the next round, so one bad group never stops the others.
+ */
+export const pollGroups = (source: GroupProgressSource, groups: readonly GenerationRef[]) => {
   return Effect.forEach(
     groups,
     (group) => {
-      return studioRpcClient.GroupProgress(group).pipe(Stream.take(1), Stream.runDrain, Effect.ignore);
+      return source.GroupProgress(group).pipe(Stream.take(1), Stream.runDrain, Effect.timeoutOption(MAX_POLL_WAIT), ignoreCauseLogged(Effect.logWarning('group_poll_failed')));
     },
     {
       concurrency: POLL_CONCURRENCY,

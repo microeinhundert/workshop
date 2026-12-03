@@ -36,7 +36,7 @@ export class RetryGroups extends Command.Service<RetryGroups>()('@microeinhunder
 
 /**
  * Polls the groups its arguments name once, as the group's own page does while it follows a group, which saves each
- * group's summary from its members, and answers `PolledGroups`; its run then marks the entry of the page the groups
+ * group's summary from its members, and answers `CompletedPollGroups`; its run then marks the entry of the page the groups
  * start at stale, which loads the saved summaries again.
  */
 export class PollGroups extends Command.Service<PollGroups>()('@microeinhundert/studio-site/pages/groups/groups-page/groups-page/PollGroups', {
@@ -56,7 +56,7 @@ export class PollGroups extends Command.Service<PollGroups>()('@microeinhundert/
   static readonly layer = this.toLayer(
     StudioRpcClient.useSync((studioRpcClient) => {
       return ({ groups }) => {
-        return pollGroups(studioRpcClient, groups).pipe(Effect.as(GroupsPageMessage.PolledGroups()));
+        return pollGroups(studioRpcClient, groups).pipe(Effect.as(GroupsPageMessage.CompletedPollGroups()));
       };
     }),
   );
@@ -105,7 +105,7 @@ export const GroupsPageNoDeps = Html.component({
     };
   },
   subscriptions: ($) => {
-    return followingGroups($.queries.groups, GroupsPageMessage.FollowedGroups());
+    return followingGroups($.queries.groups, GroupsPageMessage.TickedGroupsFollow());
   },
   update: {
     ChangedGroups: ($) => {
@@ -130,7 +130,12 @@ export const GroupsPageNoDeps = Html.component({
 
       return $.run(RetryGroups.make($.props.start));
     },
-    FollowedGroups: ($) => {
+    CompletedPollGroups: ($) => {
+      return $.evolve({
+        isPolling: false,
+      });
+    },
+    TickedGroupsFollow: ($) => {
       const groups = generatingGroups($.queries.groups);
 
       if ($.model.isPolling || groups.length === 0) {
@@ -145,11 +150,6 @@ export const GroupsPageNoDeps = Html.component({
           start: $.props.start,
         }),
       );
-    },
-    PolledGroups: ($) => {
-      return $.evolve({
-        isPolling: false,
-      });
     },
   },
   view: (h, model) => {

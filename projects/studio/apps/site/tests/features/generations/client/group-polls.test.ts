@@ -1,9 +1,12 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect } from 'effect';
+import { Array, Effect, Fiber, Stream } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { pollGroups } from '#src/features/generations/client/group-polls.ts';
 import { pageGroups } from '#src/features/generations/model/group-folders.ts';
+import { MAX_POLL_WAIT } from '#src/features/generations/model/polling-policy.ts';
 import { StudioRpcClient } from '#src/shared/client/rpc/studio-rpc-client.ts';
+import type { GenerationRef } from '#src/shared/model/identifiers.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { requestedGroup } from '#tests/helpers/application-scenarios.ts';
 import { studioClientLayer } from '#tests/helpers/studio-client-layer.ts';
@@ -45,6 +48,48 @@ layer(studioClientLayer, {
       const ready = yield* listedReady;
 
       assert.deepStrictEqual(ready, [2]);
+    });
+  });
+
+  it.effect('go on past a group whose poll died, which would otherwise interrupt the groups polled beside it', () => {
+    return Effect.gen(function* () {
+      const ref = yield* requestedGroup(2);
+      const studioRpcClient = yield* StudioRpcClient;
+      const dying = generationRef(ref.draftId, 'dying-group');
+
+      const dyingClient = {
+        GroupProgress: (group: GenerationRef) => {
+          if (group.requestId === dying.requestId) {
+            return Stream.die('boom');
+          }
+
+          return studioRpcClient.GroupProgress(group);
+        },
+      };
+
+      yield* pollGroups(dyingClient, [dying, ref]);
+      const ready = yield* listedReady;
+
+      assert.deepStrictEqual(ready, [2]);
+    });
+  });
+
+  it.effect('stop waiting for a group whose poll never returns, so the round ends', () => {
+    return Effect.gen(function* () {
+      const ref = yield* requestedGroup(2);
+
+      const hangingClient = {
+        GroupProgress: () => {
+          return Stream.never;
+        },
+      };
+
+      const round = yield* Effect.forkChild(pollGroups(hangingClient, [ref]));
+
+      yield* TestClock.adjust(MAX_POLL_WAIT);
+      const ended = yield* Fiber.join(round).pipe(Effect.as(true));
+
+      assert.isTrue(ended);
     });
   });
 });

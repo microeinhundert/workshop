@@ -26,9 +26,14 @@ const isGenerating = (card: typeof GroupCardSchema.Type) => {
 };
 
 /**
- * The groups of the page the listing holds that generate; none while it holds no page.
+ * The groups of the page the listing holds that generate; none while it holds no page, and none once it failed, since
+ * a failure keeps the previous page and the poll must not retry what "Try again" is shown for.
  */
 const generatingCards = (groups: GroupsResult) => {
+  if (AsyncResult.isFailure(groups)) {
+    return [];
+  }
+
   const cards = Option.match(AsyncResult.value(groups), {
     onNone: Function.constant<readonly (typeof GroupCardSchema.Type)[]>([]),
     onSome: pageGroups,
