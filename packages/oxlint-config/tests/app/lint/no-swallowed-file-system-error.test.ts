@@ -165,8 +165,41 @@ ruleTester.run('house/no-swallowed-file-system-error', noSwallowedFileSystemErro
       errors: [ERROR],
       name: 'result mapped to a constant',
     },
+    {
+      code: 'const done = Effect.acquireRelease(acquire, () => fileSystem.remove(folder).pipe(Effect.exit));',
+      errors: [ERROR],
+      name: 'exit returned from the release of acquireRelease',
+    },
+    {
+      code: 'const done = Effect.acquireRelease(acquire, () => { return Effect.result(fileSystem.remove(folder)); });',
+      errors: [ERROR],
+      name: 'result data-first returned from a block release',
+    },
+    {
+      code: 'const done = Effect.addFinalizer(() => fileSystem.remove(folder).pipe(Effect.exit));',
+      errors: [ERROR],
+      name: 'exit returned from addFinalizer',
+    },
+    {
+      code: 'const done = work.pipe(Effect.ensuring(fileSystem.remove(folder).pipe(Effect.result)));',
+      errors: [ERROR],
+      name: 'result as the finalizer of a piped ensuring',
+    },
+    {
+      code: 'const done = Effect.ensuring(work, fileSystem.remove(folder).pipe(Effect.exit));',
+      errors: [ERROR],
+      name: 'exit as the finalizer of a data-first ensuring',
+    },
+    {
+      code: 'const done = work.pipe(Effect.onExit(() => fileSystem.remove(folder).pipe(Effect.exit)));',
+      errors: [ERROR],
+      name: 'exit returned from the finalizer of onExit',
+    },
   ],
   valid: [
+    'const done = Effect.acquireRelease(acquire, () => fileSystem.remove(folder).pipe(Effect.exit, Effect.flatMap(log)));',
+    'const done = Effect.acquireRelease(acquire, () => Effect.gen(function* () { const exit = yield* fileSystem.remove(folder).pipe(Effect.exit); yield* log(exit); }));',
+    'const done = Effect.acquireRelease(fileSystem.remove(folder).pipe(Effect.exit), release);',
     'const text = fileSystem.readFileString(file).pipe(Effect.match({ onFailure: (error) => describe(error), onSuccess: parse }));',
     'const text = fileSystem.readFileString(file).pipe(Effect.match({ onFailure: toFailure, onSuccess: parse }));',
     'const text = fileSystem.readFileString(file).pipe(Effect.matchEffect({ onFailure: (error) => Effect.fail(toFailure(error)), onSuccess: parse }));',

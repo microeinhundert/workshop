@@ -169,9 +169,65 @@ const recoversDataFirst = (references: References, call: ESTree.CallExpression):
 };
 
 /**
- * Whether a node is an expression whose value nothing reads: `yield* effect;` as a statement.
+ * The calls whose last argument is a finalizer function, whose returned value is thrown away.
  */
-const isDiscarded = (node: ESTree.Node): boolean => {
+const FINALIZER_FUNCTION_CALLS = ['Effect.acquireRelease', 'Effect.addFinalizer', 'Effect.onExit'];
+
+/**
+ * The calls whose last argument is a finalizer effect, whose value is thrown away.
+ */
+const FINALIZER_EFFECT_CALLS = ['Effect.ensuring'];
+
+/**
+ * Whether a node is the last argument of a call of one of the named functions.
+ */
+const isLastArgumentOf = (references: References, node: ESTree.Node, callees: readonly string[]): boolean => {
+  const call = node.parent;
+
+  if (call?.type !== 'CallExpression' || call.arguments.at(-1) !== node) {
+    return false;
+  }
+
+  return isReferenceTo(references, call.callee, callees);
+};
+
+/**
+ * The function a node is returned from: the arrow function whose expression body it is, or the function whose block it
+ * is the `return` of.
+ */
+const returningFunction = (node: ESTree.Node): ESTree.Node | undefined => {
+  const parent = node.parent;
+
+  if (parent?.type === 'ArrowFunctionExpression' && parent.body === node) {
+    return parent;
+  }
+
+  if (parent?.type !== 'ReturnStatement') {
+    return undefined;
+  }
+
+  return parent.parent?.parent ?? undefined;
+};
+
+/**
+ * Whether a node is the value a finalizer function returns, where the function is the finalizer argument of
+ * `Effect.acquireRelease`, `Effect.addFinalizer` or `Effect.onExit`.
+ */
+const isReturnedFromFinalizer = (references: References, node: ESTree.Node): boolean => {
+  const fn = returningFunction(node);
+
+  return Predicate.isNotUndefined(fn) && isLastArgumentOf(references, fn, FINALIZER_FUNCTION_CALLS);
+};
+
+/**
+ * Whether a node is an expression whose value nothing reads: `yield* effect;` as a statement, or the value a finalizer
+ * (a release, `addFinalizer`, `onExit`, `ensuring`) returns.
+ */
+const isDiscarded = (references: References, node: ESTree.Node): boolean => {
+  if (isReturnedFromFinalizer(references, node) || isLastArgumentOf(references, node, FINALIZER_EFFECT_CALLS)) {
+    return true;
+  }
+
   return Option.exists(Option.fromNullishOr(node.parent), (parent) => {
     return Match.value(parent).pipe(
       Match.discriminator('type')('YieldExpression', (yielded) => {
@@ -225,7 +281,7 @@ const inspectsAndDiscardsDataFirst = (references: References, call: ESTree.CallE
     return isFileSystemCall(references, first);
   });
 
-  return Boolean.every([isReferenceTo(references, call.callee, INSPECTING_STEPS), isDiscarded(call), onFileSystem]);
+  return Boolean.every([isReferenceTo(references, call.callee, INSPECTING_STEPS), isDiscarded(references, call), onFileSystem]);
 };
 
 /**
@@ -293,7 +349,7 @@ const pipesIntoSwallow = (references: References, call: ESTree.CallExpression): 
 
     return Array.match(rest, {
       onEmpty: () => {
-        return isDiscarded(call);
+        return isDiscarded(references, call);
       },
       onNonEmpty: ([next]) => {
         return isConstantStep(references, next);
@@ -327,7 +383,8 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
  * `Effect.catchTags({ PlatformError: … })`, also after steps that keep the failure (`Effect.map`, `Effect.tap`,
  * `Effect.as`), and data-first. `Effect.exit` and `Effect.result` hand the failure over as a value, so they are
  * reported only where the syntax tree shows the value is not inspected: the last step of a `yield*` statement whose
- * result nothing reads, or followed by `Effect.asVoid`, `Effect.as(…)` or `Effect.map(() => …)`; one whose value is bound
+ * result nothing reads, the value a finalizer returns (the release of `Effect.acquireRelease`, `Effect.addFinalizer`,
+ * `Effect.onExit`) or is (`Effect.ensuring`), or followed by `Effect.asVoid`, `Effect.as(…)` or `Effect.map(() => …)`; one whose value is bound
  * or mapped by a function that takes it is left alone, as is a handler that returns a failure.
  * Such a handler recovers every reason (a permission failure, a broken link) where usually only a missing file was meant. Recover the reasons that are meant,
  * `Effect.catchReason('PlatformError', 'NotFound', …)` (`Effect.catchReasons` for several), or map the failure to a typed one (`Effect.mapError`).
