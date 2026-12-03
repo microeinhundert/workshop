@@ -6,7 +6,7 @@ import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts'
 /**
  * A file system failure of the given kind.
  */
-const failure = (_tag: 'NotFound' | 'PermissionDenied') => {
+const failure = (_tag: 'BadResource' | 'NotFound' | 'PermissionDenied') => {
   return PlatformError.systemError({
     _tag,
     method: 'readFileString',
@@ -33,6 +33,14 @@ it.effect('a missing path is none', () => {
 it.effect('an unreadable path is none', () => {
   return Effect.gen(function* () {
     const read = yield* Effect.fail(failure('PermissionDenied')).pipe(absentWhenUnreadable);
+
+    assert.deepStrictEqual(read, Option.none());
+  });
+});
+
+it.effect('a path that is not the kind of entry the call reads (a file read as a folder, a folder as a file, a link loop) is none', () => {
+  return Effect.gen(function* () {
+    const read = yield* Effect.fail(failure('BadResource')).pipe(absentWhenUnreadable);
 
     assert.deepStrictEqual(read, Option.none());
   });

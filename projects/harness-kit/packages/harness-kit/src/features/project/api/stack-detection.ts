@@ -29,8 +29,9 @@ const isDirectory = Effect.fnUntraced(function* (candidate: string) {
 });
 
 /**
- * The folders directly below a folder that a marker search descends into; none when it is missing or cannot be read. Any
- * other failure to read it (a bad argument, an unknown error) is a defect.
+ * The folders directly below a folder that a marker search descends into; none when it is missing, cannot be read or is
+ * not a folder (`BadResource`: a file, a link that loops). Any other failure to read it (a bad argument, an I/O or
+ * unknown error) is a defect.
  */
 const subfolders = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -38,6 +39,9 @@ const subfolders = Effect.fnUntraced(function* (folder: string) {
 
   const names = yield* fileSystem.readDirectory(folder).pipe(
     Effect.catchReasons('PlatformError', {
+      BadResource: () => {
+        return Effect.succeed(Array.empty<string>());
+      },
       NotFound: () => {
         return Effect.succeed(Array.empty<string>());
       },

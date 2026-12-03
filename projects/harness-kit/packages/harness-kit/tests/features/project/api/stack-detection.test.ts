@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertNone } from '@effect/vitest/utils';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Exit, FileSystem, Option, PlatformError } from 'effect';
+import { Effect, Exit, FileSystem, Option, Path, PlatformError } from 'effect';
 
 import { detectStack, scopeRoot } from '#src/features/project/api/stack-detection.ts';
 import { DEFAULT_STACKS, fileScope, type Stacks } from '#src/features/project/model/stacks.ts';
@@ -108,6 +108,24 @@ layer(NodeServices.layer)('Stack detection', (it) => {
       const exit = yield* detectStack(folder, DEFAULT_STACKS).pipe(Effect.provideService(FileSystem.FileSystem, unreadable), Effect.exit);
 
       assert.deepStrictEqual(exit, Exit.succeed(Option.none()));
+    });
+  });
+
+  it.effect('a link that loops on itself in a searched folder holds no marker, and is not a defect', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const folder = yield* temporaryDirectory({
+        'clusters/production/kustomization.yaml': '',
+      });
+
+      const loop = path.join(folder, 'clusters', 'loop');
+      yield* fileSystem.symlink(loop, loop);
+
+      const exit = yield* detectStack(folder, DEFAULT_STACKS).pipe(Effect.exit);
+
+      assert.isTrue(Exit.isSuccess(exit));
     });
   });
 
