@@ -1,7 +1,7 @@
 name: harness-kit release
 
-# Versions and releases harness-kit with Changesets (ADRs 0013 and 0017). A push to main that touches the changesets or
-# the kit's manifest is planned first:
+# Versions and releases harness-kit with Changesets (ADRs 0013 and 0017). A push to main that touches the changesets, the
+# kit's manifest or this workflow is planned first:
 # - while changesets are pending, `version` applies them on the branch changeset-release/main (the manifest's version,
 #   the lockfile and CHANGELOG.md) and opens or updates its pull request; merging that pull request is the release;
 # - once none is pending and no harness-kit@<version> tag names the manifest's version, CI verifies the commit, the kit
@@ -14,7 +14,7 @@ name: harness-kit release
 on:
   push:
     branches: [main]
-    paths: ['.changeset/**', 'projects/harness-kit/packages/harness-kit/package.json']
+    paths: ['.changeset/**', '.github/workflows/harness-kit-release.yml', 'projects/harness-kit/packages/harness-kit/package.json']
   workflow_dispatch:
 
 permissions: {}
@@ -198,14 +198,12 @@ jobs:
           registry-url: https://registry.npmjs.org
       - name: Require an npm that publishes by trusted publishing
         run: |
-          node -e '
-            const [major, minor, patch] = process.argv[1].split(".").map(Number);
-            const atLeast = major > 11 || (major === 11 && (minor > 5 || (minor === 5 && patch >= 1)));
-            if (!atLeast) {
-              console.error(`::error::npm ${process.argv[1]} cannot publish by trusted publishing, which needs 11.5.1 or later`);
-              process.exit(1);
-            }
-          ' "$(npm --version)"
+          required=11.5.1
+          current="$(npm --version)"
+          if [[ "$(printf '%s\n' "$required" "$current" | sort --version-sort | head -n 1)" != "$required" ]]; then
+            echo "::error::npm $current cannot publish by trusted publishing, which needs $required or later"
+            exit 1
+          fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: harness-kit-package

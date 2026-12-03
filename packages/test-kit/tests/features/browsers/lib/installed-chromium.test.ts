@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Path } from 'effect';
+import { Effect, Option, Path } from 'effect';
 
 import { installedChromium } from '#src/features/browsers/lib/installed-chromium.ts';
 import { temporaryDirectory } from '#src/shared/lib/temporary-files.ts';
@@ -9,6 +9,11 @@ import { temporaryDirectory } from '#src/shared/lib/temporary-files.ts';
  * Where a build of Chromium keeps its executable, below its folder in the browsers folder.
  */
 const EXECUTABLE = 'chrome-linux64/chrome';
+
+/**
+ * Where a build of Chromium's headless shell keeps its executable, below its folder in the browsers folder.
+ */
+const SHELL_EXECUTABLE = 'chrome-headless-shell-linux64/chrome-headless-shell';
 
 layer(NodeServices.layer)('installedChromium', (it) => {
   it.effect('launches the build Playwright wants where it is installed', () => {
@@ -24,7 +29,22 @@ layer(NodeServices.layer)('installedChromium', (it) => {
 
       const launched = yield* installedChromium(wanted);
 
-      assert.strictEqual(launched, wanted);
+      assert.deepStrictEqual(launched, Option.some(wanted));
+    });
+  });
+
+  it.effect('leaves the launch to Playwright, which starts the headless shell, where only that shell of the wanted build is installed', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const browsers = yield* temporaryDirectory({
+        [`chromium-1243/${EXECUTABLE}`]: 'older',
+        [`chromium_headless_shell-1255/${SHELL_EXECUTABLE}`]: 'the shell CI installs',
+      });
+
+      const launched = yield* installedChromium(path.join(browsers, 'chromium-1255', EXECUTABLE));
+
+      assert.deepStrictEqual(launched, Option.none());
     });
   });
 
@@ -41,23 +61,20 @@ layer(NodeServices.layer)('installedChromium', (it) => {
 
       const launched = yield* installedChromium(path.join(browsers, 'chromium-1255', EXECUTABLE));
 
-      assert.strictEqual(launched, path.join(browsers, 'chromium-1243', EXECUTABLE));
+      assert.deepStrictEqual(launched, Option.some(path.join(browsers, 'chromium-1243', EXECUTABLE)));
     });
   });
 
-  it.effect('keeps the wanted build, for Playwright to name, when no build of the browser is installed', () => {
+  it.effect('leaves the launch to Playwright, which names what is missing, when no build of the browser is installed', () => {
     return Effect.gen(function* () {
       const path = yield* Path.Path;
       const browsers = yield* temporaryDirectory();
-      const wanted = path.join(browsers, 'chromium-1255', EXECUTABLE);
 
-      const elsewhere = path.join(browsers, 'missing', 'chromium-1255', EXECUTABLE);
+      const launched = yield* installedChromium(path.join(browsers, 'chromium-1255', EXECUTABLE));
+      const launchedElsewhere = yield* installedChromium(path.join(browsers, 'missing', 'chromium-1255', EXECUTABLE));
 
-      const launched = yield* installedChromium(wanted);
-      const launchedElsewhere = yield* installedChromium(elsewhere);
-
-      assert.strictEqual(launched, wanted);
-      assert.strictEqual(launchedElsewhere, elsewhere);
+      assert.deepStrictEqual(launched, Option.none());
+      assert.deepStrictEqual(launchedElsewhere, Option.none());
     });
   });
 });
