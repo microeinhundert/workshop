@@ -1,6 +1,6 @@
 # harness-kit
 
-`@microeinhundert/harness-kit`: Policies for agent harnesses, run as Claude Code hooks from one TypeScript configuration, published from this repository to GitHub Packages and released by `harness-kit@x.y.z` tags. The kit's own README is [`projects/harness-kit/packages/harness-kit/README.md`](packages/harness-kit/README.md).
+`@microeinhundert/harness-kit`: Policies for agent harnesses, run as Claude Code hooks from one TypeScript configuration, published from this repository to the npm registry and released by `harness-kit@x.y.z` tags. The kit's own README is [`projects/harness-kit/packages/harness-kit/README.md`](packages/harness-kit/README.md).
 
 ## Workspaces
 
@@ -11,5 +11,5 @@
 
 - [`AGENTS.md`](AGENTS.md): the agent instructions for harness-kit.
 - [`GLOSSARY.md`](GLOSSARY.md): its terms.
-- [`docs/adr/`](docs/adr/): its decisions, 0008 to 0014.
+- [`docs/adr/`](docs/adr/): its decisions, 0008 to 0014, 0016 and 0017.
 - [`docs/reference-harness/`](docs/reference-harness/): the reference harness the kit is measured against, with its inventory of cases.

@@ -197,18 +197,56 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
     });
   });
 
-  it.effect('publishes and creates the release, with the tarball, only for a pushed tag, with the run’s own token', () => {
+  it.effect('publishes to npm and creates the release, with the tarball, only for a pushed tag, from the npm environment', () => {
     return Effect.gen(function* () {
       const release = yield* workflowText('harness-kit-release.yml');
       const publish = job(release, 'publish');
 
       assert.include(publish, "if: github.event_name == 'push' && github.ref_type == 'tag'");
-      assert.include(publish, 'packages: write');
-      assert.match(publish, /NODE_AUTH_TOKEN: \$\{\{ github\.token \}\}/u);
-      assert.include(publish, 'registry-url: https://npm.pkg.github.com');
+      assert.include(publish, 'environment:\n      name: npm');
+      assert.include(publish, 'registry-url: https://registry.npmjs.org');
       assert.include(publish, 'gh release create "$TAG" release/*');
       assert.include(publish, '--generate-notes');
-      assert.notInclude(job(release, 'package'), 'packages: write');
+      assert.notInclude(release, 'npm.pkg.github.com');
+      assert.notInclude(release, 'packages: write');
+    });
+  });
+
+  it.effect('publishes by trusted publishing, with the NPM_TOKEN secret only as the fallback of the first publish, on an npm that can', () => {
+    return Effect.gen(function* () {
+      const release = yield* workflowText('harness-kit-release.yml');
+      const publish = job(release, 'publish');
+
+      assert.include(publish, 'id-token: write');
+      assert.match(publish, /NODE_AUTH_TOKEN: \$\{\{ secrets\.NPM_TOKEN \}\}/u);
+      assert.notInclude(publish, 'github.token }}\n          TARBALL');
+      assert.include(publish, 'Require an npm that publishes by trusted publishing');
+      assert.include(publish, '11.5.1');
+      assert.notInclude(job(release, 'package'), 'id-token');
+    });
+  });
+
+  it.effect('publishes a prerelease under the next dist-tag, so latest stays the newest release', () => {
+    return Effect.gen(function* () {
+      const publish = job(yield* workflowText('harness-kit-release.yml'), 'publish');
+
+      assert.include(publish, '--tag next');
+    });
+  });
+
+  it.effect('packs the README written for npm in place of the contributors’ README, whose links lead into the repository', () => {
+    return Effect.gen(function* () {
+      const pack = job(yield* workflowText('harness-kit-release.yml'), 'package');
+
+      assert.include(pipe(pack, String.split('npm pack'), Array.headNonEmpty), 'cp tooling/pack/npm-readme.md README.md');
+    });
+  });
+
+  it.effect('names a dry run after the version of the kit’s own manifest', () => {
+    return Effect.gen(function* () {
+      const pack = job(yield* workflowText('harness-kit-release.yml'), 'package');
+
+      assert.include(pack, "require('./projects/harness-kit/packages/harness-kit/package.json').version");
     });
   });
 

@@ -2,14 +2,26 @@
   "name": "@microeinhundert/harness-kit",
   "version": "0.1.0",
   "description": "A configurable kit for agent-harness guardrails on Effect: Claude Code hooks answered by one `harness-kit` command line that runs from its bundled build, with the kit's library, its testing helpers and the one copy of Effect they share as subpath exports.",
+  "keywords": [
+    "agent",
+    "claude-code",
+    "effect",
+    "guardrails",
+    "hooks",
+    "policies"
+  ],
+  "homepage": "https://microeinhundert.github.io/workshop/harness-kit/",
+  "bugs": {
+    "url": "https://github.com/microeinhundert/workshop/issues"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/microeinhundert/workshop.git",
+    "url": "git+https://github.com/microeinhundert/workshop.git",
     "directory": "projects/harness-kit/packages/harness-kit"
   },
   "bin": {
-    "harness-kit": "./bin/harness-kit.mjs"
+    "harness-kit": "bin/harness-kit.mjs"
   },
   "files": [
     "bin",
@@ -65,7 +77,8 @@
     }
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
     "build": "vp pack && node tooling/compile-hints/apply-compile-hints.ts && node tooling/pack/write-source-hashes.ts && node tooling/reference/write-reference.ts",

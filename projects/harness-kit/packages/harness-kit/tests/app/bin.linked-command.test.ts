@@ -54,7 +54,7 @@ layer(NodeServices.layer)('The harness-kit command as npm links it', (it) => {
       const info = yield* fileSystem.stat(path.join(import.meta.dirname, ...LINKED_BIN));
 
       assert.deepStrictEqual(manifest.bin, {
-        'harness-kit': './bin/harness-kit.mjs',
+        'harness-kit': 'bin/harness-kit.mjs',
       });
       assert.strictEqual(info.mode & EXECUTABLE_BITS, EXECUTABLE_BITS);
     });

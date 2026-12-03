@@ -144,7 +144,19 @@
       },
       {
         "file": "projects/harness-kit/packages/harness-kit/package.json",
-        "reason": "The kit's published manifest names the repository it is published from (`repository.url`)."
+        "reason": "The kit's published manifest names the repository it is published from (`repository.url`), its issues (`bugs`) and its docs (`homepage`)."
+      },
+      {
+        "file": "projects/harness-kit/packages/harness-kit/README.md",
+        "reason": "The kit's release steps name the repository npm's trusted publisher must name."
+      },
+      {
+        "file": "projects/harness-kit/packages/harness-kit/tests/tooling/pack/package-entries.test.ts",
+        "reason": "The kit's manifest test asserts the repository, issues and docs URLs npm shows."
+      },
+      {
+        "file": "projects/harness-kit/packages/harness-kit/tooling/pack/npm-readme.md",
+        "reason": "The README npm shows links the kit's docs, served under the repository's name."
       }
     ]
   },

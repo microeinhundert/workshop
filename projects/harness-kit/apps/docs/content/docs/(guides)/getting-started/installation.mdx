@@ -1,38 +1,13 @@
 ---
 title: Installation
-description: Add harness-kit to a project from GitHub Packages and check that it runs.
+description: Add harness-kit to a project from npm and check that it runs.
 ---
 
-**You'll:** install harness-kit in your project and check that it runs. The package lives on GitHub Packages, so you point the `@microeinhundert` scope there and give the install a token first.
+**You'll:** install harness-kit in your project and check that it runs. The package comes from the npm registry, so the install needs no `.npmrc` and no token.
 
 <Callout title="Before you start">You need macOS or Linux, Claude Code, Node.js 26 or newer on the `PATH` Claude Code starts hooks with, and a project installed with npm, pnpm or bun. Yarn is not supported.</Callout>
 
 <Steps>
-<Step>
-
-## Point the scope at GitHub Packages
-
-Add an `.npmrc` at the root of the project. It holds no secret, so commit it:
-
-<include lang="ini" meta='title=".npmrc"'>
-  ../../../../examples/getting-started/installation/.npmrc
-</include>
-
-The first line sends every `@microeinhundert/*` package to GitHub Packages. The second reads the token from the environment. npm, pnpm and bun all read this file.
-
-</Step>
-<Step>
-
-## Give the install a token
-
-The token needs the `read:packages` scope. If you use the GitHub CLI, add the scope to its token and export the token:
-
-```sh
-gh auth refresh --scopes read:packages
-export GITHUB_TOKEN=$(gh auth token)
-```
-
-</Step>
 <Step>
 
 ## Install the package and check that it runs
@@ -55,18 +30,6 @@ The hooks are not on yet. The [quick start](/docs/getting-started/quick-start) w
 </Steps>
 
 <Accordions>
-<Accordion title="Install in GitHub Actions">
-
-Give the job `permissions: packages: read` and pass the workflow's token to the install step as `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`.
-
-A workflow in another repository than the package's can read it once the package grants that repository access, in the package's settings under **Manage Actions access**.
-
-</Accordion>
-<Accordion title="Create a token without the GitHub CLI">
-
-Create a classic personal access token with the `read:packages` scope, and export it as `GITHUB_TOKEN` before installing.
-
-</Accordion>
 <Accordion title="If your project uses yarn">
 
 harness-kit does not run under yarn. A `yarn.lock` or a `yarn@` package manager field makes commands that need the project's package manager fail with a message naming the files to change.

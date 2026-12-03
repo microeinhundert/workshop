@@ -23,7 +23,7 @@ harness-kit answers every Claude Code hook (before and after each tool call, at 
 
 ## Operating Context
 
-A repository with Claude Code, Node.js 26 or newer on macOS or Linux, installed with npm, pnpm or bun. The package comes from GitHub Packages. `harness-kit settings sync` writes the hook entries into `.claude/settings.json`; `harness-kit config check` and `explain` test a configuration without an agent.
+A repository with Claude Code, Node.js 26 or newer on macOS or Linux, installed with npm, pnpm or bun. The package comes from the npm registry. `harness-kit settings sync` writes the hook entries into `.claude/settings.json`; `harness-kit config check` and `explain` test a configuration without an agent.
 
 ## Capabilities and Constraints
 

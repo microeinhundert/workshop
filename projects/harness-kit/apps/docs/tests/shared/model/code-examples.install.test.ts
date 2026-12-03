@@ -21,16 +21,6 @@ const CASE_TIMEOUT = Duration.toMillis(Duration.minutes(3));
 const INSTALLATION = 'examples/getting-started/installation';
 
 /**
- * The registry the page's `.npmrc` names, which the test points at its stand-in.
- */
-const GITHUB_PACKAGES = 'npm.pkg.github.com';
-
-/**
- * The token the test installs with, which the stand-in registry must receive.
- */
-const TOKEN = 'docs-install-token';
-
-/**
  * How long a command the case runs may take to end once it is stopped before it is killed.
  */
 const SHUTDOWN_GRACE = Duration.seconds(1);
@@ -162,10 +152,10 @@ const packument = (manifest: KitManifest, registry: string) => {
 };
 
 /**
- * A stand-in for GitHub Packages that serves the kit alone and records the `Authorization` header of every request. It
+ * A stand-in for the npm registry that serves the kit alone and records the URL of every request. It
  * answers below any path, the registry URL an install names (`registryFor`), and lists the tarball below the same one.
  */
-const standInRegistry = (manifest: KitManifest, tarball: Uint8Array, authorizations: Ref.Ref<readonly string[]>) => {
+const standInRegistry = (manifest: KitManifest, tarball: Uint8Array, requests: Ref.Ref<readonly string[]>) => {
   const routes = Layer.unwrap(
     Effect.gen(function* () {
       const origin = yield* HttpServer.addressFormattedWith(Effect.succeed);
@@ -175,7 +165,7 @@ const standInRegistry = (manifest: KitManifest, tarball: Uint8Array, authorizati
        * URL of the request: its path up to the package's name.
        */
       const answer = Effect.fn('answer')(function* (request: HttpServerRequest.HttpServerRequest) {
-        yield* Ref.update(authorizations, Array.append(request.headers.authorization ?? 'none'));
+        yield* Ref.update(requests, Array.append(request.url));
 
         if (pipe(request.url, String.endsWith('.tgz'))) {
           return HttpServerResponse.uint8Array(tarball, {
@@ -197,13 +187,6 @@ const standInRegistry = (manifest: KitManifest, tarball: Uint8Array, authorizati
 };
 
 /**
- * The page's `.npmrc` with GitHub Packages replaced by the stand-in registry at the given URL, `http://host:port/path`.
- */
-const npmrcFor = (npmrc: string, registry: string) => {
-  return pipe(npmrc, String.replaceAll(`https://${GITHUB_PACKAGES}`, registry), String.replaceAll(`//${GITHUB_PACKAGES}/`, `${pipe(registry, String.replace(/^http:/u, ''))}/`));
-};
-
-/**
  * A registry URL of the stand-in at the given origin that no install named before: a fresh path below it. npm keeps
  * what a registry answered in its cache, keyed by URL, and with `prefer_offline` answers from it without asking; an
  * install that named the origin alone, with a cache an earlier install on the same port had filled, would never reach
@@ -217,12 +200,11 @@ const registryFor = Effect.fn('registryFor')(function* (origin: string) {
 });
 
 /**
- * The environment the case installs and runs the kit with in the given project: the token, and the given npm cache,
- * preferred over the network.
+ * The environment the case installs and runs the kit with in the given project: the given npm cache, preferred over the
+ * network, and no token, since the page's install needs none.
  */
 const installEnvironment = (project: string, cache: string) => {
   return {
-    GITHUB_TOKEN: TOKEN,
     npm_config_audit: 'false',
     npm_config_cache: cache,
     npm_config_fund: 'false',
@@ -232,16 +214,17 @@ const installEnvironment = (project: string, cache: string) => {
 };
 
 /**
- * Sets up the given folder as a project with the page's `.npmrc` pointed at a fresh registry URL of the stand-in at the
- * given origin, and runs the page's install script in it with the given npm cache.
+ * Sets up the given folder as a project, and runs the page's install script in it with the given npm cache, the
+ * `@microeinhundert` scope pointed, by a test-only `.npmrc`, at a fresh registry URL of the stand-in at the given origin.
  */
 const installKit = Effect.fn('installKit')(function* (project: string, origin: string, cache: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const npmrc = yield* fileSystem.readFileString(path.join(INSTALLATION, '.npmrc'));
   const registry = yield* registryFor(origin);
 
-  yield* fileSystem.writeFileString(path.join(project, '.npmrc'), npmrcFor(npmrc, registry));
+  // Only the kit's scope goes to the stand-in, through a project file the test writes itself: the page needs none, and
+  // the kit's dependencies (Effect) still come from npm's registry.
+  yield* fileSystem.writeFileString(path.join(project, '.npmrc'), `@microeinhundert:registry=${registry}\n`);
   yield* fileSystem.writeFileString(path.join(project, 'package.json'), '{ "name": "fixture", "private": true, "type": "module" }\n');
 
   return yield* runIn(
@@ -285,15 +268,15 @@ layer(InstallFixture.layer.pipe(Layer.provideMerge(Layer.merge(NodeServices.laye
   });
 
   it.effect(
-    "installs the kit as it says, with its .npmrc and a token, and the quick start's settings sync turns the hooks on",
+    "installs the kit as it says, with no .npmrc and no token, and the quick start's settings sync turns the hooks on",
     () => {
       return Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const project = yield* fileSystem.makeTempDirectoryScoped();
         const { cache, manifest, tarball } = yield* InstallFixture;
-        const authorizations = yield* Ref.make<readonly string[]>([]);
-        const registry = yield* Layer.build(standInRegistry(manifest, tarball, authorizations));
+        const requests = yield* Ref.make<readonly string[]>([]);
+        const registry = yield* Layer.build(standInRegistry(manifest, tarball, requests));
         const origin = yield* HttpServer.addressFormattedWith(Effect.succeed).pipe(Effect.provideContext(registry));
         const config = yield* fileSystem.readFileString('examples/getting-started/quick-start.config.ts');
 
@@ -321,7 +304,7 @@ layer(InstallFixture.layer.pipe(Layer.provideMerge(Layer.merge(NodeServices.laye
         );
 
         const settings = yield* fileSystem.readFileString(path.join(project, '.claude', 'settings.json'));
-        const sent = yield* Ref.get(authorizations);
+        const sent = yield* Ref.get(requests);
 
         assert.strictEqual(install.exitCode, 0, install.stderr);
         assert.include(install.stdout, manifest.version);
@@ -329,7 +312,6 @@ layer(InstallFixture.layer.pipe(Layer.provideMerge(Layer.merge(NodeServices.laye
         assert.include(check.stdout, 'holds the hook entries the configuration needs');
         assert.include(settings, 'node_modules/@microeinhundert/harness-kit/dist/cli.mjs');
         assert.isNotEmpty(sent);
-        assert.deepStrictEqual(Array.dedupe(sent), [`Bearer ${TOKEN}`]);
       });
     },
     CASE_TIMEOUT,
@@ -342,8 +324,8 @@ layer(InstallFixture.layer.pipe(Layer.provideMerge(Layer.merge(NodeServices.laye
         const fileSystem = yield* FileSystem.FileSystem;
         // Both installs share the file's npm cache, so that the second could be answered from what the first cached.
         const { cache, manifest, tarball } = yield* InstallFixture;
-        const authorizations = yield* Ref.make<readonly string[]>([]);
-        const registry = yield* Layer.build(standInRegistry(manifest, tarball, authorizations));
+        const requests = yield* Ref.make<readonly string[]>([]);
+        const registry = yield* Layer.build(standInRegistry(manifest, tarball, requests));
         const origin = yield* HttpServer.addressFormattedWith(Effect.succeed).pipe(Effect.provideContext(registry));
 
         const sentByInstall = yield* Effect.forEach(
@@ -355,7 +337,7 @@ layer(InstallFixture.layer.pipe(Layer.provideMerge(Layer.merge(NodeServices.laye
 
               assert.strictEqual(install.exitCode, 0, install.stderr);
 
-              return yield* Ref.getAndSet(authorizations, []);
+              return yield* Ref.getAndSet(requests, []);
             });
           },
           {
@@ -363,10 +345,9 @@ layer(InstallFixture.layer.pipe(Layer.provideMerge(Layer.merge(NodeServices.laye
           },
         );
 
-        assert.deepStrictEqual(sentByInstall, [
-          [`Bearer ${TOKEN}`, `Bearer ${TOKEN}`],
-          [`Bearer ${TOKEN}`, `Bearer ${TOKEN}`],
-        ]);
+        // Each install asked for the listing and the tarball, so none was answered from the cache alone.
+        assert.deepStrictEqual(Array.map(sentByInstall, Array.length), [2, 2]);
+        assert.isTrue(Array.every(Array.flatten(sentByInstall), String.includes('harness-kit')));
       });
     },
     CASE_TIMEOUT,
