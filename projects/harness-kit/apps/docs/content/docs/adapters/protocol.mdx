@@ -29,7 +29,9 @@ Every adapter answers `capabilities` with the operations it supports. The kit ca
 
 An external Policy answers `decide`. Its input is the hook call in Claude Code's own field names (`hook_event_name`, `session_id`, `tool_name`, `tool_input` and so on), and its output is `{"decision": …}`, the same [Decision](/docs/concepts/policies-and-decisions#decisions) an in-process Policy returns, tagged by `_tag`:
 
-<include lang="jsonc" meta='title="What decide prints"'>../../../examples/adapters/deny-decision.jsonc</include>
+<include lang="jsonc" meta='title="What decide prints"'>
+  ../../../examples/adapters/deny-decision.jsonc
+</include>
 
 A configuration names the executable under `adapters` and runs it with the built-in `external` Policy, which takes the `adapter`, the `events`, and optionally `tools`, `agentTypes` and `timeoutMillis` (10 seconds). It fails closed unless the entry opens it. [Writing an external Policy or adapter](/docs/guides/external-adapter) walks through one.
 

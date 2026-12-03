@@ -35,6 +35,16 @@ const GENERATED_FILES = ['**/.wrangler/**', '**/*.module.css.d.ts', '**/dist/**'
 export default defineConfig({
   fmt: {
     ignorePatterns: [...GENERATED_FILES, ...VENDORED_AGENT_FILES],
+    // A `.jsonc` file is an example of a protocol message, which the kit reads as JSON: comments are taken out, but a
+    // trailing comma would not parse.
+    overrides: [
+      {
+        files: ['*.jsonc'],
+        options: {
+          trailingComma: 'none',
+        },
+      },
+    ],
     printWidth: 260,
     singleQuote: true,
     sortImports: true,

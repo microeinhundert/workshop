@@ -3,8 +3,8 @@ import { Array, Effect, Function, Match, Number, Option, pipe, Predicate, Schema
 import { ghApi, ghApiWithBody, ghReader, type GhRequest, type GitHubConnection, invalidInput, runGh, withNote } from '#src/features/github/api/gh-run.ts';
 import { type GitHubIssuesConfig, requireIssueNumber } from '#src/features/github/api/github-issue-reads.ts';
 import { findStatus, GitHubIssueStateSchema, type GitHubIssueStatus, labelsAfter } from '#src/features/github/model/github-issue-status.ts';
-import type { CREATE_ISSUE_OPERATION, UPDATE_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
 import type { AddLinkSchema, LINK_OPERATION } from '#src/features/tracker/model/tracker-board-operations.ts';
+import type { CREATE_ISSUE_OPERATION, UPDATE_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
 import type { LinkId } from '#src/features/tracker/model/tracker-records.ts';
 
 /**
