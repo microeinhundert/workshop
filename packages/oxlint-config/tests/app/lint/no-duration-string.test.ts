@@ -91,26 +91,11 @@ ruleTester.run('house/no-duration-string', noDurationString, {
         },
       ],
     },
-    {
-      code: "const wait = Effect.timeout(work, 'Infinity');",
-      errors: [
-        {
-          messageId: 'durationString',
-        },
-      ],
-      name: 'an infinite span',
-    },
-    {
-      code: "const floor = Duration.max(span, '-Infinity');",
-      errors: [
-        {
-          messageId: 'durationString',
-        },
-      ],
-      name: 'a negative infinite span',
-    },
   ],
   valid: [
+    "const corrupt = { value: 'Infinity' };",
+    "const wait = Effect.timeout(work, 'Infinity');",
+    "const floor = Duration.max(span, '-Infinity');",
     'const pause = Effect.sleep(Duration.seconds(2));',
     "const hint = 'Wait 20 seconds before polling again';",
     `const label = \`\${count} seconds\`;`,

@@ -2,12 +2,12 @@ import { Array, Function, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
- * A string that is a whole Effect duration input and nothing else, such as `'20 seconds'`, `'250 millis'`, `'-5 seconds'` or
- * `'Infinity'`. Its number may be any token that starts like a number (`'1E3 millis'`, `'.5 seconds'`, `'+1 hour'`,
+ * A string that is a whole Effect duration input and nothing else, such as `'20 seconds'`, `'250 millis'` and `'-5 seconds'`. The word `'Infinity'` alone is no unit-bearing span and is left alone, as plain text such as a corrupt-record fixture.
+ * Its number may be any token that starts like a number (`'1E3 millis'`, `'.5 seconds'`, `'+1 hour'`,
  * `'0x10 millis'`): such a string type-checks as a `Duration.Input` but throws when it is parsed, because the installed
  * `Duration` accepts only an optional minus, digits and an optional fraction.
  */
-const DURATION_STRING = /^(?:-?Infinity|[-+.]?\d\S*\s+(?:nanos?|micros?|millis?|seconds?|minutes?|hours?|days?|weeks?))$/u;
+const DURATION_STRING = /^(?:[-+.]?\d\S*\s+(?:nanos?|micros?|millis?|seconds?|minutes?|hours?|days?|weeks?))$/u;
 
 /**
  * Whether a node is the key of the property, member or signature it sits in, where a string names a field and is no
@@ -50,7 +50,7 @@ const spellsDuration = (node: ESTree.TemplateLiteral): boolean => {
 };
 
 /**
- * Rejects a time span written as a string, such as `Effect.sleep('2 seconds')` or `'Infinity'`; code writes every
+ * Rejects a time span written as a string, such as `Effect.sleep('2 seconds')`; code writes every
  * span with a `Duration` constructor (`Duration.seconds(2)`, `Duration.infinity`), so spans read, compare and convert the
  * same way everywhere. Prose that merely mentions a span, such as `'Wait 20 seconds'`, a key and a literal type are no
  * duration input and pass.
