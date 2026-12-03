@@ -11,8 +11,8 @@ import { ListingAnswersSchema } from '#src/shared/ui/listing-answers.ts';
 export const GroupsPageMessage = UiSchema.TaggedEnum({
   ChangedGroups: {},
   ClickedRetry: {},
-  FollowedGroups: {},
-  PolledGroups: {},
+  CompletedPollGroups: {},
+  TickedGroupsFollow: {},
 });
 
 /**

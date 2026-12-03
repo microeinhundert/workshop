@@ -51,18 +51,18 @@ describe('Groups page story', () => {
 
       story
         .loaded('groups', ONE_GENERATING)
-        .subscription(FOLLOWING, GroupsPageMessage.FollowedGroups())
+        .subscription(FOLLOWING, GroupsPageMessage.TickedGroupsFollow())
         .expectExact(
           PollGroups.make({
             groups: [generationRef('draft', 'generating')],
             start: NEWEST.start,
           }),
         )
-        .subscription(FOLLOWING, GroupsPageMessage.FollowedGroups());
+        .subscription(FOLLOWING, GroupsPageMessage.TickedGroupsFollow());
 
       assert.deepStrictEqual([story.model.isPolling, story.pending.length], [true, 1]);
 
-      story.resolve(PollGroups, GroupsPageMessage.PolledGroups());
+      story.resolve(PollGroups, GroupsPageMessage.CompletedPollGroups());
     });
   });
 
@@ -75,7 +75,7 @@ describe('Groups page story', () => {
         start: NEWEST.start,
       });
 
-      story.loaded('groups', ONE_GENERATING).subscription(FOLLOWING, GroupsPageMessage.FollowedGroups()).resolve(PollGroups, GroupsPageMessage.PolledGroups());
+      story.loaded('groups', ONE_GENERATING).subscription(FOLLOWING, GroupsPageMessage.TickedGroupsFollow()).resolve(PollGroups, GroupsPageMessage.CompletedPollGroups());
 
       assert.deepStrictEqual([story.model.isPolling, Query.invalidatesEntry(polling, ListGroups, NEWEST.start)], [false, true]);
     });
@@ -89,8 +89,18 @@ describe('Groups page story', () => {
         .loaded('groups', ONE_GENERATING, {
           waiting: true,
         })
-        .subscription(FOLLOWING, GroupsPageMessage.FollowedGroups())
+        .subscription(FOLLOWING, GroupsPageMessage.TickedGroupsFollow())
         .expectNone();
+    });
+  });
+
+  it.effect('follows nothing once its listing failed after it showed a group that generates, so "Try again" is not retried by the poll', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupsPageNoDeps, NEWEST);
+
+      story.loaded('groups', ONE_GENERATING).loadFailed('groups', FAILURE);
+
+      assert.deepStrictEqual(story.subscriptions, []);
     });
   });
 
