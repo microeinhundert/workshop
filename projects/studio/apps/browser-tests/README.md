@@ -64,7 +64,7 @@ Each case is settled by `settleCase` (`src/features/run/lib/case-settlement.ts`)
 3. A passing run settles the case as `passed`. A failed run goes to the author, who judges whether the app or the spec is at fault: the hand-written author always blames the app; Claude reads the spec, Playwright's failure and the screenshot, checks the app's code, and blames the app or repairs the spec. The app's fault settles the case as `failed`, with the author's explanation. A faulty spec is repaired and step 2 repeats, at most `MAX_REPAIRS` times; a spec that still fails then settles the case as `inconclusive`. An author that cannot write or judge a spec (Claude does not answer, or a spec cannot be saved) settles the case as `inconclusive` with the reason, and the run goes on; only a Site, seeding or browser that cannot run fails the command.
 4. The recording of the last run is encoded as an MP4 into the results folder, within `VIDEO_SIZE_LIMIT` (`src/features/report/api/mp4-encoding.ts`), and the screenshot of a failure is copied.
 
-The CLI saves each spec Claude writes as `generated-specs/<case>.<attempt>.spec.ts`. That folder is also Claude's scratch folder and holds Playwright's output; Git ignores it and the run removes it when it ends, whatever the outcome, so no generated spec stays in the working tree.
+The CLI saves each spec Claude writes as `generated-specs/run-<id>/<case>.<attempt>.spec.ts`, in a folder of its own per run (so runs never share one). That folder is also Claude's scratch folder and holds Playwright's output; Git ignores `generated-specs` and the run removes its folder when it ends, whatever the outcome, so no generated spec stays in the working tree.
 
 ### Seeding
 
