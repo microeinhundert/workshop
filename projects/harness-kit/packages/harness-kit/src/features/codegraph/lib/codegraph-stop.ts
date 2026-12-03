@@ -1,4 +1,4 @@
-import { Array, Clock, Duration, Effect, Function, Number, Option, Result } from 'effect';
+import { Array, Clock, Duration, Effect, Function, Option, Result, Schema } from 'effect';
 
 import { hasIndex } from '#src/features/codegraph/api/codegraph-build.ts';
 import { syncIndex } from '#src/features/codegraph/api/codegraph-sync.ts';
@@ -25,12 +25,17 @@ const markerOf = (entry: ConstructedEntry) => {
 };
 
 /**
+ * Reads a record as the time of a sync in milliseconds: a non-negative whole number, as {@link claimSync} writes it.
+ */
+const decodeRecord = Schema.decodeOption(Schema.FiniteFromString.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0)));
+
+/**
  * Whether the last sync at a stop, recorded as the time it began in milliseconds, lies within the debounce time of
- * `now`; a record that is not a time counts as none.
+ * `now`; a record that is not a time, or lies after `now`, counts as none.
  */
 const debounced = (recorded: Option.Option<string>, now: number, settings: CodeGraphSettings) => {
-  return Option.exists(Option.flatMap(recorded, Number.parse), (last) => {
-    return now - last < Duration.toMillis(settings.debounce);
+  return Option.exists(Option.flatMap(recorded, decodeRecord), (last) => {
+    return last <= now && Duration.isLessThan(Duration.millis(now - last), settings.debounce);
   });
 };
 

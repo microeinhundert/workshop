@@ -24,12 +24,25 @@ export class Wrapper extends Schema.TaggedClass<
  * A command a shell command line would run: a `ChildProcess.StandardCommand`, or a `ChildProcess.PipedCommand` for a
  * pipe of commands, with the wrappers it was found behind, outermost first, and the span of the segment of the text it
  * comes from. Its folder is the command's `cwd`, left out when the line moves it somewhere the parser cannot follow
- * (`cd "$(…)"`, a remote host); its environment is the command's `env`, from `NAME=value` prefixes and `env`.
+ * (`cd "$(…)"`, a remote host); its environment is the command's `env`, from `NAME=value` prefixes and `env`. Its
+ * `words` are those the line wrote for it, every command of a pipe in order, wrappers' included, each with whether it
+ * expands: the command's `args` hold their text with the quotes removed, which cannot tell `'$X'` from `$X`.
  */
 export interface Invocation {
   readonly command: ChildProcess.Command;
   readonly segment: Span;
+  readonly words: readonly WalkedWord[];
   readonly wrappers: readonly Wrapper[];
+}
+
+/**
+ * A word of a command as the walk read it: its text with the quotes removed, and whether it holds an expansion or a
+ * substitution (`$X`, `$(…)`, a backtick), which the shell replaces, or none, which it passes on as that text (`'$X'`,
+ * `\$X`).
+ */
+export interface WalkedWord {
+  readonly expands: boolean;
+  readonly text: string;
 }
 
 /**

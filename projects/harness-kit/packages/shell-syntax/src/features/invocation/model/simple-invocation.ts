@@ -10,6 +10,7 @@ import { programName, type VariableLookup, wordValue } from '#src/features/invoc
 import { SHELLS, unwrap } from '#src/features/invocation/model/wrappers.ts';
 import { type Assignment, ProcessSubstitution, type SimpleCommand } from '#src/features/syntax/model/syntax-tree.ts';
 import { commandWords, wordScripts } from '#src/features/syntax/model/traverse.ts';
+import { wordExpands } from '#src/features/syntax/model/word-expansion.ts';
 import { wordText } from '#src/features/syntax/model/word-text.ts';
 
 /**
@@ -107,6 +108,12 @@ const stageOf = (command: SimpleCommand, unwrapped: Unwrapped, scope: Scope): St
   return {
     argv: unwrapped.argv,
     command: ChildProcess.make(Option.getOrElse(Array.head(unwrapped.argv), Function.constant('')), Array.drop(unwrapped.argv, 1), options),
+    words: Array.map(command.words, (word) => {
+      return {
+        expands: wordExpands(word),
+        text: wordText(word),
+      };
+    }),
     wrappers: unwrapped.wrappers,
   };
 };

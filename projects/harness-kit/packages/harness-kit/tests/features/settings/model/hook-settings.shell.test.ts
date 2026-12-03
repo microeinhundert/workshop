@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { runProcess } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Duration, Effect, Function, Option, Stream } from 'effect';
+import { Array, Duration, Effect, Function, Option, Path } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { type HookEvent, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -20,20 +20,28 @@ import { NOT_RESTORING_COMMANDS, RESTORING_COMMANDS } from '#tests/helpers/resto
 const SHUTDOWN_GRACE = Duration.seconds(1);
 
 /**
- * Runs the given hook command through `sh` in the given project with the given payload on its standard input.
+ * Runs the given hook command through `sh` in the given project with the given payload on its standard input. The
+ * payload is a file the shell reads (`exec < file`), not a pipe the test writes: a hook command that blocks a call
+ * without reading its input exits at once, and a write to a pipe it has already closed fails the test's stream or not
+ * depending on how the processes are scheduled, which a loaded machine changes.
  */
 const runCommand = Effect.fn('runCommand')(function* (project: string, payload: Effect.Effect<string>, command: string) {
+  const path = yield* Path.Path;
   const input = yield* payload;
 
+  const folder = yield* temporaryDirectory({
+    'payload.json': input,
+  });
+
   return yield* runProcess(
-    ChildProcess.make('sh', ['-c', command], {
+    ChildProcess.make('sh', ['-c', `exec < "${path.join(folder, 'payload.json')}"; ${command}`], {
       cwd: project,
       env: {
         CLAUDE_PROJECT_DIR: project,
       },
       extendEnv: true,
       forceKillAfter: SHUTDOWN_GRACE,
-      stdin: Stream.encodeText(Stream.make(input)),
+      stdin: 'ignore',
     }),
   );
 });

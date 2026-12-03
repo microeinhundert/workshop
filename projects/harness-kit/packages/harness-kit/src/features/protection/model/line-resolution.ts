@@ -28,10 +28,9 @@ export interface LineResolution {
 
 /**
  * A parsed command line as the guards read it: its syntax tree, its walk, the redirections of the walk that write and
- * the argument texts that read like an expansion but that the line quotes (`literalExpansionTexts`).
+ * and the redirections of the walk that write.
  */
 export interface WalkedLine {
-  readonly literals: readonly string[];
   readonly redirections: readonly WritingRedirection[];
   readonly script: Script;
   readonly walk: CommandLineWalk;
@@ -297,7 +296,7 @@ export const lineResolution = (line: WalkedLine, location: Location): LineResolu
     return !invocationPlace(invocation).remote;
   });
 
-  const commands = Array.flatMap(invocations, invocationTargets(outer, trustedOnly, line.literals));
+  const commands = Array.flatMap(invocations, invocationTargets(outer, trustedOnly));
   const targets = [...redirectionTargets(line.redirections, scopes, trustedOnly), ...Array.flatMap(commands, Struct.get('targets'))];
   const [placed, unplaced] = Array.separate(Array.map(targets, requirePlacedWrites(lineFolders(location, invocations), Array.flatMap(commands, Struct.get('folderDoubts')))));
 

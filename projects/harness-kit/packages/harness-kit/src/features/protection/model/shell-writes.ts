@@ -1,13 +1,12 @@
-import { commandLineWalk, liveText, type Location, parse } from '@microeinhundert/harness-kit-shell-syntax';
-import { Array, Function, Option, pipe, Predicate, Record, RegExp, Result, String, Struct } from 'effect';
+import { commandLineWalk, type Invocation, liveText, type Location, parse } from '@microeinhundert/harness-kit-shell-syntax';
+import { Array, Function, Option, pipe, Predicate, Record, RegExp, Result, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
 import { lineResolution, type WalkedLine } from '#src/features/protection/model/line-resolution.ts';
-import { literalExpansionTexts } from '#src/features/protection/model/literal-words.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
 import { candidateText, expandedRedirections, type ExpandedWrite, lineValues, type SubstitutedWrite, type WritingRedirection, writingRedirections } from '#src/features/protection/model/redirection-targets.ts';
-import { resolvePath, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
+import { literalTexts, resolvePath, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
@@ -102,7 +101,9 @@ const redirectionWrites = (redirections: readonly WritingRedirection[], location
  * The files the commands a line would run name to write by text holding an expansion the walk could not resolve
  * (`tee ${d:0}`).
  */
-const commandExpandedWrites = (command: ChildProcess.Command, literals: readonly string[]): readonly ExpandedWrite[] => {
+const commandExpandedWrites = ({ command, words }: Invocation): readonly ExpandedWrite[] => {
+  const literals = literalTexts(words);
+
   return pipe(
     standardCommands(command),
     Array.flatMap(({ args, command: program }) => {
@@ -125,13 +126,8 @@ const commandExpandedWrites = (command: ChildProcess.Command, literals: readonly
  * The writes of a line whose target an expansion builds, its redirections' and its commands', each with the text a guard
  * matches instead (`candidateText`); the line's assignments are read only when it has such a write.
  */
-const lineSubstitutedWrites = ({ literals, redirections, script, walk }: WalkedLine, location: Location): readonly SubstitutedWrite[] => {
-  const built = [
-    ...expandedRedirections(redirections),
-    ...Array.flatMap(walk.invocations, ({ command: run }) => {
-      return commandExpandedWrites(run, literals);
-    }),
-  ];
+const lineSubstitutedWrites = ({ redirections, script, walk }: WalkedLine, location: Location): readonly SubstitutedWrite[] => {
+  const built = [...expandedRedirections(redirections), ...Array.flatMap(walk.invocations, commandExpandedWrites)];
 
   if (Array.isReadonlyArrayEmpty(built)) {
     return [];
@@ -161,7 +157,6 @@ export const shellWrites = (command: string, location: Location): ShellWrites =>
   const redirections = writingRedirections(walk.redirections);
 
   const line: WalkedLine = {
-    literals: literalExpansionTexts([result.script, ...Array.map(walk.derived, Struct.get('script'))]),
     redirections,
     script: result.script,
     walk,

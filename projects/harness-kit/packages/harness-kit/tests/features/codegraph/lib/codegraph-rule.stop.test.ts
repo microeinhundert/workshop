@@ -1,12 +1,15 @@
 import { assert, layer } from '@effect/vitest';
-import { Duration, Effect, FileSystem, Path } from 'effect';
-import { TestClock } from 'effect/testing';
+import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
+import { forkUntilSleeping } from '@microeinhundert/test-kit/shared/lib/sleeping-fiber.ts';
+import { Array, Duration, Effect, Fiber, FileSystem, Layer, Path, Schema } from 'effect';
+import { TestClock, TestConsole } from 'effect/testing';
 
 import { CODEGRAPH_CONSTRUCTOR } from '#src/features/codegraph/lib/codegraph-constructor.ts';
 import type { CodeGraphOptions } from '#src/features/codegraph/model/codegraph-context.ts';
 import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { SessionState } from '#src/features/session/api/session-state.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
-import { fakeCodeGraphCheckout, RECORDED_ARGUMENTS, recordedArguments } from '#tests/helpers/fake-codegraph.ts';
+import { fakeCodeGraphCheckout, hangingCodeGraphCheckout, RECORDED_ARGUMENTS, recordedArguments } from '#tests/helpers/fake-codegraph.ts';
 import { placedAt } from '#tests/helpers/project-repositories.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 import { stopIn } from '#tests/helpers/stop-answers.ts';
@@ -61,7 +64,39 @@ const touchedCheckout = Effect.gen(function* () {
   return root;
 });
 
-layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR at a stop', (it) => {
+/**
+ * The record of the last sync at a stop of the entry `codegraph`, in the session state.
+ */
+const RECORD = 'codegraph-stop-sync/codegraph';
+
+/**
+ * Writes the text as the record of the last sync at a stop, as a corrupt or foreign record would hold it.
+ */
+const recordSync = Effect.fnUntraced(function* (root: string, text: string) {
+  const sessionState = yield* SessionState;
+
+  yield* sessionState.write(stopIn(root, root), RECORD, text);
+});
+
+/**
+ * A `codegraph_stop_sync_failed` line of the structured test logger.
+ */
+const StopSyncFailedLog = Schema.Struct({
+  annotations: Schema.Struct({
+    reason: Schema.String,
+    root: Schema.String,
+  }),
+  message: Schema.Literal('codegraph_stop_sync_failed'),
+});
+
+/**
+ * Decodes the lines the structured test logger printed as `codegraph_stop_sync_failed` lines.
+ */
+const decodeStopSyncFailedLogs = Schema.decodeUnknownEffect(Schema.Array(StopSyncFailedLog));
+
+layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
+  buildPerTest: true,
+})('CODEGRAPH_CONSTRUCTOR at a stop', (it) => {
   it.effect('runs at a stop only when the sync at a stop is turned on', () => {
     return Effect.gen(function* () {
       const off = yield* Effect.fromResult(CODEGRAPH_CONSTRUCTOR.requireRule({}));
@@ -144,8 +179,65 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR at a stop', (it) => {
       yield* recordTouch(stopIn(root, root), root);
 
       const decision = yield* stopAt(root, SYNCING);
+      const lines = yield* Effect.flatMap(TestConsole.logLines, decodeStopSyncFailedLogs);
 
       assert.deepStrictEqual(decision, DecisionSchema.cases.Allow.make({}));
+
+      assert.deepStrictEqual(
+        Array.map(lines, ({ annotations }) => {
+          return annotations.root;
+        }),
+        [root],
+      );
+
+      assert.include(lines[0]?.annotations.reason, 'database is locked');
+    });
+  });
+
+  it.effect('lets the stop through, with the warning, when the sync outlasts the deadline', () => {
+    return Effect.gen(function* () {
+      const root = yield* hangingCodeGraphCheckout;
+      yield* recordTouch(stopIn(root, root), root);
+
+      const stop = yield* forkUntilSleeping(
+        stopAt(root, {
+          ...SYNCING,
+          deadlineMillis: 300,
+        }),
+        Duration.millis(300),
+      );
+
+      yield* TestClock.adjust(Duration.millis(300));
+      const decision = yield* Fiber.join(stop);
+      const lines = yield* Effect.flatMap(TestConsole.logLines, decodeStopSyncFailedLogs);
+
+      assert.deepStrictEqual(decision, DecisionSchema.cases.Allow.make({}));
+      assert.lengthOf(lines, 1);
+      assert.include(lines[0]?.annotations.reason, 'the check took longer than 300ms');
+    });
+  });
+
+  it.effect('syncs at a stop whose record is not a whole number of milliseconds', () => {
+    return Effect.gen(function* () {
+      const root = yield* touchedCheckout;
+
+      yield* recordSync(root, `${Number.POSITIVE_INFINITY}`);
+      yield* stopAt(root, SYNCING);
+      const ran = yield* synced(root);
+
+      assert.isTrue(ran);
+    });
+  });
+
+  it.effect('syncs at a stop whose record lies after now', () => {
+    return Effect.gen(function* () {
+      const root = yield* touchedCheckout;
+
+      yield* recordSync(root, '9999999999999');
+      yield* stopAt(root, SYNCING);
+      const ran = yield* synced(root);
+
+      assert.isTrue(ran);
     });
   });
 });

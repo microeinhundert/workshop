@@ -64,6 +64,24 @@ const STREAM_EDITOR_IN_PLACE = /^(?:-[A-Za-z]*i|--in-place)/u;
 const INTERPRETER_IN_PLACE = /^-[a-hj-zA-Z]*i/u;
 
 /**
+ * The options of a stream editor that take its script or script file in the next word, or after `=`.
+ */
+const SCRIPT_OPTIONS = ['-e', '-f', '--expression', '--file'];
+
+/**
+ * Whether an argument of a stream editor gives its script: one of {@link SCRIPT_OPTIONS}, or one of the long ones with
+ * its value after `=`.
+ */
+const givesScript = (arg: string) => {
+  return (
+    Array.contains(SCRIPT_OPTIONS, arg) ||
+    Array.some(['--expression=', '--file='], (prefix) => {
+      return pipe(arg, String.startsWith(prefix));
+    })
+  );
+};
+
+/**
  * A file a command names to write, as written, with the form that writes it and whether it is removed, moved away or
  * has its mode or owner changed (`removal`), which reaches below a folder and creates no file.
  */
@@ -229,6 +247,26 @@ const inPlaceOperands = (args: readonly string[], inPlaceOption: RegExp) => {
 };
 
 /**
+ * The files a stream editor edits in place: its operands, the script among them unless `-e` or `-f` gives it, in which
+ * case their values are no operands; the empty suffix of BSD `sed -i ''` is none either.
+ */
+const streamEditorTargets = (args: readonly string[]) => {
+  const scripted = Array.some(args, givesScript);
+
+  const withoutScripts = Array.filter(args, (_, index) => {
+    return !follows(args, index, SCRIPT_OPTIONS);
+  });
+
+  const files = Array.filter(inPlaceOperands(withoutScripts, STREAM_EDITOR_IN_PLACE), String.isNonEmpty);
+
+  if (scripted) {
+    return files;
+  }
+
+  return Array.drop(files, 1);
+};
+
+/**
  * The files a program writes from its arguments, and whether it removes or moves them away; one entry per kind of
  * program.
  */
@@ -296,9 +334,7 @@ const WRITING_PROGRAMS: readonly {
   {
     programs: STREAM_EDITORS,
     removal: false,
-    targets: (args) => {
-      return inPlaceOperands(args, STREAM_EDITOR_IN_PLACE);
-    },
+    targets: streamEditorTargets,
   },
   {
     programs: IN_PLACE_INTERPRETERS,
