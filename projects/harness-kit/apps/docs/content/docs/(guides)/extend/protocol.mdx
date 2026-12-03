@@ -3,11 +3,18 @@ title: External Policies and adapters
 description: The JSON protocol any executable speaks to decide hook calls or stand in for a forge, a tracker or a project catalog, in any language.
 ---
 
-You do not have to write TypeScript to extend harness-kit. An executable in any language (a shell script, a Python program, a Go binary) can decide hook calls as an **external Policy**, or answer for a forge, a tracker or a project catalog as an **adapter**. Both speak one small protocol.
+**You'll:** learn the protocol an executable in any language (a shell script, a Python program, a Go binary) speaks to decide hook calls as an **external Policy**, or to answer for a forge, a tracker or a project catalog as an **adapter**. For a walkthrough, start with [Writing an external Policy or adapter](/docs/extend/external-adapter).
 
-## The protocol
+<Callout title="Before you start">
 
-The kit runs the executable as `<executable> <operation>`. The operation's name, such as `decide` or `get_issue`, is its only argument, so no secret ever appears on a command line. The executable reads one JSON object from standard input and writes one to standard output, and every message carries `"protocol": 1`:
+- An executable the kit can run, with a path relative to the configuration when it starts with `.`.
+- A call takes at most 10 seconds unless the adapter's `timeoutMillis` says otherwise; after that the executable is stopped.
+
+</Callout>
+
+## What the executable reads and writes
+
+The kit runs the executable as `<executable> <operation>`. The operation's name, such as `decide` or `get_issue`, is its only argument, so no secret ever appears on a command line. The executable reads one JSON object from standard input and writes one to standard output. Every message carries `"protocol": 1`:
 
 - the request is `{"protocol": 1, "input": …}`; anything the operation needs, a token included, is a field of `input`;
 - an answer is `{"protocol": 1, "output": …}` with exit code 0.
@@ -21,11 +28,11 @@ How it ends tells the kit what happened:
 | 2     | anything; the reason on standard error                | a local setup problem, such as a missing CLI or credentials                              |
 | other | —                                                     | a protocol violation, as are a signal and an answer the operation does not read          |
 
-`not_found` is told apart from the rest, so a Policy can read it as "missing" and everything else as "cannot tell". Each call has a time limit, after which the executable is stopped. `harness-kit protocol schema` prints the JSON Schema of every request and answer, by contract and operation, such as `contracts.tracker.get_issue` and `contracts.policy.decide`; the [protocol reference](/docs/reference/protocol) shows them all.
+`not_found` is told apart from the rest, so a Policy can read it as "missing" and everything else as "cannot tell".
 
-Every adapter answers `capabilities` with the operations it supports. The kit calls only those, and falls back where it can: a tracker without `count` is counted by paging through its `search`.
+`harness-kit protocol schema` prints the JSON Schema of every request and answer, by contract and operation, such as `contracts.tracker.get_issue` and `contracts.policy.decide`. The [protocol reference](/docs/reference/protocol) shows them all.
 
-## External Policies
+## Decide hook calls with an external Policy
 
 An external Policy answers `decide`. Its input is the hook call in Claude Code's own field names (`hook_event_name`, `session_id`, `tool_name`, `tool_input` and so on), and its output is `{"decision": …}`, the same [Decision](/docs/concepts/policies-and-decisions#decisions) an in-process Policy returns, tagged by `_tag`:
 
@@ -33,9 +40,9 @@ An external Policy answers `decide`. Its input is the hook call in Claude Code's
   ../../../../examples/adapters/deny-decision.jsonc
 </include>
 
-A configuration names the executable under `adapters` and runs it with the built-in `external` Policy, which takes the `adapter`, the `events`, and optionally `tools`, `agentTypes` and `timeoutMillis` (10 seconds). It fails closed unless the entry opens it. [Writing an external Policy or adapter](/docs/extend/external-adapter) walks through one.
+Name the executable under `adapters` and run it with the built-in `external` Policy, which takes the `adapter`, the `events`, and optionally `tools`, `agentTypes` and `timeoutMillis` (10 seconds). It fails closed unless the entry opens it.
 
-## Adapters
+## Stand in for a forge, tracker or catalog with an adapter
 
 `adapters` names each adapter. Three names have a meaning to the kit: `forge` (pull requests), `tracker` (issues) and, through `projects.source.command`, the project catalog. Any other name is for an external Policy.
 
@@ -45,7 +52,11 @@ A configuration names the executable under `adapters` and runs it with the built
 | `tracker` | `get_issue`, `get_comments`, `search`, `count`, `create_issue`, `update`, `transition`, `link`, `children`, `find_recent`, `rank`, `active_sprint`, `fields`, `whoami` | [GitHub Issues](/docs/adapters/github), [Jira](/docs/adapters/jira) |
 | `project` | `resolve_project`                                                                                                                                                      | the catalog in the configuration                                    |
 
-An executable adapter is `{ executable, timeoutMillis? }`; a path starting with `.` is relative to the configuration's folder, and a call takes at most 10 seconds unless `timeoutMillis` says otherwise. An adapter only needs to answer the operations the Policies you use call; `capabilities` tells the kit which.
+An executable adapter is `{ executable, timeoutMillis? }`. It only needs to answer the operations the Policies you use call.
+
+Every adapter answers `capabilities` with the operations it supports. The kit calls only those, and falls back where it can: a tracker without `count` is counted by paging through its `search`.
+
+## Check that an adapter works
 
 `harness-kit config check` asks every adapter for its `capabilities`, so a broken executable shows up before a hook needs it:
 
@@ -53,6 +64,14 @@ An executable adapter is `{ executable, timeoutMillis? }`; a path starting with 
 harness.config.ts loads, with 3 Policies.
 The adapter tracker supports capabilities, get_issue.
 ```
+
+## If something goes wrong
+
+- **Exit 2 or a setup message.** The executable reported a local problem, such as a missing CLI or credentials. Its standard error holds the reason.
+- **A protocol violation.** The executable exited with another code, died from a signal, or printed an answer the operation does not read. Check that it prints one JSON object with `"protocol": 1`.
+- **A Policy cannot tell.** The remote refused with any kind but `not_found`. Fix the credentials or the network; a Policy follows its fail mode meanwhile.
+
+[Troubleshooting](/docs/troubleshooting) lists more.
 
 ## Related
 
