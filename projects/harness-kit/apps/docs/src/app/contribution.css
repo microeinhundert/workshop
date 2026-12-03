@@ -78,3 +78,23 @@ body {
   --decision-context: #84caff;
   --decision-context-bg: hsla(210, 90%, 55%, 14%);
 }
+
+/**
+ * The homepage's rails: each slides its line of Policy names by half its length, the length of one copy, so the loop
+ * has no seam. A visitor who asks for less motion gets still rails.
+ */
+.policy-rail {
+  animation: policy-rail 80s linear infinite;
+}
+
+@keyframes policy-rail {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .policy-rail {
+    animation: none;
+  }
+}

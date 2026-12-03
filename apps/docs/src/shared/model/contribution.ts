@@ -43,15 +43,53 @@ export interface ReadingPath {
 }
 
 /**
- * What a project's landing page shows below its name: the pitch (also its description), the label and target of its main
- * button, a demo, the ways through the docs and the other main paths.
+ * The command that installs the project, which the landing page offers to copy, with the page that explains what has to
+ * come first (a registry, a token) and the label of the link to it.
+ */
+export interface DocsInstall {
+  readonly command: string;
+  readonly guide: DocsAction;
+}
+
+/**
+ * One reason to use the project, as the landing page lists it: a short claim and the sentence that backs it.
+ */
+export interface DocsHighlight {
+  readonly description: string;
+  readonly title: string;
+}
+
+/**
+ * What a project's landing page shows: the graphic that floats behind its opening, the headline under its name, the
+ * pitch (also its description), the install command, the label and target of its main button, the reasons to use it,
+ * a demo, the ways through the docs and the other main paths.
  */
 export interface DocsLanding {
+  readonly backdrop: ComponentType;
   readonly demo: ComponentType;
+  readonly headline: string;
+  readonly highlights: readonly DocsHighlight[];
+  readonly install: DocsInstall;
   readonly moreLinks: readonly DocsLink[];
   readonly paths: readonly ReadingPath[];
   readonly pitch: string;
   readonly primaryAction: DocsAction;
+}
+
+/**
+ * Props of a project's logo mark: the classes that size and place it; it draws in the text colour.
+ */
+export interface DocsMarkProps {
+  readonly className?: string;
+}
+
+/**
+ * A project's logo: the mark the navigation bar shows beside its name, and the same mark as SVG for the favicon, in
+ * one colour that reads on a light and a dark tab bar.
+ */
+export interface DocsBrand {
+  readonly faviconSvg: string;
+  readonly mark: ComponentType<DocsMarkProps>;
 }
 
 /**
@@ -67,11 +105,12 @@ export interface DocsSocialCard {
  * What a project contributes to the docs: the pages it compiles (`docs`, as `defineDocs` of fumadocs-mdx compiles them with their
  * content loaded lazily, which its own module declares with a literal
  * `dir: 'content/docs'`, since fumadocs-mdx reads the folder from the source text), the components its pages use
- * without importing them, its landing page and its social card, on top of its profile. Its folder holds the rest of
+ * without importing them, its logo, its landing page and its social card, on top of its profile. Its folder holds the rest of
  * its docs (the examples, the generators that write generated pages before the build, the checks that compare pages
  * with the project's code), which the shell never reads.
  */
 export interface DocsContribution extends DocsProfile {
+  readonly brand: DocsBrand;
   readonly docs: MacroAsyncDocsCollection;
   readonly landing: DocsLanding;
   readonly mdxComponents: MDXComponents;

@@ -21,14 +21,45 @@ const docs = defineDocs({
 });
 
 /**
- * The contribution the shell's own tests build with: a landing page with a demo and a way through two pages.
+ * The contribution the shell's own tests build with: a logo, a landing page with a backdrop, a demo and a way through two
+ * pages.
  */
 const CONTRIBUTION: DocsContribution = {
   ...PROFILE,
+  brand: {
+    faviconSvg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#123456"/></svg>',
+    mark: ({ className }) => {
+      return createElement('svg', {
+        'aria-hidden': true,
+        className,
+        'data-fixture-mark': '',
+        viewBox: '0 0 16 16',
+      });
+    },
+  },
   docs,
   landing: {
+    backdrop: () => {
+      return createElement('div', {
+        'data-fixture-backdrop': '',
+      });
+    },
     demo: () => {
       return createElement('p', null, 'The fixture ran.');
+    },
+    headline: 'A project for the shell tests.',
+    highlights: [
+      {
+        description: 'Every page of the fixture is built.',
+        title: 'Built whole',
+      },
+    ],
+    install: {
+      command: 'npm install --save-dev fixture',
+      guide: {
+        label: 'Set it up',
+        to: `${DOCS_ROUTE}/guides/first-steps`,
+      },
     },
     moreLinks: [],
     paths: [

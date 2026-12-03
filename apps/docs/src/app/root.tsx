@@ -1,6 +1,7 @@
 import { RootProvider } from 'fumadocs-ui/provider/react-router';
 import type { ReactElement, ReactNode } from 'react';
 import { type LinkDescriptor, Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
+import { CONTRIBUTION } from 'virtual:docs-site';
 
 import { SearchDialog } from '#src/shared/ui/search-dialog.tsx';
 
@@ -14,13 +15,19 @@ interface LayoutProps {
 }
 
 /**
- * The stylesheet every page links: Tailwind and fumadocs' theme, with the classes the pages use.
+ * What every page links: the stylesheet (Tailwind and fumadocs' theme, with the classes the pages use) and the
+ * project's logo mark as the favicon, inline, so no file has to be served for it.
  */
 export const links = (): readonly LinkDescriptor[] => {
   return [
     {
       href: APP_STYLESHEET,
       rel: 'stylesheet',
+    },
+    {
+      href: `data:image/svg+xml,${encodeURIComponent(CONTRIBUTION.brand.faviconSvg)}`,
+      rel: 'icon',
+      type: 'image/svg+xml',
     },
   ];
 };
