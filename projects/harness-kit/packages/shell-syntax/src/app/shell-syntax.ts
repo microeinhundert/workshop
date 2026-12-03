@@ -57,3 +57,5 @@ export {
 export { allPipelines, commandWords } from '#src/features/syntax/model/traverse.ts';
 
 export { AnsiCQuoted, Escaped, Literal, SingleQuoted } from '#src/features/syntax/model/word-parts.ts';
+
+export { wordText } from '#src/features/syntax/model/word-text.ts';

@@ -1,4 +1,4 @@
-import { Array, Function } from 'effect';
+import { Array } from 'effect';
 
 import { CODEGRAPH_EXPLORE_TOOL, CodeGraphOptionsSchema, codeGraphSettings } from '#src/features/codegraph/model/codegraph-context.ts';
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
@@ -14,22 +14,26 @@ import { SESSION_START_TIMEOUT, sessionStartTimeout } from '#src/features/sessio
  * building one takes longer than a session start may. On a call of the `codegraph_explore` MCP tool from an agent in
  * another checkout than the session's (a git worktree), whose server answers from the session's checkout, it refuses
  * a call without that checkout's `projectPath`, and gets the checkout its own index: built in the background, the call
- * refused until it is, or synced before the call, since no server watches it. Its timeout covers
+ * refused until it is, or synced before the call, since no server watches it. With `syncAtStop` (off by default) it
+ * also syncs the index at a stop of a session that touched files, at most once per `debounceMillis`
+ * (`codeGraphStopSync`), and never holds the stop. Its timeout covers
  * the deadline its options give. It fails open, and no change of its options loosens a guardrail, since it guards
  * nothing.
  */
 export const CODEGRAPH_CONSTRUCTOR = builtInConstructor({
-  decide: ({ codeGraphRule }, options) => {
-    return codeGraphRule(options);
+  decide: ({ codeGraphRule }, options, entry) => {
+    return codeGraphRule(options, entry);
   },
   failMode: 'open',
   loosenings: () => {
     return Array.empty<string>();
   },
-  matchers: Function.constant({
-    events: ['PreToolUse', 'SessionStart'],
-    tools: [CODEGRAPH_EXPLORE_TOOL],
-  }),
+  matchers: (options) => {
+    return {
+      events: codeGraphSettings(options).syncAtStop ? ['PreToolUse', 'SessionStart', 'Stop'] : ['PreToolUse', 'SessionStart'],
+      tools: [CODEGRAPH_EXPLORE_TOOL],
+    };
+  },
   name: 'codegraph',
   options: CodeGraphOptionsSchema,
   rules: () => {

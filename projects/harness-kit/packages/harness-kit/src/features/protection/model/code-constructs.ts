@@ -58,7 +58,7 @@ const holdsExpansion = (parts: readonly (ArithmeticPart | DoubleQuotedPart | Wor
 /**
  * Whether a word holds an expansion or a substitution.
  */
-const wordExpands = ({ parts }: Word) => {
+export const wordExpands = ({ parts }: Word) => {
   return holdsExpansion(parts);
 };
 

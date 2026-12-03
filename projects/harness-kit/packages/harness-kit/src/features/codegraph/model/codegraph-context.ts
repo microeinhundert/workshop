@@ -1,4 +1,4 @@
-import { Array, type Duration, Function, Option, Schema } from 'effect';
+import { Array, Duration, Function, Option, Schema } from 'effect';
 
 import { endLine } from '#src/features/codegraph/model/codegraph-build.ts';
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
@@ -21,12 +21,22 @@ export const CodeGraphOptionsSchema = Schema.Struct({
   ),
   deadlineMillis: Schema.optionalKey(
     Schema.Int.check(Schema.isGreaterThan(0)).annotate({
-      description: 'How long the sync may take, in milliseconds, before the session starts without it (6000 when absent).',
+      description: 'How long the sync may take, in milliseconds, before the session starts (or stops) without it (6000 when absent).',
+    }),
+  ),
+  debounceMillis: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+      description: 'How long after a sync at a stop the next stop of the session skips the sync, in milliseconds (60000 when absent); it applies only with `syncAtStop`.',
     }),
   ),
   installCommand: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: "The command the skip note tells the agent to run; the project's package manager's (`npm ci`, `pnpm install --frozen-lockfile`) when absent.",
+    }),
+  ),
+  syncAtStop: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description: "Whether a stop of a session that touched files syncs the checkout's index, so the next session or subagent reads it current without a CodeGraph MCP server watching it (`false` when absent); a failed sync lets the stop through.",
     }),
   ),
 });
@@ -44,13 +54,20 @@ export interface CodeGraphSettings {
   readonly bin: string;
   readonly context: boolean;
   readonly deadline: Duration.Duration;
+  readonly debounce: Duration.Duration;
   readonly installCommand: Option.Option<string>;
+  readonly syncAtStop: boolean;
 }
 
 /**
  * The `codegraph` command when the options name none: the checkout's own pinned one.
  */
 const DEFAULT_BIN = 'node_modules/.bin/codegraph';
+
+/**
+ * How long after a sync at a stop the next stop skips it when the options name no time.
+ */
+const DEFAULT_DEBOUNCE_MILLIS = 60_000;
 
 /**
  * The settings for the given options, defaults filled in.
@@ -60,7 +77,9 @@ export const codeGraphSettings = (options: CodeGraphOptions): CodeGraphSettings 
     bin: options.bin ?? DEFAULT_BIN,
     context: options.context ?? true,
     deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
+    debounce: Duration.millis(options.debounceMillis ?? DEFAULT_DEBOUNCE_MILLIS),
     installCommand: Option.fromUndefinedOr(options.installCommand),
+    syncAtStop: options.syncAtStop ?? false,
   };
 };
 
