@@ -3,9 +3,9 @@ title: Introduction
 description: What harness-kit is, what it refuses, and where to start.
 ---
 
-A coding agent such as Claude Code can run commands and edit files on its own. A **hook** is a check Claude Code runs before or after each of those actions, and the check can refuse one. harness-kit is that check: you describe your rules once in `harness.config.ts`, and it refuses the calls that break them and tells the agent what to do instead.
+A coding agent such as Claude Code runs commands and edits files on its own. A **hook** is a check Claude Code runs around those actions: before and after each tool call, at a session's start, on each prompt and when the agent wants to stop.
 
-Claude Code calls a hook before and after each tool call, at a session's start, on each prompt and when the agent wants to stop. harness-kit answers all of them from the one configuration, written in TypeScript.
+harness-kit is that check. You describe your rules once in `harness.config.ts`; it refuses the calls that break them and tells the agent what to do instead.
 
 ## See what a refusal looks like
 

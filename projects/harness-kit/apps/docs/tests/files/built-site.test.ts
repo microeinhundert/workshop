@@ -48,7 +48,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       const html = yield* servedText('docs/');
 
       assert.include(html, '<title>Introduction | harness-kit</title>');
-      assert.include(html, 'Your learning path');
+      assert.include(html, 'Find your way through the docs');
     });
   });
 
@@ -121,7 +121,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       const urls = yield* searchedUrls('fails closed');
 
       // A result links through React Router, which puts the base path in front of the route.
-      assert.include(urls, '/docs/concepts/how-a-hook-call-is-decided#a-hook-fails-closed');
+      assert.include(urls, '/docs/concepts/how-a-hook-call-is-decided#when-a-hook-fails-the-call-is-refused');
     });
   });
 });

@@ -39,7 +39,7 @@ describe('The page Markdown route', () => {
       return Effect.gen(function* () {
         const page = yield* markdownAt('docs/policies/commands.md');
 
-        assert.include(page.text, '\n\nSome commands should never come from an agent: deleting pods, deploying with Helm, dropping a database, installing with the wrong package manager.\n\n');
+        assert.include(page.text, '\n\nIt reads the line the way the shell does: a command behind `sudo`, `sh -c`, a pipe into a shell or a heredoc is screened, one merely quoted in text is not.\n\n');
         assert.include(page.text, '](/docs/reference/policies/command-policy)');
         assert.include(page.text, '| `kubectl` ');
       });

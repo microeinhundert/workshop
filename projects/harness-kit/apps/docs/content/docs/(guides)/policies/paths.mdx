@@ -3,7 +3,7 @@ title: Paths and new files
 description: protected-paths, generated-paths, allowed-paths and new-file keep files where they belong and out of the agent's reach.
 ---
 
-Every repository has files the agent should leave alone, folders code belongs in, and files that must be named a certain way. These four Policies judge the files a tool call would write, by an editing tool or the shell:
+Keep the agent away from files it should leave alone, inside the folders code belongs in, and honest about file names. These four Policies judge the files a tool call would write, by an editing tool or the shell:
 
 | Policy            | Refuses                                                         |
 | ----------------- | --------------------------------------------------------------- |
@@ -17,21 +17,21 @@ Every repository has files the agent should leave alone, folders code belongs in
   [`new-file`](/docs/reference/policies/new-file).
 </Callout>
 
-## Try it in a recipe
+## Configure the four Policies
 
-<Cards>
-  <Card title="Recipe: protect secrets and the harness itself" href="/docs/recipes/protect-secrets" />
-</Cards>
-
-## Example
+Each Policy has an entry of its own; none is on by default.
 
 <include meta='title="harness.config.ts"'>../../../../examples/policies/paths.config.ts</include>
 
 Globs are relative to the folder the Policy works in (the repository root, or a [stack's folder](/docs/concepts/projects-and-stacks#stacks)). They match dot folders such as `.github`, and may not start with `/` or contain `.` or `..`.
 
+<Cards>
+  <Card title="Recipe: protect secrets and the harness itself" href="/docs/recipes/protect-secrets" />
+</Cards>
+
 ## `protected-paths`
 
-`{ paths, hint? }` refuses a **shell command** that would write a path the globs match, or remove a folder that holds one. Edits by the editing tools are left to Claude Code's own permission prompt.
+Refuses a **shell command** that would write a path your globs match, or remove a folder that holds one. Edits by the editing tools are left to Claude Code's own permission prompt. Options: `{ paths, hint? }`.
 
 ```text title="What the agent reads"
 rm would write /work/repository/package-lock.json, which this configuration protects from shell writes (**/package-lock.json).
@@ -40,9 +40,11 @@ Fix: Change package.json and run npm install, which rewrites the lockfile.
 
 A write it cannot resolve is asked about, following the [shell guards' rules](/docs/policies/protection#how-the-shell-guards-read-a-command).
 
+**Turn it off** by removing the entry.
+
 ## `generated-paths`
 
-`{ mirrors: [{ path, stamp?, sourceField?, hint? }] }` refuses every write, by an editing tool or the shell, into a folder generated from another source.
+Refuses every write, by an editing tool or the shell, into a folder generated from another source. Options: `{ mirrors: [{ path, stamp?, sourceField?, hint? }] }`.
 
 ```text title="What the agent reads"
 the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.
@@ -52,9 +54,11 @@ Fix: Edit content/users.md and run npm run docs:sync.
 - With a `stamp`, the folder counts as generated only while that file is in it, so another repository's folder of the same name is left alone.
 - `{source}` in the `hint` is replaced by the `source:` line of the edited file's front matter.
 
+**Turn it off** by removing the entry.
+
 ## `allowed-paths`
 
-`{ allowOnly, outsideRoot?, resolveSymlinks?, hint? }` refuses a change inside the Policy's folder that no glob of `allowOnly` matches.
+Refuses a change inside the Policy's folder that no glob of `allowOnly` matches. Options: `{ allowOnly, outsideRoot?, resolveSymlinks?, hint? }`.
 
 ```text title="What the agent reads"
 touch would write lib/x.rb, outside the paths this configuration allows in /work/repository (src/**, tests/**, docs/**, db/**, *.md, *.txt, package.json, package-lock.json).
@@ -65,9 +69,11 @@ Fix: Code goes below src/ and tests/, prose below docs/.
 - A change outside the folder passes unless `outsideRoot` is `deny`.
 - An empty `allowOnly` is refused, so a missing list never lets everything through.
 
+**Turn it off** by removing the entry.
+
 ## `new-file`
 
-`{ glob, nameRegex, timestampWithinMinutes?, exemptTrackedByGit?, hint? }` refuses a **new** file whose name carries a timestamp that is no real UTC time, or lies more than `timestampWithinMinutes` (15) from now. It is built for migrations an agent might name by hand.
+Refuses a **new** file whose name carries a timestamp that is no real UTC time, or lies more than `timestampWithinMinutes` (15) from now. It is built for migrations an agent might name by hand. Options: `{ glob, nameRegex, timestampWithinMinutes?, exemptTrackedByGit?, hint? }`.
 
 ```text title="What the agent reads"
 The new file db/migrate/20200101000000_add_users.rb carries the timestamp 20200101000000, which is not within 15 minutes of the current UTC time, 20261201100914.
@@ -78,10 +84,13 @@ Fix: Generate it with bin/rails generate migration <name>.
 - Rewriting an existing file passes, and so does a name git already knows (a move or a restore) unless `exemptTrackedByGit` is `false`.
 - When git cannot answer, the file is let through and the problem logged.
 
-## Turning them off
+**Turn it off** by removing the entry.
 
-Remove the entry. A repository that [extends](/docs/concepts/configuration#extending-a-central-configuration) a central configuration may add protected paths and mirrors, and narrow `allowOnly`, but not drop or widen what the central one set.
+## If a central configuration sets them
+
+A repository that [extends](/docs/concepts/configuration#extending-a-central-configuration) a central configuration may add protected paths and mirrors, and narrow `allowOnly`, but not drop or widen what the central one set. A person who needs a different rule for one session uses an [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose).
 
 ## Related
 
 - [Protection](/docs/policies/protection): the harness's own files, protected by default.
+- [Troubleshooting](/docs/troubleshooting): the common messages and how to clear them.

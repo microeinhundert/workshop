@@ -3,7 +3,9 @@ title: Sessions and stop checks
 description: How harness-kit remembers what a session changed, and why a stop check never nags a session that touched nothing.
 ---
 
-**When does a stop check keep the agent working, and when does it let it stop?** A **stop check** is a Policy on the `Stop` event that objects at the end of a turn: lint has not passed, the work is not committed, the pull request does not describe it. It judges only what the session changed, objects once per state, and waits for background agents.
+**When does a stop check keep the agent working, and when does it let it stop?**
+
+A **stop check** is a Policy on the `Stop` event that objects at the end of a turn: lint has not passed, the work is not committed, the pull request does not describe it. It judges only what the session changed, objects once per state, and waits for background agents.
 
 ## What the kit remembers about a session
 

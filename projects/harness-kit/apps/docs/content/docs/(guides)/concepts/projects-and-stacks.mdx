@@ -3,7 +3,7 @@ title: Projects and stacks
 description: How harness-kit knows what a repository is (its project) and what a folder is (its stack), and how it names the package manager.
 ---
 
-**How does harness-kit know what a repository and a folder are?** It resolves three things for each call: the repository's **project** (which branches deploy, which tracker project an issue key belongs to, which gates must pass), a folder's **stack** (a Ruby app or a Node package) and the project's **package manager**. Without configuration, the stacks and the package manager are detected; the project needs a catalog.
+**How does harness-kit know what a repository and a folder are?** It resolves three things for each call: the repository's **project**, a folder's **stack** and the project's **package manager**. The stacks and the package manager are detected; the project needs a catalog.
 
 ## Where the repository root is
 
