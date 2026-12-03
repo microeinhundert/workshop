@@ -19,6 +19,7 @@
     "fmt:root": "vp fmt . '!apps/**' '!packages/**' '!projects/*/apps/**' '!projects/*/packages/**'",
     "fmt:root:check": "vp fmt --check . '!apps/**' '!packages/**' '!projects/*/apps/**' '!projects/*/packages/**'",
     "lint": "turbo run lint",
+    "lint:workflows": "sh scripts/lint-workflows.sh",
     "prepare": "sh scripts/prepare.sh",
     "settings:check": "harness-kit settings check",
     "test": "turbo run test",
