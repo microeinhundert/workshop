@@ -22,12 +22,12 @@
   },
   "dependencies": {
     "@microeinhundert/effect-kit": "*",
-    "effect": "4.1.7"
+    "effect": "4.2.0"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.1.7",
-    "@effect/tsgo": "0.74.1",
-    "@effect/vitest": "4.1.7",
+    "@effect/platform-node": "4.2.0",
+    "@effect/tsgo": "0.74.3",
+    "@effect/vitest": "4.2.0",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",

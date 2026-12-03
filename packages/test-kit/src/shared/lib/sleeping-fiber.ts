@@ -1,4 +1,4 @@
-import { Clock, Deferred, Duration, Effect, Function, MutableRef } from 'effect';
+import { Array, Deferred, Duration, Effect, Function, type Latch, Tuple } from 'effect';
 import { TestClock } from 'effect/testing';
 
 /**
@@ -15,60 +15,27 @@ const SETTLING_TURNS = 16;
 const WAIT_LIMIT = Duration.seconds(10);
 
 /**
- * The sleep of the test clock, which counts in `pending` each sleep no longer than `within` from its start until it
- * ends.
+ * The latches of every sleep pending on the test clock, each the `Latch` its fiber waits on.
  */
-const countedSleep = (clock: TestClock.TestClock, pending: MutableRef.MutableRef<number>, within: Duration.Duration) => {
-  return (duration: Duration.Duration) => {
-    if (Duration.isGreaterThan(duration, within)) {
-      return clock.sleep(duration);
-    }
-
-    return Effect.acquireUseRelease(
-      Effect.sync(() => {
-        MutableRef.increment(pending);
-      }),
-      () => {
-        return clock.sleep(duration);
-      },
-      () => {
-        return Effect.sync(() => {
-          MutableRef.decrement(pending);
-        });
-      },
-    );
-  };
+const pendingLatches = (clock: TestClock.TestClock) => {
+  return Effect.sync(() => {
+    return Array.map(clock.stateUnsafe().sleeps, Tuple.get(1));
+  });
 };
 
 /**
- * The test clock, which counts in `pending` the sleeps of an effect no longer than `within` until they end. It keeps
- * every method of the test clock, so the effect may still read the live clock with `TestClock.withLive`.
+ * Whether a sleep pending on the test clock ends no later than `within` from its current time and was not among the
+ * `earlier` ones.
  */
-const watchedClock = (clock: TestClock.TestClock, pending: MutableRef.MutableRef<number>, within: Duration.Duration): TestClock.TestClock => {
-  return {
-    adjust: (duration) => {
-      return clock.adjust(duration);
-    },
-    currentTimeMillis: clock.currentTimeMillis,
-    currentTimeMillisUnsafe: () => {
-      return clock.currentTimeMillisUnsafe();
-    },
-    currentTimeNanos: clock.currentTimeNanos,
-    currentTimeNanosUnsafe: () => {
-      return clock.currentTimeNanosUnsafe();
-    },
-    monotonicTimeNanos: clock.monotonicTimeNanos,
-    monotonicTimeNanosUnsafe: () => {
-      return clock.monotonicTimeNanosUnsafe();
-    },
-    setTime: (timestamp) => {
-      return clock.setTime(timestamp);
-    },
-    sleep: countedSleep(clock, pending, within),
-    withLive: (live) => {
-      return clock.withLive(live);
-    },
-  };
+const sleepsAnew = (clock: TestClock.TestClock, within: Duration.Duration, earlier: readonly Latch.Latch[]) => {
+  return Effect.sync(() => {
+    const { sleeps, timestamp } = clock.stateUnsafe();
+    const deadline = timestamp + Duration.toMillis(within);
+
+    return Array.some(sleeps, ([end, latch]) => {
+      return end <= deadline && !Array.contains(earlier, latch);
+    });
+  });
 };
 
 /**
@@ -81,17 +48,16 @@ const watchedClock = (clock: TestClock.TestClock, pending: MutableRef.MutableRef
  * deadline's work starts stays the way to wait. The fiber is given at once when the effect ends first. When no such
  * timer is pending within `limit` on the real clock, the test fails with a defect naming the timer it waited for.
  *
- * The turn counting is a documented limit of Effect 4.1.6, whose `TestClock` (like 4.1.7) exposes no pending sleeps, so
- * the wrapper cannot tell two equal timers apart. Effect 4.2.0 adds `TestClock.stateUnsafe()`, which returns the clock's
- * `timestamp` and its `sleeps` (each deadline with the `Latch` its fiber waits on, soonest first); adopting it means
- * upgrading Effect, and `watchedClock` then has to carry `stateUnsafe` too.
+ * The pending sleeps come from `TestClock.stateUnsafe()`, which lists every sleep on the test clock by its deadline and
+ * the `Latch` its fiber waits on; a sleep already pending when the effect is forked belongs to other work and is left
+ * out.
  */
 export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>, within: Duration.Duration = Duration.infinity, limit: Duration.Duration = WAIT_LIMIT) {
   const clock = yield* TestClock.testClockWith(Effect.succeed);
-  const pending = MutableRef.make(0);
+  const earlier = yield* pendingLatches(clock);
   const ended = yield* Deferred.make<void>();
 
-  const fiber = yield* effect.pipe(Effect.ensuring(Deferred.succeed(ended, undefined)), Effect.provideService(Clock.Clock, watchedClock(clock, pending, within)), Effect.forkChild);
+  const fiber = yield* effect.pipe(Effect.ensuring(Deferred.succeed(ended, undefined)), Effect.forkChild);
 
   /**
    * Whether, after the scheduler ran everything else it could, the effect waits on a timer or has ended.
@@ -100,10 +66,11 @@ export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, 
     Effect.repeat({
       times: SETTLING_TURNS,
     }),
-    Effect.andThen(Deferred.isDone(ended)),
-    Effect.map((done) => {
-      return done || MutableRef.get(pending) > 0;
-    }),
+    Effect.andThen(
+      Effect.zipWith(Deferred.isDone(ended), sleepsAnew(clock, within, earlier), (done, sleeping) => {
+        return done || sleeping;
+      }),
+    ),
   );
 
   yield* Effect.repeat(settled, {

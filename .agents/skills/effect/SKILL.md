@@ -1,11 +1,11 @@
 ---
 name: effect
-description: Playbook for writing, reviewing or refactoring code of any workspace that uses Effect 4.1.6 (effect, effect/http, effect/rpc, effect/reactivity, effect/ai, effect/crypto, effect/encoding, effect/sql, @effect/sql-d1, @effect/vitest) on Cloudflare Workers.
+description: Playbook for writing, reviewing or refactoring code of any workspace that uses Effect 4.2.0 (effect, effect/http, effect/rpc, effect/reactivity, effect/ai, effect/crypto, effect/encoding, effect/sql, @effect/sql-d1, @effect/vitest) on Cloudflare Workers.
 ---
 
 # Effect 4 playbook
 
-Installed version: `effect@4.1.6` (with `effect/sql`), `@effect/sql-d1@4.1.6`, `@effect/vitest@4.1.6`, `@effect/platform-node@4.1.6` and `@effect/sql-sqlite-node@4.1.6` (tooling and tests only). The playbook covers every workspace that uses Effect; `node_modules/` is the repository root's, and a project's own skill (in `projects/<project>/.agents/skills/`) adds the exemplars and the rules of that project. Every API name in this skill is an export of `node_modules/effect` 4.1.6; anything not checked is marked _(unverified)_. A note "verified in <version>" names the version its behaviour was probed on.
+Installed version: `effect@4.2.0` (with `effect/sql`), `@effect/sql-d1@4.2.0`, `@effect/vitest@4.2.0`, `@effect/platform-node@4.2.0` and `@effect/sql-sqlite-node@4.2.0` (tooling and tests only). The playbook covers every workspace that uses Effect; `node_modules/` is the repository root's, and a project's own skill (in `projects/<project>/.agents/skills/`) adds the exemplars and the rules of that project. Every API name in this skill is an export of `node_modules/effect` 4.2.0; anything not checked is marked _(unverified)_. A note "verified in <version>" names the version its behaviour was probed on.
 
 Authority order when sources disagree:
 
@@ -375,37 +375,37 @@ Records live in D1 through `effect/sql`; the Worker opens a `D1Client` per reque
 ## v3 to v4 pitfalls
 
 - **`Context.Tag`, `Context.GenericTag`, `Effect.Tag`, `Effect.Service`**
-  - v4.1.6: `Context.Service<Self, Port>()(id)` or `Context.Service<Self>()(id, { make })`
+  - v4.2.0: `Context.Service<Self, Port>()(id)` or `Context.Service<Self>()(id, { make })`
 - **`Effect.Service` `.Default`, `dependencies`**
-  - v4.1.6: write `static readonly layer = Layer.effect(this, this.make)` + `Layer.provide`
+  - v4.2.0: write `static readonly layer = Layer.effect(this, this.make)` + `Layer.provide`
 - **`FiberRef`**
-  - v4.1.6: `Context.Reference`, `References.*` (e.g. `References.MinimumLogLevel`)
+  - v4.2.0: `Context.Reference`, `References.*` (e.g. `References.MinimumLogLevel`)
 - **`Either`, `Effect.either`**
-  - v4.1.6: `Result`, `Effect.result`
+  - v4.2.0: `Result`, `Effect.result`
 - **`catchAll`, `catchAllCause`, `catchAllDefect`, `catchSome`**
-  - v4.1.6: `catch`, `catchCause`, `catchDefect`, `catchFilter`
+  - v4.2.0: `catch`, `catchCause`, `catchDefect`, `catchFilter`
 - **`Effect.fork`, `Effect.forkDaemon`**
-  - v4.1.6: `Effect.forkChild`, `Effect.forkDetach`
+  - v4.2.0: `Effect.forkChild`, `Effect.forkDetach`
 - **`Layer.scoped`**
-  - v4.1.6: `Layer.effect` (scope is handled; `Layer.scoped` no longer exists)
+  - v4.2.0: `Layer.effect` (scope is handled; `Layer.scoped` no longer exists)
 - **`Runtime<R>`, `Runtime.runPromise(runtime)`**
-  - v4.1.6: `ManagedRuntime.make(layer)`; `Runtime<R>` removed
+  - v4.2.0: `ManagedRuntime.make(layer)`; `Runtime<R>` removed
 - **`Schedule.intersect` / `union` / `andThen`**
-  - v4.1.6: `Schedule.min([…])` / `Schedule.max([…])` / `Schedule.concat`
+  - v4.2.0: `Schedule.min([…])` / `Schedule.max([…])` / `Schedule.concat`
 - **`@effect/platform` `HttpClient`, `@effect/rpc`**
-  - v4.1.6: `effect/http`, `effect/rpc` (beta-era `effect/unstable/*` paths are gone)
+  - v4.2.0: `effect/http`, `effect/rpc` (beta-era `effect/unstable/*` paths are gone)
 - **`@effect/experimental/Reactivity`**
-  - v4.1.6: `effect/reactivity` (`Reactivity`, `Atom`, `AtomRpc`)
+  - v4.2.0: `effect/reactivity` (`Reactivity`, `Atom`, `AtomRpc`)
 - **`effect/TestClock`, `it.scoped`**
-  - v4.1.6: `effect/testing` `TestClock`; `it.effect` already provides `Scope`
+  - v4.2.0: `effect/testing` `TestClock`; `it.effect` already provides `Scope`
 - **Schema `Literal('a','b')`, `Union(A, B)`**
-  - v4.1.6: `Literals(['a','b'])`, `Union([A, B])`
+  - v4.2.0: `Literals(['a','b'])`, `Union([A, B])`
 - **Schema `filter`, `transform`, `parseJson`, `decodeUnknown`**
-  - v4.1.6: `check(makeFilter(…))`, `decodeTo(…, SchemaTransformation…)`, `fromJsonString`, `decodeUnknownEffect`
+  - v4.2.0: `check(makeFilter(…))`, `decodeTo(…, SchemaTransformation…)`, `fromJsonString`, `decodeUnknownEffect`
 - **`Schema.optionalWith({ default })`**
-  - v4.1.6: `Schema.withDecodingDefault(Key)` / `withConstructorDefault`
+  - v4.2.0: `Schema.withDecodingDefault(Key)` / `withConstructorDefault`
 - **`JSONSchema.make`**
-  - v4.1.6: `Schema.toJsonSchemaDocument`
+  - v4.2.0: `Schema.toJsonSchemaDocument`
 
 Also: nested `Effect.provide` now reuses layers built by an enclosing provide; use `Layer.fresh` or `Effect.provide(layer, { local: true })` to opt out.
 

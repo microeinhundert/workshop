@@ -21,14 +21,14 @@
   "dependencies": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
-    "@effect/vitest": "4.1.7",
+    "@effect/vitest": "4.2.0",
     "@microeinhundert/effect-kit": "*",
     "axe-core": "4.14.1",
-    "effect": "4.1.7"
+    "effect": "4.2.0"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.1.7",
-    "@effect/tsgo": "0.74.1",
+    "@effect/platform-node": "4.2.0",
+    "@effect/tsgo": "0.74.3",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.11",

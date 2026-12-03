@@ -41,7 +41,7 @@
     "typecheck": "effect-tsgo tsc -p tsconfig.app.json && effect-tsgo tsc -p tsconfig.node.json"
   },
   "dependencies": {
-    "@effect/sql-d1": "4.1.7",
+    "@effect/sql-d1": "4.2.0",
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@e0b7cec",
     "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@e0b7cec",
@@ -49,16 +49,16 @@
     "@microeinhundert/studio-icons": "*",
     "@microeinhundert/studio-image-search": "*",
     "@microeinhundert/studio-ui": "*",
-    "effect": "4.1.7",
+    "effect": "4.2.0",
     "purejsimage": "0.19.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.70.2",
     "@cloudflare/workers-types": "5.20261129.1",
-    "@effect/platform-node": "4.1.7",
-    "@effect/sql-sqlite-node": "4.1.7",
-    "@effect/tsgo": "0.74.1",
-    "@effect/vitest": "4.1.7",
+    "@effect/platform-node": "4.2.0",
+    "@effect/sql-sqlite-node": "4.2.0",
+    "@effect/tsgo": "0.74.3",
+    "@effect/vitest": "4.2.0",
     "@microeinhundert/architecture-lint": "*",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/studio-lint-rules": "*",

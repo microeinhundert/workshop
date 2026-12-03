@@ -20,11 +20,11 @@
   },
   "dependencies": {
     "@microeinhundert/effect-kit": "*",
-    "effect": "4.1.7"
+    "effect": "4.2.0"
   },
   "devDependencies": {
-    "@effect/tsgo": "0.74.1",
-    "@effect/vitest": "4.1.7",
+    "@effect/tsgo": "0.74.3",
+    "@effect/vitest": "4.2.0",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.11",
