@@ -1,8 +1,12 @@
+import { NodeServices } from '@effect/platform-node';
 import { COVERAGE } from '@microeinhundert/oxlint-config/coverage-run';
 import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
 import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { STUDIO_RULES } from '@microeinhundert/studio-lint-rules/rules';
 import { STUDIO_CSS, studioCssModules } from '@microeinhundert/studio-vite-plugins/css-modules';
+import { installedChromium } from '@microeinhundert/test-kit/features/browsers/lib/installed-chromium.ts';
+import { Effect } from 'effect';
+import { chromium } from 'playwright';
 import { defineConfig } from 'vite-plus';
 import type { OxlintConfig } from 'vite-plus/lint';
 import { playwright } from 'vite-plus/test/browser-playwright';
@@ -23,6 +27,13 @@ const UI_LINT: OxlintConfig = {
   jsPlugins: [...(PRESET_WITH_STUDIO_RULES.jsPlugins ?? []), './tooling/lint/ui-plugin.ts'],
   overrides: [
     ...(PRESET_WITH_STUDIO_RULES.overrides ?? []),
+    {
+      // Vite runs its configuration file outside any application runtime; it resolves the Chromium to launch.
+      files: ['vite.config.ts'],
+      rules: {
+        'house/no-detached-effect-run': 'off',
+      },
+    },
     {
       // A DOM listener or a resize observer offers to its stream's queue during the event's dispatch, outside the
       // stream's fiber, as `Stream.fromEventListener` does (`reportEach`, `boxWidths`).
@@ -90,10 +101,12 @@ const BROWSER_SUITES = [
 ];
 
 /**
- * The preinstalled Chromium the browser suites run in, which Playwright finds under `PLAYWRIGHT_BROWSERS_PATH`.
+ * The preinstalled Chromium the browser suites run in: the build the pinned Playwright wants, or the newest Chromium
+ * installed beside it where a cloud image ships an older one.
  */
 const CHROMIUM = playwright({
   launchOptions: {
+    executablePath: await installedChromium(chromium.executablePath()).pipe(Effect.provide(NodeServices.layer), Effect.runPromise),
     headless: true,
   },
 });

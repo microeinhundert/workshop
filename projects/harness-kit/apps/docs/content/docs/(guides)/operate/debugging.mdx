@@ -64,7 +64,7 @@ The log never reaches the agent, and a log that cannot be written is dropped wit
 
 - **A call went through that should not have, and you see `policy_failed_open` on standard error.** The Policy failed or ran out of time, and its fail mode let the call through. The line names the Policy and the problem. Fix the cause, or raise the entry's `timeoutMillis`.
 - **A Policy you did not configure refused a call.** It is `self-protection` or `hook-bypass`, which every configuration runs. See [Protection](/docs/policies/protection).
-- **Claude Code asks you about a harmless command.** A shell guard could not resolve a write. The question names what it could not resolve; see [how the shell guards read a command](/docs/policies/protection#how-the-shell-guards-read-a-command).
+- **Claude Code asks you about a harmless command.** A path Policy could not resolve a write. The question names what it could not resolve; see [how the path Policies read a shell command](/docs/policies/protection#how-the-path-policies-read-a-shell-command).
 - **A stop check let the agent stop despite an objection.** It blocks once for each state, so a second stop with nothing changed goes through. See [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks).
 
 [Troubleshooting](/docs/troubleshooting) lists more.

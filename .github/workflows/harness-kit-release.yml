@@ -1,14 +1,20 @@
 name: harness-kit release
 
-# Pushing a tag harness-kit@x.y.z on a commit of main releases harness-kit (ADR 0013): CI verifies the commit, the tag
-# must match the `version` of projects/harness-kit/packages/harness-kit/package.json, the kit is built and packed, the tarball is published
-# to GitHub Packages as @microeinhundert/harness-kit with the run's own token, and a GitHub release for the tag carries
-# notes and the tarball. A manual run is a dry run: it does everything but publish the package and create the release,
-# the tag check, the build, the pack and `npm publish --dry-run` included, so the release can be checked by hand before
-# a tag. Pull requests and other branches run nothing here, like CI. Other projects release on tags of their own.
+# Versions and releases harness-kit with Changesets (ADRs 0013 and 0017). A push to main that touches the changesets or
+# the kit's manifest is planned first:
+# - while changesets are pending, `version` applies them on the branch changeset-release/main (the manifest's version,
+#   the lockfile and CHANGELOG.md) and opens or updates its pull request; merging that pull request is the release;
+# - once none is pending and no harness-kit@<version> tag names the manifest's version, CI verifies the commit, the kit
+#   is built and packed, the tarball is published to the npm registry as @microeinhundert/harness-kit from the `npm`
+#   environment by trusted publishing (no token; the NPM_TOKEN secret only for the first publish, before npm can trust
+#   this workflow), and the commit is tagged harness-kit@<version> with a GitHub release carrying the version's
+#   changelog entry and the tarball.
+# A manual run is a dry run of the release: verify, build, pack and `npm publish --dry-run`, on any branch, with no
+# version pull request, publish or release. Pull requests run nothing here, like CI. Other projects release on their own.
 on:
   push:
-    tags: ['harness-kit@[0-9]+.[0-9]+.[0-9]+*']
+    branches: [main]
+    paths: ['.changeset/**', 'projects/harness-kit/packages/harness-kit/package.json']
   workflow_dispatch:
 
 permissions: {}
@@ -21,8 +27,91 @@ env:
   TURBO_TELEMETRY_DISABLED: '1'
 
 jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      pending: ${{ steps.plan.outputs.pending }}
+      release: ${{ steps.plan.outputs.release }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The manifest's `version` is the one source of the version, and its tag says whether it was released.
+      - name: Plan the release
+        id: plan
+        run: |
+          tag="harness-kit@$(node -p "require('./projects/harness-kit/packages/harness-kit/package.json').version")"
+          pending=false
+          [[ -n "$(find .changeset -name '*.md' ! -name README.md -print -quit)" ]] && pending=true
+          release=false
+          if [[ "$pending" == false ]] && ! git rev-parse --quiet --verify "refs/tags/$tag" > /dev/null; then
+            release=true
+          fi
+          echo "Pending changesets: $pending; $tag released: $([[ "$release" == true ]] && echo no || echo yes)"
+          { echo "tag=$tag"; echo "pending=$pending"; echo "release=$release"; } >> "$GITHUB_OUTPUT"
+
+  version:
+    name: Version pull request
+    needs: plan
+    if: github.event_name == 'push' && needs.plan.outputs.pending == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # The commit of changeset-release/main.
+      contents: write
+      # Its pull request.
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: package-lock.json
+      # The Changesets CLI and the formatter, without the root `prepare` script's build of the kit.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Apply the changesets
+        run: |
+          npx changeset version
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          (cd projects/harness-kit/packages/harness-kit && npx vp fmt CHANGELOG.md package.json)
+      # The branch is rewritten from main on every run, so it always holds exactly the pending changesets applied.
+      - name: Push the version and open or update its pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="$(node -p "require('./projects/harness-kit/packages/harness-kit/package.json').version")"
+          title="Version harness-kit $version"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --create changeset-release/main
+          git add --all
+          git commit --message "$title"
+          git push --force origin HEAD:changeset-release/main
+          {
+            echo "Merging this pull request releases harness-kit $version to npm. It applies the pending changesets:"
+            echo
+            awk -v heading="## $version" '$0 == heading { found = 1; next } found && /^## / { exit } found' projects/harness-kit/packages/harness-kit/CHANGELOG.md
+          } > "$RUNNER_TEMP/body.md"
+          number="$(gh api "repos/$GH_REPO/pulls?head=${GH_REPO%%/*}:changeset-release/main&state=open" --jq '.[0].number // empty')"
+          if [[ -n "$number" ]]; then
+            gh api --method PATCH "repos/$GH_REPO/pulls/$number" -f title="$title" -F body=@"$RUNNER_TEMP/body.md" > /dev/null
+          else
+            gh api --method POST "repos/$GH_REPO/pulls" -f title="$title" -f head=changeset-release/main -f base=main -F body=@"$RUNNER_TEMP/body.md" > /dev/null
+          fi
+
   verify:
     name: Verify
+    needs: plan
+    if: needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch'
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
@@ -31,55 +120,39 @@ jobs:
 
   package:
     name: Package
-    needs: verify
-    if: ${{ !failure() && !cancelled() }}
+    needs: [plan, verify]
+    if: ${{ !failure() && !cancelled() && (needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     outputs:
-      tag: ${{ steps.tag.outputs.tag }}
       tarball: ${{ steps.pack.outputs.tarball }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - name: Require the tag to be on main
-        if: github.event_name == 'push'
-        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_REF_NAME is not reachable from main"; exit 1; }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
           cache: npm
           cache-dependency-path: package-lock.json
-      # A tag names the release; a dry run on a branch releases the version the manifest states.
-      - name: Name the release
-        id: tag
-        env:
-          REF_NAME: ${{ github.ref_name }}
-          REF_TYPE: ${{ github.ref_type }}
-        run: |
-          if [ "$REF_TYPE" = tag ]; then
-            tag="$REF_NAME"
-          else
-            tag="harness-kit@$(node -p "require('./packages/harness-kit/package.json').version")"
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       # Installing runs the root `prepare` script, which builds the kit; the build below is then a cache hit.
       - name: Install dependencies
         run: npm ci
-      # The manifest's `version` is the one source of the version: a tag of any other version stops the release here.
       - name: Require the tag to match the package version
         env:
-          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
         run: node projects/harness-kit/packages/harness-kit/tooling/release/check-release-tag.ts
       - name: Build harness-kit
         run: npx turbo run build --filter=@microeinhundert/harness-kit --output-logs=new-only --ui=stream
+      # npm shows the package's README.md on its page: the tarball carries the one written for npm, since the
+      # contributors' README links into docs/ and src/, which the package does not ship.
       - name: Pack harness-kit
         id: pack
         working-directory: projects/harness-kit/packages/harness-kit
         run: |
+          cp tooling/pack/npm-readme.md README.md
           mkdir "$RUNNER_TEMP/release"
           tarball="$(npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/release" | tail -n 1)"
           echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
@@ -98,48 +171,70 @@ jobs:
 
   publish:
     name: Publish
-    needs: package
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [plan, package]
+    if: github.event_name == 'push' && needs.plan.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The environment the trusted publisher on npm names: its protection rules (reviewers, the branch it accepts) gate
+    # every publish, and its secrets hold NPM_TOKEN while the first publish needs one.
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@microeinhundert/harness-kit
     permissions:
-      # The release and its notes.
+      # The tag and the release.
       contents: write
-      # The package on GitHub Packages.
-      packages: write
+      # The OIDC token npm trades for a short-lived publish token (trusted publishing), and the provenance it attests
+      # where the repository is public.
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
-      # Writes an .npmrc that sends the @microeinhundert scope to GitHub Packages with NODE_AUTH_TOKEN.
+      # Writes an .npmrc that authenticates to the npm registry with NODE_AUTH_TOKEN, which npm uses only when trusted
+      # publishing does not answer.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
-          registry-url: https://npm.pkg.github.com
-          scope: '@microeinhundert'
+          registry-url: https://registry.npmjs.org
+      - name: Require an npm that publishes by trusted publishing
+        run: |
+          node -e '
+            const [major, minor, patch] = process.argv[1].split(".").map(Number);
+            const atLeast = major > 11 || (major === 11 && (minor > 5 || (minor === 5 && patch >= 1)));
+            if (!atLeast) {
+              console.error(`::error::npm ${process.argv[1]} cannot publish by trusted publishing, which needs 11.5.1 or later`);
+              process.exit(1);
+            }
+          ' "$(npm --version)"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: harness-kit-package
           path: release
-      - name: Publish to GitHub Packages
+      # A prerelease goes under the `next` dist-tag, so `latest`, what a bare install gets, stays the newest release.
+      - name: Publish to npm
         env:
-          NODE_AUTH_TOKEN: ${{ github.token }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TAG: ${{ needs.plan.outputs.tag }}
           TARBALL: ${{ needs.package.outputs.tarball }}
-        run: npm publish "release/$TARBALL"
-      # The notes start with how to install the version, followed by the changes since the kit's previous release tag
-      # (not the Site's latest), and the release leaves the repository's latest release, the Site's, as it is.
-      - name: Create the GitHub release
+        run: |
+          options=()
+          [[ "${TAG#harness-kit@}" == *-* ]] && options+=(--tag next)
+          npm publish "release/$TARBALL" "${options[@]}"
+      # Tags the released commit. The notes say how to install the version, then its entry in the kit's changelog; the
+      # release leaves the repository's latest release, the Site's, as it is.
+      - name: Tag the commit and create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.package.outputs.tag }}
+          TAG: ${{ needs.plan.outputs.tag }}
         run: |
           version="${TAG#harness-kit@}"
-          previous="$(git tag --list 'harness-kit@*' --sort=-v:refname | grep -vxF "$TAG" | head -n 1 || true)"
-          echo "Install with \`npm install @microeinhundert/harness-kit@$version\`, with the \`@microeinhundert\` scope pointed at GitHub Packages (\`@microeinhundert:registry=https://npm.pkg.github.com\` in the project's \`.npmrc\`) and a token that may read packages." > "$RUNNER_TEMP/notes.md"
-          options=(--verify-tag --generate-notes --notes-file "$RUNNER_TEMP/notes.md" --title "$TAG" --latest=false)
-          [[ -n "$previous" ]] && options+=(--notes-start-tag "$previous")
+          {
+            echo "Install with \`npm install --save-dev @microeinhundert/harness-kit@$version\` ([npm](https://www.npmjs.com/package/@microeinhundert/harness-kit/v/$version))."
+            echo
+            awk -v heading="## $version" '$0 == heading { found = 1; next } found && /^## / { exit } found' projects/harness-kit/packages/harness-kit/CHANGELOG.md
+          } > "$RUNNER_TEMP/notes.md"
+          options=(--target "$GITHUB_SHA" --notes-file "$RUNNER_TEMP/notes.md" --title "$TAG" --latest=false)
           [[ "$version" == *-* ]] && options+=(--prerelease)
           (cd release && sha256sum -- * > SHA256SUMS)
           gh release create "$TAG" release/* "${options[@]}"

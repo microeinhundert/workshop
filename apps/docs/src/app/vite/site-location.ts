@@ -8,10 +8,10 @@ import { Array, Config, Effect, Option, pipe, String } from 'effect';
 export const BASE_PATH_VARIABLE = 'DOCS_BASE_PATH';
 
 /**
- * The origin GitHub Pages serves the docs at, which the absolute URLs of canonical links, Open Graph tags, sitemaps and
- * the files for agents start with.
+ * The origin GitHub Pages serves the docs at, the repository's custom domain, which the absolute URLs of canonical links,
+ * Open Graph tags, sitemaps and the files for agents start with.
  */
-export const PAGES_ORIGIN = 'https://microeinhundert.github.io';
+export const PAGES_ORIGIN = 'https://microeinhundert.com';
 
 /**
  * Where a project's sub-site is served: the project's folder name below `projects/`, the path its URLs start with and the

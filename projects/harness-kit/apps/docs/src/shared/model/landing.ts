@@ -34,13 +34,13 @@ export const HIGHLIGHTS: readonly DocsHighlight[] = [
 ];
 
 /**
- * The command that installs the kit, and the guide to read first: the package comes from GitHub Packages, which npm
- * reaches only once `.npmrc` points the scope there.
+ * The command that installs the kit, and the guide to read first: the package comes from the npm registry, so the
+ * command needs no configuration.
  */
 export const INSTALL: DocsInstall = {
   command: 'npm install --save-dev @microeinhundert/harness-kit',
   guide: {
-    label: 'Point npm at GitHub Packages first',
+    label: 'Read the installation guide',
     to: `${DOCS_ROUTE}/getting-started/installation`,
   },
 };
@@ -54,7 +54,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
     lead: 'Install harness-kit and see your first refused call.',
     pages: [
       {
-        description: 'Add the package from GitHub Packages and check that it runs.',
+        description: 'Add the package from npm and check that it runs.',
         title: 'Installation',
         to: `${DOCS_ROUTE}/getting-started/installation`,
       },

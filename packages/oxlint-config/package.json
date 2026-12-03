@@ -3,7 +3,7 @@
   "private": true,
   "description": "The house lint configuration every workspace package lints with: the house rules (the `house` plugin), the shared preset, which takes a project's own rule plugins, and the helpers a project's rules are built from (`rule-kit`).",
   "bin": {
-    "house-lint": "./src/app/cli.ts"
+    "house-lint": "src/app/cli.ts"
   },
   "type": "module",
   "imports": {

@@ -1,6 +1,6 @@
 # harness-kit: agent instructions
 
-harness-kit is the configurable kit of agent-harness guardrails on Effect that answers Claude Code hooks from one TypeScript configuration; it is published from this repository to GitHub Packages as `@microeinhundert/harness-kit` ([`README.md`](README.md)). These instructions add to the root [`AGENTS.md`](../../AGENTS.md), which every project follows.
+harness-kit is the configurable kit of agent-harness guardrails on Effect that answers Claude Code hooks from one TypeScript configuration; it is published from this repository to the npm registry as `@microeinhundert/harness-kit` ([`README.md`](README.md)). These instructions add to the root [`AGENTS.md`](../../AGENTS.md), which every project follows.
 
 ## Where the code is
 
@@ -20,5 +20,5 @@ The repository's own hooks run the kit (`.claude/settings.json`, generated from 
 ## Domain
 
 - The kit's terms are in [`GLOSSARY.md`](GLOSSARY.md): a Policy, a Decision, a Preset, a Gate, a Touch, a Stack, each in its one sense.
-- Its decisions are [`docs/adr/`](docs/adr/) (0008 to 0014, and 0016). The reference harness it is measured against is [`docs/reference-harness/`](docs/reference-harness/), whose every case the kit's coverage matrix maps to a test, a waiver or an open issue (`npm run tracker:check` in the kit; CI runs the `tracker:check` task).
-- Releases are `harness-kit@x.y.z` tags on `main` ([`.github/workflows/harness-kit-release.yml`](../../.github/workflows/harness-kit-release.yml), ADR 0013).
+- Its decisions are [`docs/adr/`](docs/adr/) (0008 to 0014, 0016 and 0017). The reference harness it is measured against is [`docs/reference-harness/`](docs/reference-harness/), whose every case the kit's coverage matrix maps to a test, a waiver or an open issue (`npm run tracker:check` in the kit; CI runs the `tracker:check` task).
+- Releases are versioned with Changesets: a change to what the kit does for its users adds a changeset (`npx changeset` at the repository root, the bump and a changelog note; none for tests, contributor docs or tooling). The release workflow ([`.github/workflows/harness-kit-release.yml`](../../.github/workflows/harness-kit-release.yml), ADRs 0013 and 0017) turns pending changesets into a version pull request, and publishes and tags `harness-kit@x.y.z` once it is merged; the kit's README has the details under "Releasing".

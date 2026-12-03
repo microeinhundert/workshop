@@ -46,7 +46,7 @@ Fix: Commit with the hooks on: git commit -m "<message>", and fix what the hooks
 
 **Turn a check off** by writing the entry with `noVerify: false` or `hooksPath: false`, or with the `disableEnvs` you want refused. A `disableEnvs` item is `{ name, value, onlyIfExists? }`: the variable is refused only where `onlyIfExists`, a path in the working copy, exists.
 
-## How the shell guards read a command
+## How the path Policies read a shell command
 
 `self-protection` and [`protected-paths`](/docs/policies/paths#protected-paths) are built for an agent that might try to get around them. They let a Bash call through only when they can prove it harmless:
 

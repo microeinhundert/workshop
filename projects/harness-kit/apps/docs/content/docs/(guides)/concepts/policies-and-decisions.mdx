@@ -40,7 +40,7 @@ A Policy answers each call with one of these:
 
 A deny or block-stop cannot be made without its fix. The agent reads the reason, then `Fix:` and what to do, so it can correct course instead of trying the same thing again.
 
-**Ask** is for calls a Policy cannot judge. The shell guards, for instance, ask when a command writes to a path built from a variable they cannot resolve: the person sees what was unclear and decides. Several questions about one call become one prompt.
+**Ask** is for calls a Policy cannot judge. The path Policies, for instance, ask when a command writes to a path built from a variable they cannot resolve: the person sees what was unclear and decides. Several questions about one call become one prompt.
 
 ## Choose a fail mode and a timeout
 
@@ -48,7 +48,7 @@ A Policy that fails or runs out of time follows its fail mode. Every built-in Po
 
 | Fail mode | Choose it for                                                                                    |
 | --------- | ------------------------------------------------------------------------------------------------ |
-| `closed`  | a guard whose whole point is to refuse: if it cannot decide, the call should not go through      |
+| `closed`  | a Policy whose whole point is to refuse: if it cannot decide, the call should not go through     |
 | `open`    | a helper, or a check that depends on a network call or a slow command, where blocking costs more |
 
 <Callout type="warn" title="Raising a timeout">

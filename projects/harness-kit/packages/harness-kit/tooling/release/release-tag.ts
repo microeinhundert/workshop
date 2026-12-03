@@ -19,7 +19,7 @@ export const decodeManifestVersion = Schema.decodeEffect(
 );
 
 /**
- * The release tag pushed for a version: `harness-kit@0.1.0` for `0.1.0`.
+ * The release tag pushed for a version: `harness-kit@1.0.0` for `1.0.0`.
  */
 const releaseTagOf = (version: string): string => {
   return String.concat(RELEASE_TAG_PREFIX, version);

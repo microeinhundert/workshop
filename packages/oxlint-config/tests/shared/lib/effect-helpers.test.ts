@@ -25,6 +25,12 @@ class HelperClassifications extends Context.Service<HelperClassifications, Class
 const PARSE_TIMEOUT = Duration.minutes(2);
 
 /**
+ * How long a case that imports the modules of Effect it checks may take, which is seconds on a loaded machine (a root
+ * check runs every package's tests at once).
+ */
+const IMPORT_TIMEOUT = Duration.toMillis(Duration.minutes(1));
+
+/**
  * The data modules whose helpers are pure, so that every export of them can be called with a sentinel.
  */
 const PURE_MODULES: readonly string[] = ['Array', 'BigInt', 'Boolean', 'Chunk', 'DateTime', 'Duration', 'Equivalence', 'Function', 'HashMap', 'HashSet', 'Iterable', 'Number', 'Option', 'Order', 'Predicate', 'Record', 'Result', 'String', 'Struct', 'Tuple'];
@@ -182,59 +188,67 @@ layer(Layer.provideMerge(Layer.effect(HelperClassifications, installedHelpers), 
     });
   });
 
-  it.effect('names only functions the installed Effect exports, and each dual returns a function from one argument fewer', () => {
-    return Effect.gen(function* () {
-      const listed = [...HashMap.keys(DUAL_THRESHOLDS), ...HashMap.keys(FUNCTION_ARGUMENTS), ...HashMap.keys(STRING_ARGUMENTS), ...HashMap.keys(NUMBER_ARGUMENTS), ...CONFIGURED_DUALS, ...FIRST_ARGUMENTS, ...UNARY_STEPS];
-      const runtime = yield* runtimeModules(listed);
+  it.effect(
+    'names only functions the installed Effect exports, and each dual returns a function from one argument fewer',
+    () => {
+      return Effect.gen(function* () {
+        const listed = [...HashMap.keys(DUAL_THRESHOLDS), ...HashMap.keys(FUNCTION_ARGUMENTS), ...HashMap.keys(STRING_ARGUMENTS), ...HashMap.keys(NUMBER_ARGUMENTS), ...CONFIGURED_DUALS, ...FIRST_ARGUMENTS, ...UNARY_STEPS];
+        const runtime = yield* runtimeModules(listed);
 
-      const missing = Array.filter(listed, (name) => {
-        return !Predicate.isFunction(runtimeExport(runtime, name));
+        const missing = Array.filter(listed, (name) => {
+          return !Predicate.isFunction(runtimeExport(runtime, name));
+        });
+
+        const notCurried = pipe(
+          HashMap.toEntries(DUAL_THRESHOLDS),
+          Array.filter(([name]) => {
+            return !Array.contains(SENTINEL_EXEMPT, name);
+          }),
+          Array.filterMap((dual) => {
+            return pipe(
+              dual,
+              Filter.fromPredicate(([name, threshold]) => {
+                return !Option.getOrElse(returnsFunction(runtimeExport(runtime, name), threshold - 1), Function.constFalse);
+              }),
+              Result.map(([name]) => {
+                return name;
+              }),
+            );
+          }),
+        );
+
+        assert.deepStrictEqual(missing, []);
+        assert.deepStrictEqual(notCurried, []);
       });
+    },
+    IMPORT_TIMEOUT,
+  );
 
-      const notCurried = pipe(
-        HashMap.toEntries(DUAL_THRESHOLDS),
-        Array.filter(([name]) => {
-          return !Array.contains(SENTINEL_EXEMPT, name);
-        }),
-        Array.filterMap((dual) => {
-          return pipe(
-            dual,
-            Filter.fromPredicate(([name, threshold]) => {
-              return !Option.getOrElse(returnsFunction(runtimeExport(runtime, name), threshold - 1), Function.constFalse);
-            }),
-            Result.map(([name]) => {
-              return name;
-            }),
-          );
-        }),
-      );
+  it.effect(
+    'lists every dual of the pure data modules whose arity the installed Effect counts',
+    () => {
+      return Effect.gen(function* () {
+        const runtime = yield* runtimeModules(
+          Array.map(PURE_MODULES, (module) => {
+            return `${module}.x`;
+          }),
+        );
 
-      assert.deepStrictEqual(missing, []);
-      assert.deepStrictEqual(notCurried, []);
-    });
-  });
+        const counted = countedDuals(runtime);
 
-  it.effect('lists every dual of the pure data modules whose arity the installed Effect counts', () => {
-    return Effect.gen(function* () {
-      const runtime = yield* runtimeModules(
-        Array.map(PURE_MODULES, (module) => {
-          return `${module}.x`;
-        }),
-      );
-
-      const counted = countedDuals(runtime);
-
-      assert.isAbove(counted.length, 300);
-      assert.deepStrictEqual(
-        counted,
-        Array.filter(sortedEntries(DUAL_THRESHOLDS), ([name]) => {
-          return Array.some(counted, ([countedName]) => {
-            return countedName === name;
-          });
-        }),
-      );
-    });
-  });
+        assert.isAbove(counted.length, 300);
+        assert.deepStrictEqual(
+          counted,
+          Array.filter(sortedEntries(DUAL_THRESHOLDS), ([name]) => {
+            return Array.some(counted, ([countedName]) => {
+              return countedName === name;
+            });
+          }),
+        );
+      });
+    },
+    IMPORT_TIMEOUT,
+  );
 
   it('lists the helpers the house rules and the audit name, whatever the parser reads', () => {
     const expected: Numbered = [

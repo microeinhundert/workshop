@@ -22,6 +22,8 @@ Name both adapters in the configuration, `forge` and `tracker`, each `{ use: 'gi
 
 <include meta='title="harness.config.ts"'>../../../../examples/adapters/github.config.ts</include>
 
+`status-sync` finds an issue by the key in the branch's name, and by default it looks for a Jira-style key such as `WEB-12`. GitHub issues have numbers, so set `branchKey` to a pattern that reads the number, as above for branches such as `feat/12-checkout`. Without it, `status-sync` finds no issue and lets every stop through.
+
 </Step>
 <Step>
 

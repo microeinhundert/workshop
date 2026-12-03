@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Boolean, Effect, Function, Option, pipe, Result, String, Tuple } from 'effect';
 
-import { rootCheckScript, workflowText, workflowTexts } from '#tests/helpers/repository-workflows.ts';
+import { job, rootCheckScript, workflowText, workflowTexts } from '#tests/helpers/repository-workflows.ts';
 
 /**
  * The tasks a line's `turbo run` command names: the words after `turbo run`, up to its first flag or expression.
@@ -41,21 +41,6 @@ const usedActions = (workflow: string) => {
   });
 
   return Array.getSomes(actions);
-};
-
-/**
- * The text of one job of a workflow, from its key to the next job's.
- */
-const job = (workflow: string, name: string) => {
-  return pipe(
-    workflow,
-    String.split(`\n  ${name}:\n`),
-    Array.get(1),
-    Option.map((rest) => {
-      return pipe(rest, String.split(/\n {2}\w[\w-]*:\n/u), Array.headNonEmpty);
-    }),
-    Option.getOrElse(Function.constant('')),
-  );
 };
 
 /**
@@ -167,7 +152,7 @@ const restoresSavedKey = (saved: readonly string[], field: string, key: string) 
 };
 
 layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
-  it.effect('releases on a harness-kit@x.y.z tag, which no other workflow releases on', () => {
+  it.effect('runs on a push to main that touches the changesets or the kit’s manifest, and no other workflow releases the kit', () => {
     return Effect.gen(function* () {
       const release = yield* workflowText('harness-kit-release.yml');
       const workflows = yield* workflowTexts();
@@ -180,7 +165,9 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
         return Result.succeed(file);
       });
 
-      assert.include(release, "tags: ['harness-kit@[0-9]+.[0-9]+.[0-9]+*']");
+      assert.include(release, 'branches: [main]');
+      assert.include(release, "paths: ['.changeset/**', 'projects/harness-kit/packages/harness-kit/package.json']");
+      assert.notInclude(release, 'tags:');
       assert.deepStrictEqual(others, []);
     });
   });
@@ -193,34 +180,17 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
       assert.include(job(release, 'verify'), 'uses: ./.github/workflows/ci.yml');
       assert.include(pipe(pack, String.split('npm pack'), Array.headNonEmpty), 'check-release-tag.ts');
       assert.include(pack, 'npm publish --dry-run');
-      assert.include(pack, 'git merge-base --is-ancestor "$GITHUB_SHA" origin/main');
     });
   });
 
-  it.effect('publishes and creates the release, with the tarball, only for a pushed tag, with the run’s own token', () => {
-    return Effect.gen(function* () {
-      const release = yield* workflowText('harness-kit-release.yml');
-      const publish = job(release, 'publish');
-
-      assert.include(publish, "if: github.event_name == 'push' && github.ref_type == 'tag'");
-      assert.include(publish, 'packages: write');
-      assert.match(publish, /NODE_AUTH_TOKEN: \$\{\{ github\.token \}\}/u);
-      assert.include(publish, 'registry-url: https://npm.pkg.github.com');
-      assert.include(publish, 'gh release create "$TAG" release/*');
-      assert.include(publish, '--generate-notes');
-      assert.notInclude(job(release, 'package'), 'packages: write');
-    });
-  });
-
-  it.effect('runs as a dry run, everything but the publish, only by hand, and never for a pull request', () => {
+  it.effect('runs as a dry run, everything but the version pull request and the publish, by hand, and never for a pull request', () => {
     return Effect.gen(function* () {
       const release = yield* workflowText('harness-kit-release.yml');
 
       assert.include(release, '\n  workflow_dispatch:\n');
-      assert.notInclude(release, 'pull_request');
-      assert.include(job(release, 'verify'), 'uses: ./.github/workflows/ci.yml');
-      assert.notInclude(job(release, 'verify'), 'if:');
-      assert.match(job(release, 'package'), /if: \$\{\{ !failure\(\) && !cancelled\(\) \}\}/u);
+      assert.notInclude(release, 'pull_request:');
+      assert.include(job(release, 'verify'), "if: needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch'");
+      assert.match(job(release, 'package'), /if: \$\{\{ !failure\(\) && !cancelled\(\) && \(needs\.plan\.outputs\.release == 'true' \|\| github\.event_name == 'workflow_dispatch'\) \}\}/u);
     });
   });
 

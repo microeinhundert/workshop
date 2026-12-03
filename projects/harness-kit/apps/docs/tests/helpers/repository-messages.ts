@@ -1,6 +1,6 @@
 import { runProcess } from '@microeinhundert/effect-kit';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
-import { Array, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Schema, String } from 'effect';
+import { Array, Config, Duration, Effect, FileSystem, Function, Option, Path, pipe, Record, Schema, String } from 'effect';
 import { ChildProcess } from 'effect/process';
 
 import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
@@ -123,6 +123,19 @@ export const STOP: HookStep = {
 };
 
 /**
+ * The agent ending its turn with the given final reply.
+ */
+export const stoppedWith = (reply: string): HookStep => {
+  return {
+    event: 'Stop',
+    fields: Function.constant({
+      last_assistant_message: reply,
+      stop_hook_active: false,
+    }),
+  };
+};
+
+/**
  * The block of a stop or an edit check, which Claude Code reads from standard output as JSON.
  */
 const decodeBlock = Schema.decodeUnknownOption(
@@ -238,16 +251,22 @@ const writePayload = Effect.fn('writePayload')(function* (folder: string, step: 
 
 /**
  * What the agent reads after a hook call in the given folder, with the folder named as the page names it: the reason
- * of a block, or what the hook wrote.
+ * of a block, or what the hook wrote. The folder's `node_modules/.bin` leads the hook's `PATH`, so a program the case
+ * writes there, such as a stand-in `gh`, is the one the hook runs.
  */
 const runStep = Effect.fn('runStep')(function* (folder: string, message: RepositoryMessage, step: HookStep) {
   const path = yield* Path.Path;
   const dist = yield* harnessKitDist;
   const payload = yield* writePayload(folder, step);
+  const programs = yield* Config.String('PATH').pipe(Config.withDefault(''));
 
   const run = yield* runProcess(
     ChildProcess.make('sh', ['-c', 'node "$0" hook "$1" --config "$2" < "$3"', path.join(dist, 'cli.mjs'), step.event, path.resolve('examples', message.config), payload], {
       cwd: folder,
+      env: {
+        PATH: `${path.join(folder, 'node_modules', '.bin')}:${programs}`,
+      },
+      extendEnv: true,
       forceKillAfter: Duration.seconds(1),
       stdin: 'ignore',
     }),

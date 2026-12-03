@@ -66,7 +66,7 @@ Four more checks look at what a turn hands off to people. They need a [forge](/d
 
 <include meta='title="harness.config.ts"'>../../../../examples/policies/hand-off.config.ts</include>
 
-Like every refusal, each ends with a `Fix:` line; a check has no quoted message here, so read its reference page for the defaults.
+Like every refusal, each ends with a `Fix:` line. The messages below are what the agent reads from this configuration on GitHub, where a branch like `feat/12-docs` names issue 12 and an issue is in progress when it carries the label `in progress`.
 
 ### `pull-request`
 
@@ -75,6 +75,16 @@ Runs at a stop, and after `gh pr create` or `gh pr edit`. It wants three things,
 - `exists`: every pushed work branch has a pull request;
 - `currency`: an open one carries the branch's commits, has a body edited after its last commit and no unanswered review thread, and is out of draft once marked finished;
 - `body`: its body starts with the issue's URL.
+
+A pushed branch without a pull request:
+
+```text title="What the agent reads"
+No pull request carries the commits of feat/12-docs.
+Fix: Push it and open a draft pull request against main:
+git push -u origin HEAD
+gh pr create --draft --base main --title "<the issue’s title>" --body-file <file>
+If the work rightly stays without a pull request, say why in your hand-off and end the turn again.
+```
 
 **Turn it off** by removing the entry, or one section with `false`.
 
@@ -85,6 +95,30 @@ Runs at a stop, and after `gh pr create` or `gh pr edit`. It wants three things,
 | `references`     | at a stop                              | the final reply links every issue key, `#123`, `owner/repo#123` and "PR 123" it names, instead of naming them bare |
 | `status-sync`    | at a stop                              | each issue's status matches its pull request's stage, by `roles` you map to your workflow's statuses               |
 | `tracker-fields` | after a call that wrote to the tracker | an issue in progress has an owner, a description, an estimate and a sprint, as each project requires               |
+
+**`references`** objects when the final reply names an issue or a pull request without its link:
+
+```text title="What the agent reads"
+Bare reference: #32, PR 12.
+Fix: Restate each with its link, the reference alone as the link's text and not a title, such as [#32](https://github.com/<owner>/<repo>/pull/32), and end the turn again.
+```
+
+**`status-sync`** objects when an issue lags behind the pull request its branch pushed, and names the transition that fixes it:
+
+```text title="What the agent reads"
+Pull request #7 is open and ready for review, and 12 still reads `Open`; it belongs in the first_review role, `In Review`.
+Fix: harness-kit tracker transition 12 "In Review"
+If an issue rightly stays where it is, say why in your hand-off and end the turn again.
+```
+
+**`tracker-fields`** objects right after a command wrote to an issue that is in progress but incomplete, here with `estimate` and `sprint` switched off since GitHub has neither:
+
+```text title="What the agent reads"
+The write landed, but the tracker is not true yet: these issues are in progress and incomplete.
+Fix:   12: no owner → assign 12 to the person who works on it
+  12: no description → write what 12 is about into its description
+Fill them in, or move the issue back off the board.
+```
 
 **Turn one off** by removing its entry.
 

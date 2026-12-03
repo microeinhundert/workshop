@@ -27,6 +27,7 @@
     "watch": "turbo watch fmt:check fmt:root:check lint typecheck test"
   },
   "devDependencies": {
+    "@changesets/cli": "3.1.0",
     "@colbymchenry/codegraph": "1.6.5",
     "@microeinhundert/oxlint-config": "*",
     "everystate": "0.4.3",
