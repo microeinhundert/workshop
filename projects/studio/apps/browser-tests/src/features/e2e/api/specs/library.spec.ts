@@ -38,6 +38,7 @@ const openViewer = async (page: Page) => {
     await page.goto('/library');
     await page.waitForLoadState('load');
     await page.locator(READY_IMAGE).first().click();
+
     await expect(viewerImages(page)).toBeVisible({
       timeout: OPEN_TIME,
     });
@@ -48,6 +49,7 @@ const openViewer = async (page: Page) => {
 
 test('favorites an image in the viewer, which the favorites then list', async ({ page }) => {
   await page.goto('/library?filter=favorites');
+
   await expect(page.locator(ANY_IMAGE)).toHaveCount(0);
 
   const viewer = await openViewer(page);
@@ -55,10 +57,13 @@ test('favorites an image in the viewer, which the favorites then list', async ({
   const saved = page.waitForResponse(answersRpc('Favorite'));
 
   await viewer.locator('button[aria-label="Favorite"]').click();
+
   await expect(viewer.locator('button[aria-pressed="true"]')).toBeVisible();
+
   await saved;
 
   await page.goto('/library?filter=favorites');
+
   await expect(page.locator(ANY_IMAGE)).toHaveCount(1);
 });
 
@@ -78,9 +83,12 @@ test('deletes an image from the viewer once confirmed, which the library then no
       name: 'Delete image',
     })
     .click();
+
   await expect(page.locator('#delete-dialog')).toBeHidden();
+
   await deleted;
 
   await page.goto('/library');
+
   await expect(page.locator(ANY_IMAGE)).toHaveCount(before - 1);
 });

@@ -99,6 +99,7 @@ const mappedStretches = (code: string, { mappings, sources }: ChunkMap): readonl
     return Array.flatMap(lineStretches(segments, length), ([sourceIndex, stretch]) => {
       return pipe(
         Array.get(sources, sourceIndex),
+        Option.flatMap(Option.fromNullOr),
         Option.map((source) => {
           return Tuple.make(source, stretch);
         }),
@@ -257,6 +258,7 @@ export const lineModules = Effect.fn('lineModules')(function* (chunk: Rolldown.O
       Option.flatMap((index) => {
         return Array.get(map.sources, index);
       }),
+      Option.flatMap(Option.fromNullOr),
     );
   });
 

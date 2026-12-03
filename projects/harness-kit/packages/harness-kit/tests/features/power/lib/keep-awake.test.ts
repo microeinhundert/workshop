@@ -111,6 +111,7 @@ layer(SESSION_STATE_LAYER)('keepAwakePolicy', (it) => {
       assert.deepStrictEqual(seen.running, []);
     }).pipe(withEnvironment({}));
   });
+
   it.effect('a keep-awake process whose PID file cannot be written is stopped again', () => {
     return Effect.gen(function* () {
       const world = yield* keepAwakeWorldWith(['caffeinate'], OPTIONS, (sessionState) => {

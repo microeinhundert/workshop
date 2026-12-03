@@ -12,6 +12,7 @@ test('shows the completed image in the library and opens it in the viewer', asyn
     }),
   ).toBeVisible();
   await expect(page.locator('main a[data-state="ready"] img')).toHaveJSProperty('complete', true);
+
   await rest();
 
   await page.locator('main a[data-state="ready"]').click();

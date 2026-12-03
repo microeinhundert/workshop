@@ -19,6 +19,7 @@ test('captures the library of completed and failed images and the page of a resu
 
   await capture.interaction('result-details', async () => {
     await page.locator('button[aria-label="Details"]').click();
+
     await expect(page.locator('#repeat')).toBeVisible();
   });
 });
@@ -28,6 +29,7 @@ test('captures the viewer of a failed image, which has no page of its own', asyn
 
   await capture.interaction('viewer-failed', async () => {
     await page.locator('main button[data-state]').first().click();
+
     await expect(viewerImages(page)).toBeVisible();
     await expect(imageViewer(page).getByText("This image didn't finish")).toBeInViewport();
   });
@@ -40,11 +42,13 @@ test('captures the viewer of the library, its details, a favorite and the delete
 
   await capture.interaction('viewer', async () => {
     await page.locator(READY_IMAGE).first().click();
+
     await expect(viewerImages(page)).toBeVisible();
   });
 
   await capture.interaction('viewer-details', async () => {
     await viewer.locator('button[aria-label="Details"]').click();
+
     await expect(
       viewer.getByRole('button', {
         name: 'Close details',
@@ -54,11 +58,13 @@ test('captures the viewer of the library, its details, a favorite and the delete
 
   await capture.interaction('viewer-favorite', async () => {
     await viewer.locator('button[aria-label="Favorite"]').click();
+
     await expect(viewer.locator('button[aria-pressed="true"]')).toBeVisible();
   });
 
   await capture.interaction('delete-dialog', async () => {
     await page.locator('button[aria-label="Delete"]').first().click();
+
     await expect(
       page.locator('#delete-dialog').getByRole('button', {
         name: 'Delete image',

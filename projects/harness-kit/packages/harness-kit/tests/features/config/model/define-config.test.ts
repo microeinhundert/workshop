@@ -89,6 +89,7 @@ describe('defineConfig', () => {
         }[]
       | undefined
     >();
+
     assert.lengthOf(config.policies, 2);
   });
 });

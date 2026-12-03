@@ -15,6 +15,7 @@ const repeatFirstImage = async (page: Page) => {
   await page.goto(await linkOf(page, 'main a[data-state="ready"]'));
   await page.locator('button[aria-label="Details"]').click();
   await page.locator('#repeat').click();
+
   await expect(page.locator('#repeat-notice')).not.toBeEmpty();
 };
 
@@ -27,6 +28,7 @@ test('repeats a result into a group, which the groups list and whose images comp
 
   await expect(async () => {
     await page.goto('/groups');
+
     await expect(page.locator(GROUP)).toHaveCount(before + 1);
   }).toPass();
 
@@ -34,6 +36,7 @@ test('repeats a result into a group, which the groups list and whose images comp
 
   await expect(async () => {
     await page.reload();
+
     await expect(page.locator('main [data-state="ready"]').first()).toBeVisible();
     await expect(page.locator('main [data-state="generating"]')).toHaveCount(0);
   }).toPass();

@@ -22,6 +22,7 @@ const landscapeChoice = (page: Page) => {
  */
 const typeSearchWords = async (page: Page) => {
   await searchBox(page).pressSequentially('Biergarten');
+
   await expect(page).toHaveURL(/text=Biergarten/u);
 };
 
@@ -34,6 +35,7 @@ const chooseEventsScene = async (page: Page) => {
       name: 'Events',
     })
     .click();
+
   await expect(page).toHaveURL(/scene=events/u);
 };
 
@@ -42,6 +44,7 @@ const chooseEventsScene = async (page: Page) => {
  */
 const openOrientationList = async (page: Page) => {
   await filterSelect(page, 'Orientation').click();
+
   await expect(landscapeChoice(page)).toBeVisible();
 };
 
@@ -51,6 +54,7 @@ const openOrientationList = async (page: Page) => {
 const chooseLandscape = async (page: Page) => {
   await landscapeChoice(page).click();
   await closeFilters(page);
+
   await expect(snapshotTile(page, 'Biergarten 1')).toBeVisible();
 };
 
@@ -83,6 +87,7 @@ test('captures the Snapshot Finder’s gallery, its search notices dialog, its f
   await capture.interaction('snapshot-favorited', async () => {
     await lightboxControl(page, 'Close snapshot').click();
     await snapshotTile(page, 'Biergarten 2').press('f');
+
     await expect(snapshotTile(page, 'Biergarten 2')).toBeVisible();
   });
 

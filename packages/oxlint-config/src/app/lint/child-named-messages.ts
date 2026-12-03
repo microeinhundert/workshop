@@ -27,7 +27,7 @@ interface Mapping {
 /**
  * The messages one handler of an emit map returns, with the event it answers.
  */
-const handlerMappings = (sourceCode: SourceCode, handler: ESTree.ObjectProperty): readonly Mapping[] => {
+const handlerMappings = (sourceCode: SourceCode, handler: ESTree.ObjectMethodProperty | ESTree.ObjectProperty): readonly Mapping[] => {
   return Array.flatMap(Option.toArray(staticKeyName(handler)), (event) => {
     return Array.map(returnedTags(sourceCode, handler.value), (tag) => {
       return {

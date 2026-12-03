@@ -15,12 +15,14 @@ test('captures the pages of a signed-in user without a key, and connecting one',
   await capture.interaction('connect-rejected', async () => {
     await enterKey(page, INVALID_BFL_KEY);
     await page.locator('#connect').click();
+
     await expect(page.locator('#key')).toHaveAttribute('aria-invalid', 'true');
   });
 
   await capture.interaction('connect-accepted', async () => {
     await enterKey(page, 'bfl-capture-key-0001');
     await page.locator('#connect').click();
+
     await expect(page.locator('#status')).toContainText('connected');
   });
 });

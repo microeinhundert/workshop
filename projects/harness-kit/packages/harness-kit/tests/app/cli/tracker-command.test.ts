@@ -223,6 +223,7 @@ layer(SESSION_STATE_LAYER, {
       });
     });
   });
+
   describe('the configured tracker', () => {
     it.effect('the tracker and its settings come from the configuration --config names', () => {
       return Effect.gen(function* () {
