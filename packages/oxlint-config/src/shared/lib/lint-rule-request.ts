@@ -10,11 +10,18 @@ export interface LintRuleRequest {
 }
 
 /**
+ * The namespace and rule of a name written `<namespace>/<rule>`: a project plugin's rule (`studio/no-bare-ignore`).
+ */
+const NAMESPACED_RULE = /^(?<namespace>[a-z][a-z0-9-]*)\/(?<rule>[^/]+)$/u;
+
+/**
  * The diagnostic code of a rule as Oxlint's report reads it (`house(no-throw)`): `no-throw` and `house/no-throw` name
- * the same rule.
+ * the same rule, and `<namespace>/<rule>` names the rule of a project's plugin (`studio(no-bare-ignore)`).
  */
 export const diagnosticCode = (name: string): string => {
-  return `house(${pipe(name, String.replace('house/', ''))})`;
+  const { namespace = 'house', rule = name } = NAMESPACED_RULE.exec(name)?.groups ?? {};
+
+  return `${namespace}(${rule})`;
 };
 
 /**
@@ -42,11 +49,12 @@ export const lintRuleRequest = (args: readonly string[], packageNames: readonly 
 };
 
 /**
- * The codes of a request that name no rule of the plugin, whose rules are given by name (`no-throw`): a misspelled
- * rule, or a package name the workspace does not have.
+ * The codes of a request that name no rule of the house plugin, whose rules are given by name (`no-throw`): a misspelled
+ * rule, or a package name the workspace does not have. A project plugin's rule (`studio/no-bare-ignore`) is not checked,
+ * since the plugin is loaded by the packages that use it; a misspelling of one reports 0.
  */
 export const unknownCodes = (request: LintRuleRequest, ruleNames: readonly string[]): readonly string[] => {
   const known = Array.map(ruleNames, diagnosticCode);
 
-  return Array.difference(request.codes, known);
+  return pipe(request.codes, Array.filter(String.startsWith('house(')), Array.difference(known));
 };
