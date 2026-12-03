@@ -24,10 +24,10 @@ Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 
 <Cards>
   <Card title="Guardrails you configure, not write">Around thirty built-in Policies: protect the harness's own files, keep `kubectl` read-only, guard shared branches, lint before the agent stops, format edits.</Card>
-  <Card title="A hook that fails closed">A Policy that crashes or times out follows its fail mode. The hook never exits in a way that lets a call through by accident.</Card>
-  <Card title="Answers the agent can act on">Every refusal carries a reason and the fix that clears it, so the agent corrects course instead of retrying.</Card>
-  <Card title="Your own rules, in any language">Write a Policy in TypeScript beside the built-in ones, or an executable in any language over a small JSON protocol.</Card>
-  <Card title="Shared configurations that only tighten">A team's central configuration is extended by each repository, which may make rules stricter, never looser.</Card>
+  <Card title="A hook that fails closed">If a Policy crashes or times out, its fail mode decides what happens. The hook never lets a call through by accident.</Card>
+  <Card title="Answers the agent can act on">Every refusal says why and what to do instead, so the agent changes course instead of retrying.</Card>
+  <Card title="Your own rules, in any language">Write a Policy in TypeScript beside the built-in ones, or an executable in any language that speaks a small JSON protocol.</Card>
+  <Card title="Shared configurations that only tighten">Each repository extends a team's central configuration. It can make rules stricter, never looser.</Card>
 </Cards>
 
 ## Find your way through the docs

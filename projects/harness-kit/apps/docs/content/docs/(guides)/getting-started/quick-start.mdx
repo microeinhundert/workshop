@@ -94,17 +94,14 @@ The hook exits with 2 and writes to standard error:
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ```
 
+`self-protection` and `hook-bypass` appear although the configuration does not name them: they run in every configuration, so the agent cannot switch the guardrails off ([Protection](/docs/policies/protection)).
+
 <Accordions>
 <Accordion title="What the hook entries do">
 
 There is one entry per hook event a Policy of the configuration runs for, matching only the tools those Policies look at. Each runs `harness-kit hook <event>` with a time limit derived from the Policies' own.
 
 If the project's dependencies are not installed, the entry says so instead of failing. Before a tool call it blocks everything but the install command, so a missing install never switches the guardrails off. See [Troubleshooting](/docs/troubleshooting).
-
-</Accordion>
-<Accordion title="Policies that run without an entry">
-
-`self-protection` and `hook-bypass` keep the agent from switching the guardrails off. They run in every configuration, which is why they appear in the `explain` output above; see [Protection](/docs/policies/protection).
 
 </Accordion>
 <Accordion title="Write the configuration in JSON">

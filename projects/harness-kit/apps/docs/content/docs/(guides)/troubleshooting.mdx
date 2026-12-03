@@ -40,6 +40,16 @@ Run `npx harness-kit settings sync` and commit the file.
 
 </Callout>
 
+## Nothing happens: the hook never refuses or comments
+
+**Cause:** Claude Code runs no hook entry of the kit. The hooks were never turned on, `.claude/settings.json` was overwritten, or the session started before the entries were written.
+
+<Callout type="success" title="Fix">
+
+Run `npx harness-kit settings check`. If it reports a difference, run `npx harness-kit settings sync`, then start a new Claude Code session. To see what a call would get without the agent, use `harness-kit explain` ([quick start](/docs/getting-started/quick-start#try-it-without-an-agent)).
+
+</Callout>
+
 ## The agent's call is refused but should pass
 
 Run the call through `harness-kit explain` to see which Policy refused it (the [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows how). Then find that Policy here:
