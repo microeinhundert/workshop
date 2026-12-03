@@ -5,11 +5,15 @@ description: Let the agent read the cluster but refuse every change, and keep it
 
 **You'll:** let the agent run `kubectl get`, `describe` and `logs`, refuse anything that changes the cluster, and refuse production outright.
 
-## The configuration
+<Callout title="Before you start">You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). Replace the `production` pattern with the regular expression that matches your production contexts.</Callout>
+
+## Add the configuration
 
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/kubectl.config.ts</include>
 
-The `kubectl` preset is a ready-made command table; `production` names your production contexts by regular expression.
+The `kubectl` preset is a ready-made command table; `production` names your production contexts by regular expression. Then run `npx harness-kit settings sync`.
+
+<Callout title="A command without a context counts as production">When the line names no `--context` and the kit cannot tell the current one, it assumes production and refuses. Tell the agent to always pass `--context`.</Callout>
 
 ## Try it
 
@@ -37,7 +41,11 @@ Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 | `kubectl --context prod-eu get pods`        | <Decision kind="deny" />  |
 | `sh -c "kubectl delete pod web-1"`          | <Decision kind="deny" />  |
 
-<Callout title="A command without a context counts as production">When the line names no `--context` and the kit cannot tell the current one, it assumes production and refuses. Tell the agent to always pass `--context`.</Callout>
+## If it does not work
+
+- **A read is refused in a context that is not production.** Your `production` pattern matches it, or the line names no `--context`. Fix the pattern, or pass `--context`.
+- **A change goes through.** Run `npx harness-kit config check` and `npx harness-kit settings sync`. See also [A call is refused that should pass](/docs/troubleshooting#a-call-is-refused-that-should-pass) for the reverse case.
+- **A person needs one change.** [Override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) the Policy for one session, or run the command yourself.
 
 <Accordions>
 <Accordion title="Change the table">

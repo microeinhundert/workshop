@@ -3,49 +3,51 @@ title: Overview
 description: Real-world guardrails, each a short walkthrough with a tested configuration and the exact message the agent reads.
 ---
 
-Each recipe solves one task a team meets in its first week with an agent. You copy one entry into `harness.config.ts`, sync the hooks, and try it.
+Each recipe solves one task: you copy a few entries into `harness.config.ts`, sync the hooks, and try it. Pick the recipe that matches the problem you have.
 
 Every configuration here is type-checked and run by the docs' tests, and every message is what the hook really writes.
 
-## Pick a recipe
+<Callout title="Before you start">Every recipe needs the kit installed and your hooks synced. [Quick start](/docs/getting-started/quick-start) takes a few minutes.</Callout>
+
+## Pick a recipe by the problem you have
 
 <Cards>
-  <Card title="Stop force-pushes to shared branches" href="/docs/recipes/stop-force-pushes">
-    The agent pushes its own branch; `main` and release branches stay with people.
+  <Card title="The agent pushes to main or a release branch" href="/docs/recipes/stop-force-pushes">
+    Stop force-pushes to shared branches. The agent pushes its own branch; `main` and release branches stay with people.
   </Card>
-  <Card title="Keep kubectl read-only" href="/docs/recipes/kubectl-read-only">
-    Reads pass, changes are refused, and production is off limits.
+  <Card title="The agent changes or reads production" href="/docs/recipes/kubectl-read-only">
+    Keep kubectl read-only. Reads pass, changes are refused, and production is off limits.
   </Card>
-  <Card title="Protect secrets and the harness itself" href="/docs/recipes/protect-secrets">
-    No write to `secrets/`, `.env` files or the hook settings.
+  <Card title="The agent writes secrets or edits its own hooks" href="/docs/recipes/protect-secrets">
+    Protect secrets and the harness itself. No write to `secrets/`, `.env` files or the hook settings.
   </Card>
-  <Card title="Run lint before the agent stops" href="/docs/recipes/lint-before-stop">
-    The turn goes on until lint passes.
+  <Card title="The agent stops with failing lint" href="/docs/recipes/lint-before-stop">
+    Run lint before the agent stops. The turn goes on until lint passes.
   </Card>
-  <Card title="Format every edited file" href="/docs/recipes/format-edited-files">
-    Prettier runs on each file right after the edit.
+  <Card title="Diffs are full of formatting noise" href="/docs/recipes/format-edited-files">
+    Format every edited file. Prettier runs on each file right after the edit.
   </Card>
-  <Card title="Issue keys in branch names, status synced" href="/docs/recipes/issue-keys">
-    `feat/shop-142-cart`, and Jira follows the pull request.
+  <Card title="Branches do not name their issue, or Jira lags behind" href="/docs/recipes/issue-keys">
+    Issue keys in branch names, status synced: `feat/shop-142-cart`, and Jira follows the pull request.
   </Card>
-  <Card title="A complete setup: this repository's own" href="/docs/recipes/this-repository">
-    The configuration the kit's own repository runs on, part by part.
+  <Card title="You want a full example to borrow from" href="/docs/recipes/this-repository">
+    A complete setup: the configuration the kit's own repository runs on, part by part.
   </Card>
 </Cards>
 
-## How every recipe works
+## Apply any recipe
 
 <Steps>
 <Step>
 
-### Add the entry
+### Add the entries
 
 Copy the recipe's entries into the `policies` of your `harness.config.ts`. An entry turns one [built-in Policy](/docs/policies) on.
 
 </Step>
 <Step>
 
-### Check it and sync the hooks
+### Check the configuration and sync the hooks
 
 ```npm
 npx harness-kit config check
@@ -61,3 +63,7 @@ Ask the agent to do what the recipe guards against. It reads the message the rec
 
 </Step>
 </Steps>
+
+## If a recipe does not work
+
+Start with [Troubleshooting](/docs/troubleshooting). Each recipe also has an "If it does not work" section for its own failures.

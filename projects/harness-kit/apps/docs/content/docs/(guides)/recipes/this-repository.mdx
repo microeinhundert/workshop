@@ -3,7 +3,13 @@ title: "A complete setup: this repository's own"
 description: The configuration harness-kit's own repository runs on, part by part, from session-start checks to a read-only verifier subagent and a docs reminder at the stop.
 ---
 
-**You'll:** see a real configuration in production, the one the repository that builds harness-kit runs every session on, and borrow its parts.
+**You'll:** see a real configuration in production, the one the repository that builds harness-kit runs every session on, and borrow the parts you need.
+
+<Callout title="Before you start">
+  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). The configuration is specific to this repository (its checks, its `verifier` subagent): copy entries, not the whole file.
+</Callout>
+
+## The configuration
 
 <include meta='title="harness.config.ts"'>../../../repository/harness.config.ts</include>
 
@@ -28,6 +34,12 @@ Fix: The verifier only runs: npm run check|lint|typecheck|test|fmt:check|boundar
 ```
 
 `npm run lint` on its own passes: <Decision kind="allow" />
+
+## If it does not work
+
+- **A call is refused that should pass.** Run it through `harness-kit explain` to see which Policy refused it; see [A call is refused that should pass](/docs/troubleshooting#a-call-is-refused-that-should-pass).
+- **The docs reminder blocks the stop again and again.** See [A stop check blocks again and again](/docs/troubleshooting#a-stop-check-blocks-again-and-again).
+- **Your configuration does not load.** See [The harness configuration is invalid](/docs/troubleshooting).
 
 <Accordions>
 <Accordion title="Why three tables for one subagent">

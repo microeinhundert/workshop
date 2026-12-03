@@ -5,11 +5,16 @@ description: Require every branch to name its Jira issue, refuse commits on main
 
 **You'll:** make every branch name its issue (`feat/shop-142-cart`), refuse commits on `main`, and have the agent move the Jira issue when its pull request moves.
 
-## The configuration
+<Callout title="Before you start">
+  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). The Jira adapter reads `JIRA_EMAIL` and `JIRA_API_TOKEN` from the environment, and the GitHub forge uses the `gh` command line. The
+  [Jira](/docs/adapters/jira) and [GitHub](/docs/adapters/github) pages set them up.
+</Callout>
+
+## Add the configuration
 
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/issue-keys.config.ts</include>
 
-The Jira adapter reads `JIRA_EMAIL` and `JIRA_API_TOKEN` from the environment; the GitHub forge uses the `gh` command line. The [Jira](/docs/adapters/jira) and [GitHub](/docs/adapters/github) pages set them up.
+Then run `npx harness-kit settings sync`.
 
 ## Try it
 
@@ -33,6 +38,12 @@ At every stop, `status-sync` compares each issue its branches name with that bra
 | merged          | `deploy_queue` | Done        |
 
 An issue behind its pull request blocks the stop: <Decision kind="deny">block-stop</Decision>. The fix names the command that moves it, `harness-kit tracker transition SHOP-142 "In Review"`, so the agent catches the board up itself.
+
+## If it does not work
+
+- **The status never moves.** Check that `JIRA_EMAIL` and `JIRA_API_TOKEN` are set in the environment Claude Code starts in, and that `gh` is signed in. The adapter pages list the setup.
+- **A branch is refused that should pass.** Run the call through `harness-kit explain`; see [A call is refused that should pass](/docs/troubleshooting#a-call-is-refused-that-should-pass).
+- **The agent is blocked again and again at the stop.** See [A stop check blocks again and again](/docs/troubleshooting#a-stop-check-blocks-again-and-again).
 
 <Accordions>
 <Accordion title="A different branch format">

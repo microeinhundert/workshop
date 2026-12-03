@@ -5,23 +5,31 @@ description: Run the project's own Prettier on each file the agent edits, right 
 
 **You'll:** format every file the agent edits with your project's Prettier, the moment the edit lands. No formatting noise in diffs, no lint failure at the end of the turn.
 
-## The configuration
+<Callout title="Before you start">
+  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). Prettier must be installed in the project. This recipe never blocks: `format-on-edit` allows every call and formats once the call is answered.
+</Callout>
+
+## Add the configuration
 
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/format.config.ts</include>
+
+Then run `npx harness-kit settings sync`.
 
 ## Try it
 
 Ask the agent to change `src/cart.ts`. The file is formatted in place after the edit, and the agent reads nothing: <Decision kind="allow" />
 
-When Prettier is not installed, the file stays as it was and a note says why:
+## If it does not work
+
+A formatter that fails or takes more than 10 seconds only leaves a note; the edit stands. When Prettier is not installed, the file stays as it was and a note says why:
 
 ```text title="What the session shows"
 format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
 ```
 
-<Callout title="It never blocks">`format-on-edit` allows every call and formats once the call is answered. A formatter that fails or is too slow (10 seconds) only leaves a note.</Callout>
+Run `npm ci`, and the next edit is formatted. If nothing is formatted and no note appears, run `npx harness-kit config check` and `npx harness-kit settings sync`.
 
-## Other formatters
+## Use another formatter
 
 | Preset       | Takes                                |
 | ------------ | ------------------------------------ |
