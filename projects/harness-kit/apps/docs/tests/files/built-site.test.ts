@@ -33,7 +33,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
             'docs/recipes',
             'docs/concepts/policies-and-decisions',
             'docs/policies',
-            'docs/operate/migrating',
+            'docs/extend/custom-policy',
             'docs/adapters/github',
             'docs/reference/cli',
           ],
