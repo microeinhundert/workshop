@@ -13,18 +13,18 @@ import { Array, DateTime, Function, Match, Number, Option } from 'effect';
  * since building one resolves its locale and zone and costs far more than formatting with it.
  */
 const CAPTURE_FORMATS = LookupTable.make<CaptureDatePrecision, Intl.DateTimeFormat>({
-  day: new Intl.DateTimeFormat('en-US', {
+  day: /* @__PURE__ */ new Intl.DateTimeFormat('en-US', {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
     year: 'numeric',
   }),
-  month: new Intl.DateTimeFormat('en-US', {
+  month: /* @__PURE__ */ new Intl.DateTimeFormat('en-US', {
     month: 'long',
     timeZone: 'UTC',
     year: 'numeric',
   }),
-  year: new Intl.DateTimeFormat('en-US', {
+  year: /* @__PURE__ */ new Intl.DateTimeFormat('en-US', {
     timeZone: 'UTC',
     year: 'numeric',
   }),

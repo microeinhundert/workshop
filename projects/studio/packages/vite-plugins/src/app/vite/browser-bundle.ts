@@ -87,7 +87,13 @@ const ENTRY_SAFE_CHUNKS = {
  * gzipped. `Option` and `Record` stay out: a listed `Option` drops every `Option.match(…, { onSome: … })` statement,
  * such as the one of `@microeinhundert/studio-ui`'s `modal/inert-page.ts` that lifts the page's `inert` when a modal closes, so the
  * Snapshot Finder's notices dialog no longer gave focus back to its button (#938). A call that may throw on bad input
- * (`zoneMakeNamedUnsafe`) is dropped only where its value is never read.
+ * (`zoneMakeNamedUnsafe`) is dropped only where its value is never read. What the list cannot name, a call on a schema
+ * (`.pipe`, `.mapFields`), `Struct.assign`, `Effect.succeed`, `Schema.Option`, `Array.map` over a constant and `new
+ * Intl.DateTimeFormat`, carries its own `/* @__PURE__ *\/` comment in the Site's and its packages' sources (#931; the
+ * house lint allows that one inline comment): each such call of a top-level declaration, and each call among its
+ * arguments, since an unannotated argument call keeps the statement. They saved 517 B gzipped. What stays are the
+ * statements that read a property or spread an object (`{ ...CARD_FIELDS }`), whose getters the bundler cannot rule
+ * out, and the side effects the page needs.
  */
 export const PURE_CONSTRUCTORS = [
   'addressedInput',

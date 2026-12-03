@@ -32,7 +32,7 @@ export const ResultChunkRequestSchema = addressedInput({
 /**
  * The position of a result chunk without its bytes, as the model reads it in the text summary.
  */
-export const ResultChunkPositionSchema = ResultChunkSchema.mapFields(Struct.omit(['data']));
+export const ResultChunkPositionSchema = /* @__PURE__ */ ResultChunkSchema.mapFields(/* @__PURE__ */ Struct.omit(['data']));
 
 /**
  * A link from a generation's detail page to a generation or group it relates to, and how it relates.

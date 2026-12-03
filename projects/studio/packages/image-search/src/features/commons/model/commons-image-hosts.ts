@@ -15,7 +15,7 @@ export const COMMONS_ORIGINAL_HOSTS: readonly string[] = ['upload.wikimedia.org'
 /**
  * The origins of {@link COMMONS_IMAGE_HOSTS}: HTTPS on the default port.
  */
-const COMMONS_IMAGE_ORIGINS = Array.map(COMMONS_IMAGE_HOSTS, (host) => {
+const COMMONS_IMAGE_ORIGINS = /* @__PURE__ */ Array.map(COMMONS_IMAGE_HOSTS, (host) => {
   return `https://${host}`;
 });
 
