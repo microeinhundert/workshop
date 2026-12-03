@@ -6,10 +6,16 @@ import { unwrapSyntax } from './typed-wrappers.ts';
 import { constInitializer, isAmongVariables, isReassigned } from './variable-bindings.ts';
 
 /**
+ * The bindings a reducer's accumulator parameter declares: one for a plain parameter, one per name for a destructured
+ * one (`({ links }, line) => …`).
+ */
+export type Accumulator = readonly Variable[];
+
+/**
  * Search along `const` aliases for the accumulator; bindings already visited end the search.
  */
 interface AccumulatorSearch {
-  readonly accumulator: Variable;
+  readonly accumulator: Accumulator;
   readonly visited: readonly Variable[];
 }
 
@@ -38,7 +44,7 @@ const reachesAccumulator = (sourceCode: SourceCode, node: ESTree.Argument, searc
     return false;
   }
 
-  if (variable.value === search.accumulator) {
+  if (isAmongVariables(search.accumulator, variable.value)) {
     return true;
   }
 
@@ -57,7 +63,7 @@ const reachesAccumulator = (sourceCode: SourceCode, node: ESTree.Argument, searc
 /**
  * Whether an expression refers to the reducer's accumulator.
  */
-export const referencesAccumulator = (sourceCode: SourceCode, node: ESTree.Argument, accumulator: Variable): boolean => {
+export const referencesAccumulator = (sourceCode: SourceCode, node: ESTree.Argument, accumulator: Accumulator): boolean => {
   return reachesAccumulator(sourceCode, node, {
     accumulator,
     visited: [],

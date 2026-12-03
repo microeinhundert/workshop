@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, FileSystem, Path } from 'effect';
+import { Effect, FileSystem, Path, pipe, String } from 'effect';
 
 import { readJson, temporaryDirectory, writeFiles } from '#src/shared/lib/temporary-files.ts';
 
@@ -35,6 +35,34 @@ layer(NodeServices.layer)('Temporary files', (it) => {
       const list = yield* readJson(root, 'deep/list.json');
 
       assert.deepStrictEqual(list, [1, 'two']);
+    });
+  });
+
+  it.effect('is the resolved path where the temporary folder is reached through a symbolic link, as `/var` is on macOS', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+
+      const real = yield* fileSystem.makeTempDirectoryScoped();
+      const linkFolder = yield* fileSystem.makeTempDirectoryScoped();
+      const link = path.join(linkFolder, 'link');
+      yield* fileSystem.symlink(real, link);
+
+      // A file system whose temporary folders are reached through a symbolic link, as macOS's are.
+      const viaLink = FileSystem.make({
+        ...fileSystem,
+        makeTempDirectoryScoped: () => {
+          return Effect.succeed(link);
+        },
+      });
+
+      const root = yield* temporaryDirectory().pipe(Effect.provideService(FileSystem.FileSystem, viaLink));
+
+      const resolved = yield* fileSystem.realPath(root);
+      const resolvedReal = yield* fileSystem.realPath(real);
+
+      assert.strictEqual(root, resolved);
+      assert.isTrue(pipe(root, String.startsWith(resolvedReal)));
     });
   });
 

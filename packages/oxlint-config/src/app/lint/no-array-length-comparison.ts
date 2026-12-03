@@ -1,7 +1,7 @@
 import { Array, Function, Match, Option, pipe, Predicate, Record } from 'effect';
 import { defineRule, type ESTree, type SourceCode } from 'vite-plus/lint/plugins';
 
-import { isKnownArrayExpression } from '../../shared/lib/array-method.ts';
+import { ARRAY_BY_LOCAL_EVIDENCE, isKnownArray } from '../../shared/lib/known-array.ts';
 import { isMemberNamed } from '../../shared/lib/member-name.ts';
 import { isReferenceTo, packageAndGlobalReferences } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
@@ -52,7 +52,7 @@ const lengthOwner = (sourceCode: SourceCode, expression: ESTree.Expression | EST
   return Match.value(unwrapSyntax(expression)).pipe(
     Match.discriminator('type')('MemberExpression', (member) => {
       return Option.liftPredicate(member.object, (owner) => {
-        return isMemberNamed(member, 'length') && isKnownArrayExpression(sourceCode, owner);
+        return isMemberNamed(member, 'length') && isKnownArray(sourceCode, owner, ARRAY_BY_LOCAL_EVIDENCE);
       });
     }),
     Match.discriminator('type')('CallExpression', (call) => {

@@ -1,14 +1,16 @@
-import { Component, Subscription } from '@effect/ui';
+import { Component, Query, Subscription } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { BUSY, failedFor, IDLE } from '@microeinhundert/studio-ui/shared/model/mutation-progress.ts';
 import { Effect, Option, Schema } from 'effect';
 
+import { GroupStatus } from '#src/features/generations/client/group-queries.ts';
 import { GroupPageEvents, GroupPageMessage, GroupPageModel } from '#src/pages/groups/group-page/group-page-messages.ts';
 import { GENERATING_GROUP } from '#src/pages/groups/group-page/group-page-queries.ts';
 import { DeleteGroup, GroupPageNoDeps, RefreshGroup } from '#src/pages/groups/group-page/group-page.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
 import { StudioRoute } from '#src/shared/model/routes/studio-route.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { group } from '#tests/helpers/group-states.ts';
 import { patchedImage } from '#tests/helpers/patched-image.ts';
@@ -42,7 +44,47 @@ const GENERATING = group({
  */
 const FOUND_GENERATING = Subscription.keyOf(GENERATING_GROUP, []);
 
+/**
+ * The failure of the lookup, which the page reports.
+ */
+const FAILURE = OperationError.make({
+  message: 'Studio could not load the group',
+});
+
+/**
+ * What the page reports of {@link FAILURE}.
+ */
+const FAILED_LOOKUP = GroupPageEvents.FailedLookup({
+  failure: 'OperationError',
+});
+
 describe('Group page', () => {
+  it.effect('issues nothing on "Try again" while the failed group loads again', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupPageNoDeps, PAGE);
+
+      story
+        .loadFailed('saved', FAILURE, {
+          waiting: true,
+        })
+        .emitted(FAILED_LOOKUP)
+        .send(GroupPageMessage.ClickedRetry());
+
+      assert.deepStrictEqual(story.pending, []);
+    });
+  });
+
+  it.effect('loads again the entry of its saved group once the failed group settled', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(GroupPageNoDeps, PAGE);
+      const retry = RefreshGroup.make(ADDRESS);
+
+      story.loadFailed('saved', FAILURE).emitted(FAILED_LOOKUP).send(GroupPageMessage.ClickedRetry()).expectExact(retry).resolve(RefreshGroup, Component.noop);
+
+      assert.isTrue(Query.invalidatesEntry(retry, GroupStatus, ADDRESS));
+    });
+  });
+
   it.effect('deletes the group once confirmed, keeping the dialog while the deletion runs, and leaves for the groups', () => {
     return Effect.gen(function* () {
       const story = yield* Story.make(GroupPageNoDeps, PAGE);

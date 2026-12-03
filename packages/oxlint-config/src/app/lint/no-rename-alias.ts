@@ -1,5 +1,7 @@
-import { Array, Function, Match, Option, pipe, Predicate, String } from 'effect';
+import { Array, Function, Match, Option, pipe, Predicate, Record, String } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
+
+import { packageReferences, referencePath } from '../../shared/lib/references.ts';
 
 /**
  * The dotted name an expression spells when it is an identifier or a non-computed member chain of identifiers, such as
@@ -77,6 +79,85 @@ const declarationOf = (statement: ESTree.ModuleDeclaration | ESTree.Statement): 
 };
 
 /**
+ * The exports of the installed Effect by module name (`Duration`), read once when the rule loads.
+ */
+const EFFECT_EXPORTS = await import('effect');
+
+/**
+ * What an initializer that names a member of one of Effect's modules (`Duration.minute`) is missing: the module and the
+ * member, when the installed Effect does not export that member. Only a module that `effect` exports is checked, so a
+ * path through anything else is never reported.
+ */
+interface MissingExport {
+  readonly member: string;
+  readonly module: string;
+}
+
+/**
+ * Whether the installed Effect exports a module (a namespace object, not a function such as `pipe`) of that name but no
+ * member of that name from it.
+ */
+const isMissing = ({ member, module }: MissingExport): boolean => {
+  return Array.some(Record.toEntries(EFFECT_EXPORTS), ([name, exported]) => {
+    if (name !== module || !Predicate.isObject(exported)) {
+      return false;
+    }
+
+    return !Predicate.hasProperty(exported, member);
+  });
+};
+
+/**
+ * The missing export an initializer reads, when it reads a member the installed Effect does not export.
+ */
+const missingExport = (context: Context, initializer: ESTree.Expression): Option.Option<MissingExport> => {
+  return pipe(
+    referencePath(packageReferences(context.sourceCode, 'effect'), initializer),
+    Option.map(String.split('.')),
+    Option.filter(Predicate.isTupleOf(2)),
+    Option.map(([module, member]): MissingExport => {
+      return {
+        member,
+        module,
+      };
+    }),
+    Option.filter(isMissing),
+  );
+};
+
+/**
+ * Reports a constant that only names another symbol: as a rename of it, or, where the symbol is a member of an Effect
+ * module that the installed Effect does not export, as missing, since "use it directly" would send the author to a name
+ * that does not exist.
+ */
+const reportAlias = (context: Context, declarator: ESTree.VariableDeclarator, target: string): void => {
+  const missing = Option.flatMap(Option.fromNullishOr(declarator.init), (initializer) => {
+    return missingExport(context, initializer);
+  });
+
+  if (Option.isSome(missing)) {
+    context.report({
+      data: {
+        member: missing.value.member,
+        module: missing.value.module,
+      },
+      messageId: 'missingExport',
+      node: declarator,
+    });
+
+    return;
+  }
+
+  context.report({
+    data: {
+      target,
+    },
+    messageId: 'renameAlias',
+    node: declarator,
+  });
+};
+
+/**
  * Reports a constant of the module whose initializer only names another symbol, unless it is a member of a CSS module
  * import or carries a type annotation.
  */
@@ -96,16 +177,11 @@ const reportConstants = (context: Context, styles: readonly string[], declaratio
       }),
     );
 
-    if (Option.isNone(target)) {
-      return;
-    }
-
-    context.report({
-      data: {
-        target: target.value,
+    Option.match(target, {
+      onNone: Function.constVoid,
+      onSome: (name) => {
+        reportAlias(context, declarator, name);
       },
-      messageId: 'renameAlias',
-      node: declarator,
     });
   });
 };
@@ -230,7 +306,9 @@ const reportImports = (context: Context, taken: readonly string[], declaration: 
  * which gives the value another type. Declarations inside functions and blocks, and ambient ones, are not module scope
  * and not reported. A renaming import (`import { Effect as Fx }`) is the same alias, reported unless the original name
  * is declared elsewhere in the file, in any scope, or is a keyword (`import { void as run }`, `import { Button as KitButton }` beside a local
- * `Button`).
+ * `Button`). A constant bound to a member that the installed Effect does not export from one of its modules
+ * (`Duration.minute`) is reported once as missing, naming the member, not as a rename: "use it directly" would send the
+ * author to a name that does not exist, and the type check and `import/namespace` report the same name besides.
  */
 export const noRenameAlias = defineRule({
   create: (context) => {
@@ -262,6 +340,7 @@ export const noRenameAlias = defineRule({
       description: 'Disallow a module-scope declaration that only renames another symbol.',
     },
     messages: {
+      missingExport: '`{{module}}.{{member}}` does not exist: the installed Effect exports no `{{member}}` from `{{module}}`. Look the name up in `node_modules/effect/src/{{module}}.ts`.',
       renameAlias: 'This declaration only renames `{{target}}`. Use `{{target}}` directly.',
       renameImport: 'This import renames `{{target}}` though nothing else in the file is named `{{target}}`. Import it under its own name.',
     },

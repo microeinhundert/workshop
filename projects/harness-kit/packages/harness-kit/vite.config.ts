@@ -271,6 +271,11 @@ export default defineConfig({
     // A suite's report (the hook path's size, the warm hook's CPU time) prints on a passing run too, also where an agent
     // runs the tests and Vitest would otherwise print the console of failing tests only.
     silent: false,
+    // Vitest's default of 5 s ends a test that waits for a background build of CodeGraph's index (`tests/helpers/fake-codegraph.ts`
+    // and `build-logs.ts` wait up to 10 s, and name what they waited for when they give up) or that spawns the bundled bin
+    // cold, as the first run on a developer machine does (an empty compile cache, a busy disk). 30 s keeps the helpers'
+    // own messages first and lets a cold run finish; a hung test still ends.
+    testTimeout: 30_000,
     unstubGlobals: true,
   },
 });

@@ -80,6 +80,11 @@ const watchedClock = (clock: TestClock.TestClock, pending: MutableRef.MutableRef
  * starts timers no longer than `within` for other work before the deadline's, a stand-in that signals when the
  * deadline's work starts stays the way to wait. The fiber is given at once when the effect ends first. When no such
  * timer is pending within `limit` on the real clock, the test fails with a defect naming the timer it waited for.
+ *
+ * The turn counting is a documented limit of Effect 4.1.6, whose `TestClock` (like 4.1.7) exposes no pending sleeps, so
+ * the wrapper cannot tell two equal timers apart. Effect 4.2.0 adds `TestClock.stateUnsafe()`, which returns the clock's
+ * `timestamp` and its `sleeps` (each deadline with the `Latch` its fiber waits on, soonest first); adopting it means
+ * upgrading Effect, and `watchedClock` then has to carry `stateUnsafe` too.
  */
 export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>, within: Duration.Duration = Duration.infinity, limit: Duration.Duration = WAIT_LIMIT) {
   const clock = yield* TestClock.testClockWith(Effect.succeed);

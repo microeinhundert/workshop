@@ -1,8 +1,9 @@
 import { Array, Match, Option, Tuple } from 'effect';
 import { type Context, defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { arrayMethodTarget, type ArrayMethodTarget, isKnownArrayExpression } from '../../shared/lib/array-method.ts';
+import { arrayMethodTarget, type ArrayMethodTarget } from '../../shared/lib/array-method.ts';
 import { effectArrayPasses, PRECEDING_PASS } from '../../shared/lib/effect-array-passes.ts';
+import { ARRAY_BY_LOCAL_EVIDENCE, isKnownArray } from '../../shared/lib/known-array.ts';
 import { packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
@@ -47,7 +48,7 @@ const checkMethodChain = (context: Context, node: ESTree.CallExpression) => {
   const inner = Tuple.get(passes.value, 0);
   const outer = Tuple.get(passes.value, 1);
 
-  if (!isKnownArrayExpression(context.sourceCode, inner.object)) {
+  if (!isKnownArray(context.sourceCode, inner.object, ARRAY_BY_LOCAL_EVIDENCE)) {
     return;
   }
 

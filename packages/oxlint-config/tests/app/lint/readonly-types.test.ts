@@ -9,6 +9,10 @@ describe('house/readonly-types', () => {
     assert.isString(readonlyTypes.meta?.docs?.description);
   });
 
+  it('names the one dictionary shape that house/dictionary-type-alias also accepts, where it rejects a record wrapper', () => {
+    assert.include(readonlyTypes.meta?.messages?.recordWrapper, 'a named dictionary is the alias `type Name<V> = { readonly [Key in string]: V }`, the one shape `house/dictionary-type-alias` also accepts');
+  });
+
   describe('makes mapped types readonly', () => {
     ruleTester.run('house/readonly-types', readonlyTypes, {
       invalid: [
