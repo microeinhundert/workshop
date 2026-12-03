@@ -52,7 +52,7 @@ describe('glossary', () => {
     return Effect.gen(function* () {
       const page = yield* glossaryPage(GLOSSARY);
 
-      assert.strictEqual(page.file, 'glossary.mdx');
+      assert.strictEqual(page.file, '(guides)/glossary.mdx');
       assert.strictEqual(
         page.text,
         '---\ntitle: "Glossary"\ndescription: "The words the docs use for what harness-kit is made of, each with what it means and the words the docs avoid for it."\n---\n\nThe docs use these words in one sense each. A page links a term to its entry here where it first uses it.\n\n## Package manager\n\nThe tool that installs a project\'s \\{Node\\} packages.\n\nNot to be called: Installer, npm (for every manager).\n\n## Policy\n\nOne guardrail.\n',

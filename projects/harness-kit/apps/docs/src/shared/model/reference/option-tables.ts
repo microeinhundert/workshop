@@ -1,13 +1,7 @@
-import { type GeneratedPage, inlineCode, table, tableCell } from '@microeinhundert/docs/shared/model/markdown.ts';
-import { Array, Effect, Function, Match, Option, pipe, Predicate, Record, Result, Schema, String } from 'effect';
+import { inlineCode, table, tableCell } from '@microeinhundert/docs/shared/model/markdown.ts';
+import { Array, Effect, Function, Match, Option, pipe, Predicate, Record, Schema, String } from 'effect';
 
-import type { HarnessKitReference, ReferencePolicy } from '#src/shared/model/harness-kit-reference.ts';
-
-/**
- * The folder, beside `content/docs/`, that the option tables of the built-in Policies are written into, one file per
- * Policy, which the hand-written Policy pages embed with `<include>`: outside the docs, so no table is a page of its own.
- */
-export const OPTION_TABLES_FOLDER = '../policy-options';
+import type { ReferencePolicy } from '#src/shared/model/harness-kit-reference.ts';
 
 /**
  * The JSON Schema of a Policy's options, read for its options and which of them an entry must write.
@@ -144,28 +138,6 @@ export const optionsTable = (policy: ReferencePolicy) => {
           return optionRow(name, schema, required);
         }),
       );
-    }),
-  );
-};
-
-/**
- * The option table of each built-in Policy with options, a file of {@link OPTION_TABLES_FOLDER} named after it, for
- * the hand-written Policy pages to embed.
- */
-export const optionTablePages = (reference: HarnessKitReference) => {
-  return Effect.succeed(
-    Array.filterMap(reference.policies, (policy) => {
-      return Option.match(optionsTable(policy), {
-        onNone: () => {
-          return Result.failVoid;
-        },
-        onSome: (text): Result.Result<GeneratedPage, void> => {
-          return Result.succeed({
-            file: `${OPTION_TABLES_FOLDER}/${policy.name}.mdx`,
-            text: `${text}\n`,
-          });
-        },
-      });
     }),
   );
 };

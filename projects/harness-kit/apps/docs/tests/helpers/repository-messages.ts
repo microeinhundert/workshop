@@ -4,7 +4,7 @@ import { Array, Duration, Effect, FileSystem, Function, Option, Path, pipe, Reco
 import { ChildProcess } from 'effect/process';
 
 import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
-import { CONTENT_FOLDER } from '#tests/helpers/docs-files.ts';
+import { GUIDES_FOLDER } from '#tests/helpers/docs-files.ts';
 
 /**
  * How long the case may run: a few git commands and hook runs per page.
@@ -276,7 +276,7 @@ const unquotingPages = Effect.fn('unquotingPages')(function* (message: Repositor
   return yield* Effect.filter(
     message.pages,
     Effect.fnUntraced(function* (page: string) {
-      const pageText = yield* fileSystem.readFileString(path.join(CONTENT_FOLDER, page));
+      const pageText = yield* fileSystem.readFileString(path.join(GUIDES_FOLDER, page));
 
       return !pipe(pageText, String.includes(message.text));
     }),

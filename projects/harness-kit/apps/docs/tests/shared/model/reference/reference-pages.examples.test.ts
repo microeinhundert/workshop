@@ -16,7 +16,18 @@ import { undescribedProperties } from '#src/shared/model/reference/schema-fit.ts
 /**
  * The pages whose TypeScript examples are whole configurations.
  */
-const CONFIGURATION_PAGES = ['reference/configuration.mdx', 'reference/policies.mdx', 'reference/presets.mdx'];
+const CONFIGURATION_PAGES = ['reference/configuration.mdx', 'reference/presets.mdx'];
+
+/**
+ * Whether a generated page writes configurations: the configuration and presets pages, and every built-in Policy's.
+ */
+const writesConfiguration = (file: string) => {
+  if (Array.contains(CONFIGURATION_PAGES, file)) {
+    return true;
+  }
+
+  return pipe(file, String.startsWith('reference/policies/')) && pipe(file, String.endsWith('.mdx'));
+};
 
 /**
  * A fenced TypeScript code block's code.
@@ -187,7 +198,7 @@ layer(NodeServices.layer)('The examples of the reference pages', (it) => {
         const folder = yield* configFolder;
 
         const texts = Array.filterMap(pages, (page) => {
-          if (!Array.contains(CONFIGURATION_PAGES, page.file)) {
+          if (!writesConfiguration(page.file)) {
             return Result.failVoid;
           }
 

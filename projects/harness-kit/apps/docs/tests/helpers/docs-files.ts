@@ -16,6 +16,12 @@ export interface WrittenPage {
 export const CONTENT_FOLDER = 'content/docs';
 
 /**
+ * The folder of the Guides tab, below this package: every hand-written page, which the quoted page paths of the
+ * checks are relative to.
+ */
+export const GUIDES_FOLDER = `${CONTENT_FOLDER}/(guides)`;
+
+/**
  * Whether a path below the content folder is a file only the build writes, or lies in a folder only the build writes.
  */
 const isGenerated = (file: string) => {

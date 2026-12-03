@@ -1,0 +1,4 @@
+{
+  "title": "Concepts",
+  "pages": ["policies-and-decisions", "how-a-hook-call-is-decided", "configuration", "sessions-and-stop-checks", "projects-and-stacks"]
+}

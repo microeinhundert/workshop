@@ -28,7 +28,7 @@ const POLICY_MESSAGES: readonly RepositoryMessage[] = [
     branch: 'main',
     config: 'policies/git.config.ts',
     files: {},
-    pages: ['policies/git-and-forge.mdx', 'getting-started/how-a-hook-call-is-decided.mdx'],
+    pages: ['policies/git-and-forge.mdx', 'concepts/how-a-hook-call-is-decided.mdx'],
     project: POLICY_PROJECT,
     steps: [bash('git commit -m "Add docs"')],
     text: 'Blocked: this commit would land on main, a shared branch.\nFix: Move the work onto a branch of its own first: git switch -c <task type>/<issue key>-<slug>, then commit.',

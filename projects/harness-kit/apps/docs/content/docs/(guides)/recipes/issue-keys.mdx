@@ -1,0 +1,53 @@
+---
+title: Issue keys in branch names, status synced
+description: Require every branch to name its Jira issue, refuse commits on main, and keep each issue's status in step with its pull request.
+---
+
+**You'll:** make every branch name its issue (`feat/shop-142-cart`), refuse commits on `main`, and have the agent move the Jira issue when its pull request moves.
+
+## The configuration
+
+<include meta='title="harness.config.ts"'>../../../../examples/recipes/issue-keys.config.ts</include>
+
+The Jira adapter reads `JIRA_EMAIL` and `JIRA_API_TOKEN` from the environment; the GitHub forge uses the `gh` command line. The [Jira](/docs/adapters/jira) and [GitHub](/docs/adapters/github) pages set them up.
+
+## Try it
+
+The agent made a branch `feature/checkout` and commits on it:
+
+```text title="What the agent reads"
+Blocked: the branch name feature/checkout does not follow <task type>/<issue key>-<slug>: its prefix feature is not a task type (feat, fix, chore).
+Fix: Rename the branch while it has no commits of its own: git branch -m <task type>/<issue key>-<slug>, then commit as a separate command.
+```
+
+It renames the branch to `feat/shop-142-checkout` and commits: <Decision kind="allow" />
+
+## Status follows the pull request
+
+At every stop, `status-sync` compares each issue its branches name with that branch's pull request:
+
+| Pull request    | Role asked     | Jira status |
+| --------------- | -------------- | ----------- |
+| draft           | `in_flight`    | In Progress |
+| ready to review | `first_review` | In Review   |
+| merged          | `deploy_queue` | Done        |
+
+An issue behind its pull request blocks the stop: <Decision kind="deny">block-stop</Decision>. The fix names the command that moves it, `harness-kit tracker transition SHOP-142 "In Review"`, so the agent catches the board up itself.
+
+<Accordions>
+<Accordion title="A different branch format">
+
+`slugPattern` is the regular expression a branch's slug must match (by default an issue key like `shop-142`, then words), and `taskTypes` the prefixes. `status-sync` reads the key with `branchKey`, and `skipBranches` (default `^epic/`) leaves branches alone.
+
+</Accordion>
+<Accordion title="GitHub Issues instead of Jira">
+
+Use the `github` tracker adapter, whose statuses are labels. The [GitHub](/docs/adapters/github) page has a full example.
+
+</Accordion>
+</Accordions>
+
+## Related
+
+- [Git and forge](/docs/policies/git-and-forge): `branch-name` and every other git Policy.
+- [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off): `status-sync` and the other hand-off checks.

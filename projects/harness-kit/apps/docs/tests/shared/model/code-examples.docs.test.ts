@@ -7,11 +7,10 @@ import { everyContentPage, handWrittenPages } from '#tests/helpers/docs-files.ts
 
 /**
  * The files a page may embed: code from the folders the type check of this package covers (its examples, and the
- * repository's own `harness.config.ts`, which harness-kit's type check covers), and the option tables and "At a glance"
- * cards the build generates from harness-kit's constructors (`content/policy-options/`, `content/policy-glance/`), which
- * hold no code.
+ * repository's own `harness.config.ts`, which harness-kit's type check covers). Nothing the build generates from the
+ * kit is among them: a guide links to the API reference and never embeds a piece of it.
  */
-const CHECKED_EXAMPLES = ['examples/', 'content/repository/harness.config.ts', 'content/policy-options/', 'content/policy-glance/'];
+const CHECKED_EXAMPLES = ['examples/', 'content/repository/harness.config.ts'];
 
 /**
  * The relative paths of a page's Markdown images.

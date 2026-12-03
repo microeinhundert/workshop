@@ -29,11 +29,11 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
             'docs',
             'docs/getting-started/installation',
             'docs/getting-started/quick-start',
-            'docs/getting-started/how-a-hook-call-is-decided',
+            'docs/concepts/how-a-hook-call-is-decided',
             'docs/recipes',
             'docs/concepts/policies-and-decisions',
             'docs/policies',
-            'docs/guides/migrating',
+            'docs/extend/custom-policy',
             'docs/adapters/github',
             'docs/reference/cli',
           ],
@@ -48,13 +48,13 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       const html = yield* servedText('docs/');
 
       assert.include(html, '<title>Introduction | harness-kit</title>');
-      assert.include(html, 'Where to start');
+      assert.include(html, 'Your learning path');
     });
   });
 
   it.effect('serves the pages a sample of the docs reference, below the base path', () => {
     return Effect.gen(function* () {
-      const pages = yield* Effect.forEach(['docs/getting-started/quick-start/', 'docs/policies/protection/', 'docs/guides/external-adapter/', 'docs/reference/configuration/'], servedText, {
+      const pages = yield* Effect.forEach(['docs/getting-started/quick-start/', 'docs/policies/protection/', 'docs/extend/external-adapter/', 'docs/reference/configuration/'], servedText, {
         concurrency: 1,
       });
 
@@ -73,7 +73,12 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       assert.include(cli, '<title>Command line | harness-kit</title>');
       assert.include(cli, 'id="harness-kit-settings-sync"');
       assert.include(cli, `href="${below('docs/reference/protocol')}"`);
-      assert.include(policies, 'id="self-protection"');
+      const pushTarget = yield* servedText('docs/reference/policies/push-target/');
+
+      assert.include(policies, `href="${below('docs/reference/policies/self-protection')}"`);
+      assert.include(pushTarget, '<title>push-target | harness-kit</title>');
+      assert.include(pushTarget, 'id="options"');
+      assert.include(pushTarget, `href="${below('docs/policies/git-and-forge')}"`);
       assert.include(protocol, 'id="tracker-get_issue"');
       assert.include(configuration, 'id="hookbin"');
       assert.include(presets, 'id="kubectl"');
@@ -83,10 +88,10 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
   it.effect('has the pages with their examples embedded from the files the type check covers', () => {
     return Effect.gen(function* () {
       const quickStart = yield* servedText('docs/getting-started/quick-start/');
-      const custom = yield* servedText('docs/guides/custom-policy/');
-      const external = yield* servedText('docs/guides/external-adapter/');
-      const testing = yield* servedText('docs/guides/testing/');
-      const migrating = yield* servedText('docs/guides/migrating/');
+      const custom = yield* servedText('docs/extend/custom-policy/');
+      const external = yield* servedText('docs/extend/external-adapter/');
+      const testing = yield* servedText('docs/operate/testing/');
+      const migrating = yield* servedText('docs/operate/migrating/');
 
       assert.include(quickStart, 'GIT_CONVENTIONS');
       assert.include(custom, 'no-env-files');
@@ -97,14 +102,17 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
     });
   });
 
-  it.effect("embeds in the Policy pages the option tables generated from the kit's options Schemas", () => {
+  it.effect("shows the option tables generated from the kit's options Schemas in the API reference, never in a guide", () => {
     return Effect.gen(function* () {
-      const commands = yield* servedText('docs/policies/commands/');
-      const protection = yield* servedText('docs/policies/protection/');
+      const guide = yield* servedText('docs/policies/commands/');
+      const commandPolicy = yield* servedText('docs/reference/policies/command-policy/');
+      const hookBypass = yield* servedText('docs/reference/policies/hook-bypass/');
 
-      assert.include(commands, 'Refuses the tool run without words');
-      assert.include(protection, 'core.hooksPath');
-      assert.include(protection, 'HUSKY');
+      assert.include(commandPolicy, 'Refuses the tool run without words');
+      assert.include(hookBypass, 'core.hooksPath');
+      assert.include(hookBypass, 'HUSKY');
+      assert.notInclude(guide, 'Refuses the tool run without words');
+      assert.include(guide, `href="${below('docs/reference/policies/command-policy')}"`);
     });
   });
 
@@ -113,7 +121,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       const urls = yield* searchedUrls('fails closed');
 
       // A result links through React Router, which puts the base path in front of the route.
-      assert.include(urls, '/docs/getting-started/how-a-hook-call-is-decided#a-hook-fails-closed');
+      assert.include(urls, '/docs/concepts/how-a-hook-call-is-decided#a-hook-fails-closed');
     });
   });
 });

@@ -1,24 +1,36 @@
 import { assert, describe, it } from '@effect/vitest';
 import { docsPageData } from '@microeinhundert/docs/pages/docs/docs-page/docs-page-queries.ts';
-import { Array, Cause, Effect } from 'effect';
+import { Array, Cause, Effect, Option } from 'effect';
+import type { Folder } from 'fumadocs-core/page-tree';
 import { deserializePageTree } from 'fumadocs-core/source/client';
 
 describe('docsPageData', () => {
-  it.effect('gives the MDX file a docs URL names and the sidebar that lists it, its sections open', () => {
+  it.effect('gives the MDX file a docs URL names and the sidebar that lists it, its tabs holding open sections', () => {
     return Effect.gen(function* () {
       const data = yield* docsPageData('');
 
-      assert.strictEqual(data.path, 'index.mdx');
+      assert.strictEqual(data.path, '(guides)/index.mdx');
       const sidebar = deserializePageTree(data.pageTree);
 
-      const sections = Array.filter(sidebar.children, (node) => {
+      const tabs = Array.filter(sidebar.children, (node) => {
+        return node.type === 'folder' && node.root === true;
+      });
+
+      const guides = Option.getOrThrow(
+        Array.findFirst(tabs, (tab): tab is Folder => {
+          return tab.type === 'folder' && tab.$id === '(guides)';
+        }),
+      );
+
+      const sections = Array.filter(guides.children, (node) => {
         return node.type === 'separator';
       });
 
-      assert.strictEqual(sidebar.children[0]?.$id, 'index.mdx');
+      assert.lengthOf(tabs, 2);
+      assert.strictEqual(Option.getOrThrow(Array.head(guides.children)).$id, '(guides)/index.mdx');
       assert.lengthOf(sections, 8);
       assert.isTrue(
-        Array.every(sidebar.children, (node) => {
+        Array.every(guides.children, (node) => {
           return node.type !== 'folder';
         }),
       );

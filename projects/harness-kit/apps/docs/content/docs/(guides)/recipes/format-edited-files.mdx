@@ -1,0 +1,41 @@
+---
+title: Format every edited file
+description: Run the project's own Prettier on each file the agent edits, right after the edit, without ever blocking it.
+---
+
+**You'll:** format every file the agent edits with your project's Prettier, the moment the edit lands. No formatting noise in diffs, no lint failure at the end of the turn.
+
+## The configuration
+
+<include meta='title="harness.config.ts"'>../../../../examples/recipes/format.config.ts</include>
+
+## Try it
+
+Ask the agent to change `src/cart.ts`. The file is formatted in place after the edit, and the agent reads nothing: <Decision kind="allow" />
+
+When Prettier is not installed, the file stays as it was and a note says why:
+
+```text title="What the session shows"
+format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
+```
+
+<Callout title="It never blocks">`format-on-edit` allows every call and formats once the call is answered. A formatter that fails or is too slow (10 seconds) only leaves a note.</Callout>
+
+## Other formatters
+
+| Preset       | Takes                                |
+| ------------ | ------------------------------------ |
+| `prettier`   | every file                           |
+| `biome`      | files where `biome.json` is          |
+| `oxfmt`      | every file                           |
+| `standardrb` | Ruby files, where `.standard.yml` is |
+| `rubocop`    | Ruby files, where `.rubocop.yml` is  |
+| `gofmt`      | Go files                             |
+| `ruff`       | Python files                         |
+
+List several: the first that takes the edited file runs. [Formatting](/docs/policies/formatting) shows how to write your own, such as `vp fmt`.
+
+## Related
+
+- [Formatting](/docs/policies/formatting): every option.
+- [Run lint before the agent stops](/docs/recipes/lint-before-stop): catch what formatting cannot.

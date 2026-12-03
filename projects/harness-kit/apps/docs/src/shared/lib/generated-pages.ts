@@ -6,8 +6,6 @@ import { Url } from 'effect/http';
 import { GLOSSARY_FILE, glossaryPage } from '#src/shared/model/glossary.ts';
 import { decodeHarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 import { HarnessKitReferenceMissing } from '#src/shared/model/reference-failures.ts';
-import { OPTION_TABLES_FOLDER, optionTablePages } from '#src/shared/model/reference/option-tables.ts';
-import { GLANCE_FOLDER, glancePages } from '#src/shared/model/reference/policy-glance.ts';
 import { REFERENCE_FOLDER, referencePages } from '#src/shared/model/reference/reference-pages.ts';
 import { REPOSITORY_CONFIG } from '#src/shared/model/repository-link.ts';
 
@@ -71,25 +69,22 @@ export const repositoryGlossary = Effect.gen(function* () {
 });
 
 /**
- * The pages the build generates: the reference pages, from harness-kit's reference, the option tables and "At a
- * glance" cards of the built-in Policies, which the Policy pages embed, and the Glossary page from harness-kit's
- * `GLOSSARY.md`.
+ * The pages the build generates: the reference pages, from harness-kit's reference, and the Glossary page from
+ * harness-kit's `GLOSSARY.md`. No hand-written page embeds a generated one: the guides link to the reference.
  */
 export const generatedPages = Effect.gen(function* () {
   const reference = yield* harnessKitReference;
   const references = yield* referencePages(reference);
-  const optionTables = yield* optionTablePages(reference);
-  const glances = yield* glancePages(reference);
   const glossary = yield* repositoryGlossary;
   const glossaryText = yield* glossaryPage(glossary);
 
-  return [...references, ...optionTables, ...glances, glossaryText];
+  return [...references, glossaryText];
 });
 
 /**
  * The folders and files, relative to `content/docs/`, only the build writes, each replaced as a whole.
  */
-export const GENERATED_FOLDERS = [REFERENCE_FOLDER, OPTION_TABLES_FOLDER, GLANCE_FOLDER, GLOSSARY_FILE];
+export const GENERATED_FOLDERS = [REFERENCE_FOLDER, GLOSSARY_FILE];
 
 /**
  * Removes a folder with everything in it, and nothing when it is not there.

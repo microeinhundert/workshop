@@ -34,14 +34,14 @@ describe('The page Markdown route', () => {
   );
 
   it.effect(
-    "keeps a page's own text whole around the cards and tables it embeds, and its glossary terms as written",
+    "keeps a page's own text whole around the tables and links it holds, and its glossary terms as written",
     () => {
       return Effect.gen(function* () {
         const page = yield* markdownAt('docs/policies/commands.md');
 
         assert.include(page.text, '\n\nSome commands should never come from an agent: deleting pods, deploying with Helm, dropping a database, installing with the wrong package manager.\n\n');
-        assert.include(page.text, '## At a glance');
-        assert.include(page.text, '| `allow` |');
+        assert.include(page.text, '](/docs/reference/policies/command-policy)');
+        assert.include(page.text, '| `kubectl` ');
       });
     },
     RENDER_TIMEOUT,
