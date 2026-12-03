@@ -1,8 +1,8 @@
 import { Function, Option, pipe } from 'effect';
 import type { ESTree, SourceCode } from 'vite-plus/lint/plugins';
 
-import { resolveArrayBinding } from './array-method.ts';
 import { isNodeOfType } from './node-types.ts';
+import { resolveExpressionBinding } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 import { constInitializer } from './variable-bindings.ts';
 
@@ -13,5 +13,5 @@ import { constInitializer } from './variable-bindings.ts';
 export const initialObject = (sourceCode: SourceCode, value: ESTree.Argument): Option.Option<ESTree.ObjectExpression> => {
   const expression = unwrapSyntax(value);
 
-  return pipe(resolveArrayBinding(sourceCode, expression), Option.flatMap(constInitializer), Option.map(unwrapSyntax), Option.orElseSome(Function.constant(expression)), Option.filter(isNodeOfType('ObjectExpression')));
+  return pipe(resolveExpressionBinding(sourceCode, expression), Option.flatMap(constInitializer), Option.map(unwrapSyntax), Option.orElseSome(Function.constant(expression)), Option.filter(isNodeOfType('ObjectExpression')));
 };

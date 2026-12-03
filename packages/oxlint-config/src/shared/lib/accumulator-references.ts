@@ -1,7 +1,7 @@
 import { Option } from 'effect';
 import type { ESTree, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
-import { resolveArrayBinding } from './array-method.ts';
+import { resolveExpressionBinding } from './scope.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 import { constInitializer, isAmongVariables, isReassigned } from './variable-bindings.ts';
 
@@ -36,7 +36,7 @@ export const memberRoot = (node: ESTree.Argument): ESTree.Argument => {
  * Whether an expression names the accumulator, directly or through never-reassigned `const` aliases.
  */
 const reachesAccumulator = (sourceCode: SourceCode, node: ESTree.Argument, search: AccumulatorSearch): boolean => {
-  const variable = Option.filter(resolveArrayBinding(sourceCode, node), (candidate) => {
+  const variable = Option.filter(resolveExpressionBinding(sourceCode, node), (candidate) => {
     return !isAmongVariables(search.visited, candidate);
   });
 
