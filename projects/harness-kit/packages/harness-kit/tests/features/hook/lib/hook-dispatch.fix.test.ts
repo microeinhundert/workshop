@@ -5,6 +5,7 @@ import { TestClock } from 'effect/testing';
 import { dispatchHook } from '#src/features/hook/lib/hook-dispatch.ts';
 import { type Policy, PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
+import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { ForgeUnreachable } from '#tests/helpers/stand-in-failures.ts';
 
 /**
@@ -64,6 +65,11 @@ describe('The refusal of a closed Policy that could not decide', () => {
       case: 'fails with a file system reason that stays',
       retry: false,
       run: Function.constant(Effect.fail(fileSystemFailure('BadResource'))),
+    },
+    {
+      case: 'reads a busy file through a helper that dies on it',
+      retry: true,
+      run: Function.constant(absentWhenUnreadable(Effect.fail(fileSystemFailure('Busy'))).pipe(Effect.andThen(Effect.never))),
     },
     {
       case: 'dies',

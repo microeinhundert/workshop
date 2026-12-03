@@ -33,7 +33,7 @@ const PERMANENT_FIX = `A retry meets the same problem: fix what it names (the Po
  * ran out of time or was cut short. Every other reason (a missing file, a permission, a folder where a file is meant)
  * stays until something changes.
  */
-const TRANSIENT_REASONS: readonly string[] = ['Busy', 'TimedOut', 'UnexpectedEof', 'WouldBlock'];
+const TRANSIENT_REASONS: readonly PlatformError.SystemErrorTag[] = ['Busy', 'TimedOut', 'UnexpectedEof', 'WouldBlock'];
 
 /**
  * Whether a typed failure of a Policy can pass on a retry: a file system failure passes when its reason is a transient
@@ -126,7 +126,9 @@ const decide = <Requirements>(policy: Policy<Requirements>, input: HookInput) =>
       return undecided(policy, causeProblem(error), failurePasses(error));
     }),
     Effect.catchDefect((defect) => {
-      return undecided(policy, causeProblem(defect), false);
+      // Only a file system failure of a transient reason, which a helper such as `absentWhenUnreadable` turns into a
+      // defect, can pass on a retry; any other defect stays until the code or the setup changes.
+      return undecided(policy, causeProblem(defect), PlatformError.isPlatformError(defect) && failurePasses(defect));
     }),
   );
 };
