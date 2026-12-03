@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Function, Path, pipe, String } from 'effect';
+import { Effect, FileSystem, Path, pipe, String } from 'effect';
 
 /**
  * The extension of the data React Router writes beside each path it prerenders, which a navigation in the browser loads
@@ -24,7 +24,15 @@ const resourceData = Effect.fn('resourceData')(function* (pages: string) {
       Effect.map((info) => {
         return info.type === 'File';
       }),
-      Effect.orElseSucceed(Function.constFalse),
+      Effect.catchReasons('PlatformError', {
+        NotFound: () => {
+          return Effect.succeed(false);
+        },
+        PermissionDenied: () => {
+          return Effect.succeed(false);
+        },
+      }),
+      Effect.orDie,
     );
   });
 });

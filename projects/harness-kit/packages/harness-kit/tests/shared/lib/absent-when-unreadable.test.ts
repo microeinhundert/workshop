@@ -1,0 +1,52 @@
+import { assert, it } from '@effect/vitest';
+import { Effect, Exit, Option, PlatformError } from 'effect';
+
+import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
+
+/**
+ * A file system failure of the given kind.
+ */
+const failure = (_tag: 'NotFound' | 'PermissionDenied') => {
+  return PlatformError.systemError({
+    _tag,
+    method: 'readFileString',
+    module: 'FileSystem',
+  });
+};
+
+it.effect('a read that succeeds is some', () => {
+  return Effect.gen(function* () {
+    const read = yield* absentWhenUnreadable(Effect.succeed('text'));
+
+    assert.deepStrictEqual(read, Option.some('text'));
+  });
+});
+
+it.effect('a missing path is none', () => {
+  return Effect.gen(function* () {
+    const read = yield* Effect.fail(failure('NotFound')).pipe(absentWhenUnreadable);
+
+    assert.deepStrictEqual(read, Option.none());
+  });
+});
+
+it.effect('an unreadable path is none', () => {
+  return Effect.gen(function* () {
+    const read = yield* Effect.fail(failure('PermissionDenied')).pipe(absentWhenUnreadable);
+
+    assert.deepStrictEqual(read, Option.none());
+  });
+});
+
+it.effect('any other failure is a defect, not an absent path', () => {
+  return Effect.gen(function* () {
+    const exit = yield* Effect.fail(
+      PlatformError.badArgument({
+        method: 'readFileString',
+        module: 'FileSystem',
+      }),
+    ).pipe(absentWhenUnreadable, Effect.exit);
+
+    assert.isTrue(Exit.hasDies(exit));
+  });
+});

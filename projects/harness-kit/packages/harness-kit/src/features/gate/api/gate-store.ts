@@ -4,6 +4,7 @@ import { Digest } from 'effect/crypto';
 import { GateFailed } from '#src/features/gate/model/gate-failures.ts';
 import { RECORD_SUFFIX, type RunId, RunIdSchema } from '#src/features/gate/model/gate-run-id.ts';
 import { FOLDER_MODE, temporaryStateRoot, trusted } from '#src/features/session/api/state-entry.ts';
+import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
@@ -240,7 +241,7 @@ export const entryAge = Effect.fn('entryAge')(function* (mutex: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const now = yield* DateTime.now;
 
-  const info = yield* Effect.option(fileSystem.stat(mutex));
+  const info = yield* absentWhenUnreadable(fileSystem.stat(mutex));
 
   return pipe(
     info,

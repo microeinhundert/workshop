@@ -1,5 +1,6 @@
 import { Array, Effect, FileSystem, Option, Order, Path, String } from 'effect';
 
+import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
@@ -12,7 +13,7 @@ export interface RuleFile {
 }
 
 /**
- * The real path of a folder, or the folder as given when it cannot be resolved.
+ * The real path of a folder, or the folder as given when it is missing.
  */
 const realOrGiven = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -51,7 +52,7 @@ const HOME_AND_CONFIG = Effect.gen(function* () {
  */
 const isFolder = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const info = yield* Effect.option(fileSystem.stat(folder));
+  const info = yield* absentWhenUnreadable(fileSystem.stat(folder));
 
   return Option.exists(info, (found) => {
     return found.type === 'Directory';
