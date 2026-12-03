@@ -1356,7 +1356,7 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   SchemaAST: `
       collectSentinels getAST getCandidateIndex getConstructorDescriptor getLastEncoding isMutable
       isOptional mutable requiresOwnProperty resolve resolveDescription resolveIdentifier
-      resolveTitle templateLiteralParser
+      resolveTitle templateLiteralParser toEncoded
   `,
   SchemaGetter: `
       makeTreeRecord withDefault
