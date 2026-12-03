@@ -48,6 +48,15 @@ jobs:
         run: npm ci
       - name: Install the browser
         run: npx playwright install --with-deps --only-shell chromium
+      # The Site names only system fonts (-apple-system, Segoe UI, Roboto, Helvetica Neue, sans-serif), so the screenshots
+      # show whichever font the machine resolves them to. The baselines were captured where fontconfig resolves all of
+      # them to Inter; the runner has no Inter and falls back to DejaVu or Liberation, which shifted every screenshot (#846).
+      - name: Install the fonts the baselines were captured with
+        run: |
+          sudo apt-get install --yes --no-install-recommends fonts-inter
+          sudo cp assets/fontconfig/56-prefer-inter.conf /etc/fonts/conf.d/
+          sudo fc-cache --force
+          test "$(fc-match 'Segoe UI' family)" = "Inter"
       - name: Run the fixed case
         run: |
           npm run browser-tests -- run --results results
