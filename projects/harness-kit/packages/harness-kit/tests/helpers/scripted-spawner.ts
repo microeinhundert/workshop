@@ -1,6 +1,8 @@
 import { Array, type Duration, Effect, Function, Match, PlatformError, Ref, Sink, Stream } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
+import { exitStatusOf } from '#tests/helpers/exit-status.ts';
+
 /**
  * A spawner whose every process has the given standard output and standard error and whose exit is the given effect;
  * each spawn first runs `spawned`.
@@ -12,6 +14,7 @@ const spawnerOf = (exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, Platfor
       ChildProcessSpawner.makeHandle({
         all: output,
         exitCode,
+        exitStatus: exitStatusOf(exitCode),
         getInputFd: () => {
           return Sink.drain;
         },

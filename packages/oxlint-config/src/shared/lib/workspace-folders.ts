@@ -41,26 +41,23 @@ export const workspaceGlobs = Effect.fn('workspaceGlobs')(function* (root: strin
 const NEGATION = '!';
 
 /**
- * The patterns that leave out the folders a negated workspace glob (`!packages/sandbox`) names: the folders
- * themselves, so they are not read, and their manifests.
+ * The `!` rules of `FileSystem.glob` that leave out the folders a negated workspace glob (`!packages/sandbox`) names:
+ * the folders themselves, so they are not read, and their manifests.
  */
 const excludedBy = (negated: readonly string[]): readonly string[] => {
   return Array.flatMap(negated, (glob) => {
-    const folders = pipe(glob, String.slice(NEGATION.length));
-
-    return [folders, `${folders}/package.json`];
+    return [glob, `${glob}/package.json`];
   });
 };
 
 /**
  * The folders, relative to the root, that a workspace glob names and that hold a `package.json`, sorted, leaving out
- * those the exclusion patterns match.
+ * those the `!` rules of `exclude` match.
  */
 export const workspaceFolders = Effect.fn('workspaceFolders')(function* (root: string, glob: string, exclude: readonly string[] = []) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const manifests = yield* fileSystem.glob(`${glob}/package.json`, {
-    exclude,
+  const manifests = yield* fileSystem.glob([`${glob}/package.json`, ...exclude], {
     root,
   });
 

@@ -1,6 +1,8 @@
 import { Array, Effect, Function, Layer, MutableRef, Option, PlatformError, Predicate, Schema, Sink, Stream } from 'effect';
 import { type ChildProcess, ChildProcessSpawner } from 'effect/process';
 
+import { exitStatusOf } from '#tests/helpers/exit-status.ts';
+
 /**
  * One call of the scripted `gh`: its arguments and what it read on standard input.
  */
@@ -70,6 +72,7 @@ export const finishedHandle = (reply: GhReply) => {
   return ChildProcessSpawner.makeHandle({
     all: Stream.merge(stdout, stderr),
     exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(reply.exitCode)),
+    exitStatus: exitStatusOf(Effect.succeed(ChildProcessSpawner.ExitCode(reply.exitCode))),
     getInputFd: Function.constant(Sink.drain),
     getOutputFd: Function.constant(Stream.empty),
     isRunning: Effect.succeed(false),
@@ -188,6 +191,7 @@ export const hangingGh = Layer.succeed(
       ChildProcessSpawner.makeHandle({
         all: Stream.never,
         exitCode: Effect.never,
+        exitStatus: exitStatusOf(Effect.never),
         getInputFd: Function.constant(Sink.drain),
         getOutputFd: Function.constant(Stream.never),
         isRunning: Effect.succeed(true),

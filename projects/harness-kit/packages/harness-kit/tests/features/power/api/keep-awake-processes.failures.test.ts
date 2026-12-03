@@ -3,6 +3,7 @@ import { Array, Effect, Function, Match, Option, pipe, PlatformError, Predicate,
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes.ts';
+import { exitStatusOf } from '#tests/helpers/exit-status.ts';
 
 /**
  * A spawner whose every process prints the given text and ends with the given exit.
@@ -13,6 +14,7 @@ const spawnerOf = (stdout: string, exitCode: Effect.Effect<ChildProcessSpawner.E
       ChildProcessSpawner.makeHandle({
         all: Stream.empty,
         exitCode,
+        exitStatus: exitStatusOf(exitCode),
         getInputFd: () => {
           return Sink.drain;
         },

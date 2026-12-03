@@ -29,6 +29,10 @@ const exitingSpawner = (commands: Ref.Ref<readonly ChildProcess.Command[]>, exit
       ChildProcessSpawner.makeHandle({
         all: Stream.empty,
         exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
+        exitStatus: Effect.succeed({
+          _tag: 'Exited',
+          code: ChildProcessSpawner.ExitCode(exitCode),
+        }),
         getInputFd: () => {
           return Sink.drain;
         },

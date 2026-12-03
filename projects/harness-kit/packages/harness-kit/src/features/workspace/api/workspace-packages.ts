@@ -59,7 +59,8 @@ const decodeRootManifest = Schema.decodeEffect(Schema.fromJsonString(RootManifes
 const NEGATED_GLOB = '!';
 
 /**
- * The globs that find the workspace manifests, and the patterns of what they leave out.
+ * The globs that find the workspace manifests, and the `!` rules of `FileSystem.glob` that leave out what a negated
+ * workspace glob names.
  */
 interface ManifestGlobs {
   readonly exclude: readonly string[];
@@ -127,9 +128,7 @@ const manifestGlobsOf = (globs: readonly string[]): ManifestGlobs => {
 
   return {
     exclude: Array.flatMap(negated, (glob) => {
-      const folders = pipe(glob, String.slice(NEGATED_GLOB.length));
-
-      return [folders, `${folders}/package.json`];
+      return [glob, `${glob}/package.json`];
     }),
     include: Array.map(included, (glob) => {
       return `${glob}/package.json`;
@@ -186,8 +185,7 @@ const manifestPaths = Effect.fnUntraced(function* (root: string, manifests: Opti
   const found = yield* Effect.forEach(
     include,
     (glob) => {
-      return fileSystem.glob(glob, {
-        exclude,
+      return fileSystem.glob([glob, ...exclude], {
         root,
       });
     },

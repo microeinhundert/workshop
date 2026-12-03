@@ -55,6 +55,7 @@ const failingExitSpawner = (failure: PlatformError.PlatformError) => {
       ChildProcessSpawner.makeHandle({
         all: Stream.empty,
         exitCode: Effect.fail(failure),
+        exitStatus: Effect.fail(failure),
         getInputFd: () => {
           return Sink.drain;
         },

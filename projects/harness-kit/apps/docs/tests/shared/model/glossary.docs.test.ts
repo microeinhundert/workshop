@@ -37,8 +37,7 @@ layer(NodeServices.layer)("harness-kit's glossary", (it) => {
       const glossary = yield* repositoryGlossary;
       const root = yield* workspaceRoot(import.meta.dirname);
 
-      const others = yield* fileSystem.glob(OTHER_GLOSSARIES, {
-        exclude: [GLOSSARY_SOURCE],
+      const others = yield* fileSystem.glob([OTHER_GLOSSARIES, `!${GLOSSARY_SOURCE}`], {
         root,
       });
 

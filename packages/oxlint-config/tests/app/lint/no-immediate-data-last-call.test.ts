@@ -16,7 +16,7 @@ ruleTester.run('house/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import { String } from 'effect';\nconst ts = String.endsWith('.ts')(file);",
       errors: [
         {
-          messageId: 'pipe',
+          messageId: 'dataFirst',
         },
       ],
     },
@@ -32,7 +32,7 @@ ruleTester.run('house/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import * as Str from 'effect/String';\nconst ts = Str.startsWith('a')(file);",
       errors: [
         {
-          messageId: 'pipe',
+          messageId: 'dataFirst',
         },
       ],
     },
@@ -40,7 +40,7 @@ ruleTester.run('house/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import * as effect from 'effect';\nconst ts = effect.String.includes('a')(file);",
       errors: [
         {
-          messageId: 'pipe',
+          messageId: 'dataFirst',
         },
       ],
     },
@@ -48,7 +48,7 @@ ruleTester.run('house/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import { endsWith } from 'effect/String';\nconst ts = endsWith('.ts')(file);",
       errors: [
         {
-          messageId: 'pipe',
+          messageId: 'dataFirst',
         },
       ],
     },
@@ -56,7 +56,7 @@ ruleTester.run('house/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import { String as Str } from 'effect';\nconst ts = Str.padStart(3, '0')(file);",
       errors: [
         {
-          messageId: 'pipe',
+          messageId: 'dataFirst',
         },
       ],
     },
@@ -64,7 +64,7 @@ ruleTester.run('house/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import { String } from 'effect';\nconst found = String.match(/a/u)(file);",
       errors: [
         {
-          messageId: 'pipe',
+          messageId: 'dataFirst',
         },
       ],
     },
@@ -72,7 +72,7 @@ ruleTester.run('house/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import { String } from 'effect';\nconst at = String.indexOf('a')(file);",
       errors: [
         {
-          messageId: 'pipe',
+          messageId: 'dataFirst',
         },
       ],
     },
@@ -80,7 +80,7 @@ ruleTester.run('house/no-immediate-data-last-call', noImmediateDataLastCall, {
       code: "import { String } from 'effect';\nconst again = String.repeat(2)(file);",
       errors: [
         {
-          messageId: 'pipe',
+          messageId: 'dataFirst',
         },
       ],
     },

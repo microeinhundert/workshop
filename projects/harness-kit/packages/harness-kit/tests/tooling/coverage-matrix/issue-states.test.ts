@@ -4,6 +4,7 @@ import { Array, Effect, Fiber, Layer, Predicate, Ref, Sink, Stream } from 'effec
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
+import { exitStatusOf } from '#tests/helpers/exit-status.ts';
 import { GH_DEADLINE, IssueStates } from '#tooling/coverage-matrix/issue-states.ts';
 
 /**
@@ -54,6 +55,7 @@ const fakeSpawner = (run: FakeRun, commandLines: Ref.Ref<readonly string[]>) => 
     const handle = ChildProcessSpawner.makeHandle({
       all: Stream.empty,
       exitCode: run.exitCode,
+      exitStatus: exitStatusOf(run.exitCode),
       getInputFd: () => {
         return Sink.drain;
       },
