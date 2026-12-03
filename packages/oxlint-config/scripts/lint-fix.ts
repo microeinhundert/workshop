@@ -1,6 +1,8 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Array, Console, Effect, Function, Option, Stdio } from 'effect';
 
+import { unknownPackages } from '../src/shared/lib/lint-fix-request.ts';
+import { PackageNotNamed } from './lint-rule-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
 
 /**
@@ -96,12 +98,25 @@ const fixPackage = Effect.fn('fixPackage')(function* ({ directory, name }: Linte
 
 /**
  * The packages named on the command line by package name (`@microeinhundert/effect-kit @microeinhundert/test-kit`), every package of the workspace
- * when none is named.
+ * when none is named. It fails on a name that is no package's name (a folder name such as `oxlint-config`), which would
+ * select nothing and fix 0 packages.
  */
 const chosenPackages = Effect.gen(function* () {
   const stdio = yield* Stdio.Stdio;
   const only = yield* stdio.args;
   const all = yield* lintedPackages();
+
+  const packageNames = Array.map(all, ({ name }) => {
+    return name;
+  });
+
+  const unknown = unknownPackages(only, packageNames);
+
+  if (Array.isReadonlyArrayNonEmpty(unknown)) {
+    return yield* PackageNotNamed.make({
+      message: `No linted package is named ${Array.join(unknown, ', ')}. Packages are named by package name (${Array.join(packageNames, ' ')}).`,
+    });
+  }
 
   return Array.filter(all, ({ name }) => {
     return Array.isReadonlyArrayEmpty(only) || Array.contains(only, name);

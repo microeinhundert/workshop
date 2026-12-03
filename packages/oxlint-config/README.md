@@ -67,7 +67,7 @@ Oxlint reads no CSS, so the form of a stylesheet's comments (`docs/conventions.m
 
 ## Applying every lint fix
 
-`npm run lint:fix -- [package...]` (in `packages/oxlint-config`) fixes the workspace packages named by package name (`npm run lint:fix -- @microeinhundert/atlas-site`), all of them without a name, in one run: it repeats `effect-tsgo --tsrs-lint vp lint --fix --fix-suggestions .` in each package until the report stops changing (at most six passes), since one fix can orphan an import or unlock another rule's fix, and then runs `vp fmt` over the package. It prints what no fix could repair. A plain `vp lint --fix` drops no orphaned import (`--fix-suggestions` does), fixes nothing outside its path arguments (`.` is needed), and leaves the output unformatted. Suggested fixes can change behavior, so review the diff it leaves.
+`npm run lint:fix -- [package...]` (in `packages/oxlint-config`) fixes the workspace packages named by package name (`npm run lint:fix -- @microeinhundert/atlas-site`), all of them without a name, in one run (a name that is no package's name, such as the folder name `oxlint-config`, fails the run and lists the package names, instead of fixing 0 packages): it repeats `effect-tsgo --tsrs-lint vp lint --fix --fix-suggestions .` in each package until the report stops changing (at most six passes), since one fix can orphan an import or unlock another rule's fix, and then runs `vp fmt` over the package. It prints what no fix could repair. A plain `vp lint --fix` drops no orphaned import (`--fix-suggestions` does), fixes nothing outside its path arguments (`.` is needed), and leaves the output unformatted. Suggested fixes can change behavior, so review the diff it leaves.
 
 ## A rule that crashes
 

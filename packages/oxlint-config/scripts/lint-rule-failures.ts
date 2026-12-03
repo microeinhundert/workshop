@@ -11,3 +11,15 @@ export class RuleNotNamed extends Schema.TaggedError<
 >()('RuleNotNamed', {
   message: Schema.String,
 }) {}
+
+/**
+ * The command line named a package the workspace does not have.
+ */
+export class PackageNotNamed extends Schema.TaggedError<
+  PackageNotNamed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('PackageNotNamed', {
+  message: Schema.String,
+}) {}
