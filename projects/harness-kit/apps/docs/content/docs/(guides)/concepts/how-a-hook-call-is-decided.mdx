@@ -3,9 +3,11 @@ title: How a hook call is decided
 description: What happens between Claude Code calling a hook and the agent reading its answer, and why a hook never lets a call through by accident.
 ---
 
-Claude Code calls a hook at fixed points of a session and reads its answer from the exit code and output. harness-kit turns each call into a list of Policies, each deciding one thing, and merges their answers:
+**What happens between Claude Code calling a hook and the agent reading its answer?** harness-kit picks the Policies that apply to the call, runs them together, and merges their Decisions into one answer. A failure never lets a call through by accident.
 
 <HookFlow />
+
+Claude Code calls a hook at fixed points of a session and reads its answer from the exit code and output.
 
 ## The hook events
 
@@ -58,9 +60,9 @@ Blocked: this commit would land on main, a shared branch.
 Fix: Move the work onto a branch of its own first: git switch -c <task type>/<issue key>-<slug>, then commit.
 ```
 
-## A hook fails closed
+## When a hook fails, the call is refused
 
-Claude Code lets a tool call run when its hook exits with any code other than 0 (allow) or 2 (block), and when the hook outlasts its timeout. harness-kit makes sure neither happens by accident.
+Claude Code lets a tool call run when its hook exits with any code other than 0 (allow) or 2 (block), and when the hook outlasts its timeout. harness-kit makes sure neither happens by accident. Each case below ends in a refusal or a logged exception, never a silent pass.
 
 <Accordions>
 <Accordion title="A Policy that fails or runs out of time">
@@ -85,7 +87,7 @@ If the kit's bundle is not installed, the `PreToolUse` entry blocks every tool c
 </Accordion>
 </Accordions>
 
-## A broken configuration
+## If the configuration is broken
 
 A configuration that is missing, cannot be loaded, is invalid or [loosens one it extends](/docs/concepts/configuration#extending-a-central-configuration) is not ignored. Until it is fixed:
 

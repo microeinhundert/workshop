@@ -3,7 +3,7 @@ title: Stop checks and hand-off
 description: stop-command, work-saved and the hand-off checks keep the agent working until lint passes, the work is saved and the pull request and issue tell the truth.
 ---
 
-"Done" from an agent should mean done: the checks pass, the work is committed and pushed, and the pull request and issue tell the truth. These Policies check that when the agent tries to end its turn, and keep it going with the reason and fix: <Decision kind="deny">block-stop</Decision>
+Make "done" from an agent mean done: the checks pass, the work is committed and pushed, and the pull request and issue tell the truth. These Policies check that when the agent tries to end its turn, and keep it going with the reason and the fix: <Decision kind="deny">block-stop</Decision>
 
 <Callout title="Three rules every stop check follows">
   A session that touched nothing is never judged; a stop waits for background agents the session launched; and each check blocks only once for each state of what it objects to, so the agent is never stuck in a loop. [Sessions and stop
@@ -15,24 +15,22 @@ description: stop-command, work-saved and the hand-off checks keep the agent wor
   [`references`](/docs/reference/policies/references), [`status-sync`](/docs/reference/policies/status-sync), [`tracker-fields`](/docs/reference/policies/tracker-fields).
 </Callout>
 
-## Try it in a recipe
+## Configure the stop checks
+
+The first two entries need only git; the hand-off checks need a [forge](/docs/adapters/github), a [tracker](/docs/adapters/jira) or both.
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/stop-checks.config.ts</include>
 
 <Cards>
   <Card title="Recipe: run lint before the agent stops" href="/docs/recipes/lint-before-stop" />
   <Card title="Recipe: status synced with the pull request" href="/docs/recipes/issue-keys" />
 </Cards>
 
-## Example
-
-<include meta='title="harness.config.ts"'>../../../../examples/policies/stop-checks.config.ts</include>
-
 ## `stop-command`
 
 Runs a command, typically lint or tests, scoped to what the session changed, and blocks the stop when it fails. Fails closed, with a 5-minute timeout.
 
-<Callout title="API reference">Every option of [`stop-command`](/docs/reference/policies/stop-command), with its type and default.</Callout>
-
-Changed means committed since the base, plus uncommitted, plus untracked. Here the base is the commit the session started on, which fills in `{diff_base}`. The full output is kept in the session state and named in the message:
+Changed means committed since the base, plus uncommitted, plus untracked. The base is the commit the session started on, which fills in `{diff_base}`. The full output is kept in the session state and named in the message:
 
 ```text title="What the agent reads"
 `npx turbo run lint --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]` failed (exit 1). Fix these issues:
@@ -43,13 +41,13 @@ The full output is in /work/repository/.git/harness-kit/session-1/stop-output/li
 Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]` in /work/repository checks them.
 ```
 
+<Callout title="API reference">Every option of [`stop-command`](/docs/reference/policies/stop-command), with its type and default.</Callout>
+
+**Turn it off** by removing the entry. A command that cannot run blocks the stop, since the check fails closed.
+
 ## `work-saved`
 
-Blocks a stop while a branch the session touched has uncommitted changes or commits no remote has. Fails open.
-
-<Callout title="API reference">Every option of [`work-saved`](/docs/reference/policies/work-saved), with its type and default.</Callout>
-
-Deploy branches of the repository's project are left alone too.
+Blocks a stop while a branch the session touched has uncommitted changes or commits no remote has. Fails open. Deploy branches of the repository's project are left alone.
 
 ```text title="What the agent reads"
 `feat/abc-1-docs` in /work/repository holds work that is only on this machine: 2 changed file(s) not committed.
@@ -58,25 +56,43 @@ Push: git push -u origin HEAD
 Commit and push without asking; if the work rightly stays local, say why in your hand-off.
 ```
 
+<Callout title="API reference">Every option of [`work-saved`](/docs/reference/policies/work-saved), with its type and default.</Callout>
+
+**Turn it off** by removing the entry.
+
 ## Hand-off checks
 
-Four more checks look at what a turn hands off to people. They need a [forge](/docs/adapters/github), a [tracker](/docs/adapters/jira) or both, and each fails open within 30 seconds (`references`: 10).
-
-| Check            | When                                                | What it wants                                                                                                                                                                                                                                                                                                  |
-| ---------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pull-request`   | at a stop, and after `gh pr create` or `gh pr edit` | every pushed work branch has a pull request (`exists`); an open one carries the branch's commits, a body edited after its last commit, no unanswered review thread, and is out of draft once marked finished (`currency`); its body starts with the issue's URL (`body`). Each section turns off with `false`. |
-| `references`     | at a stop                                           | the final reply links every issue key, `#123`, `owner/repo#123` and "PR 123" it names, instead of naming them bare                                                                                                                                                                                             |
-| `status-sync`    | at a stop                                           | each issue's status matches its pull request's stage, by `roles` you map to your workflow's statuses                                                                                                                                                                                                           |
-| `tracker-fields` | after a call that wrote to the tracker              | an issue in progress has an owner, a description, an estimate and a sprint, as each project requires                                                                                                                                                                                                           |
+Four more checks look at what a turn hands off to people. They need a [forge](/docs/adapters/github), a [tracker](/docs/adapters/jira) or both, and each fails open within 30 seconds (`references`: 10). The [GitHub](/docs/adapters/github) and [Jira](/docs/adapters/jira) pages show them with their trackers.
 
 <include meta='title="harness.config.ts"'>../../../../examples/policies/hand-off.config.ts</include>
 
-The [GitHub](/docs/adapters/github) and [Jira](/docs/adapters/jira) pages show these checks with their trackers.
+Like every refusal, each ends with a `Fix:` line; a check has no quoted message here, so read its reference page for the defaults.
 
-## Turning them off
+### `pull-request`
 
-Remove the entry. A stop check that cannot run its command, or a git that cannot read the folder, blocks the stop by its fail mode: `stop-command` closed, the others open. To let one stop through for a session, the person starts Claude Code with the entry's [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) variable.
+Runs at a stop, and after `gh pr create` or `gh pr edit`. It wants three things, each its own section that you turn off with `false`:
+
+- `exists`: every pushed work branch has a pull request;
+- `currency`: an open one carries the branch's commits, has a body edited after its last commit and no unanswered review thread, and is out of draft once marked finished;
+- `body`: its body starts with the issue's URL.
+
+**Turn it off** by removing the entry, or one section with `false`.
+
+### `references`, `status-sync` and `tracker-fields`
+
+| Check            | When it runs                           | What it wants                                                                                                      |
+| ---------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `references`     | at a stop                              | the final reply links every issue key, `#123`, `owner/repo#123` and "PR 123" it names, instead of naming them bare |
+| `status-sync`    | at a stop                              | each issue's status matches its pull request's stage, by `roles` you map to your workflow's statuses               |
+| `tracker-fields` | after a call that wrote to the tracker | an issue in progress has an owner, a description, an estimate and a sprint, as each project requires               |
+
+**Turn one off** by removing its entry.
+
+## Let one stop through
+
+A check blocks a stop by its fail mode when it cannot run its command, or git cannot read the folder: `stop-command` closed, the others open. To let one stop through for a session, the person starts Claude Code with the entry's [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) variable.
 
 ## Related
 
 - [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks): Touches and the once-per-state rule.
+- [Troubleshooting](/docs/troubleshooting): the common messages and how to clear them.

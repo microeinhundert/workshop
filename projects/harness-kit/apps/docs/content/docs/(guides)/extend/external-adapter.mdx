@@ -3,14 +3,17 @@ title: Writing an external Policy or adapter
 description: Decide hook calls, or stand in for an issue tracker, with an executable in any language that speaks harness-kit's protocol.
 ---
 
-An executable can do two jobs for harness-kit:
+**You'll:** build two executables as shell scripts, an **external Policy** that decides hook calls and an **adapter** that stands in for an issue tracker. Any language works the same way.
 
-- decide hook calls as an **external Policy**;
-- answer for a forge, a tracker or a project catalog as an **adapter**.
+<Callout title="Before you start">
 
-Both read one JSON object on standard input and write one on standard output, as the [protocol](/docs/extend/protocol) describes. This guide builds one of each as a shell script; any language works the same way.
+- A working `harness.config.ts` (see the [quick start](/docs/getting-started/quick-start)).
+- Executables that read one JSON object on standard input and write one on standard output, as the [protocol](/docs/extend/protocol) describes.
+- Permission to make the script executable (`chmod +x`), and anything it needs, such as a token, in its environment.
 
-## An external Policy
+</Callout>
+
+## Refuse forced pushes with an external Policy
 
 The kit runs the executable as `<executable> decide` for every call the Policy applies to, with the call on standard input. This one refuses a forced push and allows everything else:
 
@@ -22,13 +25,14 @@ The kit runs the executable as `<executable> decide` for every call the Policy a
 2. **It answers `decide`** with `{"decision": …}`, a [Decision](/docs/concepts/policies-and-decisions#decisions) tagged by `_tag`: `Allow`, `Deny` with `reason` and `fix`, `Ask` with `reason`, `Context` with `text`, or `BlockStop` with `reason` and `fix`.
 3. **Anything else exits with 2**, a setup problem, with the reason on standard error.
 
-The configuration names the script under `adapters`, with a path relative to the configuration, and runs it with the built-in [`external`](/docs/reference/policies/external) Policy for `Bash` calls before they run:
+Name the script under `adapters`, with a path relative to the configuration, and run it with the built-in [`external`](/docs/reference/policies/external) Policy for `Bash` calls before they run:
 
 <include meta='title="harness.config.ts"'>../../../../examples/guides/external-policy.config.ts</include>
 
-Make the script executable (`chmod +x adapters/no-force-push`), then try it:
+Make the script executable, then check it:
 
 ```sh
+chmod +x adapters/no-force-push
 npx harness-kit config check
 npx harness-kit explain < payload.json
 ```
@@ -40,9 +44,7 @@ A forced push rewrites history others build on.
 Fix: Push without --force, or ask a person to.
 ```
 
-The `external` Policy fails closed: a script that crashes, prints something that is not a Decision, or outlasts its time limit (the entry's `timeoutMillis`, 10 seconds by default, or the adapter's own when that is shorter) refuses the call and names the problem. Open it with the entry's `failMode: 'open'` for a check that should never block.
-
-## A tracker adapter
+## Answer for a tracker with an adapter
 
 An adapter stands in for one of the kit's contracts. This tracker answers `capabilities` and `get_issue` from a fixed list; a real one would ask your tracker's API, with a token read from its environment:
 
@@ -53,11 +55,11 @@ An adapter stands in for one of the kit's contracts. This tracker answers `capab
 - `capabilities` tells the kit the key pattern of its issues, the URL of each issue, and which command lines and MCP tools write to it (none here).
 - `get_issue` answers with the issue's fields, or exits with 1 and the error kind `not_found`, which the kit tells apart from every other failure.
 
-`harness-kit protocol schema` prints the exact shape of every request and answer.
-
-The configuration names it `tracker`, which makes it the tracker every Policy and `harness-kit tracker` use:
+Name it `tracker`, which makes it the tracker every Policy and `harness-kit tracker` use:
 
 <include meta='title="harness.config.ts"'>../../../../examples/guides/external-tracker.config.ts</include>
+
+Then read an issue through it:
 
 ```sh
 npx harness-kit tracker show OPS-1
@@ -78,7 +80,14 @@ npx harness-kit tracker show OPS-1
 The certificates expire on Friday.
 ```
 
-An operation the adapter does not list is never called: the kit fails it as unsupported, or falls back where it can (a `count` by paging through `search`). So start with the operations the Policies you use need, and add more as you go.
+## If something goes wrong
+
+- **The script crashes, prints something that is not a Decision, or runs too long.** The `external` Policy fails closed: it refuses the call and names the problem. The time limit is the entry's `timeoutMillis` (10 seconds by default, or the adapter's own when that is shorter).
+- **The check should never block.** Open it with the entry's `failMode: 'open'`.
+- **`config check` reports the adapter as broken.** Run the script by hand with the operation as its argument and a request on standard input, and read standard error.
+- **An operation fails as unsupported.** The adapter does not list it under `capabilities`. The kit never calls an unlisted operation: it fails it as unsupported, or falls back where it can (a `count` by paging through `search`). Start with the operations the Policies you use need, and add more as you go.
+
+`harness-kit protocol schema` prints the exact shape of every request and answer.
 
 ## Related
 

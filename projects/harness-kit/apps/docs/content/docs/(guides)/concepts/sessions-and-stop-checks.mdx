@@ -3,9 +3,11 @@ title: Sessions and stop checks
 description: How harness-kit remembers what a session changed, and why a stop check never nags a session that touched nothing.
 ---
 
-Some checks belong at the end of a turn: has lint passed, is the work committed, does the pull request describe it. harness-kit runs these as **stop checks**, Policies on the `Stop` event that can keep the agent working. Three rules make them useful instead of annoying, and all three rest on what the kit remembers about each session.
+**When does a stop check keep the agent working, and when does it let it stop?**
 
-## Session state
+A **stop check** is a Policy on the `Stop` event that objects at the end of a turn: lint has not passed, the work is not committed, the pull request does not describe it. It judges only what the session changed, objects once per state, and waits for background agents.
+
+## What the kit remembers about a session
 
 Each Claude Code session gets its own folder of small records, `.git/harness-kit/<session id>/`, inside the git directory of the working copy it runs in. So it is never committed, each git worktree has its own, and deleting the clone removes it.
 
@@ -19,7 +21,7 @@ The folders are readable by their owner only. The kit refuses to read or write t
 </Accordion>
 </Accordions>
 
-## Touches
+## What counts as a change: Touches
 
 A **Touch** is the kit's record that the session changed a branch in a working copy. The kit records one, without any configuration:
 
@@ -29,7 +31,7 @@ A **Touch** is the kit's record that the session changed a branch in a working c
 
 A file outside any repository, or a detached `HEAD`, records nothing.
 
-## The three rules of a stop check
+## When a stop check blocks and when it lets go
 
 1. **A session with no Touch is never judged.** A session that only read, answered a question or ran commands is allowed to stop at once. A check judges only the branches the session touched.
 2. **It waits for background agents.** While the transcript shows a background agent the session launched and no notice that it finished, the stop is allowed and judged again at the next stop, since the agent's work is not done yet.
@@ -50,7 +52,7 @@ Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...
   <Card title="Recipe: run lint before the agent stops" href="/docs/recipes/lint-before-stop" />
 </Cards>
 
-## Which checks are stop checks
+## Which Policies are stop checks
 
 - [`stop-command`](/docs/policies/stop-checks-and-hand-off#stop-command) runs a command, such as lint or tests, scoped to what changed.
 - [`work-saved`](/docs/policies/stop-checks-and-hand-off#work-saved) wants the work committed and pushed.

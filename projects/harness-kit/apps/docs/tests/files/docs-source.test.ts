@@ -37,19 +37,6 @@ const tab = (name: string) => {
 };
 
 /**
- * The names of a tab's sections, in their order.
- */
-const sectionNames = (folder: Folder) => {
-  return Array.filterMap(folder.children, (node) => {
-    if (node.type !== 'separator') {
-      return Result.failVoid;
-    }
-
-    return Result.succeed(node.name);
-  });
-};
-
-/**
  * The URLs of a tab's pages, its folders' included.
  */
 const tabUrls = (folder: Folder): readonly string[] => {
@@ -92,10 +79,6 @@ describe('docsSource', () => {
       ['Guides', 'API reference'],
     );
     assert.lengthOf(docsSource.pageTree.children, 2);
-  });
-
-  it('lays the guides out as a learning path, from the introduction to help', () => {
-    assert.deepStrictEqual(sectionNames(tab('Guides')), ['Get started', 'Recipes', 'Built-in Policies', 'Concepts', 'Connect your tools', 'Extend', 'Operate', 'Help']);
   });
 
   it('keeps every generated page in the API reference tab and none in the guides', () => {

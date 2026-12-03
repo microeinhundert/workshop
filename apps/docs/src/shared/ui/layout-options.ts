@@ -1,12 +1,29 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { DOCS_TITLE, REPOSITORY_URL } from 'virtual:docs-site';
+import { createElement, type ReactElement } from 'react';
+import { CONTRIBUTION, DOCS_TITLE, REPOSITORY_URL } from 'virtual:docs-site';
 
 /**
- * What every layout of the site shares: the title in the navigation bar and the link to the repository.
+ * The project's logo mark beside its name, as the navigation bar shows them: the mark in the accent colour, the name as
+ * its wordmark.
+ */
+export const NAV_TITLE: ReactElement = createElement(
+  'span',
+  {
+    className: 'inline-flex items-center gap-2 font-semibold tracking-[-0.015em]',
+  },
+  createElement(CONTRIBUTION.brand.mark, {
+    className: 'size-5 shrink-0 text-fd-primary',
+  }),
+  DOCS_TITLE,
+);
+
+/**
+ * What every layout of the site shares: the logo mark and the name in the navigation bar, and the link to the
+ * repository.
  */
 export const LAYOUT_OPTIONS: BaseLayoutProps = {
   githubUrl: REPOSITORY_URL,
   nav: {
-    title: DOCS_TITLE,
+    title: NAV_TITLE,
   },
 };

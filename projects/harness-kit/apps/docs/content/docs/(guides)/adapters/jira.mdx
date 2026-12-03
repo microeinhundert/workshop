@@ -3,31 +3,70 @@ title: Jira
 description: Use Jira Cloud as the tracker, over Jira's REST API with an API token, for the hand-off checks and harness-kit tracker.
 ---
 
-Teams that plan in Jira can give harness-kit a Jira Cloud site as its **tracker**. The adapter talks to Jira's REST API directly, so it needs no CLI: only the site, an account's email address and an API token.
+**You'll:** give harness-kit a Jira Cloud site as its **tracker**, so Policies and `harness-kit tracker` read and change Jira issues, including sprints, ranking and custom fields. The adapter talks to Jira's REST API directly and needs no CLI.
 
-It answers every tracker operation, including sprints, ranking and custom fields, which [`tracker-fields`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) and [`status-sync`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) use.
+<Callout title="Before you start">
 
-<Callout title="Recipe">[Issue keys in branch names, status synced](/docs/recipes/issue-keys) sets Jira up end to end.</Callout>
+- A Jira Cloud site, such as `https://acme.atlassian.net`.
+- An account the agent should act as, with its email address and an API token (created in Atlassian's account settings).
+- A way to set environment variables where Claude Code starts.
+- Jira is a tracker only: a configuration that names it as the forge is refused. Pair it with [GitHub](/docs/adapters/github) or an executable forge.
 
-Jira is a tracker only; a configuration that names it as the forge is refused. Pair it with [GitHub](/docs/adapters/github) or an executable forge.
+</Callout>
 
-## Setting it up
+It answers every tracker operation, which [`tracker-fields`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) and [`status-sync`](/docs/policies/stop-checks-and-hand-off#hand-off-checks) use. [Issue keys in branch names, status synced](/docs/recipes/issue-keys) sets Jira up end to end.
 
-1. Create an API token for the account the agent should act as, at Atlassian's account settings.
-2. Export the email address and the token in the environment Claude Code starts with. The configuration names only the variables, so no secret is in a file:
+## Connect Jira as the tracker
+
+<Steps>
+<Step>
+
+Export the email address and the token in the environment Claude Code starts with. The configuration names only the variables, so no secret is in a file:
 
 ```sh
 export JIRA_EMAIL=agent@acme.example
 export JIRA_API_TOKEN=…
 ```
 
-3. Name the tracker in the configuration:
+</Step>
+<Step>
+
+Name the tracker in the configuration:
 
 <include meta='title="harness.config.ts"'>../../../../examples/adapters/jira.config.ts</include>
 
-4. Check it: `harness-kit config check` signs in and names the account, which proves the credentials.
+</Step>
+<Step>
 
-## Options
+Check it. `harness-kit config check` signs in and names the account, which proves the credentials:
+
+```sh
+npx harness-kit config check
+```
+
+</Step>
+</Steps>
+
+Then try it on an issue of your own:
+
+```sh
+npx harness-kit tracker show SHOP-142 --comments
+npx harness-kit tracker transition SHOP-142 review
+```
+
+## If something goes wrong
+
+- **Every call fails as a setup problem before any request.** The variables are not set in the environment Claude Code starts with. Export them and restart the session.
+- **401 or 403.** The message names the variables to check: the email and token must belong to the same account, and the account needs access to the project.
+- **404.** The issue is reported as "not found".
+- **429, 5xx or an unreachable site.** These are network problems. A call takes at most 30 seconds.
+
+[Troubleshooting](/docs/troubleshooting) lists more.
+
+## Options and behaviour
+
+<Accordions>
+<Accordion title="Options">
 
 | Option                                | What it holds                                                                                                                                            |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -41,16 +80,14 @@ export JIRA_API_TOKEN=…
 
 The configuration's `tracker` key sets how `harness-kit tracker create` behaves with any tracker: the longest title after a leading emoji (`titleRule`) and how long a duplicate title counts (`dedupeWindowMinutes`).
 
-## How it behaves
+</Accordion>
+<Accordion title="Descriptions, comments and credentials">
 
 - **Descriptions and comments are Markdown.** The adapter converts Jira's rich text to Markdown when reading and back when writing.
-- **Credentials stay in the request header.** They are read once from the environment and sent only in the `Authorization` header. Without them, every call fails as a setup problem before any request.
-- **Failures are named.** 401 and 403 name the variables to check, 404 is "not found", 429, 5xx and an unreachable site are network problems. A call takes at most 30 seconds.
+- **Credentials stay in the request header.** They are read once from the environment and sent only in the `Authorization` header.
 
-```sh
-npx harness-kit tracker show SHOP-142 --comments
-npx harness-kit tracker transition SHOP-142 review
-```
+</Accordion>
+</Accordions>
 
 ## Related
 

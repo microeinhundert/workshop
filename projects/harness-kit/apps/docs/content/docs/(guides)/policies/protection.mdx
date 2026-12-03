@@ -3,14 +3,16 @@ title: Protection
 description: self-protection and hook-bypass keep the agent from switching its own guardrails off. Both run in every configuration.
 ---
 
-A guardrail the agent can edit away is no guardrail. A refused agent may try to remove the obstacle: edit the hook settings, rewrite the configuration, or commit with `--no-verify`.
+Keep the agent from removing its own guardrails: editing the hook settings, rewriting the configuration or committing with `--no-verify`. Both Policies run without an entry, so you get this protection with no setup.
 
 - **`self-protection`** refuses writes to the harness's own files. <Decision kind="deny" />
 - **`hook-bypass`** refuses git commands that skip the repository's git hooks. <Decision kind="deny" />
 
 <Callout title="API reference">The defaults and every option, with its type: [`self-protection`](/docs/reference/policies/self-protection), [`hook-bypass`](/docs/reference/policies/hook-bypass).</Callout>
 
-## Example
+## Change the defaults
+
+You need an entry only to change a default. This one lets the agent write Claude Code's settings:
 
 <include meta='title="harness.config.ts"'>../../../../examples/policies/protection.config.ts</include>
 
@@ -18,33 +20,31 @@ An entry of your own replaces the default one. In a configuration that [extends 
 
 ## `self-protection`
 
-Refuses writes, by an editing tool or a shell command, to four areas. Reading stays free.
+Refuses writes, by an editing tool or a shell command, to four areas of the harness's own files. Reading stays free.
 
-<Callout title="API reference">Every option of [`self-protection`](/docs/reference/policies/self-protection), with its type and default.</Callout>
+It reads a shell command the way the shell would: redirections, `tee`, `cp`, `mv`, `rm`, `sed -i`, `chmod`, and what `sh -c`, `eval` or a heredoc run. Wrapping a write does not get around it.
 
 ```text title="What the agent reads"
 a > redirection would write /work/repository/.claude/settings.json, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.
 Fix: Leave /work/repository/.claude/settings.json as it is and hand the change to the person running the session; reading it is unaffected. Only they may let the agent write Claude Code's settings, which register the hooks: with `settings: false` in the options of the `self-protection` entry of the harness configuration, or through an override that entry declares.
 ```
 
-**To turn an area off**, write the entry with that switch `false`, as the example does for `settings`.
+<Callout title="API reference">Every option of [`self-protection`](/docs/reference/policies/self-protection), with its type and default.</Callout>
 
-The Policy reads a shell command the way the shell would: redirections, `tee`, `cp`, `mv`, `rm`, `sed -i`, `chmod`, and what `sh -c`, `eval` or a heredoc run. Wrapping a write does not get around it.
+**Turn an area off** by writing the entry with that switch `false`, as the example does for `settings`.
 
 ## `hook-bypass`
 
-Refuses a git command that runs hooks (`commit`, `push`, `merge`, `rebase`, `am`) around those hooks.
-
-<Callout title="API reference">Every option of [`hook-bypass`](/docs/reference/policies/hook-bypass), with its type and default.</Callout>
-
-`disableEnvs` items are `{ name, value, onlyIfExists? }`: the variable is refused only where `onlyIfExists`, a path in the working copy, exists.
+Refuses a git command that runs hooks (`commit`, `push`, `merge`, `rebase`, `am`) around those hooks, such as `--no-verify`.
 
 ```text title="What the agent reads"
 Blocked: git commit --no-verify skips the hooks, which the repository's git hooks exist to run.
 Fix: Commit with the hooks on: git commit -m "<message>", and fix what the hooks report.
 ```
 
-**To turn a check off**, write the entry with `noVerify: false` or `hooksPath: false`, or with the `disableEnvs` you want refused.
+<Callout title="API reference">Every option of [`hook-bypass`](/docs/reference/policies/hook-bypass), with its type and default.</Callout>
+
+**Turn a check off** by writing the entry with `noVerify: false` or `hooksPath: false`, or with the `disableEnvs` you want refused. A `disableEnvs` item is `{ name, value, onlyIfExists? }`: the variable is refused only where `onlyIfExists`, a path in the working copy, exists.
 
 ## How the shell guards read a command
 
@@ -56,9 +56,13 @@ Fix: Commit with the hooks on: git commit -m "<message>", and fix what the hooks
 | <Decision kind="deny" />  | a write resolves into a guarded file, from any folder it may land in, or removes a folder that holds one      |
 | <Decision kind="ask" />   | the Policies cannot resolve a write or tell what runs: Claude Code's permission prompt, so the person decides |
 
+When a call is asked about, the person reads:
+
 ```text title="What the person is asked"
 harness-kit cannot tell what this command writes or runs: `> $d/a` (`$d` has no value the line gives). It lets a Bash call through on its own only when every write resolves to a literal path outside a file of the harness configuration, Claude Code's settings, which register the hooks, a plugin's hook registration, the harness's session state and the command runs no data as code, so it asks you: allow it only if none of this touches a file of the harness configuration, Claude Code's settings, which register the hooks, a plugin's hook registration, the harness's session state.
 ```
+
+Allow the call only if nothing it writes is one of those files. To see how a line is judged before it runs, use `harness-kit explain` ([debugging](/docs/operate/debugging)).
 
 <Accordions>
 <Accordion title="What passes">
@@ -99,3 +103,4 @@ Keeping programs in check is the job of Claude Code's permission rules and of [`
 ## Related
 
 - [Paths and new files](/docs/policies/paths): protect your own files the same way.
+- [Troubleshooting](/docs/troubleshooting): the common messages and how to clear them.

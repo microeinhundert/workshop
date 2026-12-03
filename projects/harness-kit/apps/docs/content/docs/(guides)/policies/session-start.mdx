@@ -3,17 +3,17 @@ title: Session start
 description: codegraph, workspace-links and worktree-health check the session's own checkout when it starts and tell the agent what to fix.
 ---
 
-Agents often work in git worktrees, one per task. A fresh worktree has no installed packages, may be based on an old commit, and many of them fill a disk.
+Start every session knowing its checkout is healthy. A fresh git worktree has no installed packages, may be based on an old commit, and many of them fill a disk.
 
-These checks look at the checkout the session actually works in, when it starts, and add what they find to the agent's context with the command that fixes it: <Decision kind="context" />. A healthy checkout adds nothing.
+These checks look at the checkout the session works in and add what they find to the agent's context, with the command that fixes it: <Decision kind="context" />. A healthy checkout adds nothing.
+
+<Callout title="Never blocking">A check that cannot finish says why, and the session starts anyway.</Callout>
 
 <Callout title="API reference">
   The defaults and every option, with its type: [`codegraph`](/docs/reference/policies/codegraph), [`workspace-links`](/docs/reference/policies/workspace-links), [`worktree-health`](/docs/reference/policies/worktree-health).
 </Callout>
 
-<Callout title="Never blocking">A check that cannot finish says why, and the session starts anyway.</Callout>
-
-## Example
+## Configure the session-start checks
 
 <include meta='title="harness.config.ts"'>../../../../examples/policies/session-start.config.ts</include>
 
@@ -26,15 +26,25 @@ It also screens calls of the `codegraph_explore` MCP tool, whose server answers 
 - built in the background where it has none, the call refused until it exists;
 - synced before each call, since no server watches it; a sync another call's sync turns away lets the call through with how to sync by hand.
 
-With `syncAtStop` (off by default) it also syncs the index when a session that touched files stops, so the next session or subagent reads it current without a CodeGraph MCP server watching it.
-
-A stop within `debounceMillis` (60 seconds) of the last sync at a stop skips it, and a sync that fails or outlasts `deadlineMillis` never holds the stop. Turning it on needs `harness-kit settings sync` once, since it adds the `Stop` hook.
-
-<Callout title="API reference">Every option of [`codegraph`](/docs/reference/policies/codegraph), with its type and default.</Callout>
+When the checkout has no CodeGraph installed, the agent reads:
 
 ```text title="What the agent reads"
 CodeGraph sync skipped: /work/repository has no node_modules/.bin/codegraph. Run `npm ci` in /work/repository, then `npx codegraph sync`.
 ```
+
+<Callout title="API reference">Every option of [`codegraph`](/docs/reference/policies/codegraph), with its type and default.</Callout>
+
+**Turn it off** by removing the entry.
+
+<Accordions>
+<Accordion title="Sync the index when a session stops">
+
+With `syncAtStop` (off by default) it also syncs the index when a session that touched files stops, so the next session or subagent reads it current without a CodeGraph MCP server watching it.
+
+A stop within `debounceMillis` (60 seconds) of the last sync at a stop skips it, and a sync that fails or outlasts `deadlineMillis` never holds the stop. Turning it on needs `harness-kit settings sync` once, since it adds the `Stop` hook.
+
+</Accordion>
+</Accordions>
 
 ## `workspace-links`
 
@@ -43,11 +53,11 @@ Warns when the checkout would load **another checkout's** packages, so the agent
 - its `node_modules` is a link into another folder, or
 - a workspace package resolves, as Node would find it, to a folder other than its own (a worktree without `node_modules` finds the main clone's).
 
-The context names the first such package, counts the rest, and tells the agent to run the install command there.
-
-The workspace packages are the folders the `workspaces` of the checkout's root `package.json` names, as npm and Yarn write them; a checkout that declares its workspaces elsewhere, such as pnpm's `pnpm-workspace.yaml`, names them with the `manifests` glob.
+The context names the first such package, counts the rest, and tells the agent to run the install command there. The workspace packages are the folders the `workspaces` of the checkout's root `package.json` names, as npm and Yarn write them; a checkout that declares its workspaces elsewhere, such as pnpm's `pnpm-workspace.yaml`, names them with the `manifests` glob.
 
 <Callout title="API reference">Every option of [`workspace-links`](/docs/reference/policies/workspace-links), with its type and default.</Callout>
+
+**Turn it off** by removing the entry. No message of its own is quoted here: it is the context described above.
 
 ## `worktree-health`
 
@@ -55,13 +65,15 @@ Warns about a linked worktree whose `HEAD` is neither the main checkout's nor a 
 
 <Callout title="API reference">Every option of [`worktree-health`](/docs/reference/policies/worktree-health), with its type and default.</Callout>
 
+**Turn it off** by removing the entry. Like `workspace-links`, it adds context only.
+
 ## Agents in a worktree
 
 A subagent Claude Code starts in a worktree of its own gets no session start, so `workspace-links` and `worktree-health` also run at its first Bash or editing call from the worktree and add what they find to that call: the call goes ahead.
 
-A mark per check in the worktree's git dir keeps it to once per worktree. A call from the main checkout, which its session start already checked, costs a few file reads.
+<Callout title="Once per worktree">A mark per check in the worktree's git dir keeps it to once per worktree. A call from the main checkout, which its session start already checked, costs a few file reads.</Callout>
 
-## Timing
+## If a check times out
 
 Claude Code stops a session-start hook after its `timeout`, and the checks run at the same time. Each check gets `deadlineMillis` (6 seconds) and its Policy 3 seconds more, time to stop a slow command and say why.
 
@@ -69,10 +81,9 @@ Claude Code stops a session-start hook after its `timeout`, and the checks run a
   A longer deadline, say for a CodeGraph sync after a large branch switch, needs `harness-kit settings sync` again, so the hook's own timeout grows with it.
 </Callout>
 
-## Turning them off
-
-Remove the entry. Since they guard nothing, no change of their options counts as loosening a central configuration.
+Since these checks guard nothing, no change of their options counts as loosening a central configuration.
 
 ## Related
 
 - [Toolchain and rules](/docs/policies/toolchain-and-rules): the other session-start checks.
+- [Troubleshooting](/docs/troubleshooting): the common messages and how to clear them.

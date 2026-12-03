@@ -3,23 +3,45 @@ title: Formatting
 description: format-on-edit formats each file the agent edits with the project's own formatter, and never blocks.
 ---
 
-Agents write code that is almost formatted: noise in every diff, or a lint failure at the end of the turn. `format-on-edit` runs the project's formatter on the one file an `Edit`, `MultiEdit` or `Write` changed, right after the change.
-
-<Callout title="API reference">The defaults and every option, with its type: [`format-on-edit`](/docs/reference/policies/format-on-edit).</Callout>
+Get every file the agent edits formatted by your project's formatter, so diffs stay clean and lint does not fail at the end of the turn. `format-on-edit` runs the formatter on the one file an `Edit`, `MultiEdit` or `Write` changed, right after the change.
 
 <Callout title="Never blocking">It allows every call and formats once the call is answered.</Callout>
 
-## Try it in a recipe
+<Callout title="API reference">The defaults and every option, with its type: [`format-on-edit`](/docs/reference/policies/format-on-edit).</Callout>
+
+## Format edited files
+
+<Callout type="warn" title="Vite+ projects">
+  A project formatted through Vite+ (`vp fmt`) should write out a formatter that runs `vp fmt`, as the example does: the `oxfmt` preset does not read the `fmt` block of `vite.config.ts`.
+</Callout>
+
+Name the formatters your project uses. The first one that takes the edited file runs:
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/formatting.config.ts</include>
+
+The formatter must be installed first: a program below `node_modules/` needs `npm ci` (or your package manager's install) in the checkout.
 
 <Cards>
   <Card title="Recipe: format every edited file" href="/docs/recipes/format-edited-files" />
 </Cards>
 
-## Example
+## What the agent reads
 
-<include meta='title="harness.config.ts"'>../../../../examples/policies/formatting.config.ts</include>
+Nothing: <Decision kind="allow" />. The file is formatted in place, with the hook's `PATH`, and the formatter's output and exit code are ignored.
 
-## Formatters
+When the program is missing, cannot start or outlasts `deadlineMillis` (10 seconds), a note goes to standard error, which Claude Code shows in its transcript view:
+
+```text title="What the session shows"
+format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
+```
+
+A file that is missing, not a regular file or outside the Policy's folder (a symbolic link out of it included) is left alone. A program below `node_modules/` is looked up in every folder the project's package manager installs into, so pnpm's layout works too.
+
+## Turn it off
+
+Remove the entry. Since it guards nothing, no change of its options counts as loosening a central configuration.
+
+## Choose and write formatters
 
 `formatters` is a list; the **first** formatter that takes the edited file runs. A formatter takes a file when its `glob` (one glob or a list, relative to the Policy's folder) matches it and, if it names a `whenFile`, the folder holds that file.
 
@@ -45,26 +67,7 @@ A preset's `glob` and `whenFile` can be replaced in the entry. To write a format
 
 `{file}` keeps every formatter on the one edited file, never the whole repository.
 
-<Callout type="warn" title="Vite+ projects">
-  A project formatted through Vite+ (`vp fmt`) should write out a formatter that runs `vp fmt`, as the example does: the `oxfmt` preset does not read the `fmt` block of `vite.config.ts`.
-</Callout>
-
-## What happens when it fires
-
-Nothing the agent has to act on: <Decision kind="allow" />. The file is formatted in place, with the hook's `PATH`, and the formatter's output and exit code are ignored.
-
-When the program is missing, cannot start or outlasts `deadlineMillis` (10 seconds), a note goes to standard error, which Claude Code shows in its transcript view:
-
-```text title="What the session shows"
-format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.
-```
-
-A file that is missing, not a regular file or outside the Policy's folder (a symbolic link out of it included) is left alone. A program below `node_modules/` is looked up in every folder the project's package manager installs into, so pnpm's layout works too.
-
-## Turning it off
-
-Remove the entry. Since it guards nothing, no change of its options counts as loosening a central configuration.
-
 ## Related
 
 - [Debugging a configuration](/docs/operate/debugging): `harness-kit explain` does not format, since formatting happens after the answer.
+- [Troubleshooting](/docs/troubleshooting): the common messages and how to clear them.

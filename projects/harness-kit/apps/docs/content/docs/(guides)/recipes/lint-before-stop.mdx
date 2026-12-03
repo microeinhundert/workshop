@@ -5,11 +5,16 @@ description: Run the project's lint when the agent ends a turn that changed code
 
 **You'll:** run `npm run lint` whenever the agent wants to stop after changing code. A failing lint keeps it working, with the problems in front of it.
 
-## The configuration
+<Callout title="Before you start">
+  You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). Your project needs an `npm run lint` script. It runs only when the agent changed a file: a turn that changed none, or only read, ends without running
+  lint.
+</Callout>
+
+## Add the configuration
 
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/lint-before-stop.config.ts</include>
 
-`require` names a file lint needs; while it is missing, the agent is told to run `npm ci` first.
+`require` names a file lint needs; while it is missing, the agent is told to run `npm ci` first. Then run `npx harness-kit settings sync`.
 
 ## Try it
 
@@ -29,7 +34,19 @@ Fix: Fix these issues, then end the turn again; `npm run --silent lint` in /work
 
 The agent fixes the file and stops again. Lint passes, and the turn ends: <Decision kind="allow" />
 
-<Callout title="It runs only when it has something to check">A turn that changed no file, or only reads, ends without running lint. A check also blocks only once for the same output, so an agent that cannot fix it is never stuck in a loop.</Callout>
+## What it catches
+
+| The turn                      | Answer                                      |
+| ----------------------------- | ------------------------------------------- |
+| changed a file, lint fails    | <Decision kind="deny">block-stop</Decision> |
+| changed a file, lint passes   | <Decision kind="allow" />                   |
+| changed no file, or only read | <Decision kind="allow" />                   |
+
+## If it does not work
+
+- **The agent is blocked again and again.** A check blocks only once for the same output, so a loop ends by itself; it blocks again only when the output changes. See [A stop check blocks again and again](/docs/troubleshooting#the-agent-cannot-stop-a-stop-check-keeps-blocking).
+- **Lint cannot run because a file is missing.** The agent is told to run `npm ci`; do it, or ask the agent to.
+- **The message is too long.** Shorten it with `output.maxLines`; see the last accordion.
 
 <Accordions>
 <Accordion title="Lint only what changed">

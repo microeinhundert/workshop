@@ -3,24 +3,19 @@ title: Gates
 description: Name the checks a repository must pass, run them under a lock so two agents never run the test suite at once, and wait for one inside a tool call.
 ---
 
-A **gate** is a named check a repository must pass: its tests, its lint, a type check. When several agents share one machine, two full test runs at once slow both and can break both.
+Name the checks a repository must pass, and run them so that agents sharing a machine never run the full test suite at once. Two full runs at once slow both and can break both.
 
-harness-kit names each repository's gates in one place and runs a gate:
+A **gate** is a named check: its tests, its lint, a type check. harness-kit runs a gate:
 
 - under a time limit;
 - when it must run alone, under a lock per repository;
 - leaving a one-line record an agent can wait for.
 
-Gates are not a Policy; they are the configuration's `gates` key, the [project catalog](/docs/concepts/projects-and-stacks#projects), and three commands.
+<Callout title="Gates are not a Policy">They are the configuration's `gates` key, the [project catalog](/docs/concepts/projects-and-stacks#projects), and three commands. There is no entry to add or remove.</Callout>
 
-## Where gates come from
+## List a repository's gates
 
-`harness-kit gates resolve` lists the gates of the repository the session works in:
-
-1. the project's own `gates` in the catalog, else its kind's;
-2. then each `gates.derived` rule of the configuration whose `when.file` (a JSON file relative to the repository root) holds a value at `when.path` that is neither `null` nor `false`, unless a gate before it runs the same command.
-
-A gate is a command line, or `{ name, run, exclusive?, timeout? }`. A bare command line is named after itself (`bin/rspec` becomes `bin-rspec`).
+`harness-kit gates resolve` lists the gates of the repository the session works in. A gate is a command line, or `{ name, run, exclusive?, timeout? }`. A bare command line is named after itself (`bin/rspec` becomes `bin-rspec`).
 
 <include meta='title="harness.config.ts"'>../../../../examples/policies/gates.config.ts</include>
 
@@ -33,7 +28,9 @@ npm run check:translations
 
 With `--json` it prints `{ name, run, exclusive, timeout }` for each, for a script or an agent to run them. A repository the catalog does not list, or a project without gates, exits with 1, naming why.
 
-## Running a gate
+## Run a gate
+
+Start a gate with `gate run`. `--exclusive` takes the repository's lock first, and `--timeout` is in seconds:
 
 ```sh
 npx harness-kit gate run test --exclusive --timeout 1800 -- npm test
@@ -48,24 +45,50 @@ harness-kit gate: test exited 3
 The gate test did not pass: exited 3. Its output is in /tmp/harness-kit-501/gates/runs/test.20261201T100929364.27212.log.
 ```
 
-- The command runs in its own process group with no standard input; its output goes to the log.
-- `--timeout` (seconds, 3600 by default) covers waiting for the lock too. When it ends, the whole group is stopped.
-- With `--exclusive`, the run takes the lock of its repository first: one per repository root, so a subfolder waits for its repository and another clone does not. A run that finds the lock held prints `queued behind <run id>` once and waits. A lock whose holder died is cleared safely.
-- The exit code is the command's, 124 after a timeout and 128 plus the signal number when it was killed.
+The exit code is the command's, 124 after a timeout and 128 plus the signal number when it was killed. When a gate fails, read the log the last line names.
 
-## Waiting for a gate
+## Wait for a gate without blocking a tool call
 
-A tool call should not block for half an hour. An agent starts the gate in the background and waits in steps:
+A tool call should not block for half an hour. Start the gate in the background and wait in steps:
 
 ```sh
 npx harness-kit gate await test.20261201T100929364.27212 --for 540
 ```
 
-It exits as the run did, 75 while the run is still going (call it again), 125 when the run's runner died without a record, and 2 for a run that never started. It takes a record's path or a run id, as a `queued behind` line names it.
+`gate await` takes a record's path or a run id, as a `queued behind` line names it, and exits as the run did. Three codes are its own:
 
-## Settings
+| Exit code | Meaning                                | What to do                      |
+| --------- | -------------------------------------- | ------------------------------- |
+| 75        | the run is still going                 | call `gate await` again         |
+| 125       | the run's runner died without a record | read the log and start it again |
+| 2         | the run never started                  | start the gate                  |
 
-`HARNESS_KIT_GATE_DIR` moves the runs and locks from the temporary folder, and `HARNESS_KIT_GATE_POLL_MILLIS` sets how often waiting runs look again (5000). `gate run` and `gate await` need no configuration.
+## Turn it off
+
+`gate run` and `gate await` need no configuration, so there is nothing to remove: do not start them. To drop a gate from the list, delete it from the `gates` key or the catalog.
+
+<Accordions>
+<Accordion title="Where gates come from">
+
+The list is built in this order:
+
+1. the project's own `gates` in the catalog, else its kind's;
+2. then each `gates.derived` rule of the configuration whose `when.file` (a JSON file relative to the repository root) holds a value at `when.path` that is neither `null` nor `false`, unless a gate before it runs the same command.
+
+</Accordion>
+<Accordion title="What a run does">
+
+- The command runs in its own process group with no standard input; its output goes to the log.
+- `--timeout` (3600 by default) covers waiting for the lock too. When it ends, the whole group is stopped.
+- With `--exclusive`, the lock is one per repository root, so a subfolder waits for its repository and another clone does not. A run that finds the lock held prints `queued behind <run id>` once and waits. A lock whose holder died is cleared safely.
+
+</Accordion>
+<Accordion title="Settings">
+
+`HARNESS_KIT_GATE_DIR` moves the runs and locks from the temporary folder, and `HARNESS_KIT_GATE_POLL_MILLIS` sets how often waiting runs look again (5000).
+
+</Accordion>
+</Accordions>
 
 ## Related
 

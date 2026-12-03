@@ -3,9 +3,19 @@ title: Debugging a configuration
 description: Find out why a call was refused or let through, with config check, explain and the debug log.
 ---
 
-When the agent reports a refusal you did not expect, or a call goes through that should not have, three tools show what the hook did and why. Start with the first and go down the list.
+**You'll:** find out why the hook refused a call you expected to pass, or let through one it should have refused. Three tools show what the hook did and why; the sections below are organised by what you want to know.
 
-## 1. Does the configuration load?
+<Callout title="Before you start">
+
+- harness-kit is installed and the hook entries are in `.claude/settings.json` ([quick start](/docs/getting-started/quick-start)).
+- For a real session you can restart Claude Code with an environment variable set.
+- `config check` and `explain` change nothing, so they are safe to run anywhere.
+
+</Callout>
+
+## Does the configuration load?
+
+Rule this out first: a configuration that does not load refuses almost every tool call.
 
 ```sh
 npx harness-kit config check
@@ -13,13 +23,11 @@ npx harness-kit config check
 
 It loads the configuration exactly as a hook does, asks every adapter what it can do and who it is signed in as, and checks the hook entries in `.claude/settings.json`. Each problem comes with its fix.
 
-<Callout title="Rule this out first">A configuration that does not load refuses almost every tool call.</Callout>
-
 `settings check` checks only the hook entries; CI runs it so the configuration and the settings never drift apart.
 
-## 2. What does one call get?
+## What does one call get?
 
-`harness-kit explain` takes a hook payload on standard input and shows every configured Policy that runs for it with its Decision and time, those that do not run, and the hook's answer with its exit code. The kit's internal `touches` Policy runs too but is not listed:
+`harness-kit explain` takes a hook payload on standard input and shows every configured Policy that runs for it with its Decision and time, those that do not run, and the hook's answer with its exit code:
 
 ```sh
 npx harness-kit explain < payload.json
@@ -39,9 +47,9 @@ Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 
 A payload is the JSON Claude Code sends: at least `session_id`, `transcript_path`, `cwd` and `hook_event_name`, and for a tool call `tool_name` and `tool_input`. The [quick start](/docs/getting-started/quick-start#try-it-without-an-agent) shows a one-line way to write one.
 
-`explain` changes nothing: it records no session state, the tracker refuses every write, and the Policies that act after the answer, such as `format-on-edit`, do not run.
+`explain` changes nothing: it records no session state, the tracker refuses every write, and the Policies that act after the answer, such as `format-on-edit`, do not run. The kit's internal `touches` Policy runs too but is not listed.
 
-## 3. What happened in a real session?
+## What happened in a real session?
 
 Start Claude Code with `HARNESS_KIT_DEBUG=1` (or `true`, `yes`, `on`) to turn the debug log on. Every hook call then writes its log lines, each Policy's Decision and timing among them, to a file of the session's state, `.git/harness-kit/<session id>/debug/<time>-<event>-<n>.log`:
 
@@ -52,12 +60,12 @@ timestamp=2026-12-01T10:17:05.624Z level=DEBUG fiber=#13 message=policy_decided 
 
 The log never reaches the agent, and a log that cannot be written is dropped without changing the answer.
 
-## Reading common symptoms
+## Why did it behave this way?
 
-- **A Policy fails open and you see `policy_failed_open`** on standard error: the Policy failed or ran out of time, and its fail mode let the call through. The line names the Policy and the problem. Fix the cause, or raise the entry's `timeoutMillis`.
-- **A call is refused by a Policy you did not configure**: it is `self-protection` or `hook-bypass`, which every configuration runs. See [Protection](/docs/policies/protection).
-- **Claude Code asks you about a harmless command**: a shell guard could not resolve a write. The question names what it could not resolve; see [how the shell guards read a command](/docs/policies/protection#how-the-shell-guards-read-a-command).
-- **A stop check let the agent stop despite an objection**: it blocks once for each state, so a second stop with nothing changed goes through. See [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks).
+- **A call went through that should not have, and you see `policy_failed_open` on standard error.** The Policy failed or ran out of time, and its fail mode let the call through. The line names the Policy and the problem. Fix the cause, or raise the entry's `timeoutMillis`.
+- **A Policy you did not configure refused a call.** It is `self-protection` or `hook-bypass`, which every configuration runs. See [Protection](/docs/policies/protection).
+- **Claude Code asks you about a harmless command.** A shell guard could not resolve a write. The question names what it could not resolve; see [how the shell guards read a command](/docs/policies/protection#how-the-shell-guards-read-a-command).
+- **A stop check let the agent stop despite an objection.** It blocks once for each state, so a second stop with nothing changed goes through. See [Sessions and stop checks](/docs/concepts/sessions-and-stop-checks).
 
 [Troubleshooting](/docs/troubleshooting) lists more.
 

@@ -237,6 +237,13 @@
       "sourceType": "github",
       "skillPath": "skills/productivity/writing-for-agents/SKILL.md",
       "computedHash": "e79a2476b2417b228922453478d9505a6b9af19f3a412e560728ce62ed3555ca"
+    },
+    "writing-user-docs": {
+      "source": "callstackincubator/agent-skills",
+      "commit": "59e9d17446a248b21d86f078fcd0bd2d36db1ca4",
+      "sourceType": "github",
+      "skillPath": "skills/writing-user-docs/SKILL.md",
+      "computedHash": "6207998415eb3ca04a2b818d16cac626b67f1c3465fd906713b0fe46f619adb5"
     }
   }
 }

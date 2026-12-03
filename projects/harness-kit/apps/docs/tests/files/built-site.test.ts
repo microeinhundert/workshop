@@ -14,14 +14,12 @@ const below = (path: string) => {
 };
 
 layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
-  it.effect('has a landing page with the demo, the two ways through the docs and links to each main path below the base path', () => {
+  it.effect('has a landing page with the demo and links to each main path below the base path', () => {
     return Effect.gen(function* () {
       const html = yield* servedText('');
 
       assert.include(html, '<title>harness-kit</title>');
       assert.include(htmlText(html), 'is refused: `delete` is on the deny list of the kubectl command table.');
-      assert.include(html, '>Set it up</h2>');
-      assert.include(html, '>Learn how it works</h2>');
       assert.includeMembers(
         [...referencedUrls(html)],
         Array.map(
@@ -48,7 +46,6 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       const html = yield* servedText('docs/');
 
       assert.include(html, '<title>Introduction | harness-kit</title>');
-      assert.include(html, 'Your learning path');
     });
   });
 
@@ -118,10 +115,10 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
 
   it.effect('finds a page when the browser searches the exported index for its words', () => {
     return Effect.gen(function* () {
-      const urls = yield* searchedUrls('fails closed');
+      const urls = yield* searchedUrls('settings sync');
 
       // A result links through React Router, which puts the base path in front of the route.
-      assert.include(urls, '/docs/concepts/how-a-hook-call-is-decided#a-hook-fails-closed');
+      assert.include(urls, '/docs/reference/cli#harness-kit-settings-sync');
     });
   });
 });

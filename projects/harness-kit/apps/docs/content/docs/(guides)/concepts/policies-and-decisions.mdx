@@ -3,9 +3,11 @@ title: Policies and Decisions
 description: A Policy is one guardrail; a Decision is what it answers for one hook call.
 ---
 
-Everything harness-kit does is done by **Policies**. Each guards one thing, such as "no writes to Claude Code's settings" or "lint must pass before the agent stops", and answers each hook call it applies to with a **Decision**.
+**What do the entries in my configuration turn on, and what do they answer?**
 
-## What a Policy is made of
+Each entry turns on one **Policy**, a guardrail such as "no writes to Claude Code's settings" or "lint must pass before the agent stops". For each hook call it applies to, a Policy answers with a **Decision**: allow, deny, ask, add context, or keep the agent from stopping.
+
+## The parts of a Policy
 
 | Part         | What it means                                                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -26,6 +28,8 @@ Two built-in Policies run in every configuration without an entry: [`self-protec
 
 ## Decisions
 
+A Policy answers each call with one of these:
+
 | Decision                                    | What the agent sees                                                                          |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | <Decision kind="allow">Allow</Decision>     | Nothing; the call goes ahead.                                                                |
@@ -38,22 +42,24 @@ A deny or block-stop cannot be made without its fix. The agent reads the reason,
 
 **Ask** is for calls a Policy cannot judge. The shell guards, for instance, ask when a command writes to a path built from a variable they cannot resolve: the person sees what was unclear and decides. Several questions about one call become one prompt.
 
-## Acting after the answer
+## Choose a fail mode and a timeout
 
-Some Policies decide nothing and act once the call is answered. `format-on-edit` formats the file an edit changed, and `keep-awake` holds the machine awake while a turn runs. They see the merged answer, cannot change it, and a failure of theirs never blocks the agent. Because they act after the answer, [`harness-kit explain`](/docs/operate/debugging) does not run them.
-
-## Fail modes and timeouts in practice
+A Policy that fails or runs out of time follows its fail mode. Every built-in Policy has a default that follows this rule, listed in the [Policies reference](/docs/reference/policies). Change it with `failMode` on the entry:
 
 | Fail mode | Choose it for                                                                                    |
 | --------- | ------------------------------------------------------------------------------------------------ |
 | `closed`  | a guard whose whole point is to refuse: if it cannot decide, the call should not go through      |
 | `open`    | a helper, or a check that depends on a network call or a slow command, where blocking costs more |
 
-Every built-in Policy has a default that follows this rule, listed in the [Policies reference](/docs/reference/policies).
-
 <Callout type="warn" title="Raising a timeout">
   The hook's own time limit in `.claude/settings.json` is derived from the longest Policy timeout. Raise an entry's `timeoutMillis`, then run `harness-kit settings sync` again.
 </Callout>
+
+## Policies that act after the answer
+
+Some Policies decide nothing and act once the call is answered. `format-on-edit` formats the file an edit changed, and `keep-awake` holds the machine awake while a turn runs. They see the merged answer and cannot change it. A failure of theirs never blocks the agent.
+
+[`harness-kit explain`](/docs/operate/debugging) does not run them, so it never shows their effect.
 
 ## Related
 

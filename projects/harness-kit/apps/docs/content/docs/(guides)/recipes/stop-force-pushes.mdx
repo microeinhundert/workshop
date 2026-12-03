@@ -5,9 +5,13 @@ description: Refuse every push from the agent that writes main or a release bran
 
 **You'll:** refuse any push of the agent that writes `main` or a `release/*` branch. The agent keeps pushing its own branches.
 
-## The configuration
+<Callout title="Before you start">You need the kit installed and your hooks synced; see [Quick start](/docs/getting-started/quick-start). The recipe guards pushes, not commits: to stop commits on `main` too, see the accordion below.</Callout>
+
+## Add the configuration
 
 <include meta='title="harness.config.ts"'>../../../../examples/recipes/force-push.config.ts</include>
+
+Then run `npx harness-kit settings sync`.
 
 ## Try it
 
@@ -29,6 +33,12 @@ A push to `release/2.4` gets the same answer. A push of `feat/shop-142-cart` pas
 | `git push origin release/2.4`         | <Decision kind="deny" />  |
 | `git push --mirror`, `git push --all` | <Decision kind="deny" />  |
 | `git push origin feat/shop-142-cart`  | <Decision kind="allow" /> |
+
+## If it does not work
+
+- **A push you expected to be refused goes through.** Run `npx harness-kit config check`, then `npx harness-kit settings sync`, and try again.
+- **A push is refused that should pass.** Run the call through `harness-kit explain` to see which Policy refused it; see [A call is refused that should pass](/docs/troubleshooting#the-agents-call-is-refused-but-should-pass).
+- **You need to move a shared branch yourself.** Run the push outside the agent, as the message says, or [loosen the Policy for one session](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose).
 
 <Accordions>
 <Accordion title="How it reads a push">
