@@ -11,7 +11,22 @@ export const FALLBACK_DEFAULT_BRANCH = 'main';
 /**
  * A list of branch names or globs (`stage/*`), where `*` stands for any text, `/` included.
  */
-export const BranchListSchema = Schema.Array(Schema.NonEmptyString);
+export const BranchListSchema = Schema.Array(
+  Schema.NonEmptyString.annotate({
+    examples: ['release/*'],
+  }),
+);
+
+/**
+ * A list of branch names or globs whose items are shown with an example of their own.
+ */
+export const branchListOf = (example: string) => {
+  return Schema.Array(
+    Schema.NonEmptyString.annotate({
+      examples: [example],
+    }),
+  );
+};
 
 /**
  * How a configuration names copies of a branch: `worktreeSuffix`, a pattern of the suffix a worktree's copy adds
@@ -19,8 +34,14 @@ export const BranchListSchema = Schema.Array(Schema.NonEmptyString);
  * target (`feat-x-onto-release-3`).
  */
 export const CopiesSchema = Schema.Struct({
-  multiTargetSuffix: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('-onto-'))),
-  worktreeSuffix: RegExpTextSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('-[0-9]+$'))),
+  multiTargetSuffix: Schema.NonEmptyString.annotate({
+    description: "The text that opens the suffix of a branch's copy made for one target, such as `-onto-` in `feat-x-onto-release-3`.",
+    examples: ['-onto-'],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('-onto-'))),
+  worktreeSuffix: RegExpTextSchema.annotate({
+    description: "The pattern of the suffix a worktree's copy of a branch adds, such as `-[0-9]+$` for `feat-x-2`, a copy of `feat-x`.",
+    examples: [RegExpTextSchema.make('-[0-9]+$')],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('-[0-9]+$'))),
 });
 
 /**

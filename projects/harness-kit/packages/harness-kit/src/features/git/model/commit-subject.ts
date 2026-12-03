@@ -12,7 +12,11 @@ export const SubjectRuleSchema = Schema.Literals(['no_repeat_on_branch', 'not_br
  * site's option tables render.
  */
 export const CommitSubjectOptionsSchema = Schema.Struct({
-  baseCandidates: Schema.Array(Schema.NonEmptyString)
+  baseCandidates: Schema.Array(
+    Schema.NonEmptyString.annotate({
+      examples: ['origin/main'],
+    }),
+  )
     .annotate({
       description: "Where the branch's own commits start when `origin/HEAD` names no default branch, the first that exists.",
     })
@@ -22,7 +26,11 @@ export const CommitSubjectOptionsSchema = Schema.Struct({
       description: "The checks: `no_repeat_on_branch` objects to a subject an earlier commit of the branch has, `not_branch_slug` to one that only restates the branch's issue identifier.",
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed(['no_repeat_on_branch', 'not_branch_slug']))),
-  skipPrefixes: Schema.Array(Schema.NonEmptyString)
+  skipPrefixes: Schema.Array(
+    Schema.NonEmptyString.annotate({
+      examples: ['fixup!'],
+    }),
+  )
     .annotate({
       description: 'The subject prefixes git writes for fix-ups, whose commits pass.',
     })

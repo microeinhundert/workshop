@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 
-import { ChangedFileSchema, CommandKindSchema, ComparisonSchema, ForgeCommitSchema, ForgeRepositorySchema, PullRequestSchema, PullRequestSummaryCodec, ReviewThreadSchema } from '#src/features/forge/model/forge-records.ts';
+import { ChangedFileSchema, ComparisonSchema, ForgeCommitSchema, ForgeRepositorySchema } from '#src/features/forge/model/forge-comparison-records.ts';
+import { CommandKindSchema, PullRequestSchema, PullRequestSummaryCodec, ReviewThreadSchema } from '#src/features/forge/model/forge-records.ts';
 import { PersonSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { defineOperation } from '#src/shared/model/protocol-message.ts';
 
@@ -13,7 +14,10 @@ const NothingSchema = Schema.Record(Schema.String, Schema.Never);
 /**
  * The number of a pull request.
  */
-const PullRequestNumberSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));
+const PullRequestNumberSchema = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).annotate({
+  description: 'The number of the pull request.',
+  examples: [42],
+});
 
 /**
  * The input of an operation on one pull request: its number, by which `pr_get` also reads a pull request.
@@ -26,7 +30,10 @@ export const PullRequestByNumberSchema = Schema.Struct({
  * The pull request `pr_get` reads, by its head branch: the newest one of that head, in any state.
  */
 export const PullRequestByBranchSchema = Schema.Struct({
-  branch: Schema.String,
+  branch: Schema.String.annotate({
+    description: 'The head branch of the pull request; the newest pull request of that head is read, in any state.',
+    examples: ['fix-checkout-total'],
+  }),
 });
 
 /**
@@ -42,12 +49,27 @@ export const PR_GET_OPERATION = defineOperation('pr_get', Schema.Union([PullRequ
 export const PR_LIST_OPERATION = defineOperation(
   'pr_list',
   Schema.Struct({
-    head: Schema.OptionFromOptionalNullOr(Schema.String),
-    limit: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
-    state: Schema.Literals(['all', 'closed', 'merged', 'open']),
+    head: Schema.OptionFromOptionalNullOr(
+      Schema.String.annotate({
+        examples: ['fix-checkout-total'],
+      }),
+    ).pipe(
+      Schema.annotateEncoded({
+        description: 'The head branch to list the pull requests of; every head when absent.',
+      }),
+    ),
+    limit: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).annotate({
+      description: 'The most pull requests to list, newest first.',
+      examples: [20],
+    }),
+    state: Schema.Literals(['all', 'closed', 'merged', 'open']).annotate({
+      description: 'The state of the pull requests to list; `all` lists every state.',
+    }),
   }),
   Schema.Struct({
-    pullRequests: Schema.Array(PullRequestSummaryCodec),
+    pullRequests: Schema.Array(PullRequestSummaryCodec).annotate({
+      description: 'The pull requests, newest first.',
+    }),
   }).pipe(
     Schema.encodeKeys({
       pullRequests: 'pull_requests',
@@ -62,7 +84,9 @@ export const PR_THREADS_OPERATION = defineOperation(
   'pr_threads',
   PullRequestByNumberSchema,
   Schema.Struct({
-    threads: Schema.Array(ReviewThreadSchema),
+    threads: Schema.Array(ReviewThreadSchema).annotate({
+      description: 'The review threads of the pull request.',
+    }),
   }),
 );
 
@@ -73,7 +97,9 @@ export const PR_FILES_OPERATION = defineOperation(
   'pr_files',
   PullRequestByNumberSchema,
   Schema.Struct({
-    files: Schema.Array(ChangedFileSchema),
+    files: Schema.Array(ChangedFileSchema).annotate({
+      description: 'The files the pull request changes.',
+    }),
   }),
 );
 
@@ -83,8 +109,14 @@ export const PR_FILES_OPERATION = defineOperation(
 export const COMPARE_OPERATION = defineOperation(
   'compare',
   Schema.Struct({
-    base: Schema.String,
-    head: Schema.String,
+    base: Schema.String.annotate({
+      description: 'The branch, tag or commit to compare against.',
+      examples: ['main'],
+    }),
+    head: Schema.String.annotate({
+      description: 'The branch, tag or commit to compare.',
+      examples: ['fix-checkout-total'],
+    }),
   }),
   ComparisonSchema,
 );
@@ -96,7 +128,9 @@ export const PR_COMMITS_OPERATION = defineOperation(
   'pr_commits',
   PullRequestByNumberSchema,
   Schema.Struct({
-    commits: Schema.Array(ForgeCommitSchema),
+    commits: Schema.Array(ForgeCommitSchema).annotate({
+      description: 'The commits of the pull request, oldest first.',
+    }),
   }),
 );
 
@@ -118,7 +152,13 @@ export const WHOAMI_OPERATION = defineOperation('whoami', NothingSchema, PersonS
 export const CLASSIFY_COMMAND_OPERATION = defineOperation(
   'classify_command',
   Schema.Struct({
-    argv: Schema.Array(Schema.String),
+    argv: Schema.Array(
+      Schema.String.annotate({
+        examples: ['gh'],
+      }),
+    ).annotate({
+      description: 'The words of the command line, program first.',
+    }),
   }),
   Schema.Struct({
     kind: CommandKindSchema,

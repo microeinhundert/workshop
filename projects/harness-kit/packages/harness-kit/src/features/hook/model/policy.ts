@@ -7,7 +7,10 @@ import type { Verdict } from '#src/features/hook/model/verdict.ts';
 /**
  * The name of a Policy, unique in a configuration, such as `push-target`; messages and logs name the Policy by it.
  */
-export const PolicyIdSchema = Schema.NonEmptyString.pipe(Schema.brand('PolicyId'));
+export const PolicyIdSchema = Schema.NonEmptyString.annotate({
+  description: "The Policy's name, unique in the configuration; messages and logs name the Policy by it.",
+  examples: ['push-target'],
+}).pipe(Schema.brand('PolicyId'));
 
 /**
  * The name of a Policy.
@@ -18,7 +21,9 @@ export type PolicyId = typeof PolicyIdSchema.Type;
  * What a Policy's hook call answers when the Policy fails, dies or runs out of time: `open` lets the call through,
  * `closed` refuses it.
  */
-export const FailModeSchema = Schema.Literals(['closed', 'open']);
+export const FailModeSchema = Schema.Literals(['closed', 'open']).annotate({
+  description: "What the Policy's hook call answers when the Policy fails, dies or runs out of time: `open` lets the call through, `closed` refuses it.",
+});
 
 /**
  * A Policy's fail mode.
@@ -35,8 +40,14 @@ export type FailMode = typeof FailModeSchema.Type;
  *   the project is never read, since the agent could write it.
  */
 export const PolicyOverrideSchema = Schema.Struct({
-  allowFile: Schema.optionalKey(Schema.NonEmptyString),
-  env: Schema.optionalKey(Schema.NonEmptyString),
+  allowFile: Schema.NonEmptyString.annotate({
+    description: "A file of the user's (`~/` names the home folder) that lets through what the Policy refuses while one of its lines is the Policy's id; `#` starts a comment. A file inside the project is never read.",
+    examples: ['~/.config/harness-kit/allow'],
+  }).pipe(Schema.optionalKey),
+  env: Schema.NonEmptyString.annotate({
+    description: 'An environment variable that, set to anything but nothing or `0` in the environment the session started with, lets through what the Policy refuses. A `NAME=value` prefix in a screened command is never read.',
+    examples: ['ALLOW_PUSH_TARGET'],
+  }).pipe(Schema.optionalKey),
 });
 
 /**

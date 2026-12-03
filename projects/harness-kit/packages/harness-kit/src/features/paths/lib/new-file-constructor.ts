@@ -15,14 +15,17 @@ const NewFileOptionsSchema = Schema.Struct({
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
   glob: GlobSchema.annotate({
     description: 'The new files it checks, relative to the folder the Policy works in, such as `db/migrate/*.rb`.',
+    examples: ['db/migrate/*.rb'],
   }),
   hint: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: "The step that clears a refusal, in place of the kit's own.",
+      examples: ['Name the migration with the current UTC time, such as 20261130140500_add_orders.rb.'],
     }),
   ),
   nameRegex: RegExpTextSchema.annotate({
     description: "The pattern a checked file's name carries its timestamp by, in its first capture group, such as `^(\\d{14})_`; a name it does not match is not checked.",
+    examples: [RegExpTextSchema.make('^(\\d{14})_')],
   }),
   timestampWithinMinutes: Schema.Int.check(Schema.isGreaterThan(0))
     .annotate({

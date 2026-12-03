@@ -13,8 +13,12 @@ import { HookEventSchema } from '#src/features/hook/model/claude-code/hook-input
 export const ExternalPolicyOptionsSchema = Schema.Struct({
   adapter: Schema.NonEmptyString.annotate({
     description: "The adapter that decides, by its name under the configuration's `adapters`.",
+    examples: ['secrets-guard'],
   }),
-  agentTypes: Schema.String.pipe(Schema.Array)
+  agentTypes: Schema.String.annotate({
+    examples: ['verifier'],
+  })
+    .pipe(Schema.Array)
     .annotate({
       description: 'The agent types the Policy runs for; every agent and the main session when absent.',
     })
@@ -27,7 +31,10 @@ export const ExternalPolicyOptionsSchema = Schema.Struct({
       description: "How long one `decide` may take, in milliseconds; the adapter's own timeout when shorter, 10000 when absent. The Policy's timeout follows from it.",
     }),
   ),
-  tools: Schema.String.pipe(Schema.Array)
+  tools: Schema.String.annotate({
+    examples: ['Bash'],
+  })
+    .pipe(Schema.Array)
     .annotate({
       description: 'The tools the Policy runs for, each a name or a prefix ending in `*`; every tool when absent.',
     })

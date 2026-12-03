@@ -12,6 +12,7 @@ export const CodeGraphOptionsSchema = Schema.Struct({
   bin: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: "The `codegraph` command, relative to the checkout the session works in or absolute; `node_modules/.bin/codegraph`, the checkout's own, when absent.",
+      examples: ['node_modules/.bin/codegraph'],
     }),
   ),
   context: Schema.optionalKey(
@@ -32,6 +33,7 @@ export const CodeGraphOptionsSchema = Schema.Struct({
   installCommand: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: "The command the skip note tells the agent to run; the project's package manager's (`npm ci`, `pnpm install --frozen-lockfile`) when absent.",
+      examples: ['npm ci'],
     }),
   ),
   syncAtStop: Schema.optionalKey(

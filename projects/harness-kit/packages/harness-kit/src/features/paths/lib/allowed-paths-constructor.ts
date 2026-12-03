@@ -10,12 +10,17 @@ import { GlobSchema } from '#src/shared/model/glob-match.ts';
  * site's option tables render.
  */
 const AllowedPathsOptionsSchema = Schema.Struct({
-  allowOnly: Schema.NonEmptyArray(GlobSchema).annotate({
+  allowOnly: Schema.NonEmptyArray(
+    GlobSchema.annotate({
+      examples: ['apps/**'],
+    }),
+  ).annotate({
     description: 'Globs relative to the folder the Policy works in; a change inside it that none matches is refused.',
   }),
   hint: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: "The step that clears a refusal, in place of the kit's own.",
+      examples: ['Edit only the folders under apps/ or clusters/.'],
     }),
   ),
   outsideRoot: Schema.Literals(['allow', 'deny'])

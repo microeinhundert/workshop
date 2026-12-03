@@ -11,7 +11,10 @@ import { defineOperation } from '#src/shared/model/protocol-message.ts';
 export const RESOLVE_PROJECT_OPERATION = defineOperation(
   'resolve_project',
   Schema.Struct({
-    name: Schema.String,
+    name: Schema.String.annotate({
+      description: 'The name of the repository to resolve the project of.',
+      examples: ['acme/shop'],
+    }),
   }),
   ProjectSchema,
 );

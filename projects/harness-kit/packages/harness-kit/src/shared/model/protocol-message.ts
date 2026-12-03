@@ -8,13 +8,21 @@ export const PROTOCOL_VERSION = 1;
 /**
  * The `protocol` field of every message, request and response alike.
  */
-const ProtocolVersionSchema = Schema.Literal(PROTOCOL_VERSION);
+const ProtocolVersionSchema = Schema.Literal(PROTOCOL_VERSION).annotate({
+  description: 'The version of the executable protocol the message follows; it is always `1`.',
+});
 
 /**
  * The name of an operation, the one argument an external executable runs with: lowercase words joined by `_`, such as
  * `get_issue`. Nothing else goes on its command line, so no secret ever does.
  */
-export const OperationNameSchema = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]*$/u)).pipe(Schema.brand('OperationName'));
+export const OperationNameSchema = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]*$/u)).pipe(
+  Schema.annotate({
+    description: 'The name of an operation: lowercase words joined by `_`.',
+    examples: ['get_issue'],
+  }),
+  Schema.brand('OperationName'),
+);
 
 /**
  * The name of an operation.
@@ -26,7 +34,10 @@ export type OperationName = typeof OperationNameSchema.Type;
  * does not exist), `invalid` (the input is wrong), `network` (the remote could not be reached) or `unsupported` (the
  * adapter has no such operation).
  */
-export const RefusalKindSchema = Schema.Literals(['auth', 'invalid', 'network', 'not_found', 'unsupported']);
+export const RefusalKindSchema = Schema.Literals(['auth', 'invalid', 'network', 'not_found', 'unsupported']).annotate({
+  description:
+    'Why the remote refused the operation: `auth` (credentials missing, expired or refused), `not_found` (what the input names does not exist), `invalid` (the input is wrong), `network` (the remote could not be reached) or `unsupported` (the adapter has no such operation).',
+});
 
 /**
  * Why a remote refused an operation.
@@ -39,7 +50,12 @@ export type RefusalKind = typeof RefusalKindSchema.Type;
 export const RefusalResponseSchema = Schema.Struct({
   error: Schema.Struct({
     kind: RefusalKindSchema,
-    message: Schema.String,
+    message: Schema.String.annotate({
+      description: 'What the remote said in words, for the person who reads the refusal.',
+      examples: ['Bad credentials: the token has expired.'],
+    }),
+  }).annotate({
+    description: 'Why the operation was refused.',
   }),
   protocol: ProtocolVersionSchema,
 });
@@ -93,12 +109,20 @@ export type OperationResponse<Output> = OperationEnvelope<'output', Output>;
  */
 export const defineOperation = <Input, InputEncoded, Output, OutputEncoded>(name: string, input: MessageCodec<Input, InputEncoded>, output: MessageCodec<Output, OutputEncoded>): Operation<Input, InputEncoded, Output, OutputEncoded> => {
   const request = Schema.Struct({
-    input,
+    input: input.pipe(
+      Schema.annotateEncoded({
+        description: 'What the operation reads, as the operation defines it.',
+      }),
+    ),
     protocol: ProtocolVersionSchema,
   });
 
   const response = Schema.Struct({
-    output,
+    output: output.pipe(
+      Schema.annotateEncoded({
+        description: 'What the operation answers, as the operation defines it.',
+      }),
+    ),
     protocol: ProtocolVersionSchema,
   });
 
@@ -129,7 +153,9 @@ export const CAPABILITIES_OPERATION = defineOperation(
   // An empty object; a record of no values, since the JSON Schema of an empty struct reads "anything but null".
   Schema.Record(Schema.String, Schema.Never),
   Schema.Struct({
-    operations: Schema.Array(OperationNameSchema),
+    operations: Schema.Array(OperationNameSchema).annotate({
+      description: 'The names of the operations the adapter supports.',
+    }),
   }),
 );
 

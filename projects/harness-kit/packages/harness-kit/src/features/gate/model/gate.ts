@@ -3,7 +3,12 @@ import { Array, Number, Option, pipe, Predicate, Record, Schema, String } from '
 /**
  * A gate's name, which names its runs and records: letters, digits, `.`, `_` and `-`.
  */
-export const GateNameSchema = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9._-]+$/u)).pipe(Schema.brand('GateName'));
+export const GateNameSchema = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9._-]+$/u))
+  .annotate({
+    description: "The gate's name, which names its runs and records: letters, digits, `.`, `_` and `-`.",
+    examples: ['lint'],
+  })
+  .pipe(Schema.brand('GateName'));
 
 /**
  * A gate's name.
@@ -13,7 +18,10 @@ export type GateName = typeof GateNameSchema.Type;
 /**
  * A text with something besides whitespace in it: a gate's command.
  */
-const CommandTextSchema = Schema.String.check(Schema.isPattern(/\S/u));
+const CommandTextSchema = Schema.String.check(Schema.isPattern(/\S/u)).annotate({
+  description: 'The command line the gate runs.',
+  examples: ['npm run lint'],
+});
 
 /**
  * A gate as a catalog or a derived rule writes it: a command line, or `{ name, run, exclusive?, timeout? }`, its name,
@@ -22,10 +30,17 @@ const CommandTextSchema = Schema.String.check(Schema.isPattern(/\S/u));
 export const GateEntrySchema = Schema.Union([
   CommandTextSchema,
   Schema.Struct({
-    exclusive: Schema.optionalKey(Schema.Boolean),
+    exclusive: Schema.Boolean.annotate({
+      description: 'Whether the gate runs alone in its repository (`gate run --exclusive`); false when absent.',
+    }).pipe(Schema.optionalKey),
     name: GateNameSchema,
     run: CommandTextSchema,
-    timeout: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
+    timeout: Schema.Int.check(Schema.isGreaterThan(0))
+      .annotate({
+        description: "The gate's time limit in seconds; the runner's default when absent.",
+        examples: [300],
+      })
+      .pipe(Schema.optionalKey),
   }),
 ]);
 
@@ -82,10 +97,23 @@ export const gateOf = (entry: GateEntry): Gate => {
  * a value at `when.path` (keys, from the top) that is neither `null` nor `false`, as a `jq` query reads it.
  */
 export const DerivedGateSchema = Schema.Struct({
-  gate: GateEntrySchema,
+  gate: GateEntrySchema.annotate({
+    description: 'The gate to add: a command line, or an object with its name, command line, exclusivity and time limit.',
+  }),
   when: Schema.Struct({
-    file: Schema.NonEmptyString,
-    path: Schema.NonEmptyArray(Schema.String),
+    file: Schema.NonEmptyString.annotate({
+      description: 'The JSON file of the repository root to read.',
+      examples: ['package.json'],
+    }),
+    path: Schema.NonEmptyArray(
+      Schema.String.annotate({
+        examples: ['scripts'],
+      }),
+    ).annotate({
+      description: 'The keys, from the top, of the value to look for; the gate is added when it is neither `null` nor `false`, as a `jq` query reads it.',
+    }),
+  }).annotate({
+    description: 'The condition under which the gate is added.',
   }),
 });
 
@@ -99,7 +127,11 @@ export type DerivedGate = typeof DerivedGateSchema.Type;
  * kind's, in order.
  */
 export const GatesConfigSchema = Schema.Struct({
-  derived: DerivedGateSchema.pipe(Schema.Array, Schema.optionalKey),
+  derived: DerivedGateSchema.pipe(Schema.Array)
+    .annotate({
+      description: "The gates the working copy calls for, added after the project's own or its kind's, in order.",
+    })
+    .pipe(Schema.optionalKey),
 });
 
 /**

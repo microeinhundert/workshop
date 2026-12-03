@@ -4,7 +4,7 @@ import { Array, Cause, Effect } from 'effect';
 import { deserializePageTree } from 'fumadocs-core/source/client';
 
 describe('docsPageData', () => {
-  it.effect('gives the MDX file a docs URL names and the sidebar that lists it, its sections open, Internals last', () => {
+  it.effect('gives the MDX file a docs URL names and the sidebar that lists it, its sections open', () => {
     return Effect.gen(function* () {
       const data = yield* docsPageData('');
 
@@ -16,7 +16,7 @@ describe('docsPageData', () => {
       });
 
       assert.strictEqual(sidebar.children[0]?.$id, 'index.mdx');
-      assert.lengthOf(sections, 9);
+      assert.lengthOf(sections, 8);
       assert.isTrue(
         Array.every(sidebar.children, (node) => {
           return node.type !== 'folder';

@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { workspaceRoot } from '@microeinhundert/oxlint-config/workspace-root';
 import { Effect, FileSystem, Path } from 'effect';
 
-import { harnessKitDist, readHarnessKitReference, writeGeneratedPages } from '#src/shared/lib/generated-pages.ts';
+import { readHarnessKitReference, writeGeneratedPages } from '#src/shared/lib/generated-pages.ts';
 
 layer(NodeServices.layer)('writeGeneratedPages', (it) => {
   it.effect('writes the reference pages into the content folder, and removes a page whose source went away', () => {
@@ -30,7 +30,7 @@ layer(NodeServices.layer)('writeGeneratedPages', (it) => {
     });
   });
 
-  it.effect("copies the repository's harness.config.ts and the kit's diagrams beside the content folder, replacing an earlier run's", () => {
+  it.effect("copies the repository's harness.config.ts beside the content folder, replacing an earlier run's", () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -44,15 +44,11 @@ layer(NodeServices.layer)('writeGeneratedPages', (it) => {
       yield* writeGeneratedPages(path.join(parent, 'docs'), path.join(parent, 'repository'));
 
       const root = yield* workspaceRoot(import.meta.dirname);
-      const dist = yield* harnessKitDist;
       const config = yield* fileSystem.readFileString(path.join(parent, 'repository', 'harness.config.ts'));
       const configSource = yield* fileSystem.readFileString(path.join(root, 'harness.config.ts'));
-      const diagram = yield* fileSystem.readFileString(path.join(parent, 'repository', 'diagrams', 'gate-run.svg'));
-      const diagramSource = yield* fileSystem.readFileString(path.join(dist, '..', 'docs', 'diagrams', 'gate-run.svg'));
       const staleKept = yield* fileSystem.exists(stale);
 
       assert.strictEqual(config, configSource);
-      assert.strictEqual(diagram, diagramSource);
       assert.isFalse(staleKept);
     });
   });

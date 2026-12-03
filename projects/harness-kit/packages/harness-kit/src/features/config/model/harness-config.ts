@@ -12,7 +12,10 @@ import { TrackerSettingsSchema } from '#src/features/tracker/model/tracker-setti
 /**
  * The name a Policy constructor is known by in a configuration entry's `use`, such as `command`.
  */
-export const PolicyConstructorNameSchema = Schema.NonEmptyString.pipe(Schema.brand('PolicyConstructorName'));
+export const PolicyConstructorNameSchema = Schema.NonEmptyString.annotate({
+  description: "The name of the kit's Policy constructor that builds the Policy.",
+  examples: ['push-target'],
+}).pipe(Schema.brand('PolicyConstructorName'));
 
 /**
  * The name of a Policy constructor.
@@ -26,8 +29,14 @@ export type PolicyConstructorName = typeof PolicyConstructorNameSchema.Type;
  * runs everywhere and works in the repository root.
  */
 const SCOPE_FIELDS = {
-  stack: Schema.optionalKey(Schema.NonEmptyString),
-  whenFile: Schema.optionalKey(Schema.NonEmptyString),
+  stack: Schema.NonEmptyString.annotate({
+    description: "A stack of the configuration's `stacks`; the Policy runs only where the nearest folder holds a marker of that stack. Everywhere when absent; give at most one of `stack` and `whenFile`.",
+    examples: ['node'],
+  }).pipe(Schema.optionalKey),
+  whenFile: Schema.NonEmptyString.annotate({
+    description: 'A file name; the Policy runs only where the nearest folder holds that file. Everywhere when absent; give at most one of `stack` and `whenFile`.',
+    examples: ['package.json'],
+  }).pipe(Schema.optionalKey),
 };
 
 /**
@@ -44,12 +53,31 @@ const SCOPE_FIELDS = {
  */
 export const PolicyEntrySchema = Schema.Struct({
   ...SCOPE_FIELDS,
-  failMode: Schema.optionalKey(FailModeSchema),
+  failMode: FailModeSchema.pipe(Schema.optionalKey),
   id: PolicyIdSchema,
-  options: Schema.optionalKey(Schema.Json),
-  override: Schema.optionalKey(PolicyOverrideSchema),
-  timeoutMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
+  options: Schema.Json.annotate({
+    description: "The constructor's options, which it decodes.",
+  }).pipe(Schema.optionalKey),
+  override: PolicyOverrideSchema.annotate({
+    description: 'How a person may loosen the Policy on purpose: an environment variable or a user-level allow file.',
+  }).pipe(Schema.optionalKey),
+  timeoutMillis: Schema.Int.check(Schema.isGreaterThan(0))
+    .annotate({
+      description: "How many milliseconds the Policy may run before it counts as failed; the constructor's default when absent.",
+      examples: [5000],
+    })
+    .pipe(Schema.optionalKey),
   use: PolicyConstructorNameSchema,
+}).annotate({
+  examples: [
+    {
+      failMode: 'closed',
+      id: PolicyIdSchema.make('push-target'),
+      stack: 'node',
+      timeoutMillis: 5000,
+      use: PolicyConstructorNameSchema.make('push-target'),
+    },
+  ],
 });
 
 /**
@@ -80,16 +108,38 @@ const FiniteDurationSchema = Schema.Duration.check(
  */
 export const CustomPolicySchema = Schema.Struct({
   ...SCOPE_FIELDS,
-  agentTypes: Schema.String.pipe(Schema.Array, Schema.optionalKey),
-  events: Schema.Array(HookEventSchema),
+  agentTypes: Schema.String.annotate({
+    examples: ['code-reviewer'],
+  })
+    .pipe(Schema.Array)
+    .annotate({
+      description: "The agent types the Policy runs for (the payload's `agent_type`, which only subagents have); every agent and the main session when absent.",
+    })
+    .pipe(Schema.optionalKey),
+  events: Schema.Array(HookEventSchema).annotate({
+    description: 'The Claude Code events the Policy runs for.',
+  }),
   failMode: FailModeSchema,
   id: PolicyIdSchema,
-  override: Schema.optionalKey(PolicyOverrideSchema),
+  override: PolicyOverrideSchema.annotate({
+    description: 'How a person may loosen the Policy on purpose: an environment variable or a user-level allow file.',
+  }).pipe(Schema.optionalKey),
   run: Schema.declare(isPolicyRun, {
     title: 'a function from a hook call to an Effect of a Decision',
+  }).annotateKey({
+    description: 'The function that decides one hook call: it takes the call and returns an Effect of a Decision.',
   }),
-  timeout: FiniteDurationSchema,
-  tools: Schema.String.pipe(Schema.Array, Schema.optionalKey),
+  timeout: FiniteDurationSchema.annotateKey({
+    description: 'How long the Policy may run before it counts as failed, a finite Duration.',
+  }),
+  tools: Schema.String.annotate({
+    examples: ['Bash'],
+  })
+    .pipe(Schema.Array)
+    .annotate({
+      description: 'The tools the Policy runs for on `PreToolUse` and `PostToolUse`, each an exact name or a prefix ending in `*`, such as `mcp__tracker__*`; every tool when absent.',
+    })
+    .pipe(Schema.optionalKey),
 });
 
 /**
@@ -110,8 +160,16 @@ export type ConfigEntry = typeof ConfigEntrySchema.Type;
  * - `timeoutMillis`: how long one call may take; 10 seconds when absent.
  */
 export const ExternalAdapterEntrySchema = Schema.Struct({
-  executable: Schema.NonEmptyString,
-  timeoutMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
+  executable: Schema.NonEmptyString.annotate({
+    description: "The adapter's path, relative to the configuration's folder when it starts with `.`, else a program on `PATH` or an absolute path.",
+    examples: ['./adapters/linear.mjs'],
+  }),
+  timeoutMillis: Schema.Int.check(Schema.isGreaterThan(0))
+    .annotate({
+      description: 'How many milliseconds one call may take; 10 seconds when absent.',
+      examples: [10_000],
+    })
+    .pipe(Schema.optionalKey),
 });
 
 /**
@@ -136,8 +194,12 @@ export type BuiltInAdapterName = typeof BuiltInAdapterNameSchema.Type;
  * `finishMarker` as the forge or `statuses` and `mcpWriteTools` as the tracker; `jira` takes `JiraConfigSchema`).
  */
 export const BuiltInAdapterEntrySchema = Schema.Struct({
-  options: Schema.Json,
-  use: BuiltInAdapterNameSchema,
+  options: Schema.Json.annotate({
+    description: 'The adapter\'s options, decoded by the adapter when the configuration loads, such as `{ "repository": "acme/shop" }` for `github`.',
+  }),
+  use: BuiltInAdapterNameSchema.annotate({
+    description: "The kit's own adapter to run in process: `github` (the forge or the GitHub Issues tracker) or `jira` (the tracker).",
+  }),
 });
 
 /**
@@ -183,15 +245,42 @@ export type AdapterEntry = typeof AdapterEntrySchema.Type;
  * Any other key is an error, so a misspelt key does not pass unnoticed.
  */
 export const HarnessConfigSchema = Schema.Struct({
-  adapters: Schema.optionalKey(Schema.Record(Schema.String, AdapterEntrySchema)),
-  extend: Schema.optionalKey(Schema.NonEmptyString),
-  gates: Schema.optionalKey(GatesConfigSchema),
-  hookBin: Schema.optionalKey(Schema.NonEmptyString),
-  packageManager: Schema.optionalKey(SupportedPackageManagerSchema),
-  policies: Schema.Array(ConfigEntrySchema),
-  projects: Schema.optionalKey(ProjectsConfigSchema),
-  stacks: Schema.optionalKey(StacksSchema),
-  tracker: Schema.optionalKey(TrackerSettingsSchema),
+  adapters: Schema.Record(Schema.String, AdapterEntrySchema)
+    .annotate({
+      description: "The adapters by name, such as `forge` or `tracker`, each an executable that answers `capabilities` or one of the kit's own (`{ use: 'github', options }`). A configuration that extends another may add adapters but not change one of its.",
+      examples: [
+        {
+          tracker: {
+            executable: './adapters/linear.mjs',
+          },
+        },
+      ],
+    })
+    .pipe(Schema.optionalKey),
+  extend: Schema.NonEmptyString.annotate({
+    description: 'The path of a central configuration, relative to this file, that this one tightens: its Policies all stay, an entry with the id of one of them may only tighten it, and the other entries add Policies.',
+    examples: ['./central/harness.config.json'],
+  }).pipe(Schema.optionalKey),
+  gates: GatesConfigSchema.annotate({
+    description: 'The gates the working copy calls for, added by `harness-kit gates resolve`; replaces those of the configuration it extends.',
+  }).pipe(Schema.optionalKey),
+  hookBin: Schema.NonEmptyString.annotate({
+    description: "The kit's bundled bin the hook entries `harness-kit settings sync` writes run, relative to the folder the settings belong to or absolute, in place of the installed package's `dist/cli.mjs`; replaces the one of the configuration it extends.",
+    examples: ['./node_modules/@acme/harness/dist/cli.mjs'],
+  }).pipe(Schema.optionalKey),
+  packageManager: SupportedPackageManagerSchema.pipe(Schema.optionalKey),
+  policies: Schema.Array(ConfigEntrySchema).annotate({
+    description: 'The Policy entries, in the order their Decisions merge in.',
+  }),
+  projects: ProjectsConfigSchema.annotate({
+    description: 'Where the projects come from and how a repository is named in them; replaces the one of the configuration it extends.',
+  }).pipe(Schema.optionalKey),
+  stacks: StacksSchema.annotate({
+    description: 'The stacks by name and the markers that detect them, in detection order, in place of the defaults; replaces those of the configuration it extends.',
+  }).pipe(Schema.optionalKey),
+  tracker: TrackerSettingsSchema.annotate({
+    description: 'What `harness-kit tracker` reads beside the tracker itself; replaces the one of the configuration it extends.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**

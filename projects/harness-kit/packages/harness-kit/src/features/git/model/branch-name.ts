@@ -1,6 +1,6 @@
 import { Array, Effect, Option, pipe, Schema, String } from 'effect';
 
-import { BranchListSchema, type Copies, CopiesSchema, DEFAULT_COPIES, listed, originalBranch } from '#src/features/git/model/branch-conventions.ts';
+import { branchListOf, BranchListSchema, type Copies, CopiesSchema, DEFAULT_COPIES, listed, originalBranch } from '#src/features/git/model/branch-conventions.ts';
 import { checkedRegExp, type RegExpText, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -21,7 +21,7 @@ export const BranchNameOptionsSchema = Schema.Struct({
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed(['branch_created_in_same_command', 'merge_in_progress']))),
   baseCandidates: Schema.optionalKey(
-    BranchListSchema.annotate({
+    branchListOf('origin/main').annotate({
       description: "The revisions the branch's own commits are counted from, the first that exists; the default branch on the forge remote, then locally, when absent.",
     }),
   ),
@@ -36,7 +36,11 @@ export const BranchNameOptionsSchema = Schema.Struct({
   deployBranches: BranchListSchema.annotate({
     description: "Globs of deploy branches, which need no such name, beside those of the repository's project.",
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
-  exempt: Schema.Array(RegExpTextSchema)
+  exempt: Schema.Array(
+    RegExpTextSchema.annotate({
+      examples: [RegExpTextSchema.make('^release-')],
+    }),
+  )
     .annotate({
       description: 'Patterns of branch names that need no `<task type>/<slug>` name.',
     })
@@ -52,9 +56,11 @@ export const BranchNameOptionsSchema = Schema.Struct({
   slugPattern: RegExpTextSchema.annotate({
     description: 'The pattern the slug after the task type must match, opening with a lowercased issue key.',
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('^[a-z][a-z0-9]*-[0-9]+(-[a-z0-9]+)*$'))),
-  taskTypes: BranchListSchema.annotate({
-    description: 'The task types a branch name may start with, `<task type>/<slug>`.',
-  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(['chore', 'epic', 'feature', 'fix', 'refactor']))),
+  taskTypes: branchListOf('feature')
+    .annotate({
+      description: 'The task types a branch name may start with, `<task type>/<slug>`.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(['chore', 'epic', 'feature', 'fix', 'refactor']))),
 });
 
 /**

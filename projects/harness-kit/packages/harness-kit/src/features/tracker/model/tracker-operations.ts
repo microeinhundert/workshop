@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-import { FoundIssueSchema, IssueCommentSchema, IssueDetailsSchema, IssueFieldsSchema, IssueStatusSchema, LinkIdSchema, PersonSchema, SprintSchema, TrackerCapabilitiesSchema } from '#src/features/tracker/model/tracker-records.ts';
+import { IssueCommentSchema, IssueDetailsSchema, IssueFieldsSchema, IssueStatusSchema, TrackerCapabilitiesSchema } from '#src/features/tracker/model/tracker-records.ts';
 import { defineOperation } from '#src/shared/model/protocol-message.ts';
 
 /**
@@ -8,7 +8,10 @@ import { defineOperation } from '#src/shared/model/protocol-message.ts';
  * them here; decoding ignores the fields it does not name.
  */
 export const TrackerIssueSchema = Schema.Struct({
-  key: Schema.String,
+  key: Schema.String.annotate({
+    description: 'The key of the issue, such as `T-1`.',
+    examples: ['SHOP-123'],
+  }),
 });
 
 /**
@@ -17,10 +20,15 @@ export const TrackerIssueSchema = Schema.Struct({
 export const COUNT_OPERATION = defineOperation(
   'count',
   Schema.Struct({
-    query: Schema.String,
+    query: Schema.String.annotate({
+      description: "The query in the tracker's own query language, such as JQL for Jira.",
+      examples: ['project = SHOP AND status = "In Review"'],
+    }),
   }),
   Schema.Struct({
-    count: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+    count: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).annotate({
+      description: 'The number of issues that match the query.',
+    }),
   }),
 );
 
@@ -32,14 +40,44 @@ export const COUNT_OPERATION = defineOperation(
 export const SEARCH_OPERATION = defineOperation(
   'search',
   Schema.Struct({
-    cursor: Schema.OptionFromOptionalKey(Schema.String),
-    fields: Schema.Array(Schema.String),
-    limit: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
-    query: Schema.String,
+    cursor: Schema.OptionFromOptionalKey(
+      Schema.String.annotate({
+        examples: ['eyJzdGFydEF0Ijo1MH0'],
+      }),
+    ).pipe(
+      Schema.annotateEncoded({
+        description: 'The `next_cursor` the previous page gave; absent for the first page.',
+      }),
+    ),
+    fields: Schema.Array(
+      Schema.String.annotate({
+        examples: ['labels'],
+      }),
+    ).annotate({
+      description: 'The names of the tracker-specific fields the caller also needs.',
+    }),
+    limit: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).annotate({
+      description: 'The most issues the page holds.',
+      examples: [50],
+    }),
+    query: Schema.String.annotate({
+      description: "The query in the tracker's own query language, such as JQL for Jira.",
+      examples: ['project = SHOP AND status = "In Review"'],
+    }),
   }),
   Schema.Struct({
-    issues: Schema.Array(TrackerIssueSchema),
-    nextCursor: Schema.OptionFromOptionalNullOr(Schema.String),
+    issues: Schema.Array(TrackerIssueSchema).annotate({
+      description: 'The issues of the page.',
+    }),
+    nextCursor: Schema.OptionFromOptionalNullOr(
+      Schema.String.annotate({
+        examples: ['eyJzdGFydEF0IjoxMDB9'],
+      }),
+    ).pipe(
+      Schema.annotateEncoded({
+        description: 'The cursor that asks for the next page; absent or `null` on the last page.',
+      }),
+    ),
   }).pipe(
     Schema.encodeKeys({
       nextCursor: 'next_cursor',
@@ -51,7 +89,7 @@ export const SEARCH_OPERATION = defineOperation(
  * An empty object, the input or output of an operation that has nothing to say; a record of no values, since the JSON
  * Schema of an empty struct reads "anything but null".
  */
-const NothingSchema = Schema.Record(Schema.String, Schema.Never);
+export const NothingSchema = Schema.Record(Schema.String, Schema.Never);
 
 /**
  * `capabilities` of a tracker, `{}` → `{operations[], key_pattern, issue_url_template, mcp_write_tools[],
@@ -67,8 +105,17 @@ export const TRACKER_CAPABILITIES_OPERATION = defineOperation('capabilities', No
 export const GET_ISSUE_OPERATION = defineOperation(
   'get_issue',
   Schema.Struct({
-    fields: Schema.Array(Schema.String),
-    key: Schema.String,
+    fields: Schema.Array(
+      Schema.String.annotate({
+        examples: ['labels'],
+      }),
+    ).annotate({
+      description: 'The names of the tracker-specific fields the caller also needs.',
+    }),
+    key: Schema.String.annotate({
+      description: 'The key of the issue to read.',
+      examples: ['SHOP-123'],
+    }),
   }),
   IssueDetailsSchema,
 );
@@ -80,10 +127,15 @@ export const GET_ISSUE_OPERATION = defineOperation(
 export const GET_COMMENTS_OPERATION = defineOperation(
   'get_comments',
   Schema.Struct({
-    key: Schema.String,
+    key: Schema.String.annotate({
+      description: 'The key of the issue whose comments to read.',
+      examples: ['SHOP-123'],
+    }),
   }),
   Schema.Struct({
-    comments: Schema.Array(IssueCommentSchema),
+    comments: Schema.Array(IssueCommentSchema).annotate({
+      description: 'The comments of the issue, oldest first.',
+    }),
   }),
 );
 
@@ -93,20 +145,48 @@ export const GET_COMMENTS_OPERATION = defineOperation(
 export const CREATE_ISSUE_OPERATION = defineOperation(
   'create_issue',
   Schema.Struct({
-    descriptionMd: Schema.String,
-    fields: IssueFieldsSchema,
-    parent: Schema.OptionFromOptionalNullOr(Schema.String),
-    project: Schema.String,
-    title: Schema.String,
-    type: Schema.String,
+    descriptionMd: Schema.String.annotate({
+      description: 'The description of the new issue as Markdown.',
+      examples: ['The cart total ignores the discount code.'],
+    }),
+    fields: IssueFieldsSchema.annotate({
+      description: 'The values of the tracker-specific fields to set on the new issue, by name.',
+    }),
+    parent: Schema.OptionFromOptionalNullOr(
+      Schema.String.annotate({
+        examples: ['SHOP-100'],
+      }),
+    ).pipe(
+      Schema.annotateEncoded({
+        description: 'The key of the parent of the new issue; absent or `null` for an issue without one.',
+      }),
+    ),
+    project: Schema.String.annotate({
+      description: 'The key of the project to create the issue in.',
+      examples: ['SHOP'],
+    }),
+    title: Schema.String.annotate({
+      description: 'The title of the new issue.',
+      examples: ['Fix the checkout total'],
+    }),
+    type: Schema.String.annotate({
+      description: 'The name of the type of the new issue.',
+      examples: ['Bug'],
+    }),
   }).pipe(
     Schema.encodeKeys({
       descriptionMd: 'description_md',
     }),
   ),
   Schema.Struct({
-    key: Schema.String,
-    url: Schema.String,
+    key: Schema.String.annotate({
+      description: 'The key of the new issue.',
+      examples: ['SHOP-123'],
+    }),
+    url: Schema.String.annotate({
+      description: 'The URL of the new issue.',
+      examples: ['https://acme.atlassian.net/browse/SHOP-123'],
+    }),
   }),
 );
 
@@ -116,8 +196,13 @@ export const CREATE_ISSUE_OPERATION = defineOperation(
 export const UPDATE_OPERATION = defineOperation(
   'update',
   Schema.Struct({
-    fields: IssueFieldsSchema,
-    key: Schema.String,
+    fields: IssueFieldsSchema.annotate({
+      description: 'The values to set, by the tracker-specific names of the fields.',
+    }),
+    key: Schema.String.annotate({
+      description: 'The key of the issue to update.',
+      examples: ['SHOP-123'],
+    }),
   }),
   NothingSchema,
 );
@@ -128,118 +213,18 @@ export const UPDATE_OPERATION = defineOperation(
 export const TRANSITION_OPERATION = defineOperation(
   'transition',
   Schema.Struct({
-    key: Schema.String,
-    to: Schema.String,
-  }),
-  Schema.Struct({
-    status: IssueStatusSchema,
-  }),
-);
-
-/**
- * The input of `link` that adds a link: the issue `from` stands in the relation `type` to the issue `to`.
- */
-export const AddLinkSchema = Schema.Struct({
-  from: Schema.String,
-  to: Schema.String,
-  type: Schema.String,
-});
-
-/**
- * The input of `link` that removes the link of the given id.
- */
-export const RemoveLinkSchema = Schema.Struct({
-  remove: LinkIdSchema,
-});
-
-/**
- * `link`: adds a link between two issues, `{from, to, type}`, or removes one, `{remove: id}` → `{}`.
- */
-export const LINK_OPERATION = defineOperation('link', Schema.Union([AddLinkSchema, RemoveLinkSchema]), NothingSchema);
-
-/**
- * `children`: which of the given issues are parents, `{keys[]}` → `{parents[]}`, the keys among them that some other
- * issue names as its parent, in their given order.
- */
-export const CHILDREN_OPERATION = defineOperation(
-  'children',
-  Schema.Struct({
-    keys: Schema.Array(Schema.String),
-  }),
-  Schema.Struct({
-    parents: Schema.Array(Schema.String),
-  }),
-);
-
-/**
- * `find_recent`: the issues of a project with exactly the given title created in the last `since_minutes` minutes,
- * oldest first, `{project, title, since_minutes}` → `{issues[]}`; the search before a create is retried, so an issue is
- * never created twice. A title that only contains the given one does not count.
- */
-export const FIND_RECENT_OPERATION = defineOperation(
-  'find_recent',
-  Schema.Struct({
-    project: Schema.String,
-    sinceMinutes: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
-    title: Schema.String,
-  }).pipe(
-    Schema.encodeKeys({
-      sinceMinutes: 'since_minutes',
+    key: Schema.String.annotate({
+      description: 'The key of the issue to move.',
+      examples: ['SHOP-123'],
     }),
-  ),
+    to: Schema.String.annotate({
+      description: 'The name of the status to move the issue to.',
+      examples: ['In Review'],
+    }),
+  }),
   Schema.Struct({
-    issues: Schema.Array(FoundIssueSchema),
+    status: IssueStatusSchema.annotate({
+      description: 'The status the issue has after the move.',
+    }),
   }),
 );
-
-/**
- * The input of `rank` that puts the issues, in their order, right after the issue `after`.
- */
-export const RankAfterSchema = Schema.Struct({
-  after: Schema.String,
-  keys: Schema.NonEmptyArray(Schema.String),
-});
-
-/**
- * The input of `rank` that puts the issues, in their order, right before the issue `before`.
- */
-export const RankBeforeSchema = Schema.Struct({
-  before: Schema.String,
-  keys: Schema.NonEmptyArray(Schema.String),
-});
-
-/**
- * `rank`: orders issues on the board, `{keys[], after}` or `{keys[], before}` → `{}`. An issue the tracker could not
- * move fails the call, named with the tracker's reason.
- */
-export const RANK_OPERATION = defineOperation('rank', Schema.Union([RankAfterSchema, RankBeforeSchema]), NothingSchema);
-
-/**
- * `active_sprint`: the sprint of a project that is running now, `{project}` → `{sprint}`, `null` when none is.
- */
-export const ACTIVE_SPRINT_OPERATION = defineOperation(
-  'active_sprint',
-  Schema.Struct({
-    project: Schema.String,
-  }),
-  Schema.Struct({
-    sprint: Schema.OptionFromNullOr(SprintSchema),
-  }),
-);
-
-/**
- * `fields`: the tracker's ids of the fields the kit names, for a project, `{project}` → `{estimate: id, sprint: id, …}`.
- */
-export const FIELDS_OPERATION = defineOperation(
-  'fields',
-  Schema.Struct({
-    project: Schema.String,
-  }),
-  Schema.Record(Schema.String, Schema.String),
-);
-
-/**
- * `whoami` of a tracker: the account the tracker acts as, `{}` → `{account_id, name}`; the same messages as a forge's
- * `whoami`.
- */
-export const TRACKER_WHOAMI_OPERATION = defineOperation('whoami', NothingSchema, PersonSchema);

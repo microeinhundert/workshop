@@ -1,6 +1,6 @@
 import { Array, Effect, Match, Number, Option, pipe, Schema, String } from 'effect';
 
-import { BranchListSchema, listed } from '#src/features/git/model/branch-conventions.ts';
+import { branchListOf, listed } from '#src/features/git/model/branch-conventions.ts';
 
 /**
  * How a change lands on its target: `squash` (one new commit), `rebase` (the commits replayed) or `merge` (a merge
@@ -17,8 +17,12 @@ export type MergeMethod = typeof MergeMethodSchema.Type;
  * A merge-method rule: the methods `forbid` names may not land on the branches `onto` names (globs).
  */
 export const MergeMethodRuleSchema = Schema.Struct({
-  forbid: Schema.Array(MergeMethodSchema),
-  onto: BranchListSchema,
+  forbid: Schema.Array(MergeMethodSchema).annotate({
+    description: 'The merge methods that may not land on the branches `onto` names.',
+  }),
+  onto: branchListOf('staging').annotate({
+    description: 'The branches, names or globs, the rule applies to, such as `staging` or `release/*`.',
+  }),
 });
 
 /**

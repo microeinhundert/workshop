@@ -1,23 +1,8 @@
 import { Effect, Function, Layer } from 'effect';
 
 import { countBySearch } from '#src/features/tracker/lib/issue-count.ts';
-import {
-  ACTIVE_SPRINT_OPERATION,
-  CHILDREN_OPERATION,
-  COUNT_OPERATION,
-  CREATE_ISSUE_OPERATION,
-  FIELDS_OPERATION,
-  FIND_RECENT_OPERATION,
-  GET_COMMENTS_OPERATION,
-  GET_ISSUE_OPERATION,
-  LINK_OPERATION,
-  RANK_OPERATION,
-  SEARCH_OPERATION,
-  TRACKER_CAPABILITIES_OPERATION,
-  TRACKER_WHOAMI_OPERATION,
-  TRANSITION_OPERATION,
-  UPDATE_OPERATION,
-} from '#src/features/tracker/model/tracker-operations.ts';
+import { ACTIVE_SPRINT_OPERATION, CHILDREN_OPERATION, FIELDS_OPERATION, FIND_RECENT_OPERATION, LINK_OPERATION, RANK_OPERATION, TRACKER_WHOAMI_OPERATION } from '#src/features/tracker/model/tracker-board-operations.ts';
+import { COUNT_OPERATION, CREATE_ISSUE_OPERATION, GET_COMMENTS_OPERATION, GET_ISSUE_OPERATION, SEARCH_OPERATION, TRACKER_CAPABILITIES_OPERATION, TRANSITION_OPERATION, UPDATE_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
 import { Tracker, type TrackerPort } from '#src/features/tracker/model/tracker.ts';
 import { externalAdapterCalls } from '#src/shared/api/external-adapter.ts';
 import { listedOrFallback } from '#src/shared/lib/operation-fallback.ts';

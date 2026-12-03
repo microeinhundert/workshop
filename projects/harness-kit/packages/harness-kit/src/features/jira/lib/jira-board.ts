@@ -5,7 +5,7 @@ import { type JiraConnection, jiraRefusal, readJira, requireKey } from '#src/fea
 import { JIRA_PAGE_SIZE, jqlString, searchAll, searchPage } from '#src/features/jira/lib/jira-search.ts';
 import { projectFieldIds } from '#src/features/jira/model/jira-fields.ts';
 import { type JiraFoundIssue, JiraMyselfSchema, ParentFieldsSchema, SprintFieldSchema } from '#src/features/jira/model/jira-records.ts';
-import type { ACTIVE_SPRINT_OPERATION, CHILDREN_OPERATION, FIELDS_OPERATION, TRACKER_WHOAMI_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
+import type { ACTIVE_SPRINT_OPERATION, CHILDREN_OPERATION, FIELDS_OPERATION, TRACKER_WHOAMI_OPERATION } from '#src/features/tracker/model/tracker-board-operations.ts';
 import type { Sprint } from '#src/features/tracker/model/tracker-records.ts';
 import type { TrackerCall } from '#src/features/tracker/model/tracker.ts';
 

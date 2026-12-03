@@ -39,6 +39,8 @@ export { type ConstructorServices, type PolicyConstructor, policyConstructor, ty
 
 export { externalForge } from '#src/features/forge/api/external-forge.ts';
 
+export { type ChangedFile, ChangedFileSchema, ComparisonSchema, type ForgeCommit, ForgeCommitSchema, ForgeRepositorySchema } from '#src/features/forge/model/forge-comparison-records.ts';
+
 export {
   CLASSIFY_COMMAND_OPERATION,
   COMPARE_OPERATION,
@@ -54,17 +56,11 @@ export {
 } from '#src/features/forge/model/forge-operations.ts';
 
 export {
-  type ChangedFile,
-  ChangedFileSchema,
   type CommandKind,
   CommandKindSchema,
   CommentIdSchema,
-  ComparisonSchema,
   type ForgeComment,
   ForgeCommentSchema,
-  type ForgeCommit,
-  ForgeCommitSchema,
-  ForgeRepositorySchema,
   type PullRequest,
   PullRequestSchema,
   PullRequestStateSchema,
@@ -145,20 +141,23 @@ export {
   ACTIVE_SPRINT_OPERATION,
   AddLinkSchema,
   CHILDREN_OPERATION,
-  COUNT_OPERATION,
-  CREATE_ISSUE_OPERATION,
   FIELDS_OPERATION,
   FIND_RECENT_OPERATION,
-  GET_COMMENTS_OPERATION,
-  GET_ISSUE_OPERATION,
   LINK_OPERATION,
   RANK_OPERATION,
   RankAfterSchema,
   RankBeforeSchema,
   RemoveLinkSchema,
+  TRACKER_WHOAMI_OPERATION,
+} from '#src/features/tracker/model/tracker-board-operations.ts';
+
+export {
+  COUNT_OPERATION,
+  CREATE_ISSUE_OPERATION,
+  GET_COMMENTS_OPERATION,
+  GET_ISSUE_OPERATION,
   SEARCH_OPERATION,
   TRACKER_CAPABILITIES_OPERATION,
-  TRACKER_WHOAMI_OPERATION,
   TrackerIssueSchema,
   TRANSITION_OPERATION,
   UPDATE_OPERATION,

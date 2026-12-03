@@ -95,6 +95,7 @@ layer(SESSION_STATE_LAYER, {
 
       assert.deepNestedPropertyVal(schemas, 'contracts.tracker.count.request.required', ['input', 'protocol']);
       assert.deepNestedPropertyVal(schemas, 'contracts.tracker.count.response.properties.protocol', {
+        description: 'The version of the executable protocol the message follows; it is always `1`.',
         enum: [1],
         type: 'number',
       });
@@ -125,10 +126,14 @@ layer(SESSION_STATE_LAYER, {
             type: 'string',
           },
           fix: {
+            description: 'The exact command or step that clears what the Policy objects to.',
+            examples: ['Create a branch first with `git switch -c fix-checkout-total`.'],
             minLength: 1,
             type: 'string',
           },
           reason: {
+            description: 'What is wrong with the tool call or the prompt.',
+            examples: ['Committing on `main` is not allowed.'],
             minLength: 1,
             type: 'string',
           },

@@ -54,7 +54,7 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
 
   it.effect('serves the pages a sample of the docs reference, below the base path', () => {
     return Effect.gen(function* () {
-      const pages = yield* Effect.forEach(['docs/getting-started/quick-start/', 'docs/policies/protection/', 'docs/guides/external-adapter/', 'docs/internals/configuration/'], servedText, {
+      const pages = yield* Effect.forEach(['docs/getting-started/quick-start/', 'docs/policies/protection/', 'docs/guides/external-adapter/', 'docs/reference/configuration/'], servedText, {
         concurrency: 1,
       });
 
@@ -77,18 +77,6 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages', (it) => {
       assert.include(protocol, 'id="tracker-get_issue"');
       assert.include(configuration, 'id="hookbin"');
       assert.include(presets, 'id="kubectl"');
-    });
-  });
-
-  it.effect("renders the kit's own docs as Internals, each pointing a reader at its page in the guide, with their links between each other resolved below the base path", () => {
-    return Effect.gen(function* () {
-      const hooks = yield* servedText('docs/internals/hooks/');
-      const configuration = yield* servedText('docs/internals/configuration/');
-
-      assert.include(hooks, '<title>Hook calls and Policies | harness-kit</title>');
-      assert.include(hooks, 'id="a-hook-fails-closed"');
-      assert.include(hooks, `href="${below('docs/getting-started/how-a-hook-call-is-decided')}"`);
-      assert.include(configuration, `href="${below('docs/internals/project#a-policy-runs-where-its-stack-is-and-the-kit-resolves-the-repositorys-project')}"`);
     });
   });
 

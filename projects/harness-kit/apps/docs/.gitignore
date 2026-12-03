@@ -9,5 +9,4 @@ content/policy-options/
 content/policy-glance/
 # The copies of the repository's own files the pages embed (`src/shared/lib/generated-pages.ts`).
 content/repository
-content/docs/internals/
 content/docs/glossary.mdx

@@ -4,7 +4,9 @@ import { Array, type Option, pipe, Schema, String } from 'effect';
  * The package managers the kit runs under: npm, pnpm and bun. Yarn is known only to the `package-manager` preset of the
  * command Policy, which refuses its commands.
  */
-export const SupportedPackageManagerSchema = Schema.Literals(['bun', 'npm', 'pnpm']);
+export const SupportedPackageManagerSchema = Schema.Literals(['bun', 'npm', 'pnpm']).annotate({
+  description: "The project's package manager, in place of the one the kit detects from the `packageManager` field of `package.json` and the lockfiles.",
+});
 
 /**
  * A package manager the kit runs under.

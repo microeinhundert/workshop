@@ -13,10 +13,26 @@ import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
  * - `hint`: the fix, with `{source}` standing for that source; used when the file names one.
  */
 const GeneratedMirrorSchema = Schema.Struct({
-  hint: Schema.optionalKey(Schema.NonEmptyString),
-  path: Schema.NonEmptyString,
-  sourceField: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('source'))),
-  stamp: Schema.optionalKey(Schema.NonEmptyString),
+  hint: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "The fix, with `{source}` standing for the file's source; used when the file names one.",
+      examples: ['Edit the record at its source: {source}'],
+    }),
+  ),
+  path: Schema.NonEmptyString.annotate({
+    description: "The mirror's folder, relative to the folder the Policy works in.",
+    examples: ['docs/decisions'],
+  }),
+  sourceField: Schema.NonEmptyString.annotate({
+    description: 'The front matter field of a mirrored file that names its source.',
+    examples: ['source'],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('source'))),
+  stamp: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "A file in the mirror's folder whose presence proves the folder is the generated mirror; without it, the folder always is.",
+      examples: ['.pulled'],
+    }),
+  ),
 });
 
 /**

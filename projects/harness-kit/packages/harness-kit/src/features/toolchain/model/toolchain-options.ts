@@ -7,8 +7,16 @@ import { VersionMatchSchema } from '#src/features/toolchain/model/version-pin.ts
  * A tool the session needs on `PATH`: its program `name` and the `hint` that installs it.
  */
 export const RequiredToolSchema = Schema.Struct({
-  hint: Schema.optionalKey(Schema.NonEmptyString),
-  name: Schema.NonEmptyString,
+  hint: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: 'The step that installs the tool, named when it is missing.',
+      examples: ['Install it with `brew install jq`.'],
+    }),
+  ),
+  name: Schema.NonEmptyString.annotate({
+    description: "The tool's program name, looked up on `PATH`.",
+    examples: ['jq'],
+  }),
 });
 
 /**
@@ -20,11 +28,33 @@ export type RequiredTool = typeof RequiredToolSchema.Type;
  * The fields every pinned tool has, whichever way it names its expected version.
  */
 const PIN_FIELDS = {
-  blocking: Schema.optionalKey(Schema.Boolean),
-  hint: Schema.optionalKey(Schema.NonEmptyString),
-  match: Schema.optionalKey(VersionMatchSchema),
-  name: Schema.NonEmptyString,
-  versionCommand: Schema.NonEmptyArray(Schema.NonEmptyString),
+  blocking: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description: "Whether a mismatch refuses the session's prompts; `true` when absent.",
+    }),
+  ),
+  hint: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: 'The step that fixes a mismatch.',
+      examples: ['Run `nvm use`.'],
+    }),
+  ),
+  match: Schema.optionalKey(
+    VersionMatchSchema.annotate({
+      description: 'How the installed version is compared with the pin: `exact` (the same version), `prefix` (the pin or a version below it) or `major` (the same first number); `exact` when absent.',
+    }),
+  ),
+  name: Schema.NonEmptyString.annotate({
+    description: "The tool's name, which names its record and its messages.",
+    examples: ['node'],
+  }),
+  versionCommand: Schema.NonEmptyArray(
+    Schema.NonEmptyString.annotate({
+      examples: ['node'],
+    }),
+  ).annotate({
+    description: "The command that prints the tool's installed version, its program and arguments, run without a shell.",
+  }),
 };
 
 /**
@@ -35,23 +65,31 @@ const EXACTLY_ONE_VERSION = 'a pin names the version it expects with exactly one
 /**
  * The field of one way to name the expected version, which a pin names in the other way: refused when present.
  */
-const ABSENT_OTHER_WAY = Schema.optionalKey(
-  Schema.Never.annotate({
-    message: EXACTLY_ONE_VERSION,
-  }),
-);
+const absentOtherWay = (description: string) => {
+  return Schema.optionalKey(
+    Schema.Never.annotate({
+      description,
+      message: EXACTLY_ONE_VERSION,
+    }),
+  );
+};
 
 /**
  * A pinned tool whose expected version the configuration writes: `expect` (`"1.4.8"`), and no `expectFromFile`.
  */
 export const ValuePinSchema = Schema.Struct({
   ...PIN_FIELDS,
-  expect: Schema.String.check(Schema.isPattern(/\d/u)).pipe(
-    Schema.annotateKey({
-      messageMissingKey: EXACTLY_ONE_VERSION,
-    }),
-  ),
-  expectFromFile: ABSENT_OTHER_WAY,
+  expect: Schema.String.check(Schema.isPattern(/\d/u))
+    .annotate({
+      description: 'The version the tool must have, written out.',
+      examples: ['1.4.8'],
+    })
+    .pipe(
+      Schema.annotateKey({
+        messageMissingKey: EXACTLY_ONE_VERSION,
+      }),
+    ),
+  expectFromFile: absentOtherWay('A file in the repository that holds the version the tool must have; a pin names it with `expect` or `expectFromFile`, never both.'),
 });
 
 /**
@@ -64,8 +102,11 @@ export type ValuePin = typeof ValuePinSchema.Type;
  */
 export const FilePinSchema = Schema.Struct({
   ...PIN_FIELDS,
-  expect: ABSENT_OTHER_WAY,
-  expectFromFile: Schema.NonEmptyString.pipe(
+  expect: absentOtherWay('The version the tool must have, written out; a pin names it with `expect` or `expectFromFile`, never both.'),
+  expectFromFile: Schema.NonEmptyString.annotate({
+    description: "A file in the repository that holds the version the tool must have, read from the session's folder up to the repository root.",
+    examples: ['.nvmrc'],
+  }).pipe(
     Schema.annotateKey({
       messageMissingKey: EXACTLY_ONE_VERSION,
     }),
@@ -100,6 +141,7 @@ export const ToolchainOptionsSchema = Schema.Struct({
   overrideEnv: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: "The variable that, set at the session's start to anything but nothing or `0`, lets prompts through a mismatch; `HARNESS_ALLOW_ENV_SKEW` when absent.",
+      examples: ['HARNESS_ALLOW_ENV_SKEW'],
     }),
   ),
   pins: ToolPinSchema.pipe(Schema.Array)

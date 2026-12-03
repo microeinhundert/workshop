@@ -1,7 +1,8 @@
 import { Array, Console, Effect } from 'effect';
 
+import type { AddLinkSchema } from '#src/features/tracker/model/tracker-board-operations.ts';
 import { trackerCallFailed } from '#src/features/tracker/model/tracker-command-failures.ts';
-import type { AddLinkSchema, TRANSITION_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
+import type { TRANSITION_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 
 /**

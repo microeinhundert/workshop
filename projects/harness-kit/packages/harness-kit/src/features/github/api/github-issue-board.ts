@@ -2,7 +2,8 @@ import { Array, DateTime, Duration, Effect, pipe, Schema, String } from 'effect'
 
 import { ghApi, ghReader, repositoryFields } from '#src/features/github/api/gh-run.ts';
 import { type GitHubIssuesConfig, requireIssueNumber } from '#src/features/github/api/github-issue-reads.ts';
-import type { CHILDREN_OPERATION, COUNT_OPERATION, FIND_RECENT_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
+import type { COUNT_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
+import type { CHILDREN_OPERATION, FIND_RECENT_OPERATION } from '#src/features/tracker/model/tracker-board-operations.ts';
 import { callFailureFields, ExternalUnsupported } from '#src/shared/model/protocol-failures.ts';
 
 /**
