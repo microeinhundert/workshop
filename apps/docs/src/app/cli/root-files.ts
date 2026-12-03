@@ -99,7 +99,7 @@ const page = ({ basePath, body, description, title }: RootPage) => {
       `<title>${escapeHtml(title)}</title>`,
       `<meta name="description" content="${escapeHtml(description)}">`,
       `<link rel="preload" href="${escapeHtml(basePath)}${FONTS_FOLDER}/${LATIN_FONT_FILE}" as="font" type="font/woff2" crossorigin>`,
-      `<style>\n${fontFaces(basePath)}\n${STYLE}</style>`,
+      `<style>\n${fontFaces(basePath)}\n\n${STYLE}\n</style>`,
       '</head>',
       '<body>',
       '<div class="frame">',

@@ -1,3 +1,4 @@
+import { unindent } from '@microeinhundert/effect-kit';
 import { Array } from 'effect';
 
 /**
@@ -17,13 +18,15 @@ export const MARK_STROKE_WIDTH = 2.25;
 export const FAVICON_SVG = Array.join(
   [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#0a7166" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25">',
-    `<style>
-      @media (prefers-color-scheme: dark) {
-        svg {
-          stroke: #5ad8c3;
+    unindent`
+      <style>
+        @media (prefers-color-scheme: dark) {
+          svg {
+            stroke: #5ad8c3;
+          }
         }
-      }
-    </style>`,
+      </style>
+    `,
     ...Array.map(MARK_PATHS, (path) => {
       return `<path d="${path}"/>`;
     }),

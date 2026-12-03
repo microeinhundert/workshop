@@ -1,3 +1,4 @@
+import { unindent } from '@microeinhundert/effect-kit';
 import { Array } from 'effect';
 
 import { INDEX_STYLE } from '#src/app/cli/root-index-style.ts';
@@ -34,14 +35,16 @@ const FONT_FILES = [
 export const fontFaces = (basePath: string) => {
   return Array.join(
     Array.map(FONT_FILES, ({ file, range }) => {
-      return `  @font-face {
-    font-family: "Schibsted Grotesk";
-    font-style: normal;
-    font-weight: 400 700;
-    font-display: swap;
-    src: url("${basePath}${FONTS_FOLDER}/${file}") format("woff2");
-    unicode-range: ${range};
-  }`;
+      return unindent`
+        @font-face {
+          font-family: "Schibsted Grotesk";
+          font-style: normal;
+          font-weight: 400 700;
+          font-display: swap;
+          src: url("${basePath}${FONTS_FOLDER}/${file}") format("woff2");
+          unicode-range: ${range};
+        }
+      `;
     }),
     '\n\n',
   );
@@ -52,7 +55,7 @@ export const fontFaces = (basePath: string) => {
  * between the entries and one accent for what a reader can follow. Every text colour keeps at least 4.5:1 against the
  * paper (WCAG AA) in the light and the dark scheme; the pages follow the reader's system.
  */
-export const STYLE = `
+export const STYLE = unindent`
   :root {
     color-scheme: light dark;
     --paper: #f7f6f2;

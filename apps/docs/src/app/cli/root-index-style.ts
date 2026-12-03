@@ -1,9 +1,12 @@
+import { unindent } from '@microeinhundert/effect-kit';
+
 /**
  * The look of the root page's index of projects: its heading and count, and each project's entry between hairline rules,
  * whose title turns the accent and whose arrow moves on hover and keyboard focus. Part of the root pages' stylesheet
  * (`STYLE`, `root-style.ts`), whose colours and easing it uses.
  */
-export const INDEX_STYLE = `.index-head {
+export const INDEX_STYLE = unindent`
+  .index-head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -152,4 +155,5 @@ export const INDEX_STYLE = `.index-head {
     .meta {
       grid-column: 2;
     }
-  }`;
+  }
+`;
