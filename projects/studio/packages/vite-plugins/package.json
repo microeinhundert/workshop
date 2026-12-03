@@ -27,19 +27,19 @@
     "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@e0b7cec",
     "@jridgewell/sourcemap-codec": "1.6.0",
     "@microeinhundert/effect-kit": "*",
-    "effect": "4.1.6",
-    "postcss": "8.5.33",
+    "effect": "4.1.7",
+    "postcss": "8.5.34",
     "vite-css-modules": "1.16.1",
-    "vite-plus": "1.7.0"
+    "vite-plus": "1.8.0"
   },
   "devDependencies": {
-    "@effect/platform-node": "4.1.6",
-    "@effect/tsgo": "0.73.4",
-    "@effect/vitest": "4.1.6",
+    "@effect/platform-node": "4.1.7",
+    "@effect/tsgo": "0.74.1",
+    "@effect/vitest": "4.1.7",
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/typescript-config": "*",
-    "@types/node": "26.6.6",
-    "@vitest/coverage-v8": "5.1.0",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint-plugin-perfectionist": "5.14.0",
     "typescript": "7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000"
