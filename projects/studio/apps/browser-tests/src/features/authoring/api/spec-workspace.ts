@@ -22,6 +22,24 @@ export interface SpecWorkspace {
 }
 
 /**
+ * Removes the folder of a run. A folder that is already gone is fine (`force` covers it too); any other failure (a
+ * permission failure) is a defect of the release, so it reaches the run's cause instead of being swallowed.
+ */
+const removeFolder = (fileSystem: FileSystem.FileSystem, folder: string) => {
+  return fileSystem
+    .remove(folder, {
+      force: true,
+      recursive: true,
+    })
+    .pipe(
+      Effect.catchReason('PlatformError', 'NotFound', () => {
+        return Effect.void;
+      }),
+      Effect.orDie,
+    );
+};
+
+/**
  * The workspace of a run, for as long as the calling scope lives. Specs must live inside this package: only there do
  * `@playwright/test` and the package's own modules resolve. The folder is removed when the scope closes, whatever
  * the run's outcome.
@@ -37,12 +55,7 @@ export const specWorkspace = Effect.gen(function* () {
       recursive: true,
     }),
     () => {
-      return Effect.ignore(
-        fileSystem.remove(folder, {
-          force: true,
-          recursive: true,
-        }),
-      );
+      return removeFolder(fileSystem, folder);
     },
   );
 
