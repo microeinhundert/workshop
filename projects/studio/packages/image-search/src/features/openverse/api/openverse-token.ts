@@ -1,4 +1,4 @@
-import { Config, Duration, Effect, Exit, Number, Option } from 'effect';
+import { Config, Duration, Effect, Exit, Option } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { OPENVERSE } from '#src/features/openverse/api/openverse-answers.ts';
@@ -20,7 +20,7 @@ const CLIENT_SECRET_SETTING = 'OPENVERSE_CLIENT_SECRET';
 /**
  * How long before a token expires the finder asks for a new one.
  */
-const TOKEN_MARGIN_SECONDS = 60;
+const TOKEN_MARGIN = Duration.seconds(60);
 
 /**
  * The client credentials from the settings, when both are set: without them the finder searches anonymously.
@@ -103,7 +103,7 @@ export const tokenLifetime = (exit: Exit.Exit<TokenAnswer, unknown>) => {
         return Duration.zero;
       },
       onSome: (token) => {
-        return Duration.seconds(Number.max(0, token.expires_in - TOKEN_MARGIN_SECONDS));
+        return Duration.max(Duration.zero, Duration.subtract(Duration.seconds(token.expires_in), TOKEN_MARGIN));
       },
     }),
   });

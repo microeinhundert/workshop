@@ -4,6 +4,7 @@ import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import type { KeepAwakeCommand, ProcessInfo } from '#src/features/power/model/keep-awake.ts';
 import { KeepAwakeFailed } from '#src/features/power/model/power-failures.ts';
+import { DigitsNumberSchema } from '#src/shared/model/digits-number.ts';
 
 /**
  * A keep-awake process the kit started: its PID and the time the operating system started it.
@@ -70,7 +71,7 @@ const STOP_SCRIPT = unindent`
 /**
  * A PID as `sh` prints it.
  */
-const PidSchema = Schema.FiniteFromString.check(Schema.isInt(), Schema.isGreaterThan(0));
+const PidSchema = DigitsNumberSchema.check(Schema.isGreaterThan(0));
 
 /**
  * Reads the PID the start script printed.

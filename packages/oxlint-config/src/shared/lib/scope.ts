@@ -1,7 +1,8 @@
-import { Array, Option, Predicate } from 'effect';
+import { Array, Match, Option, Predicate } from 'effect';
 import type { ESTree, Scope, SourceCode, Variable } from 'vite-plus/lint/plugins';
 
 import type { IdentifierNode } from './node-types.ts';
+import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
  * Variable named `name` in the scope or the nearest enclosing scope that declares it.
@@ -41,4 +42,19 @@ export const isImportBinding = (sourceCode: SourceCode, identifier: IdentifierNo
       return definition.type === 'ImportBinding';
     });
   });
+};
+
+/**
+ * Local binding an expression names, resolved by scope rather than by identifier spelling: the binding of an identifier
+ * once parentheses, assertions and `satisfies` clauses are stripped, and none for any other expression.
+ */
+export const resolveExpressionBinding = (sourceCode: SourceCode, node: ESTree.Argument): Option.Option<Variable> => {
+  return Match.value(unwrapSyntax(node)).pipe(
+    Match.discriminator('type')('Identifier', (identifier) => {
+      return resolveVariable(sourceCode, identifier);
+    }),
+    Match.orElse(() => {
+      return Option.none();
+    }),
+  );
 };

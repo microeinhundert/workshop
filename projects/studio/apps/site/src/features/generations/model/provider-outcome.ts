@@ -25,7 +25,7 @@ export type BflPollingUrl = typeof BflPollingUrlSchema.Type;
 /**
  * A value the provider may not have reported: none until it reports one.
  */
-const ReportedValueSchema = Schema.Option(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone));
+const ReportedValueSchema = /* @__PURE__ */ Schema.Option(Schema.Unknown).pipe(Schema.withConstructorDefault(Effect.succeedNone));
 
 /**
  * A submission the provider accepted: its job id, its cost when reported, the URL its status is polled at, and the
@@ -35,7 +35,7 @@ export const AcceptedSubmissionSchema = Schema.Struct({
   bflId: BflJobIdSchema,
   cost: ReportedValueSchema,
   pollingUrl: BflPollingUrlSchema,
-  status: Schema.tag('Pending'),
+  status: /* @__PURE__ */ Schema.tag('Pending'),
 });
 
 /**
@@ -75,10 +75,10 @@ export const ProviderResultSchema = Schema.Struct({
  * The job status the provider reported, with its progress, failure details and result each none until reported.
  */
 export const ProviderObservationSchema = Schema.Struct({
-  details: Schema.Option(ProviderFailureDetailsSchema).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
+  details: /* @__PURE__ */ Schema.Option(ProviderFailureDetailsSchema).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   error: Schema.optionalKey(Schema.Unknown),
   progress: ReportedValueSchema,
-  result: Schema.Option(ProviderResultSchema).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
+  result: /* @__PURE__ */ Schema.Option(ProviderResultSchema).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   status: ProviderStatusSchema,
 });
 

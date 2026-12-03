@@ -48,7 +48,7 @@ export const EditRequestSchema = addressedInput({
  * unless the request names a wait.
  */
 export const PollRequestSchema = addressedInput({
-  waitSeconds: PollWaitSecondsSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(0))),
+  waitSeconds: /* @__PURE__ */ PollWaitSecondsSchema.pipe(Schema.withDecodingDefaultKey(/* @__PURE__ */ Effect.succeed(0))),
 });
 
 /**

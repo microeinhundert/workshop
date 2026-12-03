@@ -50,7 +50,7 @@ export const GenerationCardSchema = Schema.Union([GroupCardSchema, SingleCardSch
 /**
  * Where a page of a draft's history starts: the draft, and where in its history the page begins.
  */
-export const HistoryStartSchema = ListingStartSchema.mapFields(Struct.assign(DraftAddressSchema.fields));
+export const HistoryStartSchema = /* @__PURE__ */ ListingStartSchema.mapFields(/* @__PURE__ */ Struct.assign(DraftAddressSchema.fields));
 
 /**
  * One page of a listing and the cursor of the next page.

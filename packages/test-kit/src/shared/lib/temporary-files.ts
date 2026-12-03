@@ -67,11 +67,14 @@ export const writeFiles = Effect.fnUntraced(function* (root: string, files: File
 });
 
 /**
- * A temporary directory, removed when the test's scope closes, that holds the given files.
+ * A temporary directory, removed when the test's scope closes, that holds the given files. Its path is the resolved one
+ * (`realPath`), since the temporary folder is reached through a symbolic link on macOS (`/var` is `/private/var`) and a
+ * test compares the path with one the code under test resolved.
  */
 export const temporaryDirectory = Effect.fnUntraced(function* (files: FileTree = {}) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const root = yield* fileSystem.makeTempDirectoryScoped();
+  const made = yield* fileSystem.makeTempDirectoryScoped();
+  const root = yield* fileSystem.realPath(made);
 
   yield* writeFiles(root, files);
 

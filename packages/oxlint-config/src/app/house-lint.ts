@@ -103,6 +103,14 @@ export const HOUSE_LINT: OxlintConfig = {
     'eslint/no-await-in-loop': 'off',
     'eslint/no-bitwise': 'off',
     'eslint/no-continue': 'off',
+    // A bundler annotation (`/* @__PURE__ */`, `/* @__NO_SIDE_EFFECTS__ */`) has to sit inline, right before the call or
+    // function it describes: a top-level call whose value nothing reads is dropped from a browser bundle only then (#931).
+    'eslint/no-inline-comments': [
+      'error',
+      {
+        ignorePattern: '^\\s*@__(PURE|NO_SIDE_EFFECTS)__\\s*$',
+      },
+    ],
     'eslint/no-magic-numbers': 'off',
     'eslint/no-param-reassign': [
       'error',

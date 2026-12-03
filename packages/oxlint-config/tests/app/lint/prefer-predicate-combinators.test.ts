@@ -1,3 +1,5 @@
+import { assert, describe, it } from '@effect/vitest';
+
 import { preferPredicateCombinators } from '#src/app/lint/prefer-predicate-combinators.ts';
 import { ruleTester } from '#src/shared/lib/rule-tester.ts';
 
@@ -65,4 +67,10 @@ ruleTester.run('house/prefer-predicate-combinators', preferPredicateCombinators,
     "import { Array, Option } from 'effect';\nconst builds = Option.exists(owner, isActive);\nconst found = Array.some(items, (item) => item.ready || builds);",
     "import { Array, Option } from 'effect';\nfunction f(owner, items) {\n  const allowed = Option.exists(owner, isActive);\n  return Array.some(items, (item) => item.public || allowed);\n}",
   ],
+});
+
+describe('house/prefer-predicate-combinators message', () => {
+  it('names the early return for a check that does not take the element', () => {
+    assert.include(preferPredicateCombinators.meta?.messages?.nestedSearch, 'a check that does not take the element (a depth limit, a flag, a guard on another value) is an early return, `if (!guard) { return false; } return Array.some(…)`');
+  });
 });

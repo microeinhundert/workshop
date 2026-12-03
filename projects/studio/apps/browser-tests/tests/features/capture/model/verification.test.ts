@@ -76,6 +76,7 @@ describe('Verification', () => {
 
     assert.deepStrictEqual(
       verificationProblems([HOME, VIEWER, check], BUDGET, {
+        bundle: true,
         timings: true,
       }),
       [],
@@ -90,6 +91,7 @@ describe('Verification', () => {
 
     assert.deepStrictEqual(
       verificationProblems([HOME, VIEWER, check], BUDGET, {
+        bundle: true,
         timings: false,
       }),
       ['library/home.768: screenshot: 12 pixels are different', 'library/home.768: axe region (moderate): All page content should be contained by landmarks at main'],
@@ -120,6 +122,7 @@ describe('Verification', () => {
 
     assert.deepStrictEqual(
       verificationProblems([heavier, VIEWER], BUDGET, {
+        bundle: true,
         timings: false,
       }),
       ['scripts (gzipped bytes): 1500, over the budget of 1000', 'stylesheets (gzipped bytes): 400, over the budget of 300', 'library/home cls: 0.2, over the budget of 0.01'],
@@ -137,12 +140,14 @@ describe('Verification', () => {
 
     assert.deepStrictEqual(
       verificationProblems(slower, BUDGET, {
+        bundle: true,
         timings: false,
       }),
       [],
     );
     assert.deepStrictEqual(
       verificationProblems(slower, BUDGET, {
+        bundle: true,
         timings: true,
       }),
       ['library/home lcp: 400, over the budget of 180', 'library/home ttfb: 90, over the budget of 40', 'library/viewer inp: 120, over the budget of 48'],
@@ -152,9 +157,31 @@ describe('Verification', () => {
   it('reports every budgeted load and interaction the capture did not reach', () => {
     assert.deepStrictEqual(
       verificationProblems([], BUDGET, {
+        bundle: true,
         timings: false,
       }),
       ['library/home: not captured', 'library/viewer: not captured'],
+    );
+  });
+
+  it('leaves the bundle totals out when it is told they are not comparable', () => {
+    const heavier = CapturedLoadSchema.make({
+      ...HOME,
+      assets: [
+        {
+          bytes: 4000,
+          gzipBytes: 1500,
+          path: '/assets/hydrate.js',
+        },
+      ],
+    });
+
+    assert.deepStrictEqual(
+      verificationProblems([heavier, VIEWER], BUDGET, {
+        bundle: false,
+        timings: false,
+      }),
+      [],
     );
   });
 

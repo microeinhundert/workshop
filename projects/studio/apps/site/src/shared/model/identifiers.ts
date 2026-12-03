@@ -17,7 +17,7 @@ const IdentifierBase = Schema.String.check(Schema.isPattern(IDENTIFIER_PATTERN))
 /**
  * The validated id of a signed-in user, which namespaces the user's storage.
  */
-export const UserIdSchema = IdentifierBase.pipe(Schema.brand('UserId'));
+export const UserIdSchema = /* @__PURE__ */ IdentifierBase.pipe(Schema.brand('UserId'));
 
 /**
  * The validated id of a signed-in user, which namespaces the user's storage.
@@ -27,7 +27,7 @@ export type UserId = typeof UserIdSchema.Type;
 /**
  * The validated id of a draft.
  */
-export const DraftIdSchema = IdentifierBase.pipe(Schema.brand('DraftId'));
+export const DraftIdSchema = /* @__PURE__ */ IdentifierBase.pipe(Schema.brand('DraftId'));
 
 /**
  * The validated id of a draft.
@@ -37,7 +37,7 @@ export type DraftId = typeof DraftIdSchema.Type;
 /**
  * The validated id of a generation request within its draft; a group is addressed by the request id that started it.
  */
-export const RequestIdSchema = IdentifierBase.pipe(Schema.brand('RequestId'));
+export const RequestIdSchema = /* @__PURE__ */ IdentifierBase.pipe(Schema.brand('RequestId'));
 
 /**
  * The validated id of a generation request within its draft; a group is addressed by the request id that started it.
@@ -47,7 +47,7 @@ export type RequestId = typeof RequestIdSchema.Type;
 /**
  * The validated id of an uploaded reference image.
  */
-export const ImageIdSchema = IdentifierBase.pipe(Schema.brand('ImageId'));
+export const ImageIdSchema = /* @__PURE__ */ IdentifierBase.pipe(Schema.brand('ImageId'));
 
 /**
  * The validated id of an uploaded reference image.
@@ -57,7 +57,7 @@ export type ImageId = typeof ImageIdSchema.Type;
 /**
  * The validated id of a snapshot collection, which the browser mints so that creating it twice is one collection.
  */
-export const SnapshotCollectionIdSchema = IdentifierBase.pipe(Schema.brand('SnapshotCollectionId'));
+export const SnapshotCollectionIdSchema = /* @__PURE__ */ IdentifierBase.pipe(Schema.brand('SnapshotCollectionId'));
 
 /**
  * The validated id of a snapshot collection.
@@ -68,7 +68,7 @@ export type SnapshotCollectionId = typeof SnapshotCollectionIdSchema.Type;
  * The id an unexpected failure is reported under, which its error response carries in the body and the
  * `x-request-id` header.
  */
-export const FailureReportIdSchema = IdentifierBase.pipe(Schema.brand('FailureReportId'));
+export const FailureReportIdSchema = /* @__PURE__ */ IdentifierBase.pipe(Schema.brand('FailureReportId'));
 
 /**
  * The id an unexpected failure is reported under, which its error response carries in the body and the
@@ -105,7 +105,7 @@ export const invalidIdentifier = () => {
 /**
  * Accepts the untrusted id of a signed-in user.
  */
-export const requireUserId: (value: string) => Result.Result<UserId, ValidationError> = flow(Schema.decodeResult(UserIdSchema), Result.mapError(invalidIdentifier));
+export const requireUserId: (value: string) => Result.Result<UserId, ValidationError> = flow(/* @__PURE__ */ Schema.decodeResult(UserIdSchema), /* @__PURE__ */ Result.mapError(invalidIdentifier));
 
 /**
  * Identifies one generation request within a draft by the ids of both.
@@ -139,4 +139,4 @@ export const GENERATION_REF_KEYS = Struct.keys(GenerationRefSchema.fields);
  * Decodes untrusted draft and request ids into a generation reference, failing with a validation error unless both
  * are identifiers.
  */
-export const requireGenerationRef: (ids: typeof GenerationRefSchema.Encoded) => Result.Result<GenerationRef, ValidationError> = flow(Schema.decodeResult(GenerationRefSchema), Result.mapError(invalidIdentifier));
+export const requireGenerationRef: (ids: typeof GenerationRefSchema.Encoded) => Result.Result<GenerationRef, ValidationError> = flow(/* @__PURE__ */ Schema.decodeResult(GenerationRefSchema), /* @__PURE__ */ Result.mapError(invalidIdentifier));

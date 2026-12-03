@@ -50,14 +50,14 @@ export const GroupStateSchema = Schema.Struct({
 /**
  * The group state the group tools return to the model, which omits the saved prompt.
  */
-export const GroupProgressSchema = GroupStateSchema.mapFields(Struct.omit(['promptDetails']));
+export const GroupProgressSchema = /* @__PURE__ */ GroupStateSchema.mapFields(/* @__PURE__ */ Struct.omit(['promptDetails']));
 
 /**
  * The group state after a group request submitted its next images, with whether images of the request remain to be
  * submitted by repeating it.
  */
-export const GroupSubmissionSchema = GroupProgressSchema.mapFields(
-  Struct.assign({
+export const GroupSubmissionSchema = /* @__PURE__ */ GroupProgressSchema.mapFields(
+  /* @__PURE__ */ Struct.assign({
     submissionRemaining: Schema.Boolean,
   }),
 );
@@ -84,7 +84,7 @@ export const GroupAdditionRequestSchema = addressedInput({
  * unless the request names one.
  */
 export const GroupPollRequestSchema = addressedInput({
-  pollCursor: Schema.Natural.pipe(Schema.withDecodingDefaultKey(Effect.succeed(0))),
+  pollCursor: /* @__PURE__ */ Schema.Natural.pipe(Schema.withDecodingDefaultKey(/* @__PURE__ */ Effect.succeed(0))),
 });
 
 /**

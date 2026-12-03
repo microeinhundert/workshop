@@ -1,6 +1,8 @@
 import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Array, Console, Effect, Function, Option, Stdio } from 'effect';
 
+import { unknownPackages } from '../src/shared/lib/lint-fix-request.ts';
+import { PackageNotNamed } from './lint-request-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
 
 /**
@@ -13,9 +15,11 @@ const MAX_PASSES = 6;
  * The rules whose fixes the passes leave out, each turned off (`-A`) in the passes and reported by the last run for the
  * person to repair by hand. `effecttsgo/yield-in-call-argument` names the binding of every `yield*` it lifts out of a
  * call after the yielded value, so two such calls in one block yield two declarations of one name, which do not compile
- * and stop the passes on a type error (#1057).
+ * and stop the passes on a type error (#1057). `effecttsgo/missing-effect-error` wraps an effect whose error type is
+ * narrower than it yields in `Effect.catch(…, () => Effect.dieMessage('TODO: catch not implemented'))`, a stub that
+ * does not type-check (#1117).
  */
-const FIXES_LEFT_TO_HAND: readonly string[] = ['effecttsgo/yield-in-call-argument'];
+const FIXES_LEFT_TO_HAND: readonly string[] = ['effecttsgo/yield-in-call-argument', 'effecttsgo/missing-effect-error'];
 
 /**
  * The options that turn the rules of {@link FIXES_LEFT_TO_HAND} off for a fix pass.
@@ -96,12 +100,25 @@ const fixPackage = Effect.fn('fixPackage')(function* ({ directory, name }: Linte
 
 /**
  * The packages named on the command line by package name (`@microeinhundert/effect-kit @microeinhundert/test-kit`), every package of the workspace
- * when none is named.
+ * when none is named. It fails on a name that is no package's name (a folder name such as `oxlint-config`), which would
+ * select nothing and fix 0 packages.
  */
 const chosenPackages = Effect.gen(function* () {
   const stdio = yield* Stdio.Stdio;
   const only = yield* stdio.args;
   const all = yield* lintedPackages();
+
+  const packageNames = Array.map(all, ({ name }) => {
+    return name;
+  });
+
+  const unknown = unknownPackages(only, packageNames);
+
+  if (Array.isReadonlyArrayNonEmpty(unknown)) {
+    return yield* PackageNotNamed.make({
+      message: `No linted package is named ${Array.join(unknown, ', ')}. Packages are named by package name (${Array.join(packageNames, ' ')}).`,
+    });
+  }
 
   return Array.filter(all, ({ name }) => {
     return Array.isReadonlyArrayEmpty(only) || Array.contains(only, name);

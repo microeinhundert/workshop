@@ -99,7 +99,7 @@ export const dictionaryTypeAlias = defineRule({
     fixable: 'code',
     messages: {
       dictionaryAlias:
-        "Effect's keyed `Record` functions (`get`, `has`, `keys`, `set`, `remove`, `pop`, `modify`, `replace`, `findFirst`) constrain the key to `string | symbol`, which an interface with an index signature does not satisfy (`Index signature for type 'symbol' is missing`). Write the dictionary as a type alias, `type Name = { readonly [Key in string]: V }`.",
+        "Effect's keyed `Record` functions (`get`, `has`, `keys`, `set`, `remove`, `pop`, `modify`, `replace`, `findFirst`) constrain the key to `string | symbol`, which an interface with an index signature does not satisfy (`Index signature for type 'symbol' is missing`). Write the dictionary as a type alias, the one dictionary shape `house/readonly-types` also accepts: `type Name<V> = { readonly [Key in string]: V }`.",
     },
     type: 'suggestion',
   },

@@ -20,5 +20,5 @@ The repository's own hooks run the kit (`.claude/settings.json`, generated from 
 ## Domain
 
 - The kit's terms are in [`GLOSSARY.md`](GLOSSARY.md): a Policy, a Decision, a Preset, a Gate, a Touch, a Stack, each in its one sense.
-- Its decisions are [`docs/adr/`](docs/adr/) (0008 to 0014). The reference harness it is measured against is [`docs/reference-harness/`](docs/reference-harness/), whose every case the kit's coverage matrix maps to a test, a waiver or an open issue (`npm run tracker:check` in the kit; CI runs the `tracker:check` task).
+- Its decisions are [`docs/adr/`](docs/adr/) (0008 to 0014, and 0016). The reference harness it is measured against is [`docs/reference-harness/`](docs/reference-harness/), whose every case the kit's coverage matrix maps to a test, a waiver or an open issue (`npm run tracker:check` in the kit; CI runs the `tracker:check` task).
 - Releases are `harness-kit@x.y.z` tags on `main` ([`.github/workflows/harness-kit-release.yml`](../../.github/workflows/harness-kit-release.yml), ADR 0013).

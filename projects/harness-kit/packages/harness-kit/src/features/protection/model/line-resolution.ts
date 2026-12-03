@@ -27,7 +27,8 @@ export interface LineResolution {
 }
 
 /**
- * A parsed command line as the guards read it: its syntax tree, its walk and the redirections of the walk that write.
+ * A parsed command line as the guards read it: its syntax tree, its walk, the redirections of the walk that write and
+ * and the redirections of the walk that write.
  */
 export interface WalkedLine {
   readonly redirections: readonly WritingRedirection[];

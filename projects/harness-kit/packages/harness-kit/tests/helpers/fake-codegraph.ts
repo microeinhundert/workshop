@@ -64,9 +64,31 @@ export const fakeCodeGraphRoot = (run: FakeCodeGraphRun) => {
 };
 
 /**
+ * A temporary git checkout on `main` with a CodeGraph index, removed with the scope, whose `node_modules/.bin/codegraph`
+ * is a stand-in that ends as given.
+ */
+export const fakeCodeGraphCheckout = (run: FakeCodeGraphRun) => {
+  return rootWithCodeGraph(script(run), {
+    ...INDEXED,
+    '.git/HEAD': 'ref: refs/heads/main\n',
+    'transcript.jsonl': '',
+  });
+};
+
+/**
  * A temporary repository root, removed with the scope, whose stand-in `codegraph` never ends on its own.
  */
 export const hangingCodeGraphRoot = rootWithCodeGraph('#!/bin/sh\nexec sleep 600\n', INDEXED);
+
+/**
+ * A temporary git checkout on `main` with a CodeGraph index, removed with the scope, whose stand-in `codegraph` never
+ * ends on its own.
+ */
+export const hangingCodeGraphCheckout = rootWithCodeGraph('#!/bin/sh\nexec sleep 600\n', {
+  ...INDEXED,
+  '.git/HEAD': 'ref: refs/heads/main\n',
+  'transcript.jsonl': '',
+});
 
 /**
  * A temporary repository root, removed with the scope, whose stand-in `codegraph` prints a line and is then killed

@@ -22,6 +22,12 @@ export const CAPTURE_FOLDER_VARIABLE = 'BROWSER_TESTS_CAPTURE_FOLDER';
 export const BASELINE_FOLDER_VARIABLE = 'BROWSER_TESTS_BASELINE_FOLDER';
 
 /**
+ * Environment variable that lists, comma-separated, the only pages and interactions of its state a capture spec records
+ * (`verify --state <state>/<page>`); without it, the spec records every one.
+ */
+export const PAGES_VARIABLE = 'BROWSER_TESTS_PAGES';
+
+/**
  * Environment variable that names the folder of the baseline a capture spec keeps the screenshots of that still match
  * (`capture`), one folder per state, in the layout of the baseline folder `verify` compares with.
  */

@@ -2,6 +2,7 @@ import { guardedRule } from '@microeinhundert/oxlint-config/rule-kit/guarded-rul
 import { Record } from 'effect';
 import { definePlugin } from 'vite-plus/lint/plugins';
 
+import { noBareIgnoreInClientModule } from './lint/no-bare-ignore-in-client-module.ts';
 import { preferStudioSelect } from './lint/prefer-studio-select.ts';
 import { requireSettleCall } from './lint/require-settle-call.ts';
 import { requireUserScopedSql } from './lint/require-user-scoped-sql.ts';
@@ -16,6 +17,7 @@ export default definePlugin({
   },
   rules: Record.map(
     {
+      'no-bare-ignore-in-client-module': noBareIgnoreInClientModule,
       'prefer-studio-select': preferStudioSelect,
       'require-settle-call': requireSettleCall,
       'require-user-scoped-sql': requireUserScopedSql,

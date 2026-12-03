@@ -46,6 +46,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   // Enabled for tests below; source code wraps only a Promise that cannot reject in `Effect.promise`.
   'house/no-expected-promise-defect': 'off',
   'house/no-fork-in-layer': 'error',
+  'house/no-ignored-timeout-option': 'error',
   'house/no-immediate-data-last-call': 'error',
   'house/no-import-in-page-function': 'error',
   'house/no-inline-codec': 'error',
@@ -102,6 +103,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   // Enabled for source below; the tests' SQLite stand-in for the database implements `atomically` with a transaction.
   'house/no-sql-transaction': 'off',
   'house/no-swallowed-config-error': 'error',
+  'house/no-swallowed-file-system-error': 'error',
   // Enabled for source below; a test or a tool may throw where a foreign API asks for it.
   'house/no-throw': 'off',
   // Enabled for tests below; source code catches through Effect's typed errors under its own rules.
@@ -109,6 +111,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   'house/no-unbound-failure-make': 'error',
   // Enabled for source below; a test builds a pattern from its own data, and a bad one fails the test, not a user.
   'house/no-unchecked-dynamic-regexp': 'off',
+  'house/no-unit-named-span-constant': 'error',
   'house/no-unknown-assertion-type': 'error',
   'house/no-unknown-parameters': 'error',
   'house/no-unknown-returns': 'error',

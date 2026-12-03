@@ -6,7 +6,7 @@ import { TestConsole } from 'effect/testing';
 
 import { PERFORMANCE_FOLDER } from '#src/app/cli/capture-command.ts';
 import { verifyCommand } from '#src/app/cli/verify-command.ts';
-import { BASELINE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
+import { BASELINE_FOLDER_VARIABLE, PAGES_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
 import { MODULES_FILE } from '#src/features/capture/model/bundle-modules.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { capture } from '#tests/helpers/capture-cli.ts';
@@ -128,6 +128,72 @@ layer(NodeServices.layer, {
       const folders = yield* Ref.get(compared);
 
       assert.deepStrictEqual(Array.dedupe(folders), [path.join(folder, 'screenshots')]);
+    });
+  });
+
+  it.effect('verifies only the states --state names, holding the budget of those alone', () => {
+    return Effect.gen(function* () {
+      const folder = yield* capturedFolder();
+      const verified = yield* Ref.make<readonly string[]>([]);
+      const path = yield* Path.Path;
+
+      const siteSpecs = yield* siteSpecsStub((spec) => {
+        return Effect.andThen(Ref.update(verified, Array.append(path.basename(spec.output))), capturedHome([])(spec));
+      });
+
+      yield* verify(['--references', folder, '--state', 'library']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const lines = yield* loggedLines;
+
+      const ran = yield* Ref.get(verified);
+
+      assert.deepStrictEqual(ran, ['library']);
+      assert.include(Array.join(lines, '\n'), 'Verified only library: the budget of the other states is not held.');
+    });
+  });
+
+  it.effect('verifies one page of a state, telling its spec which, and leaves the bundle totals out with a note', () => {
+    return Effect.gen(function* () {
+      const folder = yield* capturedFolder();
+      const named = yield* Ref.make<readonly (string | undefined)[]>([]);
+
+      const siteSpecs = yield* siteSpecsStub((spec) => {
+        return Effect.andThen(Ref.update(named, Array.append(spec.variables?.[PAGES_VARIABLE])), capturedHome([])(spec));
+      });
+
+      yield* verify(['--references', folder, '--state', 'library/home']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
+
+      const lines = yield* loggedLines;
+
+      const told = yield* Ref.get(named);
+
+      assert.deepStrictEqual(told, ['home']);
+      assert.include(Array.join(lines, '\n'), 'The bundle totals are not checked: only some pages were loaded.');
+    });
+  });
+
+  it.effect('fails on a state that does not exist, before any spec runs', () => {
+    return Effect.gen(function* () {
+      const folder = yield* capturedFolder();
+
+      const siteSpecs = yield* siteSpecsStub(() => {
+        return Effect.die('no spec should run');
+      });
+
+      const message = yield* toolFailureMessage(verify(['--references', folder, '--state', 'nope/home']).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
+
+      assert.include(message, 'No such capture state: nope.');
+    });
+  });
+
+  it.effect('fails on a page the state did not capture', () => {
+    return Effect.gen(function* () {
+      const folder = yield* capturedFolder();
+      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
+
+      const message = yield* toolFailureMessage(verify(['--references', folder, '--state', 'library/nope']).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
+
+      assert.include(message, 'No such page: library/nope.');
     });
   });
 

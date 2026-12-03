@@ -1,10 +1,29 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertNone } from '@effect/vitest/utils';
+import { failingFileSystem } from '@microeinhundert/test-kit/shared/lib/failing-file-system.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Option } from 'effect';
+import { Effect, Exit, FileSystem, Option, type PlatformError } from 'effect';
 
 import { findCheckout } from '#src/features/session/api/git-checkout.ts';
+
+/**
+ * Runs an effect on the real file system, except that reading a file's text fails with the given reason.
+ */
+const withFailingRead = (reason: PlatformError.SystemErrorTag) => {
+  return <Value, Failure, Context>(effect: Effect.Effect<Value, Failure, Context>) => {
+    return FileSystem.FileSystem.use((fileSystem) => {
+      return Effect.provideService(
+        effect,
+        FileSystem.FileSystem,
+        FileSystem.FileSystem.of({
+          ...fileSystem,
+          readFileString: failingFileSystem('readFileString', reason).readFileString,
+        }),
+      );
+    });
+  };
+};
 
 layer(NodeServices.layer)('findCheckout', (it) => {
   it.effect('finds the root, git dir and branch of a repository from a folder below its root', () => {
@@ -78,6 +97,30 @@ layer(NodeServices.layer)('findCheckout', (it) => {
         }),
         Option.some(root),
       );
+    });
+  });
+
+  it.effect('reads a `.git` file that cannot be read as absent and climbs on', () => {
+    return Effect.gen(function* () {
+      const main = yield* temporaryDirectory({
+        'wt/.git': 'gitdir: ../main/.git/worktrees/wt\n',
+      });
+
+      const checkout = yield* findCheckout(`${main}/wt`).pipe(withFailingRead('PermissionDenied'));
+
+      assertNone(checkout);
+    });
+  });
+
+  it.effect('does not read another failure of the `.git` file as an absent one', () => {
+    return Effect.gen(function* () {
+      const main = yield* temporaryDirectory({
+        'wt/.git': 'gitdir: ../main/.git/worktrees/wt\n',
+      });
+
+      const exit = yield* findCheckout(`${main}/wt`).pipe(withFailingRead('Unknown'), Effect.exit);
+
+      assert.isTrue(Exit.hasDies(exit));
     });
   });
 

@@ -9,6 +9,7 @@ import type { PackageManagerFailure } from '#src/features/package-manager/model/
 import type { ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { rootRelative } from '#src/features/paths/lib/tool-call-rule.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
+import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
 
 /**
@@ -38,12 +39,13 @@ const editedPath = Effect.fnUntraced(function* (input: HookInput) {
 });
 
 /**
- * A path as the file system resolves it, every symbolic link followed; none for a path that cannot be resolved.
+ * A path as the file system resolves it, every symbolic link followed; none for a path that is missing, cannot be read or
+ * loops (`absentWhenUnreadable`), and a defect for any other failure.
  */
 const realPath = (file: string) => {
   return FileSystem.FileSystem.use((fileSystem) => {
-    return fileSystem.realPath(file);
-  }).pipe(Effect.option);
+    return absentWhenUnreadable(fileSystem.realPath(file));
+  });
 };
 
 /**
@@ -54,11 +56,12 @@ const realPath = (file: string) => {
 const fileInRoot = Effect.fnUntraced(function* (root: string, file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const regular = yield* fileSystem.stat(file).pipe(
+  const regular = yield* absentWhenUnreadable(fileSystem.stat(file)).pipe(
     Effect.map((info) => {
-      return info.type === 'File';
+      return Option.exists(info, (found) => {
+        return found.type === 'File';
+      });
     }),
-    Effect.orElseSucceed(Function.constFalse),
   );
 
   const realRoot = yield* realPath(root);

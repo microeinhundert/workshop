@@ -134,7 +134,11 @@ export const locksIn = Effect.fn('locksIn')(function* (store: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  return yield* fileSystem.readDirectory(path.join(store, 'locks')).pipe(Effect.orElseSucceed(Array.empty<string>));
+  return yield* fileSystem.readDirectory(path.join(store, 'locks')).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed(Array.empty<string>());
+    }),
+  );
 });
 
 /**

@@ -18,6 +18,7 @@ import { noEffectPromise } from '../no-effect-promise.ts';
 import { noEncodedFailureCause } from '../no-encoded-failure-cause.ts';
 import { noExpectedPromiseDefect } from '../no-expected-promise-defect.ts';
 import { noForkInLayer } from '../no-fork-in-layer.ts';
+import { noIgnoredTimeoutOption } from '../no-ignored-timeout-option.ts';
 import { noImmediateDataLastCall } from '../no-immediate-data-last-call.ts';
 import { noInlineCodec } from '../no-inline-codec.ts';
 import { noInterpolatedJson } from '../no-interpolated-json.ts';
@@ -39,9 +40,11 @@ import { noServiceConstructorImports } from '../no-service-constructor-imports.t
 import { noSilentCommandFailure } from '../no-silent-command-failure.ts';
 import { noSqlTransaction } from '../no-sql-transaction.ts';
 import { noSwallowedConfigError } from '../no-swallowed-config-error.ts';
+import { noSwallowedFileSystemError } from '../no-swallowed-file-system-error.ts';
 import { noUnboundFailureMake } from '../no-unbound-failure-make.ts';
 import { noUnboundedByteBuffer } from '../no-unbounded-byte-buffer.ts';
 import { noUncheckedDynamicRegexp } from '../no-unchecked-dynamic-regexp.ts';
+import { noUnitNamedSpanConstant } from '../no-unit-named-span-constant.ts';
 import { noUnsafeEffectApis } from '../no-unsafe-effect-apis.ts';
 import { noUntypedOptionNoneFallback } from '../no-untyped-option-none-fallback.ts';
 import { noUrlConstructor } from '../no-url-constructor.ts';
@@ -93,6 +96,7 @@ export const effectRules = {
   'no-encoded-failure-cause': noEncodedFailureCause,
   'no-expected-promise-defect': noExpectedPromiseDefect,
   'no-fork-in-layer': noForkInLayer,
+  'no-ignored-timeout-option': noIgnoredTimeoutOption,
   'no-immediate-data-last-call': noImmediateDataLastCall,
   'no-inline-codec': noInlineCodec,
   'no-interpolated-json': noInterpolatedJson,
@@ -114,9 +118,11 @@ export const effectRules = {
   'no-silent-command-failure': noSilentCommandFailure,
   'no-sql-transaction': noSqlTransaction,
   'no-swallowed-config-error': noSwallowedConfigError,
+  'no-swallowed-file-system-error': noSwallowedFileSystemError,
   'no-unbound-failure-make': noUnboundFailureMake,
   'no-unbounded-byte-buffer': noUnboundedByteBuffer,
   'no-unchecked-dynamic-regexp': noUncheckedDynamicRegexp,
+  'no-unit-named-span-constant': noUnitNamedSpanConstant,
   'no-unsafe-effect-apis': noUnsafeEffectApis,
   'no-untyped-option-none-fallback': noUntypedOptionNoneFallback,
   'no-url-constructor': noUrlConstructor,

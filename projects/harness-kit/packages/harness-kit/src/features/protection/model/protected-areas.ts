@@ -1,4 +1,4 @@
-import { Array, Match, Option, pipe, Predicate, Schema, String } from 'effect';
+import { Array, Match, Option, pipe, Schema, String } from 'effect';
 
 import { nameSegments, PathSegment, patternSegments, segmentsMeet } from '#src/shared/model/glob-match.ts';
 
@@ -248,26 +248,22 @@ export const mentionsArea = (places: ProtectedPlaces, raw: string) => {
 };
 
 /**
- * Whether the text of a target a substitution builds names a protected area's places in pieces: every segment of one
- * of its mentions appears in it (`.claude` and `settings` for `$(dirname .claude/x)/settings.json`), since the
- * substitution may print any part of the path.
+ * The first mention of a protected area's places whose every segment appears in the text of a target an expansion or a
+ * substitution builds (`.claude` and `settings` for `$(dirname .claude/x)/settings.json`), since the substitution may
+ * print any part of the path; none when the text names no place of the area.
  */
-export const mentionsAreaInPieces = (places: ProtectedPlaces, text: string) => {
-  /**
-   * Whether every segment of a mention appears in the text.
-   */
-  const piecesIn = (mention: string) => {
-    return pipe(
-      mention,
-      String.split('/'),
-      Array.filter(String.isNonEmpty),
-      Array.every((segment) => {
-        return pipe(text, String.includes(segment));
-      }),
+export const mentionedInPieces = (places: ProtectedPlaces, text: string, area: ProtectedArea) => {
+  return Array.findFirst(areaMentions(places, area), (mention) => {
+    return (
+      String.isNonEmpty(mention) &&
+      pipe(
+        mention,
+        String.split('/'),
+        Array.filter(String.isNonEmpty),
+        Array.every((segment) => {
+          return pipe(text, String.includes(segment));
+        }),
+      )
     );
-  };
-
-  return (area: ProtectedArea) => {
-    return Array.some(areaMentions(places, area), pipe(String.isNonEmpty, Predicate.and(piecesIn)));
-  };
+  });
 };

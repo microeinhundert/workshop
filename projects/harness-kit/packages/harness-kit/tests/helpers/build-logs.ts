@@ -5,6 +5,34 @@ import type { NextBuild } from '#src/features/codegraph/api/codegraph-build.ts';
 import { releaseBuild, unindexedCheckout } from '#tests/helpers/fake-codegraph.ts';
 
 /**
+ * The text of every log in `folder`; none while the folder or a log is missing, since a build may not have written it yet.
+ */
+const logTexts = Effect.fnUntraced(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const names = yield* fileSystem.readDirectory(folder).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed(Array.empty<string>());
+    }),
+  );
+
+  return yield* Effect.forEach(
+    names,
+    (name) => {
+      return fileSystem.readFileString(path.join(folder, name)).pipe(
+        Effect.catchReason('PlatformError', 'NotFound', () => {
+          return Effect.succeed('');
+        }),
+      );
+    },
+    {
+      concurrency: 1,
+    },
+  );
+});
+
+/**
  * Waits, on the real clock, until a build started in the checkout at `root` has ended: no build started, or a log in
  * `folder` holds the end line; looks every 50 milliseconds, for at most 10 seconds, and gives up quietly.
  */
@@ -16,17 +44,7 @@ const settledBuilds = (root: string, folder: string) => {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const started = yield* fileSystem.exists(path.join(root, 'codegraph-builds'));
-    const names = yield* fileSystem.readDirectory(folder).pipe(Effect.orElseSucceed(Array.empty<string>));
-
-    const texts = yield* Effect.forEach(
-      names,
-      (name) => {
-        return fileSystem.readFileString(path.join(folder, name)).pipe(Effect.orElseSucceed(Function.constant('')));
-      },
-      {
-        concurrency: 1,
-      },
-    );
+    const texts = yield* logTexts(folder);
 
     return !started || Array.some(texts, String.includes('ended with exit code'));
   });

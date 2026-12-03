@@ -6,9 +6,11 @@ import { assetSizes, type PerformanceBudget, performanceBudget } from '#src/feat
 /**
  * What `verify` holds a capture to beyond the screenshots, axe and the sizes and layout shifts, which a machine
  * measures the same however busy it is: whether the timings (Largest Contentful Paint, Time to First Byte and
- * Interaction to Next Paint) must keep within the budget too, which only a quiet machine measures comparably.
+ * Interaction to Next Paint) must keep within the budget too, which only a quiet machine measures comparably, and
+ * whether the bundle totals are held to it (not when the capture loaded only some pages, whose bundle is not the whole one).
  */
 export interface VerificationOptions {
+  readonly bundle: boolean;
   readonly timings: boolean;
 }
 
@@ -50,7 +52,11 @@ const overBudget = (subject: string, measured: number, budgeted: number) => {
 /**
  * The scripts and stylesheets over their gzipped totals.
  */
-const bundleProblems = (measured: PerformanceBudget, budget: PerformanceBudget) => {
+const bundleProblems = (measured: PerformanceBudget, budget: PerformanceBudget, { bundle }: VerificationOptions) => {
+  if (!bundle) {
+    return [];
+  }
+
   return Array.getSomes([overBudget('scripts (gzipped bytes)', measured.bundle.jsGzipBytes, budget.bundle.jsGzipBytes), overBudget('stylesheets (gzipped bytes)', measured.bundle.cssGzipBytes, budget.bundle.cssGzipBytes)]);
 };
 
@@ -103,7 +109,7 @@ const interactionProblems = (measured: PerformanceBudget, budget: PerformanceBud
 export const verificationProblems = (captured: readonly CapturedPage[], budget: PerformanceBudget, options: VerificationOptions) => {
   const measured = performanceBudget(captured);
 
-  return pipe(checkProblems(captured), Array.appendAll(bundleProblems(measured, budget)), Array.appendAll(loadProblems(measured, budget, options)), Array.appendAll(interactionProblems(measured, budget, options)));
+  return pipe(checkProblems(captured), Array.appendAll(bundleProblems(measured, budget, options)), Array.appendAll(loadProblems(measured, budget, options)), Array.appendAll(interactionProblems(measured, budget, options)));
 };
 
 /**

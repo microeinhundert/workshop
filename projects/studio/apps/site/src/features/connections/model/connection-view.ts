@@ -7,8 +7,8 @@ import { PageNoticeSchema } from '#src/shared/model/page-notice.ts';
 /**
  * What the connection page shows: whether a key is saved, and the latest notice with whether it reports a failure.
  */
-export const ConnectionNoticeSchema = PageNoticeSchema.mapFields(
-  Struct.assign({
+export const ConnectionNoticeSchema = /* @__PURE__ */ PageNoticeSchema.mapFields(
+  /* @__PURE__ */ Struct.assign({
     connected: Schema.Boolean,
   }),
 );
@@ -16,8 +16,8 @@ export const ConnectionNoticeSchema = PageNoticeSchema.mapFields(
 /**
  * What the connection page shows while it may be verifying a key.
  */
-const ConnectionViewSchema = ConnectionNoticeSchema.mapFields(
-  Struct.assign({
+const ConnectionViewSchema = /* @__PURE__ */ ConnectionNoticeSchema.mapFields(
+  /* @__PURE__ */ Struct.assign({
     busy: Schema.Boolean,
   }),
 );

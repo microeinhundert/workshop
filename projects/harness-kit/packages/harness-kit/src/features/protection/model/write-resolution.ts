@@ -1,4 +1,4 @@
-import { type DoubleQuotedPart, type Word, type WordPart, wordValue } from '@microeinhundert/harness-kit-shell-syntax';
+import { type DoubleQuotedPart, type WalkedWord, type Word, type WordPart, wordValue } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Function, Match, Option, pipe, Record, Result, String } from 'effect';
 
 import { type Binding, bindingsOf, holdsAt } from '#src/features/protection/model/line-bindings.ts';
@@ -205,9 +205,33 @@ const plainReferences = (text: string, lookup: ScopedLookup, offset: number) => 
 };
 
 /**
+ * The texts of the given words that read like an expansion (`$NAME$`, `$(x)`) but that no word of them expands: each is
+ * written in single quotes (or escaped) in every word that holds it, so the shell passes it on as it is. A text that one
+ * word quotes and another expands stays an expansion.
+ */
+export const literalTexts = (words: readonly WalkedWord[]) => {
+  const expanded = Array.filterMap(words, ({ expands, text }) => {
+    if (!expands) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(text);
+  });
+
+  return Array.filterMap(words, ({ expands, text }) => {
+    if (expands || !EXPANSION.test(text) || Array.contains(expanded, text)) {
+      return Result.failVoid;
+    }
+
+    return Result.succeed(text);
+  });
+};
+
+/**
  * The text an argument expands to, as the walk gives it (quotes removed, expansions as written), when its only
  * expansions are plain references to variables whose value the line gives at `offset` and a leading `~`; else why
- * not. Text the shell would leave alone (`'$d'`) reads as an expansion too, which only asks where it need not.
+ * not. Text the shell would leave alone (`'$d'`) reads as an expansion here: the caller passes the texts of the words
+ * that do not expand (`literalTexts`) on as they are.
  */
 export const requireTextValue = (text: string, lookup: ScopedLookup, offset: number): Result.Result<string, string> => {
   const references = plainReferences(text, lookup, offset);

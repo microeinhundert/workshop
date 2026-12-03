@@ -2,8 +2,10 @@ import { Option } from 'effect';
 
 import { exploreDecision } from '#src/features/codegraph/lib/codegraph-explore.ts';
 import { codeGraphContexts } from '#src/features/codegraph/lib/codegraph-index.ts';
+import { codeGraphStopSync } from '#src/features/codegraph/lib/codegraph-stop.ts';
 import { type CodeGraphOptions, codeGraphSettings, unsyncedContext } from '#src/features/codegraph/model/codegraph-context.ts';
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
+import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import { HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
 
@@ -14,7 +16,7 @@ import { sessionStartRule } from '#src/features/session/lib/session-start-check.
  * `codegraph_explore`, it keeps an agent in another checkout than the session's, such as a git worktree, to that
  * checkout's own index (`exploreDecision`).
  */
-export const codeGraphRule = (options: CodeGraphOptions): RuleRun => {
+export const codeGraphRule = (options: CodeGraphOptions, entry: ConstructedEntry): RuleRun => {
   const settings = codeGraphSettings(options);
 
   const atSessionStart = sessionStartRule(
@@ -32,9 +34,15 @@ export const codeGraphRule = (options: CodeGraphOptions): RuleRun => {
     settings.deadline,
   );
 
+  const atStop = codeGraphStopSync(settings, entry);
+
   return (input) => {
     if (HookInputSchema.isAnyOf(['PreToolUse'])(input)) {
       return exploreDecision(input, settings);
+    }
+
+    if (HookInputSchema.isAnyOf(['Stop'])(input)) {
+      return atStop(input);
     }
 
     return atSessionStart(input);

@@ -1,10 +1,11 @@
-import { Head } from '@effect/ui';
+import { Component, Head, Query } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 
+import { ResultInfo } from '#src/features/results/client/result-queries.ts';
 import { ResultPageEvents, ResultPageMessage } from '#src/pages/results/result-page/result-page-messages.ts';
-import { ResultPageNoDeps } from '#src/pages/results/result-page/result-page.ts';
+import { ResultPageNoDeps, RetryResult } from '#src/pages/results/result-page/result-page.ts';
 import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { finishedResult } from '#tests/helpers/page-views.ts';
@@ -21,7 +22,47 @@ const PAGE = {
   address: ADDRESS,
 };
 
+/**
+ * The failure of the lookup, which the page reports.
+ */
+const FAILURE = OperationError.make({
+  message: 'Studio could not load the image',
+});
+
+/**
+ * What the page reports of {@link FAILURE}.
+ */
+const FAILED_LOOKUP = ResultPageEvents.FailedLookup({
+  failure: 'OperationError',
+});
+
 describe('Result page', () => {
+  it.effect('issues nothing on "Try again" while the failed result loads again', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(ResultPageNoDeps, PAGE);
+
+      story
+        .loadFailed('info', FAILURE, {
+          waiting: true,
+        })
+        .emitted(FAILED_LOOKUP)
+        .send(ResultPageMessage.ClickedRetry());
+
+      assert.deepStrictEqual(story.pending, []);
+    });
+  });
+
+  it.effect('loads again the entry of its result once the failed result settled', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(ResultPageNoDeps, PAGE);
+      const retry = RetryResult.make(ADDRESS);
+
+      story.loadFailed('info', FAILURE).emitted(FAILED_LOOKUP).send(ResultPageMessage.ClickedRetry()).expectExact(retry).resolve(RetryResult, Component.noop);
+
+      assert.isTrue(Query.invalidatesEntry(retry, ResultInfo, ADDRESS));
+    });
+  });
+
   it.effect('titles itself Image', () => {
     return Effect.sync(() => {
       assert.deepStrictEqual(Story.head(ResultPageNoDeps, {}, PAGE), [Head.title('Image')]);

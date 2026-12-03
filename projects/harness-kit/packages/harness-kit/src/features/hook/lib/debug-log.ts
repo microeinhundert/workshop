@@ -10,7 +10,10 @@ import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 const DEBUG_VARIABLE = 'HARNESS_KIT_DEBUG';
 
 /**
- * The values that turn the debug log on, those `Config.Boolean` reads as true.
+ * The values that turn the debug log on, those `Config.Boolean` reads as true. A hand copy of effect's
+ * `Schema.TrueLiterals`, which effect marks `@internal` in `src/Schema.ts`: its declaration build strips the export
+ * from `dist/Schema.d.ts` on purpose, so it cannot be imported with types and no version will declare it. The copy
+ * stays.
  */
 const TRUE_VALUES = Schema.Literals(['1', 'on', 'true', 'y', 'yes']);
 

@@ -8,6 +8,7 @@ import { ReferenceKindSchema, type ReferencesOptions } from '#src/features/refer
 import type { Objection, StopInput } from '#src/features/session/lib/stop-check.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
+import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -25,7 +26,7 @@ const finalReply = Effect.fnUntraced(function* (input: StopInput) {
   }
 
   const fileSystem = yield* FileSystem.FileSystem;
-  const transcript = yield* Effect.option(fileSystem.readFileString(input.transcriptPath));
+  const transcript = yield* absentWhenUnreadable(fileSystem.readFileString(input.transcriptPath));
 
   return Option.flatMap(transcript, transcriptReply);
 });

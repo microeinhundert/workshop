@@ -1,7 +1,7 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import { git } from '@microeinhundert/test-kit/shared/lib/hermetic-git.ts';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, FileSystem, Function, pipe, type Schema, String } from 'effect';
+import { Array, Effect, FileSystem, pipe, type Schema, String } from 'effect';
 
 import { PolicyIdSchema } from '#src/features/hook/model/policy.ts';
 import { recordTouch } from '#src/features/session/lib/touches.ts';
@@ -47,7 +47,12 @@ export const toolsWith = (codes: string, transcript: string) => {
  */
 export const callsIn = Effect.fnUntraced(function* (tools: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const text = yield* fileSystem.readFileString(`${tools}/calls`).pipe(Effect.orElseSucceed(Function.constant('')));
+
+  const text = yield* fileSystem.readFileString(`${tools}/calls`).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed('');
+    }),
+  );
 
   return pipe(text, String.split('\n'), Array.filter(String.isNonEmpty));
 });

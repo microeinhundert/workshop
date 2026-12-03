@@ -5,14 +5,14 @@ import { TestClock } from 'effect/testing';
 import { drawTicket, fairPermitLine, type PermitLine, permitLine, runInLine } from '#src/shared/lib/fair-permit-line.ts';
 
 /**
- * The longest a request waits in the lines under test, in milliseconds.
+ * The longest a request waits in the lines under test.
  */
-const MAX_WAIT_MILLIS = 1000;
+const MAX_WAIT = Duration.seconds(1);
 
 /**
- * The age in milliseconds past which a ticket is stale in the lines under test.
+ * The age past which a ticket is stale in the lines under test.
  */
-const STALE_AGE_MILLIS = 5000;
+const STALE_AGE = Duration.seconds(5);
 
 /**
  * The options of a line of `permits` permits.
@@ -20,9 +20,9 @@ const STALE_AGE_MILLIS = 5000;
 const optionsOf = (permits: number) => {
   return {
     checkInterval: Duration.millis(50),
-    maxWait: Duration.millis(MAX_WAIT_MILLIS),
+    maxWait: MAX_WAIT,
     permits,
-    staleAge: Duration.millis(STALE_AGE_MILLIS),
+    staleAge: STALE_AGE,
   };
 };
 
@@ -106,7 +106,7 @@ describe('Fair permit line', () => {
 
       const settled = yield* Ref.make(false);
       const waiting = yield* Effect.succeed('done').pipe(underPermit, Effect.flip, Effect.ensuring(Ref.set(settled, true)), Effect.forkScoped);
-      yield* TestClock.adjust(Duration.millis(MAX_WAIT_MILLIS));
+      yield* TestClock.adjust(MAX_WAIT);
       const settledAtTheBound = yield* Ref.get(settled);
       assert.isFalse(settledAtTheBound);
       yield* TestClock.adjust(Duration.millis(50));
@@ -139,7 +139,7 @@ describe('Fair permit line', () => {
       yield* Effect.yieldNow;
 
       const waiting = yield* Effect.succeed('done').pipe(underPermit, Effect.flip, Effect.forkScoped);
-      yield* TestClock.adjust(Duration.millis(MAX_WAIT_MILLIS + 50));
+      yield* TestClock.adjust(Duration.sum(MAX_WAIT, Duration.millis(50)));
       yield* Fiber.join(waiting);
       yield* Fiber.interrupt(holder);
       const result = yield* underPermit(Effect.succeed('done'));
@@ -186,7 +186,7 @@ describe('Fair permit line', () => {
       yield* Effect.never.pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
 
-      yield* TestClock.adjust(Duration.millis(STALE_AGE_MILLIS));
+      yield* TestClock.adjust(STALE_AGE);
       const ran = yield* Ref.make(false);
       const waiting = yield* Ref.set(ran, true).pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
@@ -203,7 +203,7 @@ describe('Fair permit line', () => {
       yield* Effect.never.pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
 
-      yield* TestClock.adjust(Duration.millis(STALE_AGE_MILLIS + 1));
+      yield* TestClock.adjust(Duration.sum(STALE_AGE, Duration.millis(1)));
       const waiting = yield* Effect.succeed('done').pipe(underPermit, Effect.forkScoped);
       const result = yield* Fiber.join(waiting);
 
@@ -217,8 +217,8 @@ describe('Fair permit line', () => {
       yield* Effect.never.pipe(underPermit, Effect.forkScoped);
       yield* Effect.yieldNow;
 
-      yield* TestClock.setTime(-STALE_AGE_MILLIS * 2);
-      yield* TestClock.adjust(Duration.millis(STALE_AGE_MILLIS + 1));
+      yield* TestClock.setTime(-Duration.toMillis(STALE_AGE) * 2);
+      yield* TestClock.adjust(Duration.sum(STALE_AGE, Duration.millis(1)));
       const fresh = yield* Effect.succeed('done').pipe(underPermit, Effect.forkScoped);
       const result = yield* Fiber.join(fresh);
 
@@ -264,7 +264,7 @@ describe('Fair permit line', () => {
       const underPermit = underPermitOf(line);
 
       const behind = yield* Effect.succeed('done').pipe(underPermit, Effect.flip, Effect.forkScoped);
-      yield* TestClock.adjust(Duration.millis(MAX_WAIT_MILLIS + 100));
+      yield* TestClock.adjust(Duration.sum(MAX_WAIT, Duration.millis(100)));
       const failure = yield* Fiber.join(behind);
 
       const next = yield* Effect.succeed('done').pipe(underPermit, Effect.forkScoped);
@@ -280,7 +280,7 @@ describe('Fair permit line', () => {
 
       const ran = yield* Ref.make(false);
       yield* Ref.set(ran, true).pipe(underPermitOf(line), Effect.forkScoped);
-      yield* TestClock.adjust(Duration.millis(MAX_WAIT_MILLIS / 2));
+      yield* TestClock.adjust(Duration.times(MAX_WAIT, 0.5));
       const behindRan = yield* Ref.get(ran);
 
       assert.isFalse(behindRan);

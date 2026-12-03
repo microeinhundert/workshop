@@ -1,4 +1,19 @@
-import { allPipelines, type AnyRedirection, type ArithmeticPart, type Command, commandWords, type DoubleQuotedPart, programName, type Script, SHELLS, type SimpleCommand, type Word, type WordPart } from '@microeinhundert/harness-kit-shell-syntax';
+import {
+  allPipelines,
+  type AnyRedirection,
+  type ArithmeticPart,
+  type Command,
+  commandWords,
+  type DoubleQuotedPart,
+  holdsExpansion,
+  programName,
+  type Script,
+  SHELLS,
+  type SimpleCommand,
+  type Word,
+  wordExpands,
+  type WordPart,
+} from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Boolean, Function, Match, Option, pipe, Predicate, Result, String, Struct } from 'effect';
 
 import { literalText } from '#src/features/protection/model/evaluated-text.ts';
@@ -31,35 +46,6 @@ const TRAP_QUERIES = ['-', '-l', '-p', '--'];
  */
 const isSimpleCommand = (node: Command): node is SimpleCommand => {
   return Predicate.isTagged(node, 'SimpleCommand');
-};
-
-/**
- * Whether some word parts hold an expansion or a substitution, inside double quotes too; every kind of part is named,
- * so that a new one fails the type check instead of reading as text.
- */
-const holdsExpansion = (parts: readonly (ArithmeticPart | DoubleQuotedPart | WordPart)[]): boolean => {
-  return Array.some(parts, (part) => {
-    return Match.value(part).pipe(
-      Match.tag('DoubleQuoted', ({ parts: inner }) => {
-        return holdsExpansion(inner);
-      }),
-      Match.tag('ArrayValue', ({ elements }) => {
-        return Array.some(elements, ({ parts: inner }) => {
-          return holdsExpansion(inner);
-        });
-      }),
-      Match.tag('AnsiCQuoted', 'Escaped', 'Literal', 'SingleQuoted', Function.constFalse),
-      Match.tag('Arithmetic', 'CommandSubstitution', 'Parameter', 'ProcessSubstitution', Function.constTrue),
-      Match.exhaustive,
-    );
-  });
-};
-
-/**
- * Whether a word holds an expansion or a substitution.
- */
-const wordExpands = ({ parts }: Word) => {
-  return holdsExpansion(parts);
 };
 
 /**

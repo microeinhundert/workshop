@@ -167,6 +167,7 @@ describe('Groups page scene', () => {
       const saved = yield* Schema.decodeUnknownEffect(GroupsPageModel)(
         save(
           {
+            isPolling: true,
             listed: 'again',
           },
           NEWEST,
@@ -174,6 +175,7 @@ describe('Groups page scene', () => {
       );
 
       assert.deepStrictEqual(saved, {
+        isPolling: false,
         listed: 'never',
       });
 

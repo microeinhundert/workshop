@@ -1,17 +1,55 @@
 // @vitest-environment happy-dom
 
+import { Component, Query } from '@effect/ui';
 import { Story } from '@effect/ui/testing';
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Option } from 'effect';
 
+import { ListFavorites, ListImages } from '#src/features/generations/client/listing-queries.ts';
 import { LibraryPageMessage } from '#src/pages/library/library-page/library-page-messages.ts';
-import { LibraryPageNoDeps } from '#src/pages/library/library-page/library-page.ts';
+import { LibraryPageNoDeps, RetryLibrary } from '#src/pages/library/library-page/library-page.ts';
 import { ImageKeySchema } from '#src/shared/model/image-key.ts';
+import { OperationError } from '#src/shared/model/studio-failures.ts';
 import { replacing } from '#tests/helpers/library-page-fixtures.ts';
 import { newest, NO_IMAGES, ONE_IMAGE, TWO_IMAGES } from '#tests/helpers/library-page-scenes.ts';
 import { patchedImage } from '#tests/helpers/patched-image.ts';
 
+/**
+ * The failure of a listing.
+ */
+const FAILURE = OperationError.make({
+  message: 'Studio could not list the images',
+});
+
 describe('Library page viewer story', () => {
+  it.effect('issues nothing on "Try again" while the failed listing loads again', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryPageNoDeps, newest());
+
+      story
+        .loadFailed('images', FAILURE, {
+          waiting: true,
+        })
+        .send(LibraryPageMessage.ClickedRetry());
+
+      assert.deepStrictEqual(story.pending, []);
+    });
+  });
+
+  it.effect('loads again the entry of the listing its filter shows once the failed listing settled', () => {
+    return Effect.gen(function* () {
+      const story = yield* Story.make(LibraryPageNoDeps, newest('favorites'));
+
+      const retry = RetryLibrary.make({
+        filter: 'favorites',
+      });
+
+      story.loadFailed('favorites', FAILURE).send(LibraryPageMessage.ClickedRetry()).expectExact(retry).resolve(RetryLibrary, Component.noop);
+
+      assert.deepStrictEqual([Query.invalidatesEntry(retry, ListFavorites, {}), Query.invalidatesEntry(retry, ListImages, {})], [true, false]);
+    });
+  });
+
   it.effect('writes into its address the image its strip moves to, and no image once the viewer closes', () => {
     return Effect.gen(function* () {
       const props = newest(undefined, 'draft-first');

@@ -1,5 +1,7 @@
 import { Array, Effect, FileSystem, Match, Option, Path, pipe, String } from 'effect';
 
+import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
+
 /**
  * A git working copy as the session state reads it.
  *
@@ -40,15 +42,18 @@ const captured = (pattern: RegExp) => {
 };
 
 /**
- * The git dir a linked worktree's `.git` file names, relative to the worktree's root.
+ * The git dir a linked worktree's `.git` file names, resolved from the worktree's root; none when the file is missing,
+ * cannot be read or names none.
  */
 const linkedGitDir = Effect.fnUntraced(function* (root: string, dotGit: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const text = yield* fileSystem.readFileString(dotGit);
+  const text = yield* absentWhenUnreadable(fileSystem.readFileString(dotGit));
 
-  return Option.map(captured(GITDIR_LINE)(text), (gitDir) => {
-    return path.resolve(root, gitDir);
+  return Option.flatMap(text, (read) => {
+    return Option.map(captured(GITDIR_LINE)(read), (gitDir) => {
+      return path.resolve(root, gitDir);
+    });
   });
 });
 
@@ -72,7 +77,7 @@ const gitDirOf = (root: string, dotGit: string, info: FileSystem.File.Info) => {
 const branchOf = Effect.fnUntraced(function* (gitDir: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const head = yield* fileSystem.readFileString(path.join(gitDir, 'HEAD')).pipe(Effect.option);
+  const head = yield* absentWhenUnreadable(fileSystem.readFileString(path.join(gitDir, 'HEAD')));
 
   return Option.flatMap(head, captured(BRANCH_LINE));
 });
@@ -97,7 +102,7 @@ const checkoutAt = Effect.fnUntraced(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const dotGit = path.join(root, '.git');
-  const info = yield* fileSystem.stat(dotGit).pipe(Effect.option);
+  const info = yield* absentWhenUnreadable(fileSystem.stat(dotGit));
 
   if (Option.isNone(info)) {
     return Option.none<Checkout>();
@@ -117,7 +122,7 @@ const checkoutAt = Effect.fnUntraced(function* (root: string) {
  */
 const climb: (folder: string) => Effect.Effect<Option.Option<Checkout>, never, FileSystem.FileSystem | Path.Path> = Effect.fnUntraced(function* (folder: string) {
   const path = yield* Path.Path;
-  const checkout = yield* checkoutAt(folder).pipe(Effect.orElseSucceed(Option.none<Checkout>));
+  const checkout = yield* checkoutAt(folder);
   const parent = path.dirname(folder);
 
   if (Option.isSome(checkout) || parent === folder) {

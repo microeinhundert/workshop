@@ -13,6 +13,16 @@ describe('the request of a lint:rule command line', () => {
     assert.strictEqual(diagnosticCode('house/no-throw'), 'house(no-throw)');
   });
 
+  it('reads the rule of a project plugin by its own namespace', () => {
+    assert.strictEqual(diagnosticCode('acme/no-bare-ignore-in-client-module'), 'acme(no-bare-ignore-in-client-module)');
+  });
+
+  it('leaves the rules of a project plugin to the packages that load it, naming only unknown house rules', () => {
+    const request = lintRuleRequest(['acme/no-bare-ignore-in-client-module', 'no-throw', 'house/sight'], PACKAGES);
+
+    assert.deepStrictEqual(unknownCodes(request, ['no-throw']), ['house(sight)']);
+  });
+
   it('reads several rules and packages in any order, naming each rule once', () => {
     assert.deepStrictEqual(lintRuleRequest(['no-throw', '@microeinhundert/site', 'no-loops', '@microeinhundert/ui', 'house/no-throw'], PACKAGES), {
       codes: ['house(no-throw)', 'house(no-loops)'],

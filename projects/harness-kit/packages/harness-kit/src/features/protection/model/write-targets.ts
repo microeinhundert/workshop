@@ -3,7 +3,7 @@ import { Array, Function, Option, Predicate, Result, Struct } from 'effect';
 
 import { argvTargets } from '#src/features/protection/model/argv-writes.ts';
 import type { WritingRedirection } from '#src/features/protection/model/redirection-targets.ts';
-import { isPattern, requireTextValue, requireWordValue, type ScopedLookup, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
+import { isPattern, literalTexts, requireTextValue, requireWordValue, type ScopedLookup, type Unresolved } from '#src/features/protection/model/write-resolution.ts';
 import { standardCommands } from '#src/shared/model/command-words.ts';
 
 /**
@@ -126,16 +126,23 @@ const requireArgumentTarget = (resolved: Result.Result<string, string>, folder: 
 
 /**
  * The writes the commands of an invocation name, each resolved where it can be, the unresolved programs it runs and the
- * folders it goes to that the guards cannot tell. A derived script's commands read only the trusted variables.
+ * folders it goes to that the guards cannot tell. A derived script's commands read only the trusted variables, and a
+ * text its own words quote (`literalTexts`) is read as it is.
  */
 export const invocationTargets = (outer: ScopedLookup, trustedOnly: ScopedLookup) => {
   return (invocation: Invocation) => {
     const lookup = invocationPlace(invocation).derived ? trustedOnly : outer;
+    const literals = literalTexts(invocation.words);
 
     /**
-     * What a text of the invocation resolves to, read at the invocation's offset.
+     * What a text of the invocation resolves to, read at the invocation's offset: a text its words quote (`literals`),
+     * which the shell passes on as it is, resolves to itself.
      */
     const requireValue = (text: string) => {
+      if (Array.contains(literals, text)) {
+        return Result.succeed(text);
+      }
+
       return requireTextValue(text, lookup, invocation.segment.start);
     };
 
