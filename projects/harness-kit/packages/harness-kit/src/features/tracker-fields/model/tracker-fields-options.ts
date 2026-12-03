@@ -5,11 +5,21 @@ import { Schema } from 'effect';
  * parent `epicOwner`), a description, an estimate and an active sprint.
  */
 const RequirementsSchema = Schema.Struct({
-  description: Schema.Boolean.pipe(Schema.optionalKey),
-  epicOwner: Schema.Boolean.pipe(Schema.optionalKey),
-  estimate: Schema.Boolean.pipe(Schema.optionalKey),
-  owner: Schema.Boolean.pipe(Schema.optionalKey),
-  sprint: Schema.Boolean.pipe(Schema.optionalKey),
+  description: Schema.Boolean.annotate({
+    description: 'Whether an issue in progress must have a description.',
+  }).pipe(Schema.optionalKey),
+  epicOwner: Schema.Boolean.annotate({
+    description: 'Whether an epic or another parent issue in progress must have an owner.',
+  }).pipe(Schema.optionalKey),
+  estimate: Schema.Boolean.annotate({
+    description: 'Whether an issue in progress must have an estimate.',
+  }).pipe(Schema.optionalKey),
+  owner: Schema.Boolean.annotate({
+    description: 'Whether an issue in progress must have an owner.',
+  }).pipe(Schema.optionalKey),
+  sprint: Schema.Boolean.annotate({
+    description: 'Whether an issue in progress must be in an active sprint.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**
@@ -28,6 +38,13 @@ export const RequiredFieldsSchema = Schema.Struct({
   projects: Schema.Record(Schema.String, RequirementsSchema)
     .annotate({
       description: 'The fields single tracker projects require, by their key prefix, on top of the defaults.',
+      examples: [
+        {
+          OPS: {
+            estimate: false,
+          },
+        },
+      ],
     })
     .pipe(Schema.optionalKey),
 });
@@ -44,13 +61,24 @@ export type RequiredFields = typeof RequiredFieldsSchema.Type;
  */
 export const TrackerFieldsOptionsSchema = Schema.Struct({
   ...RequiredFieldsSchema.fields,
-  issueKeyFields: Schema.Record(Schema.String, Schema.NonEmptyString)
+  issueKeyFields: Schema.Record(
+    Schema.String,
+    Schema.NonEmptyString.annotate({
+      examples: ['id'],
+    }),
+  )
     .annotate({
       description: 'The field of an MCP write tool\'s input that names the issue it wrote, by tool name or a prefix ending in `*` (`{ "mcp__linear__*": "id" }`); the most specific entry wins, `issueIdOrKey` without one.',
+      examples: [
+        {
+          'mcp__linear__*': 'id',
+        },
+      ],
     })
     .pipe(Schema.optionalKey),
   overrideFile: Schema.NonEmptyString.annotate({
     description: 'A user-level JSON file of the same form (`~/` is the home folder) deep-merged on top, so a person may switch a field off for themselves.',
+    examples: ['~/.config/harness/tracker-fields.json'],
   }).pipe(Schema.optionalKey),
 });
 

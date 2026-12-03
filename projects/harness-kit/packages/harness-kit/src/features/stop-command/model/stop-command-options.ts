@@ -10,10 +10,16 @@ import type { OutputBounds } from '#src/features/stop-command/model/output-bound
 const DiffBaseSchema = Schema.Union([
   Schema.Literal('session-start'),
   Schema.Struct({
-    mergeBase: Schema.String,
+    mergeBase: Schema.String.annotate({
+      description: 'A branch whose fork point from `HEAD` is the diff base (the ref itself when they share none).',
+      examples: ['origin/main'],
+    }),
   }),
   Schema.Struct({
-    ref: Schema.String,
+    ref: Schema.String.annotate({
+      description: 'A commit, by name, that is the diff base.',
+      examples: ['3f2c1a9e5b7d4c6a8e0f1b2c3d4e5f6a7b8c9d0e'],
+    }),
   }),
 ]);
 
@@ -41,26 +47,46 @@ export const StopCommandOptionsSchema = Schema.Struct({
   envSetup: Schema.optionalKey(
     Schema.String.annotate({
       description: 'Shell text run before the command in the same shell, such as `source "$NVM_DIR/nvm.sh" && nvm use`.',
+      examples: ['source "$NVM_DIR/nvm.sh" && nvm use'],
     }),
   ),
   fallbackRun: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: 'The command to run on the whole tree when no diff base is found; without it the changes since `HEAD` are judged.',
+      examples: ['npm run typecheck'],
     }),
   ),
   output: Schema.optionalKey(
     Schema.Struct({
-      dedupe: Schema.optionalKey(Schema.Literals(['none', 'tsc'])),
-      maxLineChars: Schema.optionalKey(PositiveIntSchema),
-      maxLines: Schema.optionalKey(PositiveIntSchema),
+      dedupe: Schema.optionalKey(
+        Schema.Literals(['none', 'tsc']).annotate({
+          description: 'How repeated lines are folded: `none` keeps them, `tsc` shows each TypeScript error once; `none` when absent.',
+        }),
+      ),
+      maxLineChars: Schema.optionalKey(
+        PositiveIntSchema.annotate({
+          description: 'The most characters of a line shown before it is cut; 300 when absent.',
+        }),
+      ),
+      maxLines: Schema.optionalKey(
+        PositiveIntSchema.annotate({
+          description: 'The most lines of output shown; 120 when absent.',
+        }),
+      ),
     }).annotate({
       description: 'How the output is shortened for the agent: `maxLines` (120), `maxLineChars` (300) and `dedupe` (`none`, or `tsc` to show each TypeScript error once).',
     }),
   ),
   require: Schema.optionalKey(
     Schema.Struct({
-      file: Schema.NonEmptyString,
-      hint: Schema.NonEmptyString,
+      file: Schema.NonEmptyString.annotate({
+        description: 'A file the command needs, relative to the folder the Policy works in.',
+        examples: ['node_modules/.bin/tsc'],
+      }),
+      hint: Schema.NonEmptyString.annotate({
+        description: 'What the stop tells the agent to do while the file is missing.',
+        examples: ['Run `npm ci` first.'],
+      }),
     }).annotate({
       description: 'A `file` the command needs, relative to the folder; while it is missing the stop blocks with `hint`.',
     }),
@@ -72,8 +98,12 @@ export const StopCommandOptionsSchema = Schema.Struct({
     .pipe(Schema.optionalKey),
   run: Schema.NonEmptyString.annotate({
     description: 'The command, run by `bash` in the folder the Policy works in; `{diff_base}` stands for the diff base commit.',
+    examples: ['npx tsc --noEmit'],
   }),
-  whenChanged: Schema.String.pipe(Schema.Array)
+  whenChanged: Schema.String.annotate({
+    examples: ['src/**/*.ts'],
+  })
+    .pipe(Schema.Array)
     .annotate({
       description: 'Globs, relative to that folder, of the changed files (committed since the diff base, uncommitted or untracked) that make it run; any change when absent.',
     })

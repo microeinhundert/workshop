@@ -23,7 +23,10 @@ export type SkipState = typeof SkipStateSchema.Type;
  * docs site's option tables render.
  */
 export const WorkSavedOptionsSchema = Schema.Struct({
-  protectedBranches: Schema.String.pipe(Schema.Array)
+  protectedBranches: Schema.String.annotate({
+    examples: ['release/*'],
+  })
+    .pipe(Schema.Array)
     .annotate({
       description: "Globs of the branches that are never judged; the repository's default branch when absent. The deploy branches of the repository's project are never judged either.",
     })
@@ -31,6 +34,7 @@ export const WorkSavedOptionsSchema = Schema.Struct({
   remote: Schema.optionalKey(
     Schema.String.annotate({
       description: 'The remote a branch that was never pushed is pushed to; `origin` when absent.',
+      examples: ['origin'],
     }),
   ),
   require: RequirementSchema.pipe(Schema.Array)

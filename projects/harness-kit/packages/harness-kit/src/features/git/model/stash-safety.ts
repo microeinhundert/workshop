@@ -8,7 +8,11 @@ import type { GitCommand } from '#src/shared/model/git-commands.ts';
  * site's option tables render.
  */
 export const StashSafetyOptionsSchema = Schema.Struct({
-  refuse: Schema.Array(Schema.NonEmptyString)
+  refuse: Schema.Array(
+    Schema.NonEmptyString.annotate({
+      examples: ['pop'],
+    }),
+  )
     .annotate({
       description: 'The stash subcommands that drop entries, which are refused.',
     })

@@ -12,9 +12,14 @@ const ProtectedPathsOptionsSchema = Schema.Struct({
   hint: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: "The step that clears a refusal, in place of the kit's own.",
+      examples: ['Ask the user to change this file by hand.'],
     }),
   ),
-  paths: Schema.NonEmptyArray(GlobSchema).annotate({
+  paths: Schema.NonEmptyArray(
+    GlobSchema.annotate({
+      examples: ['.env*'],
+    }),
+  ).annotate({
     description: 'Globs, relative to the folder the Policy works in, of the files no tool may change.',
   }),
 });

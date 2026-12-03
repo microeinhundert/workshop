@@ -6,9 +6,20 @@ import { Effect, Schema } from 'effect';
  * `.husky`) exists, or always without it.
  */
 export const HookDisableEnvSchema = Schema.Struct({
-  name: Schema.NonEmptyString,
-  onlyIfExists: Schema.optionalKey(Schema.NonEmptyString),
-  value: Schema.String,
+  name: Schema.NonEmptyString.annotate({
+    description: "The name of the environment variable that turns a hook manager's hooks off.",
+    examples: ['HUSKY'],
+  }),
+  onlyIfExists: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: 'A path relative to the working copy; the variable is refused only where it exists, and always when absent.',
+      examples: ['.husky'],
+    }),
+  ),
+  value: Schema.String.annotate({
+    description: 'The value of the variable that turns the hooks off.',
+    examples: ['0'],
+  }),
 });
 
 /**

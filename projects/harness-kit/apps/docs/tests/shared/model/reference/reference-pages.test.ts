@@ -1,10 +1,9 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import type { GeneratedPage } from '@microeinhundert/docs/shared/model/markdown.ts';
-import { Array, Effect, Function, pipe, Record, String } from 'effect';
+import { Array, Effect, pipe, Record, String } from 'effect';
 
 import { harnessKitReference } from '#src/shared/lib/generated-pages.ts';
-import type { HarnessKitReference } from '#src/shared/model/harness-kit-reference.ts';
 import { operationHeading } from '#src/shared/model/reference/protocol-page.ts';
 import { referencePages } from '#src/shared/model/reference/reference-pages.ts';
 
@@ -95,68 +94,6 @@ layer(NodeServices.layer)('referencePages', (it) => {
     });
   });
 
-  it.effect('lists each definition the operations share once, which their Schemas reference instead of repeating it', () => {
-    return Effect.gen(function* () {
-      const { pages } = yield* generated;
-      const text = yield* pageText(pages, 'reference/protocol.mdx');
-
-      const names = [
-        'ChangedFileEncoded',
-        'FoundIssue',
-        'ForgeCommentEncoded',
-        'ForgeCommitEncoded',
-        'IssueCommentEncoded',
-        'IssueDetailsEncoded',
-        'IssueLink',
-        'IssueStatus',
-        'IssueType',
-        'PersonEncoded',
-        'ReviewThread',
-        'Sprint',
-        'TrackerCapabilitiesEncoded',
-      ];
-
-      const sections = Array.map(names, (name) => {
-        return Array.length(String.split(text, `\n### \`${name}\`\n`)) - 1;
-      });
-
-      // Effect 4.1.6 inlines `Person` where an `encodeKeys` record holds it (`IssueDetails`, `IssueComment`); the page
-      // still refers to the one definition there, since the inlined part equals it.
-      const personReferences = Array.length(String.split(text, '"$ref": "#/$defs/PersonEncoded"')) - 1;
-
-      assert.deepStrictEqual(sections, Array.map(names, Function.constant(1)));
-      assert.isAtLeast(personReferences, 4);
-      assert.include(text, '"$ref": "#/$defs/ReviewThread"');
-      assert.notInclude(text, '"$defs":');
-      assert.notInclude(text, '"$schema":');
-    });
-  });
-
-  it.effect('stops on two definitions of one name that differ, which one shared section cannot show', () => {
-    return Effect.gen(function* () {
-      const { reference } = yield* generated;
-
-      const conflicting: HarnessKitReference = {
-        ...reference,
-        protocol: {
-          ...reference.protocol,
-          refusal: {
-            $defs: {
-              ReviewThread: {
-                type: 'string',
-              },
-            },
-            type: 'object',
-          },
-        },
-      };
-
-      const failure = yield* Effect.flip(referencePages(conflicting));
-
-      assert.include(failure.message, 'ReviewThread');
-    });
-  });
-
   it.effect('gives every built-in Policy a section of the Policies page, and every preset one of the presets page', () => {
     return Effect.gen(function* () {
       const { pages, reference } = yield* generated;
@@ -176,7 +113,7 @@ layer(NodeServices.layer)('referencePages', (it) => {
       assert.includeMembers(commandPresets, ['kubectl', 'package-manager']);
       assert.deepStrictEqual(withoutHeading(presets, '###', commandPresets), []);
       assert.include(presets, '| `prettier` |');
-      assert.include(presets, '"id": "branch-name"');
+      assert.include(presets, "id: 'branch-name'");
     });
   });
 

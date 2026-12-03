@@ -16,17 +16,20 @@ export const WorkspaceLinksOptionsSchema = Schema.Struct({
   installCommand: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: "The command the context tells the agent to run in the checkout; the project's package manager's when absent.",
+      examples: ['npm ci'],
     }),
   ),
   manifests: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description:
         "The glob, relative to the checkout, of its workspace packages' manifests; when absent, the manifests of the folders the `workspaces` of the checkout's root `package.json` names (an array of globs, or Yarn's `{ packages }`), none without one.",
+      examples: ['packages/*/package.json'],
     }),
   ),
   scope: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: 'The prefix of the workspace package names the check reads, such as `@acme/`; every workspace package when absent.',
+      examples: ['@acme/'],
     }),
   ),
 });

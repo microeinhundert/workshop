@@ -14,7 +14,11 @@ export const FILE_PLACEHOLDER = '{file}';
  * A formatter's command as a configuration writes it: the program, then its arguments, one of which holds `{file}`,
  * since a formatter runs on the one edited file and never on the whole repository.
  */
-const FormatterCommandSchema = Schema.NonEmptyArray(Schema.NonEmptyString).check(
+const FormatterCommandSchema = Schema.NonEmptyArray(
+  Schema.NonEmptyString.annotate({
+    examples: ['npx'],
+  }),
+).check(
   Schema.makeFilter(
     (words) => {
       return Array.some(words, String.includes(FILE_PLACEHOLDER)) || `has no word with ${FILE_PLACEHOLDER}, the edited file: ${Array.join(words, ' ')}`;
@@ -30,14 +34,32 @@ const FormatterCommandSchema = Schema.NonEmptyArray(Schema.NonEmptyString).check
  * with a `Gemfile.lock`.
  */
 const CommandPrefixSchema = Schema.Struct({
-  file: Schema.NonEmptyString,
-  prefix: Schema.NonEmptyArray(Schema.NonEmptyString),
+  file: Schema.NonEmptyString.annotate({
+    description: 'A file whose presence in the folder the Policy works in puts the prefix before the command.',
+    examples: ['Gemfile.lock'],
+  }),
+  prefix: Schema.NonEmptyArray(
+    Schema.NonEmptyString.annotate({
+      examples: ['bundle'],
+    }),
+  ).annotate({
+    description: 'The words put before the formatter command, a program and its arguments.',
+  }),
 });
 
 /**
  * The files a formatter takes: one glob or several, relative to the folder the Policy works in.
  */
-const FormatterGlobsSchema = Schema.Union([GlobSchema, Schema.NonEmptyArray(GlobSchema)]);
+const FormatterGlobsSchema = Schema.Union([
+  GlobSchema.annotate({
+    examples: ['src/**/*.ts'],
+  }),
+  Schema.NonEmptyArray(
+    GlobSchema.annotate({
+      examples: ['src/**/*.ts'],
+    }),
+  ),
+]);
 
 /**
  * A formatter a configuration writes out:
@@ -52,11 +74,30 @@ const FormatterGlobsSchema = Schema.Union([GlobSchema, Schema.NonEmptyArray(Glob
  *   install command.
  */
 const CustomFormatterSchema = Schema.Struct({
-  glob: FormatterGlobsSchema,
-  missingHint: Schema.optionalKey(Schema.NonEmptyString),
-  run: FormatterCommandSchema,
-  whenFile: Schema.optionalKey(Schema.NonEmptyString),
-  wrapIf: Schema.optionalKey(CommandPrefixSchema),
+  glob: FormatterGlobsSchema.annotate({
+    description: 'The edited files the formatter takes, one glob or several, relative to the folder the Policy works in.',
+  }),
+  missingHint: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "What the note says to do when the formatter's program is not installed; `{install}` stands for the project's install command.",
+      examples: ['run {install}; a fresh worktree has no node_modules'],
+    }),
+  ),
+  run: FormatterCommandSchema.annotate({
+    description: "The formatter command, a program and its arguments, with `{file}` for the edited file's absolute path; a program with a `/` is a path relative to the folder, any other is found on `PATH`.",
+    examples: [['npx', 'prettier', '--write', '{file}']],
+  }),
+  whenFile: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: 'A file of the folder the Policy works in, without which the formatter is skipped.',
+      examples: ['.prettierrc'],
+    }),
+  ),
+  wrapIf: Schema.optionalKey(
+    CommandPrefixSchema.annotate({
+      description: 'A prefix put before the command where a file is in the folder, such as `bundle exec` with a `Gemfile.lock`.',
+    }),
+  ),
 });
 
 /**
@@ -73,9 +114,20 @@ export type FormatterPresetName = typeof FormatterPresetNameSchema.Type;
  * A formatter the kit knows, named by `preset`, whose `glob` and `whenFile` an entry may replace.
  */
 const PresetFormatterSchema = Schema.Struct({
-  glob: Schema.optionalKey(FormatterGlobsSchema),
-  preset: FormatterPresetNameSchema,
-  whenFile: Schema.optionalKey(Schema.NonEmptyString),
+  glob: Schema.optionalKey(
+    FormatterGlobsSchema.annotate({
+      description: "The edited files the formatter takes, replacing the preset's own; one glob or several, relative to the folder the Policy works in.",
+    }),
+  ),
+  preset: FormatterPresetNameSchema.annotate({
+    description: 'The formatter the kit knows by this name: `biome`, `gofmt`, `oxfmt`, `prettier`, `rubocop`, `ruff` or `standardrb`.',
+  }),
+  whenFile: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: "A file of the folder the Policy works in, without which the formatter is skipped, replacing the preset's own.",
+      examples: ['.prettierrc'],
+    }),
+  ),
 });
 
 /**

@@ -6,8 +6,17 @@ import { Array, pipe, Schema } from 'effect';
  * one call into one (`mergeDecisions`).
  */
 export const UnresolvedItemsSchema = Schema.Struct({
-  guarded: Schema.NonEmptyString,
-  items: Schema.NonEmptyArray(Schema.NonEmptyString),
+  guarded: Schema.NonEmptyString.annotate({
+    description: 'What the guard protects, as the question names it.',
+    examples: ['the protected files'],
+  }),
+  items: Schema.NonEmptyString.annotate({
+    examples: ['$(cat target.txt)'],
+  })
+    .pipe(Schema.NonEmptyArray)
+    .annotate({
+      description: 'Each construct of the command the guard could not resolve, as the question lists it.',
+    }),
 });
 
 /**

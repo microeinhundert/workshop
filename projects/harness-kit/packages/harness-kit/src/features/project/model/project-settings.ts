@@ -11,9 +11,15 @@ import type { ExternalExecutable } from '#src/shared/model/protocol-message.ts';
 export const ProjectIdentitySchema = Schema.Union([
   Schema.Literals(['dirname', 'origin-basename', 'remote-url']),
   Schema.Struct({
-    explicit: Schema.NonEmptyString,
+    explicit: Schema.NonEmptyString.annotate({
+      description: 'The name the repository is looked up by in the catalog, whatever its remote or folder is called.',
+      examples: ['shop'],
+    }),
   }),
-]);
+]).annotate({
+  description:
+    "How a repository is named when looked up in the catalog: `origin-basename` (the last segment of the `origin` remote's URL without `.git`, else the root folder's name), `dirname` (the root folder's name), `remote-url` (the `origin` URL itself, else the root folder's name) or `{ explicit }`, a name. `origin-basename` when absent.",
+});
 
 /**
  * How a repository is named in the catalog.
@@ -27,22 +33,37 @@ export type ProjectIdentity = typeof ProjectIdentitySchema.Type;
  */
 export const ProjectSourceConfigSchema = Schema.Union([
   Schema.Struct({
-    catalog: Schema.Json,
+    catalog: Schema.Json.annotate({
+      description: 'A static map of the projects, written in the configuration.',
+    }),
   }),
   Schema.Struct({
-    file: Schema.NonEmptyString,
+    file: Schema.NonEmptyString.annotate({
+      description: 'A JSON file holding the same map as `catalog`, its path relative to the configuration that names it.',
+      examples: ['./projects.json'],
+    }),
   }),
   Schema.Struct({
-    command: Schema.NonEmptyString,
-    timeoutMillis: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
+    command: Schema.NonEmptyString.annotate({
+      description: "An executable, relative to the configuration, that speaks the kit's executable protocol and answers `resolve_project` with the resolved project.",
+      examples: ['./resolve-project.mjs'],
+    }),
+    timeoutMillis: Schema.Int.check(Schema.isGreaterThan(0))
+      .annotate({
+        description: 'How many milliseconds one call of the command may take; 5 seconds when absent.',
+        examples: [5000],
+      })
+      .pipe(Schema.optionalKey),
   }),
-]);
+]).annotate({
+  description: 'Where the projects come from: a static map in the configuration (`catalog`), a JSON file holding the same map (`file`), or a command (`command`) that resolves a project.',
+});
 
 /**
  * A configuration's `projects`: its `source`, and the `identity` a repository is looked up by.
  */
 export const ProjectsConfigSchema = Schema.Struct({
-  identity: Schema.optionalKey(ProjectIdentitySchema),
+  identity: ProjectIdentitySchema.pipe(Schema.optionalKey),
   source: ProjectSourceConfigSchema,
 });
 

@@ -3,7 +3,7 @@ import { HttpClientRequest, HttpClientResponse } from 'effect/http';
 
 import { answerJira, type JiraConnection, jiraRefusal, readBody, requireKey } from '#src/features/jira/api/jira-client.ts';
 import { JiraRankAnswerSchema } from '#src/features/jira/model/jira-records.ts';
-import { type RANK_OPERATION, RankAfterSchema } from '#src/features/tracker/model/tracker-operations.ts';
+import { type RANK_OPERATION, RankAfterSchema } from '#src/features/tracker/model/tracker-board-operations.ts';
 import type { TrackerCall } from '#src/features/tracker/model/tracker.ts';
 import type { ExternalFailure } from '#src/shared/model/protocol-failures.ts';
 

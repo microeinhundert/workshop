@@ -3,12 +3,18 @@ import { Option, Record, Schema, SchemaTransformation, Struct, Tuple } from 'eff
 /**
  * The session a hook call belongs to, as Claude Code names it.
  */
-export const SessionIdSchema = Schema.String.pipe(Schema.brand('SessionId'));
+export const SessionIdSchema = Schema.String.annotate({
+  description: 'The id of the Claude Code session the hook call belongs to, as Claude Code sends it in `session_id`.',
+  examples: ['0b6d0c3e-7f3a-4f4e-9d5c-2a8e1c5b7d90'],
+}).pipe(Schema.brand('SessionId'));
 
 /**
  * The subagent a hook call comes from, as Claude Code names it.
  */
-export const AgentIdSchema = Schema.String.pipe(Schema.brand('AgentId'));
+export const AgentIdSchema = Schema.String.annotate({
+  description: 'The id of the subagent the hook call comes from, as Claude Code sends it in `agent_id`.',
+  examples: ['agent-7c1e4b2a'],
+}).pipe(Schema.brand('AgentId'));
 
 /**
  * A tool call's input as Claude Code writes it: the fields the kit reads by name, beside every other field of the tool,
@@ -16,9 +22,18 @@ export const AgentIdSchema = Schema.String.pipe(Schema.brand('AgentId'));
  */
 const WrittenToolInputSchema = Schema.StructWithRest(
   Schema.Struct({
-    command: Schema.optionalKey(Schema.String),
-    file_path: Schema.optionalKey(Schema.String),
-    notebook_path: Schema.optionalKey(Schema.String),
+    command: Schema.String.annotate({
+      description: 'The command line a `Bash` tool call runs; absent for other tools.',
+      examples: ['npm run test'],
+    }).pipe(Schema.optionalKey),
+    file_path: Schema.String.annotate({
+      description: 'The file a tool call reads or writes, such as `Read`, `Edit` or `Write`; absent for other tools.',
+      examples: ['src/cart/total.ts'],
+    }).pipe(Schema.optionalKey),
+    notebook_path: Schema.String.annotate({
+      description: 'The notebook a notebook tool call edits; absent for other tools.',
+      examples: ['notebooks/analysis.ipynb'],
+    }).pipe(Schema.optionalKey),
   }),
   [Schema.Record(Schema.String, Schema.Json)],
 );
@@ -84,11 +99,29 @@ const ToolInputSchema = WrittenToolInputSchema.pipe(
  * for a subagent, or a main thread started with `--agent`).
  */
 const CALL_FIELDS = {
-  agentId: Schema.OptionFromOptionalKey(AgentIdSchema),
-  agentType: Schema.OptionFromOptionalKey(Schema.String),
-  cwd: Schema.String,
+  agentId: Schema.OptionFromOptionalKey(AgentIdSchema).pipe(
+    Schema.annotateEncoded({
+      description: 'The id of the subagent the call comes from; Claude Code sends it only for a subagent or a main thread started with `--agent`.',
+    }),
+  ),
+  agentType: Schema.OptionFromOptionalKey(
+    Schema.String.annotate({
+      examples: ['Explore'],
+    }),
+  ).pipe(
+    Schema.annotateEncoded({
+      description: "The type of the agent the call comes from, such as a subagent's name; Claude Code sends it only for a subagent or a main thread started with `--agent`.",
+    }),
+  ),
+  cwd: Schema.String.annotate({
+    description: 'The working directory of the session when Claude Code makes the call.',
+    examples: ['/home/ada/shop'],
+  }),
   sessionId: SessionIdSchema,
-  transcriptPath: Schema.String,
+  transcriptPath: Schema.String.annotate({
+    description: 'The path of the file where Claude Code keeps the conversation of the session.',
+    examples: ['/home/ada/.claude/projects/shop/0b6d0c3e-7f3a-4f4e-9d5c-2a8e1c5b7d90.jsonl'],
+  }),
 };
 
 /**
@@ -107,9 +140,20 @@ const CALL_KEYS = {
  */
 const TOOL_FIELDS = {
   ...CALL_FIELDS,
-  toolInput: ToolInputSchema,
-  toolName: Schema.String,
-  toolResponse: Schema.OptionFromOptionalKey(Schema.Json),
+  toolInput: ToolInputSchema.pipe(
+    Schema.annotateEncoded({
+      description: 'The input of the tool call as Claude Code sends it: the fields the kit reads by name (`command`, `file_path`, `notebook_path`) beside every other field of the tool.',
+    }),
+  ),
+  toolName: Schema.String.annotate({
+    description: "The name of the tool Claude Code calls, such as `Bash`, `Edit` or an MCP tool's name.",
+    examples: ['Bash'],
+  }),
+  toolResponse: Schema.OptionFromOptionalKey(Schema.Json).pipe(
+    Schema.annotateEncoded({
+      description: 'What the tool answered, as JSON; Claude Code sends it only with `PostToolUse`.',
+    }),
+  ),
 };
 
 /**
@@ -127,8 +171,18 @@ const TOOL_KEYS = {
  */
 const STOP_FIELDS = {
   ...CALL_FIELDS,
-  lastAssistantMessage: Schema.OptionFromOptionalKey(Schema.String),
-  stopHookActive: Schema.Boolean,
+  lastAssistantMessage: Schema.OptionFromOptionalKey(
+    Schema.String.annotate({
+      examples: ['The checkout total now rounds to cents.'],
+    }),
+  ).pipe(
+    Schema.annotateEncoded({
+      description: 'The last message the agent wrote before it tried to stop; absent when Claude Code sends none.',
+    }),
+  ),
+  stopHookActive: Schema.Boolean.annotate({
+    description: 'Whether the agent already continues because an earlier `Stop` hook kept it working.',
+  }),
 };
 
 /**
@@ -179,7 +233,10 @@ export const HookInputSchema = Schema.Union([
   ),
   Schema.TaggedStruct('UserPromptSubmit', {
     ...CALL_FIELDS,
-    prompt: Schema.String,
+    prompt: Schema.String.annotate({
+      description: 'The prompt the user submitted.',
+      examples: ['Fix the checkout total.'],
+    }),
   }).pipe(
     Schema.encodeKeys({
       ...CALL_KEYS,

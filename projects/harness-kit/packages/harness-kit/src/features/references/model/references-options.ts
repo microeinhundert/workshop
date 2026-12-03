@@ -17,7 +17,10 @@ export type ReferenceKind = typeof ReferenceKindSchema.Type;
  * the docs site's option tables render.
  */
 export const ReferencesOptionsSchema = Schema.Struct({
-  keyPrefixes: Schema.NonEmptyString.pipe(Schema.Array)
+  keyPrefixes: Schema.NonEmptyString.annotate({
+    examples: ['SHOP'],
+  })
+    .pipe(Schema.Array)
     .annotate({
       description: "The project prefixes of tracker keys; without it, the tracker projects of the repository's project, and without either no tracker key is looked for.",
     })
@@ -29,6 +32,7 @@ export const ReferencesOptionsSchema = Schema.Struct({
     .pipe(Schema.optionalKey),
   ruleDoc: Schema.NonEmptyString.annotate({
     description: 'A document the refusal names for how references are written.',
+    examples: ['docs/references.md'],
   }).pipe(Schema.optionalKey),
 });
 

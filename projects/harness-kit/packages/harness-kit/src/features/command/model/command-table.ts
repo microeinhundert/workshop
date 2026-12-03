@@ -7,9 +7,16 @@ import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
  * starts a comment) whose path is relative to the Policy's root, absolute, or in the home folder (`~/`).
  */
 export const CommandListSchema = Schema.Union([
-  Schema.Array(Schema.NonEmptyString),
+  Schema.Array(
+    Schema.NonEmptyString.annotate({
+      examples: ['rollout status'],
+    }),
+  ),
   Schema.Struct({
-    file: Schema.NonEmptyString,
+    file: Schema.NonEmptyString.annotate({
+      description: "The path of a list file with one item per line, relative to the Policy's root, absolute, or in the home folder (`~/`).",
+      examples: ['config/commands.txt'],
+    }),
   }),
 ]);
 
@@ -33,9 +40,16 @@ export type CommandListFile = Extract<
  * compile when the configuration loads, or `{ file }`, a list file whose lines are checked when it is read.
  */
 export const ProductionListSchema = Schema.Union([
-  Schema.Array(RegExpTextSchema),
+  Schema.Array(
+    RegExpTextSchema.annotate({
+      examples: [RegExpTextSchema.make('prod')],
+    }),
+  ),
   Schema.Struct({
-    file: Schema.NonEmptyString,
+    file: Schema.NonEmptyString.annotate({
+      description: "The path of a list file with one pattern per line, relative to the Policy's root, absolute, or in the home folder (`~/`).",
+      examples: ['config/production-contexts.txt'],
+    }),
   }),
 ]);
 
@@ -55,10 +69,34 @@ export type ProductionList = typeof ProductionListSchema.Type;
  *   context counts as production.
  */
 export const CommandContextSchema = Schema.Struct({
-  command: Schema.String.pipe(Schema.NonEmptyArray, Schema.optionalKey),
-  flag: Schema.optionalKey(Schema.NonEmptyString),
-  passFlags: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
-  unknown: Schema.optionalKey(Schema.NonEmptyString),
+  command: Schema.String.annotate({
+    examples: ['kubectl'],
+  })
+    .pipe(Schema.NonEmptyArray)
+    .annotate({
+      description: 'The command that prints the context, its program and arguments, run once per command line when the flag is absent; a failed or empty answer leaves the context unknown.',
+    })
+    .pipe(Schema.optionalKey),
+  flag: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: 'The option that names the context on the command line, such as `--context`, also as `--context=<name>`; it is read anywhere in the command.',
+      examples: ['--context'],
+    }),
+  ),
+  passFlags: Schema.NonEmptyString.annotate({
+    examples: ['--kubeconfig'],
+  })
+    .pipe(Schema.Array)
+    .annotate({
+      description: 'Options of the screened command copied into the command that prints the context, after its program.',
+    })
+    .pipe(Schema.optionalKey),
+  unknown: Schema.optionalKey(
+    Schema.NonEmptyString.annotate({
+      description: 'The context an unknown one counts as, matched against the production patterns; without it an unknown context counts as production.',
+      examples: ['staging'],
+    }),
+  ),
 });
 
 /**
@@ -73,8 +111,15 @@ export type CommandContext = typeof CommandContextSchema.Type;
  * (`kubectl -n web apply`).
  */
 export const DenyTokenSchema = Schema.Struct({
-  anywhere: Schema.optionalKey(Schema.Boolean),
-  token: Schema.NonEmptyString,
+  anywhere: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description: "Whether the word is refused in any word of any command the line runs, not only among the tool's arguments.",
+    }),
+  ),
+  token: Schema.NonEmptyString.annotate({
+    description: 'The word that is refused wherever it stands.',
+    examples: ['argocd'],
+  }),
 });
 
 /**
@@ -90,7 +135,16 @@ export type DenyToken = typeof DenyTokenSchema.Type;
  */
 export const CommandExemptionSchema = Schema.Struct({
   outsideRepository: Schema.Struct({
-    folderFlags: Schema.NonEmptyString.pipe(Schema.Array, Schema.optionalKey),
+    folderFlags: Schema.NonEmptyString.annotate({
+      examples: ['--prefix'],
+    })
+      .pipe(Schema.Array)
+      .annotate({
+        description: 'Options that name the folder a command runs in, such as `--prefix <folder>`.',
+      })
+      .pipe(Schema.optionalKey),
+  }).annotate({
+    description: "Exempts a command that surely runs in another git repository than the session's, through a chain of plain `cd`s joined by `;` or `&&` before it, or through one of the `folderFlags`; a command whose folder is in doubt is not exempt.",
   }),
 });
 
@@ -138,12 +192,18 @@ export type CommandDefault = typeof CommandDefaultSchema.Type;
  * - `agentTypes`: the agent types the Policy runs for (`verifier`); every agent and the main session when absent.
  */
 const COMMAND_TABLE_FIELDS = {
-  agentTypes: Schema.NonEmptyString.pipe(Schema.Array)
+  agentTypes: Schema.NonEmptyString.annotate({
+    examples: ['verifier'],
+  })
+    .pipe(Schema.Array)
     .annotate({
       description: 'The agent types the Policy runs for, such as `verifier`; every agent and the main session when absent.',
     })
     .pipe(Schema.optionalKey),
-  aliases: Schema.NonEmptyString.pipe(Schema.Array)
+  aliases: Schema.NonEmptyString.annotate({
+    examples: ['k'],
+  })
+    .pipe(Schema.Array)
     .annotate({
       description: 'Other names of the tool, such as `k`.',
     })
@@ -173,7 +233,10 @@ const COMMAND_TABLE_FIELDS = {
       description: 'The commands refused, as `allow` writes them.',
     }),
   ),
-  denyArgs: RegExpTextSchema.pipe(Schema.Array)
+  denyArgs: RegExpTextSchema.annotate({
+    examples: [RegExpTextSchema.make('db:drop')],
+  })
+    .pipe(Schema.Array)
     .annotate({
       description: 'Patterns an argument must match whole to be refused before anything else, such as `db:drop`.',
     })
@@ -198,12 +261,18 @@ const COMMAND_TABLE_FIELDS = {
       description: 'When a refused command is let through: `outsideRepository`, when it surely runs in another repository.',
     }),
   ),
-  globalValueFlags: Schema.NonEmptyString.pipe(Schema.Array)
+  globalValueFlags: Schema.NonEmptyString.annotate({
+    examples: ['-n'],
+  })
+    .pipe(Schema.Array)
     .annotate({
       description: 'The options that take the next word as their value, such as `-n`; every other word that starts with `-` is an option on its own.',
     })
     .pipe(Schema.optionalKey),
-  launchers: Schema.NonEmptyString.pipe(Schema.Array)
+  launchers: Schema.NonEmptyString.annotate({
+    examples: ['bundle exec'],
+  })
+    .pipe(Schema.Array)
     .annotate({
       description: 'Word sequences that run the tool, such as `bundle exec`.',
     })
@@ -216,6 +285,7 @@ const COMMAND_TABLE_FIELDS = {
   message: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: "The fix the agent reads with every refusal, in place of the table's own.",
+      examples: ['Ask the user to run it against production.'],
     }),
   ),
   production: Schema.optionalKey(
@@ -224,11 +294,24 @@ const COMMAND_TABLE_FIELDS = {
     }),
   ),
   subcommandAliases: Schema.optionalKey(
-    Schema.Record(Schema.String, Schema.NonEmptyString).annotate({
+    Schema.Record(
+      Schema.String,
+      Schema.NonEmptyString.annotate({
+        examples: ['k8s logs'],
+      }),
+    ).annotate({
       description: 'A first word that stands for others, such as `kl` for `k8s logs`.',
+      examples: [
+        {
+          kl: 'k8s logs',
+        },
+      ],
     }),
   ),
-  subcommandPrefix: Schema.NonEmptyString.pipe(Schema.Array)
+  subcommandPrefix: Schema.NonEmptyString.annotate({
+    examples: ['k8s'],
+  })
+    .pipe(Schema.Array)
     .annotate({
       description: 'Words a command of the tool must start with to be screened, such as `k8s`; they are not part of its words.',
     })
@@ -236,6 +319,7 @@ const COMMAND_TABLE_FIELDS = {
   tool: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: 'The program the table screens, by the last part of its path, such as `kubectl`; without it the table screens every command.',
+      examples: ['kubectl'],
     }),
   ),
 };

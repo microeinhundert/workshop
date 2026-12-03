@@ -10,13 +10,3 @@ export const REPOSITORY_FOLDER = 'repository';
  * The repository's harness configuration, in the repository's root and in the folder of the copies.
  */
 export const REPOSITORY_CONFIG = 'harness.config.ts';
-
-/**
- * The folder of the kit's diagrams inside the folder of the copies.
- */
-export const DIAGRAMS_FOLDER = 'diagrams';
-
-/**
- * The folder of the kit's diagrams as a page of `content/docs/<folder>/` reaches it.
- */
-export const KIT_DIAGRAMS_FROM_PAGE = `../../${REPOSITORY_FOLDER}/${DIAGRAMS_FOLDER}`;

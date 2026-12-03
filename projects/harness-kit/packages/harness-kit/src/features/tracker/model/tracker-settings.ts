@@ -5,7 +5,10 @@ import { Duration, Option, Schema } from 'effect';
  * may have at most `emojiPrefixMaxWords` words after it. A title without one is not counted.
  */
 export const TitleRuleSchema = Schema.Struct({
-  emojiPrefixMaxWords: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+  emojiPrefixMaxWords: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).annotate({
+    description: 'How many words may follow a first word that has no letter or digit (an emoji) in a new issue title.',
+    examples: [8],
+  }),
 });
 
 /**
@@ -21,8 +24,15 @@ export type TitleRule = typeof TitleRuleSchema.Type;
  *   after a create whose outcome it cannot tell; 60 when absent.
  */
 export const TrackerSettingsSchema = Schema.Struct({
-  dedupeWindowMinutes: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
-  titleRule: Schema.optionalKey(TitleRuleSchema),
+  dedupeWindowMinutes: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))
+    .annotate({
+      description: 'How many minutes back `create` looks for an issue with the same title before it creates one, and after a create whose outcome it cannot tell; 60 when absent.',
+      examples: [30],
+    })
+    .pipe(Schema.optionalKey),
+  titleRule: TitleRuleSchema.annotate({
+    description: 'The rule `create` enforces on a new issue title before it asks the tracker anything: a title that starts with an emoji may have at most `emojiPrefixMaxWords` words after it. None when absent.',
+  }).pipe(Schema.optionalKey),
 });
 
 /**

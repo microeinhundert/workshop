@@ -1,6 +1,6 @@
 import { Effect, Schema } from 'effect';
 
-import { BranchListSchema, CopiesSchema } from '#src/features/git/model/branch-conventions.ts';
+import { branchListOf, BranchListSchema, CopiesSchema } from '#src/features/git/model/branch-conventions.ts';
 import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -15,11 +15,28 @@ import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
  * - `keyPattern`: the issue key, read from a branch's last path segment (its first group, or the whole match).
  */
 export const PullRequestHeadSchema = Schema.Struct({
-  enabled: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
-  exempt: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(['assets/']))),
-  keyPattern: RegExpTextSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('^([A-Za-z][A-Za-z0-9]*-[0-9]+)'))),
-  limit: Schema.Int.check(Schema.isGreaterThan(0)).pipe(Schema.withDecodingDefaultKey(Effect.succeed(500))),
-  timeoutMillis: Schema.Int.check(Schema.isGreaterThan(0)).pipe(Schema.withDecodingDefaultKey(Effect.succeed(5000))),
+  enabled: Schema.Boolean.annotate({
+    description: 'Whether the gate runs; it is on unless `false`.',
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
+  exempt: branchListOf('assets/')
+    .annotate({
+      description: 'Branch prefixes the gate leaves alone, such as `assets/`.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(['assets/']))),
+  keyPattern: RegExpTextSchema.annotate({
+    description: "The pattern of the issue key, read from a branch's last path segment (its first group, or the whole match).",
+    examples: [RegExpTextSchema.make('^([A-Za-z][A-Za-z0-9]*-[0-9]+)')],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('^([A-Za-z][A-Za-z0-9]*-[0-9]+)'))),
+  limit: Schema.Int.check(Schema.isGreaterThan(0))
+    .annotate({
+      description: "How many open pull requests the forge's `pr_list` is asked for; an answer that fills the limit counts as unknown and passes.",
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(500))),
+  timeoutMillis: Schema.Int.check(Schema.isGreaterThan(0))
+    .annotate({
+      description: "How many milliseconds the forge's `pr_list` may take; no answer in time counts as unknown and passes.",
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(5000))),
 });
 
 /**

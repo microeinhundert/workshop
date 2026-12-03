@@ -6,7 +6,11 @@ import { Effect, Schema } from 'effect';
  * site's option tables render.
  */
 export const ReadonlyAgentOptionsSchema = Schema.Struct({
-  agentTypes: Schema.Array(Schema.NonEmptyString)
+  agentTypes: Schema.Array(
+    Schema.NonEmptyString.annotate({
+      examples: ['Explore'],
+    }),
+  )
     .annotate({
       description: "The agents that only read, matched exactly against the payload's `agent_type`.",
     })
@@ -14,7 +18,11 @@ export const ReadonlyAgentOptionsSchema = Schema.Struct({
   forgeWrites: Schema.Boolean.annotate({
     description: 'Whether a command that writes to the forge, merges or approves is refused too.',
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(true))),
-  git: Schema.Array(Schema.NonEmptyString)
+  git: Schema.Array(
+    Schema.NonEmptyString.annotate({
+      examples: ['push'],
+    }),
+  )
     .annotate({
       description: 'The git subcommands they may not run.',
     })

@@ -1,0 +1,19 @@
+import { assert, describe, it } from '@effect/vitest';
+import { CliError } from 'effect/cli';
+
+import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assemble-failures.ts';
+
+describe('The failures of the docs assembler', () => {
+  it('tell a person what to build or run, in their message alone', () => {
+    const missing = ProjectMetadataMissing.make({
+      message: 'dist/project.json is missing: build the docs app again.',
+    });
+
+    const none = NoDocumentedProjects.make({
+      message: 'no projects/*/apps/docs has built docs: build them first.',
+    });
+
+    assert.strictEqual(missing[CliError.userMessage], 'dist/project.json is missing: build the docs app again.');
+    assert.strictEqual(none[CliError.userMessage], 'no projects/*/apps/docs has built docs: build them first.');
+  });
+});

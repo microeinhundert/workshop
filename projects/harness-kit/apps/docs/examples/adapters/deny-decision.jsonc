@@ -1,0 +1,15 @@
+{
+  // The version of the protocol the answer follows; it is always 1.
+  "protocol": 1,
+  // What `decide` answers: the Decision for the hook call.
+  "output": {
+    "decision": {
+      // Which Decision: Allow, Deny, Ask, Context or BlockStop. A Deny refuses the tool call.
+      "_tag": "Deny",
+      // What is wrong with the tool call, which the agent reads.
+      "reason": "A forced push rewrites history others build on.",
+      // The exact step that clears it, which the agent reads after the reason.
+      "fix": "Push without --force, or ask a person to."
+    }
+  }
+}

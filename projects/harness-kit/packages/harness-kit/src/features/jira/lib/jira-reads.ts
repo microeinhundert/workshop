@@ -7,7 +7,8 @@ import { projectFieldIds } from '#src/features/jira/model/jira-fields.ts';
 import { ISSUE_FIELDS, issueDetails } from '#src/features/jira/model/jira-issue-details.ts';
 import { type JiraFoundIssue, JiraIssueSchema, SummaryFieldsSchema } from '#src/features/jira/model/jira-records.ts';
 import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
-import type { COUNT_OPERATION, FIND_RECENT_OPERATION, GET_ISSUE_OPERATION, SEARCH_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
+import type { FIND_RECENT_OPERATION } from '#src/features/tracker/model/tracker-board-operations.ts';
+import type { COUNT_OPERATION, GET_ISSUE_OPERATION, SEARCH_OPERATION } from '#src/features/tracker/model/tracker-operations.ts';
 import type { TrackerCall } from '#src/features/tracker/model/tracker.ts';
 
 /**

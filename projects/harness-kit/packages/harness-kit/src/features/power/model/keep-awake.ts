@@ -35,7 +35,10 @@ export const DEFAULT_KEEP_AWAKE_COMMANDS: readonly [KeepAwakeCommand, ...KeepAwa
  * docs site's option tables render.
  */
 export const KeepAwakeOptionsSchema = Schema.Struct({
-  command: Schema.String.pipe(Schema.NonEmptyArray)
+  command: Schema.String.annotate({
+    examples: ['caffeinate'],
+  })
+    .pipe(Schema.NonEmptyArray)
     .annotate({
       description: 'The keep-awake command, its program and arguments; when absent, the first the machine has of `caffeinate -i -t 3600` and `systemd-inhibit --what=idle … sleep 3600`.',
     })

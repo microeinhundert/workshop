@@ -1,6 +1,6 @@
 import { Effect, pipe, Schema, String } from 'effect';
 
-import { BranchListSchema, type Copies, CopiesSchema } from '#src/features/git/model/branch-conventions.ts';
+import { branchListOf, BranchListSchema, type Copies, CopiesSchema } from '#src/features/git/model/branch-conventions.ts';
 import { compilesAsRegExp, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -22,9 +22,20 @@ interface SharedOptions {
  * `seenMinutes`, how long a branch found with a pull request is not asked about again (default 60).
  */
 const ExistsSectionSchema = Schema.Struct({
-  createHint: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('gh pr create --draft --base {base} --title "<the issue’s title>" --body-file <file>'))),
-  integrationBranches: BranchListSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed(['epic/*']))),
-  seenMinutes: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.withDecodingDefaultKey(Effect.succeed(60))),
+  createHint: Schema.NonEmptyString.annotate({
+    description: 'The command that opens the pull request, with `{base}` and `{branch}` standing for the base and the branch.',
+    examples: ['gh pr create --draft --base {base} --title "<the issue’s title>" --body-file <file>'],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('gh pr create --draft --base {base} --title "<the issue’s title>" --body-file <file>'))),
+  integrationBranches: branchListOf('epic/*')
+    .annotate({
+      description: 'Globs of the integration branches a work branch may be cut from and target.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(['epic/*']))),
+  seenMinutes: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+    .annotate({
+      description: 'How many minutes a branch found with a pull request is not asked about again.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(60))),
 });
 
 /**
@@ -52,10 +63,23 @@ export type CurrencyCheck = typeof CurrencyCheckSchema.Type;
  * at least 7 characters).
  */
 const CurrencySectionSchema = Schema.Struct({
-  checks: Schema.Array(CurrencyCheckSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(CurrencyCheckSchema.literals))),
-  finishMarker: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('<!-- harness-finish -->'))),
-  readyVerdict: Schema.NonEmptyString.pipe(Schema.withDecodingDefaultKey(Effect.succeed('ready'))),
-  threadMarker: RegExpTextSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('<!-- harness-thread: (open|fixed) -->'))),
+  checks: Schema.Array(CurrencyCheckSchema)
+    .annotate({
+      description: 'The ways a pull request may fall behind its branch that are looked for: `ahead`, `stale_body`, `open_threads` and `ready_when_finished`.',
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(CurrencyCheckSchema.literals))),
+  finishMarker: Schema.NonEmptyString.annotate({
+    description: 'The marker of the finish comment, which says the pull request is ready at its head.',
+    examples: ['<!-- harness-finish -->'],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('<!-- harness-finish -->'))),
+  readyVerdict: Schema.NonEmptyString.annotate({
+    description: 'The word the line after the finish marker starts with when the pull request is ready, followed by the head it was judged at (`ready 3f2c1a9`, at least 7 characters).',
+    examples: ['ready'],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('ready'))),
+  threadMarker: RegExpTextSchema.annotate({
+    description: "The pattern of the marker of a review thread's answer, whose first group is `open` (the thread stays open on purpose) or another word such as `fixed`.",
+    examples: [RegExpTextSchema.make('<!-- harness-thread: (open|fixed) -->')],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('<!-- harness-thread: (open|fixed) -->'))),
 });
 
 /**
@@ -84,8 +108,15 @@ const FirstLineSchema = Schema.NonEmptyString.check(
  * `enforceOn`, the commands after which the body is read back (default `create` and `edit`).
  */
 const BodySectionSchema = Schema.Struct({
-  enforceOn: Schema.Array(BodyCommandSchema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(BodyCommandSchema.literals))),
-  firstLine: FirstLineSchema.pipe(Schema.withDecodingDefaultKey(Effect.succeed('^{issue_url}$'))),
+  enforceOn: Schema.Array(BodyCommandSchema)
+    .annotate({
+      description: "The commands after which a pull request's body is read back: `create` for `gh pr create`, `edit` for `gh pr edit`.",
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed(BodyCommandSchema.literals))),
+  firstLine: FirstLineSchema.annotate({
+    description: "The pattern the first non-blank line of a pull request's body must match, with `{issue_url}` standing for the URL of any issue of the tracker.",
+    examples: ['^{issue_url}$'],
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('^{issue_url}$'))),
 });
 
 /**

@@ -19,8 +19,17 @@ export type PullRequestStage = typeof PullRequestStageSchema.Type;
  */
 const RolesSchema = Schema.Array(
   Schema.Struct({
-    role: Schema.NonEmptyString,
-    status: Schema.NullOr(Schema.String),
+    role: Schema.NonEmptyString.annotate({
+      description: "The role's name, which `map` and `regressFrom` refer to.",
+      examples: ['in_flight'],
+    }),
+    status: Schema.NullOr(
+      Schema.String.annotate({
+        examples: ['In Progress'],
+      }),
+    ).annotate({
+      description: 'The status name the role reads on the board; `null` switches the role off.',
+    }),
   }),
 );
 
@@ -38,8 +47,13 @@ export const StatusSyncOptionsSchema = Schema.Struct({
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
   map: Schema.Array(
     Schema.Struct({
-      pr: PullRequestStageSchema,
-      role: Schema.String,
+      pr: PullRequestStageSchema.annotate({
+        description: 'The state of the pull request: `draft`, `ready`, or `merged_into_default`.',
+      }),
+      role: Schema.String.annotate({
+        description: 'The role the issue of a pull request in that state is asked to have.',
+        examples: ['in_flight'],
+      }),
     }),
   )
     .annotate({
@@ -66,16 +80,37 @@ export const StatusSyncOptionsSchema = Schema.Struct({
   projects: Schema.Record(
     Schema.String,
     Schema.Struct({
-      roles: RolesSchema,
+      roles: RolesSchema.annotate({
+        description: "The project's roles in workflow order, each `{ role, status }`; an empty list holds the project to nothing.",
+      }),
     }),
   )
     .annotate({
       description: 'Roles of their own for single tracker projects, by key prefix (`{ "OPS": { "roles": [] } }` holds a project to nothing).',
+      examples: [
+        {
+          OPS: {
+            roles: [],
+          },
+        },
+      ],
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
-  regressFrom: Schema.Record(Schema.String, Schema.Array(Schema.String))
+  regressFrom: Schema.Record(
+    Schema.String,
+    Schema.Array(
+      Schema.String.annotate({
+        examples: ['first_review'],
+      }),
+    ),
+  )
     .annotate({
       description: 'The roles an issue moves back from when its pull request moves back, by the role asked.',
+      examples: [
+        {
+          in_flight: ['first_review'],
+        },
+      ],
     })
     .pipe(
       Schema.withDecodingDefaultKey(
@@ -87,7 +122,11 @@ export const StatusSyncOptionsSchema = Schema.Struct({
   roles: RolesSchema.annotate({
     description: 'The board\'s roles in workflow order, each `{ role, status }`, such as `{ "role": "in_flight", "status": "In Progress" }`.',
   }),
-  skipBranches: Schema.Array(RegExpTextSchema)
+  skipBranches: Schema.Array(
+    RegExpTextSchema.annotate({
+      examples: [RegExpTextSchema.make('^epic/')],
+    }),
+  )
     .annotate({
       description: 'Patterns of branches never judged.',
     })

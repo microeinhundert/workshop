@@ -22,9 +22,19 @@ export type RuleScope = typeof RuleScopeSchema.Type;
  * does not have is skipped.
  */
 export const RuleSourceSchema = Schema.Struct({
-  from: Schema.NonEmptyString,
-  into: Schema.optionalKey(Schema.String),
-  scope: RuleScopeSchema,
+  from: Schema.NonEmptyString.annotate({
+    description: 'The folder of `*.md` rules to copy, absolute or relative to the folder of the configuration the hook loaded; it may name `{stack}` and `{group}`.',
+    examples: ['rules/{stack}'],
+  }),
+  into: Schema.optionalKey(
+    Schema.String.annotate({
+      description: 'The folder below the target the rules are copied into; the target itself when absent. It may name `{stack}` and `{group}`.',
+      examples: ['{stack}'],
+    }),
+  ),
+  scope: RuleScopeSchema.annotate({
+    description: 'Where the source applies: `always`, in a repository of any stack (`stack`), or in a repository of a project of any group (`group`).',
+  }),
 });
 
 /**
@@ -105,6 +115,7 @@ export const RulesOptionsSchema = Schema.Struct({
   target: Schema.optionalKey(
     TargetSchema.annotate({
       description: "The folder below `.claude/rules/`, relative to the session's folder, that the sync owns and refills at each start; `.claude/rules/harness` when absent.",
+      examples: ['.claude/rules/harness'],
     }),
   ),
 });

@@ -5,8 +5,16 @@ import { Array, Function, Option, pipe, Predicate, Record, Result, Schema, Schem
  * (`depth` 0, the default, is the folder alone).
  */
 export const DetectRuleSchema = Schema.Struct({
-  depth: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
-  file: Schema.NonEmptyString,
+  depth: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+    .annotate({
+      description: 'How many folder levels below the folder the file may be; 0, the folder alone, when absent.',
+      examples: [1],
+    })
+    .pipe(Schema.optionalKey),
+  file: Schema.NonEmptyString.annotate({
+    description: 'The name of a file the folder holds, such as `package.json`, that marks the stack.',
+    examples: ['package.json'],
+  }),
 });
 
 /**
@@ -18,7 +26,9 @@ export type DetectRule = typeof DetectRuleSchema.Type;
  * A stack as the configuration declares it: the markers that detect it, any of which is enough.
  */
 export const StackSchema = Schema.Struct({
-  detect: Schema.NonEmptyArray(DetectRuleSchema),
+  detect: Schema.NonEmptyArray(DetectRuleSchema).annotate({
+    description: 'The markers that detect the stack, any of which is enough.',
+  }),
 });
 
 /**
@@ -29,7 +39,19 @@ export type Stack = typeof StackSchema.Type;
 /**
  * The stacks by name, in the order they are detected in.
  */
-const StackRecordSchema = Schema.Record(Schema.String, StackSchema);
+const StackRecordSchema = Schema.Record(Schema.String, StackSchema).annotate({
+  examples: [
+    {
+      web: {
+        detect: [
+          {
+            file: 'package.json',
+          },
+        ],
+      },
+    },
+  ],
+});
 
 /**
  * The stacks of a configuration by name.
@@ -41,7 +63,10 @@ export type Stacks = typeof StackRecordSchema.Type;
  */
 const NamedStackSchema = Schema.Struct({
   ...StackSchema.fields,
-  name: Schema.NonEmptyString,
+  name: Schema.NonEmptyString.annotate({
+    description: "The stack's name, such as `web`, unique in the list.",
+    examples: ['web'],
+  }),
 });
 
 /**

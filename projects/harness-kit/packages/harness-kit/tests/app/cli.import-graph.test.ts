@@ -48,9 +48,10 @@ const EXCLUDED_TEXTS = [
  * The most bytes the bundle's files a hook call loads may hold together. Node reads and deserializes every one of them
  * on every hook, so the figure follows the startup cost; it sits a few percent above the current size, so a change
  * that grows the hook path notably fails here and is measured before the budget is raised (docs/bin.md, "A hook call loads
- * only what answering it needs").
+ * only what answering it needs"). Last raised from 925 000 for the descriptions and examples of the options and protocol
+ * Schemas (879 516 to 925 096 bytes, a warm `PreToolUse` 3 ms of CPU slower by median, within the runs' spread).
  */
-const HOOK_PATH_BUDGET = 925_000;
+const HOOK_PATH_BUDGET = 970_000;
 
 /**
  * The most files of the bundle a hook call may load. Node resolves, links and evaluates each one on every hook, so a

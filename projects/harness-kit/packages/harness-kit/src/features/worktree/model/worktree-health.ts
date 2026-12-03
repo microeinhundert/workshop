@@ -16,6 +16,7 @@ const MillisSchema = Schema.Int.check(Schema.isGreaterThan(0));
  */
 const LowDiskSchema = Schema.NonEmptyString.annotate({
   description: 'The free space below which the disk counts as low, a size with its unit such as `"1.5 GB"`; `"10 GiB"` when absent.',
+  examples: ['10 GiB'],
 }).pipe(
   Schema.decodeTo(Schema.ByteSize, SchemaTransformation.byteSizeFromString),
   Schema.check(
@@ -45,6 +46,7 @@ export const WorktreeHealthOptionsSchema = Schema.Struct({
   worktreesFolder: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
       description: 'The folder below the main checkout where worktrees are made, searched beside the worktrees git registers; `.claude/worktrees` when absent.',
+      examples: ['tmp/worktrees'],
     }),
   ),
 });
