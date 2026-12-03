@@ -46,6 +46,7 @@ export const HOUSE_RULES: NonNullable<OxlintConfig['rules']> = {
   // Enabled for tests below; source code wraps only a Promise that cannot reject in `Effect.promise`.
   'house/no-expected-promise-defect': 'off',
   'house/no-fork-in-layer': 'error',
+  'house/no-ignored-timeout-option': 'error',
   'house/no-immediate-data-last-call': 'error',
   'house/no-import-in-page-function': 'error',
   'house/no-inline-codec': 'error',

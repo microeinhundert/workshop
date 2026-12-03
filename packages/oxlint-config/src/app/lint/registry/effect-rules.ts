@@ -18,6 +18,7 @@ import { noEffectPromise } from '../no-effect-promise.ts';
 import { noEncodedFailureCause } from '../no-encoded-failure-cause.ts';
 import { noExpectedPromiseDefect } from '../no-expected-promise-defect.ts';
 import { noForkInLayer } from '../no-fork-in-layer.ts';
+import { noIgnoredTimeoutOption } from '../no-ignored-timeout-option.ts';
 import { noImmediateDataLastCall } from '../no-immediate-data-last-call.ts';
 import { noInlineCodec } from '../no-inline-codec.ts';
 import { noInterpolatedJson } from '../no-interpolated-json.ts';
@@ -94,6 +95,7 @@ export const effectRules = {
   'no-encoded-failure-cause': noEncodedFailureCause,
   'no-expected-promise-defect': noExpectedPromiseDefect,
   'no-fork-in-layer': noForkInLayer,
+  'no-ignored-timeout-option': noIgnoredTimeoutOption,
   'no-immediate-data-last-call': noImmediateDataLastCall,
   'no-inline-codec': noInlineCodec,
   'no-interpolated-json': noInterpolatedJson,
