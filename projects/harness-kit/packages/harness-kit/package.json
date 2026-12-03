@@ -82,7 +82,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "build": "vp pack && node tooling/compile-hints/apply-compile-hints.ts && node tooling/pack/write-source-hashes.ts && node tooling/reference/write-reference.ts",
+    "build": "node tooling/pack/build.ts",
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "lint": "house-lint",

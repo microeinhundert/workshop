@@ -1,4 +1,3 @@
-import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { runProcess, unindent } from '@microeinhundert/effect-kit';
 import { Array, Console, Duration, Effect, FileSystem, Number, Option, Path, Stream, String } from 'effect';
 import { ChildProcess } from 'effect/process';
@@ -198,32 +197,51 @@ const profiledFunctions = Effect.fn('profiledFunctions')(function* (profile: Pro
 });
 
 /**
- * Runs the freshly built bundle on a few hook calls with Node recording which functions ran, then wraps those functions
- * in parentheses in the chunks, hoisting the declarations of their top level (`withCompileHints`), so that V8 compiles
- * them with their chunk and Node's compile cache keeps them: a warm hook then compiles none of them, a large share of
- * its CPU time (docs/bin.md, "A warm hook answers within 200 ms of CPU time"). `npm run build` runs it after `vp pack`.
+ * A package folder in the scratch folder whose `dist` is the given build, so the profiled hooks and the configuration's
+ * import of `@microeinhundert/harness-kit` load that build, which the build writes beside `dist/` until it is complete
+ * (`staged-build.ts`): the package's `package.json`, whose exports the import resolves through, and `dist` linked to the
+ * build.
  */
-const applyCompileHints = Effect.gen(function* () {
+const packageOfBuild = Effect.fn('packageOfBuild')(function* (packageRoot: string, dist: string, folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const packageRoot = path.join(import.meta.dirname, '..', '..');
-  const dist = yield* fileSystem.realPath(path.join(packageRoot, 'dist'));
+
+  yield* fileSystem.makeDirectory(folder, {
+    recursive: true,
+  });
+  yield* fileSystem.copyFile(path.join(packageRoot, 'package.json'), path.join(folder, 'package.json'));
+  yield* fileSystem.symlink(dist, path.join(folder, 'dist'));
+
+  return folder;
+});
+
+/**
+ * Runs the freshly built bundle in the given folder on a few hook calls with Node recording which functions ran, then
+ * wraps those functions in parentheses in the chunks, hoisting the declarations of their top level
+ * (`withCompileHints`), so that V8 compiles them with their chunk and Node's compile cache keeps them: a warm hook then
+ * compiles none of them, a large share of its CPU time (docs/bin.md, "A warm hook answers within 200 ms of CPU time").
+ * `npm run build` runs it after `vp pack` (`build.ts`).
+ */
+export const applyCompileHints = Effect.fn('applyCompileHints')(function* (packageRoot: string, folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const dist = yield* fileSystem.realPath(folder);
   const distUrl = yield* path.toFileUrl(dist);
 
   const scratch = yield* fileSystem.makeTempDirectoryScoped({
     prefix: 'harness-kit-compile-hints-',
   });
 
+  const builtPackage = yield* packageOfBuild(packageRoot, dist, path.join(scratch, 'package'));
+
   const profile: Profile = {
     coverage: path.join(scratch, 'coverage'),
-    packageRoot,
-    project: yield* profiledProject(packageRoot, path.join(scratch, 'project')),
+    packageRoot: builtPackage,
+    project: yield* profiledProject(builtPackage, path.join(scratch, 'project')),
   };
 
   const executed = yield* profiledFunctions(profile, `${distUrl.href}/`);
   const added = yield* hintBundle(dist, executed);
 
   yield* Console.log(`compile hints: ${Number.sumAll(added)} characters added to ${Array.length(Array.filter(added, Number.isGreaterThan(0)))} chunks`);
-});
-
-applyCompileHints.pipe(Effect.scoped, Effect.provide(NodeServices.layer), NodeRuntime.runMain());
+}, Effect.scoped);

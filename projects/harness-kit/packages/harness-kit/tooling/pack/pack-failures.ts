@@ -12,3 +12,16 @@ export class BundledWorkspaceMissing extends Schema.TaggedError<
 >()('BundledWorkspaceMissing', {
   message: Schema.String,
 }) {}
+
+/**
+ * A step of the build failed: `vp pack` exited with an error, or could not run. Its message names the step and what it
+ * printed.
+ */
+export class PackFailed extends Schema.TaggedError<
+  PackFailed,
+  {
+    readonly brand: unique symbol;
+  }
+>()('PackFailed', {
+  message: Schema.String,
+}) {}
