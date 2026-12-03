@@ -16,16 +16,21 @@ const searched = (name: string) => {
 };
 
 /**
- * The folders directly below a folder that a marker search descends into; none when it is missing. Any other failure to
- * read it is a defect, not an empty folder.
+ * The folders directly below a folder that a marker search descends into; none when it is missing or cannot be read. Any
+ * other failure to read it (a bad argument, an unknown error) is a defect.
  */
 const subfolders = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   const names = yield* fileSystem.readDirectory(folder).pipe(
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeed(Array.empty<string>());
+    Effect.catchReasons('PlatformError', {
+      NotFound: () => {
+        return Effect.succeed(Array.empty<string>());
+      },
+      PermissionDenied: () => {
+        return Effect.succeed(Array.empty<string>());
+      },
     }),
     Effect.orDie,
   );
