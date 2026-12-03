@@ -12,16 +12,3 @@ export class HarnessKitReferenceMissing extends Schema.TaggedError<
 >()('HarnessKitReferenceMissing', {
   message: Schema.String,
 }) {}
-
-/**
- * A page of Built-in Policies whose area names a constructor the kit does not have, so its "At a glance" card cannot be
- * generated; its message names the page and the constructor.
- */
-export class PolicyAreaUnknownPolicy extends Schema.TaggedError<
-  PolicyAreaUnknownPolicy,
-  {
-    readonly brand: unique symbol;
-  }
->()('PolicyAreaUnknownPolicy', {
-  message: Schema.String,
-}) {}

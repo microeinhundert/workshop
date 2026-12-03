@@ -1,7 +1,7 @@
 import { DOCS_ROUTE } from '@microeinhundert/docs/shared/model/site-paths.ts';
 import { Array, Match, Option, Order, pipe, String } from 'effect';
 
-import { GLOSSARY_FILE, termAnchor } from '#src/shared/model/glossary.ts';
+import { GLOSSARY_FILE, GLOSSARY_PATH, termAnchor } from '#src/shared/model/glossary.ts';
 
 /**
  * the terms of harness-kit's `GLOSSARY.md`, which a page links to the Glossary where it first uses them
@@ -120,7 +120,7 @@ const termLink = (use: TermUse): MarkdownNode => {
   return {
     children: textNodes(use.words),
     type: 'link',
-    url: `${DOCS_ROUTE}/${pipe(GLOSSARY_FILE, String.replace('.mdx', ''))}#${termAnchor(use.term)}`,
+    url: `${DOCS_ROUTE}/${GLOSSARY_PATH}#${termAnchor(use.term)}`,
   };
 };
 

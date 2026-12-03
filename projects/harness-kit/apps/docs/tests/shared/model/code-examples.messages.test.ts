@@ -7,7 +7,7 @@ import { Array, Duration, Effect, FileSystem, Layer, Option, Path, pipe, Predica
 import { ChildProcess } from 'effect/process';
 
 import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
-import { CONTENT_FOLDER } from '#tests/helpers/docs-files.ts';
+import { GUIDES_FOLDER } from '#tests/helpers/docs-files.ts';
 
 /**
  * A message a page quotes as what the agent reads: the page, the example configuration and the Bash call that make the
@@ -79,7 +79,7 @@ const QUOTED_MESSAGES: readonly QuotedMessage[] = [
   {
     command: 'git push --force origin main',
     config: 'guides/external-policy.config.ts',
-    page: 'guides/external-adapter.mdx',
+    page: 'extend/external-adapter.mdx',
     text: 'A forced push rewrites history others build on.\nFix: Push without --force, or ask a person to.',
   },
   {
@@ -218,7 +218,7 @@ layer(Layer.merge(NodeServices.layer, inMemorySessionState([checkoutAt('/work/re
         QUOTED_MESSAGES,
         Effect.fnUntraced(function* (quoted: QuotedMessage) {
           const run = yield* runHook(path.resolve('examples', quoted.config), quotedCall(quoted));
-          const page = yield* fileSystem.readFileString(path.join(CONTENT_FOLDER, quoted.page));
+          const page = yield* fileSystem.readFileString(path.join(GUIDES_FOLDER, quoted.page));
 
           const answered = pipe(run.stderr, String.includes(quoted.text));
           const quotedOnPage = pipe(page, String.includes(quoted.text));

@@ -1,0 +1,26 @@
+{
+  "title": "Guides",
+  "description": "Learn harness-kit step by step",
+  "root": true,
+  "pages": [
+    "index",
+    "---Get started---",
+    "...getting-started",
+    "---Recipes---",
+    "...recipes",
+    "---Built-in Policies---",
+    "...policies",
+    "---Concepts---",
+    "...concepts",
+    "---Connect your tools---",
+    "...adapters",
+    "---Extend---",
+    "...extend",
+    "---Operate---",
+    "...operate",
+    "---Help---",
+    "troubleshooting",
+    "faq",
+    "glossary"
+  ]
+}

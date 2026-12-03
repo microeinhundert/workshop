@@ -1,0 +1,87 @@
+---
+title: Paths and new files
+description: protected-paths, generated-paths, allowed-paths and new-file keep files where they belong and out of the agent's reach.
+---
+
+Every repository has files the agent should leave alone, folders code belongs in, and files that must be named a certain way. These four Policies judge the files a tool call would write, by an editing tool or the shell:
+
+| Policy            | Refuses                                                         |
+| ----------------- | --------------------------------------------------------------- |
+| `protected-paths` | a shell write to a path you list, such as a lockfile            |
+| `generated-paths` | any write into a folder generated from another source           |
+| `allowed-paths`   | a change outside the folders you allow                          |
+| `new-file`        | a new file, such as a migration, named with a made-up timestamp |
+
+<Callout title="API reference">
+  The defaults and every option, with its type: [`protected-paths`](/docs/reference/policies/protected-paths), [`generated-paths`](/docs/reference/policies/generated-paths), [`allowed-paths`](/docs/reference/policies/allowed-paths),
+  [`new-file`](/docs/reference/policies/new-file).
+</Callout>
+
+## Try it in a recipe
+
+<Cards>
+  <Card title="Recipe: protect secrets and the harness itself" href="/docs/recipes/protect-secrets" />
+</Cards>
+
+## Example
+
+<include meta='title="harness.config.ts"'>../../../../examples/policies/paths.config.ts</include>
+
+Globs are relative to the folder the Policy works in (the repository root, or a [stack's folder](/docs/concepts/projects-and-stacks#stacks)). They match dot folders such as `.github`, and may not start with `/` or contain `.` or `..`.
+
+## `protected-paths`
+
+`{ paths, hint? }` refuses a **shell command** that would write a path the globs match, or remove a folder that holds one. Edits by the editing tools are left to Claude Code's own permission prompt.
+
+```text title="What the agent reads"
+rm would write /work/repository/package-lock.json, which this configuration protects from shell writes (**/package-lock.json).
+Fix: Change package.json and run npm install, which rewrites the lockfile.
+```
+
+A write it cannot resolve is asked about, following the [shell guards' rules](/docs/policies/protection#how-the-shell-guards-read-a-command).
+
+## `generated-paths`
+
+`{ mirrors: [{ path, stamp?, sourceField?, hint? }] }` refuses every write, by an editing tool or the shell, into a folder generated from another source.
+
+```text title="What the agent reads"
+the Edit tool would write /work/repository/docs/generated/users.md, inside the generated mirror docs/generated/, which is generated from its source and never edited by hand.
+Fix: Edit content/users.md and run npm run docs:sync.
+```
+
+- With a `stamp`, the folder counts as generated only while that file is in it, so another repository's folder of the same name is left alone.
+- `{source}` in the `hint` is replaced by the `source:` line of the edited file's front matter.
+
+## `allowed-paths`
+
+`{ allowOnly, outsideRoot?, resolveSymlinks?, hint? }` refuses a change inside the Policy's folder that no glob of `allowOnly` matches.
+
+```text title="What the agent reads"
+touch would write lib/x.rb, outside the paths this configuration allows in /work/repository (src/**, tests/**, docs/**, db/**, *.md, *.txt, package.json, package-lock.json).
+Fix: Code goes below src/ and tests/, prose below docs/.
+```
+
+- A path is judged where the file system puts it, following symbolic links and `..`, unless `resolveSymlinks` is `false`.
+- A change outside the folder passes unless `outsideRoot` is `deny`.
+- An empty `allowOnly` is refused, so a missing list never lets everything through.
+
+## `new-file`
+
+`{ glob, nameRegex, timestampWithinMinutes?, exemptTrackedByGit?, hint? }` refuses a **new** file whose name carries a timestamp that is no real UTC time, or lies more than `timestampWithinMinutes` (15) from now. It is built for migrations an agent might name by hand.
+
+```text title="What the agent reads"
+The new file db/migrate/20200101000000_add_users.rb carries the timestamp 20200101000000, which is not within 15 minutes of the current UTC time, 20261201100914.
+Fix: Generate it with bin/rails generate migration <name>.
+```
+
+- The timestamp is the first capture group of `nameRegex`, written `YYYYMMDDHHMMSS`.
+- Rewriting an existing file passes, and so does a name git already knows (a move or a restore) unless `exemptTrackedByGit` is `false`.
+- When git cannot answer, the file is let through and the problem logged.
+
+## Turning them off
+
+Remove the entry. A repository that [extends](/docs/concepts/configuration#extending-a-central-configuration) a central configuration may add protected paths and mirrors, and narrow `allowOnly`, but not drop or widen what the central one set.
+
+## Related
+
+- [Protection](/docs/policies/protection): the harness's own files, protected by default.

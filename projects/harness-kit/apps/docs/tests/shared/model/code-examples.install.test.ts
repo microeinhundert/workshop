@@ -7,6 +7,7 @@ import { HttpRouter, HttpServer, type HttpServerRequest, HttpServerResponse } fr
 import { ChildProcess } from 'effect/process';
 
 import { harnessKitDist } from '#src/shared/lib/generated-pages.ts';
+import { GUIDES_FOLDER } from '#tests/helpers/docs-files.ts';
 
 /**
  * How long a case may run: installs, the file's first of which fetches Effect from npm's registry into the file's empty
@@ -276,7 +277,7 @@ layer(InstallFixture.layer.pipe(Layer.provideMerge(Layer.merge(NodeServices.laye
   it.effect('shows in its install tabs the commands of the script the test installs with', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
-      const page = yield* fileSystem.readFileString('content/docs/getting-started/installation.mdx');
+      const page = yield* fileSystem.readFileString(`${GUIDES_FOLDER}/getting-started/installation.mdx`);
       const script = yield* fileSystem.readFileString('examples/getting-started/installation/install.sh');
 
       assert.deepStrictEqual(String.split(INSTALL_TABS.exec(page)?.groups?.commands ?? '', '\n'), scriptCommands(script));

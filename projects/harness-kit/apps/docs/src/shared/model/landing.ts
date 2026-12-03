@@ -39,7 +39,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
       {
         description: 'Events, merging, what the agent sees, failing closed.',
         title: 'How a hook call is decided',
-        to: `${DOCS_ROUTE}/getting-started/how-a-hook-call-is-decided`,
+        to: `${DOCS_ROUTE}/concepts/how-a-hook-call-is-decided`,
       },
       {
         description: 'Policies, Decisions, the configuration, sessions and stacks.',
@@ -47,7 +47,7 @@ export const READING_PATHS: readonly ReadingPath[] = [
         to: `${DOCS_ROUTE}/concepts/policies-and-decisions`,
       },
       {
-        description: 'Every guardrail by area: what it guards against and its options.',
+        description: 'Every guardrail by area: what it guards against and what the agent reads.',
         title: 'Built-in Policies',
         to: `${DOCS_ROUTE}/policies`,
       },
@@ -61,18 +61,18 @@ export const READING_PATHS: readonly ReadingPath[] = [
  */
 export const MORE_LINKS: readonly DocsLink[] = [
   {
-    description: 'Migrate hand-written hooks, write your own Policy, test and debug a configuration.',
-    title: 'How-to guides',
-    to: `${DOCS_ROUTE}/guides/migrating`,
+    description: 'Write your own Policy, or an executable in any language over the JSON protocol.',
+    title: 'Extend',
+    to: `${DOCS_ROUTE}/extend/custom-policy`,
   },
   {
-    description: 'GitHub, Jira, and executables in any language over the JSON protocol.',
-    title: 'Adapters',
+    description: 'Connect GitHub or Jira, migrate hand-written hooks, test and debug a configuration.',
+    title: 'Connect and operate',
     to: `${DOCS_ROUTE}/adapters/github`,
   },
   {
-    description: 'The command line, the configuration, the protocol and the presets, generated from the code.',
-    title: 'Reference',
+    description: 'Every command, configuration key, built-in Policy, preset and protocol message, generated from the code.',
+    title: 'API reference',
     to: `${DOCS_ROUTE}/reference/cli`,
   },
 ];

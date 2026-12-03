@@ -1,0 +1,42 @@
+---
+title: Overview
+description: Every built-in Policy by area, what it guards against, and whether it is on without an entry.
+---
+
+harness-kit ships its guardrails as built-in Policies. An entry's `use` names one and its `options` configure it; [presets](/docs/concepts/configuration#presets) fill the options in for common tools.
+
+<Callout title="Two Policies are always on">`self-protection` and `hook-bypass` run without an entry. Every other Policy runs once your configuration names it.</Callout>
+
+Each guide shows a working configuration first, then what the agent reads when the Policy fires, and how to turn it off. The guides teach; the [API reference](/docs/reference/policies) lists every default and option, generated from the code.
+
+| Area                                                                | Policies                                                                                                                          | Guards against                                                                                             |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [Protection](/docs/policies/protection)                             | `self-protection`, `hook-bypass` (both on by default)                                                                             | the agent switching its own guardrails off                                                                 |
+| [Commands](/docs/policies/commands)                                 | `command-policy`                                                                                                                  | dangerous command lines: production `kubectl`, the wrong package manager, a subagent that should only read |
+| [Git and forge](/docs/policies/git-and-forge)                       | `branch-name`, `push-target`, `stash-safety`, `commit-subject`, `merge-method`, `readonly-agents`, `branch-switch`, `forge-guard` | commits and pushes to shared branches, lost stashes, merges only people should make                        |
+| [Paths and new files](/docs/policies/paths)                         | `protected-paths`, `generated-paths`, `allowed-paths`, `new-file`                                                                 | writes to files that must not be edited, or outside where they belong                                      |
+| [Formatting](/docs/policies/formatting)                             | `format-on-edit`                                                                                                                  | edited files left unformatted                                                                              |
+| [Stop checks and hand-off](/docs/policies/stop-checks-and-hand-off) | `stop-command`, `work-saved`, `pull-request`, `references`, `status-sync`, `tracker-fields`                                       | a turn that ends with failing lint, unsaved work or an incomplete hand-off                                 |
+| [Gates](/docs/policies/gates)                                       | the `gates` key, `harness-kit gate`                                                                                               | checks run twice at once, or waited on forever                                                             |
+| [Session start](/docs/policies/session-start)                       | `codegraph`, `workspace-links`, `worktree-health`                                                                                 | a checkout that loads another checkout's packages, a stale worktree, a full disk                           |
+| [Keep awake](/docs/policies/keep-awake)                             | `keep-awake`                                                                                                                      | the machine sleeping while the agent works                                                                 |
+| [Toolchain and rules](/docs/policies/toolchain-and-rules)           | `toolchain`, `rules`                                                                                                              | a session on the wrong tool versions, rules missing from the agent's context                               |
+
+Outside these areas, `external` runs an [external Policy](/docs/extend/protocol) over the protocol.
+
+## What a Policy answers
+
+| Answer                      | What happens                                                      |
+| --------------------------- | ----------------------------------------------------------------- |
+| <Decision kind="deny" />    | the call is blocked; the agent reads the reason and a `Fix:` line |
+| <Decision kind="ask" />     | Claude Code's permission prompt: the person decides               |
+| <Decision kind="allow" />   | the call runs                                                     |
+| <Decision kind="context" /> | text is added to what the agent reads                             |
+
+[How a hook call is decided](/docs/concepts/how-a-hook-call-is-decided) shows how the answers of several Policies merge.
+
+## Defaults that hold everywhere
+
+- **Policies that refuse fail closed, helpers fail open.** A Policy whose job is to refuse refuses when it cannot decide; one that checks, formats or reminds lets the call through and logs why. An entry's `failMode` changes it.
+- **Every refusal names its fix.** Many options include a `hint` or `message` that replaces the fix with your team's own words.
+- **Turning a Policy off** means removing its entry, or, for one option, setting it as the page says. A [central configuration](/docs/concepts/configuration#extending-a-central-configuration) can keep a repository from doing either, and an [override](/docs/concepts/configuration#overrides-a-person-loosens-one-policy-on-purpose) lets a person loosen one Policy for a session.

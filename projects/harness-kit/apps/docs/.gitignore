@@ -2,11 +2,9 @@ dist/
 
 .react-router/
 
-# The pages the build generates from harness-kit (`src/app/cli.ts`): the reference, the option tables and "At a glance"
-# cards the Policy pages embed, and the kit's own docs; and the Glossary page, from the repository's GLOSSARY.md.
+# The pages the build generates from harness-kit (`src/app/cli.ts`): the reference, in its own sidebar tab, and the Glossary
+# page, from the repository's GLOSSARY.md.
 content/docs/reference/
-content/policy-options/
-content/policy-glance/
 # The copies of the repository's own files the pages embed (`src/shared/lib/generated-pages.ts`).
 content/repository
-content/docs/glossary.mdx
+content/docs/(guides)/glossary.mdx

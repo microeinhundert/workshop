@@ -1,5 +1,6 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Option, pipe, String } from 'effect';
+import { Array, Effect, Function, Match, Option, pipe, String } from 'effect';
+import type { Folder, Node } from 'fumadocs-core/page-tree';
 import { DOCS_TITLE, SITE_BASE } from 'virtual:docs-site';
 
 import { docsSource } from '#src/shared/lib/docs-source.ts';
@@ -20,6 +21,54 @@ const samplePage = () => {
 };
 
 /**
+ * The URLs of a folder's pages in the sidebar's order, its own index first.
+ */
+const folderUrls = (folder: Folder): readonly string[] => {
+  const index = Array.fromNullishOr(folder.index?.url);
+
+  return [
+    ...index,
+    ...Array.flatMap(folder.children, (node: Node) => {
+      return Match.value(node).pipe(
+        Match.when(
+          {
+            type: 'page',
+          },
+          (page) => {
+            return [page.url];
+          },
+        ),
+        Match.when(
+          {
+            type: 'folder',
+          },
+          folderUrls,
+        ),
+        Match.orElse(Function.constant<readonly string[]>([])),
+      );
+    }),
+  ];
+};
+
+/**
+ * The first page of each of the sidebar's tabs (a root folder at the top of the page tree, which its tab links to),
+ * below the base path: a page's sidebar lists only the pages of its own tab.
+ */
+const tabPages = () => {
+  const tabs = Array.filter(docsSource.pageTree.children, (node): node is Folder => {
+    return node.type === 'folder' && node.root === true;
+  });
+
+  return Array.getSomes(
+    Array.map(tabs, (tab) => {
+      return Option.map(Array.head(folderUrls(tab)), (url) => {
+        return `${pipe(url, String.slice(1))}/`;
+      });
+    }),
+  );
+};
+
+/**
  * Registers the suite that serves the sub-site built for GitHub Pages and checks the landing page, the docs layout, every page, every URL a page references, the data a navigation loads, the fallback page and the search of the exported index: every page the docs source lists must be built.
  */
 export const builtSiteSuite = () => {
@@ -33,10 +82,15 @@ export const builtSiteSuite = () => {
       });
     });
 
-    it.effect('has the introduction in the docs layout, with the search button and a sidebar that links every page', () => {
+    it.effect('has the introduction in the docs layout, with the search button and a sidebar that links every page, from the first page of its tab', () => {
       return Effect.gen(function* () {
         const html = yield* servedText('docs/');
-        const linked = referencedUrls(html);
+
+        const tabs = yield* Effect.forEach(tabPages(), servedText, {
+          concurrency: 1,
+        });
+
+        const linked = Array.flatMap([html, ...tabs], referencedUrls);
 
         const unlinked = Array.filter(docsSource.getPages(), (page) => {
           return !Array.contains(linked, pipe(SITE_BASE, String.slice(0, -1), String.concat(page.url)));

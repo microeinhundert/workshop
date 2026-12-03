@@ -2,9 +2,14 @@ import { frontMatter, type GeneratedPage, mdxText, pageText } from '@microeinhun
 import { Array, Effect, Function, Option, pipe, Predicate, String } from 'effect';
 
 /**
- * The file below `content/docs/` the Glossary page is written into, which only the build writes.
+ * The file below `content/docs/` the Glossary page is written into, in the Guides tab, which only the build writes.
  */
-export const GLOSSARY_FILE = 'glossary.mdx';
+export const GLOSSARY_FILE = '(guides)/glossary.mdx';
+
+/**
+ * The Glossary page's URL below the docs route: the Guides tab's folder adds nothing to it.
+ */
+export const GLOSSARY_PATH = 'glossary';
 
 /**
  * The heading of the section of harness-kit's glossary that holds its terms.

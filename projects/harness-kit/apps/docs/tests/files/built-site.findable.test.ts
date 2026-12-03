@@ -36,13 +36,12 @@ layer(builtSiteLayer)('The harness-kit site built for GitHub Pages, for search e
     });
   });
 
-  it.effect('opens each page of Built-in Policies with its "At a glance" card, generated from the constructors', () => {
+  it.effect("links each guide of Built-in Policies to its Policies' pages in the API reference, embedding none of them", () => {
     return Effect.gen(function* () {
       const git = yield* servedText('docs/policies/git-and-forge/');
 
-      assert.include(git, 'id="at-a-glance"');
-      assert.include(git, `href="${SITE_BASE}docs/reference/policies#push-target"`);
-      assert.include(git, 'Guards against');
+      assert.include(git, `href="${SITE_BASE}docs/reference/policies/push-target"`);
+      assert.notInclude(git, 'id="at-a-glance"');
     });
   });
 });

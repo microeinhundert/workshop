@@ -18,10 +18,10 @@ const DIAGRAM_TIMEOUT = Duration.toMillis(Duration.minutes(1));
 /**
  * The page with the diagram of a hook call, the site's numbered timeline in a card.
  */
-const HOOK_FLOW_PAGE = 'docs/getting-started/how-a-hook-call-is-decided';
+const HOOK_FLOW_PAGE = 'docs/concepts/how-a-hook-call-is-decided';
 
 /**
- * The padding of the site's cards, in CSS pixels: fumadocs' `Card` and the "At a glance" card both take `p-4`.
+ * The padding of the site's cards, in CSS pixels: fumadocs' `Card` takes `p-4`.
  */
 const CARD_PADDING = 16;
 

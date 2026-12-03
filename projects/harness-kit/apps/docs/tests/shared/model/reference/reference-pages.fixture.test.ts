@@ -1,7 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, String } from 'effect';
+import { Array, Effect, Option, String } from 'effect';
 
-import { optionTablePages } from '#src/shared/model/reference/option-tables.ts';
 import { referencePages } from '#src/shared/model/reference/reference-pages.ts';
 import { REFERENCE_FIXTURE } from '#tests/helpers/reference-fixture.ts';
 
@@ -50,22 +49,10 @@ describe('referencePages of a reference written by hand', () => {
   it.effect("shows a Policy's options as a table: each with its type, its default or that it is required, and its description", () => {
     return Effect.gen(function* () {
       const text = yield* fixtureText;
-      const pages = yield* optionTablePages(REFERENCE_FIXTURE);
 
       const rows = ['| Option | Type | Default | Description |', '| `globs` | `string[]` | — | Globs. |', '| `mode` | `"a" \\| "b"` | `"a"` | Which \\{mode\\} it \\| uses. |', '| `run` | `string` | required | — |'];
 
-      const tableTexts = Array.map(pages, (page) => {
-        return page.text;
-      });
-
-      assert.deepStrictEqual(
-        Array.map(pages, (page) => {
-          return page.file;
-        }),
-        ['../policy-options/gate.mdx'],
-      );
       assert.includeMembers(String.split(text, '\n'), rows);
-      assert.includeMembers(Array.flatMap(tableTexts, String.split('\n')), rows);
     });
   });
 
@@ -75,6 +62,28 @@ describe('referencePages of a reference written by hand', () => {
 
       assert.include(text, '| `xfmt` | `**/*.x` | `xfmt {file}` | `x.json` | — |');
       assert.include(text, '### custom ping');
+    });
+  });
+
+  it.effect('gives a Policy no area holds its own page, listed under "Other", with no guide to link', () => {
+    return Effect.gen(function* () {
+      const pages = yield* referencePages(REFERENCE_FIXTURE);
+
+      const files = Array.map(pages, (page) => {
+        return page.file;
+      });
+
+      const meta = Array.findFirst(pages, (page) => {
+        return page.file === 'reference/policies/meta.json';
+      });
+
+      const gate = Array.findFirst(pages, (page) => {
+        return page.file === 'reference/policies/gate.mdx';
+      });
+
+      assert.includeMembers(files, ['reference/policies/index.mdx', 'reference/policies/gate.mdx']);
+      assert.include(Option.getOrThrow(meta).text, '"---Other---",\n    "gate"');
+      assert.notInclude(Option.getOrThrow(gate).text, 'read the guide');
     });
   });
 });

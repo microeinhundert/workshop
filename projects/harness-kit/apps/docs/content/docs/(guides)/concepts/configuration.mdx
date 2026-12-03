@@ -1,0 +1,98 @@
+---
+title: The configuration
+description: Where harness-kit finds its configuration, how entries are written, how a repository extends a central configuration, and how a person loosens one Policy on purpose.
+---
+
+The configuration is the one file that says which guardrails a repository has: a TypeScript module whose default export is typed by `defineConfig`, or the same object as JSON. `defineConfig` also types each entry's `options` by the built-in Policy its `use` names, so options of the wrong shape fail the type check.
+
+<Callout title="A typo fails loudly">The kit decodes the configuration on every hook call and refuses a key it does not know, so a misspelt option never leaves a Policy looser than written.</Callout>
+
+## Where it is found
+
+- harness-kit looks for `harness.config.ts` or `harness.config.json` in the repository root, the top of the git working copy Claude Code runs in. Having both is an error.
+- Every command takes `--config <path>` to use another file, which is how a plugin passes its own.
+- In a git worktree, the worktree's own root counts, so each worktree can be on its own version of the configuration.
+
+## The keys of a configuration
+
+| Key              | What it holds                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| `policies`       | The entries, each turning on one Policy. The only key most configurations need.             |
+| `extend`         | A configuration this one tightens (below).                                                  |
+| `adapters`       | The forge, the tracker and executables of the protocol ([Adapters](/docs/adapters/github)). |
+| `projects`       | Where the [project catalog](/docs/concepts/projects-and-stacks#projects) comes from.        |
+| `stacks`         | How a folder's [stack](/docs/concepts/projects-and-stacks#stacks) is detected.              |
+| `gates`          | Extra [gates](/docs/policies/gates) derived from the repository's files.                    |
+| `packageManager` | The project's package manager, when detecting it is not wanted.                             |
+| `tracker`        | Settings of `harness-kit tracker`: the title rule and the duplicate window.                 |
+| `hookBin`        | Where the hook entries find the kit, when it is not in the project's own `node_modules`.    |
+
+The [configuration reference](/docs/reference/configuration) lists each with its schema.
+
+## Entries
+
+An entry is a plain object that names a built-in Policy:
+
+| Field           | Required | What it does                                                              |
+| --------------- | -------- | ------------------------------------------------------------------------- |
+| `use`           | yes      | The built-in Policy, such as `command-policy` or `stop-command`.          |
+| `id`            | yes      | This entry's name, unique in the configuration.                           |
+| `options`       | depends  | The Policy's options. Unknown options fail the configuration.             |
+| `failMode`      | no       | `open` or `closed`, replacing the Policy's default.                       |
+| `timeoutMillis` | no       | Its timeout in milliseconds, replacing the default.                       |
+| `stack`         | no       | Run only where the folder belongs to this stack, and work in that folder. |
+| `whenFile`      | no       | Run only below a folder that holds this file, and work in that folder.    |
+| `override`      | no       | Let a person loosen this one Policy (below).                              |
+
+A configuration may use one built-in Policy in several entries, each with its own id and options, such as two `command-policy` tables for two tools.
+
+`stack` and `whenFile` scope an entry to part of a monorepo. The Policy then runs where the nearest folder up from the file a call touches holds the stack's marker or that file, and works there; elsewhere it lets the call through without running:
+
+<include meta='title="harness.config.ts"'>../../../../examples/concepts/scoped.config.ts</include>
+
+## Presets
+
+A preset is ready-made data for a common tool. A preset is never code of its own, so a field written beside it replaces the preset's:
+
+- **Command tables** for `command-policy`: `preset: 'kubectl'`, `preset: 'helm'`, `preset: 'package-manager'` and more ([Commands](/docs/policies/commands)).
+- **Formatters** for `format-on-edit`: `preset: 'prettier'`, `preset: 'biome'`, `preset: 'gofmt'` and more ([Formatting](/docs/policies/formatting)).
+- **`GIT_CONVENTIONS`**, the git guards with their defaults, which you spread into `policies`. An id names one entry of a file, so change one of its entries by mapping over the preset, or filter it out and write your own ([Git and forge](/docs/policies/git-and-forge)); a second entry with the same id is an error, not an override.
+
+The [presets reference](/docs/reference/presets) lists them all with their values.
+
+## Extending a central configuration
+
+A team keeps one configuration every repository starts from. A repository names it with `extend`, a path relative to the file, and may then only tighten it:
+
+- every Policy of the extended configuration stays;
+- an entry with the same `id` must use the same Policy, and may close its fail mode, lengthen its timeout, and change options only where that makes the Policy stricter (add protected paths, narrow allowed ones);
+- entries with new ids add Policies.
+
+<include meta='title="central.config.ts"'>../../../../examples/concepts/central.config.ts</include>
+
+<include meta='title="harness.config.ts"'>../../../../examples/concepts/repository.config.ts</include>
+
+An entry that loosens the central configuration, such as dropping a protected path or opening a closed Policy, fails the whole configuration and names each loosening. The extended configuration's own files are protected from the agent just like the repository's.
+
+## Overrides: a person loosens one Policy on purpose
+
+Sometimes a person needs to do what a Policy refuses: run a production `kubectl` command, regenerate a lockfile by hand. An entry's `override` lets them, without editing the configuration and without letting the agent do it:
+
+<include meta='title="harness.config.ts"'>../../../../examples/concepts/override.config.ts</include>
+
+- **`env`** names an environment variable. When it is set to anything but empty or `0` in the environment Claude Code was started with (`ALLOW_KUBECTL=1 claude`), the Policy's refusals become notes. A `NAME=value` written in front of a command by the agent is never read.
+- **`allowFile`** names a file in the user's home folder (`~/…`). A line holding the Policy's id lets its refusals through. A file inside the project is never read, so the agent cannot write one.
+
+The refused call then goes through, and the agent reads what was let through:
+
+```text title="What the agent reads"
+Override: the environment variable ALLOW_KUBECTL lets through what Policy kubectl refuses (`kubectl delete pod web-1` is refused: `delete` is on the deny list of the kubectl command table.).
+```
+
+An extending configuration may not add an override; only the configuration that defines a Policy may.
+
+## Related
+
+- [Built-in Policies](/docs/policies): every `use` with its options.
+- [Writing a custom Policy](/docs/extend/custom-policy): Policies in code.
+- [Configuration reference](/docs/reference/configuration): every key, generated from the code.

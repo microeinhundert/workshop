@@ -1,7 +1,7 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import type { GeneratedPage } from '@microeinhundert/docs/shared/model/markdown.ts';
-import { Array, Effect, pipe, Record, String } from 'effect';
+import { Array, Effect, Option, pipe, Record, String } from 'effect';
 
 import { harnessKitReference } from '#src/shared/lib/generated-pages.ts';
 import { operationHeading } from '#src/shared/model/reference/protocol-page.ts';
@@ -94,10 +94,10 @@ layer(NodeServices.layer)('referencePages', (it) => {
     });
   });
 
-  it.effect('gives every built-in Policy a section of the Policies page, and every preset one of the presets page', () => {
+  it.effect('gives every built-in Policy a page of its own, linked from the Policies index, and every preset a section of the presets page', () => {
     return Effect.gen(function* () {
       const { pages, reference } = yield* generated;
-      const policies = yield* pageText(pages, 'reference/policies.mdx');
+      const index = yield* pageText(pages, 'reference/policies/index.mdx');
       const presets = yield* pageText(pages, 'reference/presets.mdx');
 
       const names = Array.map(reference.policies, (policy) => {
@@ -109,7 +109,13 @@ layer(NodeServices.layer)('referencePages', (it) => {
       });
 
       assert.includeMembers(names, ['self-protection', 'command-policy', 'keep-awake', 'stop-command']);
-      assert.deepStrictEqual(withoutHeading(policies, '##', names), []);
+
+      const unpaged = yield* Effect.filter(names, (name) => {
+        return Effect.map(Effect.option(pageText(pages, `reference/policies/${name}.mdx`)), Option.isNone);
+      });
+
+      assert.deepStrictEqual(unpaged, []);
+      assert.include(index, '[`push-target`](/docs/reference/policies/push-target)');
       assert.includeMembers(commandPresets, ['kubectl', 'package-manager']);
       assert.deepStrictEqual(withoutHeading(presets, '###', commandPresets), []);
       assert.include(presets, '| `prettier` |');
@@ -117,12 +123,15 @@ layer(NodeServices.layer)('referencePages', (it) => {
     });
   });
 
-  it.effect('lists the generated pages in the sidebar in a fixed order', () => {
+  it.effect('makes the reference a sidebar tab of its own, its pages in a fixed order and the Policies by area', () => {
     return Effect.gen(function* () {
       const { pages } = yield* generated;
       const meta = yield* pageText(pages, 'reference/meta.json');
+      const policies = yield* pageText(pages, 'reference/policies/meta.json');
 
-      assert.include(meta, '"pages": [\n    "cli",\n    "configuration",\n    "protocol",\n    "policies",\n    "presets"\n  ]');
+      assert.include(meta, '"root": true');
+      assert.include(meta, '"pages": [\n    "cli",\n    "configuration",\n    "presets",\n    "protocol",\n    "---Built-in Policies---",\n    "...policies"\n  ]');
+      assert.include(policies, '"---Git and forge---",\n    "branch-name",\n    "push-target"');
     });
   });
 });
