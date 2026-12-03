@@ -17,9 +17,10 @@ import { settledInTime, waitedInTime, withinTime } from '#tests/helpers/settled-
 const COPY_TIMEOUT = Duration.toMillis(Duration.minutes(10));
 
 /**
- * How long a page's button may take to fetch its Markdown and say it copied it.
+ * How long a page's button may take to fetch its Markdown and say it copied it: 10 s, since the largest pages (the
+ * reference of the built-in Policies) took over 3 s while the root check ran the other packages' tests beside this one.
  */
-const COPIED_TIMEOUT = Duration.toMillis(Duration.seconds(3));
+const COPIED_TIMEOUT = Duration.toMillis(Duration.seconds(10));
 
 /**
  * How long a page's "Copy Markdown" button may take to show up and take the click.
