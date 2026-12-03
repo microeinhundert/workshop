@@ -3,6 +3,7 @@ import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, Predica
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import type { Policy, PolicyOverride } from '#src/features/hook/model/policy.ts';
+import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { listLines } from '#src/shared/model/list-lines.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
@@ -87,7 +88,7 @@ export const userAllowFile = Effect.fn('userAllowFile')(function* (file: string,
     return Option.none<UserAllowFile>();
   }
 
-  const text = yield* fileSystem.readFileString(allowFile).pipe(Effect.option);
+  const text = yield* absentWhenUnreadable(fileSystem.readFileString(allowFile));
 
   return Option.map(text, (content): UserAllowFile => {
     return {

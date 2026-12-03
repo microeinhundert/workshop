@@ -2,7 +2,7 @@ import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Array, Console, Effect, Function, Option, Stdio } from 'effect';
 
 import { unknownPackages } from '../src/shared/lib/lint-fix-request.ts';
-import { PackageNotNamed } from './lint-rule-failures.ts';
+import { PackageNotNamed } from './lint-request-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint, runTool } from './lint-run.ts';
 
 /**

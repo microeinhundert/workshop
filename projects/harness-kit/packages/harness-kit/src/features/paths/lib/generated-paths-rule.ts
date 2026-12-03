@@ -8,6 +8,7 @@ import { frontMatterField } from '#src/features/paths/model/front-matter.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { callWrites, type ToolCall } from '#src/features/protection/lib/tool-call-writes.ts';
 import type { FileWrite } from '#src/features/protection/model/protected-areas.ts';
+import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 
 /**
  * Where the fix names a file's source in a mirror's hint.
@@ -68,7 +69,7 @@ const mirrorOf = Effect.fnUntraced(function* (options: GeneratedPathsOptions, wr
 const fileSource = Effect.fnUntraced(function* (mirror: GeneratedMirror, file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
 
-  const text = yield* fileSystem.readFileString(file).pipe(Effect.option);
+  const text = yield* absentWhenUnreadable(fileSystem.readFileString(file));
 
   return Option.flatMap(text, frontMatterField(mirror.sourceField));
 });

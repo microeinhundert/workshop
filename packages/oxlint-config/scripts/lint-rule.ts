@@ -4,7 +4,7 @@ import { Array, Console, Effect, Option, Record, Stdio } from 'effect';
 import housePlugin from '../src/app/house-plugin.ts';
 import { readHits } from '../src/shared/lib/lint-report.ts';
 import { lintRuleRequest, unknownCodes } from '../src/shared/lib/lint-rule-request.ts';
-import { RuleNotNamed } from './lint-rule-failures.ts';
+import { RuleNotNamed } from './lint-request-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint } from './lint-run.ts';
 
 /**

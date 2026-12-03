@@ -91,11 +91,36 @@ ruleTester.run('house/no-duration-string', noDurationString, {
         },
       ],
     },
+    {
+      code: "const wait = Effect.timeout(work, 'Infinity');",
+      errors: [
+        {
+          messageId: 'durationString',
+        },
+      ],
+    },
+    {
+      code: "const floor = Duration.max(span, '-Infinity');",
+      errors: [
+        {
+          messageId: 'durationString',
+        },
+      ],
+    },
+    {
+      code: "const wait = work.pipe(Effect.timeout('Infinity'));",
+      errors: [
+        {
+          messageId: 'durationString',
+        },
+      ],
+    },
   ],
   valid: [
+    "recordSync(root, 'Infinity');",
+    "fixtures.record(root, 'Infinity');",
+    "const wait = Effect.timeout(work, 'infinity words');",
     "const corrupt = { value: 'Infinity' };",
-    "const wait = Effect.timeout(work, 'Infinity');",
-    "const floor = Duration.max(span, '-Infinity');",
     'const pause = Effect.sleep(Duration.seconds(2));',
     "const hint = 'Wait 20 seconds before polling again';",
     `const label = \`\${count} seconds\`;`,

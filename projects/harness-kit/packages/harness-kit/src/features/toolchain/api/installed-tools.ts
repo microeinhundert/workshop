@@ -3,6 +3,7 @@ import { Array, Effect, FileSystem, Function, Option, Path, pipe, Result, String
 import { ChildProcess } from 'effect/process';
 
 import { COMMAND_SHUTDOWN_GRACE } from '#src/features/session/model/session-start-deadline.ts';
+import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 
 /**
@@ -20,7 +21,7 @@ export const searchPath = sessionVariable('PATH');
  */
 const isExecutable = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const info = yield* Effect.option(fileSystem.stat(file));
+  const info = yield* absentWhenUnreadable(fileSystem.stat(file));
 
   return Option.exists(info, (found) => {
     return found.type === 'File' && (found.mode & EXECUTABLE_BITS) !== 0;
@@ -106,7 +107,7 @@ const foldersUp = (path: Path.Path, folder: string, root: string): readonly stri
  */
 const isRegularFile = Effect.fnUntraced(function* (file: string) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const info = yield* Effect.option(fileSystem.stat(file));
+  const info = yield* absentWhenUnreadable(fileSystem.stat(file));
 
   return Option.exists(info, (stat) => {
     return stat.type === 'File';

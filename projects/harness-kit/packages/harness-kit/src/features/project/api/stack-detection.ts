@@ -1,6 +1,7 @@
 import { Array, Effect, FileSystem, Function, Option, Path, pipe, Record, Result, String } from 'effect';
 
 import type { DetectRule, PolicyScope, Stacks } from '#src/features/project/model/stacks.ts';
+import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
 
 /**
@@ -16,16 +17,33 @@ const searched = (name: string) => {
 };
 
 /**
- * The folders directly below a folder that a marker search descends into; none when it is missing. Any other failure to
- * read it is a defect, not an empty folder.
+ * Whether a path is a folder; a path that is missing or cannot be read is none.
+ */
+const isDirectory = Effect.fnUntraced(function* (candidate: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const info = yield* absentWhenUnreadable(fileSystem.stat(candidate));
+
+  return Option.exists(info, (found) => {
+    return found.type === 'Directory';
+  });
+});
+
+/**
+ * The folders directly below a folder that a marker search descends into; none when it is missing or cannot be read. Any
+ * other failure to read it (a bad argument, an unknown error) is a defect.
  */
 const subfolders = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   const names = yield* fileSystem.readDirectory(folder).pipe(
-    Effect.catchReason('PlatformError', 'NotFound', () => {
-      return Effect.succeed(Array.empty<string>());
+    Effect.catchReasons('PlatformError', {
+      NotFound: () => {
+        return Effect.succeed(Array.empty<string>());
+      },
+      PermissionDenied: () => {
+        return Effect.succeed(Array.empty<string>());
+      },
     }),
     Effect.orDie,
   );
@@ -36,14 +54,7 @@ const subfolders = Effect.fnUntraced(function* (folder: string) {
     });
   });
 
-  return yield* Effect.filter(candidates, (candidate) => {
-    return fileSystem.stat(candidate).pipe(
-      Effect.map((info) => {
-        return info.type === 'Directory';
-      }),
-      Effect.orElseSucceed(Function.constFalse),
-    );
-  });
+  return yield* Effect.filter(candidates, isDirectory);
 });
 
 /**

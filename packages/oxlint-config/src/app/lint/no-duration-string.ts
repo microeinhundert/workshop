@@ -2,12 +2,41 @@ import { Array, Function, Match, Option, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
 /**
- * A string that is a whole Effect duration input and nothing else, such as `'20 seconds'`, `'250 millis'` and `'-5 seconds'`. The word `'Infinity'` alone is no unit-bearing span and is left alone, as plain text such as a corrupt-record fixture.
+ * A string that is a whole Effect duration input and nothing else, such as `'20 seconds'`, `'250 millis'` and `'-5 seconds'`.
  * Its number may be any token that starts like a number (`'1E3 millis'`, `'.5 seconds'`, `'+1 hour'`,
  * `'0x10 millis'`): such a string type-checks as a `Duration.Input` but throws when it is parsed, because the installed
  * `Duration` accepts only an optional minus, digits and an optional fraction.
  */
 const DURATION_STRING = /^(?:[-+.]?\d\S*\s+(?:nanos?|micros?|millis?|seconds?|minutes?|hours?|days?|weeks?))$/u;
+
+/**
+ * The word an infinite duration is written as (`'Infinity'`, `'-Infinity'`). Alone it is plain text wherever it is not
+ * passed to a function that takes a duration (a corrupt-record fixture), so it is reported only as an argument of a
+ * call of a module's function (`Effect.timeout(work, 'Infinity')`), never of a plain function (`recordSync(root,
+ * 'Infinity')`).
+ */
+const INFINITE_TEXT = /^[-+]?Infinity$/u;
+
+/**
+ * A name that starts with a capital letter, as a module's namespace does.
+ */
+const CAPITALISED = /^[A-Z]/u;
+
+/**
+ * Whether a node is an argument of a call written `Module.function(…)`, a member of a capitalised namespace such as
+ * `Effect` or `Duration`.
+ */
+const isModuleCallArgument = (node: ESTree.Node): boolean => {
+  const call = node.parent;
+
+  if (call?.type !== 'CallExpression' || call.callee.type !== 'MemberExpression') {
+    return false;
+  }
+
+  const owner = call.callee.object;
+
+  return owner.type === 'Identifier' && CAPITALISED.test(owner.name);
+};
 
 /**
  * Whether a node is the key of the property, member or signature it sits in, where a string names a field and is no
@@ -35,6 +64,17 @@ const isValuePosition = (node: ESTree.Node): boolean => {
  */
 const isDurationText = (text: string): boolean => {
   return DURATION_STRING.test(text);
+};
+
+/**
+ * Whether a string node is a duration input: a whole duration text, or an infinite one passed to a module's function.
+ */
+const isDurationInput = (text: string, node: ESTree.Node): boolean => {
+  if (isDurationText(text)) {
+    return true;
+  }
+
+  return INFINITE_TEXT.test(text) && isModuleCallArgument(node);
 };
 
 /**
@@ -73,7 +113,7 @@ export const noDurationString = defineRule({
           return;
         }
 
-        if (isDurationText(node.value) && isValuePosition(node)) {
+        if (isDurationInput(node.value, node) && isValuePosition(node)) {
           report(node);
         }
       },

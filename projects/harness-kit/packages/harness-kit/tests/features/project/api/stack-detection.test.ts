@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { assertNone } from '@effect/vitest/utils';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, Option } from 'effect';
+import { Effect, Exit, FileSystem, Option, PlatformError } from 'effect';
 
 import { detectStack, scopeRoot } from '#src/features/project/api/stack-detection.ts';
 import { DEFAULT_STACKS, fileScope, type Stacks } from '#src/features/project/model/stacks.ts';
@@ -81,6 +81,33 @@ layer(NodeServices.layer)('Stack detection', (it) => {
       const plainStack = yield* detectStack(folder, DEFAULT_STACKS);
 
       assertNone(plainStack);
+    });
+  });
+
+  it.effect('a folder that cannot be listed holds no marker, and is not a defect', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+
+      const folder = yield* temporaryDirectory({
+        'clusters/production/kustomization.yaml': '',
+      });
+
+      const unreadable = FileSystem.make({
+        ...fileSystem,
+        readDirectory: () => {
+          return Effect.fail(
+            PlatformError.systemError({
+              _tag: 'PermissionDenied',
+              method: 'readDirectory',
+              module: 'FileSystem',
+            }),
+          );
+        },
+      });
+
+      const exit = yield* detectStack(folder, DEFAULT_STACKS).pipe(Effect.provideService(FileSystem.FileSystem, unreadable), Effect.exit);
+
+      assert.deepStrictEqual(exit, Exit.succeed(Option.none()));
     });
   });
 
