@@ -15,9 +15,11 @@ const MAX_PASSES = 6;
  * The rules whose fixes the passes leave out, each turned off (`-A`) in the passes and reported by the last run for the
  * person to repair by hand. `effecttsgo/yield-in-call-argument` names the binding of every `yield*` it lifts out of a
  * call after the yielded value, so two such calls in one block yield two declarations of one name, which do not compile
- * and stop the passes on a type error (#1057).
+ * and stop the passes on a type error (#1057). `effecttsgo/missing-effect-error` wraps an effect whose error type is
+ * narrower than it yields in `Effect.catch(…, () => Effect.dieMessage('TODO: catch not implemented'))`, a stub that
+ * does not type-check (#1117).
  */
-const FIXES_LEFT_TO_HAND: readonly string[] = ['effecttsgo/yield-in-call-argument'];
+const FIXES_LEFT_TO_HAND: readonly string[] = ['effecttsgo/yield-in-call-argument', 'effecttsgo/missing-effect-error'];
 
 /**
  * The options that turn the rules of {@link FIXES_LEFT_TO_HAND} off for a fix pass.
