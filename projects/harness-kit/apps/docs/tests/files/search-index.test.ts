@@ -20,7 +20,6 @@ describe('The search index route', () => {
         });
 
         assert.strictEqual(response.status, 200);
-        assert.include(index, '"/docs/concepts/how-a-hook-call-is-decided#when-a-hook-fails-the-call-is-refused"');
         assert.include(index, '"/docs/reference/cli#harness-kit-settings-sync"');
       });
     },

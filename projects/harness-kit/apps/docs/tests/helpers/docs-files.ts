@@ -77,7 +77,7 @@ export const everyContentPage = contentPages(Function.constTrue);
  * The README of harness-kit and the files of its `docs/` folder, read from the installed package: written by hand like
  * the site's pages, and held to the same names.
  */
-export const harnessKitDocs = Effect.gen(function* () {
+const harnessKitDocs = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const dist = yield* harnessKitDist;

@@ -55,7 +55,7 @@ export const harnessKitReference = Effect.gen(function* () {
 /**
  * harness-kit's glossary, relative to the repository's root, whose "Language" section the Glossary page shows.
  */
-export const GLOSSARY_SOURCE = 'projects/harness-kit/GLOSSARY.md';
+const GLOSSARY_SOURCE = 'projects/harness-kit/GLOSSARY.md';
 
 /**
  * harness-kit's glossary, whose terms the Glossary page shows.
