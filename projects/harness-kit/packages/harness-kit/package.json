@@ -92,7 +92,7 @@
     "@microeinhundert/test-kit": "*",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.11",
-    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/coverage-v8": "5.1.1",
     "eslint-plugin-perfectionist": "5.14.0",
     "oxc-parser": "0.160.0",
     "typescript": "7.0.2",

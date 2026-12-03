@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { createRequests } from '@microeinhundert/test-kit/features/http/lib/fetch-stub.ts';
 import { answerNext } from '@microeinhundert/test-kit/shared/lib/scripted-operation.ts';
-import { Array, Deferred, Duration, Effect, Fiber, Function, MutableRef, Option } from 'effect';
+import { Array, Deferred, Duration, Effect, Fiber, Function, MutableRef, Option, Schema } from 'effect';
+import { findAll } from 'effect/sql/SqlSchema';
 
 import { AdminRoute } from '#src/shared/model/routes/admin-route.ts';
 import { BFL_RESULT_URL, readyStatus } from '#tests/helpers/bfl-api.ts';
@@ -28,9 +29,9 @@ const MIGRATION_RECORD = /INSERT INTO schema_migrations/u;
 /**
  * A row of the status of a generation.
  */
-interface StatusRow {
-  readonly status: string;
-}
+const StatusRowSchema = Schema.Struct({
+  status: Schema.String,
+});
 
 describe('A client disconnect on a route that writes', () => {
   it.effect('deletes the generation when an MCP deletion is aborted while its record is being saved', () => {
@@ -153,7 +154,14 @@ describe('A client disconnect on a route that writes', () => {
         client,
       );
 
-      const rows = yield* database.sql<StatusRow>`SELECT status FROM generations`;
+      const rows = yield* findAll({
+        execute: () => {
+          return database.sql`SELECT status FROM generations`;
+        },
+        Request: Schema.Void,
+        Result: StatusRowSchema,
+      })();
+
       assert.deepStrictEqual(
         Array.map(rows, (row) => {
           return row.status;

@@ -39,7 +39,7 @@
     "@types/mdx": "2.0.14",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
-    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/coverage-v8": "5.1.1",
     "eslint-plugin-perfectionist": "5.14.0",
     "playwright": "1.65.1",
     "typescript": "7.0.2",
