@@ -1,6 +1,6 @@
 # Effect community patterns (production-proven, adapted to Effect 4.2.0)
 
-This file collects patterns from community guides and real Effect v4 codebases. They are distilled for Cloudflare Workers applications built on Effect UI and `effect@4.1.6`. Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
+This file collects patterns from community guides and real Effect v4 codebases. They are distilled for Cloudflare Workers applications built on Effect UI and `effect@4.2.0` (checked on 4.1.6; 4.2.0 removes or renames no export of 4.1.6). Sources are annotated in [community-sources.md](community-sources.md). The official API reference is in the `official-*.md` files.
 
 **Verification legend.**
 

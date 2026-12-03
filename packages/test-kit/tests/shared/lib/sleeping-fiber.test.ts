@@ -42,9 +42,10 @@ it.effect('given a deadline, waits past longer timers the effect starts before t
   });
 });
 
-it.effect('leaves out a timer that was pending before the effect was forked', () => {
+it.effect('leaves out a timer of other work on the clock, started before the effect or while it waits', () => {
   return Effect.gen(function* () {
     yield* Duration.seconds(1).pipe(Effect.sleep, Effect.forkChild);
+    yield* realWork.pipe(Effect.andThen(Effect.sleep(Duration.seconds(2))), Effect.forkChild);
     yield* Effect.yieldNow;
 
     const defect = yield* forkUntilSleeping(Effect.never, Duration.seconds(5), Duration.millis(50)).pipe(

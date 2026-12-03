@@ -1,4 +1,4 @@
-import { Array, Deferred, Duration, Effect, Function, type Latch, Tuple } from 'effect';
+import { Array, Deferred, Duration, Effect, Equivalence, type Fiber, Function, Latch, MutableRef, type Supervisor, Tuple } from 'effect';
 import { TestClock } from 'effect/testing';
 
 /**
@@ -15,25 +15,48 @@ const SETTLING_TURNS = 16;
 const WAIT_LIMIT = Duration.seconds(10);
 
 /**
- * The latches of every sleep pending on the test clock, each the `Latch` its fiber waits on.
+ * A fiber of the effect and the latch of the test clock sleep it waits on.
  */
-const pendingLatches = (clock: TestClock.TestClock) => {
-  return Effect.sync(() => {
-    return Array.map(clock.stateUnsafe().sleeps, Tuple.get(1));
-  });
+type BlockedFiber = readonly [fiber: Fiber.Fiber<unknown, unknown>, latch: Latch.Latch];
+
+/**
+ * A Supervisor that keeps in `blocked` each fiber of the effect that waits on a test clock sleep, with that sleep's
+ * latch, until the fiber leaves the wait.
+ */
+const sleepWatcher = (blocked: MutableRef.MutableRef<readonly BlockedFiber[]>): Supervisor.Supervisor => {
+  return {
+    onBlock: (fiber, blockedOn) => {
+      if (!Latch.isLatch(blockedOn)) {
+        return;
+      }
+
+      MutableRef.update(blocked, Array.append<BlockedFiber>([fiber, blockedOn]));
+    },
+    onEnd: Function.constVoid,
+    onStart: Function.constVoid,
+    onUnblock: (fiber) => {
+      MutableRef.update(
+        blocked,
+        Array.filter(([waiting]) => {
+          return waiting !== fiber;
+        }),
+      );
+    },
+  };
 };
 
 /**
- * Whether a sleep pending on the test clock ends no later than `within` from its current time and was not among the
- * `earlier` ones.
+ * Whether a fiber of the effect waits on a test clock sleep that ends no later than `within` from the clock's current
+ * time.
  */
-const sleepsAnew = (clock: TestClock.TestClock, within: Duration.Duration, earlier: readonly Latch.Latch[]) => {
+const sleepsWithin = (clock: TestClock.TestClock, within: Duration.Duration, blocked: MutableRef.MutableRef<readonly BlockedFiber[]>) => {
   return Effect.sync(() => {
     const { sleeps, timestamp } = clock.stateUnsafe();
     const deadline = timestamp + Duration.toMillis(within);
+    const latches = Array.map(MutableRef.get(blocked), Tuple.get(1));
 
     return Array.some(sleeps, ([end, latch]) => {
-      return end <= deadline && !Array.contains(earlier, latch);
+      return end <= deadline && Array.containsWith(Equivalence.strictEqual<Latch.Latch>())(latches, latch);
     });
   });
 };
@@ -48,16 +71,16 @@ const sleepsAnew = (clock: TestClock.TestClock, within: Duration.Duration, earli
  * deadline's work starts stays the way to wait. The fiber is given at once when the effect ends first. When no such
  * timer is pending within `limit` on the real clock, the test fails with a defect naming the timer it waited for.
  *
- * The pending sleeps come from `TestClock.stateUnsafe()`, which lists every sleep on the test clock by its deadline and
- * the `Latch` its fiber waits on; a sleep already pending when the effect is forked belongs to other work and is left
- * out.
+ * The effect runs under a Supervisor that records the latch each of its fibers waits on, and `TestClock.stateUnsafe()`
+ * lists every sleep on the test clock by its deadline and latch, so a sleep counts only when a fiber of the effect waits
+ * on it; a sleep of other work on the same clock, before or during the wait, is left out.
  */
 export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>, within: Duration.Duration = Duration.infinity, limit: Duration.Duration = WAIT_LIMIT) {
   const clock = yield* TestClock.testClockWith(Effect.succeed);
-  const earlier = yield* pendingLatches(clock);
+  const blocked = MutableRef.make<readonly BlockedFiber[]>([]);
   const ended = yield* Deferred.make<void>();
 
-  const fiber = yield* effect.pipe(Effect.ensuring(Deferred.succeed(ended, undefined)), Effect.forkChild);
+  const fiber = yield* effect.pipe(Effect.ensuring(Deferred.succeed(ended, undefined)), Effect.withSupervisor(sleepWatcher(blocked)), Effect.forkChild);
 
   /**
    * Whether, after the scheduler ran everything else it could, the effect waits on a timer or has ended.
@@ -67,7 +90,7 @@ export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, 
       times: SETTLING_TURNS,
     }),
     Effect.andThen(
-      Effect.zipWith(Deferred.isDone(ended), sleepsAnew(clock, within, earlier), (done, sleeping) => {
+      Effect.zipWith(Deferred.isDone(ended), sleepsWithin(clock, within, blocked), (done, sleeping) => {
         return done || sleeping;
       }),
     ),

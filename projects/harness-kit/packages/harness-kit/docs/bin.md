@@ -40,7 +40,7 @@ Claude Code waits for a `PreToolUse` hook before every tool call. Loading Effect
 
 It is a timing suite (`TIMING_SUITES`): `npm test` and `npm run test:coverage` run it in a Vitest project of its own, one file at a time, only once every other suite has ended.
 
-A warm `PreToolUse` run spends most of its time loading and running Effect itself, which every hook needs: Node's own start takes about 25 ms of CPU, compiling (from the compile cache) and evaluating Effect's core, `Schema` and the kit's hook path most of the rest, and the call's own work, of which the shell parser's first parse of a Bash command is the largest share (about 6 ms; about half of it the schema checks every node's `Schema.TaggedClass` constructor runs, which Effect 4.1.6 offers no public way to skip).
+A warm `PreToolUse` run spends most of its time loading and running Effect itself, which every hook needs: Node's own start takes about 25 ms of CPU, compiling (from the compile cache) and evaluating Effect's core, `Schema` and the kit's hook path most of the rest, and the call's own work, of which the shell parser's first parse of a Bash command is the largest share (about 6 ms; about half of it the type and structure parse every node's `Schema.TaggedClass` constructor runs, which Effect 4.2.0 offers no public way to skip: `disableChecks` skips only the filters).
 
 ### Measurements by change
 
