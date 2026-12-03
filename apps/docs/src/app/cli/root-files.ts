@@ -1,5 +1,7 @@
+import { unindent } from '@microeinhundert/effect-kit';
 import { Array, pipe, String } from 'effect';
 
+import { fontFaces, FONTS_FOLDER, LATIN_FONT_FILE, STYLE } from '#src/app/cli/root-style.ts';
 import { PAGES_ORIGIN } from '#src/app/vite/site-location.ts';
 import type { ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 
@@ -55,27 +57,38 @@ const absoluteUrl = (path: string) => {
 };
 
 /**
- * The look of the pages the assembler writes: system fonts and colours that keep WCAG AA contrast on their background, in
- * the light and the dark scheme.
+ * An arrow drawn in the text colour, pointing forward: to follow an entry of the index.
  */
-const STYLE = `
-  :root { color-scheme: light dark; }
-  body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.5; color: #1a1a1a; background: #ffffff; }
-  main { max-width: 40rem; margin: 0 auto; padding: 3rem 1rem; }
-  a { color: #0b5cad; }
-  li { margin-block: 1rem; }
-  p { margin: 0.25rem 0 0; color: #424242; }
-  @media (prefers-color-scheme: dark) {
-    body { color: #f2f2f2; background: #121212; }
-    a { color: #8ab4f8; }
-    p { color: #c4c4c4; }
-  }
-`;
+const FORWARD_ARROW = '<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10h11.5M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 /**
- * A page of the assembler's own: a document with a title, a description and one main region.
+ * An arrow drawn in the text colour, pointing back: to the documented projects.
  */
-const page = (title: string, description: string, body: string) => {
+const BACK_ARROW = '<svg class="back-arrow" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M16 10H4.5M9 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/**
+ * The line at the foot of every page the assembler writes: the files coding agents read.
+ */
+const footer = (basePath: string) => {
+  return `<footer><p>For coding agents: <a href="${escapeHtml(basePath)}${LLMS_FILE}">llms.txt</a> indexes every project's docs, and <a href="${escapeHtml(basePath)}${SITEMAP_FILE}">sitemap.xml</a> lists their pages.</p></footer>`;
+};
+
+/**
+ * What a page of the assembler's own holds: its title and description, its main region and the base path its links and
+ * typeface are below.
+ */
+interface RootPage {
+  readonly basePath: string;
+  readonly body: string;
+  readonly description: string;
+  readonly title: string;
+}
+
+/**
+ * A page of the assembler's own: a document with a title, a description, one main region and the footer, in the
+ * typeface below the base path.
+ */
+const page = ({ basePath, body, description, title }: RootPage) => {
   return Array.join(
     [
       '<!doctype html>',
@@ -85,12 +98,16 @@ const page = (title: string, description: string, body: string) => {
       '<meta name="viewport" content="width=device-width, initial-scale=1">',
       `<title>${escapeHtml(title)}</title>`,
       `<meta name="description" content="${escapeHtml(description)}">`,
-      `<style>${STYLE}</style>`,
+      `<link rel="preload" href="${escapeHtml(basePath)}${FONTS_FOLDER}/${LATIN_FONT_FILE}" as="font" type="font/woff2" crossorigin>`,
+      `<style>\n${fontFaces(basePath)}\n${STYLE}</style>`,
       '</head>',
       '<body>',
+      '<div class="frame">',
       '<main>',
       body,
       '</main>',
+      footer(basePath),
+      '</div>',
       '</body>',
       '</html>',
       '',
@@ -100,28 +117,89 @@ const page = (title: string, description: string, body: string) => {
 };
 
 /**
- * One documented project as a list item: a link to its sub-site and what it says of itself.
+ * One documented project as an entry of the index: its title and description as one link to its sub-site, and below it
+ * the path it is served at and its `llms.txt`.
  */
 const projectItem = (basePath: string) => {
   return (project: ProjectMetadata) => {
-    return `<li><a href="${escapeHtml(projectPath(basePath, project))}">${escapeHtml(project.title)}</a><p>${escapeHtml(project.description)}</p></li>`;
+    const href = escapeHtml(projectPath(basePath, project));
+
+    return Array.join(
+      [
+        '<li class="project">',
+        `<a class="entry" href="${href}">`,
+        `<h3>${escapeHtml(project.title)}</h3>`,
+        `<p>${escapeHtml(project.description)}</p>`,
+        FORWARD_ARROW,
+        '</a>',
+        `<p class="meta"><span>/${escapeHtml(project.project)}/</span><a href="${href}${LLMS_FILE}">llms.txt</a></p>`,
+        '</li>',
+      ],
+      '\n',
+    );
   };
 };
 
 /**
- * The page at the root of the deployment: the documented projects, each linking its sub-site.
+ * How many projects the index lists, in words a reader counts with.
+ */
+const projectCount = (count: number) => {
+  if (count === 1) {
+    return '1 project';
+  }
+
+  return `${count} projects`;
+};
+
+/**
+ * The page at the root of the deployment: the documented projects as an index, each linking its sub-site and its
+ * `llms.txt`.
  */
 export const landingPage = (projects: readonly ProjectMetadata[], basePath: string) => {
   const items = Array.map(projects, projectItem(basePath));
 
-  return page(ROOT_TITLE, ROOT_DESCRIPTION, `<h1>${ROOT_TITLE}</h1>\n<ul>\n${Array.join(items, '\n')}\n</ul>`);
+  const body = Array.join(
+    [
+      '<header>',
+      `<h1>${ROOT_TITLE}</h1>`,
+      `<p class="lead">${ROOT_DESCRIPTION}</p>`,
+      '</header>',
+      '<section aria-labelledby="projects">',
+      `<div class="index-head"><h2 id="projects">Projects</h2><span class="count">${projectCount(projects.length)}</span></div>`,
+      '<ol class="index">',
+      ...items,
+      '</ol>',
+      '</section>',
+    ],
+    '\n',
+  );
+
+  return page({
+    basePath,
+    body,
+    description: ROOT_DESCRIPTION,
+    title: ROOT_TITLE,
+  });
 };
 
 /**
  * The page Pages answers a path with no file with: a way back to the documented projects.
  */
 export const notFoundPage = (basePath: string) => {
-  return page(`Not found | ${ROOT_TITLE}`, 'There is no page at this address.', `<h1>Not found</h1>\n<p>There is no page at this address.</p>\n<p><a href="${escapeHtml(basePath)}">Back to the documented projects</a></p>`);
+  const body = unindent`
+    <header>
+    <h1>Not found</h1>
+    <p class="lead">There is no page at this address. It may have moved, or the link that led here may be mistyped.</p>
+    <p class="back-line"><a href="${escapeHtml(basePath)}" class="back">${BACK_ARROW}Back to the documented projects</a></p>
+    </header>
+  `;
+
+  return page({
+    basePath,
+    body,
+    description: 'There is no page at this address.',
+    title: `Not found | ${ROOT_TITLE}`,
+  });
 };
 
 /**

@@ -39,7 +39,11 @@ Every page's head carries its description, Open Graph and card tags and its cano
 
 ## The assembler
 
-`npm run -s assemble --prefix apps/docs -- <out>` (`src/app/cli.ts`, `src/app/cli/assemble.ts`) assembles the deployment into `<out>` (an absolute path, or relative to this folder, replaced if it exists): it finds the docs apps by the folder convention `projects/*/apps/docs` from the workspace root, skips a project without one or whose `dist/pages` is missing, copies each built sub-site to `<out>/<project>/`, and writes beside them the page at `/` that lists the documented projects (from each project's `dist/project.json`), the root `llms.txt` that indexes them, a sitemap index of their sitemaps and `404.html`. Pages answers a path with no file with the root's `404.html`. It fails when no project has built docs.
+`npm run -s assemble --prefix apps/docs -- <out>` (`src/app/cli.ts`, `src/app/cli/assemble.ts`) assembles the deployment into `<out>` (an absolute path, or relative to this folder, replaced if it exists): it finds the docs apps by the folder convention `projects/*/apps/docs` from the workspace root, skips a project without one or whose `dist/pages` is missing, copies each built sub-site to `<out>/<project>/`, and writes beside them the page at `/` that lists the documented projects (from each project's `dist/project.json`), the root `llms.txt` that indexes them, a sitemap index of their sitemaps and `404.html`, with the typeface those pages are set in copied to `fonts/`. Pages answers a path with no file with the root's `404.html`. It fails when no project has built docs.
+
+## One typeface, self-hosted
+
+Every page is set in Schibsted Grotesk, a variable font under the SIL Open Font License 1.1, whose files and license live in `src/app/fonts/` (one file per Unicode subset, each serving every weight). The shell's `app.css` declares it as Tailwind's `--font-sans`, so a project's pages use it with no change of their own; the assembler copies the same folder to the deployment's `fonts/` for the root pages (`src/app/cli/root-style.ts`, which also holds their stylesheet). The root page and a project's landing page share one look, an editorial index: a large title and lead, then the entries between hairline rules.
 
 ## Deploying to GitHub Pages
 
