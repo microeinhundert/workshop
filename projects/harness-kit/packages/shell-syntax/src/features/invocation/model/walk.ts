@@ -1,7 +1,7 @@
 import { Array, Function, MutableRef, Option, Result, Schema } from 'effect';
 import type { ChildProcess } from 'effect/process';
 
-import type { DerivedScript, FileRedirection, Invocation, Location, Wrapper } from '#src/features/invocation/model/invocation.ts';
+import type { DerivedScript, FileRedirection, Invocation, Location, WalkedWord, Wrapper } from '#src/features/invocation/model/invocation.ts';
 import { resolveFrom, type Shell } from '#src/features/invocation/model/shell-state.ts';
 import { type VariableLookup, wordValue } from '#src/features/invocation/model/word-value.ts';
 import { parse } from '#src/features/parser/model/parse.ts';
@@ -31,6 +31,7 @@ export interface Walk {
 export interface Stage {
   readonly argv: readonly string[];
   readonly command: ChildProcess.StandardCommand;
+  readonly words: readonly WalkedWord[];
   readonly wrappers: readonly Wrapper[];
 }
 
@@ -50,18 +51,20 @@ export interface Derivation {
  */
 export interface Found {
   readonly command: ChildProcess.Command;
+  readonly words: readonly WalkedWord[];
   readonly wrappers: readonly Wrapper[];
 }
 
 /**
  * Records a command the line runs, with the wrappers of the walk around its own, and its segment.
  */
-export const emit = (walk: Walk, { command, wrappers }: Found, span: Span) => {
+export const emit = (walk: Walk, { command, words, wrappers }: Found, span: Span) => {
   MutableRef.update(
     walk.found,
     Array.append({
       command,
       segment: Option.getOrElse(walk.segment, Function.constant(span)),
+      words,
       wrappers: [...walk.wrappers, ...wrappers],
     }),
   );

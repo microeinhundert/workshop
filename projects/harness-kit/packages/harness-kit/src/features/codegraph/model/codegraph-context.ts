@@ -5,8 +5,8 @@ import { sessionStartDeadline } from '#src/features/session/model/session-start-
 
 /**
  * The options of the codegraph Policy, as a configuration writes them. Each option's meaning and default are on the
- * option itself, its `description` annotation and decoding default, which the reference (`optionsReference`) and the
- * docs site's option tables render.
+ * option itself, in its `description` annotation, which the reference (`optionsReference`) and the docs site's option
+ * tables render; `codeGraphSettings` fills in the defaults.
  */
 export const CodeGraphOptionsSchema = Schema.Struct({
   bin: Schema.optionalKey(
@@ -67,7 +67,17 @@ const DEFAULT_BIN = 'node_modules/.bin/codegraph';
 /**
  * How long after a sync at a stop the next stop skips it when the options name no time.
  */
-const DEFAULT_DEBOUNCE_MILLIS = 60_000;
+const DEFAULT_DEBOUNCE = Duration.minutes(1);
+
+/**
+ * The debounce time of the options: `debounceMillis` where they give it, else {@link DEFAULT_DEBOUNCE}.
+ */
+const debounceOf = (debounceMillis: Option.Option<number>) => {
+  return Option.match(debounceMillis, {
+    onNone: Function.constant(DEFAULT_DEBOUNCE),
+    onSome: Duration.millis,
+  });
+};
 
 /**
  * The settings for the given options, defaults filled in.
@@ -77,7 +87,7 @@ export const codeGraphSettings = (options: CodeGraphOptions): CodeGraphSettings 
     bin: options.bin ?? DEFAULT_BIN,
     context: options.context ?? true,
     deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
-    debounce: Duration.millis(options.debounceMillis ?? DEFAULT_DEBOUNCE_MILLIS),
+    debounce: debounceOf(Option.fromUndefinedOr(options.debounceMillis)),
     installCommand: Option.fromUndefinedOr(options.installCommand),
     syncAtStop: options.syncAtStop ?? false,
   };

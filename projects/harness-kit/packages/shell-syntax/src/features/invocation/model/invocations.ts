@@ -139,6 +139,7 @@ const emitPipe = (walk: Walk, pipeline: Pipeline, stages: readonly Stage[]) => {
       walk,
       {
         command: pipedCommand(pipeline, stages),
+        words: Array.flatMap(stages, Struct.get('words')),
         wrappers: Array.flatMap(stages, Struct.get('wrappers')),
       },
       pipeline.span,

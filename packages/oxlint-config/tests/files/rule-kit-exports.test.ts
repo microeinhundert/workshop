@@ -14,7 +14,7 @@ const Manifest = Schema.Struct({
 /**
  * Decodes the text of the manifest.
  */
-const decodeManifest = Schema.decodeUnknownEffect(Schema.fromJsonString(Manifest));
+const decodeManifest = Schema.decodeEffect(Schema.fromJsonString(Manifest));
 
 /**
  * The prefix of the exports that make up the kit a project's rules are built from.

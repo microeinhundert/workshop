@@ -1,4 +1,4 @@
-import { Array, Clock, Duration, Effect, Function, Number, Option, Result } from 'effect';
+import { Array, Clock, Duration, Effect, Function, Option, Result, Schema } from 'effect';
 
 import { hasIndex } from '#src/features/codegraph/api/codegraph-build.ts';
 import { syncIndex } from '#src/features/codegraph/api/codegraph-sync.ts';
@@ -11,6 +11,7 @@ import { SessionState } from '#src/features/session/api/session-state.ts';
 import { checkWithin, sessionCheckoutRoot } from '#src/features/session/lib/session-start-check.ts';
 import { sessionTouches } from '#src/features/session/lib/touches.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
+import { DigitsNumberSchema } from '#src/shared/model/digits-number.ts';
 
 /**
  * The folder of the session state that holds each codegraph entry's record of its last sync at a stop.
@@ -25,12 +26,17 @@ const markerOf = (entry: ConstructedEntry) => {
 };
 
 /**
+ * Reads a record as the time of a sync in milliseconds: digits only, as {@link claimSync} writes it.
+ */
+const decodeRecord = Schema.decodeOption(DigitsNumberSchema);
+
+/**
  * Whether the last sync at a stop, recorded as the time it began in milliseconds, lies within the debounce time of
- * `now`; a record that is not a time counts as none.
+ * `now`; a record that is not a time, or lies after `now`, counts as none.
  */
 const debounced = (recorded: Option.Option<string>, now: number, settings: CodeGraphSettings) => {
-  return Option.exists(Option.flatMap(recorded, Number.parse), (last) => {
-    return now - last < Duration.toMillis(settings.debounce);
+  return Option.exists(Option.flatMap(recorded, decodeRecord), (last) => {
+    return last <= now && Duration.isLessThan(Duration.millis(now - last), settings.debounce);
   });
 };
 

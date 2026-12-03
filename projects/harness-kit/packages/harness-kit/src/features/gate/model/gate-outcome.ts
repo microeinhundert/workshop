@@ -1,6 +1,8 @@
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Data, Function, Match, Option, pipe, Schema, String } from 'effect';
 
+import { DigitsNumberSchema } from '#src/shared/model/digits-number.ts';
+
 /**
  * How a gate run ended, as its one-line finish record says it:
  *
@@ -124,7 +126,7 @@ export const signalNumber = (name: string) => {
 /**
  * Reads an exit code or a signal number as a record writes it.
  */
-const decodeNumber = Schema.decodeOption(Schema.FiniteFromString.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0)));
+const decodeNumber = Schema.decodeOption(DigitsNumberSchema);
 
 /**
  * A record's line with a number: the pattern that reads it and the outcome of the number.

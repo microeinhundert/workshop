@@ -267,13 +267,3 @@ export const mentionedInPieces = (places: ProtectedPlaces, text: string, area: P
     );
   });
 };
-
-/**
- * Whether the text of a target a substitution builds names a protected area's places in pieces
- * (`mentionedInPieces`).
- */
-export const mentionsAreaInPieces = (places: ProtectedPlaces, text: string) => {
-  return (area: ProtectedArea) => {
-    return Option.isSome(mentionedInPieces(places, text, area));
-  };
-};

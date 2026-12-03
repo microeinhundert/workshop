@@ -140,7 +140,8 @@ export const editIn = (cwd: string, toolName: string, file: string): ToolCall =>
 
 /**
  * What the given Policies answer a Bash command run at the project's root: the denial's text, else the context, else
- * `allowed`.
+ * `allowed`. It cannot see an ask: a call the Policies ask the user about answers `allowed` too, so a test of what is
+ * asked reads `outcomeOf` (or `questionTo` for the question's text).
  */
 export const answerTo = Effect.fn('answerTo')(function* (list: HookPolicyList, call: ToolCall) {
   const verdict = yield* dispatchHook(list.policies, call);
