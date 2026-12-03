@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { installedChromium } from '@microeinhundert/test-kit/features/browsers/lib/installed-chromium.ts';
+import { executableOptions, installedChromium } from '@microeinhundert/test-kit/features/browsers/lib/installed-chromium.ts';
 import type { Result } from 'axe-core';
 import { Array, Duration, Effect } from 'effect';
 import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from 'playwright';
@@ -67,14 +67,14 @@ const violationText = (where: string) => {
 };
 
 /**
- * Playwright's Chromium for the scope, closed when it ends: the build the pinned Playwright wants, or the newest one
- * installed beside it where that build is missing (`installedChromium`).
+ * Playwright's Chromium for the scope, closed when it ends: Playwright's own launch, or the build `installedChromium` finds
+ * installed where the one the pinned Playwright wants is missing.
  */
 export const scopedBrowser = Effect.acquireRelease(
-  Effect.flatMap(installedChromium(chromium.executablePath()), (executablePath) => {
+  Effect.flatMap(installedChromium(chromium.executablePath()), (executable) => {
     return Effect.promise(() => {
       return chromium.launch({
-        executablePath,
+        ...executableOptions(executable),
         timeout: Duration.toMillis(LAUNCH_TIMEOUT),
       });
     });

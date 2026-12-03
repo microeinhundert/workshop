@@ -4,7 +4,7 @@ import { HOUSE_LINT } from '@microeinhundert/oxlint-config/preset';
 import { withRulePlugins } from '@microeinhundert/oxlint-config/rule-plugins';
 import { STUDIO_RULES } from '@microeinhundert/studio-lint-rules/rules';
 import { STUDIO_CSS, studioCssModules } from '@microeinhundert/studio-vite-plugins/css-modules';
-import { installedChromium } from '@microeinhundert/test-kit/features/browsers/lib/installed-chromium.ts';
+import { executableOptions, installedChromium } from '@microeinhundert/test-kit/features/browsers/lib/installed-chromium.ts';
 import { Effect } from 'effect';
 import { chromium } from 'playwright';
 import { defineConfig } from 'vite-plus';
@@ -101,12 +101,12 @@ const BROWSER_SUITES = [
 ];
 
 /**
- * The preinstalled Chromium the browser suites run in: the build the pinned Playwright wants, or the newest Chromium
- * installed beside it where a cloud image ships an older one.
+ * The preinstalled Chromium the browser suites run in: Playwright's own launch, or the build `installedChromium` finds
+ * installed where a cloud image ships an older one than the pinned Playwright wants.
  */
 const CHROMIUM = playwright({
   launchOptions: {
-    executablePath: await installedChromium(chromium.executablePath()).pipe(Effect.provide(NodeServices.layer), Effect.runPromise),
+    ...executableOptions(await installedChromium(chromium.executablePath()).pipe(Effect.provide(NodeServices.layer), Effect.runPromise)),
     headless: true,
   },
 });

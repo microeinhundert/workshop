@@ -75,19 +75,19 @@ const installedBuilds = Effect.fnUntraced(function* (browsers: string, browser: 
 });
 
 /**
- * The Chromium executable to launch, given the one the pinned Playwright wants (`chromium.executablePath()`): that one
- * where it is installed, or else the executable of the newest build of the same browser installed beside it, as a
- * cloud image ships an older build and blocks the download of the wanted one. With no build of the browser installed,
- * the wanted one, unchanged.
+ * The folder name of the headless shell Playwright launches by default for a build of Chromium (`chromium-1255` →
+ * `chromium_headless_shell-1255`).
  */
-export const installedChromium = Effect.fn('installedChromium')(function* (wanted: string) {
+const shellFolder = (revision: number) => {
+  return `chromium_headless_shell-${revision}`;
+};
+
+/**
+ * The newest installed build of the same browser beside the wanted one, none where none is installed.
+ */
+const newestInstalled = Effect.fnUntraced(function* (wanted: string, build: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const build = path.dirname(path.dirname(wanted));
-
-  if (yield* fileSystem.exists(wanted)) {
-    return wanted;
-  }
 
   const candidates = yield* Option.match(buildOf(path.basename(build)), {
     onNone: () => {
@@ -102,11 +102,61 @@ export const installedChromium = Effect.fn('installedChromium')(function* (wante
     return fileSystem.exists(candidate.executable);
   });
 
-  return pipe(
-    installed,
-    Option.map((candidate) => {
-      return candidate.executable;
-    }),
-    Option.getOrElse(Function.constant(wanted)),
-  );
+  return Option.map(installed, (candidate) => {
+    return candidate.executable;
+  });
 });
+
+/**
+ * The Chromium executable to launch, given the one the pinned Playwright wants (`chromium.executablePath()`, its full
+ * build): that one where it is installed; none where Playwright's own launch works, since the headless shell of the
+ * wanted build is installed (`playwright install --only-shell`, as CI does) or no build of the browser is (Playwright then
+ * names what is missing); or else the executable of the newest build of the same browser installed beside it, as a cloud
+ * image ships an older build and blocks the download of the wanted one.
+ */
+export const installedChromium = Effect.fn('installedChromium')(function* (wanted: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const build = path.dirname(path.dirname(wanted));
+
+  if (yield* fileSystem.exists(wanted)) {
+    return Option.some(wanted);
+  }
+
+  const shell = Option.map(buildOf(path.basename(build)), (wantedBuild) => {
+    return path.join(path.dirname(build), shellFolder(wantedBuild.revision));
+  });
+
+  const shellInstalled = yield* Option.match(shell, {
+    onNone: Function.constant(Effect.succeed(false)),
+    onSome: fileSystem.exists,
+  });
+
+  if (shellInstalled) {
+    return Option.none<string>();
+  }
+
+  return yield* newestInstalled(wanted, build);
+});
+
+/**
+ * The part of Playwright's launch options that names the executable to start.
+ */
+interface ExecutableOptions {
+  readonly executablePath?: string;
+}
+
+/**
+ * The launch options that start the executable `installedChromium` chose: its `executablePath`, or none for Playwright's
+ * own launch.
+ */
+export const executableOptions = (executable: Option.Option<string>): ExecutableOptions => {
+  return Option.match(executable, {
+    onNone: Function.constant({}),
+    onSome: (executablePath) => {
+      return {
+        executablePath,
+      };
+    },
+  });
+};
