@@ -1,6 +1,7 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Cause, Duration, Effect, FileSystem, Path, pipe, Schedule, String } from 'effect';
+import { Array, Cause, Duration, Effect, FileSystem, Function, Path, pipe, Schedule, String } from 'effect';
+import { TestClock } from 'effect/testing';
 
 import { INDEX_FILE } from '#src/features/codegraph/model/codegraph-build.ts';
 
@@ -160,16 +161,84 @@ export const releaseBuild = (root: string) => {
 };
 
 /**
+ * Where the kit's background build writes its logs, relative to the checkout's root.
+ */
+export const BUILD_LOGS = '.git/harness-kit';
+
+/**
+ * The text of every log in `folder`; none while the folder or a log is missing, since a build may not have written it yet.
+ */
+const logTexts = Effect.fnUntraced(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+
+  const names = yield* fileSystem.readDirectory(folder).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed(Array.empty<string>());
+    }),
+  );
+
+  return yield* Effect.forEach(
+    names,
+    (name) => {
+      return fileSystem.readFileString(path.join(folder, name)).pipe(
+        Effect.catchReason('PlatformError', 'NotFound', () => {
+          return Effect.succeed('');
+        }),
+      );
+    },
+    {
+      concurrency: 1,
+    },
+  );
+});
+
+/**
+ * Waits, on the real clock, until a build started in the checkout at `root` has ended: no build started, or a log in
+ * `folder` holds the end line; looks every 50 milliseconds, for at most 10 seconds, and gives up quietly.
+ */
+const settledBuilds = (root: string, folder: string) => {
+  /**
+   * Whether no build started, or one ended.
+   */
+  const ended = Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const started = yield* fileSystem.exists(path.join(root, RECORDED_BUILDS));
+    const texts = yield* logTexts(folder);
+
+    return !started || Array.some(texts, String.includes('ended with exit code'));
+  });
+
+  return ended.pipe(
+    Effect.filterOrFail(Function.identity),
+    Effect.retry(
+      Schedule.spaced(Duration.millis(50)).pipe(
+        Schedule.upTo({
+          duration: Duration.seconds(10),
+        }),
+      ),
+    ),
+    Effect.ignore,
+    TestClock.withLive,
+  );
+};
+
+/**
  * A temporary git checkout without a CodeGraph index, removed with the scope, whose stand-in `codegraph` builds one
- * once released ({@link releaseBuild}) and then exits with the given code; the scope releases a build still waiting.
+ * once released ({@link releaseBuild}) and then exits with the given code. Before the scope removes the checkout, it
+ * releases a build still waiting and waits for any build a test started to end, so the build's last writes into the
+ * checkout never race the removal (#1169).
  */
 export const unindexedCheckout = Effect.fnUntraced(function* (exitCode: number) {
+  const path = yield* Path.Path;
+
   const root = yield* rootWithCodeGraph(buildingScript(exitCode), {
     '.git/HEAD': 'ref: refs/heads/main\n',
   });
 
   yield* Effect.addFinalizer(() => {
-    return Effect.ignore(releaseBuild(root));
+    return releaseBuild(root).pipe(Effect.ignore, Effect.andThen(settledBuilds(root, path.join(root, BUILD_LOGS))));
   });
 
   return root;
