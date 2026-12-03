@@ -31,15 +31,15 @@
     "@microeinhundert/oxlint-config": "*",
     "everystate": "0.4.3",
     "turbo": "2.11.13",
-    "vite-plus": "1.8.0"
+    "vite-plus": "1.9.0"
   },
   "peerDependencies": {
     "@microeinhundert/harness-kit": "*"
   },
   "overrides": {
     "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@e0b7cec",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
-    "vitest": "5.1.1"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vitest": "5.1.2"
   },
   "devEngines": {
     "packageManager": {

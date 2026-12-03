@@ -30,7 +30,7 @@
     "effect": "4.2.0",
     "postcss": "8.5.34",
     "vite-css-modules": "1.16.1",
-    "vite-plus": "1.8.0"
+    "vite-plus": "1.9.0"
   },
   "devDependencies": {
     "@effect/platform-node": "4.2.0",
@@ -39,9 +39,9 @@
     "@microeinhundert/oxlint-config": "*",
     "@microeinhundert/typescript-config": "*",
     "@types/node": "26.6.11",
-    "@vitest/coverage-v8": "5.1.1",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint-plugin-perfectionist": "5.14.0",
     "typescript": "7.0.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
   }
 }
