@@ -2,6 +2,7 @@ import { Array, Effect, FileSystem, Option, Path, String } from 'effect';
 
 import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assemble-failures.ts';
 import { LANDING_FILE, landingPage, LLMS_FILE, NOT_FOUND_FILE, notFoundPage, rootLlms, rootSitemap, SITEMAP_FILE } from '#src/app/cli/root-files.ts';
+import { FONTS_FOLDER } from '#src/app/cli/root-style.ts';
 import { projectOf } from '#src/app/vite/site-location.ts';
 import { decodeProjectMetadata, PROJECT_METADATA_FILE, type ProjectMetadata } from '#src/shared/model/project-metadata.ts';
 
@@ -112,6 +113,17 @@ const writeRootFiles = Effect.fn('writeRootFiles')(function* (out: string, proje
 });
 
 /**
+ * Copies the typeface the root pages set their text in, with its license, to `<out>/fonts/`.
+ */
+const copyFonts = Effect.fn('copyFonts')(function* (out: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const fonts = path.join(import.meta.dirname, '..', FONTS_FOLDER);
+
+  yield* fileSystem.copy(fonts, path.join(out, FONTS_FOLDER));
+});
+
+/**
  * Copies each project's built sub-site to `<out>/<project>/`, into an empty `out`.
  */
 const copySubSites = Effect.fn('copySubSites')(function* (out: string, projects: readonly DocumentedProject[]) {
@@ -140,8 +152,8 @@ const copySubSites = Effect.fn('copySubSites')(function* (out: string, projects:
 
 /**
  * Assembles the deployment in `out`: each project's built sub-site copied to `<out>/<project>/`, the page that lists the
- * projects at `/`, the root `llms.txt` that indexes them, a sitemap index of their sitemaps and the page for a path with no
- * file. `basePath` is the path the deployment is served under, with a slash at each end. It fails when no project has built
+ * projects at `/`, the root `llms.txt` that indexes them, a sitemap index of their sitemaps, the page for a path with no
+ * file and the typeface those pages are set in. `basePath` is the path the deployment is served under, with a slash at each end. It fails when no project has built
  * docs, and returns the names of the projects it assembled.
  */
 export const assemble = Effect.fn('assemble')(function* (root: string, out: string, basePath: string) {
@@ -158,6 +170,7 @@ export const assemble = Effect.fn('assemble')(function* (root: string, out: stri
   });
 
   yield* copySubSites(out, projects);
+  yield* copyFonts(out);
   yield* writeRootFiles(out, metadata, basePath);
 
   return Array.map(metadata, (entry) => {

@@ -5,102 +5,7 @@ import { Array, Effect, FileSystem, Path } from 'effect';
 import { NoDocumentedProjects, ProjectMetadataMissing } from '#src/app/cli/assemble-failures.ts';
 import { assemble, documentedProjects } from '#src/app/cli/assemble.ts';
 import { PAGES_ORIGIN } from '#src/app/vite/site-location.ts';
-import { encodeProjectMetadata } from '#src/shared/model/project-metadata.ts';
-
-/**
- * The base path the fixture deployment is served under.
- */
-const FIXTURE_BASE = '/fixture-base/';
-
-/**
- * A project's docs app in a fixture workspace: what its build leaves behind, or less.
- */
-interface FixtureApp {
-  readonly description: string;
-  readonly metadata: boolean;
-  readonly pages: boolean;
-  readonly project: string;
-  readonly title: string;
-}
-
-/**
- * Writes a file below the fixture workspace, making its folder.
- */
-const writeFixtureFile = Effect.fn('writeFixtureFile')(function* (root: string, file: string, text: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const target = path.join(root, file);
-
-  yield* fileSystem.makeDirectory(path.dirname(target), {
-    recursive: true,
-  });
-  yield* fileSystem.writeFileString(target, text);
-});
-
-/**
- * Writes the docs app of a fixture project: its manifest, and as far as its build got, its pages and metadata.
- */
-const writeApp = Effect.fn('writeApp')(function* (root: string, app: FixtureApp) {
-  const folder = `projects/${app.project}/apps/docs`;
-
-  yield* writeFixtureFile(root, `${folder}/package.json`, '{}');
-
-  if (app.pages) {
-    yield* writeFixtureFile(root, `${folder}/dist/pages/index.html`, `<html>${app.title}</html>`);
-    yield* writeFixtureFile(root, `${folder}/dist/pages/sitemap.xml`, '<urlset/>');
-  }
-
-  if (app.metadata) {
-    const text = yield* encodeProjectMetadata({
-      description: app.description,
-      project: app.project,
-      title: app.title,
-    });
-
-    yield* writeFixtureFile(root, `${folder}/dist/project.json`, text);
-  }
-});
-
-/**
- * A fixture workspace in a temporary folder, with the given docs apps, and a project that has no docs app; and a folder
- * for the deployment beside it.
- */
-const fixtureWorkspace = Effect.fn('fixtureWorkspace')(function* (apps: readonly FixtureApp[]) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const folder = yield* fileSystem.makeTempDirectoryScoped();
-  const root = path.join(folder, 'workspace');
-
-  yield* Effect.forEach(
-    apps,
-    (app) => {
-      return writeApp(root, app);
-    },
-    {
-      concurrency: 1,
-      discard: true,
-    },
-  );
-  yield* writeFixtureFile(root, 'projects/without-docs/apps/site/package.json', '{}');
-
-  return {
-    out: path.join(folder, 'deployment'),
-    root,
-  };
-});
-
-/**
- * A fully built docs app of a fixture project.
- */
-const builtApp = (project: string, title: string): FixtureApp => {
-  return {
-    description: `What ${title} is & does`,
-    metadata: true,
-    pages: true,
-    project,
-    title,
-  };
-};
+import { builtApp, FIXTURE_BASE, fixtureWorkspace, writeApp, writeFixtureFile } from '#tests/helpers/fixture-workspace.ts';
 
 layer(NodeServices.layer)('The docs assembler', (it) => {
   it.effect('finds the projects with built docs by folder and skips a project without a docs app or without built pages', () => {
@@ -143,14 +48,35 @@ layer(NodeServices.layer)('The docs assembler', (it) => {
       assert.deepStrictEqual(assembled, ['alpha', 'beta']);
       assert.strictEqual(alpha, '<html>Alpha</html>');
       assert.strictEqual(betaSitemap, '<urlset/>');
-      assert.include(landing, '<a href="/fixture-base/alpha/">Alpha</a>');
-      assert.include(landing, '<a href="/fixture-base/beta/">Beta</a>');
+      assert.include(landing, '<a class="entry" href="/fixture-base/alpha/">');
+      assert.include(landing, '<h3>Alpha</h3>');
+      assert.include(landing, '<a class="entry" href="/fixture-base/beta/">');
       assert.include(landing, 'What Alpha is &amp; does');
+      assert.include(landing, '<a href="/fixture-base/alpha/llms.txt">');
+      assert.include(landing, '<a href="/fixture-base/llms.txt">');
+      assert.include(landing, '<a href="/fixture-base/sitemap.xml">');
       assert.include(landing, '<title>Documentation</title>');
       assert.include(llms, `- [Beta](${PAGES_ORIGIN}/fixture-base/beta/llms.txt): What Beta is & does`);
       assert.include(sitemap, `<sitemap><loc>${PAGES_ORIGIN}/fixture-base/alpha/sitemap.xml</loc></sitemap>`);
       assert.include(sitemap, `<sitemap><loc>${PAGES_ORIGIN}/fixture-base/beta/sitemap.xml</loc></sitemap>`);
-      assert.include(notFound, '<a href="/fixture-base/">');
+      assert.include(notFound, 'href="/fixture-base/"');
+    });
+  });
+
+  it.effect('copies the typeface the root pages set their text in, with its license, below the deployment', () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { out, root } = yield* fixtureWorkspace([builtApp('alpha', 'Alpha')]);
+
+      yield* assemble(root, out, FIXTURE_BASE);
+      const landing = yield* fileSystem.readFileString(path.join(out, 'index.html'));
+      const notFound = yield* fileSystem.readFileString(path.join(out, '404.html'));
+      const fonts = yield* fileSystem.readDirectory(path.join(out, 'fonts'));
+
+      assert.sameMembers([...fonts], ['OFL.txt', 'schibsted-grotesk-latin-ext.woff2', 'schibsted-grotesk-latin.woff2']);
+      assert.include(landing, 'url("/fixture-base/fonts/schibsted-grotesk-latin.woff2")');
+      assert.include(notFound, 'url("/fixture-base/fonts/schibsted-grotesk-latin.woff2")');
     });
   });
 
