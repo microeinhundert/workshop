@@ -160,7 +160,7 @@ export const DUAL_THRESHOLDS: { readonly [key: string]: { readonly [key: string]
       matchCauseEffect matchCauseEffectEager matchEager matchEffect onError onExit onInterrupt
       orElseSucceed provideContext repeat replicate request retry schedule setContext tap tapCause
       tapDefect tapError timeout timeoutOption timeoutOrElse unwrapReason updateContext when
-      withLogSpan withLogger withTracer withTracerEnabled withTracerTiming
+      withLogSpan withLogger withSupervisor withTracer withTracerEnabled withTracerTiming
   `,
     3: `
       annotateLogs annotateSpans bind catchCauseFilter catchCauseIf catchTags filter filterMapEffect
@@ -221,7 +221,7 @@ export const DUAL_THRESHOLDS: { readonly [key: string]: { readonly [key: string]
   },
   Filter: {
     2: `
-      andLeft andRight compose composePassthrough mapFail or zip
+      andLeft andRight compose composePassthrough map mapFail or zip
   `,
     3: `
       zipWith
@@ -393,6 +393,14 @@ export const DUAL_THRESHOLDS: { readonly [key: string]: { readonly [key: string]
   `,
     4: `
       withPermits
+  `,
+  },
+  PathFilter: {
+    2: `
+      concat restrict
+  `,
+    3: `
+      excludes match
   `,
   },
   Pool: {
@@ -581,7 +589,14 @@ export const DUAL_THRESHOLDS: { readonly [key: string]: { readonly [key: string]
   },
   String: {
     2: `
-      at charAt charCodeAt codePointAt concat search split stripMarginWith takeLeft takeRight
+      at charAt charCodeAt codePointAt concat match matchAll repeat search split stripMarginWith
+      takeLeft takeRight
+  `,
+    3: `
+      endsWith includes indexOf lastIndexOf padEnd padStart replace replaceAll startsWith substring
+  `,
+    4: `
+      localeCompare
   `,
   },
   Struct: {
@@ -597,6 +612,11 @@ export const DUAL_THRESHOLDS: { readonly [key: string]: { readonly [key: string]
       getAndSet getAndUpdate getAndUpdateEffect getAndUpdateSome getAndUpdateSomeEffect modify
       modifyEffect modifySome modifySomeEffect set setAndGet update updateAndGet updateAndGetEffect
       updateEffect updateSome updateSomeAndGet updateSomeAndGetEffect updateSomeEffect
+  `,
+  },
+  Supervisor: {
+    2: `
+      combine
   `,
   },
   SynchronizedRef: {
@@ -851,6 +871,11 @@ export const DUAL_THRESHOLDS: { readonly [key: string]: { readonly [key: string]
       append set
   `,
   },
+  'http-api.HttpApiClient': {
+    3: `
+      securityEncode
+  `,
+  },
   'http-api.HttpApiSecurity': {
     2: `
       annotateMerge
@@ -924,6 +949,26 @@ export const DUAL_THRESHOLDS: { readonly [key: string]: { readonly [key: string]
       request
   `,
   },
+  'ui.Command': {
+    2: `
+      afterRefetch as map match withParentSpan
+  `,
+  },
+  'ui.Component': {
+    3: `
+      provide
+  `,
+  },
+  'ui.Mount': {
+    2: `
+      map
+  `,
+  },
+  'ui.UiStruct': {
+    2: `
+      evolve
+  `,
+  },
   'workers.Transferable': {
     2: `
       schema
@@ -942,6 +987,11 @@ export const DUAL_THRESHOLDS: { readonly [key: string]: { readonly [key: string]
   'workflow.Workflow': {
     2: `
       withCompensation
+  `,
+  },
+  'ui.testing.Locator': {
+    2: `
+      and inside
   `,
   },
   '@effect/ai-anthropic/AnthropicConfig': {
@@ -1226,15 +1276,15 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
       formatUriFragment
   `,
   JsonSchema: `
-      fromSchemaDraft07 fromSchemaDraft2020_12 fromSchemaOpenApi3_0 fromSchemaOpenApi3_1
-      toDocumentDraft04 toDocumentDraft07 toMultiDocumentOpenApi3_1
+      fromSchemaDraft07 fromSchemaDraft2020_12 toDocumentDraft04 toDocumentDraft07
+      toMultiDocumentOpenApi3_1
   `,
   Latch: `
       await close closeUnsafe isOpen open openUnsafe release
   `,
   Layer: `
-      build effectContext effectDiscard forkMemoMap forkMemoMapUnsafe fresh launch orDie parentSpan
-      succeedContext suspend syncContext unwrap
+      build effectContext effectDiscard fresh launch orDie parentSpan succeedContext suspend
+      syncContext unwrap
   `,
   LogLevel: `
       getOrdinal isEnabled
@@ -1286,6 +1336,9 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   `,
   Path: `
       make
+  `,
+  PathFilter: `
+      fromInput make
   `,
   Pool: `
       get stats
@@ -1406,8 +1459,8 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
       zipWithPrevious zipWithPreviousAndNext
   `,
   String: `
-      camelCase camelToSnake capitalize configCase constantCase isEmpty isNonEmpty isWellFormed
-      kebabCase kebabToSnake length linesIterator matchAll pascalCase pascalToSnake snakeCase
+      camelCase camelToSnake capitalize configCase constantCase hasNonWhitespace isEmpty isNonEmpty
+      isWellFormed kebabCase kebabToSnake length linesIterator pascalCase pascalToSnake snakeCase
       snakeToCamel snakeToKebab snakeToPascal stripMargin toLowerCase toUpperCase toWellFormed trim
       trimEnd trimStart uncapitalize
   `,
@@ -1416,6 +1469,9 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   `,
   SubscriptionRef: `
       changes get getUnsafe
+  `,
+  Supervisor: `
+      layer
   `,
   SynchronizedRef: `
       get getUnsafe
@@ -1493,6 +1549,9 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   'ai.McpSchema': `
       isParam
   `,
+  'ai.McpServer': `
+      registerToolSource toolSource
+  `,
   'ai.OpenAiStructuredOutput': `
       toCodecOpenAI
   `,
@@ -1509,6 +1568,9 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   `,
   'ai.Tool': `
       isEmptyParamsRecord
+  `,
+  'ai.TranscriptionModel': `
+      transcribe transcribeLive
   `,
   'chat.Chat': `
       withoutRetries
@@ -1657,7 +1719,7 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   `,
   'http.HttpClient': `
       circuitBreakerClassifier execute filterStatusOk isTransientResponse layerMergedContext
-      withScope
+      withBaggage withScope
   `,
   'http.HttpClientRequest': `
       acceptJson fromWeb removeHash toUrl
@@ -1669,7 +1731,7 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
       appendPreResponseHandler scopeDisableClose scopeTransferToStream toWebHandlerWith
   `,
   'http.HttpMiddleware': `
-      layerTracerDisabledForUrls logger searchParamsParser tracer withLoggerDisabled
+      baggage layerTracerDisabledForUrls logger searchParamsParser tracer withLoggerDisabled
   `,
   'http.HttpRouter': `
       provideRequest toHttpEffect
@@ -1690,7 +1752,7 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
       fromClientResponse fromWeb
   `,
   'http.HttpTraceContext': `
-      fromHeaders toHeaders
+      baggageToHeader fromHeaders toHeaders
   `,
   'http.Multipart': `
       collectUint8Array makeChannel makeConfig
@@ -1828,6 +1890,87 @@ export const UNARY_NAMES: { readonly [key: string]: string } = {
   `,
   'testing.TestClock': `
       adjust withLive
+  `,
+  'ui.Command': `
+      asNoop nameOf skipOnRestore
+  `,
+  'ui.Component': `
+      withElements
+  `,
+  'ui.MessageLog': `
+      encodeCommand encodeSend fanoutAll redactSchema
+  `,
+  'ui.Renderer': `
+      layer
+  `,
+  'ui.Router': `
+      make navigable
+  `,
+  'ui.RouterStack': `
+      layer
+  `,
+  'ui.View': `
+      children nodes ownFields slotNodes textOf toNode
+  `,
+  'ui.Virtualizer': `
+      endThreshold init
+  `,
+  'ui.html.BrowserRouter': `
+      layer layerHash
+  `,
+  'ui.html.Html': `
+      customElement
+  `,
+  'ui.html.HtmlFiles': `
+      download readAsBytes readAsDataUrl
+  `,
+  'ui.html.HtmlServer': `
+      serializeState
+  `,
+  'ui.html.HtmlServerVite': `
+      plugin
+  `,
+  'ui.html.HtmlSubscription': `
+      onAnimationFrame onConnectivity onVisibility
+  `,
+  'ui.html.Markdown': `
+      encodeDocument
+  `,
+  'ui.html.testing.HtmlLocator': `
+      click isRendered submit
+  `,
+  'ui.html.testing.HtmlPlay': `
+      fromCase
+  `,
+  'ui.html.testing.TestFiles': `
+      choose
+  `,
+  'ui.html.testing.TestImages': `
+      fail load
+  `,
+  'ui.kit.Field': `
+      fieldValidationProps
+  `,
+  'ui.kit.Positioning': `
+      arrowStyle place positionerStyle
+  `,
+  'ui.kit.TimeField': `
+      timeOfDayParts
+  `,
+  'ui.kit.Typeahead': `
+      isPrintable isTyping reset
+  `,
+  'ui.kit.VirtualKeyboard': `
+      watch
+  `,
+  'ui.testing.Locator': `
+      not textOf
+  `,
+  'ui.testing.Play': `
+      fromCase
+  `,
+  'ui.testing.TestHost': `
+      formatLog formatTimeline stub
   `,
   'workers.SharedMemory': `
       isShared

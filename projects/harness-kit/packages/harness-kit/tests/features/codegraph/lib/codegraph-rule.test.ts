@@ -216,6 +216,7 @@ layer(SESSION_STATE_LAYER)('CODEGRAPH_CONSTRUCTOR', (it) => {
       assert.strictEqual(context, `CodeGraph sync skipped: ${root} has no node_modules/.bin/codegraph. Run \`pnpm install\` in ${root}, then \`npx codegraph sync\`.`);
     });
   });
+
   it.effect('finds codegraph in pnpm’s hidden module folder and tells the agent to run it with pnpm exec', () => {
     return Effect.gen(function* () {
       const root = yield* managerCheckout('pnpm');

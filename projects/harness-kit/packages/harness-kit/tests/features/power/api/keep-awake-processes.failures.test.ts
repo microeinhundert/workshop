@@ -3,16 +3,17 @@ import { Array, Effect, Function, Match, Option, pipe, PlatformError, Predicate,
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { KeepAwakeProcesses } from '#src/features/power/api/keep-awake-processes.ts';
+import { exitedWith, signalledExit, type StandInExit, unobservedExit } from '#tests/helpers/exit-status.ts';
 
 /**
  * A spawner whose every process prints the given text and ends with the given exit.
  */
-const spawnerOf = (stdout: string, exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, PlatformError.PlatformError>) => {
+const spawnerOf = (stdout: string, exit: StandInExit) => {
   return ChildProcessSpawner.make(() => {
     return Effect.succeed(
       ChildProcessSpawner.makeHandle({
         all: Stream.empty,
-        exitCode,
+        ...exit,
         getInputFd: () => {
           return Sink.drain;
         },
@@ -81,17 +82,17 @@ const unreadableStartSpawner = (stops: Ref.Ref<readonly string[]>) => {
 
     return Match.value(script).pipe(
       Match.when(String.includes('nohup'), () => {
-        return spawnerOf('4242\n', Effect.succeed(ChildProcessSpawner.ExitCode(0))).spawn(command);
+        return spawnerOf('4242\n', exitedWith(ChildProcessSpawner.ExitCode(0))).spawn(command);
       }),
       Match.when(String.includes('lstart'), () => {
-        return spawnerOf('', Effect.fail(processFailure('Unknown', 'exitCode', new Error('ps crashed')))).spawn(command);
+        return spawnerOf('', unobservedExit(processFailure('Unknown', 'exitCode', new Error('ps crashed')))).spawn(command);
       }),
       Match.orElse(() => {
         const recorded = Ref.update(stops, (scripts) => {
           return Array.append(scripts, script);
         });
 
-        return Effect.andThen(recorded, spawnerOf('', Effect.succeed(ChildProcessSpawner.ExitCode(0))).spawn(command));
+        return Effect.andThen(recorded, spawnerOf('', exitedWith(ChildProcessSpawner.ExitCode(0))).spawn(command));
       }),
     );
   });
@@ -109,9 +110,7 @@ describe('KeepAwakeProcesses failures', () => {
 
   it.effect('a shell a signal ends fails with KeepAwakeFailed, naming the signal', () => {
     return Effect.gen(function* () {
-      const signalled = processFailure('Unknown', 'exitCode', new Error("Process interrupted due to receipt of signal: 'SIGKILL'"));
-
-      const failure = yield* startFailure(spawnerOf('', Effect.fail(signalled)));
+      const failure = yield* startFailure(spawnerOf('', signalledExit('SIGKILL')));
 
       assert.strictEqual(failure._tag, 'KeepAwakeFailed');
       assert.include(failure.message, 'SIGKILL');
@@ -120,7 +119,7 @@ describe('KeepAwakeProcesses failures', () => {
 
   it.effect('a start that prints no PID fails with KeepAwakeFailed', () => {
     return Effect.gen(function* () {
-      const failure = yield* startFailure(spawnerOf('nohup: failed\n', Effect.succeed(ChildProcessSpawner.ExitCode(0))));
+      const failure = yield* startFailure(spawnerOf('nohup: failed\n', exitedWith(ChildProcessSpawner.ExitCode(0))));
 
       assert.strictEqual(failure.message, 'The keep-awake start printed no PID (exit 0): ');
       assert.isDefined(failure.cause);
@@ -134,7 +133,7 @@ describe('KeepAwakeProcesses failures', () => {
       const info = yield* keepAwakeProcesses.inspect(4242);
 
       assert.deepStrictEqual(info, Option.none());
-    }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerOf('', Effect.succeed(ChildProcessSpawner.ExitCode(1)))));
+    }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawnerOf('', exitedWith(ChildProcessSpawner.ExitCode(1)))));
   });
 
   it.effect('a started process whose start time cannot be read is stopped again', () => {

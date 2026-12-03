@@ -124,6 +124,7 @@ layer(NodeServices.layer)('projectPackageManager', (it) => {
       assert.deepStrictEqual([first, second, fresh], ['pnpm', 'pnpm', 'bun']);
     });
   });
+
   it.effect('shares one detection among concurrent callers of one call, as the session-start checks are', () => {
     return Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

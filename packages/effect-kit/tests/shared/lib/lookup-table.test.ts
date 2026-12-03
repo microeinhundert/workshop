@@ -246,6 +246,7 @@ describe('LookupTable', () => {
 
       expectTypeOf(table.get('count')).toEqualTypeOf<number>();
       expectTypeOf(table.get('label')).toEqualTypeOf<string>();
+
       assert.isTrue(extra.isKey('extra'));
       assert.isFalse(missing.isKey('label'));
     });

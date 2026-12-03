@@ -15,6 +15,7 @@ test('captures the pages of a user with a key and no images, and removing the ke
 
   await capture.interaction('connect-disconnected', async () => {
     await page.locator('#disconnect').click();
+
     await expect(page.locator('#status')).toContainText('removed');
   });
 

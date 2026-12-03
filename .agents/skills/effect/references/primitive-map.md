@@ -2,7 +2,7 @@
 
 A map from the task a piece of code performs to the modules of the installed Effect packages that may already do it. Use it before writing a helper, a loop or a re-implementation, and when reviewing one (`effect-auditor`). It points; it is not evidence. The authority is the installed source and documentation, which the search procedure below reads.
 
-Installed: `effect@4.1.6`, `@effect/ui`, `@effect/ui-kit`, `@effect/vitest@4.1.6`, `@effect/platform-node@4.1.6` (with `@effect/platform-node-shared`), `@effect/sql-d1@4.1.6`, `@effect/sql-sqlite-node@4.1.6` and `@effect/ai-anthropic@4.1.6`.
+Installed: `effect@4.2.0`, `@effect/ui`, `@effect/ui-kit`, `@effect/vitest@4.2.0`, `@effect/platform-node@4.2.0` (with `@effect/platform-node-shared`), `@effect/sql-d1@4.2.0`, `@effect/sql-sqlite-node@4.2.0` and `@effect/ai-anthropic@4.2.0`.
 
 ## Reading the map
 

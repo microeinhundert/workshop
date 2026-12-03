@@ -20,6 +20,7 @@ const FAVORITING_TIME = 120_000;
 const favoriteAndMoveOn = async (page: Page) => {
   await pressStar(page, true);
   await moveViewer(page, 'Next image');
+
   await expect(page.locator('button[aria-pressed="true"]')).toHaveCount(0);
 };
 
@@ -41,9 +42,11 @@ test('lists the favorites from their top after the whole library was scrolled do
   test.setTimeout(FAVORITING_TIME);
 
   await page.goto('/library');
+
   await test.step(`favorite the first ${FAVORITE_COUNT} images in the viewer`, () => {
     return favoriteFirstImages(page);
   });
+
   await test.step('scroll the library down to its last image', () => {
     return scrollLibraryDown(page);
   });

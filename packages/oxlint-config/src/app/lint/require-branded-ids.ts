@@ -187,7 +187,7 @@ const isPlainIdSchemaConstant = (references: References, declarator: ESTree.Vari
 /**
  * Reports a schema field named like an id whose schema is plain text, at its schema.
  */
-const reportPlainIdSchemaField = (context: Context, references: References, property: ESTree.AssignmentTargetProperty | ESTree.BindingProperty | ESTree.ObjectProperty) => {
+const reportPlainIdSchemaField = (context: Context, references: References, property: ESTree.AssignmentTargetProperty | ESTree.BindingProperty | ESTree.ObjectMethodProperty | ESTree.ObjectProperty) => {
   if (!isPlainIdSchemaField(references, property)) {
     return;
   }

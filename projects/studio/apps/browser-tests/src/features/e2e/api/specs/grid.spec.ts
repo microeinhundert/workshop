@@ -13,8 +13,10 @@ test('gives focus back to the tile that opened the viewer after a resize moved i
 
   await test.step('resize the window to a narrow one', async () => {
     await page.setViewportSize(NARROW_WINDOW);
+
     await expect(viewerImages(page)).toBeVisible();
   });
+
   await test.step('close the viewer', () => {
     return closeViewer(page);
   });
@@ -32,16 +34,21 @@ test('gives focus back to the tile that opened the viewer, not to the tile of th
   await test.step('move to the previous image', () => {
     return moveViewer(page, 'Previous image');
   });
+
   await test.step('add the image to the favorites', () => {
     return pressStar(page, true);
   });
+
   await test.step('remove the image from the favorites', () => {
     return pressStar(page, false);
   });
+
   await test.step('resize the window to a narrow one', async () => {
     await page.setViewportSize(NARROW_WINDOW);
+
     await expect(viewerImages(page)).toBeVisible();
   });
+
   await test.step('close the viewer', () => {
     return closeViewer(page);
   });
@@ -58,10 +65,13 @@ test('gives focus back to the tile that opened the viewer when Escape closes it 
 
   await test.step('resize the window to a narrow one', async () => {
     await page.setViewportSize(NARROW_WINDOW);
+
     await expect(viewerImages(page)).toBeVisible();
   });
+
   await test.step('close the viewer with Escape', async () => {
     await page.keyboard.press('Escape');
+
     await expect(viewerImages(page)).toBeHidden();
   });
 
@@ -78,6 +88,7 @@ test('has focus inside the viewer when the request to close it commits, so the g
 
   await test.step('close the viewer with Escape', async () => {
     await page.keyboard.press('Escape');
+
     await expect(viewerImages(page)).toBeHidden();
   });
 

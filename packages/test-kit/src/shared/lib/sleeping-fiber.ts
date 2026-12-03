@@ -1,4 +1,4 @@
-import { Clock, Deferred, Duration, Effect, Function, MutableRef } from 'effect';
+import { Array, Deferred, Duration, Effect, Equivalence, type Fiber, Function, Latch, MutableRef, type Supervisor, Tuple } from 'effect';
 import { TestClock } from 'effect/testing';
 
 /**
@@ -15,60 +15,50 @@ const SETTLING_TURNS = 16;
 const WAIT_LIMIT = Duration.seconds(10);
 
 /**
- * The sleep of the test clock, which counts in `pending` each sleep no longer than `within` from its start until it
- * ends.
+ * A fiber of the effect and the latch of the test clock sleep it waits on.
  */
-const countedSleep = (clock: TestClock.TestClock, pending: MutableRef.MutableRef<number>, within: Duration.Duration) => {
-  return (duration: Duration.Duration) => {
-    if (Duration.isGreaterThan(duration, within)) {
-      return clock.sleep(duration);
-    }
+type BlockedFiber = readonly [fiber: Fiber.Fiber<unknown, unknown>, latch: Latch.Latch];
 
-    return Effect.acquireUseRelease(
-      Effect.sync(() => {
-        MutableRef.increment(pending);
-      }),
-      () => {
-        return clock.sleep(duration);
-      },
-      () => {
-        return Effect.sync(() => {
-          MutableRef.decrement(pending);
-        });
-      },
-    );
+/**
+ * A Supervisor that keeps in `blocked` each fiber of the effect that waits on a test clock sleep, with that sleep's
+ * latch, until the fiber leaves the wait.
+ */
+const sleepWatcher = (blocked: MutableRef.MutableRef<readonly BlockedFiber[]>): Supervisor.Supervisor => {
+  return {
+    onBlock: (fiber, blockedOn) => {
+      if (!Latch.isLatch(blockedOn)) {
+        return;
+      }
+
+      MutableRef.update(blocked, Array.append<BlockedFiber>([fiber, blockedOn]));
+    },
+    onEnd: Function.constVoid,
+    onStart: Function.constVoid,
+    onUnblock: (fiber) => {
+      MutableRef.update(
+        blocked,
+        Array.filter(([waiting]) => {
+          return waiting !== fiber;
+        }),
+      );
+    },
   };
 };
 
 /**
- * The test clock, which counts in `pending` the sleeps of an effect no longer than `within` until they end. It keeps
- * every method of the test clock, so the effect may still read the live clock with `TestClock.withLive`.
+ * Whether a fiber of the effect waits on a test clock sleep that ends no later than `within` from the clock's current
+ * time.
  */
-const watchedClock = (clock: TestClock.TestClock, pending: MutableRef.MutableRef<number>, within: Duration.Duration): TestClock.TestClock => {
-  return {
-    adjust: (duration) => {
-      return clock.adjust(duration);
-    },
-    currentTimeMillis: clock.currentTimeMillis,
-    currentTimeMillisUnsafe: () => {
-      return clock.currentTimeMillisUnsafe();
-    },
-    currentTimeNanos: clock.currentTimeNanos,
-    currentTimeNanosUnsafe: () => {
-      return clock.currentTimeNanosUnsafe();
-    },
-    monotonicTimeNanos: clock.monotonicTimeNanos,
-    monotonicTimeNanosUnsafe: () => {
-      return clock.monotonicTimeNanosUnsafe();
-    },
-    setTime: (timestamp) => {
-      return clock.setTime(timestamp);
-    },
-    sleep: countedSleep(clock, pending, within),
-    withLive: (live) => {
-      return clock.withLive(live);
-    },
-  };
+const sleepsWithin = (clock: TestClock.TestClock, within: Duration.Duration, blocked: MutableRef.MutableRef<readonly BlockedFiber[]>) => {
+  return Effect.sync(() => {
+    const { sleeps, timestamp } = clock.stateUnsafe();
+    const deadline = timestamp + Duration.toMillis(within);
+    const latches = Array.map(MutableRef.get(blocked), Tuple.get(1));
+
+    return Array.some(sleeps, ([end, latch]) => {
+      return end <= deadline && Array.containsWith(Equivalence.strictEqual<Latch.Latch>())(latches, latch);
+    });
+  });
 };
 
 /**
@@ -81,17 +71,16 @@ const watchedClock = (clock: TestClock.TestClock, pending: MutableRef.MutableRef
  * deadline's work starts stays the way to wait. The fiber is given at once when the effect ends first. When no such
  * timer is pending within `limit` on the real clock, the test fails with a defect naming the timer it waited for.
  *
- * The turn counting is a documented limit of Effect 4.1.6, whose `TestClock` (like 4.1.7) exposes no pending sleeps, so
- * the wrapper cannot tell two equal timers apart. Effect 4.2.0 adds `TestClock.stateUnsafe()`, which returns the clock's
- * `timestamp` and its `sleeps` (each deadline with the `Latch` its fiber waits on, soonest first); adopting it means
- * upgrading Effect, and `watchedClock` then has to carry `stateUnsafe` too.
+ * The effect runs under a Supervisor that records the latch each of its fibers waits on, and `TestClock.stateUnsafe()`
+ * lists every sleep on the test clock by its deadline and latch, so a sleep counts only when a fiber of the effect waits
+ * on it; a sleep of other work on the same clock, before or during the wait, is left out.
  */
 export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, Requirements>(effect: Effect.Effect<Success, Failure, Requirements>, within: Duration.Duration = Duration.infinity, limit: Duration.Duration = WAIT_LIMIT) {
   const clock = yield* TestClock.testClockWith(Effect.succeed);
-  const pending = MutableRef.make(0);
+  const blocked = MutableRef.make<readonly BlockedFiber[]>([]);
   const ended = yield* Deferred.make<void>();
 
-  const fiber = yield* effect.pipe(Effect.ensuring(Deferred.succeed(ended, undefined)), Effect.provideService(Clock.Clock, watchedClock(clock, pending, within)), Effect.forkChild);
+  const fiber = yield* effect.pipe(Effect.ensuring(Deferred.succeed(ended, undefined)), Effect.withSupervisor(sleepWatcher(blocked)), Effect.forkChild);
 
   /**
    * Whether, after the scheduler ran everything else it could, the effect waits on a timer or has ended.
@@ -100,10 +89,11 @@ export const forkUntilSleeping = Effect.fnUntraced(function* <Success, Failure, 
     Effect.repeat({
       times: SETTLING_TURNS,
     }),
-    Effect.andThen(Deferred.isDone(ended)),
-    Effect.map((done) => {
-      return done || MutableRef.get(pending) > 0;
-    }),
+    Effect.andThen(
+      Effect.zipWith(Deferred.isDone(ended), sleepsWithin(clock, within, blocked), (done, sleeping) => {
+        return done || sleeping;
+      }),
+    ),
   );
 
   yield* Effect.repeat(settled, {

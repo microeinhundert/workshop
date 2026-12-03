@@ -157,6 +157,7 @@ describe('Case settlement', () => {
       assert.deepStrictEqual(settlement.outcome, FAILED);
     });
   });
+
   it.effect('leaves a case inconclusive, running nothing, when its author cannot write the first spec', () => {
     return Effect.gen(function* () {
       const { ran, run } = yield* browser([]);

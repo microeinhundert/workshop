@@ -47,7 +47,8 @@ const recordingSpawner = Effect.fnUntraced(function* (pids: Ref.Ref<readonly num
 });
 
 /**
- * A spawner whose process ends with no output and whose exit cannot be observed: its `exitCode` fails with the given error.
+ * A spawner whose process ends with no output and whose exit cannot be observed: its `exitCode` and `exitStatus` fail
+ * with the given error.
  */
 const failingExitSpawner = (failure: PlatformError.PlatformError) => {
   return ChildProcessSpawner.make(() => {
@@ -55,6 +56,7 @@ const failingExitSpawner = (failure: PlatformError.PlatformError) => {
       ChildProcessSpawner.makeHandle({
         all: Stream.empty,
         exitCode: Effect.fail(failure),
+        exitStatus: Effect.fail(failure),
         getInputFd: () => {
           return Sink.drain;
         },
@@ -86,11 +88,6 @@ const exitFailure = (tag: PlatformError.SystemErrorTag, method: string, cause: u
     module: 'ChildProcess',
   });
 };
-
-/**
- * What the spawner says of a process that a signal ended.
- */
-const SIGNAL_TEXT = "Process interrupted due to receipt of signal: 'SIGKILL'";
 
 /**
  * The failure of `runProcess` when the exit of the process fails with the given error.
@@ -179,12 +176,6 @@ layer(NodeServices.layer, {
         assert.instanceOf(failure, ProcessSignalled);
         assert.strictEqual(failure.signal, 'SIGTERM');
         assert.include(failure.message, 'SIGTERM');
-
-        const { cause } = failure;
-        const reason = PlatformError.isPlatformError(cause) ? cause.reason : undefined;
-
-        assert.strictEqual(reason?._tag, 'Unknown');
-        assert.strictEqual(reason?.method, 'exitCode');
       });
     },
     {
@@ -193,58 +184,13 @@ layer(NodeServices.layer, {
   );
 
   it.effect(
-    'keeps the platform error of an exit that failed for another reason than a signal',
+    'keeps the platform error of an exit that could not be observed',
     () => {
       return Effect.gen(function* () {
         const lost = exitFailure('Unknown', 'exitCode', new Error('Process was lost'));
         const failure = yield* failureOfExit(lost);
 
         assert.strictEqual(failure, lost);
-      });
-    },
-    {
-      timeout: Duration.toMillis(CASE_TIMEOUT),
-    },
-  );
-
-  it.effect(
-    'keeps the platform error of an exit whose cause is no Error, though it says a signal ended it',
-    () => {
-      return Effect.gen(function* () {
-        const bare = exitFailure('Unknown', 'exitCode', SIGNAL_TEXT);
-        const failure = yield* failureOfExit(bare);
-
-        assert.strictEqual(failure, bare);
-      });
-    },
-    {
-      timeout: Duration.toMillis(CASE_TIMEOUT),
-    },
-  );
-
-  it.effect(
-    'keeps the platform error of a classified exit error, whatever it says',
-    () => {
-      return Effect.gen(function* () {
-        const classified = exitFailure('NotFound', 'exitCode', new Error(SIGNAL_TEXT));
-        const failure = yield* failureOfExit(classified);
-
-        assert.strictEqual(failure, classified);
-      });
-    },
-    {
-      timeout: Duration.toMillis(CASE_TIMEOUT),
-    },
-  );
-
-  it.effect(
-    'keeps the platform error of a failure of another operation than the exit, whatever it says',
-    () => {
-      return Effect.gen(function* () {
-        const otherMethod = exitFailure('Unknown', 'kill', new Error(SIGNAL_TEXT));
-        const failure = yield* failureOfExit(otherMethod);
-
-        assert.strictEqual(failure, otherMethod);
       });
     },
     {

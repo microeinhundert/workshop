@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Array, Effect, Function, Match, Option, Ref, Result, Runtime, Sink, Stream } from 'effect';
+import { Array, Data, Effect, Function, Match, Option, Ref, Result, Runtime, Sink, Stream } from 'effect';
 import { type ChildProcess, ChildProcessSpawner, type CommandLine } from 'effect/process';
 import { TestConsole } from 'effect/testing';
 
@@ -29,6 +29,11 @@ const exitingSpawner = (commands: Ref.Ref<readonly ChildProcess.Command[]>, exit
       ChildProcessSpawner.makeHandle({
         all: Stream.empty,
         exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
+        exitStatus: Effect.succeed(
+          Data.taggedEnum<ChildProcessSpawner.ExitStatus>().Exited({
+            code: ChildProcessSpawner.ExitCode(exitCode),
+          }),
+        ),
         getInputFd: () => {
           return Sink.drain;
         },

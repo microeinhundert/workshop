@@ -37,6 +37,7 @@ const completedGroup = async (page: Page) => {
   await page.goto(await linkOf(page, 'main a[data-state="ready"]'));
   await page.locator('button[aria-label="Details"]').click();
   await page.locator('#repeat').click();
+
   await expect(page.locator('#repeat-notice')).not.toBeEmpty();
   await expect
     .poll(() => {
@@ -60,6 +61,7 @@ test('captures a completed group, made by repeating a result, and its addition d
   // The groups page reads each group's saved summary, which a poll of its images refreshes and the listing never makes:
   // the group's own page polls, so it is opened first and the card then says "N ready" like the group does.
   await page.goto(groupPath);
+
   await expect(page.locator('main')).toContainText('2 ready', {
     timeout: 30_000,
   });
@@ -81,6 +83,7 @@ test('captures a completed group, made by repeating a result, and its addition d
 
   await capture.interaction('addition-dialog', async () => {
     await page.locator('#add-images').click();
+
     await expect(page.getByRole('dialog').locator('#addition-title')).toBeVisible();
   });
 });

@@ -46,8 +46,10 @@ const searchAndScrollDown = async (page: Page) => {
   await openFilters(page);
   await searchBox(page).pressSequentially(SEARCH_WORDS);
   await closeFilters(page);
+
   await expect(searchChip(page)).toBeVisible();
   await expect(snapshotTile(page, 'Biergarten 7')).toBeVisible();
+
   await focusOn(snapshotTile(page, 'Biergarten 7'));
   await page.waitForTimeout(SCROLL_SETTLE_TIME);
 
@@ -69,6 +71,7 @@ const openGalleryOnPhone = async (page: Page) => {
 
 test('opens a snapshot, moves to the next and closes the lightbox, keeping the scroll position and the filters', async ({ page }) => {
   test.setTimeout(TEST_TIME);
+
   await openGalleryOnPhone(page);
 
   const scrolledTo = await searchAndScrollDown(page);
@@ -76,10 +79,12 @@ test('opens a snapshot, moves to the next and closes the lightbox, keeping the s
   await test.step('open the seventh snapshot', () => {
     return openLightbox(page, 7);
   });
+
   await test.step('move to the next snapshot', async () => {
     await page.keyboard.press('ArrowRight');
     await expectLightboxOn(page, 8);
   });
+
   await lightboxControl(page, 'Close snapshot').press('Enter');
   await expectLightboxClosed(page);
 

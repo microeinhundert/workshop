@@ -42,6 +42,23 @@ it.effect('given a deadline, waits past longer timers the effect starts before t
   });
 });
 
+it.effect('leaves out a timer of other work on the clock, started before the effect or while it waits', () => {
+  return Effect.gen(function* () {
+    yield* Duration.seconds(1).pipe(Effect.sleep, Effect.forkChild);
+    yield* realWork.pipe(Effect.andThen(Effect.sleep(Duration.seconds(2))), Effect.forkChild);
+    yield* Effect.yieldNow;
+
+    const defect = yield* forkUntilSleeping(Effect.never, Duration.seconds(5), Duration.millis(50)).pipe(
+      Effect.as(''),
+      Effect.catchDefect((cause) => {
+        return Effect.succeed(globalThis.String(cause));
+      }),
+    );
+
+    assert.include(defect, 'no sleep of at most 5s was pending');
+  });
+});
+
 it.effect('gives the fiber of an effect that ends without sleeping', () => {
   return Effect.gen(function* () {
     const fiber = yield* forkUntilSleeping(realWork.pipe(Effect.as('done')));

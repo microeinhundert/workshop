@@ -196,6 +196,7 @@ layer(Layer.merge(SESSION_STATE_LAYER, structuredLogs), {
       assert.deepStrictEqual(Array.sort(Array.map(decisions, tagOf), Order.String), ['Allow', 'Context']);
     });
   });
+
   it.effect('logs worktree_check_mark_failed with the Policy and the problem when the mark fails or dies', () => {
     return Effect.gen(function* () {
       const { worktree } = yield* repositoryWithWorktree(true);
