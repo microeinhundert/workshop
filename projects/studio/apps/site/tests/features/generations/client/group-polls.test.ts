@@ -1,6 +1,7 @@
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Fiber, Stream } from 'effect';
-import { TestClock } from 'effect/testing';
+import { structuredLogs } from '@microeinhundert/test-kit/features/logs/lib/structured-logs.ts';
+import { Array, Effect, Fiber, Layer, Predicate, Stream } from 'effect';
+import { TestClock, TestConsole } from 'effect/testing';
 
 import { pollGroups } from '#src/features/generations/client/group-polls.ts';
 import { pageGroups } from '#src/features/generations/model/group-folders.ts';
@@ -23,7 +24,7 @@ const listedReady = Effect.gen(function* () {
   });
 });
 
-layer(studioClientLayer, {
+layer(Layer.merge(studioClientLayer, structuredLogs), {
   buildPerTest: true,
 })('Group polls', (it) => {
   it.effect('bring the saved summary of the groups they poll up to date, which reading the listing alone never does', () => {
@@ -69,8 +70,14 @@ layer(studioClientLayer, {
 
       yield* pollGroups(dyingClient, [dying, ref]);
       const ready = yield* listedReady;
+      const lines = yield* TestConsole.logLines;
 
       assert.deepStrictEqual(ready, [2]);
+      assert.isTrue(
+        Array.some(lines, (line) => {
+          return Predicate.hasProperty(line, 'message') && line.message === 'group_poll_failed';
+        }),
+      );
     });
   });
 
