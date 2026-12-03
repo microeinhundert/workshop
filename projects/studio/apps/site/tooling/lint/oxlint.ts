@@ -47,6 +47,8 @@ export const SITE_LINT: OxlintConfig = {
     'house/single-service-module': 'error',
     'site/hexagonal-architecture': 'error',
     // `settleCall` lives in the Site (`src/shared/model/call-failure.ts`), so only the Site's commands can settle with it.
+    // A `client/` module's helpers run inside commands, so a bare `Effect.ignore` there is as silent as one in a command: `ignoreLogged` and `ignoreCauseLogged`.
+    'studio/no-bare-ignore-in-client-module': 'error',
     'studio/require-settle-call': 'error',
     // Every statement of a per-user SQL adapter names `user_id`; one scoped elsewhere or global carries `studio-allow-unscoped-sql`.
     'studio/require-user-scoped-sql': 'error',
