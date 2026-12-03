@@ -1,20 +1,19 @@
 import { Array, type Duration, Effect, Function, Match, PlatformError, Ref, Sink, Stream } from 'effect';
 import { ChildProcessSpawner } from 'effect/process';
 
-import { exitStatusOf } from '#tests/helpers/exit-status.ts';
+import { exitedWith, lastingExit, signalledExit, type StandInExit } from '#tests/helpers/exit-status.ts';
 
 /**
  * A spawner whose every process has the given standard output and standard error and whose exit is the given effect;
  * each spawn first runs `spawned`.
  */
-const spawnerOf = (exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, PlatformError.PlatformError>, output: Stream.Stream<Uint8Array, PlatformError.PlatformError>, spawned: Effect.Effect<unknown> = Effect.void) => {
+const spawnerOf = (exit: StandInExit, output: Stream.Stream<Uint8Array, PlatformError.PlatformError>, spawned: Effect.Effect<unknown> = Effect.void) => {
   return ChildProcessSpawner.make(() => {
     return Effect.as(
       spawned,
       ChildProcessSpawner.makeHandle({
         all: output,
-        exitCode,
-        exitStatus: exitStatusOf(exitCode),
+        ...exit,
         getInputFd: () => {
           return Sink.drain;
         },
@@ -36,24 +35,7 @@ const spawnerOf = (exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, Platfor
 /**
  * A spawner whose processes never write and never exit.
  */
-export const hangingSpawner = spawnerOf(Effect.never, Stream.never);
-
-/**
- * What the spawner says of a process that a signal ended.
- */
-const SIGNAL_TEXT = "Process interrupted due to receipt of signal: 'SIGKILL'";
-
-/**
- * A failure of the exit of a process, of the given kind, with the given cause.
- */
-const exitFailure = (tag: PlatformError.SystemErrorTag, cause: unknown) => {
-  return PlatformError.systemError({
-    _tag: tag,
-    cause,
-    method: 'exitCode',
-    module: 'ChildProcess',
-  });
-};
+export const hangingSpawner = spawnerOf(lastingExit(Effect.never), Stream.never);
 
 /**
  * A spawner that cannot start a process: its spawn fails as Node's does for a program that is not there, before anything
@@ -74,19 +56,19 @@ export const unspawnableSpawner = ChildProcessSpawner.make(() => {
  * interrupts its caller during that pause, once the process runs.
  */
 export const pausingSpawner = (pause: Duration.Duration) => {
-  return spawnerOf(Effect.andThen(Effect.sleep(pause), Effect.never), Stream.empty);
+  return spawnerOf(lastingExit(pause.pipe(Effect.sleep, Effect.andThen(Effect.never))), Stream.empty);
 };
 
 /**
  * A spawner whose processes write nothing and are ended by `SIGKILL`.
  */
-export const signalledSpawner = spawnerOf(Effect.fail(exitFailure('Unknown', new Error(SIGNAL_TEXT))), Stream.empty);
+export const signalledSpawner = spawnerOf(signalledExit('SIGKILL'), Stream.empty);
 
 /**
  * A spawner whose processes print the given text to standard output, and standard error, and exit with code 0.
  */
 export const printingSpawner = (text: string) => {
-  return spawnerOf(Effect.succeed(ChildProcessSpawner.ExitCode(0)), Stream.encodeText(Stream.make(text)));
+  return spawnerOf(exitedWith(ChildProcessSpawner.ExitCode(0)), Stream.encodeText(Stream.make(text)));
 };
 
 /**
