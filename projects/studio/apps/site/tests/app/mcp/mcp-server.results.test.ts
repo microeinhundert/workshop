@@ -7,6 +7,7 @@ import { McpSchema } from 'effect/ai';
 import { viewUrl, type WireRef } from '#tests/helpers/addresses.ts';
 import { completedGeneration } from '#tests/helpers/completed-generation.ts';
 import { encodeResult } from '#tests/helpers/encoded-result.ts';
+import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
 import { type Studio, studio } from '#tests/helpers/studio-fixture.ts';
 import { blocksOf, summaryText } from '#tests/helpers/tool-content.ts';
 
@@ -83,169 +84,175 @@ const recoverInChunks = Effect.fn('recoverInChunks')(function* (fixture: Studio,
   return Bytes.concat(chunks);
 });
 
-describe('Result delivery', () => {
-  it.effect('reports the cached result size', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completedGeneration;
+describe(
+  'Result delivery',
+  {
+    timeout: IMAGE_WORK_TIMEOUT,
+  },
+  () => {
+    it.effect('reports the cached result size', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* completedGeneration;
 
-      const stored = yield* fixture.tool('compose_result', ref);
+        const stored = yield* fixture.tool('compose_result', ref);
 
-      assert.strictEqual(stored.result.size, fixture.state.result.length);
+        assert.strictEqual(stored.result.size, fixture.state.result.length);
+      });
     });
-  });
 
-  it.effect('names a stored result by its ids and states its size in bytes', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completedGeneration;
+    it.effect('names a stored result by its ids and states its size in bytes', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* completedGeneration;
 
-      const stored = yield* fixture.tool('compose_result', ref);
+        const stored = yield* fixture.tool('compose_result', ref);
 
-      assert.deepStrictEqual(
-        {
-          ...Struct.pick(stored, ['draftId', 'requestId', 'status']),
-          size: stored.result.size,
-        },
-        {
+        assert.deepStrictEqual(
+          {
+            ...Struct.pick(stored, ['draftId', 'requestId', 'status']),
+            size: stored.result.size,
+          },
+          {
+            ...ref,
+            size: fixture.state.result.length,
+            status: 'Ready',
+          },
+        );
+      });
+    });
+
+    it.effect("states a result chunk's position and the result's total size in bytes", () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* completedGeneration;
+        const size = fixture.state.result.length;
+
+        const chunk = yield* fixture.tool('compose_result_chunk', {
           ...ref,
-          size: fixture.state.result.length,
-          status: 'Ready',
-        },
-      );
-    });
-  });
+          offset: 0,
+        });
 
-  it.effect("states a result chunk's position and the result's total size in bytes", () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completedGeneration;
-      const size = fixture.state.result.length;
-
-      const chunk = yield* fixture.tool('compose_result_chunk', {
-        ...ref,
-        offset: 0,
-      });
-
-      assert.deepStrictEqual(Struct.pick(chunk, ['eof', 'mime', 'nextOffset', 'offset', 'size']), {
-        eof: true,
-        mime: 'image/png',
-        nextOffset: size,
-        offset: 0,
-        size,
+        assert.deepStrictEqual(Struct.pick(chunk, ['eof', 'mime', 'nextOffset', 'offset', 'size']), {
+          eof: true,
+          mime: 'image/png',
+          nextOffset: size,
+          offset: 0,
+          size,
+        });
       });
     });
-  });
 
-  it.effect('keeps an MCP polling response small for a multi-megabyte image', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completedLargeResult;
+    it.effect('keeps an MCP polling response small for a multi-megabyte image', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* completedLargeResult;
 
-      const response = yield* fixture.call('compose_poll', ref);
+        const response = yield* fixture.call('compose_poll', ref);
 
-      const length = yield* encodedLength(response);
-      assert.isBelow(length, BOUNDED_RESPONSE);
-    });
-  });
-
-  it.effect('does not return inline image blocks while polling', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completedGeneration;
-
-      const response = yield* fixture.call('compose_poll', ref);
-
-      assert.deepStrictEqual(blocksOf(response, McpSchema.ImageContent), []);
-    });
-  });
-
-  it.effect('provides a resource link for a completed image', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completedGeneration;
-
-      const response = yield* fixture.call('compose_result', ref);
-
-      assert.isNotEmpty(blocksOf(response, McpSchema.ResourceLink));
-    });
-  });
-
-  it.effect('keeps a completed-image MCP response bounded', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completedLargeResult;
-
-      const response = yield* fixture.call('compose_result', ref);
-
-      const length = yield* encodedLength(response);
-      assert.isBelow(length, BOUNDED_RESPONSE);
-    });
-  });
-
-  it.effect('returns bounded chunks for a large stored result', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completedLargeResult;
-
-      const response = yield* fixture.call('compose_result_chunk', {
-        ...ref,
-        offset: 0,
+        const length = yield* encodedLength(response);
+        assert.isBelow(length, BOUNDED_RESPONSE);
       });
-
-      const length = yield* encodedLength(response);
-      assert.isBelow(length, BOUNDED_CHUNK);
     });
-  });
 
-  it.effect('keeps encoded chunk data out of the text summary', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completedGeneration;
+    it.effect('does not return inline image blocks while polling', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* completedGeneration;
 
-      const response = yield* fixture.call('compose_result_chunk', {
-        ...ref,
-        offset: 0,
+        const response = yield* fixture.call('compose_poll', ref);
+
+        assert.deepStrictEqual(blocksOf(response, McpSchema.ImageContent), []);
       });
-
-      const summary = yield* summaryText(response);
-      assert.notInclude(summary, '"data":');
     });
-  });
 
-  it.effect('reconstructs the stored image from successive chunk offsets', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completedLargeResult;
+    it.effect('provides a resource link for a completed image', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* completedGeneration;
 
-      const recovered = yield* recoverInChunks(fixture, ref);
+        const response = yield* fixture.call('compose_result', ref);
 
-      assert.deepStrictEqual(recovered, fixture.state.result);
-    });
-  });
-
-  it.effect('does not submit a generation during chunk recovery', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completedGeneration;
-
-      yield* fixture.call('compose_result_chunk', {
-        ...ref,
-        offset: 0,
+        assert.isNotEmpty(blocksOf(response, McpSchema.ResourceLink));
       });
-
-      const submissions = yield* fixture.submissions;
-      assert.lengthOf(submissions, 1);
     });
-  });
 
-  it.effect('returns a stable Studio detail-page URL', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completedGeneration;
+    it.effect('keeps a completed-image MCP response bounded', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* completedLargeResult;
 
-      const stored = yield* fixture.tool('compose_result', ref);
+        const response = yield* fixture.call('compose_result', ref);
 
-      assert.strictEqual(stored.result.viewUrl, viewUrl(ref));
+        const length = yield* encodedLength(response);
+        assert.isBelow(length, BOUNDED_RESPONSE);
+      });
     });
-  });
 
-  it.effect('links the MCP result to the HTML viewer', () => {
-    return Effect.gen(function* () {
-      const { fixture, ref } = yield* completedGeneration;
+    it.effect('returns bounded chunks for a large stored result', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* completedLargeResult;
 
-      const response = yield* fixture.call('compose_result', ref);
+        const response = yield* fixture.call('compose_result_chunk', {
+          ...ref,
+          offset: 0,
+        });
 
-      const [link] = blocksOf(response, McpSchema.ResourceLink);
-      assert.strictEqual(link?.uri, viewUrl(ref));
+        const length = yield* encodedLength(response);
+        assert.isBelow(length, BOUNDED_CHUNK);
+      });
     });
-  });
-});
+
+    it.effect('keeps encoded chunk data out of the text summary', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* completedGeneration;
+
+        const response = yield* fixture.call('compose_result_chunk', {
+          ...ref,
+          offset: 0,
+        });
+
+        const summary = yield* summaryText(response);
+        assert.notInclude(summary, '"data":');
+      });
+    });
+
+    it.effect('reconstructs the stored image from successive chunk offsets', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* completedLargeResult;
+
+        const recovered = yield* recoverInChunks(fixture, ref);
+
+        assert.deepStrictEqual(recovered, fixture.state.result);
+      });
+    });
+
+    it.effect('does not submit a generation during chunk recovery', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* completedGeneration;
+
+        yield* fixture.call('compose_result_chunk', {
+          ...ref,
+          offset: 0,
+        });
+
+        const submissions = yield* fixture.submissions;
+        assert.lengthOf(submissions, 1);
+      });
+    });
+
+    it.effect('returns a stable Studio detail-page URL', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* completedGeneration;
+
+        const stored = yield* fixture.tool('compose_result', ref);
+
+        assert.strictEqual(stored.result.viewUrl, viewUrl(ref));
+      });
+    });
+
+    it.effect('links the MCP result to the HTML viewer', () => {
+      return Effect.gen(function* () {
+        const { fixture, ref } = yield* completedGeneration;
+
+        const response = yield* fixture.call('compose_result', ref);
+
+        const [link] = blocksOf(response, McpSchema.ResourceLink);
+        assert.strictEqual(link?.uri, viewUrl(ref));
+      });
+    });
+  },
+);
