@@ -1,4 +1,4 @@
-import { Config, Duration, Effect, Exit, Number, Option } from 'effect';
+import { Config, Duration, Effect, Exit, Option } from 'effect';
 import { HttpClientResponse, HttpIncomingMessage } from 'effect/http';
 
 import { OPENVERSE } from '#src/features/openverse/api/openverse-answers.ts';
@@ -103,7 +103,7 @@ export const tokenLifetime = (exit: Exit.Exit<TokenAnswer, unknown>) => {
         return Duration.zero;
       },
       onSome: (token) => {
-        return Duration.seconds(Number.max(0, token.expires_in - Duration.toSeconds(TOKEN_MARGIN)));
+        return Duration.max(Duration.zero, Duration.subtract(Duration.seconds(token.expires_in), TOKEN_MARGIN));
       },
     }),
   });

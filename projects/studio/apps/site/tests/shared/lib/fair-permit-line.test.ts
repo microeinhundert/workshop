@@ -280,7 +280,7 @@ describe('Fair permit line', () => {
 
       const ran = yield* Ref.make(false);
       yield* Ref.set(ran, true).pipe(underPermitOf(line), Effect.forkScoped);
-      yield* TestClock.adjust(Duration.millis(Duration.toMillis(MAX_WAIT) / 2));
+      yield* TestClock.adjust(Duration.times(MAX_WAIT, 0.5));
       const behindRan = yield* Ref.get(ran);
 
       assert.isFalse(behindRan);

@@ -15,7 +15,7 @@ import { resultCardOf } from '#tests/helpers/result-card-meta.ts';
  * How long the abort of a card read may take to end it: a second less than {@link MAX_PERMIT_IO}, past which the
  * read's own I/O timeout would end it, so a read that ends sooner ended by the abort.
  */
-const ABORT_ENDS_READ = Duration.millis(Duration.toMillis(MAX_PERMIT_IO) - 1000);
+const ABORT_ENDS_READ = Duration.subtract(MAX_PERMIT_IO, Duration.seconds(1));
 
 /**
  * The tile previews a group's card reads, which a group whose standard previews are prepared does not render again

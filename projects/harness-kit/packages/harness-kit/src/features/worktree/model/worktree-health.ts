@@ -91,7 +91,13 @@ export const worktreeHealthSettings = (options: WorktreeHealthOptions): Worktree
   return {
     deadline: sessionStartDeadline(Option.fromUndefinedOr(options.deadlineMillis)),
     lowDisk: options.lowDisk ?? DEFAULT_LOW_DISK,
-    measureTimeout: Duration.millis(options.measureMillis ?? Duration.toMillis(DEFAULT_MEASURE_TIMEOUT)),
+    measureTimeout: pipe(
+      Option.fromUndefinedOr(options.measureMillis),
+      Option.match({
+        onNone: Function.constant(DEFAULT_MEASURE_TIMEOUT),
+        onSome: Duration.millis,
+      }),
+    ),
     worktreesFolder: options.worktreesFolder ?? DEFAULT_WORKTREES_FOLDER,
   };
 };
