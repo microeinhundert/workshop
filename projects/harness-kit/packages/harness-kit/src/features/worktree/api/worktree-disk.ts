@@ -73,6 +73,19 @@ export interface InstallSearch {
 }
 
 /**
+ * The names in a folder; none when it does not exist.
+ */
+const namesIn = Effect.fnUntraced(function* (folder: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+
+  return yield* fileSystem.readDirectory(folder).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed(Array.empty<string>());
+    }),
+  );
+});
+
+/**
  * The `node_modules` folders of the checkout's worktrees other than the main checkout and the one at `root`: those git
  * registers, wherever they are, and those below `<mainRoot>/<worktreesFolder>`, which also covers one git no longer
  * lists; each folder once, however its path was spelled, and none for a checkout without any.
@@ -81,7 +94,8 @@ const worktreeModules = Effect.fnUntraced(function* ({ mainRoot, root, worktrees
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const worktrees = path.resolve(mainRoot, worktreesFolder);
-  const names = yield* Effect.orElseSucceed(fileSystem.readDirectory(worktrees), Array.empty<string>);
+
+  const names = yield* namesIn(worktrees);
   const registered = yield* Effect.orElseSucceed(registeredWorktrees(mainRoot), Array.empty<string>);
 
   const modules = pipe(

@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Option, Order, Path, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Order, Path, String } from 'effect';
 
 import { sessionVariable } from '#src/shared/lib/session-variable.ts';
 import { liesWithin } from '#src/shared/model/path-containment.ts';
@@ -18,7 +18,11 @@ const realOrGiven = Effect.fnUntraced(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  return yield* fileSystem.realPath(folder).pipe(Effect.orElseSucceed(Function.constant(path.resolve(folder))));
+  return yield* fileSystem.realPath(folder).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed(path.resolve(folder));
+    }),
+  );
 });
 
 /**

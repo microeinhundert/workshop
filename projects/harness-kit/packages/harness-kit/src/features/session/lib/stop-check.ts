@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Function, Option } from 'effect';
+import { Array, Effect, FileSystem, Option } from 'effect';
 
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
@@ -54,7 +54,12 @@ const MARKERS = 'stop';
  */
 const runningAgents = Effect.fnUntraced(function* (input: StopInput) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const transcript = yield* fileSystem.readFileString(input.transcriptPath).pipe(Effect.orElseSucceed(Function.constant('')));
+
+  const transcript = yield* fileSystem.readFileString(input.transcriptPath).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed('');
+    }),
+  );
 
   return runningBackgroundAgents(transcript);
 });
