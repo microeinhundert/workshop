@@ -13,11 +13,11 @@
     "test": {
       "description": "Runs every suite, including those that run the bundled bin and load the bundled entries from dist/.",
       "dependsOn": ["$TURBO_EXTENDS$", "build"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/harness.config.ts"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/harness.config.ts", "$TURBO_ROOT$/.github/workflows/**", "$TURBO_ROOT$/package.json"]
     },
     "test:coverage": {
       "dependsOn": ["$TURBO_EXTENDS$", "build"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/harness.config.ts"]
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/harness.config.ts", "$TURBO_ROOT$/.github/workflows/**", "$TURBO_ROOT$/package.json"]
     },
     "typecheck": {
       "description": "Type-checks the package and the repository's own harness.config.ts, which import the kit by its name and so read its types from the declarations the build writes into dist/.",

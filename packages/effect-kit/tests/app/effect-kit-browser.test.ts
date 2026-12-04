@@ -3,11 +3,9 @@ import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Order, Path, Schema, Struct } from 'effect';
 
 /**
- * The exports of the package's entry that the browser entry leaves out: what runs a child process, which only Node can,
- * and the gzip measurement, which only build and test tooling runs and whose service and layer definitions stay in a
- * bundle even when nothing reads them (#990).
+ * The exports of the package's entry that the browser entry leaves out: what runs a child process, which only Node can.
  */
-const BROWSER_LEFT_OUT = ['GzipCompressor', 'GzipFailed', 'ProcessSignalled', 'gzippedSize', 'platformGzip', 'runProcess'];
+const BROWSER_LEFT_OUT = ['ProcessSignalled', 'runProcess'];
 
 /**
  * The package's manifest, two folders above this file's folder.
@@ -39,7 +37,7 @@ const exportNames = Effect.fnUntraced(function* <Entry extends object>(load: () 
 });
 
 layer(NodeServices.layer)('The browser entry', (it) => {
-  it.effect('exports everything the package’s entry exports but what runs a child process and the gzip measurement', () => {
+  it.effect('exports everything the package’s entry exports but what runs a child process', () => {
     return Effect.gen(function* () {
       const full = yield* exportNames(() => {
         return import('#src/app/effect-kit.ts');

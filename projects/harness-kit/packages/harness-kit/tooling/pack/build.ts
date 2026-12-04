@@ -1,0 +1,67 @@
+import { NodeRuntime } from '@effect/platform-node';
+import { runProcess } from '@microeinhundert/effect-kit';
+import { Duration, Effect, Path } from 'effect';
+import { ChildProcess } from 'effect/process';
+
+import { applyCompileHints } from '../compile-hints/apply-compile-hints.ts';
+import { REFERENCE_LAYER } from '../reference/reference-layer.ts';
+import { writeReference } from '../reference/write-reference.ts';
+import { PackFailed } from './pack-failures.ts';
+import { buildInStaging } from './staged-build.ts';
+import { writeSourceHashes } from './write-source-hashes.ts';
+
+/**
+ * How long `vp pack` may take to stop once interrupted before it is killed.
+ */
+const SHUTDOWN_GRACE = Duration.seconds(5);
+
+/**
+ * Bundles the entries into the given folder with `vp pack`, its output written to the build's own, as it comes, and
+ * fails unless it exits 0.
+ */
+const pack = Effect.fn('pack')(function* (packageRoot: string, folder: string) {
+  const ended = yield* runProcess(
+    ChildProcess.make('vp', ['pack', '--out-dir', folder], {
+      cwd: packageRoot,
+      forceKillAfter: SHUTDOWN_GRACE,
+      stderr: 'inherit',
+      stdin: 'ignore',
+      stdout: 'inherit',
+    }),
+  ).pipe(
+    Effect.mapError((error) => {
+      return PackFailed.make({
+        message: `vp pack could not run: ${error.message}`,
+      });
+    }),
+  );
+
+  if (ended.exitCode !== 0) {
+    return yield* PackFailed.make({
+      message: `vp pack exited ${ended.exitCode}; its output is above.`,
+    });
+  }
+
+  return ended;
+});
+
+/**
+ * The package's build (`npm run build`): `vp pack`, then the compile hints, the hashes of the bundled sources and the
+ * reference, all written into `dist.next/`, which replaces `dist/` only once every step has passed
+ * (`buildInStaging`), so the hooks and the docs keep the previous build while this one runs.
+ */
+const build = Effect.gen(function* () {
+  const path = yield* Path.Path;
+  const packageRoot = path.join(import.meta.dirname, '..', '..');
+
+  yield* buildInStaging(path.join(packageRoot, 'dist'), (staging) => {
+    return Effect.gen(function* () {
+      yield* pack(packageRoot, staging);
+      yield* applyCompileHints(packageRoot, staging);
+      yield* writeSourceHashes(packageRoot, staging);
+      yield* writeReference(staging);
+    });
+  });
+});
+
+build.pipe(Effect.provide(REFERENCE_LAYER), NodeRuntime.runMain());

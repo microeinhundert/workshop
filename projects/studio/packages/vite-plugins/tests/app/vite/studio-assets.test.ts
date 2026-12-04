@@ -1,17 +1,11 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Effect, Layer, Option, Record, Result, Schema } from 'effect';
-import { FetchHttpClient } from 'effect/http';
+import { Effect, Option, Record, Result } from 'effect';
 
 import { BROWSER_PROJECT } from '#tests/helpers/browser-projects.ts';
-import { editFile, importStudioAssets, requestBundleModules, resolvedId, ROOMY_WIDGET_BUDGET, studioAssetsServer } from '#tests/helpers/studio-assets-servers.ts';
+import { editFile, importStudioAssets, resolvedId, studioAssetsServer } from '#tests/helpers/studio-assets-servers.ts';
 
-/**
- * Reads the size of every module of a bundle, by its name, from the JSON the dev server answers with.
- */
-const decodeModuleSizes = Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Finite));
-
-layer(Layer.merge(NodeServices.layer, FetchHttpClient.layer))('Studio assets plugin', (it) => {
+layer(NodeServices.layer)('Studio assets plugin', (it) => {
   it.effect('serves a stylesheet and a hydrate entry from the browser build', () => {
     return Effect.gen(function* () {
       const served = yield* studioAssetsServer(BROWSER_PROJECT);
@@ -104,44 +98,6 @@ layer(Layer.merge(NodeServices.layer, FetchHttpClient.layer))('Studio assets plu
     });
   });
 
-  it.effect('names the sizes and the budget when the widget script is larger than its raw budget', () => {
-    return Effect.gen(function* () {
-      const served = yield* studioAssetsServer(
-        BROWSER_PROJECT,
-        {},
-        {
-          widgetBudget: {
-            ...ROOMY_WIDGET_BUDGET,
-            rawBytes: 1,
-          },
-        },
-      );
-
-      const failure = yield* Effect.flip(importStudioAssets(served));
-
-      assert.match(failure.message, /The widget script is \d+ bytes \(\d+ gzipped\), over its budget of 1 \(100000 gzipped\)/u);
-    });
-  });
-
-  it.effect('names the sizes and the budget when the widget script is larger than its gzipped budget', () => {
-    return Effect.gen(function* () {
-      const served = yield* studioAssetsServer(
-        BROWSER_PROJECT,
-        {},
-        {
-          widgetBudget: {
-            ...ROOMY_WIDGET_BUDGET,
-            gzipBytes: 1,
-          },
-        },
-      );
-
-      const failure = yield* Effect.flip(importStudioAssets(served));
-
-      assert.match(failure.message, /The widget script is \d+ bytes \(\d+ gzipped\), over its budget of 100000 \(1 gzipped\)/u);
-    });
-  });
-
   it.effect('compiles again after a failed compile once a script is edited', () => {
     return Effect.gen(function* () {
       const { 'greeting.ts': _greeting, ...broken } = BROWSER_PROJECT;
@@ -214,56 +170,6 @@ layer(Layer.merge(NodeServices.layer, FetchHttpClient.layer))('Studio assets plu
       const result = yield* Effect.flip(importStudioAssets(served));
 
       assert.include(result.message, 'greeting.ts: greet on the server');
-    });
-  });
-
-  it.effect('serves the size of every module of the last bundle, by its name', () => {
-    return Effect.gen(function* () {
-      const served = yield* studioAssetsServer(BROWSER_PROJECT);
-
-      yield* importStudioAssets(served);
-
-      const response = yield* requestBundleModules(served);
-      const sizes = yield* Effect.flatMap(response.json, decodeModuleSizes);
-
-      assert.strictEqual(response.status, 200);
-      assert.includeMembers(Record.keys(sizes), ['greeting.ts', 'hydrate.ts']);
-    });
-  });
-
-  it.effect('stops serving the module sizes once a compile fails on a module kept out of the bundle', () => {
-    return Effect.gen(function* () {
-      const served = yield* studioAssetsServer(
-        BROWSER_PROJECT,
-        {},
-        {
-          keptOut: [
-            {
-              module: 'heavy.ts',
-              reason: 'too heavy',
-            },
-          ],
-        },
-      );
-
-      yield* importStudioAssets(served);
-      yield* editFile(served, 'heavy.ts', "export const heavy = 'heavy';\n");
-      yield* editFile(served, 'greeting.ts', "export { heavy as greeting } from './heavy.ts';\n");
-      yield* Effect.flip(importStudioAssets(served));
-
-      const response = yield* requestBundleModules(served);
-
-      assert.strictEqual(response.status, 404);
-    });
-  });
-
-  it.effect('answers that no bundle is compiled yet before the first compile', () => {
-    return Effect.gen(function* () {
-      const served = yield* studioAssetsServer(BROWSER_PROJECT);
-
-      const response = yield* requestBundleModules(served);
-
-      assert.strictEqual(response.status, 404);
     });
   });
 

@@ -48,16 +48,6 @@ const WORKER = {
 const WIDGET_ENTRY = 'src/app/ui/widget-entry.ts';
 
 /**
- * The most the widget's script may weigh, raw and gzipped, which the build fails above. The script inlines its own copy
- * of Effect and Effect UI and travels inside the Worker module, so it counts against the Worker's size limit
- * (`tests/app/worker.artifact-size.test.ts`).
- */
-const WIDGET_BUDGET = {
-  gzipBytes: 100_000,
-  rawBytes: 300_000,
-};
-
-/**
  * Whether Vitest loads this configuration, as its `VITEST` environment variable signals.
  */
 const IS_VITEST = Config.String('VITEST').pipe(Config.option, Effect.runSync, Option.isSome);
@@ -200,7 +190,6 @@ export default defineConfig({
       entries: BROWSER_ENTRIES,
       keptOut: BROWSER_KEPT_OUT,
       widget: WIDGET_ENTRY,
-      widgetBudget: WIDGET_BUDGET,
     }),
     studioClock({
       start: CLOCK_START,

@@ -1,6 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Console, Effect, FileSystem, HashSet, Number, Order, Path, pipe, type PlatformError, Predicate, Result, String } from 'effect';
+import { Array, Effect, FileSystem, HashSet, Path, pipe, type PlatformError, Predicate, Result, String } from 'effect';
 
 import { BUILT_IN_CONSTRUCTORS } from '#src/features/config/model/built-in-constructors.ts';
 
@@ -43,33 +43,6 @@ const EXCLUDED_TEXTS = [
   'from"node:child_process"',
   'from"node:readline"',
 ];
-
-/**
- * The most bytes the bundle's files a hook call loads may hold together. Node reads and deserializes every one of them
- * on every hook, so the figure follows the startup cost; it sits a few percent above the current size, so a change
- * that grows the hook path notably fails here and is measured before the budget is raised (docs/bin.md, "A hook call loads
- * only what answering it needs"). Last raised from 925 000 for the descriptions and examples of the options and protocol
- * Schemas (879 516 to 925 096 bytes, a warm `PreToolUse` 3 ms of CPU slower by median, within the runs' spread).
- */
-const HOOK_PATH_BUDGET = 970_000;
-
-/**
- * The most files of the bundle a hook call may load. Node resolves, links and evaluates each one on every hook, so a
- * module split out of a chunk the hook path already loads costs more in its import and export lists than the code it
- * moves: a built-in whose descriptor and rule share a module that rolldown cannot merge back (docs/bin.md, "A hook call
- * loads only what answering it needs") fails here.
- */
-const HOOK_PATH_FILES = 25;
-
-/**
- * How many of the largest files of the hook path the suite names when it reports the hook path's size.
- */
-const REPORTED_FILES = 5;
-
-/**
- * Encodes text as the bytes of its file.
- */
-const UTF8 = new TextEncoder();
 
 /**
  * The bundle's files a pattern names in the given text.
@@ -160,36 +133,6 @@ const hookPathFiles = Effect.gen(function* () {
 const hookPathTexts = Effect.flatMap(hookPathFiles, bundleTexts);
 
 /**
- * The size in bytes of a text as its file holds it.
- */
-const byteSize = (text: string) => {
-  return UTF8.encode(text).length;
-};
-
-/**
- * The files of the hook path with their sizes, the largest first, as the suite reports them.
- */
-const hookPathSizes = Effect.gen(function* () {
-  const files = yield* hookPathFiles;
-  const texts = yield* bundleTexts(files);
-
-  const sizes = Array.zipWith(files, texts, (file, text) => {
-    return {
-      bytes: byteSize(text),
-      file,
-    };
-  });
-
-  return Array.sortWith(
-    sizes,
-    ({ bytes }) => {
-      return bytes;
-    },
-    Order.flip(Number.Order),
-  );
-});
-
-/**
  * Whether a file of the bundle is the chunk `vp pack` writes a built-in's rule module (`<constructor name>-rule.ts`)
  * to: `<constructor name>-rule-<hash>.mjs`.
  */
@@ -197,10 +140,7 @@ const isRuleChunk = (constructorName: string) => {
   return Predicate.and(String.startsWith(`${constructorName}-rule-`), String.endsWith('.mjs'));
 };
 
-// The live console, so the suite's report reaches the reporter.
-layer(NodeServices.layer, {
-  excludeTestServices: true,
-})('Bundled bin import graph', (it) => {
+layer(NodeServices.layer)('Bundled bin import graph', (it) => {
   it.effect("imports nothing statically from the bin's entry, so an old Node runs its environment check before it parses the rest", () => {
     return Effect.gen(function* () {
       const bin = yield* bundleFile('cli.mjs');
@@ -219,34 +159,6 @@ layer(NodeServices.layer, {
       const allTexts = yield* bundleTexts(Array.filter(bundle, String.endsWith('.mjs')));
 
       assert.deepStrictEqual([excludedTexts(hookTexts), excludedTexts(allTexts)], [[], EXCLUDED_TEXTS]);
-    });
-  });
-
-  it.effect(`loads at most ${HOOK_PATH_BUDGET} bytes in at most ${HOOK_PATH_FILES} files of the bundle for a hook call, and reports them`, () => {
-    return Effect.gen(function* () {
-      const sizes = yield* hookPathSizes;
-
-      const bytes = Number.sumAll(
-        Array.map(sizes, (size) => {
-          return size.bytes;
-        }),
-      );
-
-      const largest = Array.map(Array.take(sizes, REPORTED_FILES), ({ bytes: fileBytes, file }) => {
-        return `${file} ${fileBytes}`;
-      });
-
-      const measured = `hook path: ${bytes} bytes in ${sizes.length} files (budget ${HOOK_PATH_BUDGET} bytes, ${HOOK_PATH_FILES} files); largest: ${Array.join(largest, ', ')}`;
-
-      // A chunk split off a module the hook path shares with a rule is named after that module, so the full list shows it.
-      const files = Array.map(sizes, ({ file }) => {
-        return file;
-      });
-
-      // Printed on every run, so a passing run can be compared with a failing one.
-      yield* Console.log(measured);
-      assert.isAtMost(bytes, HOOK_PATH_BUDGET, measured);
-      assert.isAtMost(sizes.length, HOOK_PATH_FILES, `${measured}; every file: ${Array.join(Array.sort(files, Order.String), ', ')}`);
     });
   });
 

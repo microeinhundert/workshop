@@ -1,11 +1,8 @@
 import { Effect, FileSystem, Inspectable, Option, Path } from 'effect';
-import { HttpClient, HttpClientRequest } from 'effect/http';
 import { createServer, type Plugin, type ViteDevServer } from 'vite-plus';
 
 import type { KeptOutModule } from '#src/app/vite/browser-bundle.ts';
-import { BUNDLE_MODULES_PATH } from '#src/app/vite/bundle-modules.ts';
 import { studioAssets } from '#src/app/vite/studio-assets.ts';
-import type { ScriptSize } from '#src/app/vite/widget-budget.ts';
 import { BROWSER_ENTRIES, projectOf, WIDGET_ENTRY } from '#tests/helpers/browser-projects.ts';
 import { DevServerNotListening, StudioAssetsLoadError } from '#tests/helpers/studio-assets-failures.ts';
 
@@ -20,21 +17,11 @@ export interface StudioAssetsServer {
 }
 
 /**
- * What a test sets of its server's plugin beyond its defaults: the modules it keeps out of the bundle (none by default)
- * and the budget of the widget's script ({@link ROOMY_WIDGET_BUDGET} by default).
+ * What a test sets of its server's plugin beyond its defaults: the modules it keeps out of the bundle (none by default).
  */
 interface PluginSettings {
   readonly keptOut?: readonly KeptOutModule[];
-  readonly widgetBudget?: ScriptSize;
 }
-
-/**
- * A budget the test project's widget stays far below.
- */
-export const ROOMY_WIDGET_BUDGET: ScriptSize = {
-  gzipBytes: 100_000,
-  rawBytes: 100_000,
-};
 
 /**
  * A plugin that counts every load of the virtual module, which a reload of the module makes happen again.
@@ -118,7 +105,7 @@ export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (
   define: {
     readonly [key: string]: string;
   } = {},
-  { keptOut = [], widgetBudget = ROOMY_WIDGET_BUDGET }: PluginSettings = {},
+  { keptOut = [] }: PluginSettings = {},
 ) {
   const root = yield* projectOf(files);
   const counter = loadCounter();
@@ -131,7 +118,6 @@ export const studioAssetsServer = Effect.fn('studioAssetsServer')(function* (
         entries: BROWSER_ENTRIES,
         keptOut,
         widget: WIDGET_ENTRY.widget,
-        widgetBudget,
       }),
     ],
     define,
@@ -190,15 +176,3 @@ export const resolvedId = (served: StudioAssetsServer, id: string) => {
     }),
   );
 };
-
-/**
- * Requests the size of every module of the last bundle from the dev server; succeeds with the response, whatever its
- * status.
- */
-export const requestBundleModules = Effect.fn('requestBundleModules')(function* (served: StudioAssetsServer) {
-  const base = yield* Effect.fromNullishOr(served.server.resolvedUrls?.local[0]);
-
-  const httpClient = yield* HttpClient.HttpClient;
-
-  return yield* httpClient.pipe(HttpClient.mapRequest(HttpClientRequest.prependUrl(base))).get(BUNDLE_MODULES_PATH);
-});

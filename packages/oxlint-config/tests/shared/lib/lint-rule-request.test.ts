@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
+import { Effect, String } from 'effect';
 
-import { diagnosticCode, lintRuleRequest, unknownCodes } from '#src/shared/lib/lint-rule-request.ts';
+import { diagnosticCode, enabledCodes, lintRuleRequest, unknownCodes } from '#src/shared/lib/lint-rule-request.ts';
 
 /**
  * The directory names of the linted packages a request is read against.
@@ -17,10 +18,10 @@ describe('the request of a lint:rule command line', () => {
     assert.strictEqual(diagnosticCode('acme/no-bare-ignore-in-client-module'), 'acme(no-bare-ignore-in-client-module)');
   });
 
-  it('leaves the rules of a project plugin to the packages that load it, naming only unknown house rules', () => {
-    const request = lintRuleRequest(['acme/no-bare-ignore-in-client-module', 'no-throw', 'house/sight'], PACKAGES);
+  it('names an unknown house rule and a project plugin rule no linted package turns on, such as a misspelled one', () => {
+    const request = lintRuleRequest(['acme/no-bare-ignore-in-client-module', 'acme/typo', 'no-throw', 'house/sight'], PACKAGES);
 
-    assert.deepStrictEqual(unknownCodes(request, ['no-throw']), ['house(sight)']);
+    assert.deepStrictEqual(unknownCodes(request, ['no-throw'], ['acme(no-bare-ignore-in-client-module)']), ['acme(typo)', 'house(sight)']);
   });
 
   it('reads several rules and packages in any order, naming each rule once', () => {
@@ -40,6 +41,22 @@ describe('the request of a lint:rule command line', () => {
   it('names the codes of no known rule, such as a misspelled package', () => {
     const request = lintRuleRequest(['no-throw', 'sight'], PACKAGES);
 
-    assert.deepStrictEqual(unknownCodes(request, ['no-throw', 'no-loops']), ['house(sight)']);
+    assert.deepStrictEqual(unknownCodes(request, ['no-throw', 'no-loops'], []), ['house(sight)']);
+  });
+
+  it.effect('reads the namespaced rules a printed configuration turns on, in its rules and its overrides', () => {
+    return Effect.gen(function* () {
+      const printed = String.trim(`
+        {
+          "plugins": ["typescript"],
+          "rules": { "acme/everywhere": "deny", "acme/never": "allow", "typescript/array-type": "warn" },
+          "overrides": [{ "files": ["src/**"], "rules": { "acme/only-in-src": ["deny", {}], "acme/turned-off-here": "allow" } }]
+        }
+      `);
+
+      const codes = yield* enabledCodes(printed);
+
+      assert.sameMembers([...codes], ['acme(only-in-src)', 'acme(everywhere)', 'typescript(array-type)']);
+    });
   });
 });

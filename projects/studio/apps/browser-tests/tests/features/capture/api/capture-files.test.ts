@@ -3,36 +3,21 @@ import { assert, describe, it, layer } from '@effect/vitest';
 import { Effect, FileSystem, Option, Path } from 'effect';
 
 import { attempt, readCapturedPages, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
-import { CapturedInteractionSchema, CapturedLoadSchema } from '#src/features/capture/model/captured-page.ts';
+import { CapturedVisitSchema } from '#src/features/capture/model/captured-page.ts';
 
 /**
- * A page load with one asset.
+ * A page that loaded a build.
  */
-const LOAD = CapturedLoadSchema.make({
-  assets: [
-    {
-      bytes: 3000,
-      gzipBytes: 1000,
-      path: '/assets/hydrate.js',
-    },
-  ],
-  build: Option.none(),
+const LOAD = CapturedVisitSchema.make({
+  build: Option.some('AbCd1234'),
   name: 'library/home',
-  path: '/',
-  vitals: {
-    cls: 0.01,
-    fcp: 120,
-    lcp: 180,
-    tbt: 0,
-    ttfb: 40,
-  },
 });
 
 /**
- * An interaction on a page.
+ * A state reached by an interaction, which loaded no build.
  */
-const INTERACTION = CapturedInteractionSchema.make({
-  inp: 48,
+const INTERACTION = CapturedVisitSchema.make({
+  build: Option.none(),
   name: 'library/viewer',
 });
 

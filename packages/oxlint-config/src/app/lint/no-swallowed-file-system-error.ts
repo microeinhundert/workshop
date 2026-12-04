@@ -1,7 +1,8 @@
 import { Array, Boolean, Function, Match, Option, pipe, Predicate } from 'effect';
 import { defineRule, type ESTree } from 'vite-plus/lint/plugins';
 
-import { isFileSystemCall, returnedExpression } from '../../shared/lib/file-system-calls.ts';
+import { handlerFails, refailsInHandler } from '../../shared/lib/failing-handlers.ts';
+import { isFileSystemCall } from '../../shared/lib/file-system-calls.ts';
 import { isNodeOfType } from '../../shared/lib/node-types.ts';
 import { pipeCall } from '../../shared/lib/pipe-calls.ts';
 import { isReferenceTo, packageAndGlobalReferences, type References } from '../../shared/lib/references.ts';
@@ -10,10 +11,10 @@ import { isStringLiteral } from '../../shared/lib/tagged-values.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * The handlers that turn every failure into a value without looking at it: `orElseSucceed`, `orElse`, the untagged
+ * The handlers that turn every failure into a value without looking at it: `orElseSucceed`, the untagged
  * `catch`, `option`, `ignore` and `ignoreCause`.
  */
-const SWALLOWING_HANDLERS = ['Effect.catch', 'Effect.ignore', 'Effect.ignoreCause', 'Effect.option', 'Effect.orElse', 'Effect.orElseSucceed'];
+const SWALLOWING_HANDLERS = ['Effect.catch', 'Effect.ignore', 'Effect.ignoreCause', 'Effect.option', 'Effect.orElseSucceed'];
 
 /**
  * The handlers that fold the failure and the success into one value: swallowing when the failure handler does not look
@@ -53,22 +54,6 @@ const PLATFORM_ERROR_TAG = 'PlatformError';
  */
 const isPlatformErrorTag = (node: ESTree.Node): boolean => {
   return isStringLiteral(node) && node.value === PLATFORM_ERROR_TAG;
-};
-
-/**
- * The constructors of an effect that fails: a handler that returns one maps the failure instead of recovering it.
- */
-const FAILING_CONSTRUCTORS = ['Effect.die', 'Effect.fail', 'Effect.failSync'];
-
-/**
- * Whether a handler returns a failure (`Effect.fail(…)`), so it maps the error rather than recovering from it.
- */
-const handlerFails = (references: References, handler: ESTree.Node): boolean => {
-  return Option.exists(returnedExpression(handler), (returned) => {
-    const call = unwrapSyntax(returned);
-
-    return call.type === 'CallExpression' && isReferenceTo(references, call.callee, FAILING_CONSTRUCTORS);
-  });
 };
 
 /**
@@ -315,6 +300,14 @@ const catchesDataFirst = (references: References, call: ESTree.CallExpression): 
 };
 
 /**
+ * Whether a call of a swallowing handler recovers: any of them but an `Effect.catch` whose handler
+ * fails on every path (#1171).
+ */
+const recoversWith = (references: References, call: ESTree.CallExpression): boolean => {
+  return isReferenceTo(references, call.callee, SWALLOWING_HANDLERS) && !refailsInHandler(references, call);
+};
+
+/**
  * Whether a step is a swallowing handler, called or passed as it is.
  */
 const isSwallowingStep = (references: References, node: ESTree.Node): boolean => {
@@ -328,7 +321,7 @@ const isSwallowingStep = (references: References, node: ESTree.Node): boolean =>
     return false;
   }
 
-  return isReferenceTo(references, step.callee, SWALLOWING_HANDLERS) || isRecoveringOptionsCall(references, step, step.arguments[0]);
+  return recoversWith(references, step) || isRecoveringOptionsCall(references, step, step.arguments[0]);
 };
 
 /**
@@ -383,7 +376,7 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
   const dataFirst = pipe(
     Array.head(call.arguments),
     Option.exists((first) => {
-      return isReferenceTo(references, call.callee, SWALLOWING_HANDLERS) && isFileSystemCall(references, first);
+      return recoversWith(references, call) && isFileSystemCall(references, first);
     }),
   );
 
@@ -392,7 +385,8 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
 
 /**
  * Bans swallowing the `PlatformError` of a `FileSystem` call whole: `fileSystem.readDirectory(folder)` piped straight
- * into `Effect.orElseSucceed`, `Effect.orElse`, `Effect.option`, an untagged `Effect.catch` or
+ * into `Effect.orElseSucceed`, `Effect.option`, an untagged `Effect.catch` (an `Effect.catch` whose
+ * handler fails again on every path recovers nothing and is allowed) or
  * `Effect.catchTag('PlatformError', …)`, `Effect.ignore`, `Effect.ignoreCause`, `Effect.match` or `Effect.matchEffect`
  * whose `onFailure` takes no error (a function without a parameter, `Function.constFalse`, `Function.constant(…)`) or
  * `Effect.catchTags({ PlatformError: … })`, also after steps that keep the failure (`Effect.map`, `Effect.tap`,

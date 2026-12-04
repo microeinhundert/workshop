@@ -11,6 +11,7 @@ import type { StudioFailure } from '#src/shared/model/studio-failures.ts';
 import { generationRef } from '#tests/helpers/addresses.ts';
 import { applicationLayer, applicationLayerOf } from '#tests/helpers/application-fixture.ts';
 import { completed, memberRef, prepared, startedGroup } from '#tests/helpers/application-scenarios.ts';
+import { IMAGE_WORK_TIMEOUT } from '#tests/helpers/image-work-timeout.ts';
 
 /**
  * When the favorites of these tests are marked: the test clock's start.
@@ -96,133 +97,139 @@ const twoPages = Effect.fn('twoPages')(function* (list: Studio['listImages']) {
   };
 });
 
-describe('Studio service listings', () => {
-  layer(applicationLayer, {
-    buildPerTest: true,
-  })('Image and group listings', (it) => {
-    it.effect('lists every image newest first, group members included and group records left out', () => {
-      return Effect.gen(function* () {
-        const oldest = yield* completed;
-        yield* TestClock.adjust(Duration.minutes(1));
-        const { group, ref } = yield* startedGroup(2);
-        yield* TestClock.adjust(Duration.minutes(1));
-        const newest = yield* completed;
+describe(
+  'Studio service listings',
+  {
+    timeout: IMAGE_WORK_TIMEOUT,
+  },
+  () => {
+    layer(applicationLayer, {
+      buildPerTest: true,
+    })('Image and group listings', (it) => {
+      it.effect('lists every image newest first, group members included and group records left out', () => {
+        return Effect.gen(function* () {
+          const oldest = yield* completed;
+          yield* TestClock.adjust(Duration.minutes(1));
+          const { group, ref } = yield* startedGroup(2);
+          yield* TestClock.adjust(Duration.minutes(1));
+          const newest = yield* completed;
 
-        const images = yield* oldest.app.listImages({});
+          const images = yield* oldest.app.listImages({});
 
-        assert.deepStrictEqual(keysOf(images), [keyOf(newest.ref), ...descendingKeys(group.items), keyOf(oldest.ref)]);
-        assert.notInclude(keysOf(images), keyOf(ref));
-        assert.deepStrictEqual(Array.dedupe(Array.map(images.generations, Struct.get('kind'))), ['single']);
-        assertNone(images.nextCursor);
-      });
-    });
-
-    it.effect('leaves deleted generations and the members of deleted groups out of the images', () => {
-      return Effect.gen(function* () {
-        const kept = yield* completed;
-        const deleted = yield* completed;
-        const { ref } = yield* startedGroup(2);
-
-        yield* kept.app.deleteGeneration(deleted.ref);
-        yield* kept.app.deleteGroup(ref);
-
-        const images = yield* kept.app.listImages({});
-        const groups = yield* kept.app.listGroups({});
-        assert.deepStrictEqual(keysOf(images), [keyOf(kept.ref)]);
-        assert.lengthOf(groups.generations, 0);
-      });
-    });
-
-    it.effect('shows the favorite state of each image, group members included', () => {
-      return Effect.gen(function* () {
-        const { app, group } = yield* startedGroup(2);
-        const member = yield* memberRef(group, 1);
-
-        yield* app.favorite(member);
-
-        const images = yield* app.listImages({});
-
-        const favorited = Array.flatMap(images.generations, (card) => {
-          if (card.kind !== 'single' || Predicate.isUndefined(card.favoritedAt)) {
-            return [];
-          }
-
-          return [[keyOf(card), card.favoritedAt]];
+          assert.deepStrictEqual(keysOf(images), [keyOf(newest.ref), ...descendingKeys(group.items), keyOf(oldest.ref)]);
+          assert.notInclude(keysOf(images), keyOf(ref));
+          assert.deepStrictEqual(Array.dedupe(Array.map(images.generations, Struct.get('kind'))), ['single']);
+          assertNone(images.nextCursor);
         });
-
-        assert.deepStrictEqual(favorited, [[keyOf(member), FAVORITED]]);
-        assert.lengthOf(images.generations, 2);
       });
-    });
 
-    it.effect('lists only the groups, newest first, each with the projection of its members', () => {
-      return Effect.gen(function* () {
-        const standalone = yield* completed;
-        const older = yield* startedGroup(1);
-        yield* TestClock.adjust(Duration.minutes(1));
-        const newer = yield* startedGroup(2);
+      it.effect('leaves deleted generations and the members of deleted groups out of the images', () => {
+        return Effect.gen(function* () {
+          const kept = yield* completed;
+          const deleted = yield* completed;
+          const { ref } = yield* startedGroup(2);
 
-        const groups = yield* standalone.app.listGroups({});
+          yield* kept.app.deleteGeneration(deleted.ref);
+          yield* kept.app.deleteGroup(ref);
 
-        const listed = Array.map(groups.generations, (card) => {
-          return Match.value(card).pipe(
-            Match.discriminatorsExhaustive('kind')({
-              group: (group) => {
-                return [keyOf(group), group.count];
-              },
-              single: (single) => {
-                return [keyOf(single), single.kind];
-              },
-            }),
-          );
+          const images = yield* kept.app.listImages({});
+          const groups = yield* kept.app.listGroups({});
+          assert.deepStrictEqual(keysOf(images), [keyOf(kept.ref)]);
+          assert.lengthOf(groups.generations, 0);
         });
-
-        assert.deepStrictEqual(listed, [
-          [keyOf(newer.ref), 2],
-          [keyOf(older.ref), 1],
-        ]);
-        assertNone(groups.nextCursor);
       });
-    });
-  });
 
-  layer(applicationLayerOf(SMALLEST_IMAGE), {
-    buildPerTest: true,
-  })('Listing pages', (it) => {
-    it.effect('continues the images after their cursor, one page of fifty at a time', () => {
-      return Effect.gen(function* () {
-        const app = yield* requestsInOneDraft(PAGE_SIZE + 1, (studio, ref) => {
-          return studio.submitGroup({
-            ...ref,
-            count: 1,
+      it.effect('shows the favorite state of each image, group members included', () => {
+        return Effect.gen(function* () {
+          const { app, group } = yield* startedGroup(2);
+          const member = yield* memberRef(group, 1);
+
+          yield* app.favorite(member);
+
+          const images = yield* app.listImages({});
+
+          const favorited = Array.flatMap(images.generations, (card) => {
+            if (card.kind !== 'single' || Predicate.isUndefined(card.favoritedAt)) {
+              return [];
+            }
+
+            return [[keyOf(card), card.favoritedAt]];
           });
+
+          assert.deepStrictEqual(favorited, [[keyOf(member), FAVORITED]]);
+          assert.lengthOf(images.generations, 2);
         });
-
-        const { first, second } = yield* twoPages(app.listImages);
-
-        assert.lengthOf(first.generations, PAGE_SIZE);
-        assert.lengthOf(second.generations, 1);
-        assert.lengthOf(Array.dedupe([...keysOf(first), ...keysOf(second)]), PAGE_SIZE + 1);
-        assertNone(second.nextCursor);
       });
-    });
 
-    it.effect('continues the groups after their cursor, one page of fifty at a time', () => {
-      return Effect.gen(function* () {
-        const app = yield* requestsInOneDraft(PAGE_SIZE + 1, (studio, ref) => {
-          return studio.submitGroup({
-            ...ref,
-            count: 1,
+      it.effect('lists only the groups, newest first, each with the projection of its members', () => {
+        return Effect.gen(function* () {
+          const standalone = yield* completed;
+          const older = yield* startedGroup(1);
+          yield* TestClock.adjust(Duration.minutes(1));
+          const newer = yield* startedGroup(2);
+
+          const groups = yield* standalone.app.listGroups({});
+
+          const listed = Array.map(groups.generations, (card) => {
+            return Match.value(card).pipe(
+              Match.discriminatorsExhaustive('kind')({
+                group: (group) => {
+                  return [keyOf(group), group.count];
+                },
+                single: (single) => {
+                  return [keyOf(single), single.kind];
+                },
+              }),
+            );
           });
+
+          assert.deepStrictEqual(listed, [
+            [keyOf(newer.ref), 2],
+            [keyOf(older.ref), 1],
+          ]);
+          assertNone(groups.nextCursor);
         });
-
-        const { first, second } = yield* twoPages(app.listGroups);
-
-        assert.lengthOf(first.generations, PAGE_SIZE);
-        assert.lengthOf(second.generations, 1);
-        assert.lengthOf(Array.dedupe([...keysOf(first), ...keysOf(second)]), PAGE_SIZE + 1);
-        assertNone(second.nextCursor);
       });
     });
-  });
-});
+
+    layer(applicationLayerOf(SMALLEST_IMAGE), {
+      buildPerTest: true,
+    })('Listing pages', (it) => {
+      it.effect('continues the images after their cursor, one page of fifty at a time', () => {
+        return Effect.gen(function* () {
+          const app = yield* requestsInOneDraft(PAGE_SIZE + 1, (studio, ref) => {
+            return studio.submitGroup({
+              ...ref,
+              count: 1,
+            });
+          });
+
+          const { first, second } = yield* twoPages(app.listImages);
+
+          assert.lengthOf(first.generations, PAGE_SIZE);
+          assert.lengthOf(second.generations, 1);
+          assert.lengthOf(Array.dedupe([...keysOf(first), ...keysOf(second)]), PAGE_SIZE + 1);
+          assertNone(second.nextCursor);
+        });
+      });
+
+      it.effect('continues the groups after their cursor, one page of fifty at a time', () => {
+        return Effect.gen(function* () {
+          const app = yield* requestsInOneDraft(PAGE_SIZE + 1, (studio, ref) => {
+            return studio.submitGroup({
+              ...ref,
+              count: 1,
+            });
+          });
+
+          const { first, second } = yield* twoPages(app.listGroups);
+
+          assert.lengthOf(first.generations, PAGE_SIZE);
+          assert.lengthOf(second.generations, 1);
+          assert.lengthOf(Array.dedupe([...keysOf(first), ...keysOf(second)]), PAGE_SIZE + 1);
+          assertNone(second.nextCursor);
+        });
+      });
+    });
+  },
+);

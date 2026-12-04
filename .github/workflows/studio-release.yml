@@ -1,9 +1,9 @@
 name: Studio release
 
-# Pushing a tag studio@x.y.z (such as studio@1.2.0) verifies the commit with CI and the Studio's workflow, then publishes
-# a GitHub release with the Site's built Worker and the plugin. The Studio's earlier releases were tagged v1.2.0 and keep
-# those tags. Publishing the Site to ChatGPT Sites and updating the plugin through Plugin Creator stay manual steps; see
-# projects/studio/README.md.
+# Pushing a tag studio@x.y.z (such as studio@1.2.0) verifies the commit with CI and the Studio's workflow (their runs for
+# the commit's push to main, or new runs where those did not succeed), then publishes a GitHub release with the Site's
+# built Worker and the plugin. The Studio's earlier releases were tagged v1.2.0 and keep those tags. Publishing the Site
+# to ChatGPT Sites and updating the plugin through Plugin Creator stay manual steps; see projects/studio/README.md.
 on:
   push:
     tags: ['studio@[0-9]+.[0-9]+.[0-9]+*']
@@ -15,8 +15,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A tagged commit on main has usually been verified by the runs its push to main started, so the release takes their
+  # conclusions and runs CI or the Studio's workflow itself only where that run did not succeed or did not exist.
+  ci-run:
+    name: Find CI's run
+    uses: ./.github/workflows/push-run.yml
+    permissions:
+      actions: read
+    with:
+      workflow: ci.yml
+
+  studio-run:
+    name: Find the Studio's run
+    uses: ./.github/workflows/push-run.yml
+    permissions:
+      actions: read
+    with:
+      workflow: studio.yml
+
   verify:
     name: Verify
+    needs: ci-run
+    if: needs.ci-run.outputs.conclusion != 'success'
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
@@ -25,13 +45,16 @@ jobs:
 
   verify-studio:
     name: Verify the Studio
+    needs: studio-run
+    if: needs.studio-run.outputs.conclusion != 'success'
     uses: ./.github/workflows/studio.yml
     permissions:
       contents: read
 
   package:
     name: Package
-    needs: [verify, verify-studio]
+    needs: [ci-run, studio-run, verify, verify-studio]
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -48,8 +71,9 @@ jobs:
           node-version-file: .node-version
           cache: npm
           cache-dependency-path: package-lock.json
-      # The verifying CI run's tasks job saved the Site's build for this commit under this run's attempt; the release
-      # restores it instead of rebuilding, or an earlier attempt's entry for the same commit.
+      # The verifying CI run's tasks job saved the Site's build for this commit, keyed by the commit and that run's
+      # attempt: this run's own when the release ran CI itself, or else the push run's, which the prefix finds. The
+      # release restores it instead of rebuilding.
       - name: Restore the Turborepo cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

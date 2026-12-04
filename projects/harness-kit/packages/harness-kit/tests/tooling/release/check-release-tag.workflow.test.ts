@@ -1,5 +1,6 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
+import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Boolean, Effect, Function, Option, pipe, Result, String, Tuple } from 'effect';
 
 import { job, rootCheckScript, workflowText, workflowTexts } from '#tests/helpers/repository-workflows.ts';
@@ -18,6 +19,21 @@ const turboTasks = (line: string): readonly string[] => {
     Option.getOrElse(Array.empty<string>),
     Array.filter(String.isNonEmpty),
   );
+};
+
+/**
+ * The tasks of the root `check` script that a CI task runs in their place: CI's test shards run `test:coverage`, which
+ * runs every suite `test` does, with the coverage its merge job checks.
+ */
+const COVERED_BY = LookupTable.make({
+  test: 'test:coverage',
+});
+
+/**
+ * The task CI runs for a task of the root `check` script: the task itself, or the one {@link COVERED_BY} names.
+ */
+const ciTaskFor = (task: string) => {
+  return Option.getOrElse(COVERED_BY.lookup(task), Function.constant(task));
 };
 
 /**
@@ -177,7 +193,10 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
       const release = yield* workflowText('harness-kit-release.yml');
       const pack = job(release, 'package');
 
+      assert.include(job(release, 'ci-run'), 'uses: ./.github/workflows/push-run.yml');
+      assert.include(job(release, 'ci-run'), 'workflow: ci.yml');
       assert.include(job(release, 'verify'), 'uses: ./.github/workflows/ci.yml');
+      assert.include(job(release, 'verify'), "needs.ci-run.outputs.conclusion != 'success'");
       assert.include(pipe(pack, String.split('npm pack'), Array.headNonEmpty), 'check-release-tag.ts');
       assert.include(pack, 'npm publish --dry-run');
     });
@@ -189,7 +208,8 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
 
       assert.include(release, '\n  workflow_dispatch:\n');
       assert.notInclude(release, 'pull_request:');
-      assert.include(job(release, 'verify'), "if: needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch'");
+      assert.include(job(release, 'ci-run'), "if: needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch'");
+      assert.include(job(release, 'verify'), "if: (needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch') && ");
       assert.match(job(release, 'package'), /if: \$\{\{ !failure\(\) && !cancelled\(\) && \(needs\.plan\.outputs\.release == 'true' \|\| github\.event_name == 'workflow_dispatch'\) \}\}/u);
     });
   });
@@ -244,12 +264,12 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
     });
   });
 
-  it.effect('and CI run every task the root `check` script runs, the root format check included', () => {
+  it.effect('and CI run every task the root `check` script runs, the root format check included, and its suites with coverage', () => {
     return Effect.gen(function* () {
       const check = yield* rootCheckScript;
       const ci = yield* workflowText('ci.yml');
 
-      const checked = turboTasks(check);
+      const checked = Array.map(turboTasks(check), ciTaskFor);
       const run = Array.flatMap(String.split(ci, '\n'), turboTasks);
 
       assert.include(checked, 'fmt:root:check');

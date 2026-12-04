@@ -52,8 +52,7 @@ export interface SiteEnvironmentOptions {
  * The environment the Site's dev server runs with under browser testing, on top of the caller's without its secrets
  * (`WITHHELD_SECRETS`): the stand-in's origin for the overlay, the test encryption key, the switch that hands process
  * variables to the Worker, and the Effect UI DevTools as `devTools` says: on for a person who uses the Site (`serve`),
- * off for every run that measures it, so their overlay stays out of the screenshots, the axe results and the bundle
- * budgets. With `fixedClock`, as every run that measures the Site has, `STUDIO_CLOCK_START` sets the Site's clock to
+ * off for every run that measures it, so their overlay stays out of the screenshots and the axe results. With `fixedClock`, as every run that measures the Site has, `STUDIO_CLOCK_START` sets the Site's clock to
  * {@link FIXED_CLOCK_START} when the dev server starts, from where it advances in real time across Worker reloads;
  * without it, as for `serve`, the Site keeps the real clock, whatever the caller's environment says.
  * `STUDIO_STATE_FOLDER` names the folder the Site's local storage is kept in (`persistState` of its Cloudflare plugin),

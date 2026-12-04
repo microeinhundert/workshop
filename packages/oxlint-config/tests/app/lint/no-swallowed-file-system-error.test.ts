@@ -28,9 +28,9 @@ ruleTester.run('house/no-swallowed-file-system-error', noSwallowedFileSystemErro
       name: 'a pipe() of a read into orElseSucceed',
     },
     {
-      code: 'const text = fileSystem.readFileString(file).pipe(Effect.orElse(() => Effect.succeed("")));',
+      code: 'const text = fileSystem.readFileString(file).pipe(Effect.catch(() => { return Effect.succeed(""); }));',
       errors: [ERROR],
-      name: 'orElse',
+      name: 'an untagged catch whose block returns a success',
     },
     {
       code: 'const text = fileSystem.readFileString(file).pipe(Effect.catch(() => Effect.succeed("")));',
@@ -68,7 +68,7 @@ ruleTester.run('house/no-swallowed-file-system-error', noSwallowedFileSystemErro
       name: 'a handler after a map',
     },
     {
-      code: 'const found = fileSystem.stat(file).pipe(Effect.tap(log), Effect.as(1), Effect.orElse(fallback));',
+      code: 'const found = fileSystem.stat(file).pipe(Effect.tap(log), Effect.as(1), Effect.catch(fallback));',
       errors: [ERROR],
       name: 'a handler after a tap and an as',
     },

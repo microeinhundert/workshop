@@ -63,11 +63,11 @@ layer(NodeServices.layer)('The docs workflow', (it) => {
     });
   });
 
-  it.effect('builds and checks through the task runner for the shell and its dependents, then assembles what they built', () => {
+  it.effect('builds and tests through the task runner for the shell and its dependents, which read the base path, then assembles what they built', () => {
     return Effect.gen(function* () {
       const workflow = yield* workflowText;
 
-      assert.include(workflow, 'npx turbo run build test lint typecheck fmt:check --filter=...@microeinhundert/docs');
+      assert.include(workflow, 'npx turbo run build test --filter=...@microeinhundert/docs');
       assert.include(workflow, 'npm run -s assemble --prefix apps/docs --');
     });
   });

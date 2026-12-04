@@ -1,6 +1,6 @@
 import { Array, Effect, Option, Order, pipe, Record, Schema, String, Tuple } from 'effect';
 
-import { CapturedLoadSchema, type CapturedPage } from '#src/features/capture/model/captured-page.ts';
+import { type CapturedPage, CapturedVisitSchema } from '#src/features/capture/model/captured-page.ts';
 import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 
 /**
@@ -10,7 +10,7 @@ import { ToolFailed } from '#src/shared/model/tool-failures.ts';
 const buildsLoaded = (captured: readonly CapturedPage[]) => {
   return pipe(
     captured,
-    Array.filter(Schema.is(CapturedLoadSchema)),
+    Array.filter(Schema.is(CapturedVisitSchema)),
     Array.flatMap(({ build, name }) => {
       return pipe(
         build,
@@ -52,8 +52,8 @@ export const rebuiltBuilds = (captured: readonly CapturedPage[]) => {
 
 /**
  * Fails when the Site was rebuilt while the capture ran, naming the two builds and the pages that loaded each and
- * telling the person not to edit the Site meanwhile; succeeds otherwise. Without it the later pages' second copy of
- * every chunk doubles the bundle totals and shows as a budget overrun that is not real.
+ * telling the person not to edit the Site meanwhile; succeeds otherwise. Without it the later pages would be captured
+ * from a different build than the earlier ones.
  */
 export const requireNoRebuild = (captured: readonly CapturedPage[]) => {
   const rebuilt = rebuiltBuilds(captured);
@@ -64,7 +64,7 @@ export const requireNoRebuild = (captured: readonly CapturedPage[]) => {
 
   return Effect.fail(
     ToolFailed.make({
-      message: 'The Site was rebuilt while the capture ran, so its pages loaded two builds of the same chunks and the totals would count both. Do not edit the Site while `capture` or `verify` run; run it again once the Site is left alone.',
+      message: 'The Site was rebuilt while the capture ran, so its pages loaded two builds of the same chunks. Do not edit the Site while `capture` or `verify` run; run it again once the Site is left alone.',
       output: Array.join(rebuilt, '\n'),
     }),
   );

@@ -6,7 +6,7 @@ Primitives built from Effect's own parts where Effect has no single one. Each is
 import { LookupTable } from '@microeinhundert/effect-kit';
 ```
 
-The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `gzippedSize` and `platformGzip` run in Node.js (`platformGzip` uses `CompressionStream`), and only through the package's full entry: a build that resolves the `browser` condition, as a Worker build through `@cloudflare/vite-plugin` does, gets the browser entry without them; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `runProcess` and `ProcessSignalled` out. It leaves the gzip measurement out too (`gzippedSize`, `platformGzip`, `GzipCompressor`, `GzipFailed`): only build and test tooling measures what a server sends, and the service class and the layer it defines at the top of their modules stay in a bundle even when nothing reads them, 234 B gzipped in a browser bundle. A project's build check can fail when any of them comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
+The package has no runtime dependency but `effect`. `LookupTable` runs in the browser, the Worker and Node.js; `runProcess` needs a `ChildProcessSpawner`, which only Node.js provides (`@effect/platform-node`), so a browser build, which resolves the `browser` condition of the `exports` map, gets the browser entry (`src/app/effect-kit-browser.ts`), which leaves `runProcess` and `ProcessSignalled` out. A project's build check can fail when either comes back. It is tagged `config` in Turborepo's boundaries so that every package but `@microeinhundert/oxlint-config` can depend on it: the lint configuration lints this package, so it stays below it and keeps its own tables as annotated tables.
 
 ## LookupTable
 
@@ -44,10 +44,6 @@ const status = runProcess(ChildProcess.make('git', ['status'], { forceKillAfter,
 - `ProcessRun` is `{ exitCode, stderr, stdout }`; a stream the command does not pipe (`'ignore'`, `'inherit'`) reads as an empty text. What a non-zero exit code means is the caller's to decide.
 - It fails with the platform's error when the command cannot be run, and with `ProcessSignalled`, which names the signal (`signal`, such as `'SIGKILL'`, read from the handle's `exitStatus`) and carries what the process wrote, when a signal ended it. A failure to observe the exit (a lost child, a failed input stream) stays the platform's error.
 - It returns when both pipes have closed. A tool that exits and leaves a descendant holding a pipe keeps the call waiting; bound the call with `Effect.timeout`.
-
-## gzippedSize
-
-`gzippedSize(bytes)` is the size of some bytes once gzipped, as a server compresses them for the wire, which a size budget for a script measures with it. It compresses with the `GzipCompressor` port in context (`src/shared/model/gzip-compressor.ts`) and fails with its `GzipFailed`. `platformGzip`, the adapter's layer (`src/shared/api/platform-gzip.ts`), is the platform's gzip `CompressionStream`, which fails with `GzipFailed` when the stream rejects, keeping the rejection as its never-encoded cause; `gzipCompressorFrom(read)` beside it runs the compression `read` returns, and a test provides a compressor of its own, one that fails included (`Layer.succeed(GzipCompressor, GzipCompressor.of({ compress }))`).
 
 ## unindent
 

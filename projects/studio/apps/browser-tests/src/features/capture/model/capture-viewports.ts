@@ -28,20 +28,15 @@ export const CAPTURE_VIEWPORTS = [
 ];
 
 /**
- * The viewport the Web Vitals and the interactions are measured at: the laptop of `CAPTURE_VIEWPORTS`.
+ * The viewport a page is loaded and acted on at: the laptop of `CAPTURE_VIEWPORTS`.
  */
-export const MEASURE_VIEWPORT = {
+export const CAPTURE_VIEWPORT = {
   height: 800,
   width: 1280,
 };
 
 /**
- * How many times a page is loaded for the median of its Web Vitals.
- */
-export const MEASURED_LOADS = 3;
-
-/**
- * How long a page is left after it loaded or after an interaction, so late paints, shifts and events are observed.
+ * How long a page is left after it loaded or after an interaction, so late paints and changes have happened.
  */
 export const SETTLE_TIME = Duration.millis(1000);
 
@@ -51,6 +46,6 @@ export const SETTLE_TIME = Duration.millis(1000);
 export const RESIZE_TIME = Duration.millis(300);
 
 /**
- * How long a capture spec may take: every page loads several times and is taken at every width.
+ * How long a capture spec may take: every page is taken at every width.
  */
 export const CAPTURE_TIMEOUT = Duration.minutes(5);

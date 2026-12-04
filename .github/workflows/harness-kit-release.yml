@@ -5,11 +5,11 @@ name: harness-kit release
 # runs nothing else:
 # - while changesets are pending, `version` applies them on the branch changeset-release/main (the manifest's version,
 #   the lockfile and CHANGELOG.md) and opens or updates its pull request; merging that pull request is the release;
-# - once none is pending and no harness-kit@<version> tag names the manifest's version, CI verifies the commit, the kit
-#   is built and packed, the tarball is published to the npm registry as @microeinhundert/harness-kit from the `npm`
-#   environment by trusted publishing (no token; the NPM_TOKEN secret only for the first publish, before npm can trust
-#   this workflow), and the commit is tagged harness-kit@<version> with a GitHub release carrying the version's
-#   changelog entry and the tarball.
+# - once none is pending and no harness-kit@<version> tag names the manifest's version, CI's run for the commit verifies
+#   it (the release runs CI itself when that run did not succeed), the kit is built and packed, the tarball is published
+#   to the npm registry as @microeinhundert/harness-kit from the `npm` environment by trusted publishing (no token; the
+#   NPM_TOKEN secret only for the first publish, before npm can trust this workflow), and the commit is tagged
+#   harness-kit@<version> with a GitHub release carrying the version's changelog entry and the tarball.
 # A manual run is a dry run of the release: verify, build, pack and `npm publish --dry-run`, on any branch, with no
 # version pull request, publish or release. Pull requests run nothing here, like CI. Other projects release on their own.
 on:
@@ -108,10 +108,22 @@ jobs:
             gh api --method POST "repos/$GH_REPO/pulls" -f title="$title" -f head=changeset-release/main -f base=main -F body=@"$RUNNER_TEMP/body.md" > /dev/null
           fi
 
-  verify:
-    name: Verify
+  # The push that releases also starts CI for the same commit, so the release waits for that run and runs CI itself only
+  # when it did not succeed, or when no push to main ran it, as for a dry run on another branch.
+  ci-run:
+    name: Find CI's run
     needs: plan
     if: needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/push-run.yml
+    permissions:
+      actions: read
+    with:
+      workflow: ci.yml
+
+  verify:
+    name: Verify
+    needs: [plan, ci-run]
+    if: (needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch') && needs.ci-run.outputs.conclusion != 'success'
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
@@ -120,7 +132,7 @@ jobs:
 
   package:
     name: Package
-    needs: [plan, verify]
+    needs: [plan, ci-run, verify]
     if: ${{ !failure() && !cancelled() && (needs.plan.outputs.release == 'true' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20

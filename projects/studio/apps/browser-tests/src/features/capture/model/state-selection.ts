@@ -1,6 +1,4 @@
-import { Array, Function, Option, pipe, Record, String } from 'effect';
-
-import type { PerformanceBudget } from '#src/features/capture/model/performance-budget.ts';
+import { Array, Function, Option, pipe, String } from 'effect';
 
 /**
  * What `--state` of `verify` names: a capture state's folder, and, after a slash, one page or interaction of it.
@@ -53,48 +51,4 @@ export const isSelectedPage = (pages: Option.Option<readonly string[]>, name: st
       return Array.contains(named, name);
     },
   });
-};
-
-/**
- * A load's vitals or an interaction's delay in the budget.
- */
-type BudgetEntry = PerformanceBudget['interactions'][string] | PerformanceBudget['loads'][string];
-
-/**
- * Whether the budget entry `<folder>/<page>` belongs to a selection.
- */
-const isBudgeted = (selections: readonly StateSelection[], name: string) => {
-  return Array.some(selections, ({ folder, page }) => {
-    return Option.match(page, {
-      onNone: () => {
-        return pipe(name, String.startsWith(`${folder}/`));
-      },
-      onSome: (selected) => {
-        return name === `${folder}/${selected}`;
-      },
-    });
-  });
-};
-
-/**
- * The budget of what a selection captures: the loads and interactions of the selected states and pages, and the bundle
- * totals as they are. The whole budget when nothing is selected.
- */
-export const restrictBudget = (budget: PerformanceBudget, selections: readonly StateSelection[]): PerformanceBudget => {
-  if (Array.isReadonlyArrayEmpty(selections)) {
-    return budget;
-  }
-
-  /**
-   * Whether the budget entry `name` is one a selection captures.
-   */
-  const keep = (_entry: BudgetEntry, name: string) => {
-    return isBudgeted(selections, name);
-  };
-
-  return {
-    bundle: budget.bundle,
-    interactions: Record.filter(budget.interactions, keep),
-    loads: Record.filter(budget.loads, keep),
-  };
 };

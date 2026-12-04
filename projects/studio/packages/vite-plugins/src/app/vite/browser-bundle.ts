@@ -254,11 +254,10 @@ const servedOutput = (files: readonly BundleFile[]) => {
 };
 
 /**
- * A browser build: the files it emits and the size of every module they hold, by its name.
+ * A browser build: the files it serves.
  */
 export interface BrowserBundle {
   readonly files: readonly BundleFile[];
-  readonly sizes: ModuleSizes;
 }
 
 /**
@@ -300,8 +299,8 @@ interface WidgetBundle {
 }
 
 /**
- * The page build: its output files (the entries, the content-hashed shared chunks and the page stylesheet) and the size
- * of every module they hold, measured once. Fails when the bundle holds a module kept out of it.
+ * The page build: its output files (the entries, the content-hashed shared chunks and the page stylesheet). Fails when
+ * the bundle holds a module kept out of it, which the size of every module it holds names.
  */
 export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* ({ define, entries, keptOut, root }: PageBundle) {
   const files = yield* bundleFiles({
@@ -318,7 +317,6 @@ export const bundleBrowserEntries = Effect.fn('bundleBrowserEntries')(function* 
 
   const bundle: BrowserBundle = {
     files: servedOutput(files),
-    sizes,
   };
 
   return bundle;

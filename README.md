@@ -49,4 +49,4 @@ npm run lint:workflows # lint the GitHub workflows as CI does: actionlint with s
 
 ## CI/CD
 
-The GitHub Actions workflows in [`.github/workflows/`](.github/workflows/) explain themselves in their comments. They run only for `main`: CI on every push to it, the audit on its weekly schedule and releases for tags on it; pull requests and other branches run nothing automatically. CI runs the gates of every workspace and names no project; a project's own checks, releases and deployments are workflows named after it.
+The GitHub Actions workflows in [`.github/workflows/`](.github/workflows/) explain themselves in their comments. They run only for `main`: CI on every push to it, the audit on its weekly schedule and releases for tags on it; pull requests and other branches run nothing automatically. CI runs the gates of every workspace and names no project; a project's own checks, releases and deployments are workflows named after it. `npm run lint:workflows` lints them locally as CI's "Workflows" job does, with actionlint and the shellcheck it runs on every `run:` script; it fails when either is not installed, since actionlint alone skips shellcheck without saying so.
