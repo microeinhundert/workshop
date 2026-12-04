@@ -140,9 +140,7 @@ const isRuleChunk = (constructorName: string) => {
   return Predicate.and(String.startsWith(`${constructorName}-rule-`), String.endsWith('.mjs'));
 };
 
-layer(NodeServices.layer, {
-  excludeTestServices: true,
-})('Bundled bin import graph', (it) => {
+layer(NodeServices.layer)('Bundled bin import graph', (it) => {
   it.effect("imports nothing statically from the bin's entry, so an old Node runs its environment check before it parses the rest", () => {
     return Effect.gen(function* () {
       const bin = yield* bundleFile('cli.mjs');
