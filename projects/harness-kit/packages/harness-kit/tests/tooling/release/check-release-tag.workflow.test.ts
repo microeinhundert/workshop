@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { LookupTable } from '@microeinhundert/effect-kit';
 import { Array, Boolean, Effect, Function, Option, pipe, Result, String, Tuple } from 'effect';
 
-import { job, rootCheckScript, workflowText, workflowTexts } from '#tests/helpers/repository-workflows.ts';
+import { job, jobNames, lineGroups, rootCheckScript, workflowText, workflowTexts } from '#tests/helpers/repository-workflows.ts';
 
 /**
  * The tasks a line's `turbo run` command names: the words after `turbo run`, up to its first flag or expression.
@@ -69,36 +69,6 @@ type Permission = readonly [scope: string, level: string];
  */
 const coversLevel = (granted: string, asked: string) => {
   return Boolean.some([asked === 'none', granted === asked, granted === 'write']);
-};
-
-/**
- * The named groups of a regular expression's match on a line, when it matches.
- */
-const lineGroups = (line: string, pattern: RegExp) => {
-  return pipe(
-    line,
-    String.match(pattern),
-    Option.flatMapNullishOr((match) => {
-      return match.groups;
-    }),
-  );
-};
-
-/**
- * The names of a workflow's jobs, in the order it declares them.
- */
-const jobNames = (workflow: string): readonly string[] => {
-  const jobs = pipe(workflow, String.split('\njobs:\n'), Array.get(1), Option.getOrElse(Function.constant('')));
-
-  return Array.flatMap(String.split(jobs, '\n'), (line) => {
-    return pipe(
-      lineGroups(line, /^ {2}(?<name>[\w-]+):$/u),
-      Option.flatMapNullishOr(({ name }) => {
-        return name;
-      }),
-      Option.toArray,
-    );
-  });
 };
 
 /**

@@ -184,7 +184,9 @@ jobs:
   publish:
     name: Publish
     needs: [plan, package]
-    if: github.event_name == 'push' && needs.plan.outputs.release == 'true'
+    # Checks the status itself, like `package`: `verify` is skipped when CI's run already succeeded, and GitHub skips
+    # every job after a skipped one whose condition does not.
+    if: ${{ !failure() && !cancelled() && github.event_name == 'push' && needs.plan.outputs.release == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The environment the trusted publisher on npm names: its protection rules (reviewers, the branch it accepts) gate

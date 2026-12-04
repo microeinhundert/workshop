@@ -72,3 +72,33 @@ export const job = (workflow: string, name: string) => {
     Option.getOrElse(Function.constant('')),
   );
 };
+
+/**
+ * The named groups of a regular expression's match on a line, when it matches.
+ */
+export const lineGroups = (line: string, pattern: RegExp) => {
+  return pipe(
+    line,
+    String.match(pattern),
+    Option.flatMapNullishOr((match) => {
+      return match.groups;
+    }),
+  );
+};
+
+/**
+ * The names of a workflow's jobs, in the order it declares them.
+ */
+export const jobNames = (workflow: string): readonly string[] => {
+  const jobs = pipe(workflow, String.split('\njobs:\n'), Array.get(1), Option.getOrElse(Function.constant('')));
+
+  return Array.flatMap(String.split(jobs, '\n'), (line) => {
+    return pipe(
+      lineGroups(line, /^ {2}(?<name>[\w-]+):$/u),
+      Option.flatMapNullishOr(({ name }) => {
+        return name;
+      }),
+      Option.toArray,
+    );
+  });
+};
