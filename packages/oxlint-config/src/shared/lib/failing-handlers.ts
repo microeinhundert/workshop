@@ -1,64 +1,21 @@
-import { Array, Match, Option } from 'effect';
+import { Array, Option } from 'effect';
 import type { ESTree } from 'vite-plus/lint/plugins';
 
 import { pipeCall } from './pipe-calls.ts';
 import { isReferenceTo, type References } from './references.ts';
+import { returnedExpressions } from './result-functions.ts';
 import { unwrapSyntax } from './typed-wrappers.ts';
 
 /**
  * The constructors of an effect that fails: a handler that returns one maps the failure instead of recovering it.
  */
-const FAILING_CONSTRUCTORS = ['Effect.die', 'Effect.fail', 'Effect.failSync'];
+const FAILING_CONSTRUCTORS = ['Effect.die', 'Effect.fail', 'Effect.failCause', 'Effect.failCauseSync', 'Effect.failSync'];
 
 /**
  * The steps that run their argument after the effect they are applied to, so the result is a failure when the argument
  * is one: `Effect.andThen(failure)`, `Effect.flatMap(() => failure)`.
  */
 const SEQUENCING_STEPS = ['Effect.andThen', 'Effect.flatMap'];
-
-/**
- * The expressions a statement returns, through its blocks and `if` branches; a nested function's returns are its own.
- */
-const statementReturns = (statement: ESTree.Node): readonly ESTree.Node[] => {
-  return Match.value(statement).pipe(
-    Match.discriminator('type')('ReturnStatement', ({ argument }) => {
-      return Option.toArray(Option.fromNullishOr(argument));
-    }),
-    Match.discriminator('type')('BlockStatement', ({ body }) => {
-      return Array.flatMap(body, statementReturns);
-    }),
-    Match.discriminator('type')('IfStatement', ({ alternate, consequent }) => {
-      return [
-        ...statementReturns(consequent),
-        ...Option.match(Option.fromNullishOr(alternate), {
-          onNone: Array.empty,
-          onSome: statementReturns,
-        }),
-      ];
-    }),
-    Match.orElse(Array.empty<ESTree.Node>),
-  );
-};
-
-/**
- * Every expression a handler function returns: its expression body, or the argument of each `return` of its block.
- */
-const returnedExpressions = (handler: ESTree.Node): readonly ESTree.Node[] => {
-  if (handler.type !== 'ArrowFunctionExpression' && handler.type !== 'FunctionExpression') {
-    return [];
-  }
-
-  return Option.match(Option.fromNullishOr(handler.body), {
-    onNone: Array.empty,
-    onSome: (body) => {
-      if (body.type !== 'BlockStatement') {
-        return [body];
-      }
-
-      return statementReturns(body);
-    },
-  });
-};
 
 /**
  * Whether an expression is an effect that fails: a failing constructor (`Effect.fail(…)`), a pipe whose last step
@@ -84,7 +41,7 @@ const isFailure = (references: References, node: ESTree.Node): boolean => {
       return true;
     }
 
-    const returned = returnedExpressions(next);
+    const returned = returnedExpressions(references.sourceCode, next);
 
     if (Array.isReadonlyArrayEmpty(returned)) {
       return false;
@@ -111,7 +68,7 @@ const isFailure = (references: References, node: ESTree.Node): boolean => {
  * error, or fails again after some work, rather than recovering from it.
  */
 export const handlerFails = (references: References, handler: ESTree.Node): boolean => {
-  const returned = returnedExpressions(handler);
+  const returned = returnedExpressions(references.sourceCode, handler);
 
   if (Array.isReadonlyArrayEmpty(returned)) {
     return false;
@@ -123,12 +80,13 @@ export const handlerFails = (references: References, handler: ESTree.Node): bool
 };
 
 /**
- * The swallowing handlers that take a handler of the error as their last argument, which may fail again instead.
+ * The swallowing handlers that take a handler of the error as their last argument, which may fail again instead
+ * (Effect 4 has no `Effect.orElse`; `catch` took its place).
  */
-const REFAILABLE_HANDLERS = ['Effect.catch', 'Effect.orElse'];
+const REFAILABLE_HANDLERS = ['Effect.catch'];
 
 /**
- * Whether a call is an `Effect.catch` or `Effect.orElse` whose handler fails on every path, so it recovers nothing
+ * Whether a call is an `Effect.catch` whose handler fails on every path, so it recovers nothing
  * (#1171).
  */
 export const refailsInHandler = (references: References, call: ESTree.CallExpression): boolean => {

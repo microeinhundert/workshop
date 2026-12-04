@@ -188,7 +188,7 @@ const isResultExpression = (scope: Scope, expression: ESTree.Node): boolean => {
  * The expressions a statement or expression returns from the function around it, leaving the functions nested in it
  * out.
  */
-const returnedFrom = (scope: Scope, node: ESTree.Node): readonly ESTree.Node[] => {
+const returnedFrom = (scope: Pick<Scope, 'visitorKeys'>, node: ESTree.Node): readonly ESTree.Node[] => {
   return Match.value(node).pipe(
     Match.discriminator('type')('ReturnStatement', ({ argument }): readonly ESTree.Node[] => {
       return Option.toArray(Option.fromNullishOr(argument));
@@ -205,7 +205,7 @@ const returnedFrom = (scope: Scope, node: ESTree.Node): readonly ESTree.Node[] =
 /**
  * The expressions a function body returns: the arguments of the `return` statements of a block, or an expression body.
  */
-const returnedFromBody = (scope: Scope, body: ESTree.Node): readonly ESTree.Node[] => {
+const returnedFromBody = (scope: Pick<Scope, 'visitorKeys'>, body: ESTree.Node): readonly ESTree.Node[] => {
   return Match.value(body).pipe(
     Match.discriminator('type')('BlockStatement', (block) => {
       return returnedFrom(scope, block);
@@ -219,7 +219,7 @@ const returnedFromBody = (scope: Scope, body: ESTree.Node): readonly ESTree.Node
 /**
  * The expressions a function returns, leaving the functions nested in it out; none for a node that is not a function.
  */
-export const returnedExpressions = (scope: Scope, fn: ESTree.Node): readonly ESTree.Node[] => {
+export const returnedExpressions = (scope: Pick<Scope, 'visitorKeys'>, fn: ESTree.Node): readonly ESTree.Node[] => {
   return pipe(
     Option.liftPredicate(fn, isRuntimeFunction),
     Option.flatMapNullishOr(({ body }) => {

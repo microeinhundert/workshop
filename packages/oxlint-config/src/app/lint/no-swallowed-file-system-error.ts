@@ -11,10 +11,10 @@ import { isStringLiteral } from '../../shared/lib/tagged-values.ts';
 import { unwrapSyntax } from '../../shared/lib/typed-wrappers.ts';
 
 /**
- * The handlers that turn every failure into a value without looking at it: `orElseSucceed`, `orElse`, the untagged
+ * The handlers that turn every failure into a value without looking at it: `orElseSucceed`, the untagged
  * `catch`, `option`, `ignore` and `ignoreCause`.
  */
-const SWALLOWING_HANDLERS = ['Effect.catch', 'Effect.ignore', 'Effect.ignoreCause', 'Effect.option', 'Effect.orElse', 'Effect.orElseSucceed'];
+const SWALLOWING_HANDLERS = ['Effect.catch', 'Effect.ignore', 'Effect.ignoreCause', 'Effect.option', 'Effect.orElseSucceed'];
 
 /**
  * The handlers that fold the failure and the success into one value: swallowing when the failure handler does not look
@@ -300,7 +300,7 @@ const catchesDataFirst = (references: References, call: ESTree.CallExpression): 
 };
 
 /**
- * Whether a call of a swallowing handler recovers: any of them but an `Effect.catch` or `Effect.orElse` whose handler
+ * Whether a call of a swallowing handler recovers: any of them but an `Effect.catch` whose handler
  * fails on every path (#1171).
  */
 const recoversWith = (references: References, call: ESTree.CallExpression): boolean => {
@@ -385,8 +385,8 @@ const swallowsFileSystemError = (references: References, call: ESTree.CallExpres
 
 /**
  * Bans swallowing the `PlatformError` of a `FileSystem` call whole: `fileSystem.readDirectory(folder)` piped straight
- * into `Effect.orElseSucceed`, `Effect.orElse`, `Effect.option`, an untagged `Effect.catch` (an `Effect.catch` or
- * `Effect.orElse` whose handler fails again on every path recovers nothing and is allowed) or
+ * into `Effect.orElseSucceed`, `Effect.option`, an untagged `Effect.catch` (an `Effect.catch` whose
+ * handler fails again on every path recovers nothing and is allowed) or
  * `Effect.catchTag('PlatformError', …)`, `Effect.ignore`, `Effect.ignoreCause`, `Effect.match` or `Effect.matchEffect`
  * whose `onFailure` takes no error (a function without a parameter, `Function.constFalse`, `Function.constant(…)`) or
  * `Effect.catchTags({ PlatformError: … })`, also after steps that keep the failure (`Effect.map`, `Effect.tap`,
