@@ -35,7 +35,7 @@ layer(NodeServices.layer)('The harness-kit release workflow’s versions and pub
       const release = yield* workflowText('harness-kit-release.yml');
       const publish = job(release, 'publish');
 
-      assert.include(publish, "if: github.event_name == 'push' && needs.plan.outputs.release == 'true'");
+      assert.include(publish, "!failure() && !cancelled() && github.event_name == 'push' && needs.plan.outputs.release == 'true' }}");
       assert.include(publish, 'environment:\n      name: npm');
       assert.include(publish, 'registry-url: https://registry.npmjs.org');
       assert.include(publish, 'gh release create "$TAG" release/*');

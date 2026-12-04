@@ -108,6 +108,9 @@ jobs:
   publish:
     name: Publish
     needs: package
+    # Checks the status itself, like `package`: the verify jobs are skipped when their workflows' runs already succeeded,
+    # and GitHub skips every job after a skipped one whose condition does not.
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
