@@ -1,8 +1,9 @@
 import { unindent } from '@microeinhundert/effect-kit';
 import { type FileTree, temporaryDirectory, writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Cause, Duration, Effect, FileSystem, Path, pipe, Schedule, String } from 'effect';
+import { Array, Cause, Duration, Effect, FileSystem, Option, Path, pipe, Predicate, Schedule, String } from 'effect';
+import { TestClock } from 'effect/testing';
 
-import { INDEX_FILE } from '#src/features/codegraph/model/codegraph-build.ts';
+import { endLine, generationOf, INDEX_FILE } from '#src/features/codegraph/model/codegraph-build.ts';
 
 /**
  * How the stand-in `codegraph` command ends: the line it prints and its exit code.
@@ -123,6 +124,12 @@ const RECORDED_BUILDS = 'codegraph-builds';
 const RELEASE_FILE = 'release-build';
 
 /**
+ * The line the stand-in building an index prints first, which the kit writes into the generation of the build log it
+ * started; a log a test writes itself does not hold it.
+ */
+const BUILDING_LINE = 'Indexing (stand-in)';
+
+/**
  * A stand-in `codegraph` for a checkout without an index. `init` appends its arguments to {@link RECORDED_BUILDS},
  * prints a line and waits until {@link RELEASE_FILE} exists, for at most 20 seconds, so a build a test leaves behind
  * ends by itself; once released, it writes the index file and exits with the given code. Every other command syncs as
@@ -134,7 +141,7 @@ const buildingScript = (exitCode: number) => {
     root="$(dirname "$0")/../.."
     if [ "$1" = init ]; then
       echo "$@" >> "$root/${RECORDED_BUILDS}"
-      echo 'Indexing'
+      echo '${BUILDING_LINE}'
       waited=0
       while [ ! -f "$root/${RELEASE_FILE}" ] && [ "$waited" -lt 200 ]; do
         sleep 0.1
@@ -160,8 +167,58 @@ export const releaseBuild = (root: string) => {
 };
 
 /**
+ * How long a test waits for a build started in the background to record itself or end. Under the root `npm run check`,
+ * which runs every package's tasks at once, starting the build took past 10 s (#1169); a wait returns as soon as its
+ * condition holds, so only a build that never starts or ends costs the whole of it.
+ */
+const BUILD_WAIT = Duration.seconds(30);
+
+/**
+ * Whether every build of the stand-in that harness-kit started in the given git checkout has ended: each generation of
+ * the build log that holds the stand-in's {@link BUILDING_LINE} also holds the end line the kit writes once the build's
+ * process has exited. True where no build was started; a log a test wrote itself is not waited for.
+ */
+const buildsEnded = Effect.fnUntraced(function* (root: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const folder = path.join(root, '.git', 'harness-kit');
+
+  const names = yield* fileSystem.readDirectory(folder).pipe(
+    Effect.catchReason('PlatformError', 'NotFound', () => {
+      return Effect.succeed(Array.empty<string>());
+    }),
+  );
+
+  const logs = Array.filter(names, (name) => {
+    return Option.isSome(generationOf(name));
+  });
+
+  // A log the kit removes as an older generation between the listing and the read counts as empty.
+  const texts = yield* Effect.forEach(
+    logs,
+    (name) => {
+      return fileSystem.readFileString(path.join(folder, name)).pipe(
+        Effect.catchReason('PlatformError', 'NotFound', () => {
+          return Effect.succeed(String.empty);
+        }),
+      );
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  const started = Array.filter(texts, String.includes(BUILDING_LINE));
+
+  return Array.every(started, String.includes(endLine('')));
+});
+
+/**
  * A temporary git checkout without a CodeGraph index, removed with the scope, whose stand-in `codegraph` builds one
- * once released ({@link releaseBuild}) and then exits with the given code; the scope releases a build still waiting.
+ * once released ({@link releaseBuild}) and then exits with the given code. The scope releases a build still waiting and
+ * waits, for at most {@link BUILD_WAIT} of real time, until every build has ended, so no build writes into the checkout
+ * while it is removed; a wait that runs out logs a warning. Its tests run under `it.effect`, whose TestClock the wait
+ * steps out of.
  */
 export const unindexedCheckout = Effect.fnUntraced(function* (exitCode: number) {
   const root = yield* rootWithCodeGraph(buildingScript(exitCode), {
@@ -169,17 +226,33 @@ export const unindexedCheckout = Effect.fnUntraced(function* (exitCode: number) 
   });
 
   yield* Effect.addFinalizer(() => {
-    return Effect.ignore(releaseBuild(root));
+    const ended = buildsEnded(root).pipe(
+      Effect.filterOrFail(Predicate.isTruthy),
+      Effect.retry(
+        Schedule.spaced(Duration.millis(50)).pipe(
+          Schedule.upTo({
+            duration: BUILD_WAIT,
+          }),
+        ),
+      ),
+    );
+
+    // Live clock: the builds run in real processes, which end on real time, never on the test clock.
+    return Effect.andThen(releaseBuild(root), TestClock.withLive(ended)).pipe(
+      Effect.tapError(() => {
+        return Effect.logWarning('stand_in_builds_not_ended').pipe(
+          Effect.annotateLogs({
+            root,
+            waited: Duration.format(BUILD_WAIT),
+          }),
+        );
+      }),
+      Effect.ignore,
+    );
   });
 
   return root;
 });
-
-/**
- * How long a test waits for a build started in the background to record itself: far longer than a loaded machine takes
- * to start a process.
- */
-const BUILD_WAIT = Duration.seconds(10);
 
 /**
  * The arguments of every build the stand-in started in the given checkout, once it has started at least `count`: looks
