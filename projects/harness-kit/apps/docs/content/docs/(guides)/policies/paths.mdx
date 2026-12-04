@@ -68,6 +68,7 @@ Fix: Code goes below src/ and tests/, prose below docs/.
 - A path is judged where the file system puts it, following symbolic links and `..`, unless `resolveSymlinks` is `false`.
 - A change outside the folder passes unless `outsideRoot` is `deny`.
 - An empty `allowOnly` is refused, so a missing list never lets everything through.
+- `allowOnly` may be `{ "file": "./allowed-paths.txt" }` instead: a file of globs, one per line, `#` starts a comment. A path starting with `./` or `../` is [relative to the configuration file](/docs/concepts/configuration#paths-in-a-configuration) that names it. A file that is missing or holds a line that is no glob makes the Policy fail closed, and a file with no glob allows no change inside the folder. An extending configuration may not swap the central list for a file, or the file for a list.
 
 **Turn it off** by removing the entry.
 

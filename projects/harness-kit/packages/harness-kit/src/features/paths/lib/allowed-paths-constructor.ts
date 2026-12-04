@@ -1,4 +1,4 @@
-import { Array, Duration, Effect, Function, Schema } from 'effect';
+import { Array, Duration, Effect, Function, Option, Predicate, Schema } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
@@ -10,12 +10,20 @@ import { GlobSchema } from '#src/shared/model/glob-match.ts';
  * site's option tables render.
  */
 const AllowedPathsOptionsSchema = Schema.Struct({
-  allowOnly: Schema.NonEmptyArray(
-    GlobSchema.annotate({
-      examples: ['apps/**'],
+  allowOnly: Schema.Union([
+    Schema.NonEmptyArray(
+      GlobSchema.annotate({
+        examples: ['apps/**'],
+      }),
+    ),
+    Schema.Struct({
+      file: Schema.NonEmptyString.annotate({
+        description: "The path of a file of globs, one per line (`#` starts a comment), relative to the Policy's root, absolute, in the home folder (`~/`) or, from `./` or `../`, relative to the configuration file that names it.",
+        examples: ['./allowed-paths.txt'],
+      }),
     }),
-  ).annotate({
-    description: 'Globs relative to the folder the Policy works in; a change inside it that none matches is refused.',
+  ]).annotate({
+    description: 'Globs relative to the folder the Policy works in, written out or in a `{ file }` of globs; a change inside it that none matches is refused.',
   }),
   hint: Schema.optionalKey(
     Schema.NonEmptyString.annotate({
@@ -39,13 +47,50 @@ const AllowedPathsOptionsSchema = Schema.Struct({
 export type AllowedPathsOptions = typeof AllowedPathsOptionsSchema.Type;
 
 /**
+ * Tells two lists of allowed paths written the same way apart from lists written differently.
+ */
+const sameAllowed = Schema.toEquivalence(AllowedPathsOptionsSchema.fields.allowOnly);
+
+/**
+ * The globs of the options, or none when they are in a file, which a configuration cannot compare when it loads.
+ */
+const writtenGlobs = (options: AllowedPathsOptions): Option.Option<readonly string[]> => {
+  if (Predicate.hasProperty(options.allowOnly, 'file')) {
+    return Option.none();
+  }
+
+  return Option.some(options.allowOnly);
+};
+
+/**
+ * The ways the local globs loosen the extended configuration's: a glob the extended entry does not allow, or a file
+ * of globs where the extended entry has another list, which cannot be compared.
+ */
+const globLoosenings = (central: AllowedPathsOptions, local: AllowedPathsOptions): readonly string[] => {
+  const written = Option.all({
+    central: writtenGlobs(central),
+    local: writtenGlobs(local),
+  });
+
+  if (Option.isSome(written)) {
+    return Array.map(Array.difference(written.value.local, written.value.central), (glob) => {
+      return `allows ${glob}`;
+    });
+  }
+
+  if (sameAllowed(central.allowOnly, local.allowOnly)) {
+    return [];
+  }
+
+  return ['changes allowOnly to or from a file of globs; keep it as the extended configuration has it'];
+};
+
+/**
  * The ways local options loosen the extended configuration's: a glob the extended entry does not allow, changes
  * allowed outside the folder where it refused them, and links no longer resolved.
  */
 const allowLoosenings = (central: AllowedPathsOptions, local: AllowedPathsOptions) => {
-  const widened = Array.map(Array.difference(local.allowOnly, central.allowOnly), (glob) => {
-    return `allows ${glob}`;
-  });
+  const widened = globLoosenings(central, local);
 
   return [...widened, ...(central.outsideRoot === 'deny' && local.outsideRoot === 'allow' ? ['allows changes outside the folder it works in'] : []), ...(central.resolveSymlinks && !local.resolveSymlinks ? ['no longer resolves symbolic links'] : [])];
 };
@@ -56,11 +101,12 @@ const allowLoosenings = (central: AllowedPathsOptions, local: AllowedPathsOption
  * the Policy works in that none of the globs matches, judged where the file system puts it (`..` taking the physical
  * parent, every symbolic link followed, a missing tail as written) unless `resolveSymlinks` is `false`. A change outside
  * that folder is allowed unless `outsideRoot` is `deny`. It fails closed, which with a `stack` means closed in that
- * stack only: elsewhere it does not run. An extending configuration may narrow the globs but not widen them.
+ * stack only: elsewhere it does not run. `allowOnly` is a list of globs or `{ "file": … }`, a file of globs (a path that
+ * starts with `./` or `../` is read from the folder of the configuration file that names the entry). An extending configuration may narrow the globs but not widen them.
  */
 export const ALLOWED_PATHS = builtInConstructor({
-  decide: ({ allowedPathsRule }, options) => {
-    return allowedPathsRule(options);
+  decide: ({ allowedPathsRule }, options, entry) => {
+    return allowedPathsRule(options, entry);
   },
   failMode: 'closed',
   loosenings: allowLoosenings,

@@ -63,6 +63,12 @@ A team keeps one configuration every repository starts from. A repository names 
 
 An entry that loosens the central configuration, such as dropping a protected path or opening a closed Policy, fails the whole configuration and names each loosening. The extended configuration's own files are protected from the agent just like the repository's.
 
+## Paths in a configuration
+
+A path an option names that starts with `./` or `../` is relative to the folder of the configuration file that declares it. An entry of a central configuration that names `./lists/deny.txt` reads the file beside the central file, not one beside the repository's configuration, so a team's data files travel with its configuration (a plugin's, too). Every other path keeps its meaning: absolute, `~/…` in the home folder, or, for a Policy's list files, relative to the Policy's root.
+
+This applies to the `{ file }` of a [`command-policy`](/docs/policies/commands) list, the `{ file }` of [`allowed-paths`](/docs/policies/paths) and the `expectFromFile` of a [`toolchain`](/docs/policies/toolchain-and-rules) pin. A `./` list file of `command-policy` used to start at the Policy's root; it now starts at the configuration's folder, which is the same place when the configuration sits at the repository root, so write `lists/deny.txt` (without `./`) to keep the old meaning.
+
 ## Overrides: a person loosens one Policy on purpose
 
 Overrides are for one person, on one machine. Sometimes a person needs to do what a Policy refuses: run a production `kubectl` command, regenerate a lockfile by hand. An entry's `override` lets them, without editing the configuration and without letting the agent do it:
@@ -70,7 +76,7 @@ Overrides are for one person, on one machine. Sometimes a person needs to do wha
 <include meta='title="harness.config.ts"'>../../../../examples/concepts/override.config.ts</include>
 
 - **`env`** names an environment variable. When it is set to anything but empty or `0` in the environment Claude Code was started with (`ALLOW_KUBECTL=1 claude`), the Policy's refusals become notes. A `NAME=value` written in front of a command by the agent is never read.
-- **`allowFile`** names a file in the user's home folder (`~/…`). A line holding the Policy's id lets its refusals through. A file inside the project is never read, so the agent cannot write one.
+- **`allowFile`** names a file in the user's home folder (`~/…`) or in Claude Code's configuration folder (`$CLAUDE_CONFIG_DIR/…`, which is `~/.claude` when the variable is not set). A line holding the Policy's id lets its refusals through. A file inside the project is never read, wherever the path points, so the agent cannot write one.
 
 The refused call then goes through, and the agent reads what was let through:
 

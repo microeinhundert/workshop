@@ -1,7 +1,8 @@
-import { Array, type Duration, Option, pipe, Result, Schema } from 'effect';
+import { Array, type Duration, Option, pipe, Predicate, Result, Schema } from 'effect';
 
 import { sessionStartDeadline } from '#src/features/session/model/session-start-deadline.ts';
 import { VersionMatchSchema } from '#src/features/toolchain/model/version-pin.ts';
+import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * A tool the session needs on `PATH`: its program `name` and the `hint` that installs it.
@@ -25,6 +26,39 @@ export const RequiredToolSchema = Schema.Struct({
 export type RequiredTool = typeof RequiredToolSchema.Type;
 
 /**
+ * A command that prints a tool's installed version: its program and arguments.
+ */
+const VersionCommandSchema = Schema.NonEmptyArray(
+  Schema.NonEmptyString.annotate({
+    examples: ['node'],
+  }),
+);
+
+/**
+ * A command that prints a tool's installed version.
+ */
+export type VersionCommand = typeof VersionCommandSchema.Type;
+
+/**
+ * Whether a pin's `versionCommand` is one command rather than a list of them.
+ */
+const isSingleCommand = (command: readonly [VersionCommand, ...VersionCommand[]] | VersionCommand): command is VersionCommand => {
+  return Predicate.isString(command[0]);
+};
+
+/**
+ * The commands a pin tries, in order, to read the installed version: the one `versionCommand` it names, or each of the
+ * list.
+ */
+export const versionCommands = (pin: ToolPin): readonly [VersionCommand, ...VersionCommand[]] => {
+  if (isSingleCommand(pin.versionCommand)) {
+    return [pin.versionCommand];
+  }
+
+  return pin.versionCommand;
+};
+
+/**
  * The fields every pinned tool has, whichever way it names its expected version.
  */
 const PIN_FIELDS = {
@@ -41,19 +75,16 @@ const PIN_FIELDS = {
   ),
   match: Schema.optionalKey(
     VersionMatchSchema.annotate({
-      description: 'How the installed version is compared with the pin: `exact` (the same version), `prefix` (the pin or a version below it) or `major` (the same first number); `exact` when absent.',
+      description:
+        'How the installed version is compared with the pin: `exact` (the same version), `prefix` (the pin or a version below it), `major` (the same first number) or `atLeast` (the pin or a newer version of the same major, compared as semver; a newer one only adds a note); `exact` when absent.',
     }),
   ),
   name: Schema.NonEmptyString.annotate({
     description: "The tool's name, which names its record and its messages.",
     examples: ['node'],
   }),
-  versionCommand: Schema.NonEmptyArray(
-    Schema.NonEmptyString.annotate({
-      examples: ['node'],
-    }),
-  ).annotate({
-    description: "The command that prints the tool's installed version, its program and arguments, run without a shell.",
+  versionCommand: Schema.Union([VersionCommandSchema, Schema.NonEmptyArray(VersionCommandSchema)]).annotate({
+    description: "The command that prints the tool's installed version, its program and arguments, run without a shell; or a list of such commands, tried in order until one exits 0 with a version the pin can read.",
   }),
 };
 
@@ -104,11 +135,17 @@ export const FilePinSchema = Schema.Struct({
   ...PIN_FIELDS,
   expect: absentOtherWay('The version the tool must have, written out; a pin names it with `expect` or `expectFromFile`, never both.'),
   expectFromFile: Schema.NonEmptyString.annotate({
-    description: "A file in the repository that holds the version the tool must have, read from the session's folder up to the repository root.",
-    examples: ['.nvmrc'],
+    description: "A file that holds the version the tool must have: a path that starts with `./` or `../` is read relative to the configuration file that names the pin; any other is looked for from the session's folder up to the repository root.",
+    examples: ['.nvmrc', './tool-versions/node'],
   }).pipe(
     Schema.annotateKey({
       messageMissingKey: EXACTLY_ONE_VERSION,
+    }),
+  ),
+  pattern: Schema.optionalKey(
+    RegExpTextSchema.annotate({
+      description: 'A regular expression whose first group is the version in the file (`^node (\\S+)`); without it the first run of dotted numbers in the file is the version.',
+      examples: [RegExpTextSchema.make('^node (\\S+)')],
     }),
   ),
 });
