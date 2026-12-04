@@ -6,12 +6,14 @@ name: harness-kit release
 # - while changesets are pending, `version` applies them on the branch changeset-release/main (the manifest's version,
 #   the lockfile and CHANGELOG.md) and opens or updates its pull request; merging that pull request is the release;
 # - once none is pending and no harness-kit@<version> tag names the manifest's version, CI's run for the commit verifies
-#   it (the release runs CI itself when that run did not succeed), the kit is built and packed, the tarball is published
-#   to the npm registry as @microeinhundert/harness-kit from the `npm` environment by trusted publishing (no token; the
-#   NPM_TOKEN secret only for the first publish, before npm can trust this workflow), and the commit is tagged
-#   harness-kit@<version> with a GitHub release carrying the version's changelog entry and the tarball.
+#   it (the release runs CI itself when that run did not succeed), the kit is built and packed, the tarball is staged on
+#   the npm registry as @microeinhundert/harness-kit from the `npm` environment (`npm stage publish`, ADR 0018: npm keeps
+#   the version private until a maintainer approves it with two-factor authentication; the NPM_TOKEN secret, a
+#   stage-only token, until a trusted publisher stages instead), and the commit is tagged harness-kit@<version> with a
+#   GitHub release carrying the version's changelog entry and the tarball. The run's summary names the staged version
+#   and how to approve it.
 # A manual run is a dry run of the release: verify, build, pack and `npm publish --dry-run`, on any branch, with no
-# version pull request, publish or release. Pull requests run nothing here, like CI. Other projects release on their own.
+# version pull request, staging or release. Pull requests run nothing here, like CI. Other projects release on their own.
 on:
   push:
     branches: [main]
@@ -189,15 +191,15 @@ jobs:
     if: ${{ !failure() && !cancelled() && github.event_name == 'push' && needs.plan.outputs.release == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # The environment the trusted publisher on npm names: its protection rules (reviewers, the branch it accepts) gate
-    # every publish, and its secrets hold NPM_TOKEN while the first publish needs one.
+    # The environment a trusted publisher on npm names: its protection rules (reviewers, the branch it accepts) gate
+    # every staging, and its secrets hold NPM_TOKEN, a stage-only token, while no trusted publisher stages.
     environment:
       name: npm
       url: https://www.npmjs.com/package/@microeinhundert/harness-kit
     permissions:
       # The tag and the release.
       contents: write
-      # The OIDC token npm trades for a short-lived publish token (trusted publishing), and the provenance it attests
+      # The OIDC token npm trades for a short-lived token that stages (trusted publishing), and the provenance it attests
       # where the repository is public.
       id-token: write
     steps:
@@ -210,20 +212,22 @@ jobs:
         with:
           node-version-file: .node-version
           registry-url: https://registry.npmjs.org
-      - name: Require an npm that publishes by trusted publishing
+      - name: Require an npm that can stage
         run: |
-          required=11.5.1
+          required=11.15.0
           current="$(npm --version)"
           if [[ "$(printf '%s\n' "$required" "$current" | sort --version-sort | head -n 1)" != "$required" ]]; then
-            echo "::error::npm $current cannot publish by trusted publishing, which needs $required or later"
+            echo "::error::npm $current cannot stage a version (npm stage publish), which needs $required or later"
             exit 1
           fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: harness-kit-package
           path: release
-      # A prerelease goes under the `next` dist-tag, so `latest`, what a bare install gets, stays the newest release.
-      - name: Publish to npm
+      # Stages the version, which npm keeps private until a maintainer approves it with two-factor authentication; the
+      # summary says how. A prerelease goes under the `next` dist-tag, so `latest`, what a bare install gets, stays the
+      # newest release.
+      - name: Stage the version on npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           TAG: ${{ needs.plan.outputs.tag }}
@@ -232,9 +236,18 @@ jobs:
           options=()
           [[ "${TAG#harness-kit@}" == *-* ]] && options+=(--tag next)
           # `./` makes it a file: npm reads a bare `release/<name>` as a GitHub repository and fetches it with git.
-          npm publish "./release/$TARBALL" "${options[@]}"
-      # Tags the released commit. The notes say how to install the version, then its entry in the kit's changelog; the
-      # release leaves the repository's latest release, the Site's, as it is.
+          npm stage publish "./release/$TARBALL" "${options[@]}" > "$RUNNER_TEMP/staged.txt"
+          cat "$RUNNER_TEMP/staged.txt"
+          # npm prints `+ <name>@<version> (staged with id <id>)`.
+          stage_id="$(sed -n 's/.*(staged with id \(.*\))$/\1/p' "$RUNNER_TEMP/staged.txt")"
+          {
+            echo "### ${TAG#harness-kit@} is staged on npm and waits for approval"
+            echo
+            echo "npm publishes it once a maintainer approves it with two-factor authentication: on npmjs.com, or with \`npm stage approve ${stage_id:-<id>}\` (\`npm stage list @microeinhundert/harness-kit\` lists the staged versions)."
+          } >> "$GITHUB_STEP_SUMMARY"
+      # Tags the released commit once the version is staged, so a later push does not stage it again. The notes say how to
+      # install the version, which works once it is approved, then its entry in the kit's changelog; the release leaves
+      # the repository's latest release, the Site's, as it is.
       - name: Tag the commit and create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
