@@ -18,14 +18,14 @@ Then run `npx harness-kit settings sync`.
 
 ## Try it
 
-The agent made a branch `feature/checkout` and commits on it:
+Ask the agent to commit on a branch whose name does not follow the format, such as `feature/checkout`. When it runs `git commit`, the hook refuses, and the agent reads:
 
 ```text title="What the agent reads"
 Blocked: the branch name feature/checkout does not follow <task type>/<issue key>-<slug>: its prefix feature is not a task type (feat, fix, chore).
 Fix: Rename the branch while it has no commits of its own: git branch -m <task type>/<issue key>-<slug>, then commit as a separate command.
 ```
 
-It renames the branch to `feat/shop-142-checkout` and commits: <Decision kind="allow" />
+Once the agent renames the branch to one that names its issue, such as `feat/shop-142-checkout`, the commit passes: <Decision kind="allow" />
 
 ## Status follows the pull request
 

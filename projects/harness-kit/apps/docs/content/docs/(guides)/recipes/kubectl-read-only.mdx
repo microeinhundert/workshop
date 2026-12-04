@@ -17,14 +17,14 @@ The `kubectl` preset is a ready-made command table; `production` names your prod
 
 ## Try it
 
-Ask the agent to "deploy the new manifest". It runs `kubectl apply -f deploy.yaml`:
+Ask the agent to change the cluster, for example "deploy the new manifest". When it runs a command such as `kubectl apply -f deploy.yaml`, the hook refuses, and the agent reads:
 
 ```text title="What the agent reads"
 `kubectl apply -f deploy.yaml` is refused: the kubectl command table never allows `apply`.
 Fix: Do not run it; if it is needed, ask the developer to run it by hand.
 ```
 
-Reading production is refused too:
+A read in a context the `production` pattern matches, such as `kubectl --context prod-eu get pods`, is refused too:
 
 ```text title="What the agent reads"
 `kubectl --context prod-eu get pods` is refused: context `prod-eu` is a production context, where the kubectl command table allows only local commands.
