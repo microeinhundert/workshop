@@ -1,5 +1,7 @@
 import { Schema } from 'effect';
 
+import { StopWhenSchema } from '#src/features/session/model/stop-when.ts';
+
 /**
  * A kind of reference a reply may hold: a tracker key (`T-12`), a number (`#32`), a number of another repository
  * (`team/app#12`) or a pull request named in words (`PR 12`, `pull request 12`).
@@ -33,6 +35,9 @@ export const ReferencesOptionsSchema = Schema.Struct({
   ruleDoc: Schema.NonEmptyString.annotate({
     description: 'A document the refusal names for how references are written.',
     examples: ['docs/references.md'],
+  }).pipe(Schema.optionalKey),
+  when: StopWhenSchema.annotate({
+    description: 'When the check runs: `touched`, when the session holds a Touch; `changed`, also when `git status` shows a changed file; `always`, at every stop; `touched` when absent.',
   }).pipe(Schema.optionalKey),
 });
 

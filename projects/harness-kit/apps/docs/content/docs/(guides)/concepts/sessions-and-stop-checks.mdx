@@ -33,7 +33,7 @@ A file outside any repository, or a detached `HEAD`, records nothing.
 
 ## When a stop check blocks and when it lets go
 
-1. **A session with no Touch is never judged.** A session that only read, answered a question or ran commands is allowed to stop at once. A check judges only the branches the session touched.
+1. **A session with no Touch is never judged.** A session that only read, answered a question or ran commands is allowed to stop at once. A check judges only the branches the session touched. `stop-command` and `references` can be told otherwise with their `when` option (`changed`: also when `git status` shows a changed file; `always`: at every stop).
 2. **It waits for background agents.** While the transcript shows a background agent the session launched and no notice that it finished, the stop is allowed and judged again at the next stop, since the agent's work is not done yet.
 3. **It blocks once for each state.** When a check objects, it remembers what it objected to. If the agent stops again with nothing changed, the stop goes through, so an agent that cannot fix something (a flaky test, a push it may not make) is never stuck in a loop. Any change to what the check objects to blocks again.
 

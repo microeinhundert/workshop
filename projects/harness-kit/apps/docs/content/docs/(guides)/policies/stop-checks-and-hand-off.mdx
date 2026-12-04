@@ -41,6 +41,8 @@ The full output is in /work/repository/.git/harness-kit/session-1/stop-output/li
 Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]` in /work/repository checks them.
 ```
 
+By default it runs only for a session that holds a [Touch](/docs/concepts/sessions-and-stop-checks). Set `when: 'changed'` to run it also when `git status` shows a changed file that `whenChanged` covers, as when files changed through the shell alone, or `when: 'always'` to run it at every stop (the changes since the diff base still decide whether the command runs).
+
 <Callout title="API reference">Every option of [`stop-command`](/docs/reference/policies/stop-command), with its type and default.</Callout>
 
 **Turn it off** by removing the entry. A command that cannot run blocks the stop, since the check fails closed.
@@ -102,6 +104,8 @@ If the work rightly stays without a pull request, say why in your hand-off and e
 Bare reference: #32, PR 12.
 Fix: Restate each with its link, the reference alone as the link's text and not a title, such as [#32](https://github.com/<owner>/<repo>/pull/32), and end the turn again.
 ```
+
+`references` judges the final reply, which matters in a session that only reports, so it takes `when` too: `touched` (the default), `changed` (also when `git status` shows a changed file) or `always`.
 
 **`status-sync`** objects when an issue lags behind the pull request its branch pushed, and names the transition that fixes it:
 

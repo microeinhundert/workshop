@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 
+import { StopWhenSchema } from '#src/features/session/model/stop-when.ts';
 import type { OutputBounds } from '#src/features/stop-command/model/output-bound.ts';
 
 /**
@@ -100,6 +101,10 @@ export const StopCommandOptionsSchema = Schema.Struct({
     description: 'The command, run by `bash` in the folder the Policy works in; `{diff_base}` stands for the diff base commit.',
     examples: ['npx tsc --noEmit'],
   }),
+  when: StopWhenSchema.annotate({
+    description:
+      'When the check runs: `touched`, when the session holds a Touch; `changed`, also when `git status` shows a changed file that `whenChanged` covers; `always`, at every stop (the changes since the diff base still decide whether the command runs); `touched` when absent.',
+  }).pipe(Schema.optionalKey),
   whenChanged: Schema.String.annotate({
     examples: ['src/**/*.ts'],
   })
