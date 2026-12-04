@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path, Record } from 'effect';
 
-import { prepareResultsFolder } from '#src/features/results/api/results-folder.ts';
+import { prepareResultsFolder, readManifest } from '#src/features/results/api/results-folder.ts';
 import { MANIFEST_FILE } from '#src/features/results/model/manifest.ts';
 
 /**
@@ -54,6 +54,21 @@ layer(NodeServices.layer)('Results folder', (it) => {
       assert.strictEqual(failure.message, `${folder} holds files but no ${MANIFEST_FILE}, so no run wrote it; name an empty folder or one a run wrote.`);
       const entries = yield* fileSystem.readDirectory(folder);
       assert.deepStrictEqual(entries, ['package.json']);
+    });
+  });
+
+  it.effect('refuses to read a manifest that is not one a run wrote', () => {
+    return Effect.gen(function* () {
+      const path = yield* Path.Path;
+
+      const folder = yield* temporaryDirectory({
+        [MANIFEST_FILE]: '{"cases": "not a list"}',
+      });
+
+      const failure = yield* Effect.flip(readManifest(folder));
+
+      assert.strictEqual(failure.message, `${path.join(folder, MANIFEST_FILE)} is not a manifest the run command wrote.`);
+      assert.isNotEmpty(failure.output);
     });
   });
 });

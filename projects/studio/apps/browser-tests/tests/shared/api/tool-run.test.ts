@@ -47,4 +47,21 @@ layer(NodeServices.layer)('Tool runs', (it) => {
       assert.strictEqual(failure.output, 'out err');
     });
   });
+
+  it.effect('fails naming the tool when it cannot be started at all', () => {
+    return Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        runTool(
+          'missing-tool',
+          ChildProcess.make('browser-tests-missing-tool', [], {
+            forceKillAfter: TOOL_SHUTDOWN_GRACE,
+            stdin: 'ignore',
+          }),
+        ),
+      );
+
+      assert.include(failure.message, 'Could not run missing-tool');
+      assert.strictEqual(failure.output, '');
+    });
+  });
 });

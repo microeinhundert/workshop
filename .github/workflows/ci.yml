@@ -49,9 +49,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
       # Every task runs; the restored cache answers for unchanged inputs. `settings:check` is the root's: it fails when
-      # the hook entries of .claude/settings.json no longer match harness.config.ts.
+      # the hook entries of .claude/settings.json no longer match harness.config.ts. One task runs per logical processor:
+      # turbo's default of 10 crowds a 4-core runner so that a docs build's prerender outlasts React Router's fixed 10 s
+      # limit per request (#1138).
       - name: Format check, lint, type check, build and check the settings
-        run: npx turbo run fmt:check fmt:root:check lint typecheck build settings:check --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
+        run: npx turbo run fmt:check fmt:root:check lint typecheck build settings:check --concurrency=100% --continue=dependencies-successful --output-logs=new-only --ui=stream --summarize
       - name: Check package boundaries
         run: npx turbo boundaries
       # `tracker:check` compares a package's documents with the states of the issues they cite, asking `gh api` with
@@ -131,7 +133,7 @@ jobs:
       - name: Collect the blob reports
         run: |
           mkdir "$RUNNER_TEMP/blobs"
-          find . -path ./node_modules -prune -o -path '*/.vitest/blob/*.json' -print | xargs --no-run-if-empty cp --parents --target-directory="$RUNNER_TEMP/blobs"
+          find . -path ./node_modules -prune -o -path '*/.vitest/blob/*.json' -exec cp --parents --target-directory="$RUNNER_TEMP/blobs" {} +
       - name: Upload the blob reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
