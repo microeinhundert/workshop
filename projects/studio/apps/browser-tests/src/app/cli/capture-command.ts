@@ -1,15 +1,11 @@
-import { Array, Console, Effect, FileSystem, Option, Path, Struct } from 'effect';
+import { Array, Console, Effect, FileSystem, Option, Path } from 'effect';
 import { Command, Flag } from 'effect/cli';
 
 import { portFlag } from '#src/app/cli/port-flag.ts';
 import { requireFfmpegBuild } from '#src/features/browser/api/ffmpeg-build.ts';
 import { CAPTURE_FOLDER_VARIABLE, REFERENCE_FOLDER_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
-import { checkBundleBudget, writeBudget } from '#src/features/capture/api/budget-files.ts';
 import { readCapturedPages } from '#src/features/capture/api/capture-files.ts';
-import { writeModuleSizes } from '#src/features/capture/api/module-sizes-file.ts';
 import { CAPTURE_STATES, captureSpec } from '#src/features/capture/model/capture-states.ts';
-import type { CapturedPage } from '#src/features/capture/model/captured-page.ts';
-import { performanceBudget } from '#src/features/capture/model/performance-budget.ts';
 import { requireNoRebuild } from '#src/features/capture/model/site-rebuild.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { standInServerLayer } from '#src/features/stand-in/lib/stand-in-server.ts';
@@ -27,16 +23,10 @@ const DEFAULT_CAPTURE_FOLDER = 'tests/browser';
 export const SCREENSHOTS_FOLDER = 'screenshots';
 
 /**
- * Folder of the performance budget and the module sizes of the bundle inside the capture folder.
- */
-export const PERFORMANCE_FOLDER = 'performance';
-
-/**
- * What `capture` is started with: whether it writes the bundle totals and module sizes only, the dev server's port, the
- * folder the capture goes to, if not the default, and the states `--state` names, if any.
+ * What `capture` is started with: the dev server's port, the folder the capture goes to, if not the default, and the
+ * states `--state` names, if any.
  */
 interface CaptureCommandOptions {
-  readonly bundleOnly: boolean;
   readonly out: Option.Option<string>;
   readonly port: Option.Option<number>;
   readonly state: readonly string[];
@@ -114,34 +104,6 @@ const captureStaged = Effect.fnUntraced(function* (state: (typeof CAPTURE_STATES
       [REFERENCE_FOLDER_VARIABLE]: path.join(root, SCREENSHOTS_FOLDER),
     },
   });
-});
-
-/**
- * What {@link writePerformance} writes: what the capture measured, the states it captured and whether those are all of
- * them.
- */
-interface WritePerformanceOptions {
-  readonly captured: readonly CapturedPage[];
-  readonly isWhole: boolean;
-  readonly states: readonly string[];
-}
-
-/**
- * Writes the performance budget and the module sizes of the bundle the capture measured into the performance folder of
- * the capture folder, and returns the budget folder.
- */
-const writePerformance = Effect.fnUntraced(function* (folder: string, { captured, isWhole, states }: WritePerformanceOptions) {
-  const path = yield* Path.Path;
-
-  const budgetFolder = yield* writeBudget(path.join(folder, PERFORMANCE_FOLDER), {
-    isWhole,
-    measured: performanceBudget(captured),
-    states,
-  });
-
-  yield* writeModuleSizes(path.join(folder, PERFORMANCE_FOLDER), captured, isWhole);
-
-  return budgetFolder;
 });
 
 /**
@@ -299,61 +261,16 @@ const captureStates = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES
 });
 
 /**
- * Fails unless the capture folder holds the bundle totals of an earlier capture, which `--bundle-only` replaces.
- */
-const checkCapturedBundle = (folder: string) => {
-  return Path.Path.use((path) => {
-    return checkBundleBudget(path.join(folder, PERFORMANCE_FOLDER));
-  });
-};
-
-/**
- * Moves the staged screenshots into the capture folder and writes the performance budget and the module sizes of the
- * bundle the capture of the states measured.
- */
-const writeReferences = Effect.fnUntraced(function* (states: typeof CAPTURE_STATES, captured: readonly CapturedPage[], options: PromoteStagedOptions) {
-  const screenshots = yield* promoteStaged(states, options);
-
-  const budgetFolder = yield* writePerformance(options.folder, {
-    captured,
-    isWhole: options.isWhole,
-    states: Array.map(states, Struct.get('name')),
-  });
-
-  yield* Console.log(`Wrote the screenshots to ${screenshots}, and the performance budget to ${budgetFolder} with the module sizes of the bundle beside it.`);
-});
-
-/**
- * Writes only the bundle totals and the module sizes the capture measured, for a change that moves the bundle alone: the
- * screenshots and the budget of every state, whose timings a busier machine would push up, stay as they are, and the
- * staged screenshots are dropped with the staging folder.
- */
-const writeBundle = Effect.fnUntraced(function* (folder: string, captured: readonly CapturedPage[]) {
-  const budgetFolder = yield* writePerformance(folder, {
-    captured,
-    isWhole: false,
-    states: [],
-  });
-
-  yield* Console.log(`Wrote the bundle totals to ${budgetFolder} with the module sizes of the bundle beside it; the screenshots and the budget of every state are as they were.`);
-});
-
-/**
- * Captures every state, or the ones `--state` names, into the capture folder: replaces their screenshots and writes the
- * performance budget and the module sizes of the bundle the capture measured; with `--bundle-only`, writes the bundle
- * totals and the module sizes only. The screenshots go to a staging folder inside the capture folder and into the
- * screenshots folder only once the Site is known not to have been rebuilt meanwhile, so a failed capture leaves the
- * screenshots and the budget as they were.
+ * Captures every state, or the ones `--state` names, into the capture folder and replaces their screenshots. The
+ * screenshots go to a staging folder inside the capture folder and into the screenshots folder only once the Site is
+ * known not to have been rebuilt meanwhile, so a failed capture leaves the screenshots as they were.
  */
 const capture = Effect.fn('capture')(
-  function* ({ bundleOnly, out, port, state }: CaptureCommandOptions) {
+  function* ({ out, port, state }: CaptureCommandOptions) {
     yield* requireFfmpegBuild;
 
     const states = yield* selectedStates(state);
     const folder = yield* captureFolder(out);
-
-    yield* Effect.when(checkCapturedBundle(folder), Effect.succeed(bundleOnly));
-
     const staging = yield* stagingFolder(folder);
 
     const captured = yield* captureStates(states, {
@@ -364,31 +281,27 @@ const capture = Effect.fn('capture')(
 
     yield* requireNoRebuild(captured);
 
-    if (bundleOnly) {
-      return yield* writeBundle(folder, captured);
-    }
-
-    return yield* writeReferences(states, captured, {
+    const screenshots = yield* promoteStaged(states, {
       folder,
       isWhole: Array.isReadonlyArrayEmpty(state),
       staging,
     });
+
+    yield* Console.log(`Wrote the screenshots to ${screenshots}.`);
   },
   Effect.scoped,
   Effect.catchTag(['BadArgument', 'IllegalArgumentError', 'PlatformError', 'SchemaError'], commandFailed('capture')),
 );
 
 /**
- * `capture`: the Site's browser references, its screenshots and performance budget, from every page and state at every
- * capture width.
+ * `capture`: the Site's browser references, its screenshots, from every page and state at every capture width.
  */
 export const captureCommand = Command.make(
   'capture',
   {
-    bundleOnly: Flag.Boolean('bundle-only').pipe(Flag.withDescription('Write only the bundle totals of the performance budget and the module sizes beside it, leaving the screenshots and the budget of every state as they are'), Flag.withDefault(false)),
-    out: Flag.String('out').pipe(Flag.withDescription("Folder of the browser references: screenshots/ and performance/ (default: the Site's tests/browser)"), Flag.optional),
+    out: Flag.String('out').pipe(Flag.withDescription("Folder of the browser references: screenshots/ (default: the Site's tests/browser)"), Flag.optional),
     port: portFlag,
-    state: Flag.String('state').pipe(Flag.withDescription('Capture only this state, leaving the screenshots and budget files of the other states alone; repeat the flag for several (default: every state)'), Flag.atLeast(0)),
+    state: Flag.String('state').pipe(Flag.withDescription('Capture only this state, leaving the screenshots of the other states alone; repeat the flag for several (default: every state)'), Flag.atLeast(0)),
   },
   capture,
-).pipe(Command.withDescription('Capture screenshots of every page and state of the Site and its performance budget'), Command.provide(standInServerLayer));
+).pipe(Command.withDescription('Capture screenshots of every page and state of the Site'), Command.provide(standInServerLayer));

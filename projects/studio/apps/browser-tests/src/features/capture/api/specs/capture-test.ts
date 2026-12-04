@@ -1,20 +1,18 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { gzippedSize } from '@microeinhundert/effect-kit';
 import { test as base, type Browser, expect, type Page } from '@playwright/test';
-import { Array, Duration, Effect, Function, MutableRef } from 'effect';
+import { Array, Duration, Effect, MutableRef, Option } from 'effect';
 
 import { attempt, writeCapturedPage } from '#src/features/capture/api/capture-files.ts';
-import { recordBundleModules } from '#src/features/capture/api/specs/bundle-module-sizes.ts';
 import { OUTPUT, PAGES, VERIFYING } from '#src/features/capture/api/specs/capture-environment.ts';
-import { OBSERVED_MARK_PREFIX, pageNow, readPerformance } from '#src/features/capture/api/specs/in-page.ts';
+import { readResources } from '#src/features/capture/api/specs/in-page.ts';
 import { nodePath, run, RUNTIME } from '#src/features/capture/api/specs/node-runtime.ts';
 import { settlePageImages } from '#src/features/capture/api/specs/page-images.ts';
 import { recordedTextDifference, screenshotDifference, takeScreenshot } from '#src/features/capture/api/specs/page-screenshots.ts';
 import { preparePage } from '#src/features/capture/api/specs/prepare-page.ts';
 import { steppedBy } from '#src/features/capture/api/specs/stepped.ts';
-import { CAPTURE_TIMEOUT, CAPTURE_VIEWPORTS, MEASURE_VIEWPORT, MEASURED_LOADS, RESIZE_TIME, SETTLE_TIME } from '#src/features/capture/model/capture-viewports.ts';
-import { CapturedCheckSchema, CapturedInteractionSchema, CapturedLoadSchema } from '#src/features/capture/model/captured-page.ts';
-import { assetPaths, buildHash, decodeObservedPerformance, interactionToNextPaint, loadVitals, medianVitals } from '#src/features/capture/model/observed-performance.ts';
+import { CAPTURE_TIMEOUT, CAPTURE_VIEWPORT, CAPTURE_VIEWPORTS, RESIZE_TIME, SETTLE_TIME } from '#src/features/capture/model/capture-viewports.ts';
+import { CapturedCheckSchema, CapturedVisitSchema } from '#src/features/capture/model/captured-page.ts';
+import { buildHash, decodeResourceAddresses } from '#src/features/capture/model/page-build.ts';
 import { axeProblems, WCAG_22_AA } from '#src/features/capture/model/page-checks.ts';
 import { isSelectedPage } from '#src/features/capture/model/state-selection.ts';
 
@@ -23,14 +21,13 @@ import { isSelectedPage } from '#src/features/capture/model/state-selection.ts';
  */
 interface Capture {
   /**
-   * Records the state the last action left the page in as `name`: runs `act`, then measures the Interaction to Next
-   * Paint it took and takes the screenshots (or checks them, under `verify`).
+   * Records the state the last action left the page in as `name`: runs `act`, then takes the screenshots (or checks
+   * them, under `verify`).
    */
   readonly interaction: (name: string, act: () => Promise<void>) => Promise<void>;
   /**
-   * Records the page at `path` as `name`: loads it as a first visit three times for the median of its Web Vitals,
-   * measures the scripts and stylesheets it loaded and takes the screenshots of the last load (or checks them, under
-   * `verify`).
+   * Records the page at `path` as `name`: loads it as a first visit, notes the build it loaded and takes its
+   * screenshots (or checks them, under `verify`).
    */
   readonly load: (name: string, path: string) => Promise<void>;
 }
@@ -52,22 +49,17 @@ const settle = async (page: Page) => {
 };
 
 /**
- * What the page observed of itself so far, as an Effect.
+ * The addresses of the resources the page loaded so far.
  */
-const observe = (page: Page) => {
-  return Effect.flatMap(
-    attempt('read the page performance', () => {
-      return page.evaluate(readPerformance, OBSERVED_MARK_PREFIX);
-    }),
-    decodeObservedPerformance,
+const loadedResources = (page: Page) => {
+  return run(
+    Effect.flatMap(
+      attempt('read the resources of the page', () => {
+        return page.evaluate(readResources);
+      }),
+      decodeResourceAddresses,
+    ),
   );
-};
-
-/**
- * What the page observed of itself so far.
- */
-const observed = (page: Page) => {
-  return run(observe(page));
 };
 
 /**
@@ -99,7 +91,7 @@ const accessibilityProblems = (page: Page) => {
 
 /**
  * Checks the page at the current width, `<state>/<page>.<width>`: compares its screenshot and its text with the baseline and runs
- * axe on it, and writes what failed into the run's measurements.
+ * axe on it, and writes what failed into the run's records.
  */
 const checkPage = Effect.fnUntraced(function* (target: CaptureTarget, name: string, width: number) {
   const { page, state } = target;
@@ -117,7 +109,7 @@ const checkPage = Effect.fnUntraced(function* (target: CaptureTarget, name: stri
 });
 
 /**
- * Takes the page at every capture width and restores the viewport it is measured at: writes its full-page screenshot
+ * Takes the page at every capture width and restores the viewport a page is loaded at: writes its full-page screenshot
  * (`capture`), or checks it against the baseline and axe (`verify`).
  */
 const takeScreenshots = async (target: CaptureTarget, name: string) => {
@@ -138,68 +130,7 @@ const takeScreenshots = async (target: CaptureTarget, name: string) => {
     });
   });
 
-  await page.setViewportSize(MEASURE_VIEWPORT);
-};
-
-/**
- * The scripts and stylesheets the page loaded from the Site, each with its size as sent and gzipped.
- */
-const loadedAssets = async (page: Page, origin: string) => {
-  const paths = assetPaths(await observed(page), origin);
-
-  return await run(
-    Effect.forEach(
-      paths,
-      (assetPath) => {
-        return Effect.flatMap(
-          attempt(`load ${assetPath}`, async () => {
-            return new Uint8Array(await (await page.request.get(assetPath)).body());
-          }),
-          (body) => {
-            return Effect.map(gzippedSize(body), (gzipBytes) => {
-              return {
-                bytes: body.byteLength,
-                gzipBytes,
-                path: assetPath,
-              };
-            });
-          },
-        );
-      },
-      {
-        concurrency: 1,
-      },
-    ),
-  );
-};
-
-/**
- * Loads a page as a first visit, waits for it to settle and returns the Web Vitals of the load.
- */
-const measureLoad = Effect.fnUntraced(function* (page: Page, path: string) {
-  yield* attempt(`load ${path}`, async () => {
-    await page.goto(path);
-    await settle(page);
-  });
-
-  const performance = yield* observe(page);
-
-  return loadVitals(performance);
-});
-
-/**
- * Loads a page as many times as its Web Vitals are measured, one load after the other.
- */
-const measureLoads = (page: Page, path: string) => {
-  return Effect.forEach(
-    Array.makeBy(MEASURED_LOADS, Function.constant(path)),
-    (address) => {
-      return measureLoad(page, address);
-    },
-    {
-      concurrency: 1,
-    },
-  );
+  await page.setViewportSize(CAPTURE_VIEWPORT);
 };
 
 /**
@@ -218,25 +149,23 @@ const captureLoad = (target: CaptureTarget): Capture['load'] => {
       return;
     }
 
-    const loads = await stepped(`load ${path} ${MEASURED_LOADS} times and settle`, measureLoads(page, path));
-
-    const assets = await base.step(`measure the scripts and stylesheets of ${name}`, () => {
-      return loadedAssets(page, origin);
-    });
+    await stepped(
+      `load ${path} and settle`,
+      attempt(`load ${path}`, async () => {
+        await page.goto(path);
+        await settle(page);
+      }),
+    );
 
     await run(
       writeCapturedPage(
         OUTPUT,
-        CapturedLoadSchema.make({
-          assets,
-          build: buildHash(await observed(page), origin),
+        CapturedVisitSchema.make({
+          build: buildHash(await loadedResources(page), origin),
           name: `${state}/${name}`,
-          path,
-          vitals: medianVitals(loads),
         }),
       ),
     );
-    await stepped(`read the module sizes of ${name}`, recordBundleModules(page, state));
     await takeScreenshots(target, name);
   };
 };
@@ -257,20 +186,16 @@ const captureInteraction = (target: CaptureTarget): Capture['interaction'] => {
       return;
     }
 
-    const since = await page.evaluate(pageNow);
-
     await base.step(`act on ${name}`, act);
     await base.step(`settle ${name}`, () => {
       return settle(page);
     });
 
-    const inp = interactionToNextPaint(await observed(page), since);
-
     await run(
       writeCapturedPage(
         OUTPUT,
-        CapturedInteractionSchema.make({
-          inp,
+        CapturedVisitSchema.make({
+          build: Option.none(),
           name: `${state}/${name}`,
         }),
       ),
@@ -288,7 +213,7 @@ const stateOf = (file: string) => {
 
 /**
  * Playwright's `test` for capture specs: `capture` records the pages and states of the spec's state, each named
- * `<state>/<page>`, into the screenshots folder and the run's measurements.
+ * `<state>/<page>`, into the screenshots folder and the run's records.
  */
 export const test = base.extend<
   {

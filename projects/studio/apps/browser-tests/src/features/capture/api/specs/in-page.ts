@@ -6,7 +6,7 @@
 //
 // - It references no import, no module constant and no other function of the module. Type imports are fine, since
 //   they are erased. What it needs arrives as JSON-serializable arguments, built on the Node side (as
-//   `observePageArguments` in `prepare-page.ts` does).
+//   `IMAGE_MARK` in `prepare-page.ts` does).
 // - It defines its helpers inside its own body.
 // - It uses the page's own built-ins (array methods, `typeof`, `in`, `instanceof`, the DOM and the performance
 //   timeline), never `effect`: `Array`, `Predicate` and the other modules do not exist in the page.
@@ -19,12 +19,7 @@
 // require Effect modules or forbid the DOM.
 
 /**
- * Name of every performance mark of `observePage`.
- */
-export const OBSERVED_MARK_PREFIX = 'capture:observed';
-
-/**
- * Name of every performance mark of `observePage` for an image that loaded or failed to load.
+ * Name of every performance mark of `observeImages` for an image that loaded or failed to load.
  */
 export const IMAGE_MARK = 'capture:image';
 
@@ -34,67 +29,9 @@ export const IMAGE_MARK = 'capture:image';
 export const PINNED_ATTRIBUTE = 'data-capture-pinned';
 
 /**
- * Options of {@link observePage}: the prefix of its marks, the shortest event it records and the entry types it observes.
- */
-interface ObservePageOptions {
-  readonly prefix: string;
-  readonly shortestEvent: number;
-  readonly types: readonly string[];
-}
-
-/**
- * Records, from before the page's own scripts run, every performance entry the Web Vitals are computed from as a
- * performance mark named `prefix` whose detail is the entry's values: Largest Contentful Paint candidates, layout shifts,
- * paints, long tasks and events of 16 ms or longer. A Playwright init script runs inside the page, where neither
- * imports nor this module's constants exist, so its arguments carry what it needs and it keeps its state in the page's
- * performance timeline.
- */
-export const observePage = ({ prefix, shortestEvent, types }: ObservePageOptions) => {
-  /**
-   * The fields of an entry that hold a value rather than an object: the attributions `toJSON` keeps, such as a layout
-   * shift's sources and a long task's attribution, are DOM objects a mark cannot clone.
-   */
-  const valuesOf = (entry: PerformanceEntry) => {
-    const json: unknown = entry.toJSON();
-
-    if (typeof json !== 'object' || json === null) {
-      return {};
-    }
-
-    return Object.fromEntries(
-      Object.entries(json).filter(([, value]) => {
-        return typeof value !== 'object';
-      }),
-    );
-  };
-
-  /**
-   * Marks every entry of a list.
-   */
-  const mark = (list: PerformanceObserverEntryList) => {
-    list.getEntries().forEach((entry) => {
-      performance.mark(prefix, {
-        detail: valuesOf(entry),
-      });
-    });
-  };
-
-  // Every type but `event` ignores `durationThreshold`, which the DOM types of TypeScript do not list yet.
-  [...types, 'event'].forEach((type) => {
-    const options = {
-      buffered: true,
-      durationThreshold: shortestEvent,
-      type,
-    };
-
-    new PerformanceObserver(mark).observe(options);
-  });
-};
-
-/**
  * Marks, from before the page's own scripts run, every image that loads or fails to load as a performance mark named
  * `images` whose detail is the image's address and whether it failed, so a capture can wait for an image the page
- * tries again. A Playwright init script, like `observePage`.
+ * tries again. A Playwright init script.
  */
 export const observeImages = (images: string) => {
   /**
@@ -116,37 +53,17 @@ export const observeImages = (images: string) => {
 };
 
 /**
- * The details of the page's marks named `prefix` (a mark's JSON leaves its detail out), its navigation and the resources it loaded, as the JSON of their entries, to be
- * decoded outside the page. Runs inside the page.
+ * The addresses of the resources the page loaded, as the JSON of their names, to be decoded outside the page. Runs inside
+ * the page.
  */
-export const readPerformance = (prefix: string) => {
-  /**
-   * The JSON of one entry.
-   */
-  const toJson = (entry: PerformanceEntry): unknown => {
-    return entry.toJSON();
-  };
-
-  return {
-    marks: performance.getEntriesByName(prefix, 'mark').map((mark) => {
-      return {
-        detail: 'detail' in mark ? mark.detail : null,
-      };
-    }),
-    navigation: performance.getEntriesByType('navigation').map(toJson),
-    resources: performance.getEntriesByType('resource').map(toJson),
-  };
+export const readResources = (): unknown => {
+  return performance.getEntriesByType('resource').map((resource) => {
+    return resource.name;
+  });
 };
 
 /**
- * The time since the page's navigation began, which `readPerformance` reads entries after. Runs inside the page.
- */
-export const pageNow = () => {
-  return performance.now();
-};
-
-/**
- * What `observePage` marked of the page's images as they loaded or failed to load, as the JSON of the marks' details,
+ * What `observeImages` marked of the page's images as they loaded or failed to load, as the JSON of the marks' details,
  * to be decoded outside the page. Runs inside the page.
  */
 export const readImageLoads = (images: string): unknown => {

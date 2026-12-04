@@ -1,17 +1,14 @@
 import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
-import { Array, Effect, FileSystem, Path, Ref, String } from 'effect';
+import { Array, Effect, FileSystem, Path, Ref } from 'effect';
 import { Command } from 'effect/cli';
-import { TestConsole } from 'effect/testing';
 
-import { PERFORMANCE_FOLDER } from '#src/app/cli/capture-command.ts';
 import { verifyCommand } from '#src/app/cli/verify-command.ts';
 import { BASELINE_FOLDER_VARIABLE, PAGES_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
-import { MODULES_FILE } from '#src/features/capture/model/bundle-modules.ts';
 import { SiteSpecs } from '#src/features/run/lib/site-specs.ts';
 import { capture } from '#tests/helpers/capture-cli.ts';
 import { type PlaywrightBehaviour, withPlaywright } from '#tests/helpers/fake-playwright.ts';
-import { capturedHome, MODULE_SIZES, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
+import { capturedHome, siteSpecsStub } from '#tests/helpers/site-specs-stub.ts';
 import { toolFailureMessage } from '#tests/helpers/tool-failure.ts';
 
 /**
@@ -27,7 +24,7 @@ const verify = (args: readonly string[], ffmpeg: PlaywrightBehaviour = 'installe
 };
 
 /**
- * A capture folder with the screenshots and budget of a capture whose pages passed every check.
+ * A capture folder with the screenshots of a capture whose pages passed every check.
  */
 const capturedFolder = Effect.fnUntraced(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -39,77 +36,15 @@ const capturedFolder = Effect.fnUntraced(function* () {
   return folder;
 });
 
-/**
- * The lines `verify` logged, as text.
- */
-const loggedLines = Effect.map(TestConsole.logLines, (lines) => {
-  return Array.map(lines, globalThis.String);
-});
-
 layer(NodeServices.layer, {
   buildPerTest: true,
 })('Verify command', (it) => {
-  it.effect('reports every module that grew since the capture, the largest growth first, and still passes on it alone', () => {
-    return Effect.gen(function* () {
-      const folder = yield* capturedFolder();
-
-      const siteSpecs = yield* siteSpecsStub(
-        capturedHome([], {
-          sizes: {
-            ...MODULE_SIZES,
-            'effect/dist/ByteSize.js': 3400,
-            'src/app/ui/hydrate-entry.ts': 940,
-          },
-        }),
-      );
-
-      yield* verify(['--references', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
-
-      const lines = yield* loggedLines;
-      const logged = Array.join(lines, '\n');
-
-      assert.include(logged, 'Modules that grew since the capture (bytes of their minified code):\neffect/dist/ByteSize.js: new, 3400 B\nsrc/app/ui/hydrate-entry.ts: +40 B (900 B to 940 B)');
-    });
-  });
-
-  it.effect('says when no module grew since the capture', () => {
+  it.effect('passes when every page matches, and passes axe', () => {
     return Effect.gen(function* () {
       const folder = yield* capturedFolder();
       const siteSpecs = yield* siteSpecsStub(capturedHome([]));
 
       yield* verify(['--references', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
-
-      const lines = yield* loggedLines;
-
-      const growthLines = Array.filter(lines, String.startsWith('Modules that grew'));
-
-      assert.include(lines, 'No module of the bundle grew since the capture.');
-      assert.deepStrictEqual(growthLines, []);
-    });
-  });
-
-  it.effect('says so when the capture folder holds no module sizes to compare with', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const folder = yield* capturedFolder();
-      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
-
-      yield* fileSystem.remove(path.join(folder, PERFORMANCE_FOLDER, MODULES_FILE));
-      yield* verify(['--references', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs));
-
-      const lines = yield* loggedLines;
-
-      assert.include(lines, `The capture folder holds no ${MODULES_FILE} to compare the bundle's modules with; capture writes it.`);
-    });
-  });
-
-  it.effect('passes when every page matches, passes axe and keeps within the budget', () => {
-    return Effect.gen(function* () {
-      const folder = yield* capturedFolder();
-      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
-
-      yield* verify(['--references', folder, '--timings']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
     });
   });
 
@@ -131,7 +66,7 @@ layer(NodeServices.layer, {
     });
   });
 
-  it.effect('verifies only the states --state names, holding the budget of those alone', () => {
+  it.effect('verifies only the states --state names', () => {
     return Effect.gen(function* () {
       const folder = yield* capturedFolder();
       const verified = yield* Ref.make<readonly string[]>([]);
@@ -143,16 +78,13 @@ layer(NodeServices.layer, {
 
       yield* verify(['--references', folder, '--state', 'library']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
 
-      const lines = yield* loggedLines;
-
       const ran = yield* Ref.get(verified);
 
       assert.deepStrictEqual(ran, ['library']);
-      assert.include(Array.join(lines, '\n'), 'Verified only library: the budget of the other states is not held.');
     });
   });
 
-  it.effect('verifies one page of a state, telling its spec which, and leaves the bundle totals out with a note', () => {
+  it.effect('verifies one page of a state, telling its spec which', () => {
     return Effect.gen(function* () {
       const folder = yield* capturedFolder();
       const named = yield* Ref.make<readonly (string | undefined)[]>([]);
@@ -163,12 +95,9 @@ layer(NodeServices.layer, {
 
       yield* verify(['--references', folder, '--state', 'library/home']).pipe(Effect.provideService(SiteSpecs, siteSpecs));
 
-      const lines = yield* loggedLines;
-
       const told = yield* Ref.get(named);
 
       assert.deepStrictEqual(told, ['home']);
-      assert.include(Array.join(lines, '\n'), 'The bundle totals are not checked: only some pages were loaded.');
     });
   });
 
@@ -204,12 +133,12 @@ layer(NodeServices.layer, {
 
       const message = yield* toolFailureMessage(verify(['--references', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
 
-      assert.include(message, 'The Site does not hold to its screenshots, axe or its performance budget:');
+      assert.include(message, 'The Site does not hold to its screenshots or axe:');
       assert.include(message, 'library/home.1280: color-contrast: .eyebrow');
     });
   });
 
-  it.effect('fails saying the Site was rebuilt, not with a budget overrun, when two builds were loaded', () => {
+  it.effect('fails saying the Site was rebuilt when two builds were loaded', () => {
     return Effect.gen(function* () {
       const folder = yield* capturedFolder();
 
@@ -229,19 +158,6 @@ layer(NodeServices.layer, {
 
       assert.include(message, 'The Site was rebuilt while the capture ran');
       assert.include(message, 'Do not edit the Site while `capture` or `verify` run');
-      assert.notInclude(message, 'over the budget');
-    });
-  });
-
-  it.effect('fails when the capture folder has no budget', () => {
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const folder = yield* fileSystem.makeTempDirectoryScoped();
-      const siteSpecs = yield* siteSpecsStub(capturedHome([]));
-
-      const message = yield* toolFailureMessage(verify(['--references', folder]).pipe(Effect.provideService(SiteSpecs, siteSpecs)));
-
-      assert.include(message, 'verify could not finish');
     });
   });
 

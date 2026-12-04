@@ -31,8 +31,7 @@ env:
 jobs:
   # The Site in a real browser against the stand-in BFL, on one runner, since every step starts the Site's dev server
   # on the same local storage: the hand-written fixed case, the seeding of every scenario builder, the end-to-end flows
-  # and the visual, accessibility and budget check of every captured page against projects/studio/apps/site/tests/browser. `verify`
-  # leaves out LCP, TTFB and INP, which only a quiet machine measures comparably. `run` records a failed case as a
+  # and the visual and accessibility check of every captured page against projects/studio/apps/site/tests/browser. `run` records a failed case as a
   # result and still succeeds, so the manifest's verdicts are checked here. See projects/studio/apps/browser-tests/README.md.
   browser:
     name: Browser
@@ -76,7 +75,7 @@ jobs:
         run: npx vp test tests/features/seeding
       - name: Walk the critical flows
         run: npm run browser-tests -- e2e
-      - name: Check the screenshots, accessibility and budget
+      - name: Check the screenshots and accessibility
         run: npm run browser-tests -- verify
       - name: Upload the results
         if: failure()

@@ -6,15 +6,7 @@ import type { BundleFile } from '#src/app/vite/browser-bundle.ts';
 import { ChunkWithoutSourceMap } from '#src/app/vite/bundle-modules-failures.ts';
 
 /**
- * Where the dev server serves the size of every module of the last browser bundle, as JSON by module name (see
- * {@link moduleSizes}), for the browser tests, which report the modules that grew. Vite keeps paths that start with
- * `/@` to itself, so no route of the Site's matches it.
- */
-export const BUNDLE_MODULES_PATH = '/@studio-assets/bundle-modules.json';
-
-/**
- * The size of every module of a browser bundle, by {@link moduleName}: a count of bytes, never negative. The one wire
- * format of {@link BUNDLE_MODULES_PATH}, which the dev server encodes and the browser tests decode.
+ * The size of every module of a browser bundle, by {@link moduleName}: a count of bytes, never negative.
  */
 export const ModuleSizesSchema = Schema.Record(Schema.String, Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)));
 
