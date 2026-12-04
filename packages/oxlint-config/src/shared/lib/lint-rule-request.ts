@@ -49,7 +49,7 @@ export const lintRuleRequest = (args: readonly string[], packageNames: readonly 
 };
 
 /**
- * A rule table of a configuration as `--print-config` prints it: each rule by its namespaced name (`studio/require-x`),
+ * A rule table of a configuration as `--print-config` prints it: each rule by its namespaced name (`acme/require-x`),
  * with its severity alone or as the first item beside its options.
  */
 const RuleTableSchema = Schema.Record(Schema.String, Schema.Json);
@@ -109,7 +109,7 @@ const codesOn = (rules: undefined | { readonly [Name in string]: Schema.Json }):
 
 /**
  * The diagnostic codes of every namespaced rule a package's resolved lint configuration turns on, in its rules or in any
- * of its overrides, read from the text `vp lint --print-config` prints: a project plugin's rules (`studio(require-x)`)
+ * of its overrides, read from the text `vp lint --print-config` prints: a project plugin's rules (`acme(require-x)`)
  * appear only in the packages whose configuration loads the plugin.
  */
 export const enabledCodes = Effect.fn('enabledCodes')(function* (printed: string) {
