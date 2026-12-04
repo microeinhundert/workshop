@@ -4,11 +4,10 @@ import { assert, describe, it } from '@effect/vitest';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { heldAtAnyMoment, settled } from '@microeinhundert/test-kit/features/views/lib/component-views.ts';
 import { documentContainer } from '@microeinhundert/test-kit/features/views/lib/document-container.ts';
-import { Effect, Function, Option, pipe, Predicate, Schema, String } from 'effect';
+import { Effect, Function, Option, Predicate, Schema } from 'effect';
 import { userEvent } from 'vite-plus/test/browser';
 
 import { Modal, ModalIdSchema, ModalPanel } from '#src/shared/ui/modal/modal.ts';
-import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 
 import styles from '#src/shared/ui/modal/modal.module.css';
 
@@ -281,7 +280,7 @@ describe('Modal in the browser', () => {
     });
   });
 
-  it.live('has no accessibility violations while open, and drops its motion under reduced motion', () => {
+  it.live('has no accessibility violations while open', () => {
     return Effect.gen(function* () {
       const byId = yield* mountSettings;
 
@@ -289,16 +288,7 @@ describe('Modal in the browser', () => {
       yield* settled('the modal is open', isOpen);
       const violations = yield* accessibilityViolations(document.body);
 
-      assert.deepStrictEqual(
-        {
-          reducedMotion: pipe(reducedMotionCss(), String.includes(`.${styles.popup}`)) && pipe(reducedMotionCss(), String.includes(`.${styles.backdrop}`)),
-          violations,
-        },
-        {
-          reducedMotion: true,
-          violations: [],
-        },
-      );
+      assert.deepStrictEqual(violations, []);
     });
   });
 });

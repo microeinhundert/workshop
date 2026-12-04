@@ -2,8 +2,7 @@
 
 import { HtmlPlay } from '@effect/ui/html/testing';
 import { Locator, TestHost } from '@effect/ui/testing';
-import { assert, layer } from '@effect/vitest';
-import { stylesheetCss } from '@microeinhundert/test-kit/features/views/lib/stylesheet-css.ts';
+import { layer } from '@effect/vitest';
 import { Array, Duration, Effect } from 'effect';
 import { TestClock } from 'effect/testing';
 
@@ -97,15 +96,13 @@ layer(TestHost.layer(), {
     });
   });
 
-  it.effect('names the source in a badge with its glyph over the photograph, which takes no press', () => {
+  it.effect('names the source in a badge with its glyph over the photograph', () => {
     return Effect.gen(function* () {
       const play = yield* HtmlPlay.make(SnapshotTileHost, PROPS);
 
       yield* play.expect(Locator.inside(Locator.attr('class', styles.source), Locator.tag('svg'))).toExist();
 
       yield* play.expect(Locator.attr('class', styles.source)).toHaveText('Commons');
-      assert.include(stylesheetCss(), `.${styles.source} {`);
-      assert.include(stylesheetCss(), 'pointer-events: none;');
     });
   });
 

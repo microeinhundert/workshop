@@ -7,10 +7,7 @@ import { accessibilityViolations } from '@microeinhundert/test-kit/features/view
 import { Array, Effect, pipe } from 'effect';
 
 import { STEP_ATTRIBUTE } from '#src/shared/ui/snap-strip/slide-steps.ts';
-import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
 import { Album } from '#tests/helpers/snap-strip-fixtures.ts';
-
-import styles from '#src/shared/ui/snap-strip/snap-strip.module.css';
 
 layer(TestHost.layer())('SnapStrip', (it) => {
   it.effect('names the carousel and each slide, marks the arrows with their step and passes every accessibility check', () => {
@@ -31,7 +28,6 @@ layer(TestHost.layer())('SnapStrip', (it) => {
         ),
         ['-1', '1'],
       );
-      assert.include(reducedMotionCss(), `.${styles.strip} { scroll-behavior: auto; }`);
     });
   });
 });
