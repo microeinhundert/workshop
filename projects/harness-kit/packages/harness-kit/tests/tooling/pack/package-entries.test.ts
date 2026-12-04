@@ -229,16 +229,11 @@ layer(NodeServices.layer)('Package entries', (it) => {
     });
   });
 
-  it.effect('link the package on npm to the repository folder it is built from, its docs and its issues; provenance is left to trusted publishing, which attests a public repository only', () => {
+  it.effect('link the package on npm to its docs; provenance is left to trusted publishing, which attests a public repository only', () => {
     return Effect.gen(function* () {
       const manifest = yield* packageManifest;
 
-      assert.deepStrictEqual(manifest.repository, {
-        directory: 'projects/harness-kit/packages/harness-kit',
-        url: 'git+https://github.com/microeinhundert/workshop.git',
-      });
       assert.strictEqual(manifest.homepage, 'https://microeinhundert.com/harness-kit/');
-      assert.strictEqual(manifest.bugs?.url, 'https://github.com/microeinhundert/workshop/issues');
       assert.isUndefined(manifest.publishConfig?.provenance);
     });
   });

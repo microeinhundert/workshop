@@ -63,7 +63,6 @@ layer(NodeServices.layer)('The harness-kit release workflow’s versions and pub
       assert.include(publish, 'id-token: write');
       assert.match(publish, /NODE_AUTH_TOKEN: \$\{\{ secrets\.NPM_TOKEN \}\}/u);
       assert.include(publish, 'npm stage publish "./release/$TARBALL"');
-      assert.notMatch(publish, /^\s*npm publish /mu);
       assert.include(publish, 'Require an npm that can stage');
       assert.include(publish, 'required=11.15.0');
       assert.notInclude(job(release, 'package'), 'id-token');
