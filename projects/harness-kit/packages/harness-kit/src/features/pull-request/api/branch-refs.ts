@@ -91,6 +91,16 @@ export const mergeBase = Effect.fnUntraced(function* (root: string, first: strin
 });
 
 /**
+ * The commit of a revision's reflog that the branch descends from (`git merge-base --fork-point`), if the reflog has
+ * one: the old tip of a rebased, amended or advanced branch the other was cut from.
+ */
+export const reflogForkPoint = Effect.fnUntraced(function* (root: string, revision: string, branch: string) {
+  const output = yield* gitRead(root, ['merge-base', '--fork-point', revision, branch]);
+
+  return Option.filter(Option.map(output, String.trim), String.isNonEmpty);
+});
+
+/**
  * Whether the first commit is an ancestor of the second (or the same).
  */
 export const isAncestor = Effect.fnUntraced(function* (root: string, ancestor: string, descendant: string) {
