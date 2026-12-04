@@ -2,8 +2,9 @@ import { NodeRuntime, NodeServices } from '@effect/platform-node';
 import { Array, Console, Effect, Option, Record, Stdio } from 'effect';
 
 import housePlugin from '../src/app/house-plugin.ts';
-import { readHits } from '../src/shared/lib/lint-report.ts';
-import { lintRuleRequest, unknownCodes } from '../src/shared/lib/lint-rule-request.ts';
+import { lintRunMessage, readHits } from '../src/shared/lib/lint-report.ts';
+import { enabledCodes, type LintRuleRequest, lintRuleRequest, unknownCodes } from '../src/shared/lib/lint-rule-request.ts';
+import { LintRunFailed } from '../src/shared/lib/lint-run-failures.ts';
 import { RuleNotNamed } from './lint-request-failures.ts';
 import { checkExit, type LintedPackage, lintedPackages, PACKAGE_CONCURRENCY, runLint } from './lint-run.ts';
 
@@ -32,14 +33,13 @@ const reportsOf = Effect.fn('reportsOf')(function* ({ directory, name }: LintedP
 
 /**
  * What the command line asks for: the rules (`no-throw` or `house/no-throw`), and the packages by package name
- * (`@microeinhundert/effect-kit @microeinhundert/test-kit`) among them, of the given linted packages. It fails when it names no rule, or a rule the plugin does not
- * have (a misspelled rule or package).
+ * (`@microeinhundert/effect-kit @microeinhundert/test-kit`) among them, of the given linted packages. It fails when it
+ * names no rule.
  */
 const request = Effect.fn('request')(function* (packageNames: readonly string[]) {
   const stdio = yield* Stdio.Stdio;
   const args = yield* stdio.args;
   const asked = lintRuleRequest(args, packageNames);
-  const unknown = unknownCodes(asked, Record.keys(housePlugin.rules));
 
   if (Array.isReadonlyArrayEmpty(asked.codes)) {
     return yield* RuleNotNamed.make({
@@ -47,13 +47,51 @@ const request = Effect.fn('request')(function* (packageNames: readonly string[])
     });
   }
 
-  if (Array.isReadonlyArrayNonEmpty(unknown)) {
-    return yield* RuleNotNamed.make({
-      message: `No rule of the house plugin and no linted package is named ${Array.join(unknown, ', ')}. Packages are named by package name (${Array.join(packageNames, ' ')}).`,
+  return asked;
+});
+
+/**
+ * The codes of the namespaced rules one package's resolved configuration turns on (`vp lint --print-config`), which
+ * name a project plugin's rules only where the package loads the plugin.
+ */
+const enabledIn = Effect.fn('enabledIn')(function* ({ directory, name }: LintedPackage) {
+  const { exitCode, stdout } = yield* runLint(directory, name, ['--print-config']);
+
+  // Unlike a lint run, which exits 1 when it reports errors, a configuration print exits 0 or failed to load it.
+  if (exitCode !== 0) {
+    return yield* LintRunFailed.make({
+      exitCode,
+      message: lintRunMessage(name, `the configuration print exited with code ${exitCode} (its standard error is above)`),
     });
   }
 
-  return asked;
+  return yield* Effect.mapError(enabledCodes(stdout), (cause) => {
+    return LintRunFailed.make({
+      cause,
+      message: lintRunMessage(name, `its printed configuration did not decode; standard output:\n${stdout}`),
+    });
+  });
+});
+
+/**
+ * Fails when the request names a rule none of the chosen packages runs: a house rule the plugin does not have (a
+ * misspelled rule or package), or a project plugin's rule (`acme/no-bare-ignore`) no chosen package's configuration turns
+ * on, which would otherwise print 0 reports as if the rule found nothing; gives the chosen packages back otherwise.
+ */
+const checkRules = Effect.fn('checkRules')(function* (asked: LintRuleRequest, chosen: readonly LintedPackage[], packageNames: readonly string[]) {
+  const enabled = yield* Effect.forEach(chosen, enabledIn, {
+    concurrency: PACKAGE_CONCURRENCY,
+  });
+
+  const unknown = unknownCodes(asked, Record.keys(housePlugin.rules), Array.flatten(enabled));
+
+  if (Array.isReadonlyArrayNonEmpty(unknown)) {
+    return yield* RuleNotNamed.make({
+      message: `No rule of the house plugin, no rule a linted package turns on and no linted package is named ${Array.join(unknown, ', ')}. Packages are named by package name (${Array.join(packageNames, ' ')}).`,
+    });
+  }
+
+  return chosen;
 });
 
 /**
@@ -94,15 +132,17 @@ const reportsOfRule = (code: string, perPackage: readonly PackageReports[]): rea
 const chosenPackages = Effect.gen(function* () {
   const all = yield* lintedPackages();
 
-  const asked = yield* request(
-    Array.map(all, ({ name }) => {
-      return name;
-    }),
-  );
+  const names = Array.map(all, ({ name }) => {
+    return name;
+  });
+
+  const asked = yield* request(names);
 
   const chosen = Array.filter(all, ({ name }) => {
     return Array.isReadonlyArrayEmpty(asked.packages) || Array.contains(asked.packages, name);
   });
+
+  yield* checkRules(asked, chosen, names);
 
   return {
     asked,
