@@ -1,5 +1,6 @@
 import { Array, Duration, Effect, Function, Match, Option, pipe, Result, String } from 'effect';
 
+import { ForgeTarget } from '#src/features/forge/model/forge-target.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
 import { refusal } from '#src/features/git/lib/bash-guard.ts';
 import { settingValue } from '#src/features/git/lib/git-facts.ts';
@@ -76,10 +77,20 @@ const gated = (options: PushTargetOptions, deployBranches: readonly string[]) =>
 };
 
 /**
+ * The forge target of a push: the folder it runs in, whose repository the forge infers.
+ */
+const inFolder = (folder: string) => {
+  return ForgeTarget.of({
+    folder: Option.some(folder),
+    repository: Option.none(),
+  });
+};
+
+/**
  * The open pull requests of the forge, if it answers in time with fewer than the limit; none otherwise (no forge, a
  * failure, a hang, or a full page that may leave some out).
  */
-const openPullRequests = Effect.fnUntraced(function* (options: PushTargetOptions) {
+const openPullRequests = Effect.fnUntraced(function* (options: PushTargetOptions, folder: string) {
   const forge = yield* Effect.serviceOption(Forge);
   const { limit, timeoutMillis } = options.pullRequestHead;
 
@@ -93,7 +104,7 @@ const openPullRequests = Effect.fnUntraced(function* (options: PushTargetOptions
       limit,
       state: 'open',
     })
-    .pipe(Effect.timeout(Duration.millis(timeoutMillis)), Effect.option);
+    .pipe(Effect.provideService(ForgeTarget, inFolder(folder)), Effect.timeout(Duration.millis(timeoutMillis)), Effect.option);
 
   return pipe(
     listing,
@@ -164,7 +175,7 @@ export const pullRequestHeadGate = Effect.fn('pullRequestHeadGate')(function* (o
     return Option.none();
   }
 
-  const pullRequests = yield* openPullRequests(options);
+  const pullRequests = yield* openPullRequests(options, placed.value.location.folder);
 
   return Option.flatMap(pullRequests, (open) => {
     const refusals = Array.map(destinations, (destination) => {

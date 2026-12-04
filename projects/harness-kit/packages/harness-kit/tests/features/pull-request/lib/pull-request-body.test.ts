@@ -1,9 +1,10 @@
 import { assert, layer } from '@effect/vitest';
 import { unindent } from '@microeinhundert/effect-kit';
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Array, Effect, Function, type Schema } from 'effect';
+import { Array, Effect, Function, Option, Ref, type Schema } from 'effect';
 
-import { Forge } from '#src/features/forge/model/forge.ts';
+import { ForgeTarget } from '#src/features/forge/model/forge-target.ts';
+import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
@@ -29,9 +30,42 @@ const CREATED: Schema.Json = {
 };
 
 /**
+ * What `gh pr create --repo other/repo` prints: the URL of a pull request of another repository.
+ */
+const OTHER_REPOSITORY_CREATED: Schema.Json = {
+  stdout: 'https://github.com/other/repo/pull/7\n',
+};
+
+/**
+ * What a check of the body may change: the title of the pull request, and a wrapper of the forge it reads from.
+ */
+interface BodyAnswerOptions {
+  readonly observing?: (forge: ForgePort) => ForgePort;
+  readonly title?: string;
+}
+
+/**
+ * The forge, recording the repository each `pr_get` is asked to read from.
+ */
+const observingTargets = (targets: Ref.Ref<readonly Option.Option<string>[]>) => {
+  return (forge: ForgePort): ForgePort => {
+    return {
+      ...forge,
+      prGet: (input) => {
+        return Effect.flatMap(Effect.service(ForgeTarget), (target) => {
+          return Effect.andThen(Ref.update(targets, Array.append(target.repository)), forge.prGet(input));
+        });
+      },
+    };
+  };
+};
+
+/**
  * The check's answer to a Bash call that ran the command, with the pull request #7 holding the body and title.
  */
-const bodyAnswer = Effect.fnUntraced(function* (call: (cwd: string) => HookInput, body: string, title: string = 'HAP-12 Fix the login') {
+const bodyAnswer = Effect.fnUntraced(function* (call: (cwd: string) => HookInput, body: string, options: BodyAnswerOptions = {}) {
+  const { observing = Function.identity, title = 'HAP-12 Fix the login' } = options;
+
   const cwd = yield* temporaryDirectory();
   const rule = yield* handOffRule('pull-request', BODY);
 
@@ -55,7 +89,7 @@ const bodyAnswer = Effect.fnUntraced(function* (call: (cwd: string) => HookInput
     ),
   });
 
-  const decision = yield* rule.run(call(cwd)).pipe(placedAt(cwd), Effect.provideService(Forge, forge), Effect.provideService(Tracker, tracker));
+  const decision = yield* rule.run(call(cwd)).pipe(placedAt(cwd), Effect.provideService(Forge, observing(forge)), Effect.provideService(Tracker, tracker));
 
   return {
     asked: yield* asked,
@@ -93,6 +127,21 @@ const createdWith = (body: string) => {
 };
 
 layer(SESSION_STATE_LAYER)('pull request body', (it) => {
+  it.effect('reads the pull request back from the repository the create command printed', () => {
+    return Effect.gen(function* () {
+      const targets = yield* Ref.make<readonly Option.Option<string>[]>([]);
+      const create = ran('gh pr create --repo other/repo --fill', OTHER_REPOSITORY_CREATED);
+
+      yield* bodyAnswer(create, 'https://tracker.example/browse/HAP-12', {
+        observing: observingTargets(targets),
+      });
+
+      const asked = yield* Ref.get(targets);
+
+      assert.deepStrictEqual(asked, [Option.some('other/repo')]);
+    }).pipe(withEnvironment({}));
+  });
+
   it.effect('a bare link on the first line passes', () => {
     return Effect.gen(function* () {
       const answer = yield* createdWith('https://tracker.example/browse/HAP-12\n\nFixes the login.');
@@ -126,7 +175,10 @@ layer(SESSION_STATE_LAYER)('pull request body', (it) => {
   it.effect('the refusal names the key guessed from the title, or says it could not guess one', () => {
     return Effect.gen(function* () {
       const guessed = yield* bodyAnswer(ran('gh pr create --fill'), 'Fixes the login.');
-      const unguessed = yield* bodyAnswer(ran('gh pr create --fill'), 'Fixes the login.', 'Fix the login');
+
+      const unguessed = yield* bodyAnswer(ran('gh pr create --fill'), 'Fixes the login.', {
+        title: 'Fix the login',
+      });
 
       assert.include(refusal(guessed.decision), 'put https://tracker.example/browse/HAP-12 alone on its first line');
       assert.include(refusal(guessed.decision), 'gh pr edit 7 --body-file pr-7-body.md');
