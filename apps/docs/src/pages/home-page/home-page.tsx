@@ -38,16 +38,19 @@ const ForwardArrow = (): ReactElement => {
 };
 
 /**
- * One page of the docs as an entry of an index: its title and description as one link, with an arrow.
+ * One of the other main ways into the docs, as a cell of the directory panel: its title, its description and an
+ * arrow, as one link. On hover or focus an accent line draws across the cell's top edge.
  */
-const DocsLinkItem = ({ description, title, to }: DocsLink): ReactElement => {
+const DirectoryEntry = ({ description, title, to }: DocsLink): ReactElement => {
   return (
-    <Link className="group -mx-3 flex items-start gap-4 rounded-lg px-3 py-3.5 text-start transition-colors hover:bg-fd-accent" to={to}>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-medium tracking-[-0.01em] text-fd-foreground">{title}</span>
-        <span className="text-sm text-pretty text-fd-muted-foreground">{description}</span>
-      </span>
-      <span className="pt-0.5">
+    <Link className="group relative flex h-full flex-col gap-2 p-5 text-start transition-colors outline-fd-ring hover:bg-fd-accent focus-visible:outline-2 focus-visible:-outline-offset-2 sm:p-6" to={to}>
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-fd-primary transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none"
+      />
+      <span className="text-lg font-semibold tracking-[-0.015em] text-balance text-fd-foreground">{title}</span>
+      <span className="flex-1 text-sm text-pretty text-fd-muted-foreground">{description}</span>
+      <span className="pt-3">
         <ForwardArrow />
       </span>
     </Link>
@@ -150,7 +153,8 @@ const ReadingPathBand = ({ path, recommended }: ReadingPathBandProps): ReactElem
 };
 
 /**
- * The other main ways into the docs, as a band of ruled entries; left out when the project lists none.
+ * The other main ways into the docs, as a band holding one directory panel: a cell per way in, side by side on a wide
+ * screen and stacked on a narrow one; left out when the project lists none.
  */
 const MoreLinksBand = (): null | ReactElement => {
   if (!Array.isReadonlyArrayNonEmpty(moreLinks)) {
@@ -159,11 +163,11 @@ const MoreLinksBand = (): null | ReactElement => {
 
   return (
     <Band anchor="more-of-the-docs" lead="For a reader who knows what they need." title="More of the docs">
-      <ul className="flex flex-col border-y">
+      <ul className="grid divide-y overflow-hidden rounded-2xl border bg-fd-card md:grid-cols-3 md:divide-x md:divide-y-0">
         {Array.map(moreLinks, (link) => {
           return (
-            <li className="border-b last:border-b-0" key={link.to}>
-              <DocsLinkItem description={link.description} title={link.title} to={link.to} />
+            <li key={link.to}>
+              <DirectoryEntry description={link.description} title={link.title} to={link.to} />
             </li>
           );
         })}
