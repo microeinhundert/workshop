@@ -152,7 +152,7 @@ const restoresSavedKey = (saved: readonly string[], field: string, key: string) 
 };
 
 layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
-  it.effect('runs on a push to main that touches the changesets, the kit’s manifest or the workflow itself, and no other workflow releases the kit', () => {
+  it.effect('plans every push to main, so the push that fixes a failed release releases the version still untagged, and no other workflow releases the kit', () => {
     return Effect.gen(function* () {
       const release = yield* workflowText('harness-kit-release.yml');
       const workflows = yield* workflowTexts();
@@ -165,8 +165,8 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
         return Result.succeed(file);
       });
 
-      assert.include(release, 'branches: [main]');
-      assert.include(release, "paths: ['.changeset/**', '.github/workflows/harness-kit-release.yml', 'projects/harness-kit/packages/harness-kit/package.json']");
+      assert.include(release, '\n  push:\n    branches: [main]\n  workflow_dispatch:\n');
+      assert.notInclude(release, 'paths:');
       assert.notInclude(release, 'tags:');
       assert.deepStrictEqual(others, []);
     });

@@ -8,3 +8,7 @@ content/docs/reference/
 # The copies of the repository's own files the pages embed (`src/shared/lib/generated-pages.ts`).
 content/repository
 content/docs/(guides)/glossary.mdx
+
+# The configuration folders `tests/shared/model/reference/reference-pages.examples.test.ts` makes in the package and
+# removes with its scope; a run that is killed leaves one behind (#1176).
+.reference-examples-*/
