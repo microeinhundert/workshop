@@ -186,13 +186,10 @@ export const HOUSE_LINT: OxlintConfig = {
     'promise/prefer-await-to-then': 'off',
     'promise/valid-params': 'off',
     ...HOUSE_RULES,
-    'typescript/array-type': [
-      'error',
-      {
-        default: 'array',
-        readonly: 'array',
-      },
-    ],
+    // Reports what `house/readonly-types` reports, `Array<T>` and `ReadonlyArray<T>` in every position it checks, so one
+    // mistake gave two reports in two wordings (#1127). The house rule exempts only ambient declarations, which mirror
+    // types another package owns, so all this rule adds there is the spelling `T[]`.
+    'typescript/array-type': 'off',
     // Prefers `Record<K, V>` to an index signature, which `house/readonly-types` bans: the record type is mutable, so
     // `{ readonly [key: string]: V }` is the one way to write a readonly dictionary and the two rules would rewrite each other.
     'typescript/consistent-indexed-object-style': 'off',
