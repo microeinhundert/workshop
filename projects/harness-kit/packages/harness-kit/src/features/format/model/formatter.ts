@@ -144,6 +144,16 @@ export const FormatOnEditOptionsSchema = Schema.Struct({
   formatters: Schema.NonEmptyArray(Schema.Union([CustomFormatterSchema, PresetFormatterSchema])).annotate({
     description: 'The formatters in the order they are tried, each a `preset` or a command; the first whose glob takes the edited file and whose `whenFile` the folder holds runs, and no other.',
   }),
+  shellWrites: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description: 'Whether the files a `Bash` call writes are formatted too: the files it adds or changes that a formatter takes and git does not ignore (false when absent).',
+    }),
+  ),
+  shellWritesLimit: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+      description: 'The most files formatted after one `Bash` call; past it none is formatted and a note names the count (50 when absent). Only with `shellWrites`.',
+    }),
+  ),
 });
 
 /**
@@ -316,11 +326,46 @@ export const formatDeadline = (options: FormatOnEditOptions): Duration.Duration 
 };
 
 /**
- * The Policy's timeout for the given options: the deadline and the cleanup after it (an interrupted formatter's grace,
- * its kill and the note), so the Policy, not the dispatcher, says why the formatter did not finish.
+ * How many formatter deadlines the Policy's timeout holds with `shellWrites`, where a call's files are formatted
+ * {@link SHELL_WRITES_CONCURRENCY} at a time.
+ */
+const SHELL_WRITES_DEADLINES = 3;
+
+/**
+ * How many files formatted after a `Bash` call run at once.
+ */
+export const SHELL_WRITES_CONCURRENCY = 4;
+
+/**
+ * The most files formatted after one `Bash` call when the options give no limit.
+ */
+const DEFAULT_SHELL_WRITES_LIMIT = 50;
+
+/**
+ * The most files formatted after one `Bash` call under the given options.
+ */
+export const shellWritesLimit = (options: FormatOnEditOptions): number => {
+  return options.shellWritesLimit ?? DEFAULT_SHELL_WRITES_LIMIT;
+};
+
+/**
+ * How many formatter deadlines the Policy's timeout holds for the given options.
+ */
+const deadlinesHeld = (options: FormatOnEditOptions) => {
+  if (options.shellWrites !== true) {
+    return 1;
+  }
+
+  return SHELL_WRITES_DEADLINES;
+};
+
+/**
+ * The Policy's timeout for the given options: the deadline (three with `shellWrites`) and the cleanup after it (an
+ * interrupted formatter's grace, its kill and the note), so the Policy, not the dispatcher, says why the formatter did
+ * not finish.
  */
 export const formatTimeout = (options: FormatOnEditOptions): Duration.Duration => {
-  return Duration.sum(formatDeadline(options), COMMAND_CLEANUP_ALLOWANCE);
+  return Duration.sum(Duration.times(formatDeadline(options), deadlinesHeld(options)), COMMAND_CLEANUP_ALLOWANCE);
 };
 
 /**

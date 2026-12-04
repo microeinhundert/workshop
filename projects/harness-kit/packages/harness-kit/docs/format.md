@@ -14,6 +14,14 @@ The constructor `format-on-edit` (P10, its rule `format-on-edit-rule.ts`, listed
 - **It never blocks**: it allows every call and formats once the call is answered (`afterVerdict`), so `harness-kit explain` formats nothing. What the formatter prints and its exit code are ignored; a program that is missing (a path such as `node_modules/.bin/prettier` relative to the folder, any other name looked up on `PATH`), a formatter that cannot be started and one that outlasts `deadlineMillis` (10 seconds; the Policy's timeout is 3 seconds longer) leave a skip note on standard error (`format-on-edit: bundle is not on PATH, so the edited file was not formatted; …`). It fails open, and no change of its options loosens a guardrail.
 - **Finding the program** is `findProgram`: a program path below `node_modules/` is looked up in each module folder of the project's package manager (pnpm's `node_modules/.pnpm/node_modules` too), and `{install}` in a `missingHint` (the Node presets' "run {install}; a fresh worktree has no node_modules") is its install command, or, where the manager cannot be named, "the project's install command" with the reason.
 
+## Shell writes: `shellWrites` and `shellWritesLimit`
+
+With `shellWrites: true` (default `false`) the Policy also runs for `Bash`, on `PreToolUse` and `PostToolUse` (its rule `format-on-edit-rule.ts`; the other tools' `PreToolUse` calls are ignored).
+
+- **The mark** (`takeMark`, `src/features/format/api/shell-writes.ts`): before the call, the time and each file `git status --porcelain -z --untracked-files=all` lists (ignored files are not listed) with its modification time, stored as the session state entry `shell-marks/<Policy id>` (ADR 0012, `SessionState`). Claude Code's hook input carries no tool call id, so the mark is keyed by session and Policy: `Bash` calls of one session that overlap share it, the later `PreToolUse` replacing the earlier mark. Outside a working copy no mark is taken.
+- **After the call** (`writtenSince`): the mark is read and removed, and the files listed now that the mark lacked, or whose modification time is later than the mark's (later than the mark's time for a file it lacked), are those the call wrote. Nothing is formatted while `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `rebase-merge` or `rebase-apply` is in the git dir (`operationInProgress`).
+- **Which are formatted**: the files inside the folder the Policy works in that a formatter takes, as for an edit. When more than `shellWritesLimit` (50 when absent) remain, none is formatted and a note names the count. They are formatted four at a time, and the Policy's timeout holds three deadlines instead of one.
+
 ## Where it lives
 
 Paths are relative to `projects/harness-kit/packages/harness-kit/`.
@@ -29,3 +37,4 @@ Paths are relative to `projects/harness-kit/packages/harness-kit/`.
 | `BUILT_IN_CONSTRUCTORS` | `src/features/format/lib/format-on-edit-constructor.ts` |
 | —                       | `src/features/format/model/formatter.ts`                |
 | `findProgram`           | `src/features/format/api/formatter-program.ts`          |
+| `takeMark`              | `src/features/format/api/shell-writes.ts`               |

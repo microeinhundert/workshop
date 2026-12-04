@@ -1,4 +1,4 @@
-import { Array, Function } from 'effect';
+import { Array } from 'effect';
 
 import { builtInConstructor } from '#src/features/config/lib/built-in-constructor.ts';
 import { FORMAT_TIMEOUT, FormatOnEditOptionsSchema, formatTimeout } from '#src/features/format/model/formatter.ts';
@@ -10,21 +10,31 @@ import { TEXT_EDITING_TOOLS } from '#src/features/protection/model/editing-tools
  * "--write", "{file}"] }] } }` runs, after an `Edit`, `MultiEdit` or `Write`, the first formatter that takes the edited
  * file, on that one file and only inside the folder the Policy works in (`format-on-edit-rule.ts`). It never blocks: it
  * allows every call, and a formatter that is missing, fails to start or outlasts its deadline leaves a note on standard
- * error. Its timeout covers the deadline its options give. It fails open, and no change of its options loosens a
+ * error. With `shellWrites: true` it also formats the files a `Bash` call writes: it marks the working copy before the
+ * call and formats what is new or newer after it. Its timeout covers the deadline its options give. It fails open, and no change of its options loosens a
  * guardrail, since it guards nothing.
  */
 export const FORMAT_ON_EDIT = builtInConstructor({
-  afterVerdict: ({ formatOnEditRule }, options) => {
-    return formatOnEditRule(options);
+  afterVerdict: ({ formatOnEditRule }, options, entry) => {
+    return formatOnEditRule(options, entry);
   },
   failMode: 'open',
   loosenings: () => {
     return Array.empty<string>();
   },
-  matchers: Function.constant({
-    events: ['PostToolUse'],
-    tools: TEXT_EDITING_TOOLS,
-  }),
+  matchers: (options) => {
+    if (options.shellWrites === true) {
+      return {
+        events: ['PreToolUse', 'PostToolUse'],
+        tools: [...TEXT_EDITING_TOOLS, 'Bash'],
+      };
+    }
+
+    return {
+      events: ['PostToolUse'],
+      tools: TEXT_EDITING_TOOLS,
+    };
+  },
   name: 'format-on-edit',
   options: FormatOnEditOptionsSchema,
   rules: () => {

@@ -1,23 +1,16 @@
-import { Array, Console, Duration, Effect, FileSystem, Function, Option, Path, pipe, Result, String } from 'effect';
+import { Array, Clock, type Duration, Effect, FileSystem, Option, Path, pipe, String } from 'effect';
 
 import type { RuleAfterVerdict } from '#src/features/config/lib/built-in-constructor.ts';
-import { findProgram, runFormatter } from '#src/features/format/api/formatter-program.ts';
-import { formatCommand, formatDeadline, type FormatOnEditOptions, type Formatter, formatterOf, INSTALL_PLACEHOLDER, isProgramPath } from '#src/features/format/model/formatter.ts';
+import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
+import { takeMark, writtenSince } from '#src/features/format/api/shell-writes.ts';
+import { formatWith, rootHolds, skipNote } from '#src/features/format/lib/formatter-run.ts';
+import { formatDeadline, type FormatOnEditOptions, type Formatter, formatterOf, SHELL_WRITES_CONCURRENCY, shellWritesLimit } from '#src/features/format/model/formatter.ts';
+import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { projectPackageManager } from '#src/features/package-manager/lib/project-package-manager.ts';
-import type { PackageManagerFailure } from '#src/features/package-manager/model/package-manager-failures.ts';
-import type { ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { rootRelative } from '#src/features/paths/lib/tool-call-rule.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { absentWhenUnreadable } from '#src/shared/lib/absent-when-unreadable.ts';
 import { matchesAnyGlob } from '#src/shared/model/glob-match.ts';
-
-/**
- * Writes a skip note on standard error, where Claude Code shows it to the user and never to the agent as a refusal.
- */
-const skipNote = (note: string) => {
-  return Console.error(`format-on-edit: ${note}`);
-};
 
 /**
  * The absolute path of the file an editing call changed, read from the call's folder; none for another call or an
@@ -75,18 +68,6 @@ const fileInRoot = Effect.fnUntraced(function* (root: string, file: string) {
 });
 
 /**
- * Whether the folder holds the given file.
- */
-const rootHolds = (root: string) => {
-  return Effect.fnUntraced(function* (file: string) {
-    const fileSystem = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-
-    return yield* fileSystem.exists(path.join(root, file)).pipe(Effect.orElseSucceed(Function.constFalse));
-  });
-};
-
-/**
  * The first formatter that takes the file: its glob matches the file's path relative to the folder, and the folder
  * holds its `whenFile`, if it names one.
  */
@@ -106,130 +87,6 @@ const chosenFormatter = (formatters: readonly Formatter[], root: string, relativ
     });
   });
 };
-
-/**
- * The project's package manager, or why the kit could not name it.
- */
-type DetectedManager = Result.Result<ProjectPackageManager, PackageManagerFailure>;
-
-/**
- * The install command a hint names: the project's package manager's, or, where the kit could not name the manager,
- * the project's own with the reason.
- */
-const installCommand = (manager: DetectedManager) => {
-  return Result.match(manager, {
-    onFailure: (failure) => {
-      return `the project's install command (${failure.message})`;
-    },
-    onSuccess: ({ install }) => {
-      return `\`${install}\``;
-    },
-  });
-};
-
-/**
- * The note for a formatter whose program is not installed: where it was looked for, and its hint, with `{install}`
- * replaced by the project's install command.
- */
-const missingNote = (program: string, formatter: Formatter, context: { readonly manager: DetectedManager; readonly prefixed: boolean }) => {
-  const { manager, prefixed } = context;
-  const where = isProgramPath(program) ? `${program} is missing` : `${program} is not on PATH`;
-
-  const lockfile = Option.match(Option.filter(formatter.wrapIf, Function.constant(!prefixed)), {
-    onNone: Function.constant(''),
-    onSome: ({ file }) => {
-      return ` and the folder has no ${file}`;
-    },
-  });
-
-  const hint = Option.match(formatter.missingHint, {
-    onNone: Function.constant(''),
-    onSome: (text) => {
-      return `; ${pipe(text, String.replaceAll(INSTALL_PLACEHOLDER, installCommand(manager)))}`;
-    },
-  });
-
-  return `${where}${lockfile}, so the edited file was not formatted${hint}.`;
-};
-
-/**
- * The program a formatter's command runs, with the formatter and whether its command runs behind its prefix.
- */
-interface FormatterProgram {
-  readonly formatter: Formatter;
-  readonly prefixed: boolean;
-  readonly program: string;
-}
-
-/**
- * Where the formatter's program is installed, looked up under the project's package manager where it can be named;
- * none, after a skip note naming the project's install command, when it is missing.
- */
-const installedProgram = Effect.fnUntraced(function* (root: string, { formatter, prefixed, program }: FormatterProgram) {
-  const manager = yield* Effect.result(projectPackageManager(root));
-  const found = yield* findProgram(root, program, Result.getSuccess(manager));
-
-  if (Option.isNone(found)) {
-    yield* skipNote(
-      missingNote(program, formatter, {
-        manager,
-        prefixed,
-      }),
-    );
-  }
-
-  return found;
-});
-
-/**
- * Whether the formatter's command runs behind its prefix: the folder holds the prefix's file.
- */
-const isPrefixed = (formatter: Formatter, root: string) => {
-  return Option.match(formatter.wrapIf, {
-    onNone: () => {
-      return Effect.succeed(false);
-    },
-    onSome: ({ file }) => {
-      return rootHolds(root)(file);
-    },
-  });
-};
-
-/**
- * Formats the given file with the chosen formatter, in the folder: its command behind its prefix where the folder holds
- * the prefix's file. A program that is not installed, a formatter that cannot be started, that a signal ends or that
- * outlasts its deadline writes a skip note, each its own.
- */
-const formatWith = Effect.fnUntraced(function* (formatter: Formatter, place: { readonly file: string; readonly root: string }, deadline: Duration.Duration) {
-  const prefixed = yield* isPrefixed(formatter, place.root);
-
-  const [program, ...args] = formatCommand(formatter, place.file, prefixed);
-
-  const found = yield* installedProgram(place.root, {
-    formatter,
-    prefixed,
-    program,
-  });
-
-  if (Option.isNone(found)) {
-    return;
-  }
-
-  const ended = yield* runFormatter(place.root, [found.value, ...args], deadline).pipe(
-    Effect.catchTags({
-      PlatformError: (error) => {
-        return Effect.as(skipNote(`${program} could not be started, so the edited file was not formatted: ${error.message}`), true);
-      },
-      ProcessSignalled: (signalled) => {
-        return Effect.as(skipNote(`${program} was ended by ${signalled.signal}; the edited file may be formatted in part.`), true);
-      },
-    }),
-  );
-
-  if (!ended) {
-    yield* skipNote(`${program} did not finish within ${Duration.format(deadline)} and was stopped; the edited file may be formatted in part.`);
-  }
-});
 
 /**
  * Formats the file an editing call changed with the first formatter that takes it, when it is a regular file inside
@@ -266,13 +123,133 @@ const formatEdited = (formatters: readonly Formatter[], deadline: Duration.Durat
 };
 
 /**
- * The format-on-edit Policy's work after a Verdict for the given options (`format-on-edit-constructor.ts`): it formats
- * the edited file once the call is answered, so `harness-kit explain` formats nothing.
+ * A file with the formatter that takes it.
  */
-export const formatOnEditRule = (options: FormatOnEditOptions): RuleAfterVerdict => {
-  const format = formatEdited(Array.map(options.formatters, formatterOf), formatDeadline(options));
+interface TakenFile {
+  readonly file: string;
+  readonly formatter: Formatter;
+}
+
+/**
+ * The files of a `Bash` call's writing that a formatter takes, each with the formatter that takes it: inside the folder
+ * the Policy works in, regular files only.
+ */
+const takenFiles = (formatters: readonly Formatter[], root: string) => {
+  return Effect.fnUntraced(function* (files: readonly string[]) {
+    const taken = yield* Effect.forEach(
+      files,
+      Effect.fnUntraced(function* (file: string) {
+        const relative = yield* fileInRoot(root, file);
+
+        if (Option.isNone(relative)) {
+          return Option.none<TakenFile>();
+        }
+
+        const formatter = yield* chosenFormatter(formatters, root, relative.value);
+
+        return Option.map(formatter, (found) => {
+          return {
+            file,
+            formatter: found,
+          };
+        });
+      }),
+      {
+        concurrency: 'unbounded',
+      },
+    );
+
+    return Array.getSomes(taken);
+  });
+};
+
+/**
+ * Formats the given files, each with its formatter, a few at a time.
+ */
+const formatAll = (taken: readonly TakenFile[], root: string, deadline: Duration.Duration) => {
+  return Effect.forEach(
+    taken,
+    ({ file, formatter }) => {
+      return formatWith(
+        formatter,
+        {
+          file,
+          root,
+        },
+        deadline,
+      );
+    },
+    {
+      concurrency: SHELL_WRITES_CONCURRENCY,
+      discard: true,
+    },
+  );
+};
+
+/**
+ * Formats the files a `Bash` call wrote (`writtenSince`): none past `shellWritesLimit`, where a note names the count.
+ */
+const formatWritten = (formatters: readonly Formatter[], options: FormatOnEditOptions, entry: ConstructedEntry) => {
+  const deadline = formatDeadline(options);
+  const limit = shellWritesLimit(options);
+
+  return Effect.fnUntraced(
+    function* (input: HookInput) {
+      const { root } = yield* PolicyRoot;
+      const written = yield* writtenSince(input, entry.id, root);
+      const taken = yield* takenFiles(formatters, root)(written);
+
+      if (taken.length > limit) {
+        yield* skipNote(`the command wrote ${taken.length} files a formatter takes, more than shellWritesLimit (${limit}), so none was formatted.`);
+
+        return;
+      }
+
+      yield* formatAll(taken, root, deadline);
+    },
+    Effect.provideServiceEffect(GitReads, GitReads.make),
+  );
+};
+
+/**
+ * Marks the working copy before a `Bash` call, for the files it writes to be told after it.
+ */
+const markWorkingCopy = (entry: ConstructedEntry) => {
+  return Effect.fnUntraced(
+    function* (input: HookInput) {
+      const { root } = yield* PolicyRoot;
+      const time = yield* Clock.currentTimeMillis;
+
+      yield* takeMark(input, {
+        folder: root,
+        policy: entry.id,
+        time,
+      });
+    },
+    Effect.provideServiceEffect(GitReads, GitReads.make),
+  );
+};
+
+/**
+ * The format-on-edit Policy's work after a Verdict for the given options (`format-on-edit-constructor.ts`): it formats
+ * the edited file once the call is answered, so `harness-kit explain` formats nothing. With `shellWrites` it marks the
+ * working copy before a `Bash` call and formats the files the call wrote after it.
+ */
+export const formatOnEditRule = (options: FormatOnEditOptions, entry: ConstructedEntry): RuleAfterVerdict => {
+  const formatters = Array.map(options.formatters, formatterOf);
+  const format = formatEdited(formatters, formatDeadline(options));
+  const mark = markWorkingCopy(entry);
+  const formatShell = formatWritten(formatters, options, entry);
 
   return (input) => {
+    if (options.shellWrites === true && HookInputSchema.isAnyOf(['PreToolUse'])(input) && input.toolName === 'Bash') {
+      return mark(input);
+    }
+
+    if (options.shellWrites === true && HookInputSchema.isAnyOf(['PostToolUse'])(input) && input.toolName === 'Bash') {
+      return formatShell(input);
+    }
+
     return format(input);
   };
 };
