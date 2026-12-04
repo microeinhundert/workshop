@@ -188,4 +188,28 @@ describe('The GitHub forge’s repository', () => {
       assert.strictEqual(result._tag, 'ExternalSetupFailed');
     });
   });
+
+  it.effect('names the signed-in account without a repository, so a check outside a working copy passes', () => {
+    return Effect.gen(function* () {
+      const { calls, result } = yield* runOnScriptedGh(
+        (call) => {
+          if (infers(call)) {
+            return ghFailure(1, 'failed to run git: fatal: not a git repository');
+          }
+
+          return ghJson({
+            login: 'octocat',
+            name: 'Mona Lisa',
+          });
+        },
+        forgeOf(Option.none()),
+        Forge.use((forge) => {
+          return forge.whoami({});
+        }),
+      );
+
+      assert.strictEqual(result.name, 'Mona Lisa');
+      assert.deepStrictEqual(inferredIn(calls), []);
+    });
+  });
 });

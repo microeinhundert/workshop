@@ -150,7 +150,7 @@ export const runGh = Effect.fn('runGh')(
 export const ghReader = <Answer, Encoded>(schema: Schema.Codec<Answer, Encoded>) => {
   const decode = Schema.decodeEffect(Schema.fromJsonString(schema));
 
-  return Effect.fn('readGh')(function* (connection: GitHubConnection, operation: string, request: GhRequest) {
+  return Effect.fn('readGh')(function* (connection: GhEndpoint, operation: string, request: GhRequest) {
     const text = yield* runGh(connection, operation, request);
 
     return yield* Effect.mapError(decode(text), (error) => {

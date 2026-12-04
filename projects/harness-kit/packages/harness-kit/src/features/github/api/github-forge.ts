@@ -55,9 +55,10 @@ const pullRequestOperations = (spawning: Spawning): Pick<ForgePort, 'prCommits' 
 };
 
 /**
- * The operations on the repository and the account, and those that need no call.
+ * The operations on the repository and the account, and those that need no call: the account is read on the endpoint
+ * alone (`whoami`), so it needs no repository.
  */
-const repositoryOperations = (spawning: Spawning): Omit<ForgePort, 'prCommits' | 'prFiles' | 'prGet' | 'prList' | 'prThreads'> => {
+const repositoryOperations = (spawning: Spawning, whoami: ForgePort['whoami']): Omit<ForgePort, 'prCommits' | 'prFiles' | 'prGet' | 'prList' | 'prThreads'> => {
   return {
     capabilities: () => {
       return Effect.succeed({
@@ -79,13 +80,34 @@ const repositoryOperations = (spawning: Spawning): Omit<ForgePort, 'prCommits' |
         return getRepository(connection);
       });
     },
-    whoami: () => {
-      return spawning((connection) => {
-        return signedInAccount(connection, 'whoami');
-      });
-    },
+    whoami,
   };
 };
+
+/**
+ * `whoami` on the given spawner: the signed-in account, read on the endpoint alone, so it needs no repository and a
+ * `config check` outside a working copy still names the account.
+ */
+const accountReader = Effect.fnUntraced(function* (config: GitHubForgeConfig) {
+  const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
+  /**
+   * The signed-in account, through `gh api user`.
+   */
+  const whoami: ForgePort['whoami'] = () => {
+    const account = signedInAccount(
+      {
+        host: config.host,
+        timeout: config.timeout,
+      },
+      'whoami',
+    );
+
+    return Effect.provideService(account, ChildProcessSpawner.ChildProcessSpawner, childProcessSpawner);
+  };
+
+  return whoami;
+});
 
 /**
  * The GitHub forge on the process spawner the layer is built with: every operation but `classify_command` and
@@ -121,7 +143,9 @@ const makeGitHubForge = Effect.fn('makeGitHubForge')(function* (config: GitHubFo
     return Effect.provideService(connected, ChildProcessSpawner.ChildProcessSpawner, childProcessSpawner);
   };
 
-  return Forge.of(Struct.assign(pullRequestOperations(spawning), repositoryOperations(spawning)));
+  const whoami = yield* accountReader(config);
+
+  return Forge.of(Struct.assign(pullRequestOperations(spawning), repositoryOperations(spawning, whoami)));
 });
 
 /**
