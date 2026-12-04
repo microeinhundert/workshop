@@ -8,7 +8,7 @@ import { bash, CASE_TIMEOUT, edited, type RepositoryMessage, STOP, unquotedMessa
 /**
  * The folder a recipe page names as the project, which stands for the temporary repository the case works in.
  */
-const RECIPE_PROJECT = '/work/shop';
+const RECIPE_PROJECT = '/work/repository';
 
 /**
  * A lint script that finds one problem, as ESLint reports it.
@@ -43,8 +43,8 @@ const RECIPES: readonly RepositoryMessage[] = [
 
       ✖ 1 problem (1 error, 0 warnings)
 
-      The full output is in /work/shop/.git/harness-kit/session-1/stop-output/lint.log.
-      Fix: Fix these issues, then end the turn again; \`npm run --silent lint\` in /work/shop checks them.
+      The full output is in /work/repository/.git/harness-kit/session-1/stop-output/lint.log.
+      Fix: Fix these issues, then end the turn again; \`npm run --silent lint\` in /work/repository checks them.
     `,
   },
   {

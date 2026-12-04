@@ -7,6 +7,8 @@ Each recipe solves one task: you copy a few entries into `harness.config.ts`, sy
 
 Every configuration here is type-checked and run by the docs' tests, and every message is what the hook really writes.
 
+The messages come from an example project: a shop's repository at `/work/repository`, with files such as `src/cart.ts`, branches such as `feat/shop-142-cart` and Jira issues such as `SHOP-142`. When you try a recipe, the messages name your own paths, branches and files.
+
 <Callout title="Before you start">Every recipe needs the kit installed and your hooks synced. [Quick start](/docs/getting-started/quick-start) takes a few minutes.</Callout>
 
 ## Pick a recipe by the problem you have
@@ -62,7 +64,7 @@ npx harness-kit settings sync
 
 ### Try it
 
-Ask the agent to do what the recipe guards against. It reads the message the recipe quotes. To try it without an agent, see [Debugging a configuration](/docs/operate/debugging).
+Ask the agent to do what the recipe guards against. It reads the message the recipe quotes, with your own paths and names in place of the example's. To try it without an agent, see [Debugging a configuration](/docs/operate/debugging).
 
 </Step>
 </Steps>

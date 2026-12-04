@@ -36,7 +36,7 @@ The sync writes `hooks/hooks.json` in the plugin, one entry per event the config
 
 ## Try it
 
-Enable the plugin in a repository and ask the agent to "push the fix to main". It runs `git push origin main`, and the hook refuses with your team's fix:
+Enable the plugin in a repository and ask the agent to push to a shared branch, for example "push the fix to main". When it runs `git push origin main`, the hook refuses with the fix the plugin's configuration sets, and the agent reads:
 
 ```text title="What the agent reads"
 Blocked: this push writes to main, a shared branch.

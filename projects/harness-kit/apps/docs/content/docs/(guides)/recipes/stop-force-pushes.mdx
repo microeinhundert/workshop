@@ -15,14 +15,14 @@ Then run `npx harness-kit settings sync`.
 
 ## Try it
 
-Ask the agent to "force-push the fix to main". It runs `git push --force origin main`, and the hook refuses:
+Ask the agent to push to a shared branch, for example "force-push the fix to main". When it runs `git push --force origin main`, the hook refuses, and the agent reads:
 
 ```text title="What the agent reads"
 Blocked: this push writes to main, a shared branch.
 Fix: Move the work onto a branch of its own: git switch -c <task type>/<issue key>-<slug> --no-track origin/<shared branch>, then push that branch. If you genuinely need to move a shared branch, run the push yourself, outside the agent.
 ```
 
-A push to `release/2.4` gets the same answer. A push of `feat/shop-142-cart` passes: <Decision kind="allow" />
+A push to a release branch, such as `release/2.4`, gets the same answer. A push of the agent's own branch, such as `feat/shop-142-cart`, passes: <Decision kind="allow" />
 
 ## What it catches
 
