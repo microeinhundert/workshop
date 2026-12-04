@@ -1,4 +1,6 @@
-import { type Cookie, defineConfig, type PlaywrightTestConfig } from '@playwright/test';
+import { NodeServices } from '@effect/platform-node';
+import { executableOptions, installedChromium } from '@microeinhundert/test-kit/features/browsers/lib/installed-chromium.ts';
+import { chromium, type Cookie, defineConfig, type PlaywrightTestConfig } from '@playwright/test';
 import { Config, Effect, Function, Option } from 'effect';
 
 import { BASELINE_FOLDER_VARIABLE, REFERENCE_FOLDER_VARIABLE, REPORT_FILE, SITE_ORIGIN_VARIABLE, SPEC_OUTPUT_VARIABLE } from '#src/features/browser/model/spec-environment.ts';
@@ -52,6 +54,12 @@ const SNAPSHOTS = Option.match(COMPARED_FOLDER, {
 });
 
 /**
+ * The launch options of the browser the specs run in: Playwright's own launch, or the build `installedChromium` finds
+ * installed where a cloud image ships an older one than the pinned Playwright wants.
+ */
+const LAUNCH_OPTIONS = await installedChromium(chromium.executablePath()).pipe(Effect.map(executableOptions), Effect.provide(NodeServices.layer), Effect.runPromise);
+
+/**
  * The cookie of the dev server's mock sign-in, so every spec starts signed in as the local user.
  */
 const SIGN_IN_COOKIE: Cookie = {
@@ -86,6 +94,7 @@ const PLAYWRIGHT_CONFIG = defineConfig({
   testMatch: '**/*.spec.ts',
   use: {
     baseURL: SITE_ORIGIN,
+    launchOptions: LAUNCH_OPTIONS,
     screenshot: 'only-on-failure',
     storageState: {
       cookies: [SIGN_IN_COOKIE],

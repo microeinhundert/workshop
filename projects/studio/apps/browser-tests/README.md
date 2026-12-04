@@ -97,12 +97,7 @@ Every spec runs in a recorded browser, so `run`, `capture`, `verify` and `e2e` n
 
 ### The Chromium build
 
-Every spec runs in the Chromium build the pinned `@playwright/test` launches (revision 1255 for 1.65.1: `chromium_headless_shell-1255` for a headless run, `chromium-1255` with a window, both in `$PLAYWRIGHT_BROWSERS_PATH`); `npx playwright install --dry-run chromium` names them. Install them with `npx playwright install --only-shell chromium` (the line under "Usage"). A cloud session whose network policy blocks the download ships older builds (`chromium-1243` and `chromium_headless_shell-1243` in `/opt/pw-browsers`), and without the pinned ones every case of `run`, `capture`, `verify` and `e2e` fails once its Site has started, with `browserType.launch: Executable doesn't exist at …/chromium_headless_shell-1255/…`. Link the shipped builds under the pinned names, as the ffmpeg build above, and the commands run on them:
-
-```sh
-ln -s "$PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-1243" "$PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-1255"
-ln -s "$PLAYWRIGHT_BROWSERS_PATH/chromium-1243" "$PLAYWRIGHT_BROWSERS_PATH/chromium-1255"
-```
+Every spec runs in the Chromium build the pinned `@playwright/test` launches (revision 1255 for 1.65.1: `chromium_headless_shell-1255` for a headless run, `chromium-1255` with a window, both in `$PLAYWRIGHT_BROWSERS_PATH`); `npx playwright install --dry-run chromium` names them. Install them with `npx playwright install --only-shell chromium` (the line under "Usage"). A cloud session whose network policy blocks the download ships older builds (`chromium-1243` and `chromium_headless_shell-1243` in `/opt/pw-browsers`), and the Playwright configuration (`playwright.config.ts`) launches the build `installedChromium` of `@microeinhundert/test-kit` chooses, as the Vitest browser suites do: the pinned build where it is installed, Playwright's own launch where the pinned headless shell is, or else the newest installed build of the same browser, so `run`, `capture`, `verify` and `e2e` need no link under the pinned name. The ffmpeg build is the exception: Playwright offers no setting for the ffmpeg its recorder starts, so the link above stays.
 
 A run on an older build than the pinned one is a stand-in for the cloud session: Playwright supports the browser it pins, so the `browser` job of the Studio's workflow, which installs it, stays the reference.
 
