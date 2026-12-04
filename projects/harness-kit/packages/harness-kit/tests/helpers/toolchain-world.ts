@@ -1,5 +1,5 @@
 import { temporaryDirectory } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
-import { Effect, FileSystem, Function, Match, Option, Path, Record, type Schema, Struct } from 'effect';
+import { Effect, FileSystem, Function, Match, Option, Path, Predicate, Record, type Schema, Struct } from 'effect';
 
 import type { RuleEntry } from '#src/features/config/model/policy-constructor.ts';
 import { HookInputSchema, SessionIdSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
@@ -16,16 +16,49 @@ import { withEnvironment } from '#tests/helpers/session-state.ts';
 const EXECUTABLE_MODE = 0o755;
 
 /**
- * A folder of stand-in tools, removed with the test's scope: each an executable of the given name that prints the given
- * text, as a version command would. Put alone on `PATH`, it is every tool the session has.
+ * What a stand-in tool does: prints a text and exits 0, or, given as `{ printed, status }`, exits with that status.
  */
-export const toolFolder = Effect.fnUntraced(function* (tools: { readonly [Name in string]: string }) {
+export type StandInTool =
+  | string
+  | {
+      readonly printed: string;
+      readonly status: number;
+    };
+
+/**
+ * The text a stand-in tool prints.
+ */
+const printedBy = (tool: StandInTool) => {
+  if (Predicate.isString(tool)) {
+    return tool;
+  }
+
+  return tool.printed;
+};
+
+/**
+ * The status a stand-in tool exits with.
+ */
+const statusOf = (tool: StandInTool) => {
+  if (Predicate.isString(tool)) {
+    return 0;
+  }
+
+  return tool.status;
+};
+
+/**
+ * A folder of stand-in tools, removed with the test's scope: each an executable of the given name that prints the given
+ * text, as a version command would, and exits 0 unless it is given a status. Put alone on `PATH`, it is every tool the
+ * session has.
+ */
+export const toolFolder = Effect.fnUntraced(function* (tools: { readonly [Name in string]: StandInTool }) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   const folder = yield* temporaryDirectory(
-    Record.map(tools, (printed) => {
-      return `#!/bin/sh\nprintf '%s\\n' '${printed}'\n`;
+    Record.map(tools, (tool) => {
+      return `#!/bin/sh\nprintf '%s\\n' '${printedBy(tool)}'\nexit ${statusOf(tool)}\n`;
     }),
   );
 
@@ -44,10 +77,12 @@ export const toolFolder = Effect.fnUntraced(function* (tools: { readonly [Name i
 
 /**
  * Where a toolchain check runs: the session's folder (`CLAUDE_PROJECT_DIR` and the payload's `cwd`), the folder of
- * stand-in tools that is its `PATH`, any other variable of its environment, and the id of the entry the Policy is
- * built for (the constructor's name by default).
+ * stand-in tools that is its `PATH`, any other variable of its environment, the id of the entry the Policy is
+ * built for (the constructor's name by default) and the folder of the configuration file that names it (none by
+ * default).
  */
 export interface ToolchainSession {
+  readonly configFolder?: string;
   readonly cwd: string;
   readonly entryId?: string;
   readonly env?: { readonly [Name in string]: string };
@@ -69,11 +104,21 @@ const environmentOf = (session: ToolchainSession) => {
  * The toolchain Policy's rule for the given options and the session's entry.
  */
 const toolchainRule = (options: Schema.Json, session: ToolchainSession) => {
-  const entry: RuleEntry = Option.match(Option.fromUndefinedOr(session.entryId), {
+  const named: RuleEntry = Option.match(Option.fromUndefinedOr(session.entryId), {
     onNone: Function.constant({}),
     onSome: (id) => {
       return {
         id: PolicyIdSchema.make(id),
+      };
+    },
+  });
+
+  const entry: RuleEntry = Option.match(Option.fromUndefinedOr(session.configFolder), {
+    onNone: Function.constant(named),
+    onSome: (configFolder) => {
+      return {
+        ...named,
+        configFolder,
       };
     },
   });

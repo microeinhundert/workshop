@@ -24,6 +24,7 @@ import { commandArgv, standardCommands } from '#src/shared/model/command-words.t
  * What one table screens: the table, the entry's override and the hook call.
  */
 interface TableScreening {
+  readonly configFolder: Option.Option<string>;
   readonly input: ToolUse;
   readonly override: Option.Option<PolicyOverride>;
   readonly table: CommandTable;
@@ -130,7 +131,7 @@ const rawCommands = (table: CommandTable, line: ReadLine) => {
  * The Decisions of a line's commands under a table: the parsed ones with their exemptions, then those of the raw text.
  */
 const commandDecisions = Effect.fnUntraced(function* (screening: TableScreening, line: ReadLine) {
-  const table = yield* screeningOf(screening.table, screening.override, screening.input);
+  const table = yield* screeningOf(screening.table, screening, screening.input);
 
   const parsedLine: ParsedLine = {
     cwd: screening.input.cwd,
@@ -236,7 +237,7 @@ const screenTables = (tables: readonly CommandTable[], call: Omit<TableScreening
 /**
  * The Decision of a hook call under every table: a Bash command line screened by each, every other call allowed.
  */
-const screenCall = (tables: readonly CommandTable[], override: Option.Option<PolicyOverride>) => {
+const screenCall = (tables: readonly CommandTable[], override: Option.Option<PolicyOverride>, configFolder: Option.Option<string>) => {
   return (input: HookInput) => {
     const call = Option.liftPredicate(input, HookInputSchema.isAnyOf(['PreToolUse']));
 
@@ -257,6 +258,7 @@ const screenCall = (tables: readonly CommandTable[], override: Option.Option<Pol
         return screenTables(
           tables,
           {
+            configFolder,
             input: screened,
             override,
           },
@@ -269,15 +271,16 @@ const screenCall = (tables: readonly CommandTable[], override: Option.Option<Pol
 
 /**
  * The command Policy's rule for its options (P4, `command-policy-constructor.ts`): it screens every Bash command line
- * before it runs under each table the options give, the first refusal winning, and allows every other call. The entry's
+ * before it runs under each table the options give, the first refusal winning, and allows every other call. A list
+ * file that starts with `./` or `../` is read from the folder of the configuration file that names the entry. The entry's
  * override names the user's allow file, whose lines that start with a table's tool add allow items to it. The preset
  * `package-manager` without a `packageManager` gives the tables of every manager but the project's own, which it
  * detects for each call in the folder the Policy works in (`projectPackageManager`); a manager it cannot name fails the
  * call, which the Policy's fail mode answers.
  */
-export const commandPolicyRule = (options: CommandPolicyOptions, { override }: ConstructedEntry): RuleRun => {
+export const commandPolicyRule = (options: CommandPolicyOptions, { configFolder, override }: ConstructedEntry): RuleRun => {
   if (options.preset !== 'package-manager' || Predicate.isNotUndefined(options.packageManager)) {
-    return screenCall(optionsTables(options), override);
+    return screenCall(optionsTables(options), override, configFolder);
   }
 
   return Effect.fnUntraced(function* (input: HookInput) {
@@ -289,6 +292,6 @@ export const commandPolicyRule = (options: CommandPolicyOptions, { override }: C
       packageManager: manager.name,
     };
 
-    return yield* screenCall(optionsTables(detected), override)(input);
+    return yield* screenCall(optionsTables(detected), override, configFolder)(input);
   });
 };

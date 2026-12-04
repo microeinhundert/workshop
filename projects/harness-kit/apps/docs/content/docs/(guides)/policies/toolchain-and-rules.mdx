@@ -18,7 +18,9 @@ Start every session on the right tools and with your team's rules in the agent's
 
 Names each `required` tool missing from the session's `PATH`, with its install hint, and checks each pinned version. A pin runs `versionCommand` without a shell and compares the first version it prints with `expect`, or with the nearest `expectFromFile` (`.nvmrc`, `.ruby-version`) up to the repository root.
 
-- `match` is `exact` (the default), `prefix` (`3.3` takes `3.3.6`, not `3.30.1`) or `major`.
+- `match` is `exact` (the default), `prefix` (`3.3` takes `3.3.6`, not `3.30.1`), `major` or `atLeast`. With `atLeast` a version older than the pin, or of another major, is a mismatch; a newer minor or patch of the same major only adds a note that names both versions. Versions are compared as semver, so `1.4.8-rc.1` is older than `1.4.8`.
+- `versionCommand` may be a list of commands (`[["node", "-v"], ["fnm", "exec", "node", "-v"]]`), tried in order until one exits 0 with a version the pin can read. A command whose program is not installed is skipped; when none reads a version, the note names every command tried.
+- `expectFromFile` starting with `./` or `../` names a file relative to [the configuration file that declares the pin](/docs/concepts/configuration#paths-in-a-configuration), so a plugin can ship its version file beside its configuration. `pattern` is a regular expression whose first group is the version in that file (`^node (\S+)` for a line `node 24.1.0`).
 - A tool that is not installed, a missing pin file or one that names no version (`lts/jod`) adds nothing.
 
 At the session start the agent reads:

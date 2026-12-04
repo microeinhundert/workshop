@@ -4,7 +4,7 @@ import { RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
  * A list of a command table: its items written in the configuration, or `{ file }`, a list file (one item per line, `#`
- * starts a comment) whose path is relative to the Policy's root, absolute, or in the home folder (`~/`).
+ * starts a comment) whose path is relative to the configuration file that names it when it starts with `./` or `../`, else to the Policy's root, absolute, or in the home folder (`~/`).
  */
 export const CommandListSchema = Schema.Union([
   Schema.Array(
@@ -14,7 +14,7 @@ export const CommandListSchema = Schema.Union([
   ),
   Schema.Struct({
     file: Schema.NonEmptyString.annotate({
-      description: "The path of a list file with one item per line, relative to the Policy's root, absolute, or in the home folder (`~/`).",
+      description: "The path of a list file with one item per line, relative to the configuration file that names it when it starts with `./` or `../`, else to the Policy's root, absolute, or in the home folder (`~/`).",
       examples: ['config/commands.txt'],
     }),
   }),
@@ -26,7 +26,7 @@ export const CommandListSchema = Schema.Union([
 export type CommandList = typeof CommandListSchema.Type;
 
 /**
- * A list file, whose path is relative to the Policy's root, absolute, or in the home folder (`~/`).
+ * A list file, whose path is relative to the configuration file that names it when it starts with `./` or `../`, else to the Policy's root, absolute, or in the home folder (`~/`).
  */
 export type CommandListFile = Extract<
   CommandList,
@@ -47,7 +47,7 @@ export const ProductionListSchema = Schema.Union([
   ),
   Schema.Struct({
     file: Schema.NonEmptyString.annotate({
-      description: "The path of a list file with one pattern per line, relative to the Policy's root, absolute, or in the home folder (`~/`).",
+      description: "The path of a list file with one pattern per line, relative to the configuration file that names it when it starts with `./` or `../`, else to the Policy's root, absolute, or in the home folder (`~/`).",
       examples: ['config/production-contexts.txt'],
     }),
   }),

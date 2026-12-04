@@ -59,6 +59,8 @@ Fix: The reviewer only reads: git status, git diff, git log and npm test.
 
 A line the parser cannot read completely is screened on what it recovered and on its raw text, and the refusal says so. The raw text is the text the line runs as code: the body of a heredoc that feeds no interpreter (`cat <<'EOF'`) is not read as commands.
 
+A list (`allow`, `deny`, `local`, `production`) may be `{ "file": "./commands.txt" }`, one item per line with `#` comments. A file path starting with `./` or `../` is [relative to the configuration file](/docs/concepts/configuration#paths-in-a-configuration) that declares it (this changed from the Policy's root); any other is relative to the Policy's root, absolute, or in the home folder (`~/`).
+
 ## Turn it off
 
 Remove the entry.
