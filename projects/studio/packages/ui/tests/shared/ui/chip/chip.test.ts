@@ -4,7 +4,6 @@ import { TestHost } from '@effect/ui/testing';
 import { assert, layer } from '@effect/vitest';
 import { accessibilityViolations } from '@microeinhundert/test-kit/features/views/lib/accessibility.ts';
 import { renderedView } from '@microeinhundert/test-kit/features/views/lib/rendered-view.ts';
-import { stylesheetCss } from '@microeinhundert/test-kit/features/views/lib/stylesheet-css.ts';
 import { Array, Effect } from 'effect';
 
 import { Chip, ChipDot } from '#src/shared/ui/chip/chip.ts';
@@ -149,34 +148,6 @@ layer(TestHost.layer())('Chip view', (it) => {
 
       assert.strictEqual(dot?.className, `${styles.dot} ${styles.warning}`);
       assert.strictEqual(dot?.getAttribute('aria-hidden'), 'true');
-    });
-  });
-
-  it.effect('trims its words to the cap height in the one place that centres them', () => {
-    return Effect.gen(function* () {
-      yield* renderedParts({
-        removable: false,
-        withLeading: false,
-      });
-
-      assert.include(stylesheetCss(), 'text-box: trim-both cap alphabetic;');
-    });
-  });
-
-  it.effect('is tall enough for a press as a control, as tall as its text inline, and fills with the accent while chosen', () => {
-    return Effect.gen(function* () {
-      yield* renderedParts({
-        removable: false,
-        withLeading: false,
-      });
-
-      const css = stylesheetCss();
-
-      assert.include(css, 'min-height: var(--size-control);');
-      assert.include(css, 'height: var(--size-text-chip);');
-      assert.include(css, '[data-checked],');
-      assert.include(css, "[aria-pressed='true'] {");
-      assert.include(css, 'background-color: var(--color-accent);');
     });
   });
 

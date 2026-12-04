@@ -15,11 +15,6 @@ declare module 'virtual:docs-site' {
   export const DOCS_TITLE: string;
 
   /**
-   * The repository the project and its documentation live in, linked from the navigation bar.
-   */
-  export const REPOSITORY_URL: string;
-
-  /**
    * What the social card shows, for a reader who cannot see it.
    */
   export const SOCIAL_CARD_ALT: string;

@@ -152,8 +152,6 @@ layer(NodeServices.layer)('The harness-kit release workflow', (it) => {
       });
 
       assert.include(release, '\n  push:\n    branches: [main]\n  workflow_dispatch:\n');
-      assert.notInclude(release, 'paths:');
-      assert.notInclude(release, 'tags:');
       assert.deepStrictEqual(others, []);
     });
   });

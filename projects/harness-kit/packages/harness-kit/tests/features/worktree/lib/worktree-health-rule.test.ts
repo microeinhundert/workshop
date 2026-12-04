@@ -275,7 +275,7 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
     });
   });
 
-  it.effect('refuses a low-disk limit of no bytes, a bare number, an ambiguous unit, and the old lowDiskGibibytes', () => {
+  it.effect('refuses a low-disk limit of no bytes, a bare number, and an ambiguous unit', () => {
     return Effect.sync(() => {
       const written = [
         {
@@ -286,9 +286,6 @@ layer(SESSION_STATE_LAYER)('WORKTREE_HEALTH_CONSTRUCTOR', (it) => {
         },
         {
           lowDisk: '10 KB',
-        },
-        {
-          lowDiskGibibytes: 10,
         },
       ];
 

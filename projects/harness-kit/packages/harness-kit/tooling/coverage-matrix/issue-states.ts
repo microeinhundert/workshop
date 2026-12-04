@@ -1,5 +1,5 @@
 import { runProcess } from '@microeinhundert/effect-kit';
-import { Context, Duration, Effect, FileSystem, Layer, Path, pipe, Predicate, Schema, String } from 'effect';
+import { Context, Duration, Effect, Layer, pipe, Schema, String } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 
 import { IssueStateUnreadable } from './coverage-matrix-failures.ts';
@@ -13,11 +13,6 @@ export const GH_DEADLINE = Duration.seconds(30);
  * How long GitHub's CLI gets to stop once its call is interrupted before it is killed.
  */
 const GH_SHUTDOWN_GRACE = Duration.seconds(2);
-
-/**
- * The `owner/name` of a GitHub repository in the URL of a manifest's `repository` field.
- */
-const GITHUB_REPOSITORY = /github\.com[/:](?<repository>[^/]+\/[^/]+?)(?:\.git)?$/u;
 
 /**
  * The state of an issue on GitHub.
@@ -35,19 +30,6 @@ export type IssueState = typeof IssueStateSchema.Type;
 const decodeIssueState = Schema.decodeUnknownEffect(IssueStateSchema);
 
 /**
- * The part of this package's manifest that names the repository its issues live in.
- */
-const decodeManifestRepository = Schema.decodeEffect(
-  Schema.fromJsonString(
-    Schema.Struct({
-      repository: Schema.Struct({
-        url: Schema.String,
-      }),
-    }),
-  ),
-);
-
-/**
  * The failure for an issue whose state could not be read, with the reason and what failed.
  */
 const unreadable = (issue: number, reason: string, cause: unknown) => {
@@ -58,31 +40,14 @@ const unreadable = (issue: number, reason: string, cause: unknown) => {
 };
 
 /**
- * The `owner/name` of the repository the package's `package.json` names in its `repository` field, where the issues of
- * its spec live.
- */
-const manifestRepository = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const text = yield* fileSystem.readFileString(path.join(import.meta.dirname, '..', '..', 'package.json'));
-  const manifest = yield* decodeManifestRepository(text);
-  const repository = GITHUB_REPOSITORY.exec(manifest.repository.url)?.groups?.repository;
-
-  if (Predicate.isUndefined(repository)) {
-    return yield* Effect.die(`The repository field of package.json names no GitHub repository: ${manifest.repository.url}`);
-  }
-
-  return repository;
-});
-
-/**
- * Reads the state of an issue of the given repository through `gh api`, which authenticates with `GH_TOKEN` or the
- * user's own login.
+ * Reads the state of an issue of the checkout's repository through `gh api`, which fills `{owner}/{repo}` from
+ * `GH_REPO` or the checkout's git remote, and authenticates with `GH_TOKEN` or the user's own login. The package's
+ * manifest names no repository, which is private.
  */
 const readIssueState = Effect.fn('readIssueState')(
-  function* (repository: string, issue: number) {
+  function* (issue: number) {
     const run = yield* runProcess(
-      ChildProcess.make('gh', ['api', `repos/${repository}/issues/${issue}`, '--jq', '.state'], {
+      ChildProcess.make('gh', ['api', `repos/{owner}/{repo}/issues/${issue}`, '--jq', '.state'], {
         forceKillAfter: GH_SHUTDOWN_GRACE,
         stdin: 'ignore',
       }),
@@ -97,7 +62,7 @@ const readIssueState = Effect.fn('readIssueState')(
     return yield* decodeIssueState(pipe(run.stdout, String.trim));
   },
   Effect.timeout(GH_DEADLINE),
-  (effect, _repository, issue) => {
+  (effect, issue) => {
     return Effect.catchTags(effect, {
       PlatformError: (cause) => {
         return Effect.fail(unreadable(issue, cause.message, cause));
@@ -116,16 +81,15 @@ const readIssueState = Effect.fn('readIssueState')(
 );
 
 /**
- * The issue states of the repository the package's manifest names, read through GitHub's CLI on the process spawner the
- * layer is built with.
+ * The issue states of the checkout's repository, read through GitHub's CLI on the process spawner the layer is built
+ * with.
  */
 const make = Effect.gen(function* () {
   const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const repository = yield* manifestRepository;
 
   return {
     stateOf: (issue: number) => {
-      return Effect.provideService(readIssueState(repository, issue), ChildProcessSpawner.ChildProcessSpawner, childProcessSpawner);
+      return Effect.provideService(readIssueState(issue), ChildProcessSpawner.ChildProcessSpawner, childProcessSpawner);
     },
   };
 });
@@ -138,7 +102,7 @@ export class IssueStates extends Context.Service<IssueStates>()('@microeinhunder
   make,
 }) {
   /**
-   * The issue states GitHub reports, for the repository of the package's manifest.
+   * The issue states GitHub reports, for the checkout's repository.
    */
   static readonly layerNoDeps = Layer.effect(this, this.make);
 }

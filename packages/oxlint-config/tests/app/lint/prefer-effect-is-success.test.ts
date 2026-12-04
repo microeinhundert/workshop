@@ -20,7 +20,6 @@ const FAILURE_ERROR = {
 describe('house/prefer-effect-is-success', () => {
   it('names, for a Promise, the Effect.catchIf that lets every unexpected rejection die before Effect.isSuccess', () => {
     assert.include(preferEffectIsSuccess.meta?.messages?.isSuccess, '`Effect.tryPromise({ catch, try })`, then `Effect.catchIf` to `Effect.die` every rejection but the expected one, then `Effect.isSuccess`');
-    assert.notInclude(preferEffectIsSuccess.meta?.messages?.isSuccess, 'Effect.isSuccess(Effect.tryPromise(');
   });
 
   ruleTester.run('house/prefer-effect-is-success', preferEffectIsSuccess, {

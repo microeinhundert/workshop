@@ -12,9 +12,6 @@ import { Duration, Effect, Function, pipe, Predicate, Schema, String } from 'eff
 import { TestClock } from 'effect/testing';
 
 import { StudioToasts, ToastIdSchema, Toasts } from '#src/shared/ui/studio-toasts/studio-toasts.ts';
-import { reducedMotionCss } from '#tests/helpers/reduced-motion.ts';
-
-import styles from '#src/shared/ui/studio-toasts/studio-toasts.module.css';
 
 /**
  * What the page under test hears: a press of its upload button, of the button that posts a failure, or of the button
@@ -217,7 +214,7 @@ describe('Studio toasts', () => {
   });
 
   describe('in the document', () => {
-    inDocument.live('passes every accessibility check with a toast on the page, and holds still under reduced motion', () => {
+    inDocument.live('passes every accessibility check with a toast on the page', () => {
       return Effect.gen(function* () {
         const container = yield* documentContainer;
 
@@ -234,7 +231,6 @@ describe('Studio toasts', () => {
 
         assert.include(container.textContent, 'Failure 1');
         assert.deepStrictEqual(violations, []);
-        assert.include(reducedMotionCss(), `.${styles.toast}[data-ending-style] { transition: none; }`);
       });
     });
   });

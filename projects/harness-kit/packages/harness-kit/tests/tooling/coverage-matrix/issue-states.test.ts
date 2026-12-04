@@ -1,6 +1,5 @@
-import { NodeFileSystem, NodePath } from '@effect/platform-node';
-import { assert, layer } from '@effect/vitest';
-import { Array, Effect, Fiber, Layer, Predicate, Ref, Sink, Stream } from 'effect';
+import { assert, describe, it } from '@effect/vitest';
+import { Array, Effect, Fiber, Predicate, Ref, Sink, Stream } from 'effect';
 import { ChildProcess, ChildProcessSpawner } from 'effect/process';
 import { TestClock } from 'effect/testing';
 
@@ -79,7 +78,7 @@ const fakeSpawner = (run: FakeRun, commandLines: Ref.Ref<readonly string[]>) => 
 
 /**
  * The issue states `IssueStates` builds (`IssueStates.layerNoDeps` is this, as a layer) on a spawner that hands out the given
- * run, for the repository of the package's real manifest.
+ * run.
  */
 const issueStatesFrom = Effect.fn('issueStatesFrom')(function* (run: FakeRun, commandLines: Ref.Ref<readonly string[]>) {
   return yield* Effect.provideService(IssueStates.make, ChildProcessSpawner.ChildProcessSpawner, fakeSpawner(run, commandLines));
@@ -95,8 +94,8 @@ const failureFrom = Effect.fn('failureFrom')(function* (run: FakeRun) {
   return yield* Effect.flip(issueStates.stateOf(664));
 });
 
-layer(Layer.merge(NodeFileSystem.layer, NodePath.layer))('Issue states', (it) => {
-  it.effect('read the state of an issue of the manifest repository through gh api', () => {
+describe('Issue states', () => {
+  it.effect("read the state of an issue of the checkout's repository through gh api, which names it from the git remote", () => {
     return Effect.gen(function* () {
       const commandLines = yield* Ref.make<readonly string[]>([]);
       const issueStates = yield* issueStatesFrom(finishedRun('closed\n', '', 0), commandLines);
@@ -104,7 +103,7 @@ layer(Layer.merge(NodeFileSystem.layer, NodePath.layer))('Issue states', (it) =>
       const ran = yield* Ref.get(commandLines);
 
       assert.strictEqual(state, 'closed');
-      assert.match(Array.join(ran, '\n'), /^gh api repos\/[^/\s]+\/[^/\s]+\/issues\/664 --jq \.state$/u);
+      assert.deepStrictEqual(ran, ['gh api repos/{owner}/{repo}/issues/664 --jq .state']);
     });
   });
 

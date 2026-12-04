@@ -72,14 +72,13 @@ layer(NodeServices.layer)('The docs workflow', (it) => {
     });
   });
 
-  it.effect('reads the base path from the Pages configuration in the job that builds, and requires none for a repository name', () => {
+  it.effect('reads the base path from the Pages configuration in the job that builds', () => {
     return Effect.gen(function* () {
       const workflow = yield* workflowText;
       const build = pipe(workflow, String.split('\n  deploy:\n'), Array.headNonEmpty);
 
       assert.include(build, 'actions/configure-pages@');
       assert.include(build, String.concat('DOCS_BASE_PATH: $', '{{ steps.pages.outputs.base_path }}'));
-      assert.notInclude(workflow, 'Require the base path');
     });
   });
 
