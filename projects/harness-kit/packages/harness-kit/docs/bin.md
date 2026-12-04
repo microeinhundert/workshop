@@ -118,7 +118,7 @@ The bin answers a hook call in the forms a hook configuration writes (`hook <eve
 
 `vp pack` writes what a dynamic import loads into chunks of its own, so this cut about 10–20 ms of CPU, some 5–10 %, from a warm `PreToolUse` run (measured interleaved against the build before it, 40 warm runs each, by median CPU time).
 
-`tests/app/cli.import-graph.test.ts` is the hook path's budget: it fails when the files the bin loads for a hook call hold the command line, `effect/cli`'s parser (its `CliError` alone is allowed: the failures mark their user message with it), `effect/http` the GitHub and Jira adapters, the shell parser or the package-manager detection, or hold more than `HOOK_PATH_BUDGET` bytes together (970 000) or more than `HOOK_PATH_FILES` files. Raise the budget only with a measurement that shows the growth is worth its time. `tests/app/cli.test.ts` checks that both paths answer alike.
+`tests/app/cli.import-graph.test.ts` keeps the hook path small: it fails when the files the bin loads for a hook call hold the command line, `effect/cli`'s parser (its `CliError` alone is allowed: the failures mark their user message with it), `effect/http` the GitHub and Jira adapters, the shell parser or the package-manager detection. No test caps its size in bytes or files; measure a change that grows it (`npm run measure:instructions`, the startup test). `tests/app/cli.test.ts` checks that both paths answer alike.
 
 Keep it that way when the kit grows:
 
@@ -129,7 +129,7 @@ Keep it that way when the kit grows:
 
   `vp pack` writes each rule into a chunk of its own and folds the modules it shares with the hook path back into the chunks the hook path already loads, as long as no module of the bundle uses a top-level `await` (the bin imports its program with `void import(…)` for that reason): with one, a model module the descriptor and the rule share becomes a chunk of its own that every hook call loads, and its import and export lists cost more than the code moved.
 
-  `tests/app/cli.import-graph.test.ts` checks both: every built-in's `<name>-rule-<hash>.mjs` chunk is loaded by a dynamic import of the hook path and by nothing static, so a hook call whose configuration uses no built-in loads none of them, and the hook path holds at most `HOOK_PATH_FILES` files (25). It prints the hook path's size, file count and largest files on every run.
+  `tests/app/cli.import-graph.test.ts` checks both: every built-in's `<name>-rule-<hash>.mjs` chunk is loaded by a dynamic import of the hook path and by nothing static, so a hook call whose configuration uses no built-in loads none of them.
 
   Loading every built-in's rule so (#762) cut the hook path from 924 239 bytes in 30 files to 871 014 in 25, and a warm `PreToolUse`'s median CPU time by about 6 ms (60 interleaved warm runs each; a `UserPromptSubmit`'s median unchanged, its fastest 10 ms lower): most of a warm hook's CPU time is Effect's own modules evaluating, not the kit's code.
 
