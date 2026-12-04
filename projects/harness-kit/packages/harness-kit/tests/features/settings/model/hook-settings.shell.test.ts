@@ -6,7 +6,7 @@ import { Array, Duration, Effect, FileSystem, Function, Option, Path } from 'eff
 import { ChildProcess } from 'effect/process';
 
 import { type HookEvent, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { hookCommand, PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
+import { hookCommand, pluginTarget, PROJECT_TARGET } from '#src/features/settings/model/hook-settings.ts';
 import { hookPayload, hookPayloadOf, preToolUse } from '#src/features/testing/lib/hook-payloads.ts';
 import { freshBundledBin } from '#tests/helpers/bundled-bin.ts';
 import { bashIn } from '#tests/helpers/command-guards.ts';
@@ -164,6 +164,24 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
           ],
           others.length + 1,
         ),
+      );
+    });
+  });
+
+  it.effect("a plugin whose bin is not built tells the blocked call to install in the plugin's folder", () => {
+    return Effect.gen(function* () {
+      const plugin = yield* temporaryDirectory({
+        'harness.config.ts': NO_PUSH_CONFIG,
+      });
+
+      const run = yield* runCommand(plugin, hookPayloadOf(preToolUse('git status')), `CLAUDE_PLUGIN_ROOT="${plugin}"; export CLAUDE_PLUGIN_ROOT; ${hookCommand(pluginTarget('harness.config.ts'), 'PreToolUse')}`);
+
+      assert.deepStrictEqual(
+        [run.exitCode, run.stderr],
+        [
+          2,
+          `harness-kit is not built, so its guards cannot judge this call, which is blocked: run npm ci (or npm run build -w @microeinhundert/harness-kit) alone, from the plugin folder ${plugin}, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work.\n`,
+        ],
       );
     });
   });

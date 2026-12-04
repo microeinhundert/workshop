@@ -168,3 +168,14 @@ export const loadTimeBoundaryUses = (file: string, source: string): readonly str
     Array.dedupe,
   );
 };
+
+/**
+ * One line per value a module uses across the boundary while it loads ({@link loadTimeBoundaryUses}), saying what is
+ * wrong and the fix, since the failure shows only in the full suite or the bundle, where the chunks load in the order
+ * that leaves the value undefined.
+ */
+export const boundaryUseReport = (file: string, names: readonly string[]): readonly string[] => {
+  return Array.map(names, (name) => {
+    return `${file}: \`${name}\` is used while its module loads (called or read at module level) but comes from across the shell parser chunk boundary, where it is still undefined when the chunks load in the other order, which fails only in the full suite or the bundle; move the use inside a function that runs later.`;
+  });
+};

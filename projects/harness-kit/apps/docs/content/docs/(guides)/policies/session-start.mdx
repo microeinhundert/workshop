@@ -61,7 +61,7 @@ The context names the first such package, counts the rest, and tells the agent t
 
 ## `worktree-health`
 
-Warns about a linked worktree whose `HEAD` is neither the main checkout's nor a descendant of it, and names the `git -C <worktree> merge --ff-only <sha>` that brings it up. Warns when the disk holding the checkout has less than `lowDisk` free, listing the `node_modules` of every other worktree with its size and the commands that remove them.
+Warns about a linked worktree whose `HEAD` is neither the main checkout's nor a descendant of it, and names the `git -C <worktree> merge --ff-only <sha>` that brings it up. Warns when the disk holding the checkout has less than `lowDisk` free, listing the `node_modules` of every other worktree with its size and the commands that remove them. Warns when the checkout's `node_modules` is half installed, as an install killed half-way leaves it while its log looks finished: a package the root `package-lock.json` asks for has no `package.json`. It names the first few and says to run the install command again.
 
 <Callout title="API reference">Every option of [`worktree-health`](/docs/reference/policies/worktree-health), with its type and default.</Callout>
 

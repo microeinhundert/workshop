@@ -148,7 +148,7 @@ const RESTORE_ONLY_PROGRAM = Array.join(
   [
     'let input="";',
     'process.stdin.setEncoding("utf8").on("data",(chunk)=>{input+=chunk;}).on("end",()=>{',
-    'const [install,manager,name,folder,unguarded=""]=process.argv.slice(1);',
+    'const [install,manager,name,folder,unguarded="",place="the project root"]=process.argv.slice(1);',
     'let command="";',
     'let tool="";',
     'try{const call=JSON.parse(input);tool=String(call.tool_name);if(tool==="Bash"){command=String(call.tool_input.command);}}catch{}',
@@ -161,7 +161,7 @@ const RESTORE_ONLY_PROGRAM = Array.join(
     'const targeted=(tail.length===2&&targets.some(([option,value])=>tail[0]===option&&tail[1]===value))||(tail.length===1&&targets.some(([option,value])=>tail[0]===option+"="+value));',
     'const builds=words[0]===manager&&words[1]==="run"&&rest[0]==="build"&&targeted;',
     'if(plain&&(words.join(" ")===install||builds)){process.exit(0);}',
-    `process.stderr.write("${NOT_BUILT}, so its guards cannot judge this call, which is blocked: run "+install+" (or "+manager+" run build -w "+name+") alone, from the project root, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work.\\n");`,
+    `process.stderr.write("${NOT_BUILT}, so its guards cannot judge this call, which is blocked: run "+install+" (or "+manager+" run build -w "+name+") alone, from "+place+", with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work.\\n");`,
     'process.exit(2);',
     '});',
   ],
@@ -169,12 +169,19 @@ const RESTORE_ONLY_PROGRAM = Array.join(
 );
 
 /**
- * What the step for a missing bin needs beside the event: the project's install command, the kit's folder and the
+ * Where the install is run when the settings are a project's: the folder the session works in, which the note names
+ * unless the entries are a plugin's, whose kit is installed in the plugin's folder.
+ */
+export const PROJECT_PLACE = 'the project root';
+
+/**
+ * What the step for a missing bin needs beside the event: the project's install command, where it runs (`place`), the kit's folder and the
  * tools only fail-open Policies run for.
  */
 export interface MissingBinGuard {
   readonly folder: string;
   readonly install: string;
+  readonly place: string;
   readonly runtime: string;
   readonly unguarded: readonly string[];
 }
@@ -201,13 +208,15 @@ export const missingRuntimeStep = (event: HookEvent, { install, runtime }: Pick<
  * ({@link RESTORE_ONLY_PROGRAM}), which a fresh checkout needs to run, and the calls of the `unguarded` tools, which
  * only fail-open Policies run for, and fails closed (`|| exit 2`) when Node cannot start either.
  */
-export const missingBinStep = (event: HookEvent, { folder, install, runtime, unguarded }: MissingBinGuard) => {
+export const missingBinStep = (event: HookEvent, { folder, install, place, runtime, unguarded }: MissingBinGuard) => {
   if (event !== 'PreToolUse') {
     return `{ echo "${notBuiltNote(install)}"; exit 0; }`;
   }
 
   const manager = pipe(install, String.split(' '), Array.headNonEmpty);
-  const tools = Array.isReadonlyArrayNonEmpty(unguarded) ? ` "${Array.join(unguarded, ',')}"` : '';
+  const isProject = place === PROJECT_PLACE;
+  const tools = Array.isReadonlyArrayNonEmpty(unguarded) || !isProject ? ` "${Array.join(unguarded, ',')}"` : '';
+  const where = isProject ? '' : ` "${place}"`;
 
-  return `{ ${runtime} -e '${RESTORE_ONLY_PROGRAM}' "${install}" "${manager}" "${KIT_NAME}" "${folder}"${tools} || exit 2; exit 0; }`;
+  return `{ ${runtime} -e '${RESTORE_ONLY_PROGRAM}' "${install}" "${manager}" "${KIT_NAME}" "${folder}"${tools}${where} || exit 2; exit 0; }`;
 };

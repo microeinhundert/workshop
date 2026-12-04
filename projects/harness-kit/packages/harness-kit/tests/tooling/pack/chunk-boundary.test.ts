@@ -2,7 +2,7 @@ import { NodeServices } from '@effect/platform-node';
 import { assert, layer } from '@effect/vitest';
 import { Array, Effect, FileSystem, Path, pipe, String } from 'effect';
 
-import { loadTimeBoundaryUses } from '#tooling/pack/chunk-boundary.ts';
+import { boundaryUseReport, loadTimeBoundaryUses } from '#tooling/pack/chunk-boundary.ts';
 
 /**
  * A module of the kit outside the shell parser's chunk, by its path in the repository.
@@ -28,6 +28,12 @@ layer(NodeServices.layer)('loadTimeBoundaryUses', (it) => {
     },
   ])('finds $use', ({ expected, source }) => {
     assert.deepStrictEqual(loadTimeBoundaryUses(OUTSIDE, source), expected);
+  });
+
+  it('reports a use as a symbol called at module level across the chunk boundary, with what to do', () => {
+    assert.deepStrictEqual(boundaryUseReport('src/features/x/model/y.ts', ['launchedCommand']), [
+      'src/features/x/model/y.ts: `launchedCommand` is used while its module loads (called or read at module level) but comes from across the shell parser chunk boundary, where it is still undefined when the chunks load in the other order, which fails only in the full suite or the bundle; move the use inside a function that runs later.',
+    ]);
   });
 
   it('passes a use inside a function or a method, a type, a property named alike and an import from the same side', () => {
@@ -71,9 +77,7 @@ layer(NodeServices.layer)('loadTimeBoundaryUses', (it) => {
         Effect.fnUntraced(function* (module) {
           const source = yield* fileSystem.readFileString(path.join(root, 'src', module));
 
-          return Array.map(loadTimeBoundaryUses(`projects/harness-kit/packages/harness-kit/src/${module}`, source), (name) => {
-            return `src/${module}: ${name}`;
-          });
+          return boundaryUseReport(`src/${module}`, loadTimeBoundaryUses(`projects/harness-kit/packages/harness-kit/src/${module}`, source));
         }),
         {
           concurrency: 1,
