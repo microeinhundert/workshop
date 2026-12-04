@@ -53,6 +53,8 @@ export interface RuleEntry {
  * - `name`: what an entry's `use` names it by.
  * - `options`: the Schema of its options, which the docs site's reference renders as JSON Schema.
  * - `failMode`: the default an entry may override.
+ * - `hintFacts`: the placeholders besides the call's (`{branch}`, `{command}`, `{path}`) that an entry's `hint` may name
+ *   because the Policy's refusals carry them as `facts`; none for most.
  * - `timeoutFor`: the timeout of the Policy built from the given options, which an entry's `timeoutMillis` overrides;
  *   the constructor's `timeout` unless it derives one from its options (`timeoutOf`).
  * - `defaultId`: the id of the entry with its default options that every configuration holds, added to the root of its
@@ -68,6 +70,7 @@ export interface RuleEntry {
 export interface PolicyConstructor {
   readonly defaultId: Option.Option<PolicyId>;
   readonly failMode: FailMode;
+  readonly hintFacts: readonly string[];
   readonly name: PolicyConstructorName;
   readonly options: Schema.Top;
   readonly requireLoosenings: (central: Schema.Json, local: Schema.Json) => Result.Result<readonly string[], Schema.SchemaError>;
@@ -80,6 +83,7 @@ export interface PolicyConstructor {
  *
  * - `options`: the Schema of its options, whose defaults an entry without options gets.
  * - `defaultId`: makes the Policy on by default under this id (see {@link PolicyConstructor}).
+ * - `hintFacts`: the names of the facts the Policy's refusals carry, which an entry's `hint` may use as placeholders.
  * - `make`: builds the Policy's rule from decoded options and the entry's `id` and `override` ({@link ConstructedEntry}).
  * - `loosenings`: names each way the local options loosen the central ones (narrower allows are fine, wider ones are
  *   not). Without it, a local entry must keep the central options unchanged, since nothing can tell a change that
@@ -91,6 +95,7 @@ export interface PolicyConstructor {
 export interface PolicyConstructorDefinition<Options> {
   readonly defaultId?: PolicyId;
   readonly failMode: FailMode;
+  readonly hintFacts?: readonly string[];
   readonly loosenings?: (central: Options, local: Options) => readonly string[];
   readonly make: (options: Options, entry: ConstructedEntry) => PolicyRule;
   readonly name: PolicyConstructorName;
@@ -158,6 +163,7 @@ export const policyConstructor = <Options>(definition: PolicyConstructorDefiniti
   return {
     defaultId: Option.fromUndefinedOr(definition.defaultId),
     failMode: definition.failMode,
+    hintFacts: definition.hintFacts ?? [],
     name: definition.name,
     options: definition.options,
     requireLoosenings: (central, local) => {

@@ -34,6 +34,11 @@ const RolesSchema = Schema.Array(
 );
 
 /**
+ * The fix that moves an issue when the options give no `transitionHint`.
+ */
+export const DEFAULT_TRANSITION_HINT = 'harness-kit tracker transition {key} "{status}"';
+
+/**
  * The options of the status-follows-PR check (P15), as a configuration writes them. Each option's meaning and default
  * are on the option itself, its `description` annotation and decoding default, which the reference (`optionsReference`)
  * and the docs site's option tables render.
@@ -133,7 +138,7 @@ export const StatusSyncOptionsSchema = Schema.Struct({
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed(['^epic/']))),
   transitionHint: Schema.NonEmptyString.annotate({
     description: 'The fix that moves an issue, with `{key}` and `{status}` in place.',
-  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('harness-kit tracker transition {key} "{status}"'))),
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_TRANSITION_HINT))),
 });
 
 /**

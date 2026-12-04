@@ -18,6 +18,11 @@ interface SharedOptions {
 }
 
 /**
+ * The command that opens a pull request when the options give no `createHint`.
+ */
+export const DEFAULT_CREATE_HINT = 'gh pr create --draft --base {base} --title "<the issue’s title>" --body-file <file>';
+
+/**
  * The PR-exists section: `integrationBranches`, globs of integration branches a work branch may be cut from and target
  * (default `epic/*`); `createHint`, the command that opens the pull request, with `{base}` and `{branch}` in place;
  * `seenMinutes`, how long a branch found with a pull request is not asked about again (default 60).
@@ -26,7 +31,7 @@ const ExistsSectionSchema = Schema.Struct({
   createHint: Schema.NonEmptyString.annotate({
     description: 'The command that opens the pull request, with `{base}` and `{branch}` standing for the base and the branch.',
     examples: ['gh pr create --draft --base {base} --title "<the issue’s title>" --body-file <file>'],
-  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('gh pr create --draft --base {base} --title "<the issue’s title>" --body-file <file>'))),
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_CREATE_HINT))),
   integrationBranches: branchListOf('epic/*')
     .annotate({
       description: 'Globs of the integration branches a work branch may be cut from and target.',

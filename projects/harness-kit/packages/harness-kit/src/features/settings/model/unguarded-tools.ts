@@ -1,7 +1,8 @@
 import { Array, Order, pipe, Predicate, String } from 'effect';
 
-import { namesTool, type Policy } from '#src/features/hook/model/policy.ts';
+import type { Policy } from '#src/features/hook/model/policy.ts';
 import { EDITING_TOOLS } from '#src/features/protection/model/editing-tools.ts';
+import { namesTool } from '#src/shared/model/tool-matcher.ts';
 
 /**
  * What the guard of a missing bin takes from a Policy: its fail mode and the tools it runs for.
@@ -44,7 +45,7 @@ export const unguardedTools = (policies: readonly GuardedPolicy[]): readonly str
       return policy.tools ?? [];
     }),
     Array.filter((tool) => {
-      return !pipe(tool, String.endsWith('*')) && !Array.some(closedTools, namesTool(tool));
+      return !pipe(tool, String.includes('*')) && !Array.some(closedTools, namesTool(tool));
     }),
     Array.dedupe,
     Array.sort(Order.String),

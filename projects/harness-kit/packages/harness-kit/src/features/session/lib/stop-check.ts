@@ -1,7 +1,7 @@
-import { Array, Effect, FileSystem, Match, Option } from 'effect';
+import { Array, Effect, FileSystem, Match, Option, Struct } from 'effect';
 
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { type Decision, DecisionSchema, type Facts } from '#src/features/hook/model/decision.ts';
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { sessionTouches } from '#src/features/session/lib/touches.ts';
@@ -15,7 +15,9 @@ import type { Touch } from '#src/features/session/model/touch.ts';
  * changes whenever the state does (a branch's head, its changed files, a lint report). The check blocks once per state.
  */
 export interface Objection {
+  readonly facts?: Facts;
   readonly fix: string;
+  readonly ownFix?: boolean;
   readonly reason: string;
   readonly state: string;
 }
@@ -88,6 +90,7 @@ const blockOnce = Effect.fnUntraced(function* (id: PolicyId, input: StopInput, o
   yield* sessionState.write(input, markerOf(id), fingerprint);
 
   return DecisionSchema.cases.BlockStop.make({
+    ...Struct.pick(objection, ['facts', 'ownFix']),
     fix: objection.fix,
     reason: objection.reason,
   });

@@ -22,6 +22,18 @@ layer(SESSION_STATE_LAYER)('self-protection', (it) => {
     });
   });
 
+  it.effect('names what a person does and no option that switches the guard off', () => {
+    return Effect.gen(function* () {
+      const project = yield* protectedProject(EMPTY_CONFIG);
+      const list = yield* projectPolicies(project);
+      const answer = yield* answerTo(list, bashIn(project.root, 'echo {} > .claude/settings.json'));
+
+      assert.include(answer, 'edit the harness configuration and run `harness-kit settings sync`');
+      assert.notInclude(answer, ': false');
+      assert.notInclude(answer, 'override');
+    });
+  });
+
   it.effect('refuses tee and tee -a onto the settings', () => {
     return Effect.gen(function* () {
       const project = yield* protectedProject(EMPTY_CONFIG);
@@ -270,7 +282,7 @@ layer(SESSION_STATE_LAYER)('self-protection', (it) => {
       assert.isFalse(inert);
       assert.strictEqual(
         after,
-        `a > redirection would write ${settings}, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.\nFix: Leave ${settings} as it is and hand the change to the person running the session; reading it is unaffected. Only they may let the agent write Claude Code's settings, which register the hooks: with \`settings: false\` in the options of the \`self-protection\` entry of the harness configuration, or through an override that entry declares.`,
+        `a > redirection would write ${settings}, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.\nFix: Leave ${settings} as it is and hand the change to the person running the session; reading it is unaffected. Only they may change Claude Code's settings, which register the hooks: they edit the harness configuration and run \`harness-kit settings sync\`.`,
       );
     });
   });

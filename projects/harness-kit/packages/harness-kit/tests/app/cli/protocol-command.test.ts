@@ -125,11 +125,27 @@ layer(SESSION_STATE_LAYER, {
             enum: ['Deny'],
             type: 'string',
           },
+          facts: {
+            additionalProperties: {
+              type: 'string',
+            },
+            description: "The facts of the refusal an entry's `hint` may name as placeholders, by name without braces.",
+            examples: [
+              {
+                key: 'OPS-12',
+              },
+            ],
+            type: 'object',
+          },
           fix: {
             description: 'The exact command or step that clears what the Policy objects to.',
             examples: ['Create a branch first with `git switch -c fix-checkout-total`.'],
             minLength: 1,
             type: 'string',
+          },
+          ownFix: {
+            description: "Whether an option of the Policy itself wrote the fix, so that an entry's `hint` does not replace it.",
+            type: 'boolean',
           },
           reason: {
             description: 'What is wrong with the tool call or the prompt.',

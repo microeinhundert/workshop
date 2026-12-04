@@ -1,8 +1,15 @@
-import { Array, Match, Option } from 'effect';
+import { Array, Function, Match, Option, Predicate } from 'effect';
 
+import { filledPlaceholders } from '#src/features/config/model/hint-placeholders.ts';
 import type { Gap } from '#src/features/tracker-fields/model/required-fields.ts';
+import type { TrackerFieldsOptions } from '#src/features/tracker-fields/model/tracker-fields-options.ts';
 import { issueKeyProject } from '#src/features/tracker/model/issue-key.ts';
 import type { IssueDetails, Sprint } from '#src/features/tracker/model/tracker-records.ts';
+
+/**
+ * The fix text per field the options give.
+ */
+export type FieldHints = NonNullable<TrackerFieldsOptions['hints']>;
 
 /**
  * An issue with the fields it lacks, and, when it lacks a sprint, the active sprint of its project (none when the
@@ -15,7 +22,33 @@ export interface IssueGaps {
 }
 
 /**
- * The fix of one gap of an issue.
+ * The fix text of a gap the options give, with the issue's facts in place; none when they give none.
+ */
+const fieldHint = (found: IssueGaps, gap: Gap, hints: FieldHints) => {
+  const { key } = found.issue;
+
+  return Option.map(Option.fromUndefinedOr(hints[gap]), (text) => {
+    return filledPlaceholders(text, {
+      key,
+      project: issueKeyProject(key),
+      sprint: Option.match(found.activeSprint, {
+        onNone: Function.constant(''),
+        onSome: ({ name }) => {
+          return name;
+        },
+      }),
+      sprintId: Option.match(found.activeSprint, {
+        onNone: Function.constant(''),
+        onSome: ({ id }) => {
+          return `${id}`;
+        },
+      }),
+    });
+  });
+};
+
+/**
+ * The kit's own fix of one gap of an issue.
  */
 const gapFix = (found: IssueGaps, gap: Gap) => {
   const { key } = found.issue;
@@ -45,14 +78,38 @@ const gapFix = (found: IssueGaps, gap: Gap) => {
 };
 
 /**
- * The fix of the issues a write left incomplete: a line per gap, and what to do instead.
+ * The fix of one gap: the options' text for the field, after the kit's statement of what is missing, else the kit's own.
  */
-export const gapFixes = (incomplete: readonly IssueGaps[]) => {
+const gapLine = (found: IssueGaps, gap: Gap, hints: FieldHints) => {
+  return Option.match(fieldHint(found, gap, hints), {
+    onNone: () => {
+      return gapFix(found, gap);
+    },
+    onSome: (text) => {
+      return `no ${gap} → ${text}`;
+    },
+  });
+};
+
+/**
+ * The fix of the issues a write left incomplete: a line per gap, and what to do instead; `custom` when an option wrote a
+ * line, which the entry-level `hint` then leaves alone.
+ */
+export const gapFixes = (incomplete: readonly IssueGaps[], hints: FieldHints = {}) => {
   const lines = Array.flatMap(incomplete, (found) => {
     return Array.map(found.gaps, (gap) => {
-      return `  ${found.issue.key}: ${gapFix(found, gap)}`;
+      return `  ${found.issue.key}: ${gapLine(found, gap, hints)}`;
     });
   });
 
-  return `${Array.join(lines, '\n')}\nFill them in, or move the issue back off the board.`;
+  const custom = Array.some(incomplete, (found) => {
+    return Array.some(found.gaps, (gap) => {
+      return Predicate.isNotUndefined(hints[gap]);
+    });
+  });
+
+  return {
+    custom,
+    text: `${Array.join(lines, '\n')}\nFill them in, or move the issue back off the board.`,
+  };
 };

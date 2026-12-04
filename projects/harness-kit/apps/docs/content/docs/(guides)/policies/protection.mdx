@@ -26,12 +26,12 @@ It reads a shell command the way the shell would: redirections, `tee`, `cp`, `mv
 
 ```text title="What the agent reads"
 a > redirection would write /work/repository/.claude/settings.json, Claude Code's settings, which register the hooks, which harness-kit protects from the agent.
-Fix: Leave /work/repository/.claude/settings.json as it is and hand the change to the person running the session; reading it is unaffected. Only they may let the agent write Claude Code's settings, which register the hooks: with `settings: false` in the options of the `self-protection` entry of the harness configuration, or through an override that entry declares.
+Fix: Leave /work/repository/.claude/settings.json as it is and hand the change to the person running the session; reading it is unaffected. Only they may change Claude Code's settings, which register the hooks: they edit the harness configuration and run `harness-kit settings sync`.
 ```
 
 <Callout title="API reference">Every option of [`self-protection`](/docs/reference/policies/self-protection), with its type and default.</Callout>
 
-**Turn an area off** by writing the entry with that switch `false`, as the example does for `settings`.
+**Turn an area off** by writing the entry with that switch `false`, as the example does for `settings`. The refusal the agent reads names no switch: it tells what a person does (edit the configuration and run `settings sync`), so it does not steer the agent toward asking for the guard to go.
 
 ## `hook-bypass`
 

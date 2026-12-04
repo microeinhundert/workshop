@@ -1,4 +1,6 @@
-import { Schema } from 'effect';
+import { Array, Schema } from 'effect';
+
+import { unknownPlaceholders } from '#src/features/config/model/hint-placeholders.ts';
 
 /**
  * The fields an issue in progress must have, each switched on or off: an owner (`owner`, and for an epic or another
@@ -20,6 +22,39 @@ const RequirementsSchema = Schema.Struct({
   sprint: Schema.Boolean.annotate({
     description: 'Whether an issue in progress must be in an active sprint.',
   }).pipe(Schema.optionalKey),
+});
+
+/**
+ * The placeholders a per-field fix text may use: the issue's `{key}` and `{project}` (its key prefix), and for the
+ * sprint the active sprint's `{sprint}` name and `{sprintId}` (both empty when the project has none open).
+ */
+export const FIELD_HINT_PLACEHOLDERS: readonly string[] = ['key', 'project', 'sprint', 'sprintId'];
+
+/**
+ * A fix text for one missing field, with the given description and example, refused when it names a placeholder the
+ * check does not fill.
+ */
+const fieldHint = (field: string, example: string) => {
+  return Schema.NonEmptyString.annotate({
+    description: `The fix for an issue without ${field}, with \`{key}\`, \`{project}\`, \`{sprint}\` and \`{sprintId}\` in place.`,
+    examples: [example],
+  }).check(
+    Schema.makeFilter((text) => {
+      const unknown = unknownPlaceholders(text, FIELD_HINT_PLACEHOLDERS);
+
+      return Array.isReadonlyArrayEmpty(unknown) || `names ${Array.join(unknown, ', ')}, which the check does not fill (it fills ${Array.join(FIELD_HINT_PLACEHOLDERS, ', ')})`;
+    }),
+  );
+};
+
+/**
+ * The fix text of each field an issue in progress may lack, in place of the kit's own.
+ */
+const FieldHintsSchema = Schema.Struct({
+  description: fieldHint('a description', 'write the acceptance criteria of {key} into its description').pipe(Schema.optionalKey),
+  estimate: fieldHint('an estimate', 'estimate {key} in story points').pipe(Schema.optionalKey),
+  owner: fieldHint('an owner', 'assign {key} to the person who works on it').pipe(Schema.optionalKey),
+  sprint: fieldHint('a sprint', 'put {key} into the sprint {sprint}').pipe(Schema.optionalKey),
 });
 
 /**
@@ -61,6 +96,9 @@ export type RequiredFields = typeof RequiredFieldsSchema.Type;
  */
 export const TrackerFieldsOptionsSchema = Schema.Struct({
   ...RequiredFieldsSchema.fields,
+  hints: FieldHintsSchema.annotate({
+    description: "The fix text per missing field, in place of the kit's own; the entry-level `hint` replaces the whole fix, except where a field has one of these.",
+  }).pipe(Schema.optionalKey),
   issueKeyFields: Schema.Record(
     Schema.String,
     Schema.NonEmptyString.annotate({
@@ -68,7 +106,8 @@ export const TrackerFieldsOptionsSchema = Schema.Struct({
     }),
   )
     .annotate({
-      description: 'The field of an MCP write tool\'s input that names the issue it wrote, by tool name or a prefix ending in `*` (`{ "mcp__linear__*": "id" }`); the most specific entry wins, `issueIdOrKey` without one.',
+      description:
+        'The field of an MCP write tool\'s input that names the issue it wrote, by tool name or a name with `*` for any run of characters (`{ "mcp__linear__*": "id", "mcp__*__updateIssue": "id" }`); the most specific entry wins, `issueIdOrKey` without one.',
       examples: [
         {
           'mcp__linear__*': 'id',

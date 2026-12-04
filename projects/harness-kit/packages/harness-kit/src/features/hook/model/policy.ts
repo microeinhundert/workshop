@@ -1,8 +1,9 @@
-import { Array, type Context, type Duration, Effect, Option, pipe, Predicate, Schema, String } from 'effect';
+import { Array, type Context, type Duration, Effect, Option, Predicate, Schema } from 'effect';
 
 import { type HookEvent, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Decision } from '#src/features/hook/model/decision.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
+import { namesTool } from '#src/shared/model/tool-matcher.ts';
 
 /**
  * The name of a Policy, unique in a configuration, such as `push-target`; messages and logs name the Policy by it.
@@ -68,8 +69,8 @@ export interface ProjectKindCheck {
  * One guardrail: the hook calls it applies to, the effect that decides one, and what happens when that effect fails.
  *
  * - `events`: the Claude Code events it runs for.
- * - `tools`: the tools it runs for on `PreToolUse` and `PostToolUse`, each an exact name (`Bash`) or a prefix ending in
- *   `*` (`mcp__tracker__*`); every tool when absent. Events without a tool ignore it.
+ * - `tools`: the tools it runs for on `PreToolUse` and `PostToolUse`, each an exact name (`Bash`) or a name with `*` for
+ *   any run of characters (`mcp__tracker__*`, `mcp__*__createIssue`); every tool when absent. Events without a tool ignore it.
  * - `agentTypes`: the agent types it runs for (the payload's `agent_type`, which only subagents and `--agent` main
  *   threads have); every agent and the main session when absent.
  * - `run`: decides one call; it may fail with any error (a `Schema.TaggedError`, say) or die, which `failMode`
@@ -105,24 +106,6 @@ export interface Policy<Requirements = never> {
  * The parts of a Policy that say which hook calls it runs for.
  */
 type PolicyMatchers = Pick<Policy, 'agentTypes' | 'events' | 'tools'>;
-
-/**
- * The marker that makes a tool matcher a prefix.
- */
-const PREFIX_MARKER = '*';
-
-/**
- * Whether a tool matcher names the given tool: exactly, or as the prefix before its trailing `*`.
- */
-export const namesTool = (toolName: string) => {
-  return (matcher: string) => {
-    if (pipe(matcher, String.endsWith(PREFIX_MARKER))) {
-      return pipe(toolName, String.startsWith(pipe(matcher, String.slice(0, -PREFIX_MARKER.length))));
-    }
-
-    return matcher === toolName;
-  };
-};
 
 /**
  * The tool a hook call is about, when its event has one.

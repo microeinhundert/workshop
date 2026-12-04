@@ -3,7 +3,7 @@ import { Array, Effect, FileSystem, Function, Match, Option, Path, pipe, Predica
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { declaredPath } from '#src/features/config/lib/declared-path.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
-import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
 import { physicalPath } from '#src/features/paths/api/physical-path.ts';
 import type { AllowedPathsOptions } from '#src/features/paths/lib/allowed-paths-constructor.ts';
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
@@ -96,6 +96,7 @@ const outsideRefusal = (options: AllowedPathsOptions, change: Change, judged: Ju
     Match.when('deny', () => {
       return Option.some(
         DecisionSchema.cases.Deny.make({
+          ...ownFixWhen(Predicate.isNotUndefined(options.hint)),
           fix: refusalFix(options),
           reason: `${change.form} would write ${judged.file}, outside ${judged.folder}, where this configuration allows no change.`,
         }),
@@ -159,6 +160,7 @@ const insideRefusal = Effect.fnUntraced(function* (options: AllowedPathsOptions,
 
   return Option.some(
     DecisionSchema.cases.Deny.make({
+      ...ownFixWhen(Predicate.isNotUndefined(options.hint)),
       fix: refusalFix(options),
       reason: `${change.form} would write ${place.inside}, outside the paths this configuration allows in ${place.folder} (${Array.join(globs, ', ')}).`,
     }),

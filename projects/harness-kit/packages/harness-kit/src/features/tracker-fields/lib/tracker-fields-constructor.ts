@@ -14,6 +14,7 @@ export const TRACKER_FIELDS_CONSTRUCTOR = builtInConstructor({
     return trackerFieldsRule(options);
   },
   failMode: 'open',
+  hintFacts: ['key'],
   matchers: Function.constant({
     events: ['PostToolUse'],
     tools: ['Bash', 'mcp__*'],

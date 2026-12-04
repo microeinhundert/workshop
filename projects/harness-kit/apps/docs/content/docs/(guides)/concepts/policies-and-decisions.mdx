@@ -9,14 +9,14 @@ Each entry turns on one **Policy**, a guardrail such as "no writes to Claude Cod
 
 ## The parts of a Policy
 
-| Part         | What it means                                                                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`         | The entry's name, unique in the configuration. Messages, logs, overrides and stop-check markers use it.                                                      |
-| `events`     | The hook events it runs for: `PreToolUse`, `Stop` and so on. A built-in Policy brings its own.                                                               |
-| `tools`      | Optional: the tools it runs for, by exact name (`Bash`, `Write`) or a prefix ending in `*` (`mcp__tracker__*`). Read on `PreToolUse` and `PostToolUse` only. |
-| `agentTypes` | Optional: the subagent types it runs for (`verifier`, `Explore`); a Policy without them runs for every agent.                                                |
-| fail mode    | What happens when it fails or runs out of time: `closed` refuses the call, `open` lets it through. An entry sets it with `failMode`.                         |
-| timeout      | How long it may take. An entry sets it with `timeoutMillis`.                                                                                                 |
+| Part         | What it means                                                                                                                                                                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | The entry's name, unique in the configuration. Messages, logs, overrides and stop-check markers use it.                                                                                                               |
+| `events`     | The hook events it runs for: `PreToolUse`, `Stop` and so on. A built-in Policy brings its own.                                                                                                                        |
+| `tools`      | Optional: the tools it runs for, by exact name (`Bash`, `Write`) or with `*` for any run of characters, anywhere in the name (`mcp__tracker__*`, `mcp__*__createIssue`). Read on `PreToolUse` and `PostToolUse` only. |
+| `agentTypes` | Optional: the subagent types it runs for (`verifier`, `Explore`); a Policy without them runs for every agent.                                                                                                         |
+| fail mode    | What happens when it fails or runs out of time: `closed` refuses the call, `open` lets it through. An entry sets it with `failMode`.                                                                                  |
+| timeout      | How long it may take. An entry sets it with `timeoutMillis`.                                                                                                                                                          |
 
 A Policy comes from one of three places:
 

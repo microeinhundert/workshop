@@ -1,9 +1,11 @@
 import { Array, Duration, Effect, Function, Option, pipe, Predicate, Record, Result, Struct } from 'effect';
 
+import { hintPlaceholders, withEntryText } from '#src/features/config/lib/entry-text.ts';
 import { mergeEntries, overriddenEntries, overrideLoosenings, type PolicySettings, requireUniqueIds, scopeLoosenings, settingLoosenings } from '#src/features/config/model/config-extension.ts';
 import { ConfigLoosened } from '#src/features/config/model/config-failures.ts';
 import { type ConfigFile, invalidConfig } from '#src/features/config/model/config-file.ts';
 import { type ConfigEntry, isPolicyEntry, type PolicyEntry } from '#src/features/config/model/harness-config.ts';
+import { unknownPlaceholders } from '#src/features/config/model/hint-placeholders.ts';
 import type { ConstructorServices, PolicyConstructor, RuleEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { ConfiguredPolicy } from '#src/features/project/model/policy-root.ts';
 import { requireKinds } from '#src/features/project/model/project-kinds.ts';
@@ -214,6 +216,39 @@ const ruleEntryOf = (file: EntriesConfigFile, entry: PolicyEntry): RuleEntry => 
 };
 
 /**
+ * The names an entry's hint makes of its placeholders, as `{name}`, joined.
+ */
+const bracedNames = (names: readonly string[]) => {
+  return Array.join(
+    Array.map(names, (name) => {
+      return `{${name}}`;
+    }),
+    ', ',
+  );
+};
+
+/**
+ * The rule an entry's constructor builds, with the entry's `hint` and `ruleDoc` applied; the configuration's failure
+ * when the options do not decode or the hint names a placeholder the constructor does not fill.
+ */
+const entryRule = Effect.fnUntraced(function* (file: EntriesConfigFile, constructor: PolicyConstructor, entry: PolicyEntry) {
+  const known = hintPlaceholders(constructor.hintFacts);
+  const unknown = unknownPlaceholders(entry.hint ?? '', known);
+
+  if (Array.isReadonlyArrayNonEmpty(unknown)) {
+    return yield* invalidConfig(file, `the hint of ${entry.id} names ${bracedNames(unknown)}, which ${entry.use} does not fill (it fills ${bracedNames(known)})`);
+  }
+
+  const written = yield* Effect.fromResult(constructor.requireRule(entry.options ?? {}, ruleEntryOf(file, entry))).pipe(
+    Effect.mapError((error) => {
+      return invalidConfig(file, `the options of ${entry.id} do not decode (${error.message})`);
+    }),
+  );
+
+  return withEntryText(written, entry);
+});
+
+/**
  * The Policy an entry configures, with where it runs: a Policy written in code as it is, an entry built by its
  * constructor.
  */
@@ -234,11 +269,7 @@ const entryPolicy = Effect.fn('entryPolicy')(function* (constructors: readonly P
 
   const constructor = yield* entryConstructor(constructors, file, entry);
 
-  const rule = yield* Effect.fromResult(constructor.requireRule(entry.options ?? {}, ruleEntryOf(file, entry))).pipe(
-    Effect.mapError((error) => {
-      return invalidConfig(file, `the options of ${entry.id} do not decode (${error.message})`);
-    }),
-  );
+  const rule = yield* entryRule(file, constructor, entry);
 
   const configured: ConfiguredPolicy<ConstructorServices> = {
     ...rule,

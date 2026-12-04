@@ -162,6 +162,12 @@ describe('Hook settings', () => {
     assert.deepNestedPropertyVal(synced, 'hooks.PreToolUse[0].matcher', 'Bash|Edit|mcp__tracker__.*');
   });
 
+  it('matches a * anywhere in a tool name as any run of characters', () => {
+    const synced = syncHooks({}, PROJECT_TARGET, [policyFor(['PreToolUse'], Option.some(['mcp__*__createIssue', '*__editIssue', 'mcp__tracker__*']))]);
+
+    assert.deepNestedPropertyVal(synced, 'hooks.PreToolUse[0].matcher', '.*__editIssue|mcp__.*__createIssue|mcp__tracker__.*');
+  });
+
   it('lets a tool only fail-open Policies name through the guard of a bin that is not built', () => {
     const closed: Policy = {
       ...policyFor(['PreToolUse'], Option.some(['Bash', 'mcp__tracker__*'])),
