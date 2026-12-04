@@ -12,6 +12,11 @@
   ],
   "homepage": "https://microeinhundert.com/harness-kit/",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/microeinhundert/workshop.git",
+    "directory": "projects/harness-kit/packages/harness-kit"
+  },
   "bin": {
     "harness-kit": "bin/harness-kit.mjs"
   },
