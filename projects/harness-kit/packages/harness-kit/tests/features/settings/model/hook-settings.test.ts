@@ -72,12 +72,11 @@ describe('Hook settings', () => {
     assert.include(command, 'harness-kit is not built, so its guards cannot judge this call');
   });
 
-  it("names the plugin's folder, not the project root, as where a plugin's blocked tool call is told to install", () => {
+  it("passes the plugin's folder to a plugin's blocked tool call, as where it is told to install", () => {
     const command = hookCommand(pluginTarget('harness.config.ts'), 'PreToolUse');
 
     assert.include(command, `"\${CLAUDE_PLUGIN_ROOT}/node_modules/@microeinhundert/harness-kit/dist/cli.mjs" ] || { node -e 'let input="";`);
-    assert.include(command, 'alone, from "+place+", with no cd');
-    assert.include(command, `"node_modules/@microeinhundert/harness-kit" "" "the plugin folder \${CLAUDE_PLUGIN_ROOT}" || exit 2`);
+    assert.include(command, `"node_modules/@microeinhundert/harness-kit" "" "\${CLAUDE_PLUGIN_ROOT}" || exit 2`);
     assert.notInclude(command, 'from the project root');
   });
 

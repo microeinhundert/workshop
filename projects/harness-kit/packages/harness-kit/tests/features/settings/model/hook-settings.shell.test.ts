@@ -168,21 +168,30 @@ layer(NodeServices.layer)('Hook settings in a shell', (it) => {
     });
   });
 
-  it.effect("a plugin whose bin is not built tells the blocked call to install in the plugin's folder", () => {
+  it.effect("a plugin whose bin is not built lets through only the install aimed at the plugin's folder, and names it", () => {
     return Effect.gen(function* () {
       const plugin = yield* temporaryDirectory({
         'harness.config.ts': NO_PUSH_CONFIG,
       });
 
-      const run = yield* runCommand(plugin, hookPayloadOf(preToolUse('git status')), `CLAUDE_PLUGIN_ROOT="${plugin}"; export CLAUDE_PLUGIN_ROOT; ${hookCommand(pluginTarget('harness.config.ts'), 'PreToolUse')}`);
+      const runs = yield* Effect.forEach(
+        ['git status', 'npm ci', `npm ci --prefix ${plugin}`, `npm ci --prefix=${plugin}`],
+        (command) => {
+          return runCommand(plugin, hookPayloadOf(preToolUse(command)), `CLAUDE_PLUGIN_ROOT="${plugin}"; export CLAUDE_PLUGIN_ROOT; ${hookCommand(pluginTarget('harness.config.ts'), 'PreToolUse')}`);
+        },
+        {
+          concurrency: 1,
+        },
+      );
 
       assert.deepStrictEqual(
-        [run.exitCode, run.stderr],
-        [
-          2,
-          `harness-kit is not built, so its guards cannot judge this call, which is blocked: run npm ci (or npm run build -w @microeinhundert/harness-kit) alone, from the plugin folder ${plugin}, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work.\n`,
-        ],
+        Array.map(runs, (run) => {
+          return run.exitCode;
+        }),
+        [2, 2, 0, 0],
       );
+
+      assert.strictEqual(runs[0]?.stderr, `harness-kit is not built, so its guards cannot judge this call, which is blocked: run npm ci --prefix ${plugin} alone, with no cd, &&, pipe or redirection; the Read, Grep and Glob tools still work.\n`);
     });
   });
 

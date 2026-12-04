@@ -47,7 +47,7 @@ See https://wiki.acme.dev/engineering/git.
 ## If it does not work
 
 - **Calls are blocked, and the note says the Node runtime is missing.** The path in `hookRuntime` does not exist on this machine. Install Node there, or change `hookRuntime` and sync again. The hooks refuse rather than let a call through unguarded.
-- **Calls are blocked, and the note says harness-kit is not built.** The plugin's `node_modules` is missing. Run `npm ci` in the plugin folder, not in the repository the note names as the project root.
+- **Calls are blocked, and the note says harness-kit is not built.** The plugin's `node_modules` is missing. Run the command the note names, `npm ci --prefix` with the plugin folder: it is the one call the blocked hook lets through.
 - **`config check` says the hook entries differ.** The configuration changed since the last sync. Run `settings sync --plugin` again and commit `hooks/hooks.json`.
 - **`config check` reports another configuration, or none.** Without `--plugin` it reads the configuration of the repository you run it in. Pass `--plugin` with the plugin folder.
 - **A forge Policy says the forge is not set up.** The working copy has no GitHub remote, or `gh` is not signed in on this machine; run `gh auth status`.
