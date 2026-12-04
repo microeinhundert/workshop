@@ -156,6 +156,8 @@ Blocked by the forge guard: this command would merge a pull request, which only 
 Fix: Leave the merge or approval to a person: say in your answer that the pull request is ready for them.
 ```
 
+It reads `gh api` calls as well as `gh pr`: a write to `pulls/<n>/merge`, and a review posted to `pulls/<n>/reviews` or submitted through `pulls/<n>/reviews/<id>/events` with `event=APPROVE`. A number or id a shell variable gives, as in `pulls/$PR/merge`, counts the same, and an event read from a variable or a file counts as an approval, since the guard cannot see its value.
+
 **Turn it off** by removing its entry. Its `refuse` and `unreadable` options change what it refuses.
 
 ## If a Policy cannot ask git

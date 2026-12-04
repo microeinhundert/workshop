@@ -59,6 +59,15 @@ const RECIPES: readonly RepositoryMessage[] = [
     text: 'format-on-edit: node_modules/.bin/prettier is missing, so the edited file was not formatted; run `npm ci`; a fresh worktree has no node_modules.',
   },
   {
+    branch: 'main',
+    config: 'recipes/plugin.config.ts',
+    files: {},
+    pages: ['recipes/ship-in-a-plugin.mdx'],
+    project: RECIPE_PROJECT,
+    steps: [bash('git push origin main')],
+    text: 'Blocked: this push writes to main, a shared branch.\nFix: Push to your own branch, then open a pull request with gh pr create --fill.\nSee https://wiki.acme.dev/engineering/git.',
+  },
+  {
     branch: 'feature/checkout',
     config: 'recipes/issue-keys.config.ts',
     files: {},

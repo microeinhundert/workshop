@@ -1,4 +1,4 @@
 {
   "title": "Recipes",
-  "pages": ["index", "stop-force-pushes", "kubectl-read-only", "protect-secrets", "lint-before-stop", "format-edited-files", "issue-keys", "this-repository"]
+  "pages": ["index", "stop-force-pushes", "kubectl-read-only", "protect-secrets", "lint-before-stop", "format-edited-files", "issue-keys", "ship-in-a-plugin", "this-repository"]
 }
