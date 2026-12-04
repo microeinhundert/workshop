@@ -47,9 +47,10 @@ Copies your team's rules, Markdown files Claude Code reads from `.claude/rules/`
 - A `from` is relative to the configuration file that names it, so a central configuration can ship its rules beside it.
 - `{stack}` and `{group}` are the repository's [stack and project group](/docs/concepts/projects-and-stacks).
 - Sources are copied in order (always, then stack, then group), so a group's rule replaces the stack rule of the same name.
-- Each start empties the target first, so a rule dropped from its source disappears; nothing outside the target is touched.
+- Each start removes only the files this entry wrote before and no longer writes, so a rule dropped from its source disappears while a file another plugin put in the same folder stays; nothing outside the target is touched. The entry keeps a list of its files in a hidden `.harness-rules.<id>.json` beside them. A folder written by an older kit is emptied once, then gets the list.
+- With `announceChanged: true`, the text of each rule that is new or changed since the last start is added to the agent's context, so a session that started before the change works from the new text. An unchanged rule is not repeated. Past `announceBudget` bytes (8192 by default), the remaining file names are listed instead.
 
-No message of its own is quoted here: the rules appear in the agent's context.
+Without `announceChanged`, no message of its own is quoted here: the rules appear in the agent's context.
 
 <Callout title="API reference">Every option of [`rules`](/docs/reference/policies/rules), with its type and default.</Callout>
 
