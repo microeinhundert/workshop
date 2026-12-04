@@ -30,14 +30,21 @@ const REPOSITORY_OPTIONS = ['-R', '--repo'];
 const READ_METHODS = ['GET', 'HEAD'];
 
 /**
- * The REST path that merges a pull request (`PUT`).
+ * A number or id in a REST path: digits, or a word a shell expansion gives (`$PR`, `${PR}`, `$(…)`, a backtick
+ * substitution), whose value cannot be read.
  */
-const MERGE_PATH = /(?:\/pulls\/\d+\/merge|\/merges)$/u;
+const NUMBER = '(?:\\d+|[^/]*[$`][^/]*)';
 
 /**
- * The REST path that posts a review (`POST`), which approves with the field `event=APPROVE`.
+ * The REST path that merges a pull request (`PUT`).
  */
-const REVIEW_PATH = /\/pulls\/\d+\/reviews$/u;
+const MERGE_PATH = new RegExp(`(?:/pulls/${NUMBER}/merge|/merges)$`, 'u');
+
+/**
+ * The REST path that posts a review (`POST`), or submits a pending one (`…/reviews/<id>/events`), which approves with
+ * the field `event=APPROVE`.
+ */
+const REVIEW_PATH = new RegExp(`/pulls/${NUMBER}/reviews(?:/${NUMBER}/events)?$`, 'u');
 
 /**
  * A GraphQL mutation.

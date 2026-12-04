@@ -43,6 +43,10 @@ Run `npm ci`, and the next edit is formatted. If nothing is formatted and no not
 
 List several: the first that takes the edited file runs. [Formatting](/docs/policies/formatting) shows how to write your own, such as `vp fmt`.
 
+## Also format what a command writes
+
+A generator, a script or a heredoc writes files without the edit tools. Add `shellWrites: true` to the entry's `options`, and the files a `Bash` call creates or changes are formatted after the call, up to 50 of them. [Formatting](/docs/policies/formatting#format-what-a-shell-command-writes) has the limits.
+
 ## Related
 
 - [Formatting](/docs/policies/formatting): every option.

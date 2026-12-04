@@ -54,7 +54,7 @@ export const toolchainRule = (options: ToolchainOptions, entry: ConstructedEntry
     return sessionStartRule(
       {
         check: () => {
-          return toolchainContexts(input, settings, entry.id).pipe(
+          return toolchainContexts(input, settings, entry).pipe(
             Effect.catchTag('StateEntryRefused', (refused) => {
               return Effect.succeed([`A mismatch of a pinned tool could not be recorded, so prompts are not refused for it: ${refused.message}`]);
             }),

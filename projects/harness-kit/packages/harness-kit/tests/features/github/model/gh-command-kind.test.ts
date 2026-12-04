@@ -109,6 +109,12 @@ describe('gh command kind', () => {
       argv: ['gh', 'api', 'graphql', '-f', 'query=mutation { addComment(input: {}) { clientMutationId } }'],
     },
     {
+      argv: ['gh', 'api', 'repos/acme/app/pulls/3/reviews/99/events', '-f', 'event=REQUEST_CHANGES'],
+    },
+    {
+      argv: ['gh', 'api', 'repos/acme/app/pulls/$PR/reviews/99/events', '-f', 'event=COMMENT'],
+    },
+    {
       argv: ['gh', 'issue', 'create', '--title', 'Flaky test'],
     },
     {
@@ -129,6 +135,12 @@ describe('gh command kind', () => {
       argv: ['gh', 'api', '-X', 'PUT', 'repos/acme/app/pulls/3/merge'],
     },
     {
+      argv: ['gh', 'api', '-X', 'PUT', 'repos/acme/app/pulls/$PR/merge'],
+    },
+    {
+      argv: ['gh', 'api', '-X', 'PUT', 'repos/acme/app/pulls/$(gh pr view --json number -q .number)/merge'],
+    },
+    {
       argv: ['gh', 'api', 'graphql', '-f', 'query=mutation { mergePullRequest(input: {pullRequestId: "x"}) { clientMutationId } }'],
     },
   ])('merges with $argv', ({ argv }) => {
@@ -144,6 +156,21 @@ describe('gh command kind', () => {
     },
     {
       argv: ['gh', 'api', '-X', 'POST', 'repos/acme/app/pulls/3/reviews', '-f', 'event=APPROVE'],
+    },
+    {
+      argv: ['gh', 'api', 'repos/acme/app/pulls/3/reviews/99/events', '-f', 'event=APPROVE'],
+    },
+    {
+      argv: ['gh', 'api', 'repos/acme/app/pulls/$PR/reviews', '-f', 'event=APPROVE'],
+    },
+    {
+      argv: ['gh', 'api', 'repos/acme/app/pulls/$PR/reviews/$ID/events', '-f', 'event=APPROVE'],
+    },
+    {
+      argv: ['gh', 'api', 'repos/acme/app/pulls/3/reviews/99/events', '-f', 'event=$EVENT'],
+    },
+    {
+      argv: ['gh', 'api', 'repos/acme/app/pulls/3/reviews/99/events', '--input', 'event.json'],
     },
     {
       argv: ['gh', 'api', 'graphql', '-f', 'query=mutation { addPullRequestReview(input: {event: APPROVE}) { clientMutationId } }'],

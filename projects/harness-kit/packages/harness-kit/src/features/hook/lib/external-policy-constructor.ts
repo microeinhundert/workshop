@@ -36,7 +36,7 @@ export const ExternalPolicyOptionsSchema = Schema.Struct({
   })
     .pipe(Schema.Array)
     .annotate({
-      description: 'The tools the Policy runs for, each a name or a prefix ending in `*`; every tool when absent.',
+      description: 'The tools the Policy runs for, each a name or a name with `*` for any run of characters; every tool when absent.',
     })
     .pipe(Schema.optionalKey),
 });

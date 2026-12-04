@@ -52,6 +52,24 @@ describe('Policy', () => {
       toolName: 'mcp__tracker__create_issue',
       tools: ['mcp__tracker__*'],
     },
+    {
+      applies: true,
+      case: 'a tool under a leading wildcard it names',
+      toolName: 'mcp__tracker__create_issue',
+      tools: ['*__create_issue'],
+    },
+    {
+      applies: true,
+      case: 'a tool under a middle wildcard it names',
+      toolName: 'mcp__acme__create_issue',
+      tools: ['mcp__*__create_issue'],
+    },
+    {
+      applies: false,
+      case: 'a tool a middle wildcard does not reach',
+      toolName: 'mcp__acme__delete_issue',
+      tools: ['mcp__*__create_issue'],
+    },
   ])('applies to a call of $case: $applies', ({ applies, toolName, tools }) => {
     assert.strictEqual(
       appliesTo(

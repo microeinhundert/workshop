@@ -19,18 +19,39 @@ description: Where harness-kit finds its configuration, how entries are written,
 
 An entry is a plain object that names a built-in Policy:
 
-| Field           | Required | What it does                                                                                          |
-| --------------- | -------- | ----------------------------------------------------------------------------------------------------- |
-| `use`           | yes      | The built-in Policy, such as `command-policy` or `stop-command`.                                      |
-| `id`            | yes      | This entry's name, unique in the configuration.                                                       |
-| `options`       | depends  | The Policy's options. Unknown options fail the configuration.                                         |
-| `failMode`      | no       | `open` or `closed`, replacing the Policy's default.                                                   |
-| `timeoutMillis` | no       | Its timeout in milliseconds, replacing the default.                                                   |
-| `stack`         | no       | Run only where the folder belongs to this stack, and work in that folder.                             |
-| `whenFile`      | no       | Run only below a folder that holds this file, and work in that folder.                                |
-| `override`      | no       | Let a person loosen this one Policy ([overrides](#overrides-a-person-loosens-one-policy-on-purpose)). |
+| Field           | Required | What it does                                                                                                                             |
+| --------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `use`           | yes      | The built-in Policy, such as `command-policy` or `stop-command`.                                                                         |
+| `id`            | yes      | This entry's name, unique in the configuration.                                                                                          |
+| `options`       | depends  | The Policy's options. Unknown options fail the configuration.                                                                            |
+| `failMode`      | no       | `open` or `closed`, replacing the Policy's default.                                                                                      |
+| `timeoutMillis` | no       | Its timeout in milliseconds, replacing the default.                                                                                      |
+| `hint`          | no       | Text that replaces the fix of every refusal and question this entry gives ([your own fix text](#teach-your-own-procedure-in-a-refusal)). |
+| `ruleDoc`       | no       | A document every refusal of this entry names.                                                                                            |
+| `stack`         | no       | Run only where the folder belongs to this stack, and work in that folder.                                                                |
+| `whenFile`      | no       | Run only below a folder that holds this file, and work in that folder.                                                                   |
+| `projectKind`   | no       | Run only in a repository whose project is of this kind (or one of a list), and work in its root.                                         |
+| `override`      | no       | Let a person loosen this one Policy ([overrides](#overrides-a-person-loosens-one-policy-on-purpose)).                                    |
 
 A configuration may use one built-in Policy in several entries, each with its own id and options, such as two `command-policy` tables for two tools.
+
+## Teach your own procedure in a refusal
+
+A refusal has two parts: the kit's reason (what is wrong) and a fix (what to do instead). An entry's `hint` replaces the fix of every refusal and question the entry gives, so the agent learns your team's procedure at the moment it needs it; the reason stays the kit's own. `ruleDoc` names a document after the fix.
+
+For example, a `branch-name` entry with `hint: 'Open a branch first with git switch -c <type>/<issue>-<slug>.'` and `ruleDoc: 'docs/branching.md'` gives every refusal of that Policy this fix and names `docs/branching.md` after it.
+
+A hint may hold placeholders, filled from the call:
+
+| Placeholder | Filled with                                             |
+| ----------- | ------------------------------------------------------- |
+| `{command}` | The command line of a Bash call; empty for other tools. |
+| `{path}`    | The file an editing tool writes; empty for other tools. |
+| `{branch}`  | The branch the working copy is on; empty when detached. |
+
+A Policy documents the placeholders of its own on top of these (`{key}` for `tracker-fields`: the keys of the incomplete issues). A name no Policy fills fails the configuration, and `harness-kit config check` reports it.
+
+A Policy's own option for its fix wins for its case: the `hint` of the path Policies and of a generated mirror, a command table's `message`, `createHint` of `pull-request` and `transitionHint` of `status-sync`, once set, are not replaced by the entry's `hint`; the entry's `hint` covers every other refusal of the entry. A question that merges what a guard could not resolve in a Bash call keeps the kit's own text.
 
 ## Presets
 
@@ -62,6 +83,12 @@ A team keeps one configuration every repository starts from. A repository names 
 
 An entry that loosens the central configuration, such as dropping a protected path or opening a closed Policy, fails the whole configuration and names each loosening. The extended configuration's own files are protected from the agent just like the repository's.
 
+## Paths in a configuration
+
+A path an option names that starts with `./` or `../` is relative to the folder of the configuration file that declares it. An entry of a central configuration that names `./lists/deny.txt` reads the file beside the central file, not one beside the repository's configuration, so a team's data files travel with its configuration (a plugin's, too). Every other path keeps its meaning: absolute, `~/…` in the home folder, or, for a Policy's list files, relative to the Policy's root. A repository configuration that overrides a central entry and repeats its `./` path word for word would read its own folder's file instead, so the kit refuses that as a loosening: write the path absolute, or leave the entry to the central configuration.
+
+This applies to the `{ file }` of a [`command-policy`](/docs/policies/commands) list, the `{ file }` of [`allowed-paths`](/docs/policies/paths) and the `expectFromFile` of a [`toolchain`](/docs/policies/toolchain-and-rules) pin. A `./` list file of `command-policy` used to start at the Policy's root; it now starts at the configuration's folder, which is the same place when the configuration sits at the repository root, so write `lists/deny.txt` (without `./`) to keep the old meaning.
+
 ## Overrides: a person loosens one Policy on purpose
 
 Overrides are for one person, on one machine. Sometimes a person needs to do what a Policy refuses: run a production `kubectl` command, regenerate a lockfile by hand. An entry's `override` lets them, without editing the configuration and without letting the agent do it:
@@ -69,7 +96,7 @@ Overrides are for one person, on one machine. Sometimes a person needs to do wha
 <include meta='title="harness.config.ts"'>../../../../examples/concepts/override.config.ts</include>
 
 - **`env`** names an environment variable. When it is set to anything but empty or `0` in the environment Claude Code was started with (`ALLOW_KUBECTL=1 claude`), the Policy's refusals become notes. A `NAME=value` written in front of a command by the agent is never read.
-- **`allowFile`** names a file in the user's home folder (`~/…`). A line holding the Policy's id lets its refusals through. A file inside the project is never read, so the agent cannot write one.
+- **`allowFile`** names a file in the user's home folder (`~/…`) or in Claude Code's configuration folder (`$CLAUDE_CONFIG_DIR/…`, which is `~/.claude` when the variable is not set). A line holding the Policy's id lets its refusals through. A file inside the project is never read, wherever the path points, so the agent cannot write one.
 
 The refused call then goes through, and the agent reads what was let through:
 
@@ -92,6 +119,7 @@ An extending configuration may not add an override; only the configuration that 
 | `packageManager` | The project's package manager, when detecting it is not wanted.                             |
 | `tracker`        | Settings of `harness-kit tracker`: the title rule and the duplicate window.                 |
 | `hookBin`        | Where the hook entries find the kit, when it is not in the project's own `node_modules`.    |
+| `hookRuntime`    | The Node program the hook entries run, an absolute path or one that starts with a variable. |
 
 The [configuration reference](/docs/reference/configuration) lists each with its schema.
 

@@ -4,11 +4,11 @@ import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import { GitReads } from '#src/features/git/api/git-reads.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
 import { pullRequestBodyRun } from '#src/features/pull-request/lib/pull-request-body.ts';
 import { CURRENCY_CLAIMS, judgePullRequestCurrent } from '#src/features/pull-request/lib/pull-request-current.ts';
 import { judgePullRequestExists } from '#src/features/pull-request/lib/pull-request-exists.ts';
-import type { PullRequestOptions } from '#src/features/pull-request/model/pull-request-options.ts';
+import { DEFAULT_CREATE_HINT, type PullRequestOptions } from '#src/features/pull-request/model/pull-request-options.ts';
 import { recordCommandClaims } from '#src/features/session/lib/command-claims.ts';
 import { type Objection, stopCheck, type StopInput } from '#src/features/session/lib/stop-check.ts';
 import type { Touch } from '#src/features/session/model/touch.ts';
@@ -16,7 +16,7 @@ import type { Touch } from '#src/features/session/model/touch.ts';
 /**
  * The parts of the objections, each joined by the separator.
  */
-const joinedPart = (all: readonly Objection[], part: keyof Objection, separator: string) => {
+const joinedPart = (all: readonly Objection[], part: 'fix' | 'reason' | 'state', separator: string) => {
   return Array.join(
     Array.map(all, (one) => {
       return one[part];
@@ -32,6 +32,11 @@ const joinedObjection = (objections: readonly Option.Option<Objection>[]): Optio
   const all = Array.getSomes(objections);
 
   const joined: Objection = {
+    ...ownFixWhen(
+      Array.some(all, ({ ownFix }) => {
+        return ownFix === true;
+      }),
+    ),
     fix: joinedPart(all, 'fix', '\n\n'),
     reason: joinedPart(all, 'reason', '\n'),
     state: joinedPart(all, 'state', '\n'),
@@ -43,6 +48,15 @@ const joinedObjection = (objections: readonly Option.Option<Objection>[]): Optio
 };
 
 /**
+ * An objection that keeps its fix against an entry's `hint` when `own`: an option of the Policy wrote the fix.
+ */
+const ownedFix = (own: boolean) => {
+  return (objection: Objection): Objection => {
+    return Struct.assign(objection, ownFixWhen(own));
+  };
+};
+
+/**
  * The exists section's objection, none when it is off.
  */
 const existsObjection = (options: PullRequestOptions, touches: readonly [Touch, ...Touch[]], input: StopInput) => {
@@ -50,7 +64,9 @@ const existsObjection = (options: PullRequestOptions, touches: readonly [Touch, 
     return Effect.succeedNone;
   }
 
-  return judgePullRequestExists(Struct.assign(options, options.exists))(touches, input);
+  const { createHint } = options.exists;
+
+  return judgePullRequestExists(Struct.assign(options, options.exists))(touches, input).pipe(Effect.map(Option.map(ownedFix(createHint !== DEFAULT_CREATE_HINT))));
 };
 
 /**

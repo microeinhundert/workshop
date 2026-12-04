@@ -4,6 +4,7 @@ import { headPullRequest } from '#src/features/forge/lib/branch-pull-request.ts'
 import { deployBranchesWith } from '#src/features/git/lib/command-start.ts';
 import { copyTarget, listed, originalBranch, withoutWorktreeSuffix } from '#src/features/git/model/branch-conventions.ts';
 import { commitBeyond, commitOf, isAncestor, mergeBase, remoteBranches, sharedBranchesAt } from '#src/features/pull-request/api/branch-refs.ts';
+import { ownCommit } from '#src/features/pull-request/lib/pull-request-inherited.ts';
 import { recentlySeen, rememberSeen } from '#src/features/pull-request/lib/seen-pull-requests.ts';
 import { OwedRequest, owedRequestObjection, safeBase } from '#src/features/pull-request/model/owed-request.ts';
 import type { PrExistsOptions } from '#src/features/pull-request/model/pull-request-options.ts';
@@ -251,8 +252,8 @@ const siblingAnswer = Effect.fnUntraced(function* (touched: TouchedTip) {
 });
 
 /**
- * The bases and dependencies of a work branch, when it holds a commit beyond them; none when it holds none or has no
- * base fetched.
+ * The bases and dependencies of a work branch, when it holds a commit of its own beyond them (`ownCommit`); none when it
+ * holds none or has no base fetched.
  */
 const pendingCandidates = Effect.fnUntraced(function* (touch: Touch, options: PrExistsOptions, shared: readonly string[]) {
   const bases = yield* baseCandidates(touch, options, shared);
@@ -264,9 +265,9 @@ const pendingCandidates = Effect.fnUntraced(function* (touch: Touch, options: Pr
 
   const pending = yield* dependencies(touch, bases, options);
   const candidates = [...bases, ...pending];
-  const beyond = yield* commitBeyond(touch.root, touch.branch, candidates);
+  const own = yield* ownCommit(touch, options, candidates);
 
-  return Option.as(beyond, candidates);
+  return Option.as(own, candidates);
 });
 
 /**

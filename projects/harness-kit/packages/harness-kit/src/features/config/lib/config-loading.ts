@@ -27,6 +27,7 @@ interface LoadedConfig {
   readonly files: readonly string[];
   readonly gates: Option.Option<GatesConfig>;
   readonly hookBin: Option.Option<string>;
+  readonly hookRuntime: Option.Option<string>;
   readonly lookup: Option.Option<ProjectLookup>;
   readonly packageManager: Option.Option<SupportedPackageManager>;
   readonly stacks: Option.Option<Stacks>;
@@ -38,6 +39,15 @@ interface LoadedConfig {
  * them.
  */
 type FileConfig = Omit<LoadedConfig, 'files'>;
+
+/**
+ * The given folder for each of the entries, by the entry's id.
+ */
+const foldersOf = (entries: readonly ConfigEntry[], folder: string): EntryFolders => {
+  return Record.fromIterableWith(entries, (entry) => {
+    return [entry.id, folder];
+  });
+};
 
 /**
  * What a configuration file sets itself, its entries each with its own id, each of the kit's own adapters checked,
@@ -59,11 +69,10 @@ const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) =
       return {
         adapters,
         entries,
-        entryFolders: Record.fromIterableWith(entries, (entry) => {
-          return [entry.id, path.dirname(file.path)];
-        }),
+        entryFolders: foldersOf(entries, path.dirname(file.path)),
         gates: Option.fromUndefinedOr(written.gates),
         hookBin: Option.fromUndefinedOr(written.hookBin),
+        hookRuntime: Option.fromUndefinedOr(written.hookRuntime),
         lookup: Option.map(Option.fromUndefinedOr(written.projects), (projects) => {
           return projectLookup(projects, {
             configFile: file.path,
@@ -76,6 +85,21 @@ const fileConfig = (path: Path.Path, file: ConfigFile, written: HarnessConfig) =
       };
     },
   );
+};
+
+/**
+ * The settings of a file that extends another: its own where it sets them, else those of the configuration it extends.
+ */
+const inheritedSettings = ({ central, local }: { readonly central: LoadedConfig; readonly local: FileConfig }) => {
+  return {
+    gates: Option.orElse(local.gates, Function.constant(central.gates)),
+    hookBin: Option.orElse(local.hookBin, Function.constant(central.hookBin)),
+    hookRuntime: Option.orElse(local.hookRuntime, Function.constant(central.hookRuntime)),
+    lookup: Option.orElse(local.lookup, Function.constant(central.lookup)),
+    packageManager: Option.orElse(local.packageManager, Function.constant(central.packageManager)),
+    stacks: Option.orElse(local.stacks, Function.constant(central.stacks)),
+    tracker: Option.orElse(local.tracker, Function.constant(central.tracker)),
+  };
 };
 
 /**
@@ -92,6 +116,10 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
     },
     {
       central: central.entries,
+      folders: {
+        central: central.entryFolders,
+        local: local.entryFolders,
+      },
       local: local.entries,
     },
   );
@@ -106,12 +134,7 @@ const applyExtension = Effect.fnUntraced(function* (constructors: readonly Polic
     entries,
     entryFolders: Struct.assign(central.entryFolders, local.entryFolders),
     files: central.files,
-    gates: Option.orElse(local.gates, Function.constant(central.gates)),
-    hookBin: Option.orElse(local.hookBin, Function.constant(central.hookBin)),
-    lookup: Option.orElse(local.lookup, Function.constant(central.lookup)),
-    packageManager: Option.orElse(local.packageManager, Function.constant(central.packageManager)),
-    stacks: Option.orElse(local.stacks, Function.constant(central.stacks)),
-    tracker: Option.orElse(local.tracker, Function.constant(central.tracker)),
+    ...inheritedSettings(configs),
   };
 });
 
@@ -184,6 +207,7 @@ export interface UsableConfig {
   readonly files: readonly string[];
   readonly gates: GatesConfig;
   readonly hookBin: Option.Option<string>;
+  readonly hookRuntime: Option.Option<string>;
   readonly packageManager: Option.Option<SupportedPackageManager>;
   readonly policies: readonly ConfiguredPolicy<ConstructorServices>[];
   readonly projects: ProjectSettings;
@@ -206,7 +230,7 @@ export const loadConfig = Effect.fn('loadConfig')(function* (constructors: reado
       files: loaded.files,
       path: configFile,
     },
-    projects.stacks,
+    projects,
   )(loaded.entries);
 
   const config: UsableConfig = {
@@ -214,6 +238,7 @@ export const loadConfig = Effect.fn('loadConfig')(function* (constructors: reado
     files: loaded.files,
     gates: Option.getOrElse(loaded.gates, Function.constant(NO_GATES)),
     hookBin: loaded.hookBin,
+    hookRuntime: loaded.hookRuntime,
     packageManager: loaded.packageManager,
     policies,
     projects,

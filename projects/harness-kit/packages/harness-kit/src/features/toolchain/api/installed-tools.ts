@@ -57,7 +57,7 @@ export const findProgram = Effect.fn('findProgram')(function* (name: string, pat
 
 /**
  * What a tool's version command prints, standard output then standard error, run without a shell with the given `PATH`
- * so it finds the program {@link findProgram} found.
+ * so it finds the program {@link findProgram} found; none when it exits with anything but 0.
  */
 export const versionOutput = Effect.fn('versionOutput')(function* (command: readonly [string, ...string[]], pathValue: Option.Option<string>) {
   const env = Option.match(pathValue, {
@@ -69,7 +69,7 @@ export const versionOutput = Effect.fn('versionOutput')(function* (command: read
     },
   });
 
-  const { stderr, stdout } = yield* runProcess(
+  const { exitCode, stderr, stdout } = yield* runProcess(
     ChildProcess.make(Array.headNonEmpty(command), Array.tailNonEmpty(command), {
       env,
       extendEnv: true,
@@ -78,7 +78,9 @@ export const versionOutput = Effect.fn('versionOutput')(function* (command: read
     }),
   );
 
-  return `${stdout}\n${stderr}`;
+  return Option.liftPredicate(`${stdout}\n${stderr}`, () => {
+    return exitCode === 0;
+  });
 });
 
 /**
@@ -121,6 +123,26 @@ export interface PinFolders {
   readonly root: string;
   readonly session: string;
 }
+
+/**
+ * The pin file at the given path, so a pin that names its file relative to its configuration reads that file and no
+ * other; none when it is not a regular file.
+ */
+export const pinFileAt = Effect.fn('pinFileAt')(function* (file: string) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const exists = yield* isRegularFile(file);
+
+  if (!exists) {
+    return Option.none<FoundPinFile>();
+  }
+
+  const text = yield* fileSystem.readFileString(file);
+
+  return Option.some<FoundPinFile>({
+    file,
+    text,
+  });
+});
 
 /**
  * The nearest pin file of the given name from the session's folder up to the repository root, so a session in a

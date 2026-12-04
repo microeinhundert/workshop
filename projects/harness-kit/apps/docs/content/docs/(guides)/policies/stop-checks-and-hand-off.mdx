@@ -41,6 +41,8 @@ The full output is in /work/repository/.git/harness-kit/session-1/stop-output/li
 Fix: Fix these issues, then end the turn again; `npx turbo run lint --filter=...[37d0beebec6a60cf0cf78736eae0c50d88b3a2d6]` in /work/repository checks them.
 ```
 
+By default it runs only for a session that holds a [Touch](/docs/concepts/sessions-and-stop-checks). Set `when: 'changed'` to run it also when `git status` shows a changed file that `whenChanged` covers, as when files changed through the shell alone, or `when: 'always'` to run it at every stop (the changes since the diff base still decide whether the command runs).
+
 <Callout title="API reference">Every option of [`stop-command`](/docs/reference/policies/stop-command), with its type and default.</Callout>
 
 **Turn it off** by removing the entry. A command that cannot run blocks the stop, since the check fails closed.
@@ -76,6 +78,10 @@ Runs at a stop, and after `gh pr create` or `gh pr edit`. It wants three things,
 - `currency`: an open one carries the branch's commits, has a body edited after its last commit and no unanswered review thread, and is out of draft once marked finished;
 - `body`: its body starts with the issue's URL.
 
+`exists` counts only the commits a branch holds of its own. Where the reflog of a remote branch has the commit the work branch was cut from (`git merge-base --fork-point`), the commits it inherited from a parent branch that was rebased, amended or moved on do not count. A fresh clone or a CI checkout has no reflog; there the check falls back to the commits beyond the base and dependency branches, which read an inherited commit as the branch's own.
+
+By default only the pull request's author can finish it: `currency` reads a finish comment (the newest one with `finishMarker`) whose first line after the marker says `ready <head>`. A team whose finish step runs as a bot account lists its logins in `finishAuthors` (the token `author` stands for the pull request's author, so `["author", "ci-bot"]` accepts both), and `finishPattern`, a regular expression with a named group `sha`, replaces the marker's line rule: the finish comment's body must match it, and `sha` must name the head (at least 7 characters). A pattern without a `sha` group is refused when the configuration is read.
+
 A pushed branch without a pull request:
 
 ```text title="What the agent reads"
@@ -103,6 +109,8 @@ Bare reference: #32, PR 12.
 Fix: Restate each with its link, the reference alone as the link's text and not a title, such as [#32](https://github.com/<owner>/<repo>/pull/32), and end the turn again.
 ```
 
+`references` judges the final reply, which matters in a session that only reports, so it takes `when` too: `touched` (the default), `changed` (also when `git status` shows a changed file) or `always`.
+
 **`status-sync`** objects when an issue lags behind the pull request its branch pushed, and names the transition that fixes it:
 
 ```text title="What the agent reads"
@@ -119,6 +127,10 @@ Fix:   12: no owner → assign 12 to the person who works on it
   12: no description → write what 12 is about into its description
 Fill them in, or move the issue back off the board.
 ```
+
+`hints` gives the fix text per missing field (`owner`, `description`, `estimate`, `sprint`), with `{key}`, `{project}`, `{sprint}` and `{sprintId}` in place: `"hints": { "estimate": "estimate {key} in story points" }` makes that line read `no estimate → estimate HAP-1 in story points`. A field with such a text keeps it, whatever the entry's `hint` says; the entry's `hint` replaces the rest, and may name `{key}`, the keys of the incomplete issues, besides `{command}`, `{path}` and `{branch}`.
+
+A tool name of `tracker-fields` (the adapter's `mcpWriteTools`, the keys of `issueKeyFields`) may hold a `*` anywhere, standing for any run of characters: `mcp__*__createJiraIssue` names the tool whatever the server is called, and `settings sync` writes a matcher that covers the same tools.
 
 **Turn one off** by removing its entry.
 

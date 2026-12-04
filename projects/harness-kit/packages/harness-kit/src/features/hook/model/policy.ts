@@ -1,8 +1,9 @@
-import { Array, type Context, type Duration, Effect, Option, pipe, Predicate, Schema, String } from 'effect';
+import { Array, type Context, type Duration, Effect, Option, Predicate, Schema } from 'effect';
 
 import { type HookEvent, type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Decision } from '#src/features/hook/model/decision.ts';
 import type { Verdict } from '#src/features/hook/model/verdict.ts';
+import { namesTool } from '#src/shared/model/tool-matcher.ts';
 
 /**
  * The name of a Policy, unique in a configuration, such as `push-target`; messages and logs name the Policy by it.
@@ -35,14 +36,15 @@ export type FailMode = typeof FailModeSchema.Type;
  *
  * - `env`: an environment variable that, set to anything but nothing or `0` in the environment the session started
  *   with, lets through what the Policy refuses. A `NAME=value` prefix in a screened command is never read.
- * - `allowFile`: a file of the user's (`~/` names the home folder) that lets through what the Policy refuses while one
+ * - `allowFile`: a file of the user's (`~/` names the home folder, `$CLAUDE_CONFIG_DIR/` the Claude Code configuration folder, `~/.claude` without the variable) that lets through what the Policy refuses while one
  *   of its lines is the Policy's id; `#` starts a comment, and a line naming no Policy changes nothing. A file inside
  *   the project is never read, since the agent could write it.
  */
 export const PolicyOverrideSchema = Schema.Struct({
   allowFile: Schema.NonEmptyString.annotate({
-    description: "A file of the user's (`~/` names the home folder) that lets through what the Policy refuses while one of its lines is the Policy's id; `#` starts a comment. A file inside the project is never read.",
-    examples: ['~/.config/harness-kit/allow'],
+    description:
+      "A file of the user's (`~/` names the home folder, `$CLAUDE_CONFIG_DIR/` the Claude Code configuration folder, `~/.claude` without the variable) that lets through what the Policy refuses while one of its lines is the Policy's id; `#` starts a comment. A file inside the project is never read.",
+    examples: ['~/.config/harness-kit/allow', '$CLAUDE_CONFIG_DIR/harness-kit/allow'],
   }).pipe(Schema.optionalKey),
   env: Schema.NonEmptyString.annotate({
     description: 'An environment variable that, set to anything but nothing or `0` in the environment the session started with, lets through what the Policy refuses. A `NAME=value` prefix in a screened command is never read.',
@@ -56,11 +58,19 @@ export const PolicyOverrideSchema = Schema.Struct({
 export type PolicyOverride = typeof PolicyOverrideSchema.Type;
 
 /**
+ * Whether the repository's project is of a kind a Policy runs for, and why.
+ */
+export interface ProjectKindCheck {
+  readonly note: string;
+  readonly runs: boolean;
+}
+
+/**
  * One guardrail: the hook calls it applies to, the effect that decides one, and what happens when that effect fails.
  *
  * - `events`: the Claude Code events it runs for.
- * - `tools`: the tools it runs for on `PreToolUse` and `PostToolUse`, each an exact name (`Bash`) or a prefix ending in
- *   `*` (`mcp__tracker__*`); every tool when absent. Events without a tool ignore it.
+ * - `tools`: the tools it runs for on `PreToolUse` and `PostToolUse`, each an exact name (`Bash`) or a name with `*` for
+ *   any run of characters (`mcp__tracker__*`, `mcp__*__createIssue`); every tool when absent. Events without a tool ignore it.
  * - `agentTypes`: the agent types it runs for (the payload's `agent_type`, which only subagents and `--agent` main
  *   threads have); every agent and the main session when absent.
  * - `run`: decides one call; it may fail with any error (a `Schema.TaggedError`, say) or die, which `failMode`
@@ -74,6 +84,9 @@ export type PolicyOverride = typeof PolicyOverrideSchema.Type;
  * - `override`: how a person may loosen it (an environment variable, a user-level allow file); a refusal it lets
  *   through becomes a note in the hook's output.
  *
+ * - `projectKindCheck`: set on a Policy limited to projects of some kinds (`projectKind`); tells for a call whether the
+ *   repository's project is of one of them and why, which `explain` prints.
+ *
  * Its requirements are the services its `run` needs, provided where the Policies are listed.
  */
 export interface Policy<Requirements = never> {
@@ -83,6 +96,7 @@ export interface Policy<Requirements = never> {
   readonly failMode: FailMode;
   readonly id: PolicyId;
   readonly override?: PolicyOverride;
+  readonly projectKindCheck?: (input: HookInput) => Effect.Effect<ProjectKindCheck, Error>;
   readonly run: (input: HookInput) => Effect.Effect<Decision, Error, Requirements>;
   readonly timeout: Duration.Duration;
   readonly tools?: readonly string[];
@@ -92,24 +106,6 @@ export interface Policy<Requirements = never> {
  * The parts of a Policy that say which hook calls it runs for.
  */
 type PolicyMatchers = Pick<Policy, 'agentTypes' | 'events' | 'tools'>;
-
-/**
- * The marker that makes a tool matcher a prefix.
- */
-const PREFIX_MARKER = '*';
-
-/**
- * Whether a tool matcher names the given tool: exactly, or as the prefix before its trailing `*`.
- */
-export const namesTool = (toolName: string) => {
-  return (matcher: string) => {
-    if (pipe(matcher, String.endsWith(PREFIX_MARKER))) {
-      return pipe(toolName, String.startsWith(pipe(matcher, String.slice(0, -PREFIX_MARKER.length))));
-    }
-
-    return matcher === toolName;
-  };
-};
 
 /**
  * The tool a hook call is about, when its event has one.

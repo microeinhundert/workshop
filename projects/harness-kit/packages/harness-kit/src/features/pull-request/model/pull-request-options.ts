@@ -1,6 +1,7 @@
 import { Effect, pipe, Schema, String } from 'effect';
 
 import { branchListOf, BranchListSchema, type Copies, CopiesSchema } from '#src/features/git/model/branch-conventions.ts';
+import { unexpressedCheck } from '#src/shared/model/json-schema-check.ts';
 import { compilesAsRegExp, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
@@ -17,6 +18,11 @@ interface SharedOptions {
 }
 
 /**
+ * The command that opens a pull request when the options give no `createHint`.
+ */
+export const DEFAULT_CREATE_HINT = 'gh pr create --draft --base {base} --title "<the issue’s title>" --body-file <file>';
+
+/**
  * The PR-exists section: `integrationBranches`, globs of integration branches a work branch may be cut from and target
  * (default `epic/*`); `createHint`, the command that opens the pull request, with `{base}` and `{branch}` in place;
  * `seenMinutes`, how long a branch found with a pull request is not asked about again (default 60).
@@ -25,7 +31,7 @@ const ExistsSectionSchema = Schema.Struct({
   createHint: Schema.NonEmptyString.annotate({
     description: 'The command that opens the pull request, with `{base}` and `{branch}` standing for the base and the branch.',
     examples: ['gh pr create --draft --base {base} --title "<the issue’s title>" --body-file <file>'],
-  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('gh pr create --draft --base {base} --title "<the issue’s title>" --body-file <file>'))),
+  }).pipe(Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_CREATE_HINT))),
   integrationBranches: branchListOf('epic/*')
     .annotate({
       description: 'Globs of the integration branches a work branch may be cut from and target.',
@@ -56,11 +62,30 @@ export const CurrencyCheckSchema = Schema.Literals(['ahead', 'open_threads', 're
 export type CurrencyCheck = typeof CurrencyCheckSchema.Type;
 
 /**
+ * The token of `finishAuthors` that stands for the login of the pull request's author.
+ */
+export const AUTHOR_TOKEN = 'author';
+
+/**
+ * The check that a finish pattern has a named group `sha`, the head a finish comment says it judged.
+ */
+const hasShaGroup = Schema.makeFilter(
+  (text: string) => {
+    return /\(\?<sha>/u.test(text) || `has no named group (?<sha>…): ${text}`;
+  },
+  {
+    toJsonSchema: unexpressedCheck,
+  },
+);
+
+/**
  * The PR-current section: `checks`, the ways it looks for (default all four); `threadMarker`, the marker of a thread's
  * answer, whose first group is `open` (the thread stays open on purpose) or another word such as `fixed` (default
  * `<!-- harness-thread: (open|fixed) -->`); `finishMarker` and `readyVerdict`, the finish comment's marker, and the word
  * the line after it starts with when the pull request is ready, followed by the head it was judged at (`ready 1a2b3c4`,
- * at least 7 characters).
+ * at least 7 characters); `finishAuthors`, the logins whose finish comment counts (default `['author']`, the pull
+ * request's author); `finishPattern`, a pattern with a named group `sha` that the finish comment's body matches
+ * instead of the marker's line rule (default none).
  */
 const CurrencySectionSchema = Schema.Struct({
   checks: Schema.Array(CurrencyCheckSchema)
@@ -68,10 +93,23 @@ const CurrencySectionSchema = Schema.Struct({
       description: 'The ways a pull request may fall behind its branch that are looked for: `ahead`, `stale_body`, `open_threads` and `ready_when_finished`.',
     })
     .pipe(Schema.withDecodingDefaultKey(Effect.succeed(CurrencyCheckSchema.literals))),
+  finishAuthors: Schema.Array(Schema.NonEmptyString)
+    .annotate({
+      description: "The logins whose finish comment counts, and the token `author` for the pull request's author, such as `['author', 'ci-bot']`.",
+      examples: [['author', 'ci-bot']],
+    })
+    .pipe(Schema.withDecodingDefaultKey(Effect.succeed([AUTHOR_TOKEN]))),
   finishMarker: Schema.NonEmptyString.annotate({
     description: 'The marker of the finish comment, which says the pull request is ready at its head.',
     examples: ['<!-- harness-finish -->'],
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed('<!-- harness-finish -->'))),
+  finishPattern: Schema.optionalKey(
+    RegExpTextSchema.check(hasShaGroup).annotate({
+      description:
+        "The pattern the finish comment's body must match to say the pull request is ready, with a named group `sha` for the head it was judged at (at least 7 characters); absent, the line after the finish marker must start with the ready verdict and the head.",
+      examples: [RegExpTextSchema.make('^Reviewed and ready at (?<sha>[0-9a-f]{7,40})$')],
+    }),
+  ),
   readyVerdict: Schema.NonEmptyString.annotate({
     description: 'The word the line after the finish marker starts with when the pull request is ready, followed by the head it was judged at (`ready 3f2c1a9`, at least 7 characters).',
     examples: ['ready'],

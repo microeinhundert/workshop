@@ -78,7 +78,7 @@ const protectedPlaces = Effect.fnUntraced(function* (input: HookInput) {
  * The step that clears a refused write into an area.
  */
 const refusalFix = (area: ProtectedArea, file: string) => {
-  return `Leave ${file} as it is and hand the change to the person running the session; reading it is unaffected. Only they may let the agent write ${describeArea(area)}: with \`${area}: false\` in the options of the \`self-protection\` entry of the harness configuration, or through an override that entry declares.`;
+  return `Leave ${file} as it is and hand the change to the person running the session; reading it is unaffected. Only they may change ${describeArea(area)}: they edit the harness configuration and run \`harness-kit settings sync\`.`;
 };
 
 /**

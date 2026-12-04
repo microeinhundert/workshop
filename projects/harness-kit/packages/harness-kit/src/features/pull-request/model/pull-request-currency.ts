@@ -1,8 +1,8 @@
-import { Array, DateTime, Function, Option, pipe, String } from 'effect';
+import { Array, DateTime, Function, Option, pipe, Record, String } from 'effect';
 
 import type { PullRequest, ReviewThread } from '#src/features/forge/model/forge-records.ts';
-import type { PrCurrentOptions } from '#src/features/pull-request/model/pull-request-options.ts';
-import { checkedRegExp } from '#src/shared/model/regexp-text.ts';
+import { AUTHOR_TOKEN, type PrCurrentOptions } from '#src/features/pull-request/model/pull-request-options.ts';
+import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts';
 
 /**
  * A touched branch with its open pull request and what git says of it: the branch's tip, whether it is checked out in
@@ -183,6 +183,13 @@ const verdictLine = (body: string, marker: string) => {
 };
 
 /**
+ * Whether a head a finish comment names is at least 7 characters and the start of the pull request's head.
+ */
+const namesHead = (named: string, headSha: string) => {
+  return named.length >= MIN_HEAD && pipe(headSha, String.startsWith(named));
+};
+
+/**
  * Whether a verdict line says ready at the given head: the ready word, then a head of at least 7 characters the
  * pull request's head starts with.
  */
@@ -190,25 +197,71 @@ const readyAt = (line: string, headSha: string, options: PrCurrentOptions) => {
   const words = String.split(line, ' ');
 
   const head = Option.filter(Array.get(words, 1), (named) => {
-    return named.length >= MIN_HEAD && pipe(headSha, String.startsWith(named));
+    return namesHead(named, headSha);
   });
 
   return Option.contains(Array.get(words, 0), options.readyVerdict) && Option.isSome(head);
 };
 
 /**
- * Whether a draft's finish comment, written by its author, says on the line after the marker that it is ready at its
+ * Whether the finish comment's body matches the finish pattern with a `sha` group that names the head.
+ */
+const matchesPattern = (body: string, pattern: RegExpText, headSha: string) => {
+  return pipe(
+    body,
+    String.match(checkedRegExp(pattern)),
+    Option.flatMapNullishOr((match) => {
+      return match.groups;
+    }),
+    Option.flatMap(Record.get('sha')),
+    Option.exists((named) => {
+      return namesHead(named, headSha);
+    }),
+  );
+};
+
+/**
+ * Whether a finish comment says the pull request is ready at its current head: by the finish pattern when one is
+ * configured, else on the line after the marker.
+ */
+const saysReady = (body: string, headSha: string, options: PrCurrentOptions) => {
+  return Option.match(Option.fromUndefinedOr(options.finishPattern), {
+    onNone: () => {
+      return Option.exists(verdictLine(body, options.finishMarker), (line) => {
+        return readyAt(line, headSha, options);
+      });
+    },
+    onSome: (pattern) => {
+      return matchesPattern(body, pattern, headSha);
+    },
+  });
+};
+
+/**
+ * Whether a login may finish the pull request: it is one of `finishAuthors`, or the pull request's author and the list
+ * has the token `author`.
+ */
+const mayFinish = (login: string, pullRequest: PullRequest, options: PrCurrentOptions) => {
+  return Array.some(options.finishAuthors, (allowed) => {
+    if (allowed === AUTHOR_TOKEN) {
+      return login === pullRequest.author;
+    }
+
+    return allowed === login;
+  });
+};
+
+/**
+ * Whether a draft's finish comment, written by one of `finishAuthors` (by default its author), says it is ready at its
  * current head.
  */
 const isFinished = (pullRequest: PullRequest, options: PrCurrentOptions) => {
   const finish = Option.filter(pullRequest.finish, (comment) => {
-    return comment.author === pullRequest.author;
+    return mayFinish(comment.author, pullRequest, options);
   });
 
   const ready = Option.exists(finish, (comment) => {
-    return Option.exists(verdictLine(comment.body, options.finishMarker), (line) => {
-      return readyAt(line, pullRequest.headSha, options);
-    });
+    return saysReady(comment.body, pullRequest.headSha, options);
   });
 
   return pullRequest.draft && ready;

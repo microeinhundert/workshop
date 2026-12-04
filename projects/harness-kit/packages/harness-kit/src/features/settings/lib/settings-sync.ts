@@ -9,7 +9,7 @@ import type { PackageManagerFailure } from '#src/features/package-manager/model/
 import { modulePaths, type ProjectPackageManager } from '#src/features/package-manager/model/package-manager-layout.ts';
 import { repositoryRoot } from '#src/features/project/api/repository-root.ts';
 import { readSettings, writeSettings } from '#src/features/settings/api/settings-file.ts';
-import { type HookBin, hookDrift, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
+import { DEFAULT_RUNTIME, type HookBin, hookDrift, type HookTarget, KIT_BIN, KIT_PACKAGE, pluginTarget, PROJECT_TARGET, syncHooks } from '#src/features/settings/model/hook-settings.ts';
 import { SettingsConfigBroken, SettingsDrifted, SettingsScopeConflict } from '#src/features/settings/model/settings-failures.ts';
 
 /**
@@ -194,6 +194,18 @@ const kitInstall = Effect.fnUntraced(function* (root: string, manager: ProjectPa
 });
 
 /**
+ * Where the hook entries of a place find the kit and which Node program they run: the given bin and install command,
+ * and the configuration's `hookRuntime`, else `node`.
+ */
+const configuredTarget = (target: HookTarget, hookRuntime: Option.Option<string>, kit: Pick<HookTarget, 'bin' | 'install'>): HookTarget => {
+  return {
+    ...target,
+    ...kit,
+    runtime: Option.getOrElse(hookRuntime, Function.constant(DEFAULT_RUNTIME)),
+  };
+};
+
+/**
  * The settings file of the scope, as it is (with its JSON) and as it is once synced with its configuration, beside the configuration
  * itself and the project's package manager, which lays out where the hooks find the kit; fails with
  * `SettingsConfigBroken` when the configuration cannot be used or the package manager cannot be named.
@@ -213,11 +225,10 @@ export const settingsOf = Effect.fn('settingsOf')(function* (scope: SettingsScop
   const install = yield* kitInstall(place.root, manager, config.hookBin);
   const read = yield* readSettings(place.file);
 
-  const target: HookTarget = {
-    ...place.target,
+  const target = configuredTarget(place.target, config.hookRuntime, {
     bin: install.bin,
     install: manager.install,
-  };
+  });
 
   return {
     config,

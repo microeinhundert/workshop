@@ -4,8 +4,8 @@ import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
 import { allowFilePath } from '#src/features/config/lib/policy-override.ts';
 import { commandStart } from '#src/features/git/lib/command-start.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
-import { gapFixes, type IssueGaps } from '#src/features/tracker-fields/model/gap-fixes.ts';
+import { type Decision, DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
+import { type FieldHints, gapFixes, type IssueGaps } from '#src/features/tracker-fields/model/gap-fixes.ts';
 import { CHECKED_FIELDS, decodeRequiredFields, issueGaps, mergedFields } from '#src/features/tracker-fields/model/required-fields.ts';
 import { OverrideFileUnreadable } from '#src/features/tracker-fields/model/tracker-fields-failures.ts';
 import type { RequiredFields, TrackerFieldsOptions } from '#src/features/tracker-fields/model/tracker-fields-options.ts';
@@ -210,7 +210,7 @@ const writtenIssues = (keys: readonly string[]) => {
 /**
  * The answer to the issues a write touched: a refusal with a fix per gap when one is incomplete, else an allow.
  */
-const answerWrite = Effect.fnUntraced(function* (keys: readonly [string, ...string[]], fields: RequiredFields) {
+const answerWrite = Effect.fnUntraced(function* (keys: readonly [string, ...string[]], fields: RequiredFields, hints: FieldHints) {
   const issues = yield* writtenIssues(keys);
   const checked = yield* writtenGaps(issues, fields);
 
@@ -222,8 +222,19 @@ const answerWrite = Effect.fnUntraced(function* (keys: readonly [string, ...stri
     return ALLOW;
   }
 
+  const fixes = gapFixes(incomplete, hints);
+
   const refusal: Decision = DecisionSchema.cases.Deny.make({
-    fix: gapFixes(incomplete),
+    ...ownFixWhen(fixes.custom),
+    facts: {
+      key: Array.join(
+        Array.map(incomplete, ({ issue }) => {
+          return issue.key;
+        }),
+        ', ',
+      ),
+    },
+    fix: fixes.text,
     reason: 'The write landed, but the tracker is not true yet: these issues are in progress and incomplete.',
   });
 
@@ -263,6 +274,6 @@ export const trackerFieldsRule = (options: TrackerFieldsOptions): RuleRun => {
 
     const fields = yield* requiredFields(options, input);
 
-    return yield* answerWrite(keys, fields);
+    return yield* answerWrite(keys, fields, options.hints ?? {});
   });
 };

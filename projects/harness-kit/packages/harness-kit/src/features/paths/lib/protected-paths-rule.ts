@@ -1,7 +1,7 @@
 import { Array, Effect, Function, Option, pipe, Predicate, String } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
-import { type Decision, DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { type Decision, DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
 import type { ProtectedPathsOptions } from '#src/features/paths/lib/protected-paths-constructor.ts';
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
@@ -162,6 +162,7 @@ const substitutedRefusal = (options: ProtectedPathsOptions, found: ShellWrites) 
     }),
     (write) => {
       return DecisionSchema.cases.Deny.make({
+        ...ownFixWhen(Predicate.isNotUndefined(options.hint)),
         fix: `Write the target path out without an expansion, so harness-kit can tell where it lies. ${refusalFix(options)}`,
         reason: `${write.form} writes to a path an expansion builds, which harness-kit cannot resolve; what it may expand to names a protected path (${Array.join(options.paths, ', ')}).`,
       });
@@ -177,6 +178,7 @@ const rawRefusal = (options: ProtectedPathsOptions, found: ShellWrites) => {
   return Option.as(
     Option.liftPredicate(found.unparsed, Function.constant(rawMention(options, found.unparsed))),
     DecisionSchema.cases.Deny.make({
+      ...ownFixWhen(Predicate.isNotUndefined(options.hint)),
       fix: `Write the command so the shell parser reads it completely (close every quote and substitution). ${refusalFix(options)}`,
       reason: `harness-kit could not parse the command completely and matched its raw text: it names a protected path (${Array.join(options.paths, ', ')}) next to a word that may write it.`,
     }),
@@ -218,6 +220,7 @@ const protectedPathsDecision = (options: ProtectedPathsOptions) => {
 
     if (Option.isSome(write)) {
       return DecisionSchema.cases.Deny.make({
+        ...ownFixWhen(Predicate.isNotUndefined(options.hint)),
         fix: refusalFix(options),
         reason: `${write.value.form} would write ${write.value.path}, which this configuration protects from shell writes (${Array.join(options.paths, ', ')}).`,
       });

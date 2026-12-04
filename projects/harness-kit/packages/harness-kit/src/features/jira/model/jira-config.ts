@@ -24,7 +24,7 @@ const NamesSchema = Schema.Record(Schema.String, Schema.String);
 
 /**
  * What counts as a write to Jira, as `capabilities` reports it: the names of MCP tools that write
- * (`mcp__atlassian__editJiraIssue`, or a prefix ending in `*`), and regular expressions of command lines that write to
+ * (`mcp__atlassian__editJiraIssue`, or a name with `*` for any run of characters), and regular expressions of command lines that write to
  * Jira or create an issue in it.
  */
 const JiraWritesSchema = Schema.Struct({

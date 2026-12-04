@@ -181,13 +181,14 @@ const byHead = (pullRequest: Option.Option<PullRequest>): PullRequests => {
 };
 
 /**
- * The currency check's answer to a stop (after the given calls) in the working copy, with the branch's pull request:
- * what the forge was asked while recording and in all, and a way to stop again.
+ * The currency check's answer to a stop in the working copy, with the branch's pull request, under the given calls and
+ * options.
  */
-export const currentAnswer = Effect.fnUntraced(function* (root: string, pullRequest: Option.Option<PullRequest>, calls: readonly HookInput[] = []) {
+const answerUnder = Effect.fnUntraced(function* (root: string, pullRequest: Option.Option<PullRequest>, under: { readonly calls: readonly HookInput[]; readonly options: Schema.Json }) {
+  const { calls, options } = under;
   const stop = yield* stopWith(root);
   const { asked, forge } = yield* pullRequest.pipe(byHead, pullRequestForge);
-  const rule = yield* handOffRule('pull-request', CURRENT);
+  const rule = yield* handOffRule('pull-request', options);
 
   /**
    * Runs the check on one call, on the stand-ins.
@@ -214,3 +215,24 @@ export const currentAnswer = Effect.fnUntraced(function* (root: string, pullRequ
     stop,
   };
 });
+
+/**
+ * The currency check's answer to a stop (after the given calls) in the working copy, with the branch's pull request:
+ * what the forge was asked while recording and in all, and a way to stop again.
+ */
+export const currentAnswer = (root: string, pullRequest: Option.Option<PullRequest>, calls: readonly HookInput[] = []) => {
+  return answerUnder(root, pullRequest, {
+    calls,
+    options: CURRENT,
+  });
+};
+
+/**
+ * The currency check's answer to a stop under the given options of the pull request checks.
+ */
+export const currentAnswerUnder = (root: string, pullRequest: Option.Option<PullRequest>, options: Schema.Json) => {
+  return answerUnder(root, pullRequest, {
+    calls: [],
+    options,
+  });
+};

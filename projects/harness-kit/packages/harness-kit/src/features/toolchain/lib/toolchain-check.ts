@@ -1,15 +1,18 @@
-import { Array, Effect, Function, Option, pipe, type Predicate, Schema, String } from 'effect';
+import { Array, Effect, Function, Match, Option, Path, pipe, Predicate, Result, Schema, String } from 'effect';
 
+import { isConfigRelative } from '#src/features/config/lib/declared-path.ts';
 import { variableSource } from '#src/features/config/lib/policy-override.ts';
+import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { PolicyId } from '#src/features/hook/model/policy.ts';
 import { sessionFolder } from '#src/features/project/api/repository-root.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { stateName } from '#src/features/session/model/state-name.ts';
-import { findProgram, nearestPinFile, searchPath, versionOutput } from '#src/features/toolchain/api/installed-tools.ts';
-import { isBlocking, type RequiredTool, type ToolchainSettings, type ToolPin, type ValuePin, ValuePinSchema } from '#src/features/toolchain/model/toolchain-options.ts';
-import { installedVersion, pinnedVersion, versionMatches } from '#src/features/toolchain/model/version-pin.ts';
+import { findProgram, nearestPinFile, pinFileAt, searchPath, versionOutput } from '#src/features/toolchain/api/installed-tools.ts';
+import { isBlocking, type RequiredTool, type ToolchainSettings, type ToolPin, type ValuePin, ValuePinSchema, type VersionCommand, versionCommands } from '#src/features/toolchain/model/toolchain-options.ts';
+import { installedVersion, pinnedVersion, versionVerdict } from '#src/features/toolchain/model/version-pin.ts';
+import { checkedRegExp, type RegExpText } from '#src/shared/model/regexp-text.ts';
 
 /**
  * The session state entry that records a pin's mismatch, which refuses the session's prompts while it stands: named by
@@ -61,14 +64,46 @@ interface ExpectedVersion {
 const isValuePin: Predicate.Refinement<ToolPin, ValuePin> = Schema.is(ValuePinSchema);
 
 /**
- * The version a pin expects: the configured `expect`, or the nearest pin file from the session's folder up to the
- * repository root; none when the file is missing or names no version.
+ * The version in a pin file's text: the first group of the pin's `pattern` when it has one, else the first run of dotted
+ * numbers; none when the pattern does not match or the text names no version.
  */
-const expectedVersion = Effect.fnUntraced(function* (pin: ToolPin, cwd: string) {
+const versionIn = (text: string, pattern: Option.Option<RegExpText>) => {
+  return Option.match(pattern, {
+    onNone: () => {
+      return pinnedVersion(text);
+    },
+    onSome: (written) => {
+      return pipe(text, String.match(checkedRegExp(written)), Option.flatMap(Array.get(1)), Option.filter(Predicate.isString), Option.flatMap(pinnedVersion));
+    },
+  });
+};
+
+/**
+ * The pin file of a pin: the file at the path relative to the configuration that names the pin when it starts with
+ * `./` or `../` (and the configuration's folder is known), else the nearest of that name from the session's folder up
+ * to the repository root; none when the file is missing.
+ */
+const pinFile = Effect.fnUntraced(function* (file: string, cwd: string, configFolder: Option.Option<string>) {
+  const path = yield* Path.Path;
   const projectResolver = yield* ProjectResolver;
   const root = yield* projectResolver.repositoryRoot(Option.some(cwd));
   const session = yield* sessionFolder(Option.some(cwd));
 
+  if (isConfigRelative(file) && Option.isSome(configFolder)) {
+    return yield* pinFileAt(path.resolve(configFolder.value, file));
+  }
+
+  return yield* nearestPinFile(file, {
+    root,
+    session,
+  });
+});
+
+/**
+ * The version a pin expects: the configured `expect`, or the version in its pin file; none when the file is missing or
+ * names no version.
+ */
+const expectedVersion = Effect.fnUntraced(function* (pin: ToolPin, check: PinCheck) {
   if (isValuePin(pin)) {
     return Option.map(pinnedVersion(pin.expect), (version): ExpectedVersion => {
       return {
@@ -78,13 +113,10 @@ const expectedVersion = Effect.fnUntraced(function* (pin: ToolPin, cwd: string) 
     });
   }
 
-  const found = yield* nearestPinFile(pin.expectFromFile, {
-    root,
-    session,
-  });
+  const found = yield* pinFile(pin.expectFromFile, check.cwd, check.configFolder);
 
   return Option.flatMap(found, ({ file, text }) => {
-    return Option.map(pinnedVersion(text), (version): ExpectedVersion => {
+    return Option.map(versionIn(text, Option.fromUndefinedOr(pin.pattern)), (version): ExpectedVersion => {
       return {
         source: file,
         version,
@@ -97,6 +129,7 @@ const expectedVersion = Effect.fnUntraced(function* (pin: ToolPin, cwd: string) 
  * What a pin is checked with: the session's folder, whether the override is on, the `PATH` and the settings.
  */
 interface PinCheck {
+  readonly configFolder: Option.Option<string>;
   readonly cwd: string;
   readonly entryId: PolicyId;
   readonly override: boolean;
@@ -148,42 +181,100 @@ interface PinFinding {
 }
 
 /**
- * Compares the version an installed tool prints with its pin: nothing when it matches, a line when it prints no
- * version, the mismatch otherwise.
+ * The version a version command prints: none when it exits with anything but 0 or prints none.
  */
-const installedFinding = Effect.fnUntraced(function* (pin: ToolPin, check: PinCheck, expected: ExpectedVersion) {
-  const output = yield* versionOutput(pin.versionCommand, check.pathValue);
-  const installed = installedVersion(output);
+const printedVersion = Effect.fnUntraced(function* (command: VersionCommand, pathValue: Option.Option<string>) {
+  const output = yield* versionOutput(command, pathValue);
+
+  return Option.flatMap(output, installedVersion);
+});
+
+/**
+ * The version the first of the given version commands that exits 0 and prints one gives, the later ones left unrun;
+ * none when no command does.
+ */
+const firstVersion = (commands: readonly VersionCommand[], pathValue: Option.Option<string>) => {
+  return Effect.findFirstFilter(commands, (command) => {
+    return Effect.map(printedVersion(command, pathValue), Result.fromOption(Function.constVoid));
+  });
+};
+
+/**
+ * A version command as a message names it.
+ */
+const namedCommand = (command: VersionCommand): string => {
+  return `\`${Array.join(command, ' ')}\``;
+};
+
+/**
+ * What an installed tool's version is compared with: the version its pin expects, and the version commands that are
+ * installed, which read it.
+ */
+interface PinReading {
+  readonly commands: readonly VersionCommand[];
+  readonly expected: ExpectedVersion;
+}
+
+/**
+ * Compares the version an installed tool prints with its pin: nothing when it matches, a note when a newer version of
+ * the same major is accepted, a line when no command prints a version, the mismatch otherwise.
+ */
+const installedFinding = Effect.fnUntraced(function* (pin: ToolPin, check: PinCheck, reading: PinReading) {
+  const { commands, expected } = reading;
+  const installed = yield* firstVersion(commands, check.pathValue);
 
   if (Option.isNone(installed)) {
     return Option.some<PinFinding>({
       record: false,
-      text: `\`${Array.join(pin.versionCommand, ' ')}\` printed no version, so the ${pin.name} version check is skipped.`,
+      text: `${Array.join(Array.map(commands, namedCommand), ', ')} printed no version, so the ${pin.name} version check is skipped.`,
     });
   }
 
-  if (versionMatches(pin.match ?? 'exact', installed.value, expected.version)) {
-    return Option.none<PinFinding>();
-  }
-
-  return Option.some<PinFinding>({
-    record: isBlocking(pin) && !check.override,
-    text: `${pin.name} ${installed.value} is installed, but ${expected.source} pins ${pin.name} ${expected.version}.${consequence(pin, check, expected.version)}`,
-  });
+  return Match.value(versionVerdict(pin.match ?? 'exact', installed.value, expected.version)).pipe(
+    Match.when('same', () => {
+      return Option.none<PinFinding>();
+    }),
+    Match.when('newer', () => {
+      return Option.some<PinFinding>({
+        record: false,
+        text: `${pin.name} ${installed.value} is installed and ${expected.source} pins ${pin.name} ${expected.version}: a newer version of the same major is accepted.`,
+      });
+    }),
+    Match.when('different', () => {
+      return Option.some<PinFinding>({
+        record: isBlocking(pin) && !check.override,
+        text: `${pin.name} ${installed.value} is installed, but ${expected.source} pins ${pin.name} ${expected.version}.${consequence(pin, check, expected.version)}`,
+      });
+    }),
+    Match.exhaustive,
+  );
 });
 
 /**
- * Compares a pinned tool's installed version with its pin: nothing when the tool is not installed or nothing pins it.
+ * The version commands of a pin whose program is installed.
+ */
+const installedCommands = (pin: ToolPin, pathValue: Option.Option<string>) => {
+  return Effect.filter(versionCommands(pin), (command) => {
+    return Effect.map(findProgram(Array.headNonEmpty(command), pathValue), Option.isSome);
+  });
+};
+
+/**
+ * Compares a pinned tool's installed version with its pin: nothing when none of its version commands is installed or
+ * nothing pins it.
  */
 const pinFinding = Effect.fnUntraced(function* (pin: ToolPin, check: PinCheck) {
-  const expected = yield* expectedVersion(pin, check.cwd);
-  const program = yield* findProgram(Array.headNonEmpty(pin.versionCommand), check.pathValue);
+  const expected = yield* expectedVersion(pin, check);
+  const commands = yield* installedCommands(pin, check.pathValue);
 
-  if (Option.isNone(expected) || Option.isNone(program)) {
+  if (Option.isNone(expected) || !Array.isReadonlyArrayNonEmpty(commands)) {
     return Option.none<PinFinding>();
   }
 
-  return yield* installedFinding(pin, check, expected.value);
+  return yield* installedFinding(pin, check, {
+    commands,
+    expected: expected.value,
+  });
 });
 
 /**
@@ -213,7 +304,7 @@ const checkPin = Effect.fnUntraced(function* (input: HookInput, pin: ToolPin, ch
  * on another version than its pin (recorded, so the session's prompts are refused, unless the override is on or the
  * pin does not block) and each version command that printed no version.
  */
-export const toolchainContexts = Effect.fn('toolchainContexts')(function* (input: HookInput, settings: ToolchainSettings, entryId: PolicyId) {
+export const toolchainContexts = Effect.fn('toolchainContexts')(function* (input: HookInput, settings: ToolchainSettings, entry: ConstructedEntry) {
   const pathValue = yield* searchPath;
   const override = yield* overrideIsOn(settings);
 
@@ -231,8 +322,9 @@ export const toolchainContexts = Effect.fn('toolchainContexts')(function* (input
     settings.pins,
     (pin) => {
       return checkPin(input, pin, {
+        configFolder: entry.configFolder,
         cwd: input.cwd,
-        entryId,
+        entryId: entry.id,
         override,
         pathValue,
         settings,

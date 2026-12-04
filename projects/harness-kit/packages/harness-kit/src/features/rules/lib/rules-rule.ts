@@ -6,7 +6,7 @@ import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-
 import { sessionFolder } from '#src/features/project/api/repository-root.ts';
 import type { ProjectUnresolved } from '#src/features/project/model/project-failures.ts';
 import { ProjectResolver } from '#src/features/project/model/project-resolver.ts';
-import { refillTarget, type RuleFile, ruleFilesIn, skipReason } from '#src/features/rules/api/rule-files.ts';
+import { type ChangedRule, refillTarget, type RuleFile, ruleFilesIn, skipReason } from '#src/features/rules/api/rule-files.ts';
 import { targetIgnoreWarning } from '#src/features/rules/api/target-ignore.ts';
 import { type AppliedSource, appliedSources, type RepositoryTraits, type RulesOptions, type RulesSettings, rulesSettings } from '#src/features/rules/model/rules-options.ts';
 import { sessionStartRule } from '#src/features/session/lib/session-start-check.ts';
@@ -173,10 +173,66 @@ const applicableFiles = Effect.fnUntraced(function* (cwd: string, settings: Rule
 });
 
 /**
- * The contexts of a rules sync in the session's folder: why it wrote nothing, the problems it met and the warning when
- * git does not ignore its target; none when it wrote every rule quietly.
+ * The size of a text in bytes, as UTF-8.
  */
-export const rulesContexts = Effect.fn('rulesContexts')(function* (input: HookInput, settings: RulesSettings, configFolder: Option.Option<string>) {
+const byteSize = (text: string): number => {
+  return new TextEncoder().encode(text).length;
+};
+
+/**
+ * The rules that fit the budget, in order, and the rest: the first rule that would pass the budget and every one after
+ * it are left out.
+ */
+const withinBudget = (changed: readonly ChangedRule[], budget: number) => {
+  const fitting = pipe(
+    changed,
+    Array.map((rule) => {
+      return byteSize(rule.text);
+    }),
+    Array.scan(0, (used, size) => {
+      return used + size;
+    }),
+    Array.drop(1),
+    Array.takeWhile((used) => {
+      return used <= budget;
+    }),
+  );
+
+  return Array.splitAt(changed, fitting.length);
+};
+
+/**
+ * The context that announces the new or changed rules: the text of each up to the budget, then the names of the rest;
+ * none when no rule is new or changed or announcing is off.
+ */
+const announcement = (settings: RulesSettings, changed: readonly ChangedRule[]): Option.Option<string> => {
+  if (!settings.announceChanged || Array.isReadonlyArrayEmpty(changed)) {
+    return Option.none();
+  }
+
+  const [shown, left] = withinBudget(changed, settings.announceBudget);
+
+  const texts = Array.map(shown, (rule) => {
+    return `${settings.target}/${rule.destination}:\n\n${rule.text}`;
+  });
+
+  const names = Array.join(
+    Array.map(left, (rule) => {
+      return rule.destination;
+    }),
+    ', ',
+  );
+
+  const omitted = Array.isReadonlyArrayNonEmpty(left) ? [`Not shown, past the budget of ${settings.announceBudget} bytes: ${names}. Read them in ${settings.target}.`] : [];
+
+  return Option.some(Array.join(['These rules are new or changed since the last sync; follow their new text.', ...texts, ...omitted], '\n\n'));
+};
+
+/**
+ * The contexts of a rules sync in the session's folder: why it wrote nothing, the problems it met, the new or changed
+ * rules when announced, and the warning when git does not ignore its target; none when it wrote every rule quietly.
+ */
+export const rulesContexts = Effect.fn('rulesContexts')(function* (input: HookInput, settings: RulesSettings, entry: ConstructedEntry) {
   const path = yield* Path.Path;
   const folder = yield* sessionFolder(Option.some(input.cwd));
   const skip = yield* skipReason(folder);
@@ -185,11 +241,11 @@ export const rulesContexts = Effect.fn('rulesContexts')(function* (input: HookIn
     return [`${skip.value}, so no rules were written.`];
   }
 
-  const { files, problems } = yield* applicableFiles(input.cwd, settings, configFolder);
-  yield* refillTarget(path.join(folder, settings.target), files);
+  const { files, problems } = yield* applicableFiles(input.cwd, settings, entry.configFolder);
+  const changed = yield* refillTarget(path.join(folder, settings.target), files, entry.id);
   const warning = yield* targetIgnoreWarning(folder, settings.target, settings.ignore);
 
-  return [...problems, ...Option.toArray(warning)];
+  return [...problems, ...Option.toArray(announcement(settings, changed)), ...Option.toArray(warning)];
 });
 
 /**
@@ -200,7 +256,7 @@ const unsyncedRules = (root: string, reason: string): string => {
 };
 
 /**
- * The rules Policy's rule for the given options: at a session start, refills the target with the rules that apply.
+ * The rules Policy's rule for the given options: at a session start, refills the target with the rules that apply, removing only the files it wrote before.
  */
 export const rulesRule = (options: RulesOptions, entry: ConstructedEntry): RuleRun => {
   const settings = rulesSettings(options);
@@ -209,7 +265,7 @@ export const rulesRule = (options: RulesOptions, entry: ConstructedEntry): RuleR
     return sessionStartRule(
       {
         check: () => {
-          return rulesContexts(input, settings, entry.configFolder);
+          return rulesContexts(input, settings, entry);
         },
         unchecked: unsyncedRules,
       },

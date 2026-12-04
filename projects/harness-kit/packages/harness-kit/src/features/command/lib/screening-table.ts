@@ -1,33 +1,28 @@
-import { Array, Effect, FileSystem, Option, Path, pipe, Predicate, Schema, String } from 'effect';
+import { Array, Effect, FileSystem, Option, Predicate, Schema } from 'effect';
 
 import { ProductionListInvalid } from '#src/features/command/model/command-failures.ts';
 import type { ScreeningTable } from '#src/features/command/model/command-judgement.ts';
 import { overrideItems } from '#src/features/command/model/command-lists.ts';
 import type { CommandList, CommandListFile, CommandTable, ProductionList } from '#src/features/command/model/command-table.ts';
+import { declaredPath } from '#src/features/config/lib/declared-path.ts';
 import { allowFilePath, userAllowFile } from '#src/features/config/lib/policy-override.ts';
+import type { ConstructedEntry } from '#src/features/config/model/policy-constructor.ts';
 import type { HookInput } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import type { PolicyOverride } from '#src/features/hook/model/policy.ts';
 import { PolicyRoot } from '#src/features/project/model/policy-root.ts';
 import { listLines } from '#src/shared/model/list-lines.ts';
 import { type RegExpText, RegExpTextSchema } from '#src/shared/model/regexp-text.ts';
 
 /**
- * The prefix that names a file in the home folder.
+ * The path of a list file: in the home folder (`~/`), relative to the folder of the configuration file that names the
+ * entry (`./`, `../`), else relative to the Policy's root or absolute.
  */
-const HOME_PREFIX = '~/';
-
-/**
- * The path of a list file: in the home folder (`~/`), else relative to the Policy's root or absolute.
- */
-const listFilePath = Effect.fnUntraced(function* (file: string) {
-  const path = yield* Path.Path;
+const listFilePath = Effect.fnUntraced(function* (file: string, configFolder: Option.Option<string>) {
   const { root } = yield* PolicyRoot;
 
-  if (pipe(file, String.startsWith(HOME_PREFIX))) {
-    return yield* allowFilePath(file);
-  }
-
-  return path.resolve(root, file);
+  return yield* declaredPath(file, {
+    configFolder,
+    fallback: root,
+  });
 });
 
 /**
@@ -39,9 +34,9 @@ const decodePatterns = Schema.decodeUnknownEffect(Schema.Array(RegExpTextSchema)
  * The entries of a list file, with its path. A list file that cannot be read fails the Policy, which its fail mode
  * answers.
  */
-const listFile = Effect.fnUntraced(function* (list: CommandListFile) {
+const listFile = Effect.fnUntraced(function* (list: CommandListFile, configFolder: Option.Option<string>) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const path = yield* listFilePath(list.file);
+  const path = yield* listFilePath(list.file, configFolder);
   const text = yield* fileSystem.readFileString(path);
 
   return {
@@ -53,7 +48,7 @@ const listFile = Effect.fnUntraced(function* (list: CommandListFile) {
 /**
  * The items of a list: as written, or the entries of its list file.
  */
-const listOf = Effect.fnUntraced(function* (list: CommandList | undefined) {
+const listOf = Effect.fnUntraced(function* (list: CommandList | undefined, configFolder: Option.Option<string>) {
   if (Predicate.isUndefined(list)) {
     return Array.empty<RegExpText>();
   }
@@ -62,7 +57,7 @@ const listOf = Effect.fnUntraced(function* (list: CommandList | undefined) {
     return list;
   }
 
-  const { lines } = yield* listFile(list);
+  const { lines } = yield* listFile(list, configFolder);
 
   return lines;
 });
@@ -72,7 +67,7 @@ const listOf = Effect.fnUntraced(function* (list: CommandList | undefined) {
  * file, each checked to be a regular expression; a line that is not one fails the Policy with
  * `ProductionListInvalid`, naming the file.
  */
-const productionOf = Effect.fnUntraced(function* (list: ProductionList | undefined) {
+const productionOf = Effect.fnUntraced(function* (list: ProductionList | undefined, configFolder: Option.Option<string>) {
   if (Predicate.isUndefined(list)) {
     return Array.empty<RegExpText>();
   }
@@ -81,7 +76,7 @@ const productionOf = Effect.fnUntraced(function* (list: ProductionList | undefin
     return list;
   }
 
-  const { lines, path } = yield* listFile(list);
+  const { lines, path } = yield* listFile(list, configFolder);
 
   return yield* decodePatterns(lines).pipe(
     Effect.mapError((error) => {
@@ -115,7 +110,9 @@ const overrideLines = Effect.fnUntraced(function* (allowFile: Option.Option<stri
 /**
  * The table with its lists read, and the allow items the user's allow file (`override.allowFile`) adds to it.
  */
-export const screeningOf = Effect.fnUntraced(function* (table: CommandTable, override: Option.Option<PolicyOverride>, input: HookInput) {
+export const screeningOf = Effect.fnUntraced(function* (table: CommandTable, entry: Pick<ConstructedEntry, 'configFolder' | 'override'>, input: HookInput) {
+  const { configFolder, override } = entry;
+
   const allowFile = Option.flatMap(override, ({ allowFile: file }) => {
     return Option.fromUndefinedOr(file);
   });
@@ -124,12 +121,12 @@ export const screeningOf = Effect.fnUntraced(function* (table: CommandTable, ove
   const shownFile = yield* Effect.transposeOption(Option.map(allowFile, allowFilePath));
 
   const screening: ScreeningTable = {
-    allow: yield* listOf(table.allow),
+    allow: yield* listOf(table.allow, configFolder),
     allowFile: shownFile,
-    deny: yield* listOf(table.deny),
-    local: yield* listOf(table.local),
+    deny: yield* listOf(table.deny, configFolder),
+    local: yield* listOf(table.local, configFolder),
     overrides: overrideItems(table, lines),
-    production: yield* productionOf(table.production),
+    production: yield* productionOf(table.production, configFolder),
     table,
   };
 

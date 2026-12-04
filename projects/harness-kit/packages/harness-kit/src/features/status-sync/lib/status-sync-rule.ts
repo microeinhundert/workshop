@@ -6,13 +6,13 @@ import { branchPullRequest } from '#src/features/forge/lib/branch-pull-request.t
 import type { PullRequest } from '#src/features/forge/model/forge-records.ts';
 import { Forge } from '#src/features/forge/model/forge.ts';
 import { type HookInput, HookInputSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
-import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
 import { SessionState } from '#src/features/session/api/session-state.ts';
 import { recordCommandClaims } from '#src/features/session/lib/command-claims.ts';
 import { type Objection, stopCheck, type StopInput } from '#src/features/session/lib/stop-check.ts';
 import type { ClaimingCommands } from '#src/features/session/model/claimed-commands.ts';
 import { decodeTouch, encodeTouch, type Touch } from '#src/features/session/model/touch.ts';
-import type { StatusSyncOptions } from '#src/features/status-sync/model/status-sync-options.ts';
+import { DEFAULT_TRANSITION_HINT, type StatusSyncOptions } from '#src/features/status-sync/model/status-sync-options.ts';
 import { branchIssueKey, type IssueStage, owedRole, type OwedStatus, owedStatusFix, owedStatusReason, owedStatusState, pullRequestStage } from '#src/features/status-sync/model/status-sync.ts';
 import { Tracker } from '#src/features/tracker/model/tracker.ts';
 import type { ExternalFailure } from '#src/shared/model/protocol-failures.ts';
@@ -159,6 +159,7 @@ const owedObjection = (owed: readonly OwedStatus[], options: StatusSyncOptions):
   const fixes = Array.join(Array.map(owed, owedStatusFix(options)), '\n');
 
   return {
+    ...ownFixWhen(options.transitionHint !== DEFAULT_TRANSITION_HINT),
     fix: `${fixes}\nIf an issue rightly stays where it is, say why in your hand-off and end the turn again.`,
     reason: Array.join(Array.map(owed, owedStatusReason), '\n'),
     state: Array.join(Array.map(owed, owedStatusState), '\n'),

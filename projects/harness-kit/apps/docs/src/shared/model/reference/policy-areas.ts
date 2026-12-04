@@ -31,9 +31,9 @@ export const POLICY_AREAS: readonly PolicyArea[] = [
     title: 'Commands',
   },
   {
-    guards: 'commits and pushes to shared branches, lost stashes, merges only people should make',
+    guards: 'commits and pushes to shared branches, lost stashes, sweeping stages of files other sessions left, merges only people should make',
     guide: 'policies/git-and-forge',
-    policies: ['branch-name', 'push-target', 'stash-safety', 'commit-subject', 'merge-method', 'readonly-agents', 'branch-switch', 'forge-guard'],
+    policies: ['branch-name', 'push-target', 'stash-safety', 'stage-scope', 'commit-subject', 'merge-method', 'readonly-agents', 'branch-switch', 'forge-guard'],
     title: 'Git and forge',
   },
   {
@@ -67,9 +67,9 @@ export const POLICY_AREAS: readonly PolicyArea[] = [
     title: 'Keep awake',
   },
   {
-    guards: 'a session on the wrong tool versions, rules missing from the agent’s context',
+    guards: 'a session on the wrong tool versions, an outdated plugin, rules missing from the agent’s context',
     guide: 'policies/toolchain-and-rules',
-    policies: ['toolchain', 'rules'],
+    policies: ['toolchain', 'plugin-freshness', 'rules'],
     title: 'Toolchain and rules',
   },
   {

@@ -60,6 +60,40 @@ const EXPLAINED_CONFIG = unindent`
 `;
 
 /**
+ * A configuration whose catalog lists the repository as a project of the kind `tool`, with a Policy limited to that kind
+ * and one limited to the kind `app`.
+ */
+const KINDS_CONFIG = unindent`
+  import { DecisionSchema, defineConfig } from '@microeinhundert/harness-kit';
+  import { Duration, Effect } from '@microeinhundert/harness-kit/effect';
+
+  const policy = (id: string, projectKind: string) => {
+    return {
+      events: ['PreToolUse'],
+      failMode: 'open',
+      id,
+      projectKind,
+      run: () => Effect.succeed(DecisionSchema.cases.Allow.make({})),
+      timeout: Duration.seconds(1),
+    } as const;
+  };
+
+  export default defineConfig({
+    policies: [policy('for-tools', 'tool'), policy('for-apps', 'app')],
+    projects: {
+      identity: { explicit: 'scripts' },
+      source: {
+        catalog: {
+          groups: { platform: { docs: { space: 'PLAT' }, notify: { channel: '#platform' }, tracker: { projects: ['PLAT'] } } },
+          kinds: { app: {}, tool: { stackless: true } },
+          projects: [{ group: 'platform', kind: 'tool', name: 'scripts' }],
+        },
+      },
+    },
+  });
+`;
+
+/**
  * A configuration whose one Policy writes the state entry `probe` from the session state of its context.
  */
 const STATE_WRITING_CONFIG = unindent`
@@ -122,6 +156,22 @@ layer(SESSION_STATE_LAYER, {
         'Not run: stop-check',
         'The hook exits with 2 and writes to standard error:\nPushing is not allowed here.\nFix: Open a pull request instead.',
       ]);
+    });
+  });
+
+  it.effect('says why an entry with a projectKind ran or was skipped by its kind', () => {
+    return Effect.gen(function* () {
+      const root = yield* configProject({
+        'harness.config.ts': KINDS_CONFIG,
+      });
+
+      yield* runHarnessKit(['explain'], hookPayloadOf(preToolUse('git status'))).pipe(inProject(root));
+
+      const lines = yield* TestConsole.logLines;
+      const printed = globalThis.String(lines);
+
+      assert.include(printed, 'Project kind: for-tools ran: the repository is of kind tool, which projectKind tool names');
+      assert.include(printed, 'Project kind: for-apps skipped: the repository is of kind tool, not app');
     });
   });
 

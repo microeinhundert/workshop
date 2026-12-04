@@ -2,12 +2,14 @@ import { LookupTable } from '@microeinhundert/effect-kit';
 import type { Location } from '@microeinhundert/harness-kit-shell-syntax';
 import { Array, Effect, Function, Option, pipe, Result } from 'effect';
 
+import { ForgeTarget } from '#src/features/forge/model/forge-target.ts';
 import { Forge, type ForgePort } from '#src/features/forge/model/forge.ts';
 import { bashRule, refusal } from '#src/features/git/lib/bash-guard.ts';
 import { folderLocation } from '#src/features/git/lib/command-start.ts';
 import { currentBranch } from '#src/features/git/lib/git-facts.ts';
 import type { BashCall } from '#src/features/git/model/bash-call.ts';
 import { firstPositional, forbidsAnywhere, forbidsOnto, ghPullRequestMerge, ghVerbArgs, gitMerge, type MergeMethod, type MergeMethodOptions, pullRequestNumber, type RequestedMerge } from '#src/features/git/model/merge-method.ts';
+import { ghNamedRepository } from '#src/features/github/model/gh-named-repository.ts';
 import { type GitCommand, gitCommands } from '#src/shared/model/git-commands.ts';
 import { type ScreenedCommand, screenedCommands } from '#src/shared/model/screened-commands.ts';
 
@@ -156,7 +158,8 @@ const pullRequestBase = Effect.fnUntraced(function* (subject: Option.Option<stri
     return Option.none<string>();
   }
 
-  const lookup = yield* namedPullRequest(forge.value, subject, Option.getOrElse(command.cwd, Function.constant(start.cwd)));
+  const folder = Option.getOrElse(command.cwd, Function.constant(start.cwd));
+  const lookup = yield* namedPullRequest(forge.value, subject, folder);
 
   return yield* Option.match(lookup, {
     onNone: () => {
@@ -164,6 +167,13 @@ const pullRequestBase = Effect.fnUntraced(function* (subject: Option.Option<stri
     },
     onSome: (pullRequest) => {
       return pullRequest.pipe(
+        Effect.provideService(
+          ForgeTarget,
+          ForgeTarget.of({
+            folder: Option.some(folder),
+            repository: ghNamedRepository(command.words, command.environment),
+          }),
+        ),
         Effect.map(({ base }) => {
           return Option.some(base);
         }),

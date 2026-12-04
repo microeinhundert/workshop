@@ -67,10 +67,12 @@ The exit code is 0 when the command is done, 1 when the tracker refused it, and 
 
 | Option          | What it holds                                                                       |
 | --------------- | ----------------------------------------------------------------------------------- |
-| `repository`    | `owner/name`                                                                        |
+| `repository`    | `owner/name`; when absent, `gh` infers it from the working copy of each call        |
 | `host`          | a GitHub Enterprise Server's host name; `github.com` when absent                    |
 | `timeoutMillis` | how long one `gh` call may take (10 seconds)                                        |
 | `finishMarker`  | the marker of the comment that says a pull request is finished (for `pull-request`) |
+
+Without `repository`, one configuration serves many repositories: each call asks `gh` for the repository of the working copy it runs in (`gh repo view`: `GH_REPO`, `gh repo set-default`, else the GitHub remote), once per working copy, and a command that names a repository with `--repo`, `-R` or `GH_REPO` is judged against that one. A working copy with no GitHub remote answers as if no forge were configured. A configured `repository` is used for every call except one a command names.
 
 The forge reads pull requests, their review threads, files and commits, and the repository's default branch. It classifies `gh` command lines as reading, writing, merging or approving, which [`forge-guard`](/docs/policies/git-and-forge) and `readonly-agents` use. Whatever it cannot read for sure counts as a write.
 

@@ -1,4 +1,4 @@
-import { Array, Effect, Function, Match, Option, Predicate, Schema, Stream, String, Tuple } from 'effect';
+import { Array, type Duration, Effect, Function, Match, Option, Predicate, Schema, Stream, String, Tuple } from 'effect';
 
 import type { PR_GET_OPERATION, PR_LIST_OPERATION } from '#src/features/forge/model/forge-operations.ts';
 import type { ForgeComment } from '#src/features/forge/model/forge-records.ts';
@@ -23,7 +23,17 @@ import { ExternalNotFound } from '#src/shared/model/protocol-failures.ts';
 /**
  * Where a GitHub forge works, with the marker of the comment that says a pull request is finished, if one is used.
  */
-export interface GitHubForgeConfig extends GitHubConnection {
+export interface GitHubForgeConfig {
+  readonly finishMarker: Option.Option<string>;
+  readonly host: Option.Option<string>;
+  readonly repository: Option.Option<string>;
+  readonly timeout: Duration.Duration;
+}
+
+/**
+ * A GitHub forge's connection once its repository is resolved for a call, with its finish marker.
+ */
+export interface ForgeConnection extends GitHubConnection {
   readonly finishMarker: Option.Option<string>;
 }
 
@@ -246,7 +256,7 @@ const allThreads = Effect.fn('allThreads')(function* (connection: GitHubConnecti
  * The newest comment that carries the finish marker: in the given page, else in the pages before it, read one at a time
  * until one carries it; none without a marker.
  */
-const finishComment = Effect.fn('finishComment')(function* (config: GitHubForgeConfig, read: PullRequestRead, newest: typeof GqlPullRequestCommentsSchema.Type) {
+const finishComment = Effect.fn('finishComment')(function* (config: ForgeConnection, read: PullRequestRead, newest: typeof GqlPullRequestCommentsSchema.Type) {
   if (Option.isNone(config.finishMarker)) {
     return Option.none<ForgeComment>();
   }
@@ -276,7 +286,7 @@ const finishComment = Effect.fn('finishComment')(function* (config: GitHubForgeC
  * A pull request as `pr_get` reads it from its first answer: every review thread, every comment of each, and its finish
  * comment, however many pages they take.
  */
-const fullPullRequest = Effect.fn('fullPullRequest')(function* (config: GitHubForgeConfig, pullRequest: typeof GqlPullRequestSchema.Type) {
+const fullPullRequest = Effect.fn('fullPullRequest')(function* (config: ForgeConnection, pullRequest: typeof GqlPullRequestSchema.Type) {
   const read: PullRequestRead = {
     number: pullRequest.number,
     operation: 'pr_get',
@@ -294,7 +304,7 @@ const fullPullRequest = Effect.fn('fullPullRequest')(function* (config: GitHubFo
 /**
  * The pull request of the given number.
  */
-const pullRequestByNumber = Effect.fn('pullRequestByNumber')(function* (config: GitHubForgeConfig, number: number) {
+const pullRequestByNumber = Effect.fn('pullRequestByNumber')(function* (config: ForgeConnection, number: number) {
   const answer = yield* readByNumber(config, 'pr_get', graphql(config, BY_NUMBER_QUERY, '-F', `number=${number}`));
 
   return yield* fullPullRequest(config, answer.data.repository.pullRequest);
@@ -303,7 +313,7 @@ const pullRequestByNumber = Effect.fn('pullRequestByNumber')(function* (config: 
 /**
  * The newest pull request of the given head branch; none is refused as `not_found`.
  */
-const pullRequestByBranch = Effect.fn('pullRequestByBranch')(function* (config: GitHubForgeConfig, branch: string) {
+const pullRequestByBranch = Effect.fn('pullRequestByBranch')(function* (config: ForgeConnection, branch: string) {
   const answer = yield* readByBranch(config, 'pr_get', graphql(config, BY_BRANCH_QUERY, '-f', `branch=${branch}`));
 
   const pullRequest = yield* Effect.fromOption(Array.head(answer.data.repository.pullRequests.nodes)).pipe(
@@ -322,7 +332,7 @@ const pullRequestByBranch = Effect.fn('pullRequestByBranch')(function* (config: 
 /**
  * `pr_get`: a pull request by its number or by its head branch.
  */
-export const getPullRequest = (config: GitHubForgeConfig, input: (typeof PR_GET_OPERATION.request.Type)['input']) => {
+export const getPullRequest = (config: ForgeConnection, input: (typeof PR_GET_OPERATION.request.Type)['input']) => {
   if (Predicate.hasProperty(input, 'number')) {
     return pullRequestByNumber(config, input.number);
   }
@@ -346,7 +356,7 @@ const stateFields = (state: (typeof PR_LIST_OPERATION.request.Type)['input']['st
 /**
  * `pr_list`: the newest pull requests in a state, of a head branch if one is given.
  */
-export const listPullRequests = Effect.fn('listPullRequests')(function* (config: GitHubForgeConfig, input: (typeof PR_LIST_OPERATION.request.Type)['input']) {
+export const listPullRequests = Effect.fn('listPullRequests')(function* (config: ForgeConnection, input: (typeof PR_LIST_OPERATION.request.Type)['input']) {
   const headFields = Option.match(input.head, {
     onNone: Function.constant([]),
     onSome: (head) => {

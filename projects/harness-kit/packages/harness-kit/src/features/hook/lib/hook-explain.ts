@@ -1,4 +1,4 @@
-import { Array, Console, Duration, Effect, Function, Match, Option, pipe, Result } from 'effect';
+import { Array, Console, Duration, Effect, Function, Match, Option, pipe, Result, Tuple } from 'effect';
 
 import { invalidInput, payloadEnvelope, payloadText } from '#src/features/hook/lib/hook-answer.ts';
 import { decideEach, type PolicyOutcome } from '#src/features/hook/lib/hook-dispatch.ts';
@@ -135,6 +135,40 @@ const notRunLines = <Requirements>(policies: readonly Policy<Requirements>[], in
 };
 
 /**
+ * Why each Policy limited to project kinds (`projectKind`) that runs for the call ran or was skipped by its kind; none
+ * for a Policy without one.
+ */
+const kindLines = <Requirements>(policies: readonly Policy<Requirements>[], input: HookInput) => {
+  const checks = Array.filterMap(policies, (policy) => {
+    return pipe(
+      Option.fromUndefinedOr(policy.projectKindCheck),
+      Option.filter(Function.constant(appliesTo(policy, input))),
+      Option.map((check) => {
+        return Tuple.make(policy.id, check);
+      }),
+      Result.fromOption(Function.constVoid),
+    );
+  });
+
+  return Effect.forEach(
+    checks,
+    ([id, check]) => {
+      return Effect.match(check(input), {
+        onFailure: (error) => {
+          return `Project kind: ${id} could not be checked, so its fail mode answers: ${error.message}`;
+        },
+        onSuccess: (checked) => {
+          return `Project kind: ${id} ${checked.runs ? 'ran' : 'skipped'}: ${checked.note}`;
+        },
+      });
+    },
+    {
+      concurrency: 1,
+    },
+  );
+};
+
+/**
  * What the hook answers for the merged Decisions: its exit code and what it writes.
  */
 const answerLine = (input: HookInput, outcomes: readonly PolicyOutcome[]) => {
@@ -176,7 +210,8 @@ export const explainHook = Effect.fn('explainHook')(function* <Requirements>({ c
     });
   });
 
-  const lines = [callLine(input), ...Array.map(shown, outcomeLine), ...notRunLines(configured, input), answer];
+  const kinds = yield* kindLines(configured, input);
+  const lines = [callLine(input), ...Array.map(shown, outcomeLine), ...kinds, ...notRunLines(configured, input), answer];
 
   yield* Effect.forEach(
     lines,

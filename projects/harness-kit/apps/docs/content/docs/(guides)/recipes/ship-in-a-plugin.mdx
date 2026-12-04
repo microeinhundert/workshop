@@ -1,0 +1,59 @@
+---
+title: Ship the guards in a plugin
+description: Install the kit in a Claude Code plugin with one configuration, so every repository the plugin is enabled in gets the same guards without installing anything.
+---
+
+**You'll:** put the kit, a configuration and its hooks into a Claude Code plugin. Every repository that enables the plugin runs the same guards, and none of them installs the kit or commits a `harness.config.ts`.
+
+<Callout title="Before you start">
+  You need a Claude Code plugin folder with its `.claude-plugin/plugin.json`, and a Node.js 26 or newer that every machine running the plugin has at the same path. The plugin's hooks run outside any one repository, so the configuration cannot rely on a
+  repository's own `node_modules` or files.
+</Callout>
+
+## Add the configuration
+
+Run `npm install @microeinhundert/harness-kit` in the plugin folder, so the plugin carries the kit in its own `node_modules`. Then add `harness.config.ts` beside `.claude-plugin/`:
+
+<include meta='title="harness.config.ts"'>../../../../examples/recipes/plugin.config.ts</include>
+
+- `hookRuntime` names the Node program the hooks run, here one the team installs in each home folder. Leave it out to run the `node` on the `PATH` Claude Code starts hooks with.
+- The GitHub forge names no `repository`, so each call asks `gh` for the repository of the working copy it runs in. One configuration serves every repository.
+- `hint` and `ruleDoc` replace the kit's fix with your team's procedure and name your rule page; see [Teach your own procedure in a refusal](/docs/concepts/configuration#teach-your-own-procedure-in-a-refusal).
+- `plugin-freshness` tells the agent at a session start when the plugin is older than the version in its marketplace, with the command that updates it.
+
+A relative path in the configuration, such as a `file` list or a `from`, is read from the plugin folder, so ship those files beside it.
+
+## Write the plugin's hooks
+
+Run the sync with the plugin folder instead of a repository:
+
+```npm
+npx harness-kit settings sync --plugin ./acme-guardrails
+npx harness-kit config check --plugin ./acme-guardrails
+```
+
+The sync writes `hooks/hooks.json` in the plugin, one entry per event the configuration needs. Each entry runs the kit from `${CLAUDE_PLUGIN_ROOT}` and passes it the plugin's configuration. The check loads the configuration, asks the forge for the signed-in account, and confirms `hooks/hooks.json` matches. Commit `hooks/hooks.json` with the plugin, and run the sync again after every change of the configuration.
+
+## Try it
+
+Enable the plugin in a repository and ask the agent to "push the fix to main". It runs `git push origin main`, and the hook refuses with your team's fix:
+
+```text title="What the agent reads"
+Blocked: this push writes to main, a shared branch.
+Fix: Push to your own branch, then open a pull request with gh pr create --fill.
+See https://wiki.acme.dev/engineering/git.
+```
+
+## If it does not work
+
+- **Calls are blocked, and the note says the Node runtime is missing.** The path in `hookRuntime` does not exist on this machine. Install Node there, or change `hookRuntime` and sync again. The hooks refuse rather than let a call through unguarded.
+- **Calls are blocked, and the note says harness-kit is not built.** The plugin's `node_modules` is missing. Run `npm ci` in the plugin folder, not in the repository the note names as the project root.
+- **`config check` says the hook entries differ.** The configuration changed since the last sync. Run `settings sync --plugin` again and commit `hooks/hooks.json`.
+- **`config check` reports another configuration, or none.** Without `--plugin` it reads the configuration of the repository you run it in. Pass `--plugin` with the plugin folder.
+- **A forge Policy says the forge is not set up.** The working copy has no GitHub remote, or `gh` is not signed in on this machine; run `gh auth status`.
+
+## Related
+
+- [Configuration](/docs/concepts/configuration): every key, and how paths in a configuration are read.
+- [GitHub](/docs/adapters/github): the forge and its options.
+- [Toolchain and rules](/docs/policies/toolchain-and-rules#plugin-freshness): `plugin-freshness` and its options.

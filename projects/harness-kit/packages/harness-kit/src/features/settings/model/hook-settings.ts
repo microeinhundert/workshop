@@ -3,8 +3,9 @@ import { Array, Duration, Function, Number, Option, Order, pipe, Predicate, Reco
 
 import { type HookEvent, HookEventSchema } from '#src/features/hook/model/claude-code/hook-input-codec.ts';
 import type { Policy } from '#src/features/hook/model/policy.ts';
-import { missingBinStep, NOT_BUILT } from '#src/features/settings/model/missing-bin.ts';
+import { missingBinStep, missingRuntimeStep, NOT_BUILT } from '#src/features/settings/model/missing-bin.ts';
 import { unguardedTools } from '#src/features/settings/model/unguarded-tools.ts';
+import { toolMatcherPattern } from '#src/shared/model/tool-matcher.ts';
 
 /**
  * Any other field of a settings object, kept as it is.
@@ -81,7 +82,14 @@ export interface HookTarget {
   readonly config: Option.Option<string>;
   readonly install: string;
   readonly root: string;
+  readonly runtime: string;
 }
+
+/**
+ * The Node program the hook entries run when the configuration's `hookRuntime` names none: `node` from the `PATH`,
+ * written bare and without a test that it exists.
+ */
+export const DEFAULT_RUNTIME = 'node';
 
 /**
  * The install command a hook names when nothing tells the project's own: npm's.
@@ -114,6 +122,7 @@ export const PROJECT_TARGET: HookTarget = {
   config: Option.none(),
   install: DEFAULT_INSTALL,
   root: '$CLAUDE_PROJECT_DIR',
+  runtime: DEFAULT_RUNTIME,
 };
 
 /**
@@ -126,6 +135,7 @@ export const pluginTarget = (config: string): HookTarget => {
     config: Option.some(config),
     install: DEFAULT_INSTALL,
     root: `\${CLAUDE_PLUGIN_ROOT}`,
+    runtime: DEFAULT_RUNTIME,
   };
 };
 
@@ -174,12 +184,22 @@ export const hookCommand = (target: HookTarget, event: HookEvent, unguarded: rea
   });
 
   const bin = target.bin.absolute ? `"${target.bin.path}"` : `"${target.root}/${target.bin.path}"`;
+  const isDefaultRuntime = target.runtime === DEFAULT_RUNTIME;
+  const runtime = isDefaultRuntime ? DEFAULT_RUNTIME : `"${target.runtime}"`;
 
-  return `[ -f ${bin} ] || ${missingBinStep(event, {
+  const runtimeTest = isDefaultRuntime
+    ? ''
+    : `[ -x ${runtime} ] || ${missingRuntimeStep(event, {
+        install: target.install,
+        runtime: target.runtime,
+      })}; `;
+
+  return `${runtimeTest}[ -f ${bin} ] || ${missingBinStep(event, {
     folder: kitFolder(target.bin),
     install: target.install,
+    runtime,
     unguarded,
-  })}; node ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
+  })}; ${runtime} ${pipe(HOOK_NODE_OPTIONS, Array.join(' '))} ${bin} hook ${event}${config} || exit 2`;
 };
 
 /**
@@ -191,30 +211,6 @@ type HookedPolicy = Pick<Policy, 'events' | 'failMode' | 'timeout' | 'tools'>;
  * The events whose tool the settings match.
  */
 const TOOL_EVENTS: readonly HookEvent[] = ['PreToolUse', 'PostToolUse'];
-
-/**
- * The characters of a tool name that a pattern escapes.
- */
-const PATTERN_CHARACTERS = /[$()*+.?[\\\]^{|}]/gu;
-
-/**
- * A matched character, escaped.
- */
-const ESCAPED_MATCH = `\\$&`;
-
-/**
- * A tool matcher of a Policy as a pattern of Claude Code's `matcher`: a prefix ending in `*` matches what follows it,
- * and every other character stands for itself.
- */
-const toolPattern = (tool: string) => {
-  const escape = String.replaceAll(PATTERN_CHARACTERS, ESCAPED_MATCH);
-
-  if (pipe(tool, String.endsWith('*'))) {
-    return `${escape(pipe(tool, String.slice(0, -1)))}.*`;
-  }
-
-  return escape(tool);
-};
 
 /**
  * The `matcher` of an event's entry: the tools of its Policies on a tool event, none (every tool) when one of them runs
@@ -232,7 +228,7 @@ const matcherOf = (event: HookEvent, policies: readonly Pick<Policy, 'tools'>[])
   );
 
   return Option.map(tools, (lists) => {
-    return pipe(Array.flatten(lists), Array.dedupe, Array.sort(Order.String), Array.map(toolPattern), Array.join('|'));
+    return pipe(Array.flatten(lists), Array.dedupe, Array.sort(Order.String), Array.map(toolMatcherPattern), Array.join('|'));
   });
 };
 

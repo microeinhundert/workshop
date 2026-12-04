@@ -61,11 +61,24 @@ export const variableSource = (name: string) => {
 };
 
 /**
- * The absolute path of an allow file: `~/` names the home folder, and a relative path starts from it.
+ * The prefix that names a file in the Claude Code configuration folder.
+ */
+const CONFIG_DIR_PREFIX = '$CLAUDE_CONFIG_DIR/';
+
+/**
+ * The absolute path of an allow file: `~/` names the home folder, `$CLAUDE_CONFIG_DIR/` the Claude Code configuration
+ * folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`), and a relative path starts from the home folder.
  */
 export const allowFilePath = Effect.fnUntraced(function* (file: string) {
   const path = yield* Path.Path;
   const home = yield* Effect.map(sessionVariable('HOME'), Option.getOrElse(Function.constant('/')));
+
+  if (pipe(file, String.startsWith(CONFIG_DIR_PREFIX))) {
+    const configured = yield* sessionVariable('CLAUDE_CONFIG_DIR');
+    const folder = Option.getOrElse(configured, Function.constant(path.join(home, '.claude')));
+
+    return path.join(folder, pipe(file, String.slice(CONFIG_DIR_PREFIX.length)));
+  }
 
   if (pipe(file, String.startsWith(HOME_PREFIX))) {
     return path.join(home, pipe(file, String.slice(HOME_PREFIX.length)));

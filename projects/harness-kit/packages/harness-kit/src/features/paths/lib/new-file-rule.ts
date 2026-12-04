@@ -1,7 +1,7 @@
-import { Array, DateTime, Duration, Effect, FileSystem, Option, Path, pipe } from 'effect';
+import { Array, DateTime, Duration, Effect, FileSystem, Option, Path, pipe, Predicate } from 'effect';
 
 import type { RuleRun } from '#src/features/config/lib/built-in-constructor.ts';
-import { DecisionSchema } from '#src/features/hook/model/decision.ts';
+import { DecisionSchema, ownFixWhen } from '#src/features/hook/model/decision.ts';
 import { knownToGit } from '#src/features/paths/api/git-known-name.ts';
 import type { NewFileOptions } from '#src/features/paths/lib/new-file-constructor.ts';
 import { rootRelative, toolCallRule } from '#src/features/paths/lib/tool-call-rule.ts';
@@ -93,6 +93,7 @@ const timestampRefusal = (options: NewFileOptions, { now, text, write }: Stamped
 
   return Option.some(
     DecisionSchema.cases.Deny.make({
+      ...ownFixWhen(Predicate.isNotUndefined(options.hint)),
       fix: Option.getOrElse(Option.fromUndefinedOr(options.hint), () => {
         return `Name the file with the current UTC time (\`date -u +%Y%m%d%H%M%S\` prints it, ${current}) and write it again.`;
       }),

@@ -415,70 +415,79 @@
       "inventory": "01-core-hooks.md",
       "fingerprint": "52345b41212f",
       "coverage": {
-        "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+        "tests": [
+          "tests/features/plugins/lib/plugin-freshness-rule.test.ts > compares the numbers of the versions: 0.9.0 is older than 0.10.0",
+          "tests/features/plugins/lib/plugin-freshness-rule.test.ts > adds nothing for a plugin on the newest version",
+          "tests/features/plugins/lib/plugin-freshness-rule.sources.test.ts > adds nothing without a configuration folder, a registry or a cache, and for a registry of another shape",
+          "tests/features/plugins/lib/plugin-freshness-rule.test.ts > ignores a version folder that is not a plain version",
+          "tests/features/plugins/lib/plugin-freshness-rule.test.ts > names a plugin older than the newest version folder beside it, with both versions, the marketplace and the update command",
+          "tests/features/plugins/lib/plugin-freshness-rule.test.ts > ignores a version folder with an orphan marker",
+          "tests/features/plugins/model/plugin-version.test.ts > compares the numbers of a version, not its text",
+          "tests/features/plugins/lib/plugin-freshness-rule.sources.test.ts > adds nothing for an install outside the cache, as a plugin loaded from a folder"
+        ]
       },
       "cases": [
         {
           "id": "core-hooks/check-plugin-version/1",
           "fingerprint": "30b491e4e8c2",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.test.ts > compares the numbers of the versions: 0.9.0 is older than 0.10.0"]
           }
         },
         {
           "id": "core-hooks/check-plugin-version/2",
           "fingerprint": "5efff778cd97",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.test.ts > adds nothing for a plugin on the newest version"]
           }
         },
         {
           "id": "core-hooks/check-plugin-version/3",
           "fingerprint": "b3eba27007ea",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.sources.test.ts > adds nothing without a configuration folder, a registry or a cache, and for a registry of another shape"]
           }
         },
         {
           "id": "core-hooks/check-plugin-version/4",
           "fingerprint": "271f0834b2a3",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.test.ts > ignores a version folder that is not a plain version"]
           }
         },
         {
           "id": "core-hooks/check-plugin-version/5",
           "fingerprint": "65c57b5bea13",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.test.ts > names a plugin older than the newest version folder beside it, with both versions, the marketplace and the update command"]
           }
         },
         {
           "id": "core-hooks/check-plugin-version/6",
           "fingerprint": "b49c6bffec4a",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.test.ts > ignores a version folder with an orphan marker"]
           }
         },
         {
           "id": "core-hooks/check-plugin-version/7",
           "fingerprint": "34cc8356d941",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/model/plugin-version.test.ts > compares the numbers of a version, not its text"]
           }
         },
         {
           "id": "core-hooks/check-plugin-version/8",
           "fingerprint": "af0b82950b07",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.sources.test.ts > adds nothing without a configuration folder, a registry or a cache, and for a registry of another shape"]
           }
         },
         {
           "id": "core-hooks/check-plugin-version/9",
           "fingerprint": "bf4432a17141",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.sources.test.ts > adds nothing for an install outside the cache, as a plugin loaded from a folder"]
           }
         }
       ]
@@ -9918,49 +9927,55 @@
       "inventory": "06-bin-tooling.md",
       "fingerprint": "42a39478266a",
       "coverage": {
-        "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+        "tests": [
+          "tests/features/plugins/lib/plugin-freshness-rule.test.ts > names a plugin older than the newest version folder beside it, with both versions, the marketplace and the update command",
+          "tests/features/plugins/lib/plugin-freshness-rule.test.ts > checks only the plugins it is configured for, by name or by name and marketplace",
+          "tests/features/plugins/lib/plugin-freshness-rule.test.ts > adds nothing for a plugin on the newest version",
+          "tests/features/plugins/lib/plugin-freshness-rule.sources.test.ts > adds nothing without a configuration folder, a registry or a cache, and for a registry of another shape",
+          "tests/features/plugins/lib/plugin-freshness-rule.sources.test.ts > skips an install with a version that is not plain, and installs of another project"
+        ]
       },
       "cases": [
         {
           "id": "bin-tooling/plugin-versions/1",
           "fingerprint": "9567ae6b8206",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.test.ts > names a plugin older than the newest version folder beside it, with both versions, the marketplace and the update command"]
           }
         },
         {
           "id": "bin-tooling/plugin-versions/2",
           "fingerprint": "c6bb07cdd990",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.test.ts > checks only the plugins it is configured for, by name or by name and marketplace"]
           }
         },
         {
           "id": "bin-tooling/plugin-versions/3",
           "fingerprint": "2f3ea76fae08",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.test.ts > adds nothing for a plugin on the newest version"]
           }
         },
         {
           "id": "bin-tooling/plugin-versions/4",
           "fingerprint": "d9d7fbd24a81",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.sources.test.ts > adds nothing without a configuration folder, a registry or a cache, and for a registry of another shape"]
           }
         },
         {
           "id": "bin-tooling/plugin-versions/5",
           "fingerprint": "9f3200b73575",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.sources.test.ts > skips an install with a version that is not plain, and installs of another project"]
           }
         },
         {
           "id": "bin-tooling/plugin-versions/6",
           "fingerprint": "4999c49910f6",
           "coverage": {
-            "waived": "Out of v1 scope: plugin freshness (spec.md P3) checks installed plugin versions, which harness-kit as one npm package does not have; with v2 in #667."
+            "tests": ["tests/features/plugins/lib/plugin-freshness-rule.sources.test.ts > adds nothing without a configuration folder, a registry or a cache, and for a registry of another shape"]
           }
         }
       ]

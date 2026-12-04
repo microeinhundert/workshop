@@ -11,6 +11,7 @@ import { BranchNameOptionsSchema } from '#src/features/git/model/branch-name.ts'
 import { CommitSubjectOptionsSchema } from '#src/features/git/model/commit-subject.ts';
 import { MergeMethodOptionsSchema } from '#src/features/git/model/merge-method.ts';
 import { PushTargetOptionsSchema } from '#src/features/git/model/push-target.ts';
+import { StageScopeOptionsSchema } from '#src/features/git/model/stage-scope.ts';
 import { StashSafetyOptionsSchema } from '#src/features/git/model/stash-safety.ts';
 import type { PolicyServices } from '#src/features/project/model/policy-root.ts';
 
@@ -92,6 +93,26 @@ export const STASH_SAFETY_CONSTRUCTOR = builtInConstructor({
     return import('#src/features/git/lib/stash-safety-rule.ts');
   },
   timeout: Duration.seconds(5),
+});
+
+/**
+ * `stage-scope`: refuses a broad stage (`git add -A`, `--all`, `-u`, `.`, `:/` or a folder, `git commit -a`) that would
+ * include files the session never wrote, as its record of written files shows (edit tools and `shellWrites`), listing
+ * them and prescribing `git add <files>`. The same set of files is refused once, so repeating the command confirms it;
+ * a session whose record never began is not judged. It fails open: a stage it cannot read is the user's to judge.
+ */
+export const STAGE_SCOPE_CONSTRUCTOR = builtInConstructor({
+  decide: ({ stageScopeRule }, options) => {
+    return onLiveGit(stageScopeRule(options));
+  },
+  failMode: 'open',
+  matchers: Function.constant(BEFORE_BASH),
+  name: 'stage-scope',
+  options: StageScopeOptionsSchema,
+  rules: () => {
+    return import('#src/features/git/lib/stage-scope-rule.ts');
+  },
+  timeout: Duration.seconds(15),
 });
 
 /**
