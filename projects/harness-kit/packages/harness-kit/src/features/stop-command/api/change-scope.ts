@@ -106,3 +106,45 @@ export const changedSince = Effect.fn('changedSince')(function* (root: string, b
 
   return pipe(Array.appendAll(String.split(changed, '\n'), String.split(untracked, '\n')), Array.filter(String.isNonEmpty), Array.dedupe);
 });
+
+/**
+ * The file names one git listing prints, one per line; none when git exits with an error, as in a folder that is no
+ * working copy.
+ */
+const listedFiles = Effect.fnUntraced(function* (root: string, args: readonly string[]) {
+  const run = yield* gitRun(root, ['-c', 'core.quotepath=off', ...args]);
+
+  if (run.exitCode !== ChildProcessSpawner.ExitCode(0)) {
+    return [];
+  }
+
+  return Array.filter(String.split(run.stdout, '\n'), String.isNonEmpty);
+});
+
+/**
+ * The listings that together show what `git status` does, each relative to the folder: the files changed and not
+ * staged, those staged (both work before a first commit) and the untracked ones, ignored files left out.
+ */
+const STATUS_LISTINGS: readonly (readonly string[])[] = [
+  ['diff', '--name-only', '--relative'],
+  ['diff', '--name-only', '--relative', '--cached'],
+  ['ls-files', '--others', '--exclude-standard'],
+];
+
+/**
+ * The files `git status` shows as changed below a folder of a working copy: unstaged, staged and untracked (ignored files
+ * left out), each relative to the folder, and none for a folder that is no working copy.
+ */
+export const statusFiles = Effect.fn('statusFiles')(function* (root: string) {
+  const listings = yield* Effect.forEach(
+    STATUS_LISTINGS,
+    (args) => {
+      return listedFiles(root, args);
+    },
+    {
+      concurrency: 1,
+    },
+  );
+
+  return Array.dedupe(Array.flatten(listings));
+});

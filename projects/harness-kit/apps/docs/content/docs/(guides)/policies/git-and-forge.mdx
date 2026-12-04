@@ -1,6 +1,6 @@
 ---
 title: Git and forge
-description: Eight Policies that read the git and forge commands a Bash call would run, and refuse commits and pushes to shared branches, lost stashes, merges only people should make.
+description: Nine Policies that read the git and forge commands a Bash call would run, and refuse commits and pushes to shared branches, lost stashes, merges only people should make.
 ---
 
 Keep an agent's git habits safe when it works fast and in many places at once: subagents, worktrees, background tasks. These Policies make sure that:
@@ -8,6 +8,7 @@ Keep an agent's git habits safe when it works fast and in many places at once: s
 - work happens on a branch of its own, named after its issue;
 - nothing is pushed to a shared branch;
 - a stash is never lost;
+- a stage never sweeps in files another session left in the shared working copy;
 - merging and approving stay with people.
 
 Each reads the commands a Bash call would actually run (after `cd`, with `git -C`, behind wrappers, in `sh -c`) and asks the repository with git itself.
@@ -18,8 +19,8 @@ Each reads the commands a Bash call would actually run (after `cd`, with `git -C
 
 <Callout title="API reference">
   The defaults and every option, with its type: [`branch-name`](/docs/reference/policies/branch-name), [`push-target`](/docs/reference/policies/push-target), [`stash-safety`](/docs/reference/policies/stash-safety),
-  [`commit-subject`](/docs/reference/policies/commit-subject), [`merge-method`](/docs/reference/policies/merge-method), [`readonly-agents`](/docs/reference/policies/readonly-agents), [`branch-switch`](/docs/reference/policies/branch-switch),
-  [`forge-guard`](/docs/reference/policies/forge-guard).
+  [`stage-scope`](/docs/reference/policies/stage-scope), [`commit-subject`](/docs/reference/policies/commit-subject), [`merge-method`](/docs/reference/policies/merge-method), [`readonly-agents`](/docs/reference/policies/readonly-agents),
+  [`branch-switch`](/docs/reference/policies/branch-switch), [`forge-guard`](/docs/reference/policies/forge-guard).
 </Callout>
 
 ## Start from the git conventions preset
@@ -42,6 +43,7 @@ To change an entry, map over the preset or filter it out and write your own: a s
 | `branch-name`     | a commit on a shared branch; a branch's first commit unless it is named `<task type>/<issue key>-<slug>`                                                | `protectedBranches`, `taskTypes`, `slugPattern`, `exempt`, `deployBranches` |
 | `push-target`     | a push that writes a shared branch (also `--mirror`, `--all`, a bare push from one); a push to a copy of a branch that already has an open pull request | `protectedBranches`, `allowDryRun`, `pullRequestHead`                       |
 | `stash-safety`    | the stash commands that drop entries: `pop`, `drop`, `clear`, `branch`                                                                                  | `refuse`                                                                    |
+| `stage-scope`     | a broad stage (`git add -A`, `.`, a folder, `git commit -a`) that would include files the session never wrote; not in the preset                        | `limit`                                                                     |
 | `commit-subject`  | after the fact, a new commit whose subject repeats an earlier one of the branch or only restates its slug                                               | `rules`, `skipPrefixes`                                                     |
 | `merge-method`    | a `git merge` or `gh pr merge` whose method a rule forbids onto its target branch                                                                       | `rules: [{ onto, forbid }]`                                                 |
 | `readonly-agents` | `git add`, `commit`, `push` and any forge write from agents that should only read                                                                       | `agentTypes` (default `Explore`)                                            |
@@ -87,6 +89,19 @@ Fix: Look first: git stash list; use an entry without dropping it: git stash app
 ```
 
 **Turn it off** by leaving its entry out, or filtering it out of `GIT_CONVENTIONS`.
+
+## `stage-scope`
+
+Refuses a broad stage that would include files the session never wrote, for agents that share one working copy with other sessions or a person. The kit records every file the session writes, through an edit tool or a Bash command it can read, in the session state; when `git add -A`, `--all`, `-u`, `.`, `:/`, a folder or a pattern, or `git commit -a`, would stage a file outside that record, the stage is refused with the files listed (`limit`, default 10). Naming existing files (`git add a.ts b.ts`), a dry run and `git stash` are never judged. It is not in `GIT_CONVENTIONS`: add it yourself.
+
+```text title="What the agent reads"
+Blocked: this stage would include 2 files this session never wrote, which another session or a person may have left in the shared working copy: /work/repository/docs/theirs.md, /work/repository/theirs.txt.
+Fix: Stage the files you wrote by name: git add <files>. To stage the others too, run the same command again.
+```
+
+The same set of files is refused once, so repeating the command confirms it; a different set is refused again. A file a program writes on its own, such as a build, is not in the record and counts as foreign. A session the kit did not watch from its first tool call (it was installed mid-session) has no record, and nothing is refused. It fails open.
+
+**Turn it off** by removing its entry.
 
 ## `commit-subject`
 

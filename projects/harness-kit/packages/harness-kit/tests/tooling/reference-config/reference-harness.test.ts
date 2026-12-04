@@ -14,9 +14,10 @@ import REFERENCE_HARNESS from '#tooling/reference-config/reference-harness.ts';
 /**
  * The constructors of the kit the reference configuration needs none of: the external Policy, which runs a team's own;
  * `protected-paths`, since the one file the reference protects from shell writes, the settings, is self-protection's;
+ * `stage-scope`, a guard the reference never had (it is request 6 of the plugin team);
  * and the session-start checks of this repository's own harness.
  */
-const OUTSIDE_THE_REFERENCE = ['codegraph', 'external', 'protected-paths', 'workspace-links', 'worktree-health'];
+const OUTSIDE_THE_REFERENCE = ['codegraph', 'external', 'protected-paths', 'stage-scope', 'workspace-links', 'worktree-health'];
 
 layer(SESSION_STATE_LAYER)('The reference configuration', (it) => {
   it.effect(
