@@ -55,7 +55,6 @@ export const loadSiteModule = Effect.fn('loadSiteModule')(function* (site: DocsS
     import contribution from ${contribution};
     export const CONTRIBUTION = contribution;
     export const DOCS_TITLE = contribution.title;
-    export const REPOSITORY_URL = contribution.repositoryUrl;
     export const SOCIAL_CARD_ALT = contribution.socialCard.alt;
     export const SOCIAL_CARD_SVG = contribution.socialCard.svg;
     export const PROJECT = ${project};
