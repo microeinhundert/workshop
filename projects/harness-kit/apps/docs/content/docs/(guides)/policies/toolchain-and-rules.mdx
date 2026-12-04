@@ -3,14 +3,15 @@ title: Toolchain and rules
 description: toolchain checks the tools and versions a session runs on; rules copies your team's rules into the session where Claude Code reads them.
 ---
 
-Start every session on the right tools and with your team's rules in the agent's context. Two checks run when a session starts:
+Start every session on the right tools and with your team's rules in the agent's context. Three checks run when a session starts:
 
 - **`toolchain`**: the tools the project needs, on the versions it pins. A session cannot be refused, so it refuses the prompts instead: <Decision kind="deny" />
+- **`plugin-freshness`**: an installed plugin older than the version beside it, named with the command that updates it: <Decision kind="context" />
 - **`rules`**: the rules your team wrote for the agent, copied into its context: <Decision kind="context" />
 
-<Callout title="API reference">The defaults and every option, with its type: [`toolchain`](/docs/reference/policies/toolchain), [`rules`](/docs/reference/policies/rules).</Callout>
+<Callout title="API reference">The defaults and every option, with its type: [`toolchain`](/docs/reference/policies/toolchain), [`plugin-freshness`](/docs/reference/policies/plugin-freshness), [`rules`](/docs/reference/policies/rules).</Callout>
 
-## Configure both checks
+## Configure the checks
 
 <include meta='title="harness.config.ts"'>../../../../examples/policies/toolchain-and-rules.config.ts</include>
 
@@ -39,6 +40,25 @@ Fix: Start a new session on the pinned version. If your shell sets the version u
 <Callout title="API reference">Every option of [`toolchain`](/docs/reference/policies/toolchain), with its type and default.</Callout>
 
 **Turn it off** by removing the entry. To go on anyway for one session, start Claude Code with `HARNESS_ALLOW_ENV_SKEW=1`; to only warn, set `blocking: false` on the pin.
+
+## `plugin-freshness`
+
+Names an installed Claude Code plugin that is older than a version beside it, so a session does not run a stale `finish-pr` or review step without noticing. For each installed plugin it is configured for (`plugins`, each `name` or `name@marketplace`; all by default) it compares the version the session runs with:
+
+- the newest version folder next to it in the plugin cache (`<config>/plugins/cache/<marketplace>/<plugin>/<version>`), ignoring a folder with an `.orphaned_at` marker and any name that is not a plain `1.2.3`;
+- the plugin's version in the marketplace checkout (`<config>/plugins/marketplaces/<marketplace>`), when there is one.
+
+Versions compare as numbers, so `0.9.0` is older than `0.10.0`. The configuration folder is `CLAUDE_CONFIG_DIR`, else `~/.claude`; an install made for another project is skipped.
+
+```text title="What the agent reads"
+The plugin `core` of the marketplace `acme` runs version 0.9.0, but 0.10.0 is available in the plugin cache. Update it with `claude plugin update core@acme`, then restart Claude Code.
+```
+
+It reads local files only, never the network, and never blocks: a missing or unreadable registry or cache gives no note.
+
+<Callout title="API reference">Every option of [`plugin-freshness`](/docs/reference/policies/plugin-freshness), with its type and default.</Callout>
+
+**Turn it off** by removing the entry.
 
 ## `rules`
 

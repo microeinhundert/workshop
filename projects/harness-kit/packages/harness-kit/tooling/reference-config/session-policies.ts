@@ -1,8 +1,8 @@
 import type { ConfigEntryInput } from '@microeinhundert/harness-kit';
 
 /**
- * The Policies that keep a session's working copy and machine ready: the rules (P1) and the toolchain (P2) at its
- * start, the edited file formatted (P10), and the machine kept awake while a turn runs (P20).
+ * The Policies that keep a session's working copy and machine ready: the rules (P1), the toolchain (P2) and the plugin
+ * freshness (P3) at its start, the edited file formatted (P10), and the machine kept awake while a turn runs (P20).
  */
 export const SESSION_POLICIES: readonly ConfigEntryInput[] = [
   {
@@ -59,6 +59,11 @@ export const SESSION_POLICIES: readonly ConfigEntryInput[] = [
       ],
     },
     use: 'toolchain',
+  },
+  {
+    // P3: an installed plugin older than the newest version beside it in the cache is named at the start.
+    id: 'plugin-freshness',
+    use: 'plugin-freshness',
   },
   {
     // P10: the edited Ruby file is formatted with the formatter the folder configures; a formatter never blocks.

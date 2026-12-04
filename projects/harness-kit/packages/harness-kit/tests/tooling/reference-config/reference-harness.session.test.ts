@@ -1,8 +1,10 @@
 import { assert, layer } from '@effect/vitest';
+import { writeFiles } from '@microeinhundert/test-kit/shared/lib/temporary-files.ts';
 import { Effect, FileSystem, Path } from 'effect';
 
 import { hookInputOf, postToolUseEdit, sessionStartIn } from '#src/features/testing/lib/hook-payloads.ts';
 import { GIT_SCENARIO_TIMEOUT } from '#tests/helpers/git-repositories.ts';
+import { cached } from '#tests/helpers/plugin-world.ts';
 import { referenceWorld } from '#tests/helpers/reference-harness.ts';
 import { SESSION_STATE_LAYER } from '#tests/helpers/session-state.ts';
 
@@ -69,6 +71,44 @@ layer(SESSION_STATE_LAYER)('The reference configuration keeps the session ready'
         assert.include(start.stdout, 'pins node 1. This session refuses every prompt: switch to the pinned Node with `nvm use`');
         assert.strictEqual(prompt.exitCode, 2);
         assert.include(prompt.stderr, 'HARNESS_ALLOW_ENV_SKEW=1');
+      });
+    },
+    GIT_SCENARIO_TIMEOUT,
+  );
+
+  it.effect(
+    'P3: a session start names an installed plugin older than the newest version folder beside it, and goes on',
+    () => {
+      return Effect.gen(function* () {
+        const path = yield* Path.Path;
+
+        const world = yield* referenceWorld({
+          repository: NODE_FILES,
+        });
+
+        const config = path.join(world.home, '.claude');
+
+        yield* writeFiles(config, {
+          ...cached('acme', 'core', ['0.9.0', '0.10.0']),
+          'plugins/installed_plugins.json': {
+            plugins: {
+              'core@acme': [
+                {
+                  installPath: path.join(config, 'plugins/cache/acme/core/0.9.0'),
+                  scope: 'user',
+                  version: '0.9.0',
+                },
+              ],
+            },
+            version: 2,
+          },
+        });
+
+        const start = yield* world.run(sessionStartIn(world.root));
+
+        assert.strictEqual(start.exitCode, 0);
+        assert.include(start.stdout, '`claude plugin update core@acme`');
+        assert.include(start.stdout, 'runs version 0.9.0, but 0.10.0 is available');
       });
     },
     GIT_SCENARIO_TIMEOUT,
