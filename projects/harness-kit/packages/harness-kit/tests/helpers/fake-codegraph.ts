@@ -116,7 +116,7 @@ export const recordedArguments = Effect.fnUntraced(function* (root: string) {
 /**
  * The file the stand-in building an index appends the arguments of each build to, relative to the checkout's root.
  */
-const RECORDED_BUILDS = 'codegraph-builds';
+export const RECORDED_BUILDS = 'codegraph-builds';
 
 /**
  * The file whose creation lets the stand-in's build end, relative to the checkout's root.
@@ -255,16 +255,18 @@ export const unindexedCheckout = Effect.fnUntraced(function* (exitCode: number) 
 });
 
 /**
- * The arguments of every build the stand-in started in the given checkout, once it has started at least `count`: looks
- * every 50 milliseconds and fails after {@link BUILD_WAIT}.
+ * The arguments of every build the stand-in started in the given checkout, once it has recorded at least `count` whole
+ * lines: looks every 50 milliseconds and fails after {@link BUILD_WAIT}.
  */
 export const awaitRecordedBuilds = Effect.fn('awaitRecordedBuilds')(function* (root: string, count: number) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   return yield* fileSystem.readFileString(path.join(root, RECORDED_BUILDS)).pipe(
+    // Only whole lines: the shell creates the file before it writes the line it appends, so a read in between sees an
+    // empty file or a line cut short (#1191).
     Effect.map((text) => {
-      return pipe(text, String.trim, String.split('\n'));
+      return pipe(text, String.split('\n'), Array.dropRight(1));
     }),
     Effect.filterOrFail((builds) => {
       return builds.length >= count;
