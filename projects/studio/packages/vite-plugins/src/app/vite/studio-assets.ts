@@ -1,4 +1,4 @@
-import { platformGzip, unindent } from '@microeinhundert/effect-kit';
+import { unindent } from '@microeinhundert/effect-kit';
 import { Array, Effect, Function, HashSet, MutableRef, Option, Path, Record, Schema } from 'effect';
 import { Digest } from 'effect/crypto';
 import type { Plugin, ViteDevServer } from 'vite-plus';
@@ -6,7 +6,6 @@ import type { Plugin, ViteDevServer } from 'vite-plus';
 import { type BrowserEntries, bundleBrowserEntries, type BundleFile, bundleWidgetEntry, type KeptOutModule } from '#src/app/vite/browser-bundle.ts';
 import { bundledModules, entryCode, hashFiles, servedFiles, stylesheetName, stylesheetText } from '#src/app/vite/bundle-output.ts';
 import { devToolsDefinesOf } from '#src/app/vite/studio-devtools.ts';
-import { checkWidgetBudget, type ScriptSize } from '#src/app/vite/widget-budget.ts';
 
 /**
  * Virtual module id through which the Worker imports its compiled browser assets.
@@ -30,14 +29,12 @@ const encodeFiles = Schema.encodeEffect(Schema.fromJsonString(Schema.Record(Sche
 
 /**
  * Options of {@link studioAssets}: the page entries the Worker serves, the modules the pages' bundle and the widget's
- * must not hold, each with its reason, and the source of the widget entry it inlines into the MCP Apps resource, with
- * the budget its script must stay within.
+ * must not hold, each with its reason, and the source of the widget entry it inlines into the MCP Apps resource.
  */
 interface StudioAssetsOptions {
   readonly entries: BrowserEntries;
   readonly keptOut: readonly KeptOutModule[];
   readonly widget: string;
-  readonly widgetBudget: ScriptSize;
 }
 
 /**
@@ -121,8 +118,6 @@ const renderStudioAssets = Effect.fn('renderStudioAssets')(function* ({ page, wi
 const compileStudioAssets = Effect.fn('compileStudioAssets')(function* (state: StudioAssetsState, options: StudioAssetsOptions) {
   const bundles = yield* bundleStudioAssets(state, options);
 
-  yield* checkWidgetBudget(entryCode(bundles.widget, 'widget'), options.widgetBudget);
-
   const source = yield* renderStudioAssets(bundles);
 
   const compiled: CompiledStudioAssets = {
@@ -170,7 +165,7 @@ const loadStudioAssets = (state: StudioAssetsState, options: StudioAssetsOptions
     }),
   );
 
-  return Effect.runPromise(compiled.pipe(Effect.provide([Digest.layerWebCrypto, Path.layer, platformGzip])));
+  return Effect.runPromise(compiled.pipe(Effect.provide([Digest.layerWebCrypto, Path.layer])));
 };
 
 /**

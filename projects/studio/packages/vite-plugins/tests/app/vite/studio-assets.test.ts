@@ -3,7 +3,7 @@ import { assert, layer } from '@effect/vitest';
 import { Effect, Option, Record, Result } from 'effect';
 
 import { BROWSER_PROJECT } from '#tests/helpers/browser-projects.ts';
-import { editFile, importStudioAssets, resolvedId, ROOMY_WIDGET_BUDGET, studioAssetsServer } from '#tests/helpers/studio-assets-servers.ts';
+import { editFile, importStudioAssets, resolvedId, studioAssetsServer } from '#tests/helpers/studio-assets-servers.ts';
 
 layer(NodeServices.layer)('Studio assets plugin', (it) => {
   it.effect('serves a stylesheet and a hydrate entry from the browser build', () => {
@@ -95,44 +95,6 @@ layer(NodeServices.layer)('Studio assets plugin', (it) => {
       const result = yield* Effect.result(importStudioAssets(served));
 
       assert.isTrue(Result.isFailure(result));
-    });
-  });
-
-  it.effect('names the sizes and the budget when the widget script is larger than its raw budget', () => {
-    return Effect.gen(function* () {
-      const served = yield* studioAssetsServer(
-        BROWSER_PROJECT,
-        {},
-        {
-          widgetBudget: {
-            ...ROOMY_WIDGET_BUDGET,
-            rawBytes: 1,
-          },
-        },
-      );
-
-      const failure = yield* Effect.flip(importStudioAssets(served));
-
-      assert.match(failure.message, /The widget script is \d+ bytes \(\d+ gzipped\), over its budget of 1 \(100000 gzipped\)/u);
-    });
-  });
-
-  it.effect('names the sizes and the budget when the widget script is larger than its gzipped budget', () => {
-    return Effect.gen(function* () {
-      const served = yield* studioAssetsServer(
-        BROWSER_PROJECT,
-        {},
-        {
-          widgetBudget: {
-            ...ROOMY_WIDGET_BUDGET,
-            gzipBytes: 1,
-          },
-        },
-      );
-
-      const failure = yield* Effect.flip(importStudioAssets(served));
-
-      assert.match(failure.message, /The widget script is \d+ bytes \(\d+ gzipped\), over its budget of 100000 \(1 gzipped\)/u);
     });
   });
 
